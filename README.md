@@ -2,7 +2,7 @@
 
 Button+ Studio is a visual editor and alternative firmware for Button+ panels. Design screens, build reusable button modules and connect buttons and live values to your smart home.
 
-**Public alpha.** Check the release notes for supported versions and tested combinations before installing. The first public download will appear under [Releases](https://github.com/matiediep/buttonplus-studio/releases).
+**Public beta.** On GitHub, beta builds are marked **Pre-release**. Regular releases appear when ready. Check each release's supported versions and tested combinations before installing.
 
 ## Supported panels
 
