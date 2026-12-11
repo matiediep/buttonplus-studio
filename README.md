@@ -18,4 +18,5 @@ Use a **Button+ V2** or a **Button+ V1 with the V1 to V2 Base PCB Upgrade**. An 
 ## Releases and support
 
 - [Public releases and prereleases](https://github.com/matiediep/buttonplus-studio/releases)
+- [Home Assistant Marketplace distribution](https://github.com/matiediep/buttonplus-studio-home-assistant)
 - [Report an issue](https://github.com/matiediep/buttonplus-studio/issues)
