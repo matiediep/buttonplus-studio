@@ -1,22 +1,49 @@
 # Button+ Studio
 
-Button+ Studio is a visual editor and alternative firmware for Button+ panels. Design screens, build reusable button modules and connect buttons and live values to your smart home.
+**Design a Button+ panel, connect it to your smart home, and make the screen your own.**
 
-**Public beta.** On GitHub, beta builds are marked **Pre-release**. Regular releases appear when ready. Check each release's supported versions and tested combinations before installing.
+Button+ Studio is an independent visual editor and controller for the original Button+ hardware. It includes **ButtonPlus-Studio**, alternative firmware that runs your designs on the panel.
 
-## Supported panels
+[Desktop downloads](https://github.com/matiediep/buttonplus-studio/releases) · [Homey Test](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) · [Home Assistant releases](https://github.com/matiediep/buttonplus-studio-home-assistant/releases) · [Official Button+ website](https://button.plus/)
 
-Use a **Button+ V2** or a **Button+ V1 with the V1 to V2 Base PCB Upgrade**. An original V1 main display on the upgrade board requires ButtonPlus-Studio firmware 0.3.236 or newer. [Button+ hardware and upgrade board](https://button.plus/product/12)
+## Gallery
+
+![Eight Button+ panel previews showing today's weather, a five-day forecast, rain radar, Sonos playback, light saturation, a thermostat, energy flows and electricity prices](docs/panel-screen-examples.png)
+
+*Studio previews with sample data. The layouts are editable, and available controls and readings depend on the devices and sources you connect.*
+
+## What you can do
+
+- **Design screens and buttons.** Arrange text, icons, clocks and live values. Save main screens and button modules in the Library and reuse them across pages.
+- **Control your home.** Use physical buttons for lights, media, heating and other devices through Homey, Home Assistant or MQTT. Use live readings for weather, energy and other information at a glance.
+- **Manage your panel.** Install ButtonPlus-Studio over USB and make a backup first. Use Studio for signed firmware updates and Desktop for USB recovery.
+
+## Choose a Studio edition
+
+| Edition | What it provides |
+| --- | --- |
+| **Button+ Studio Desktop** | Standalone editor, local MQTT, USB setup and recovery on macOS (Apple Silicon) and Windows (x64). It can also connect to Homey or Home Assistant. |
+| **Button+ Studio for Homey** | Editor, panel control, Homey device capabilities and Flows. |
+| **Button+ Studio for Home Assistant** | A native integration with an editor in the sidebar and Home Assistant entities for live values and button actions. |
+
+## Hardware and acknowledgements
+
+Thanks to the makers of [Button+](https://button.plus/) for creating the modular hardware, tactile buttons and displays that Studio builds on. Visit their website for the original hardware, accessories, manufacturer firmware and support.
+
+ButtonPlus-Studio is alternative software for **Button+ V2** and **Button+ V1 with the V1 to V2 Base PCB Upgrade**. An original V1 main display on the upgraded board requires ButtonPlus-Studio firmware **0.3.236 or newer**. [V1 to V2 upgrade board](https://button.plus/product/12)
+
+Thanks also to the Homey, Home Assistant and open-source projects that Studio uses. The app lists bundled components and their notices under **Info → Libraries and licenses**. Desktop releases include the matching source archive and licensing information.
 
 ## Quick start
 
-1. **Choose where to manage your panel.** Use Button+ Studio Desktop on macOS (Apple Silicon) or Windows (x64) for standalone operation and initial USB setup. Homey and Home Assistant each have their own Studio editor and can manage a panel.
-2. **Open Quick Start in Desktop and connect your panel by USB.** For a panel running the original firmware, choose **Panels → Add panel → Install a new panel** and follow the backup and installation steps. For a panel already running ButtonPlus-Studio, choose **Pair an existing panel**.
-3. **Pair with the Studio edition that will manage the panel.** Use the five-character code shown on the panel. Follow that edition's Quick Start guide to connect your smart-home sources.
-4. **Create and place a design.** Build a screen or button module in **Library**, assign it to a page under **Panels**, then choose **Place** to send the design to your panel.
+1. **Install Button+ Studio Desktop** from [GitHub Releases](https://github.com/matiediep/buttonplus-studio/releases). Use the Mac DMG or Windows Setup EXE. Desktop handles initial USB setup for all three editions.
+2. **Choose one controller per panel.** Keep Desktop as the controller, install the [Homey beta](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/), or [open Button+ Studio in Home Assistant](https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&repository=buttonplus-studio-home-assistant&category=integration). On Home Assistant 2026.11 or later, connect your own GitHub account if prompted, retry, then choose **Add → Install → Set up**.
+3. **Open Info → Quick Start in your chosen edition.** If the panel runs manufacturer firmware, follow the USB wizard to back it up and install ButtonPlus-Studio. If it already runs compatible Studio firmware, pair it with the five-character code. Then create a design in the Library and place it on your panel.
 
-## Releases and support
+## Beta updates and support
 
-- [Public releases and prereleases](https://github.com/matiediep/buttonplus-studio/releases)
-- [Home Assistant Marketplace distribution](https://github.com/matiediep/buttonplus-studio-home-assistant)
-- [Report an issue](https://github.com/matiediep/buttonplus-studio/issues)
+- **Desktop:** Choose a GitHub **Pre-release** for the first install. For updates, open **Configuration → App updates → Beta**.
+- **Homey:** Use [Homey Test](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/). Homey delivers updates for that channel.
+- **Home Assistant:** In the Marketplace menu for Button+ Studio, choose **Include pre-releases**. Install the update under **Settings → Updates**, then restart Home Assistant.
+
+Each release lists supported versions and tested combinations. Open **Info** in Studio for the built-in guides, or [report a Studio issue on GitHub](https://github.com/matiediep/buttonplus-studio/issues).
