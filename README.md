@@ -4,7 +4,7 @@
 
 Button+ Studio is an independent visual editor and controller for the original Button+ hardware. It includes **ButtonPlus-Studio**, alternative firmware that runs your designs on the panel.
 
-[Desktop downloads](https://github.com/matiediep/buttonplus-studio/releases) · [Homey Test](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) · [Home Assistant releases](https://github.com/matiediep/buttonplus-studio-home-assistant/releases) · [Official Button+ website](https://button.plus/)
+[Desktop downloads](https://github.com/matiediep/buttonplus-studio/releases) · [Current Homey beta release](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) · [Home Assistant releases](https://github.com/matiediep/buttonplus-studio-home-assistant/releases) · [Official Button+ website](https://button.plus/)
 
 ## Gallery
 
@@ -43,7 +43,7 @@ Thanks also to the Homey, Home Assistant and open-source projects that Studio us
 ## Beta updates and support
 
 - **Desktop:** Choose a GitHub **Pre-release** for the first install. For updates, open **Configuration → App updates → Beta**.
-- **Homey:** Use [Homey Test](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/). Homey delivers updates for that channel.
+- **Homey:** Install the [current Homey beta release](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) from Homey Test. That page shows the current version and changelog, and Homey delivers updates for the Test channel.
 - **Home Assistant:** In the Marketplace menu for Button+ Studio, choose **Include pre-releases**. Install the update under **Settings → Updates**, then restart Home Assistant.
 
 Each release lists supported versions and tested combinations. Open **Info** in Studio for the built-in guides, or [report a Studio issue on GitHub](https://github.com/matiediep/buttonplus-studio/issues).
