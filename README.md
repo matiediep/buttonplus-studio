@@ -8,7 +8,7 @@ Button+ Studio is an independent visual editor and controller for the original B
 
 ## Gallery
 
-![Eight Button+ panel previews showing today's weather, a five-day forecast, rain radar, Sonos playback, light saturation, a thermostat, energy flows and electricity prices](docs/panel-screen-examples.png)
+![Twelve Button+ panel previews showing the kitchen home screen, NPO Radio 2 with its station logo, the kitchen audio overview, compact waste collection, lighting colour, a thermostat, rain radar, electricity prices, a five-day weather forecast, a kitchen shade, solar energy flows and an EV charging schedule](docs/panel-screen-examples.png)
 
 *Studio previews with sample data. The layouts are editable, and available controls and readings depend on the devices and sources you connect.*
 
