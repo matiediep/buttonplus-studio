@@ -6,6 +6,22 @@ Button+ Studio is an independent visual editor and controller for the original B
 
 [Desktop downloads](https://github.com/matiediep/buttonplus-studio/releases) · [Current Homey beta release](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) · [Home Assistant releases](https://github.com/matiediep/buttonplus-studio-home-assistant/releases) · [Official Button+ website](https://button.plus/)
 
+<!-- Homey press kit, Open Home Foundation brand assets, and the Button+ Studio wordmark. -->
+<p align="center">
+  <a href="https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/" title="Current Homey beta release"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logos/homey-dark.png">
+    <img src="docs/logos/homey-light.png" alt="Homey beta release" width="76" height="28">
+  </picture></a>&emsp;
+  <a href="https://github.com/matiediep/buttonplus-studio-home-assistant/releases" title="Home Assistant releases"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logos/home-assistant-dark.png">
+    <img src="docs/logos/home-assistant-light.png" alt="Home Assistant releases" width="134" height="28">
+  </picture></a>&emsp;
+  <a href="https://button.plus/" title="Official Button+ website"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logos/button-plus-dark.png">
+    <img src="docs/logos/button-plus-light.png" alt="Official Button+ website" width="78" height="28">
+  </picture></a>
+</p>
+
 ## Gallery
 
 ![Twelve Button+ panel previews showing the kitchen home screen, NPO Radio 2 with its station logo, the kitchen audio overview, compact waste collection, lighting colour, a thermostat, rain radar, electricity prices, a five-day weather forecast, a kitchen shade, solar energy flows and an EV charging schedule](docs/panel-screen-examples.png)
