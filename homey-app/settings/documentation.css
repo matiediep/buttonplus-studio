@@ -177,8 +177,6 @@
 .quick-start-copy h3{margin:0 0 4px;font-size:17px}
 .quick-start-copy p{margin:0;line-height:1.55}
 .quick-start-copy p+p{margin-top:7px}
-.quick-start-design-steps{list-style:decimal;margin:4px 0 0;padding-inline-start:1.5em}
-.quick-start-design-steps li+li{margin-top:5px}
 .quick-start-copy a{color:#285689}
 .quick-start-downloads{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .quick-start-downloads .quick-start-download{
@@ -191,22 +189,13 @@
  min-height:82px;padding:8px;display:grid;place-content:center;place-items:center;
  gap:6px;border-radius:8px;background:#edf3fa;color:#285689;line-height:1.25;font-size:12px;font-weight:650
 }
-.quick-start-usb,.quick-start-flash{grid-auto-flow:column}
+.quick-start-usb{grid-auto-flow:column}
 .quick-start-computer{position:relative;width:52px;height:32px;border:3px solid #285689;border-radius:4px;background:#d3dfee}
 .quick-start-computer::after{
  content:'';position:absolute;left:-7px;right:-7px;bottom:-6px;height:4px;border-radius:0 0 4px 4px;background:#285689
 }
 .quick-start-cable{padding:0 5px;border-bottom:2px dashed #658bb6}
 .quick-start-device{padding:7px 6px;border:2px solid #285689;border-radius:4px}
-.quick-start-flash span{border:1px solid #aac4dd;border-radius:5px;padding:6px;text-align:center;background:#fff}
-.quick-start-panel{grid-template-columns:36px 36px}
-.quick-start-panel span,.quick-start-panel i{display:block;border:3px solid #30445a;background:#132734;border-radius:4px}
-.quick-start-panel span{
- grid-column:1/-1;width:100%;height:38px;
- background:linear-gradient(90deg,#79d4ed 22px,transparent 0) 8px 8px/44px 3px no-repeat,
-            linear-gradient(90deg,#a8bccd 38px,transparent 0) 8px 19px/55px 3px no-repeat,#132734
-}
-.quick-start-panel i{width:100%;height:18px;border-bottom-color:#da9d51}
 @media(max-width:680px){
  .quick-start-steps>li{grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px}
  .quick-start-steps>li::before{width:28px;height:28px}
