@@ -5,7 +5,6 @@ if (window.desktopStudio?.appUpdate) {
   let appUpdateActionPending = false;
   let announcedUpdate = false;
   const renderStudio = render;
-  const renderConfiguration = configurationView;
   const renderManagement = managementConfigurationView;
 
   /** Reattaches the update shortcut whenever Studio redraws its version footer. */
@@ -38,22 +37,12 @@ if (window.desktopStudio?.appUpdate) {
   function openAppUpdates() {
     view = 'configuration';
     infoGuide = '';
+    settingsOverview = false;
     configurationSection = 'appUpdates';
     render();
     window.scrollTo({top: 0, behavior: 'instant'});
-    document.getElementById('configuration-tab-appUpdates')?.focus({preventScroll: true});
+    document.querySelector(compactSettings()?'.settings-back':'#configuration-tab-appUpdates')?.focus({preventScroll: true});
   }
-
-  /** Adds a Desktop-specific configuration tab using the existing keyboard navigation. */
-  configurationView = function () {
-    const title = esc(studioT('App updates'));
-    const selected = configurationSection === 'appUpdates';
-    const tab = `<button role="tab" id="configuration-tab-appUpdates" aria-controls="configuration-tab-panel"
-       aria-selected="${selected}" tabindex="${selected ? 0 : -1}" data-action="configuration-section"
-       data-value="appUpdates" class="${selected ? 'active' : ''}"><span aria-hidden="true">↥</span>
-       <span><strong>${title}</strong></span></button>`;
-    return renderConfiguration().replace('<button role="tab" id="configuration-tab-firmware"', tab + '$&');
-  };
 
   /** Renders the app update panel independently of the selected panel controller. */
   managementConfigurationView = function () {
@@ -116,7 +105,7 @@ if (window.desktopStudio?.appUpdate) {
     if (status) appUpdateStatus = status;
     renderUpdateShortcut();
     const panel = document.getElementById('configuration-tab-panel');
-    if (panel?.getAttribute('aria-labelledby') !== 'configuration-tab-appUpdates') return;
+    if (!panel || configurationSection !== 'appUpdates') return;
     const focused = document.activeElement;
     const selector = ['desktop-app-update-startup', 'desktop-app-update-channel'].includes(focused?.id) ? '#' + focused.id :
       focused?.dataset.desktopUpdateAction ? `[data-desktop-update-action="${focused.dataset.desktopUpdateAction}"]` : null;

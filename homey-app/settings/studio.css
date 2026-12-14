@@ -330,18 +330,56 @@
  .library-group {padding:10px}
 }
 /* General configuration follows Studio's panel and library design. */
-.configuration-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
-.configuration-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px 5px 0;border:1px solid #d2dce0;border-radius:12px 12px 0 0;background:#e9eef0;min-width:0}
-#app .configuration-tabs button{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;width:100%;padding:16px 8px;margin:0;border:0;border-radius:8px 8px 0 0;background:transparent;color:#64757d;position:relative;text-align:center;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
-#app .configuration-tabs button.active{background:white;color:#126c58;box-shadow:inset 0 -3px 0 #126c58}
-#app .configuration-tabs button:hover{background:#f4faf6;color:#126c58}
-.configuration-tabs button>span:first-child{font-size:23px;flex-shrink:0}
-.configuration-tabs strong{display:block;font-size:15px}
-.configuration-tabs small{display:block;font-size:11px;font-weight:400;margin-top:5px;color:#6f7c87;line-height:1.4}
+/* A vertical menu leaves space for the active settings form. */
+.configuration-layout{display:grid;grid-template-columns:clamp(210px,19vw,244px) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);align-items:start}
+.settings-heading{margin-bottom:20px}
+.settings-detail,.configuration-tabs{min-width:0}
+.configuration-tabs{display:grid;gap:2px;background:#fff;border:1px solid #dfe6e7;border-radius:13px;padding:10px}
+.settings-group{font-size:12px;letter-spacing:1px;font-weight:700;color:#5d706b;text-transform:uppercase;padding:12px 12px 5px}
+.configuration-tabs button+.settings-group{border-top:1px solid #e5eeec;margin-top:8px;padding-top:18px}
+#app .configuration-tabs button{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:12px 11px;text-align:start;width:100%;margin:0;background:#fff;color:#243739;min-height:44px;border:0;border-radius:7px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#app .configuration-tabs button.active,#app .configuration-tabs button:hover{background:#e8f4ed;color:#0b644f}
+.configuration-tabs svg,.settings-back svg{flex:none;width:19px;height:19px}
+.configuration-tabs svg:last-child{margin-inline-start:auto;width:16px}
+.configuration-tabs strong{font-size:15px;font-weight:600;display:block}
+.configuration-tabs small{display:block;color:#546966;font-size:12px;font-weight:400;margin-top:3px}
+.configuration-tabs [data-value="colors"] small,.configuration-tabs [data-value="icons"] small,.configuration-tabs [data-value="backgrounds"] small{display:none}
+.configuration-content .configuration-section-heading h2{margin-top:0}
+#app .settings-back{display:flex;align-items:center;gap:8px;color:#10654d;background:none;border:0;padding:0 0 12px;min-height:44px}
+.settings-detail .palette-intro{padding:14px;gap:10px}
+.settings-detail .palette-intro button{flex:none}
+.settings-detail{container-type:inline-size}
+@container(max-width:640px){
+ .configuration-content .palette-manage-families .palette-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .configuration-content .palette-intro,.configuration-content .configuration-target{align-items:flex-start;flex-direction:column}
+ .configuration-content .configuration-cards,.configuration-content .configuration-field-grid{grid-template-columns:minmax(0,1fr)}
+ .configuration-content .configuration-target select{min-width:0;max-width:100%}
+ .configuration-content .configuration-target>div{max-width:100%;min-width:0}
+}
+@container(max-width:330px){
+ .configuration-content .palette-manage-families .palette-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:751px) and (max-width:940px){
+ .configuration-layout{grid-template-columns:minmax(0,1fr)}
+ .configuration-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+ .configuration-tabs .settings-group{grid-row:1;margin:0;padding:8px;border:0}
+ .configuration-tabs button+.settings-group{margin:0;border:0;padding:8px}
+ .configuration-tabs button{grid-column:var(--group-column);grid-row:var(--entry-row)}
+ #app .configuration-tabs button{padding:9px 5px;gap:5px}
+}
+@media(max-width:750px){
+ .configuration-layout{display:block}
+ #app .shell:has(.configuration-layout) .topbar{display:none}
+ #app .shell:has(.configuration-layout) .content{padding:18px 14px}
+ .settings-heading{margin-bottom:12px}
+ #app .configuration-tabs button{min-height:50px;padding:9px 10px}
+ .configuration-tabs button+.settings-group{margin-top:7px;padding-top:16px}
+ .configuration-tabs small{font-size:13px}
+}
 .configuration-content{min-width:0}.configuration-target{border:1px solid #b5d6c7;border-radius:13px;background:#edf7f1;padding:20px 24px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;gap:15px}.configuration-target .field{margin:8px 0}.configuration-target select{font-size:23px;font-weight:700;min-width:240px;background:white}.configuration-target small{color:#647c74;font-size:12px}
 .configuration-cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}.configuration-card{margin-bottom:20px}.configuration-cards .configuration-card{margin-bottom:0}.configuration-card .boxtitle{padding:20px}.configuration-card .boxtitle h3{font-size:16px}.configuration-card .boxtitle p{font-size:12px;margin-top:5px}.configuration-card-icon{display:grid;place-items:center;background:#e5f2eb;color:#126c58;border-radius:10px;font-size:24px;width:42px;height:42px;flex-shrink:0}.configuration-card-body{padding:20px}.configuration-card-body p{font-size:13px;color:#6f7c87}.configuration-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.configuration-field-grid .field{min-width:0}.configuration-field-grid input,.configuration-field-grid select{width:100%}.configuration-switch{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px;font-size:13px}.configuration-switch strong{font-size:13px}.configuration-switch small{display:block;font-size:12px;color:#6f7c87;font-weight:400;line-height:1.5;margin-top:5px}.configuration-switch input{accent-color:#126c58;flex-shrink:0;width:20px;height:20px}.configuration-color-row{display:flex;align-items:center;gap:14px;margin-bottom:22px;font-size:14px}.configuration-color-row input{width:58px;height:50px;padding:4px;border:1px solid #d2dce0;border-radius:9px;background:white;flex-shrink:0}.configuration-color-row p{font-size:12px;margin:4px 0 0}.configuration-hint{font-size:12px!important;line-height:1.5;margin:12px 0 0!important}.configuration-card input[type=range]{accent-color:#126c58;width:100%;padding:0}.configuration-card output{float:right;color:#126c58;font-weight:700}.configuration-section-heading{margin:0 0 20px}.configuration-section-heading h2{font-size:22px}.configuration-section-heading p{font-size:14px;color:#6f7c87;margin:6px 0}.configuration-empty{padding:25px}.configuration-empty p{font-size:13px;color:#6f7c87;margin-bottom:0}.connection-details{margin:18px 0 0}.connection-details>div{display:flex;justify-content:space-between;gap:20px;padding:11px 0;border-bottom:1px solid #edf0f2;font-size:13px}.connection-details dt{color:#6f7c87}.connection-details dd{margin:0;font-weight:600;overflow-wrap:anywhere}.tag.neutral{background:#edf0f2;color:#6f7c87}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:1150px){.configuration-cards{grid-template-columns:1fr}}
-@media(max-width:750px){.configuration-tabs small{display:none}.configuration-tabs button>span:first-child{display:none}#app .configuration-tabs button{padding:14px 3px}.configuration-tabs strong{font-size:12px}.configuration-target{padding:18px}.configuration-target select{min-width:160px}.configuration-content .savebar{flex-wrap:wrap}.configuration-field-grid{grid-template-columns:1fr}}
+@media(max-width:750px){.configuration-target{padding:18px}.configuration-target select{min-width:160px}.configuration-content .savebar{flex-wrap:wrap}.configuration-field-grid{grid-template-columns:1fr}}
 
 /* Preview BAR TFT proportions: 160x80 pixels; icon 48x48, centered below the top label. */
 .mini-screen{font-family:"Panel Inter",Arial,sans-serif;font-weight:600;--panel-font-em:calc(2048 / 2478);width:100%;aspect-ratio:2/1;container-type:inline-size;display:flex;flex-direction:column;overflow:hidden;background:#000;border-radius:3px;color:#e2e9e8;min-width:0}
@@ -2106,7 +2144,6 @@ dialog[open], dialog .modalbody {
 #app .panel-more[open]{flex-basis:100%}
 #app .draft-notice{font-size:13px;color:#455c55}
 @media(max-width:650px){
- .configuration-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
  #app .library-tabs{display:grid;grid-template-columns:1fr;padding:0}
  #app .library-tab{max-width:none;min-height:46px;padding:10px;border-radius:8px}
  #app .library-tab small{display:block}
@@ -2131,12 +2168,17 @@ dialog[open], dialog .modalbody {
 .connection-actions{flex-wrap:wrap;margin-top:12px}
 @media(min-width:751px){#app .sidebar:has(.controller-shortcuts){overflow-y:auto}}
 @media(max-width:750px){
- #app .sidebar:has(.controller-shortcuts){flex-wrap:wrap}
- .controller-shortcuts{display:flex;gap:4px;margin:0 0 0 auto;padding:0}
- #app .sidebar .controller-shortcut{grid-template-columns:20px auto;gap:6px}
- #app .sidebar .controller-shortcut svg{display:block}
- .controller-shortcut strong{display:none}
- .controller-shortcut small{grid-column:auto;font-size:10px}
+ #app .sidebar{display:grid;grid-template-columns:repeat(4,minmax(min-content,1fr));gap:2px;padding:8px}
+ #app .sidebar>.brand,#app .sidebar>.controller-shortcuts{display:none}
+ #app .sidebar>button.nav{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;gap:5px;margin:0;width:100%;padding:7px 2px;font-size:12px}
+ #app .sidebar>button.nav svg{display:block;width:19px;height:19px}
+ #app .sidebar>button.nav .nav-text{display:block;white-space:nowrap}
+ #app .sidebar>.quick-start-nav{grid-column:1/-1;flex-direction:row}
+}
+
+@media(max-width:360px){
+ #app .sidebar{padding-inline:3px}
+ #app .sidebar>button.nav{font-size:11px}
 }
 
 #modal .screen-add-options > .configuration-hint {margin:3px 8px 5px}

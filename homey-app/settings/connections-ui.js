@@ -152,6 +152,7 @@ function navigateControllerConnection(id) {
  if(!Object.hasOwn(controllerConnections,id))return;
  infoGuide='';
  view='configuration';
+ settingsOverview=false;
  configurationSection='connections';
  render();
  const heading=$(`#connection-${id}-heading`);

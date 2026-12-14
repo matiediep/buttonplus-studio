@@ -34,9 +34,6 @@ const seed=requireStudio('./src/runtime.cjs').seed();
 seed.screens[0].elements=seed.screens[0].elements.filter(item=>!String(item.source).startsWith('mqtt|'));
 seed.modules[0].actions=['none','none'];
 fs.writeFileSync(path.join(output,'seed.json'),JSON.stringify(seed));
-const desktopUi=path.join(output,'desktop-ui.js');
-fs.writeFileSync(desktopUi,fs.readFileSync(desktopUi,'utf8').replace(
- String.raw`return html.replace(/<button role="tab" id="configuration-tab-icons"[\s\S]*?<\/button>/,'');`,'return html;'));
 const base=path.join(studio,'vendor/studio/lib/native');
 fs.copyFileSync(path.join(base,'catalog.json'),path.join(output,'../panel_icon_catalog.json'));
 const {icons,extendedIcons}=require(path.join(base,'catalog.json'));

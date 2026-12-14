@@ -50,11 +50,6 @@ mqttConfigurationView=function(){
  const local=configuration.brokers.find(b=>b.brokerid==='desktop');
  return `<div class="configuration-section-heading"><h2>${studioT("MQTT connections")}</h2><p>${studioT("Use the built-in broker or add your own.")}</p></div>${configurationCard('⌂',studioT("Built-in MQTT server"),studioT("Starts with Studio."),`<span class="tag">${studioT(local?.connected?"Connected":"Connecting…")}</span><dl class="connection-details"><div><dt>${studioT("Server address")}</dt><dd>127.0.0.1</dd></div><div><dt>${studioT("MQTT port")}</dt><dd>${local?.port||'—'}</dd></div><div><dt>${studioT("Sign-in")}</dt><dd>${studioT("Managed by Studio")}</dd></div></dl><p>${studioT("The demo server is local to this computer.")}</p><p class="configuration-hint">${studioT("Try ⟦0⟧ for temperature or ⟦1⟧ for lamp status. Demo buttons send ON and OFF to ⟦2⟧.", {0:"<code>studio/demo/temperature</code>",1:"<code>studio/demo/lamp/state</code>",2:"<code>studio/demo/lamp/set</code>"})}</p>`)}<div class="row spread configuration-section-heading"><h2>${studioT("Other MQTT servers")}</h2><button data-action="add-broker">${studioT("+ Add server")}</button></div>${configuration.brokers.map((b,i)=>b.brokerid==='desktop'?'':brokerEditor(b,i)).join('')}${mqttIncidentGroupsView()}<div class="savebar"><span>${studioT("Test messages can control real devices.")}</span><button class="primary" data-action="save-configuration" data-value="mqtt">${studioT("Save MQTT settings")}</button></div>`;
 };
-const desktopConfigurationView=configurationView;
-configurationView=function(){
- const html=desktopConfigurationView();
- return html.replace(/<button role="tab" id="configuration-tab-icons"[\s\S]*?<\/button>/,'');
-};
 firmwareConfigurationView=function(){return `<div class="configuration-section-heading"><h2>${studioT("Firmware")}</h2><p>${studioT("Demo panels need no firmware.")}</p></div><div class="box" style="padding:24px"><strong>${studioT("Physical panels")}</strong><p>${studioT("Design locally and test MQTT.")}</p></div>`;};
 managementConfigurationView=function(){
  return studioManagementView({
@@ -481,7 +476,7 @@ let desktopHueState,desktopHueCheck;
 
 /** Adds a Desktop-only service without registering Hue as a panel owner. */
 function desktopHueShortcut(sidebar){
- const nav=sidebar.querySelector('.controller-shortcuts');
+ const nav=(compactSettings()&&document.querySelector('.controller-connection-cards'))||sidebar.querySelector('.controller-shortcuts');
  if(!nav||nav.querySelector('#hue-status'))return;
  nav.insertAdjacentHTML('beforeend',`<button type="button" class="nav controller-shortcut" data-action="desktop-hue-manage">
   <span class="controller-shortcut-name">Philips Hue</span>

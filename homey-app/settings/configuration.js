@@ -524,7 +524,108 @@ function loadStudioAsset(file){
  }
  return studioAssetLoads.get(file);
 }
-function configurationView(){if(!configuration)return ("<p>" + studioT("Configuratie wordt geladen…") + "</p>");return `<div class="heading"><div><div class="eyebrow" style="margin-bottom:10px">${studioT("De basis van je bediening")}</div><h1>${studioT("Instellingen")}</h1><p>${studioT("Instellingen voor Studio en alle panelen.")}</p></div></div>${panelAvailabilityView()}<div class="configuration-layout"><div class="configuration-tabs" role="tablist" aria-label="${studioT("Configuratieonderdelen")}">${[['colors',studioT("Kleurenpalet"),studioT("Benoemde kleuren voor je knoppen"),'◉'],['icons',studioT('Eigen iconen'),studioT('SVG toevoegen en terughalen'),'◇'],['backgrounds',studioT('Achtergronden'),studioT('Voor hoofdschermen en knopschermen'),'▧'],['mqtt','MQTT',studioT("Servers en verbindingen"),'⇄'],['firmware','Firmware',studioT("Updates voor het paneel"),'↥'],['manage',studioT("Beheer"),studioT("Diagnostiek en reservekopie"),'⚙'],['connections',studioT('Koppelingen'),studioT('Homey en Home Assistant'),'⇄']].map(([id,title,note,icon])=>`<button role="tab" id="configuration-tab-${id}" aria-controls="configuration-tab-panel" aria-selected="${configurationSection===id}" tabindex="${configurationSection===id?0:-1}" data-action="configuration-section" data-value="${id}" class="${configurationSection===id?'active':''}" title="${esc(note)}"><span aria-hidden="true">${icon}</span><span><strong>${title}</strong><small>${note}</small></span></button>`).join('')}</div><div class="configuration-content" role="tabpanel" id="configuration-tab-panel" aria-labelledby="configuration-tab-${configurationSection}">${configurationSection==='colors'?paletteView():configurationSection==='icons'?customIconConfigurationView():configurationSection==='backgrounds'?backgroundConfigurationView():configurationSection==='mqtt'?mqttConfigurationView():configurationSection==='firmware'?firmwareConfigurationView()+firmwareReleaseView():configurationSection==='connections'?controllerConnectionsView():managementConfigurationView()}</div></div>`}
+// The overview is a separate step on small screens. Desktop keeps the menu beside the form.
+let settingsOverview=false;
+const compactSettings=()=>globalThis.matchMedia?.('(max-width:750px)').matches===true;
+
+// Use the same order for rendering, keyboard movement and the current location.
+function settingsGroups(){
+ return [
+  ['Vormgeving',[
+   ['colors','Kleurenpalet','Benoemde kleuren voor je knoppen'],
+   ['icons','Eigen iconen','SVG toevoegen en terughalen'],
+   ['backgrounds','Achtergronden','Voor hoofdschermen en knopschermen'],
+  ]],
+  ['Verbindingen',[
+   ['connections','Koppelingen','Homey en Home Assistant'],
+   ['mqtt','MQTT','Servers en berichten'],
+  ]],
+  ['Systeem',[
+   ['firmware','Firmware','Paneelupdates'],
+   ['manage','Beheer','Diagnostiek en reservekopie'],
+  ]],
+ ];
+}
+
+// Resolve a section again after the host controller changes.
+function currentSetting(groups=settingsGroups()){
+ const group=groups.find(([,items])=>items.some(([id])=>id===configurationSection))||groups[0];
+ const section=group[1].find(([id])=>id===configurationSection)||group[1][0];
+ return [group[0],section];
+}
+
+// Distinguish connections, message brokers and updates with the Studio line style.
+const settingPaths={
+  colors:'M12 3a9 9 0 1 0 0 18c4 0 1-4 3-5s6 1 6-4a9 9 0 0 0-9-9ZM7 11h.5M10 7h.5M15 7h.5M17 11h.5',
+  icons:'M12 2l5 8H7ZM3 14h7v7H3Zm18 3.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z',
+  backgrounds:'M3 3h18v18H3ZM3 17l5-5 4 4 4-5 5 5M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
+  connections:'M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8',
+  mqtt:'M9 3h6v5H9ZM3 16h6v5H3Zm12 0h6v5h-6ZM12 8v4M6 16v-4h12v4',
+  firmware:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  manage:'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+  back:'M20 12H4m7-7-7 7 7 7',
+  next:'M9 6l6 6-6 6',
+  check:'M5 12l5 5L20 6',
+};
+
+// Render a decorative icon next to a text label.
+function settingIcon(id){
+ return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${settingPaths[id]}"/></svg>`;
+}
+
+// Reuse the status targets that already receive connection updates in the sidebar.
+function settingsConnectionStatus(){
+ const host=studioHostController();
+ return Object.entries(controllerConnections).filter(([id])=>id!==host).map(([id,controller])=>
+  `<small>${esc(controller.title)} · <span data-connection-status="${esc(id)}">${esc(controllerConnectionStatus(controller.details()))}</span></small>`).join('');
+}
+
+// Mobile list entries open a detail page. Wide screens use a vertical tab list.
+function settingsMenu(compact,groups){
+ const role=compact?'':'role="tablist" aria-orientation="vertical"';
+ return `<nav class="configuration-tabs" ${role} aria-label="${studioT('Configuratieonderdelen')}">
+  ${groups.map(([group,items],column)=>`<div class="settings-group">${studioT(group)}</div>
+   ${items.map(([id,label,note],row)=>{
+    const active=id===configurationSection;
+    const tab=compact?'':`role="tab" aria-controls="configuration-tab-panel" aria-selected="${active}" tabindex="${active?0:-1}"`;
+    const detail=compact&&id==='connections'?settingsConnectionStatus():note?`<small>${studioT(note)}</small>`:'';
+    return `<button id="configuration-tab-${id}" ${tab} style="--group-column:${column+1};--entry-row:${row+2}" data-action="configuration-section" data-value="${id}" class="${active&&!compact?'active':''}">
+     ${settingIcon(id)}<span><strong>${studioT(label)}</strong>${detail}</span>${compact?settingIcon('next'):active?settingIcon('check'):''}</button>`;
+   }).join('')}`).join('')}
+ </nav>`;
+}
+
+// Avoid constructing a hidden settings form on the mobile overview.
+function configurationView(){
+ if(!configuration)return '<p>'+studioT('Configuratie wordt geladen…')+'</p>';
+ const compact=compactSettings();
+ const groups=settingsGroups();
+ const [,section]=currentSetting(groups);
+ configurationSection=section[0];
+ const overview=compact&&settingsOverview;
+ const heading=overview||!compact?`<div class="heading settings-heading"><h1>${studioT('Instellingen')}</h1></div>`:'';
+ const back=compact&&!overview?`<button class="settings-back" data-action="settings-back">${settingIcon('back')}${studioT('Alle instellingen')}</button>`:'';
+ const panel=compact?`aria-label="${esc(studioT(section[1]))}"`:`role="tabpanel" aria-labelledby="configuration-tab-${configurationSection}"`;
+ return `${heading}${panelAvailabilityView()}<div class="configuration-layout">
+  ${overview||!compact?settingsMenu(compact,groups):''}
+  ${overview?'':`<div class="settings-detail">${back}<div class="configuration-content" id="configuration-tab-panel" ${panel}>
+   ${configurationSection==='colors'?paletteView():configurationSection==='icons'?customIconConfigurationView():configurationSection==='backgrounds'?backgroundConfigurationView():configurationSection==='mqtt'?mqttConfigurationView():configurationSection==='firmware'?firmwareConfigurationView()+firmwareReleaseView():configurationSection==='connections'?controllerConnectionsView():managementConfigurationView()}
+  </div></div>`}
+ </div>`;
+}
+
+// Restore focus to the selected entry when returning from a phone detail page.
+function selectSettingsSection(id,back=false){
+ settingsOverview=back;
+ configurationSection=id;
+ render();
+ const compact=compactSettings();
+ const target=compact&&!back?'.settings-back':'#configuration-tab-'+id;
+ const button=document.querySelector?.(target);
+ button?.focus({preventScroll:true});
+ if(compact&&!back)globalThis.scrollTo?.({top:0,behavior:'instant'});
+ else button?.scrollIntoView?.({block:'nearest'});
+}
 function panelStandbyView(panel){
  const sleep=panelPresence(panel.id).sleepState;
  const {scheduled=false,start='22:00',end='07:00',idle=false}=panel.standby||{};
@@ -1103,7 +1204,7 @@ document.addEventListener('change',async e=>{
  if(e.target.dataset.standby){applyPanelStandby(e.target);return;}if(e.target.id==='custom-icon-file'){await uploadCustomIcons(Array.from(e.target.files));return;}if(e.target.dataset.panelSetting){applyPanelSetting(e.target);return;}if(e.target.id==='configuration-panel'){panelId=e.target.value;pageId=panel().pages[0].id;await refreshPanelMetadata();render()}});
 let customIconsBusy=false;
 let customIconReport={message:'',files:[]};
-const customIconTab=()=>view==='configuration'&&configurationSection==='icons';
+const customIconTab=()=>view==='configuration'&&!settingsOverview&&configurationSection==='icons';
 
 function customIconConfigurationView(panels=configuration.panels) {
  const custom=IconLibrary.all().filter(icon=>CustomIcons.idPattern.test(icon.id));
@@ -1252,10 +1353,11 @@ case'panel-firmware-open':{
  panelId=value;
  infoGuide='';
  view='configuration';
+ settingsOverview=false;
  configurationSection='firmware';
  render();
  window.scrollTo({top:0,behavior:'instant'});
- $('#configuration-tab-firmware')?.focus({preventScroll:true});
+ $(compactSettings()?'.settings-back':'#configuration-tab-firmware')?.focus({preventScroll:true});
  return true;
 }
 case'panel-wifi-open':showPanelWifi(value);return true;
@@ -1299,7 +1401,16 @@ case'confirm-remove-panel':{
 
 case'reload-sonos-addresses':loadSonosAddressSettings();render();return true;
 case'test-sonos-address':case'save-sonos-address':await changeSonosAddress(+value,action==='test-sonos-address'?'test':'save');return true;
-case'test-broker':await testBrokerConnection(+value);return true;case'controller-connection':navigateControllerConnection(value);return true;case'configuration-section':configurationSection=value;render();return true;case'add-broker':configurationEdits.add('mqtt');configuration.brokers.push({brokerid:'',url:'mqtt://',port:1883,wsport:0,username:'',password:'',enabled:true,isNew:true});render();return true;case'remove-broker':configurationEdits.add('mqtt');configuration.brokers.splice(+value,1);render();return true;case'save-configuration':{if(configurationSaving)return true;configurationSaving=true;render();try{const saved=await api('POST','/studio/configuration',value==='manage'?managementSettingsPayload():{section:'mqtt',brokers:configuration.brokers.filter(b=>!b.protected&&b.brokerid!=='homey').map(b=>({...b,password:b.password||''}))});if(value==='mqtt')configuration.brokers=saved.brokers;else applySavedManagementSettings(saved);configurationEdits.delete(value);toast(studioT("App-instellingen opgeslagen."))}catch(e){toast(e.message)}finally{configurationSaving=false;render()}return true;}default:return false}}
+case'test-broker':await testBrokerConnection(+value);return true;case'controller-connection':navigateControllerConnection(value);return true;case'settings-back':selectSettingsSection(configurationSection,true);return true;
+case'configuration-section':selectSettingsSection(value);return true;case'add-broker':configurationEdits.add('mqtt');configuration.brokers.push({brokerid:'',url:'mqtt://',port:1883,wsport:0,username:'',password:'',enabled:true,isNew:true});render();return true;case'remove-broker':configurationEdits.add('mqtt');configuration.brokers.splice(+value,1);render();return true;case'save-configuration':{if(configurationSaving)return true;configurationSaving=true;render();try{const saved=await api('POST','/studio/configuration',value==='manage'?managementSettingsPayload():{section:'mqtt',brokers:configuration.brokers.filter(b=>!b.protected&&b.brokerid!=='homey').map(b=>({...b,password:b.password||''}))});if(value==='mqtt')configuration.brokers=saved.brokers;else applySavedManagementSettings(saved);configurationEdits.delete(value);toast(studioT("App-instellingen opgeslagen."))}catch(e){toast(e.message)}finally{configurationSaving=false;render()}return true;}default:return false}}
 
-// Arrow keys switch between the configuration tabs while keeping focus visible.
-document.addEventListener('keydown',e=>{const t=e.target.closest('[role="tab"][data-action="configuration-section"]');if(!t||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const ids=Array.from(document.querySelectorAll('[role="tab"][data-action="configuration-section"]'),tab=>tab.dataset.value),index=ids.indexOf(configurationSection);configurationSection=e.key==='Home'?ids[0]:e.key==='End'?ids[ids.length-1]:ids[(index+(e.key==='ArrowRight'?1:-1)+ids.length)%ids.length];render();document.querySelector('#configuration-tab-'+configurationSection).focus()});
+// Follow the displayed sections, including edition-specific entries.
+document.addEventListener('keydown',event=>{
+ const tab=event.target.closest('[role="tab"][data-action="configuration-section"]');
+ if(!tab||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+ event.preventDefault();
+ const ids=Array.from(tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]'),item=>item.dataset.value);
+ const step=['ArrowDown','ArrowRight'].includes(event.key)?1:-1;
+ const index=(ids.indexOf(tab.dataset.value)+step+ids.length)%ids.length;
+ selectSettingsSection(event.key==='Home'?ids[0]:event.key==='End'?ids.at(-1):ids[index]);
+});

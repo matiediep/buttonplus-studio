@@ -101,12 +101,16 @@ test('actual editor checkbox, save action and previews move shared content betwe
  assert.equal(vm.runInContext('DisplayModel.elements(state,screen(page().screen))[0].text',context),'Shared clock');
  assert.equal(vm.runInContext('state.screens[0].elements.length',context),0);
  assert.equal(vm.runInContext('state.screens[1].elements[0].text',context),'Previous');
+ // Simulate entering settings on a phone while panel metadata is still loading.
+ context.compactSettings=()=>true;
+ context.settingsOverview=false;
  let releaseMetadata;
  context.metadataPending=new Promise(resolve=>{releaseMetadata=resolve;});
  vm.runInContext("navigationRenders=[];render=()=>navigationRenders.push(view);refreshPanelMetadata=()=>metadataPending",context);
  const navigation=handlers.click[0]({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'nav',value:'configuration'}}:null}});
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(vm.runInContext('navigationRenders[0]',context),'configuration');
+ assert.equal(context.settingsOverview,true);
  releaseMetadata();await navigation;
 
 });

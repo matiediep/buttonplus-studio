@@ -248,8 +248,15 @@ test('Hue sidebar follows the registration and success offers only Continue',asy
    assert.equal(method,'GET');assert.equal(route,'/desktop/hue');calls++;return reply;
   }};
  require('node:vm').runInNewContext(feedback+source.slice(source.indexOf('let desktopHueState'),source.indexOf('function desktopHueSelection')),context);
+ context.compactSettings=()=>false;
  context.desktopHueShortcut({querySelector:()=>({querySelector:()=>null,insertAdjacentHTML:(_,html)=>{shortcut=html;}})});
  assert.match(shortcut,/Philips Hue/);
+ context.compactSettings=()=>true;
+ let mobileShortcut;
+ context.document={querySelector:selector=>selector==='.controller-connection-cards'?
+  {querySelector:()=>null,insertAdjacentHTML:(_,html)=>{mobileShortcut=html;}}:null};
+ context.desktopHueShortcut({});
+ assert.equal(mobileShortcut,shortcut);
  await context.desktopCheckHue();
  assert.equal(calls,1);
  assert.equal(label.textContent,'Connected');

@@ -1,5 +1,10 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Verbindingen": ["Connections", "Connexions", "Verbindungen", "Conexiones"],
+  "Systeem": ["System", "Système", "System", "Sistema"],
+  "Alle instellingen": ["All settings", "Tous les réglages", "Alle Einstellungen", "Todos los ajustes"],
+  "Servers en berichten": ["Servers and messages", "Serveurs et messages", "Server und Nachrichten", "Servidores y mensajes"],
+  "Paneelupdates": ["Panel updates", "Mises à jour du panneau", "Panel-Updates", "Actualizaciones del panel"],
   "Horizontaal": ["Horizontal", "Horizontal", "Horizontal", "Horizontal"],
   "Verticaal": ["Vertical", "Vertical", "Vertikal", "Vertical"],
   "Objecten op dit scherm": ["Objects on this screen", "Objets sur cet écran", "Objekte auf diesem Bildschirm", "Objetos en esta pantalla"],
