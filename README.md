@@ -58,9 +58,9 @@ Thanks also to the Homey, Home Assistant and open-source projects that Studio us
 
 ## Beta updates and support
 
-- **Desktop:** Choose a GitHub **Pre-release** for the first install. For updates, open **Configuration → App updates → Beta**.
+- **Desktop:** Choose a GitHub **Pre-release** for the first install. For updates, open **Configuration → App updates → Beta**. For Windows x64, download [beta 0.3.391](https://github.com/matiediep/buttonplus-studio/releases/tag/desktop-v0.3.391) manually. Both Setup and Portable are unsigned in this release.
 - **Homey:** Install the [current Homey beta release](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) from Homey Test. That page shows the current version and changelog, and Homey delivers updates for the Test channel.
-- **Home Assistant:** In the Marketplace menu for Button+ Studio, choose **Include pre-releases**. Install the update under **Settings → Updates**, then restart Home Assistant.
+- **Home Assistant:** Under **Settings → Devices & services → Marketplace**, open the Button+ Studio device page. Enable the **Pre-release** entity, then turn on its switch. Install the update under **Settings → Updates**, then restart Home Assistant. [Marketplace update guide](https://www.home-assistant.io/integrations/marketplace/#keeping-installations-up-to-date)
 
 Each release lists supported versions and tested combinations. Open **Info** in Studio for the built-in guides, or [report a Studio issue on GitHub](https://github.com/matiediep/buttonplus-studio/issues).
 

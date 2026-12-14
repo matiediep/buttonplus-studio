@@ -38,7 +38,7 @@ Vanaf Home Assistant 2026.11. [Open Button+ Studio in Home Assistant](https://my
 
 Je kunt de integratie ook vanuit **Instellingen → Marktplaats → Toevoegen via link** toevoegen. Plak `https://github.com/matiediep/buttonplus-studio-home-assistant` in het GitHub-veld en kies **Toevoegen**. Selecteer **Integratie** als de Marktplaats om een type vraagt. [Installatiestappen op GitHub](https://github.com/matiediep/buttonplus-studio-home-assistant#install-from-home-assistant-marketplace)
 
-**Bèta** via het menu van Button+ Studio in de Marktplaats. Kies **Pre-releases opnemen**, werk bij via **Instellingen → Updates** en herstart Home Assistant.
+Open voor **bèta-updates** onder **Instellingen → Apparaten en diensten → Marktplaats** de apparaatpagina van Button+ Studio. Schakel de entiteit **Pre-release** in en zet daarna de schakelaar aan. Installeer de update via **Instellingen → Updates** en herstart Home Assistant. [Marktplaats-documentatie](https://www.home-assistant.io/integrations/marketplace/#keeping-installations-up-to-date)
 
 ### Handmatig installeren met een ZIP-bestand
 
@@ -116,9 +116,11 @@ Een aantoonbaar ongewijzigde Desktop-startindeling maakt plaats voor een Home As
 
 Open de [openbare releases voor Studio Desktop](https://github.com/matiediep/buttonplus-studio/releases) en kies de release die je wilt installeren. Een versie met **Pre-release** is een bèta. Controleer het downloadbestand met `SHA256SUMS.txt` bij die release.
 
-- **Mac met Apple Silicon**. Open de DMG en sleep Button+ Studio Desktop naar **Programma’s**. Start daar de app. De openbare Mac-bèta 0.3.387 is met Developer ID ondertekend en door Apple genotariseerd.
-- **Windows x64**. Gebruik de Setup-EXE om Studio te installeren en vanuit Start te openen. De portable EXE start rechtstreeks vanuit een eigen map. Voor installatie vanuit Studio gebruik je de geïnstalleerde versie. De Windows-bèta 0.3.387 is ongetekend.
+- **Mac met Apple Silicon**. Open de DMG en sleep Button+ Studio Desktop naar **Programma’s**. Start daar de app. De openbare Mac-bèta 0.3.391 is met Developer ID ondertekend en door Apple genotariseerd.
+- **Windows x64**. Gebruik de Setup-EXE om Studio te installeren en vanuit Start te openen. De portable EXE start rechtstreeks vanuit een eigen map. Voor installatie vanuit Studio gebruik je de geïnstalleerde versie.
 
 Open in de geïnstalleerde app **Configuratie → App-updates**. Kies **Bèta** als je testversies wilt ontvangen en klik op **Nu controleren**. Zodra een nieuwere versie beschikbaar is, verschijnt **Nieuwe versie** naast het versienummer in de zijbalk. Klik op **Bijwerken** in het updatescherm. Je kunt daar ook kiezen voor **Updates automatisch installeren bij afsluiten**.
+
+Download [Windows-bèta 0.3.391](https://github.com/matiediep/buttonplus-studio/releases/tag/desktop-v0.3.391) handmatig. Zowel Setup als Portable voor Windows x64 is in deze release ongetekend.
 
 Bij **Bèta-updates voor controllers** opent **Open Homey Test** de testpagina van Button+ Studio in je browser. **Open Homey App Store** opent de algemene catalogus. Gebruik **Installeren** op de testpagina om de Homey-app bij te werken.
