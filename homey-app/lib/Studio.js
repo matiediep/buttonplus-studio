@@ -114,9 +114,11 @@ class Studio {
   }
   get firmwareReleases() {
     const {FirmwareReleases}=require('./native/FirmwareReleases');
+    const {bundledVersion}=require('./native/FirmwareUpgrade');
     return this.releaseService??=new FirmwareReleases({
       version:this.homey.manifest?.version||require('../package.json').version,
       minimum:138,
+      bundled:()=>bundledVersion,
       load:()=>this.homey.settings.get('studioFirmwareReleases'),
       save:value=>this.homey.settings.set('studioFirmwareReleases',value),
       active:()=>true,

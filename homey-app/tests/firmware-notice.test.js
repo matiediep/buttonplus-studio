@@ -1,0 +1,128 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {test} = require('node:test');
+const {createContext, runInContext} = require('node:vm');
+const {join} = require('node:path');
+
+const copies = ['../settings','../../standalone-studio/vendor/studio/settings'];
+const panels = [
+  {id:'old',name:'<Oud>',firmware:'0.3.338',available:true},
+  {id:'current',name:'Actueel paneel',firmware:'0.3.345',available:true},
+  {id:'offline',name:'Offline paneel',firmware:'0.3.341',available:false},
+  {id:'other',name:'Tweede oud paneel',firmware:'0.3.338',available:true},
+  {id:'demo',name:'Voorbeeld',firmware:'0.3.101',available:true,demo:true},
+];
+
+/** Run the shared firmware view with controlled time, storage and controller responses. */
+function noticeHarness(path, storage = new Map(), services = {}) {
+  const requests = [], dialogs = [], listeners = {}, installed = [];
+  const skip = {checked:false,addEventListener(event,listener){listeners[event]=listener;}};
+  const install = {addEventListener(event,listener){listeners[event]=listener;}};
+  const close = {};
+  let now = 0;
+  const host = {open:false,results:[],
+    querySelector(selector){return selector.endsWith('skip]') ? skip : install;},
+    querySelectorAll(selector){return selector.includes('close') ? [close] : host.results;},
+    addEventListener(event,listener){listeners[event]=listener;},
+    removeEventListener(event){delete listeners[event];},
+  };
+  const context = createContext({
+    Date:{now:()=>now}, location:{origin:'https://studio.example'}, view:'panels', tab:'screens',
+    homeyReady:true, homeyBridge:undefined, studioVisible:()=>true, studioPoll(){},
+    configuration:{panels},sharedPanelIndex:[{id:'btn_current'},{id:'remote',name:'Extern paneel'}],
+    studioT:(text,tokens)=>text.replace('⟦0⟧',tokens?.[0] ?? ''),
+    esc:value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;'),
+    document:{querySelector:()=>host.open ? host : null,getElementById:()=>host},
+    modal(title,subtitle,body,footer){
+      dialogs.push({title,body,footer}); host.open=true; skip.checked=false;
+      host.results=Array.from(body.matchAll(/data-firmware-notice-result/g),()=>({}));
+    },
+    localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
+    api:async (method,route,body)=>{
+      requests.push({method,route,body});
+      return services.api?.(method,route,body) ?? {bundled:'0.3.342'};
+    },
+    installBundledFirmware:async (id,report,files,version)=>{
+      installed.push([id,version]);
+      if(id==='old')throw new Error('proeffout');
+      return {message:'bevestigd'};
+    }, refreshPanelMetadata:async()=>{}, ...services.globals,
+  });
+  const run = script => runInContext(script,context);
+  run(readFileSync(join(__dirname,path,'firmware-notice-ui.js'),'utf8'));
+  return {run,requests,dialogs,host,installed,listeners,skip,advance:ms=>{now+=ms;},
+    dismiss(){host.open=false;listeners.close();}};
+}
+
+for (const path of copies) {
+  test(`${path} firmware notification reads once at launch and compares locally on navigation`,async()=>{
+    const test = noticeHarness(path);
+    await test.run('restoreSkippedFirmware()');
+    test.run('refreshFirmwareNoticeCatalogue()');
+    await test.run('firmwareNoticeCheck');
+    assert.equal(test.requests.length,1);
+    assert.equal(test.dialogs.length,1);
+    const {body} = test.dialogs[0];
+    assert.match(body,/&lt;Oud&gt;.*\s+.*0\.3\.338.*0\.3\.342/);
+    assert.match(body,/Actueel paneel.*\s+.*0\.3\.345.*Actueel/);
+    assert.match(body,/Paneel niet bereikbaar/);
+    assert.match(body,/Extern paneel/);
+    assert.doesNotMatch(body,/Voorbeeld/);
+    test.dismiss();
+    test.run('showFirmwareNotice()');
+    assert.equal(test.dialogs.length,1);
+    test.run("view='library'; showFirmwareNotice(); refreshFirmwareNoticeCatalogue()");
+    assert.equal(test.dialogs.length,2);
+    assert.equal(test.requests.length,1);
+    test.advance(24*60*60*1000);
+    test.run('refreshFirmwareNoticeCatalogue()');
+    await test.run('firmwareNoticeCheck');
+    assert.equal(test.requests.length,2);
+  });
+
+  test(`${path} exact skip persists and a newer version is offered`,async()=>{
+    const storage = new Map();
+    const first = noticeHarness(path,storage);
+    first.run('refreshFirmwareNoticeCatalogue()');
+    await first.run('firmwareNoticeCheck');
+    first.skip.checked=true;
+    first.dismiss();
+    const next = noticeHarness(path,storage);
+    await next.run('restoreSkippedFirmware()');
+    next.run('refreshFirmwareNoticeCatalogue()');
+    await next.run('firmwareNoticeCheck');
+    assert.equal(next.dialogs.length,0);
+    next.run('adoptFirmwareNoticeCatalogue({bundled:"0.3.342",latest:"0.3.343",assetId:37})');
+    assert.equal(next.dialogs.length,1);
+    assert.match(next.dialogs[0].body,/0\.3\.343/);
+  });
+
+  test(`${path} batch skips current and offline panels and continues after one failure`,async()=>{
+    const test = noticeHarness(path);
+    test.run('refreshFirmwareNoticeCatalogue()');
+    await test.run('firmwareNoticeCheck');
+    assert.deepEqual(test.installed,[]);
+    await test.listeners.click();
+    assert.deepEqual(test.installed,[['old','0.3.342'],['other','0.3.342']]);
+    assert.equal(test.host.results[0].textContent,'proeffout');
+    assert.equal(test.host.results[3].textContent,'bevestigd');
+  });
+
+  test(`${path} GitHub updates are sent to the existing signed package route`,async()=>{
+    const status = {status:'succeeded',result:{firmware:'0.3.343'}};
+    const test = noticeHarness(path,new Map(),{
+      api:(method,route,body)=>method==='GET' ? status : body.action==='install'
+        ? {operationId:'test-operation'} : {bundled:'0.3.342',latest:'0.3.343',assetId:37},
+      globals:{waitForFirmwareUpdate:async result=>result.result.firmware},
+    });
+    test.run('refreshFirmwareNoticeCatalogue()');
+    await test.run('firmwareNoticeCheck');
+    await test.listeners.click();
+    assert.equal(test.requests.length,5);
+    assert.equal(test.requests[1].body.assetId,37);
+    assert.equal(test.requests[3].body.panelId,'other');
+    assert.match(test.requests[4].route,/\/studio\/firmware\/status\/test-operation$/);
+  });
+}

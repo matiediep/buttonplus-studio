@@ -29,7 +29,7 @@ function fixture(FirmwareReleases, stored) {
   ];
   const calls = [], applied = [];
   const create = version => new FirmwareReleases({
-    version, minimum:138, load:()=>config, save:next=>{config=next;},
+    version, minimum:138, bundled:()=>'0.3.150', load:()=>config, save:next=>{config=next;},
     panels:()=>panels, busy:()=>busy, active:()=>true, panelsReady:()=>true,
     apply:(id, operation, bytes)=>applied.push({id, operation, bytes}),
     status:()=>({status:'running'}),
@@ -58,6 +58,10 @@ for (const [edition, FirmwareReleases] of Object.entries(editions)) {
     studio.start();
     assert.equal(studio.timer,undefined);
     assert.deepEqual(f.calls,[]);
+    const bundledOnly = await studio.request({action:'state'});
+    assert.equal(bundledOnly.bundled,'0.3.150');
+    assert.equal(bundledOnly.latest,null);
+    assert.deepEqual(f.calls,[]);
     await studio.request({action:'configure',token:f.token});
     assert.ok(studio.timer);
     await studio.request({action:'disconnect'});
@@ -73,6 +77,7 @@ for (const [edition, FirmwareReleases] of Object.entries(editions)) {
       assert.equal(config.token, undefined);
       assert.equal(config.repository, undefined);
       assert.ok(f.calls.every(path=>path==='/firmware'||path.startsWith('/repos/matiediep/buttonplus-firmware-test')));
+      assert.equal(config.bundled, '0.3.150');
       assert.equal(config.latest, '0.3.155');
       assert.equal(config.automatic, false);
       assert.equal(config.installable, true);

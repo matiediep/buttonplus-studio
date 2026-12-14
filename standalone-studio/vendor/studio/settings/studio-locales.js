@@ -1,5 +1,15 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Paneelfirmware bijwerken": ["Update panel firmware", "Mettre à jour le micrologiciel des panneaux", "Panel-Firmware aktualisieren", "Actualizar el firmware de los paneles"],
+  "Update naar ⟦0⟧ beschikbaar": ["Update to ⟦0⟧ available", "Mise à jour vers ⟦0⟧ disponible", "Update auf ⟦0⟧ verfügbar", "Actualización a ⟦0⟧ disponible"],
+  "Firmwarestatus onbekend": ["Firmware status unknown", "État du micrologiciel inconnu", "Firmwarestatus unbekannt", "Estado del firmware desconocido"],
+  "Sla de aangeboden firmwareversies voor deze panelen over": ["Skip these firmware versions for these panels", "Ignorer ces versions pour ces panneaux", "Diese Firmware-Versionen für diese Panels überspringen", "Omitir estas versiones de firmware para estos paneles"],
+  "Panelen bijwerken": ["Update panels", "Mettre à jour les panneaux", "Panels aktualisieren", "Actualizar los paneles"],
+  "Beheer via de gekoppelde controller": ["Managed by its controller", "Géré par son contrôleur", "Wird über den zugehörigen Controller verwaltet", "Gestionado por su controlador"],
+  "Deze versie is overgeslagen": ["This version was skipped", "Cette version a été ignorée", "Diese Version wurde übersprungen", "Esta versión se ha omitido"],
+  "Update via USB nodig": ["USB update required", "Mise à jour par USB requise", "USB-Update erforderlich", "Se requiere una actualización por USB"],
+  "Open Configuratie → Firmware om dit paneel met een back-up bij te werken.": ["Open Settings → Firmware to update this panel with a backup.", "Ouvrez Configuration → Micrologiciel pour mettre ce panneau à jour avec une sauvegarde.", "Öffne Einstellungen → Firmware, um dieses Panel mit einer Sicherung zu aktualisieren.", "Abre Configuración → Firmware para actualizar este panel con una copia de seguridad."],
+  "Later": ["Later", "Plus tard", "Später", "Más tarde"],
   "Studio verwijdert ook het apparaat uit Home Assistant.": ["Studio also removes the device from Home Assistant.", "Studio supprime aussi l’appareil de Home Assistant.", "Studio entfernt das Gerät auch aus Home Assistant.", "Studio también elimina el dispositivo de Home Assistant."],
   "Standaard volumestap (%)": ["Default volume step (%)", "Pas de volume par défaut (%)", "Standard-Lautstärkeschritt (%)", "Paso de volumen predeterminado (%)"],
   "Volumestap (%)": ["Volume step (%)", "Pas de volume (%)", "Lautstärkeschritt (%)", "Paso de volumen (%)"],

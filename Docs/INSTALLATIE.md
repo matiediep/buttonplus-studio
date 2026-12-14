@@ -57,6 +57,8 @@ Het bestand [ButtonPlus-Studio-Firmware.bpf](https://github.com/matiediep/button
 
 ### Een gekoppeld paneel bijwerken
 
+Studio toont bij het openen en bij schermwisselingen een overzicht als een gekoppeld paneel achterloopt. Met **Panelen bijwerken** werk je de bereikbare panelen één voor één bij. Vink overslaan aan om de aangeboden versie voor die panelen te verbergen. Zodra er een nieuwere versie is, verschijnt de melding weer. Studio vergelijkt de al geladen gegevens en controleert het ingestelde GitHub-firmwarekanaal dagelijks.
+
 - **Button+ Studio Desktop, Homey en Home Assistant** — Open **Configuratie → Firmware**, kies het paneel en laat **Meegeleverde firmware** geselecteerd en klik op **Bijwerken**. Studio controleert de slotgrootte en voert een ondersteunde migratie automatisch uit vóór installatie van de definitieve firmware.
 - **Van leveranciersfirmware naar Studio via USB** — Kies **Button+ Studio installeren via USB**. Desktop bewaart een volledige back-up van het paneel en installeert de USB-startfirmware. Koppel het paneel daarna en volg de netwerkstappen hierboven om 0.3.334 te installeren.
 - **Herstel via USB** — Open **Configuratie → Firmware → Firmware herstellen** in Desktop en sluit het paneel met een USB-datakabel aan.

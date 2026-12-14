@@ -109,7 +109,7 @@ function queueSave({notifyError=true,replacement}={}){
  });
  return savePromise;
 }
-async function boot(){try{const [data]=await Promise.all([api('GET','/studio/editor'),restoreStudioTip('panel-library-intro')]);if(!studioVisible()){homeyBridge.ready();return;}studioCatalogReleased=false;adoptStudioState(data);IconLibrary.setCustom(data.customIcons||[]);designRevision=0;lastSavedRevision=0;ColorPalette.addTemplateColors(state);catalog=data.catalog;configuration=data.configuration||{schema:ConfigSchema,brokers:[],panels:[],logEnabled:false,defaultBroker:'homey'};homeyReady=true;if(!state.panels.some(p=>p.id===panelId))panelId=state.panels[0]?.id||'';if(panelId&&!panel().pages.some(p=>p.id===pageId))pageId=DevicePages.startPage(panel(),state)?.id||panel().pages[0].id;
+async function boot(){try{const [data]=await Promise.all([api('GET','/studio/editor'),restoreStudioTip('panel-library-intro'),typeof restoreSkippedFirmware==='function'&&restoreSkippedFirmware()]);if(!studioVisible()){homeyBridge.ready();return;}studioCatalogReleased=false;adoptStudioState(data);IconLibrary.setCustom(data.customIcons||[]);designRevision=0;lastSavedRevision=0;ColorPalette.addTemplateColors(state);catalog=data.catalog;configuration=data.configuration||{schema:ConfigSchema,brokers:[],panels:[],logEnabled:false,defaultBroker:'homey'};homeyReady=true;if(!state.panels.some(p=>p.id===panelId))panelId=state.panels[0]?.id||'';if(panelId&&!panel().pages.some(p=>p.id===pageId))pageId=DevicePages.startPage(panel(),state)?.id||panel().pages[0].id;
  if(studioInitialViewPending){
   if(view==='panels'&&showQuickStartInSidebar()&&!sharedPanelIndex){
    await refreshSharedPanelIndex();
@@ -122,7 +122,9 @@ async function boot(){try{const [data]=await Promise.all([api('GET','/studio/edi
    studioAutoQuickStart=true;
   }
  }
- render();homeyBridge.ready();if(catalog.selectiveLive)void refreshControllerValues().catch(()=>{});}catch(e){
+ render();homeyBridge.ready();
+ if(typeof refreshFirmwareNoticeCatalogue==='function')refreshFirmwareNoticeCatalogue();
+ if(catalog.selectiveLive)void refreshControllerValues().catch(()=>{});}catch(e){
  homeyReady=false;
  $('#app').innerHTML=`<div style="padding:30px" role="status"><p>${studioT('Studio kon niet laden:')} ${esc(e.message)}</p><button id="studio-retry" type="button">${studioT('Opnieuw proberen')}</button></div>`;
  $('#studio-retry').addEventListener('click',()=>{
@@ -606,6 +608,7 @@ function render(){
  if(view==='info'&&infoGuide&&!infoGuideReady(infoGuide))void loadInfoGuide(infoGuide);
  loadVisiblePreviewExamples();
  if(typeof refreshEnergyPreview==='function')void refreshEnergyPreview();
+ if(typeof showFirmwareNotice==='function')showFirmwareNotice();
 }
 
 let infoGuide='', infoLanguage, desktopQuickStartEdition='desktop';

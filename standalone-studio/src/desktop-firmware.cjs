@@ -34,9 +34,11 @@ class DesktopFirmware {
  get releases(){
   const runtime=this.runtime;
   const {FirmwareReleases}=require('../vendor/studio/lib/native/FirmwareReleases');
+  const {bundledFirmware}=require('./bundled-firmware.cjs');
   return this.releaseService??=new FirmwareReleases({
    version:require('../package.json').version,
    minimum:138,
+   bundled:()=>bundledFirmware().version,
    load:()=>runtime.data.firmwareReleases,
    save:value=>{runtime.data.firmwareReleases=value;runtime.persist();},
    active:()=>!runtime.data.homeyConnection,

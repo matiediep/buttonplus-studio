@@ -9,6 +9,7 @@ const {readPackage,sendFirmware,migrateFirmwareLayout}=require('./FirmwareUpdate
 const ORIGINAL_TRANSITION=240;
 const CURRENT_TRANSITION=280;
 const TARGET=342;
+const bundledVersion=`0.3.${TARGET}`;
 const SLOT_OLD=0x200000;
 const SLOT_NEW=0x300000;
 const MAC=/^(?:[a-f0-9]{2}:){5}[a-f0-9]{2}$/;
@@ -55,7 +56,7 @@ class FirmwareUpgrade{
   // Prepare the upgrade from the reported slot size and firmware version.
   async planFromDiagnostics(info){
     const current=statusFor(info);
-    return {...current,version:`0.3.${TARGET}`,available:current.installed<TARGET,
+    return {...current,version:bundledVersion,available:current.installed<TARGET,
       requiresBackup:false};
   }
 
@@ -160,4 +161,4 @@ async function runFirmwareUpgrade(client,id,firmware,progress,timing,{plan,trans
   return sendFirmware(client,id,firmware,progress,timing);
 }
 
-module.exports={FirmwareUpgrade,runFirmwareUpgrade};
+module.exports={FirmwareUpgrade,runFirmwareUpgrade,bundledVersion};

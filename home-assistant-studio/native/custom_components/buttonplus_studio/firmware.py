@@ -270,7 +270,7 @@ class FirmwareReleases:
             if not asset or body.get("version") != asset["version"] or body.get("assetId") != asset["id"]:
                 raise ValueError("De aangeboden versie is gewijzigd. Controleer opnieuw.")
             return await self.install(panel, config, asset)
-        result = {"configured":bool(config.get("token")),
+        result = {"configured":bool(config.get("token")), "bundled":f"0.3.{UPGRADE_BUILD}",
                   "installed":self.installed(panel), "paired":bool(self.studio.transport.record(panel)),
                   "automatic":panel in config.get("automatic", []), "pending":panel in config.get("pending", [])}
         if self.last and self.last["panelId"] == panel:
