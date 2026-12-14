@@ -1,4 +1,11 @@
 {
+  "Overzichtspagina": "Overview page",
+  "Detailpagina": "Detail page",
+  "Kies wat je op de tegels ziet en wat er gebeurt als je op een lampknop drukt.": "Choose what appears on each tile and what happens when you press a light button.",
+  "Stel in hoe je een geselecteerde lamp bedient en welke functies op de knoppen beschikbaar zijn.": "Choose how to control a selected light and which functions appear on its buttons.",
+  "Met één druk op de knop schakel je de lamp aan of uit. Je blijft in het overzicht.": "Press once to switch the light on or off and stay on the overview.",
+  "Kies de naam en het icoon van de knop die dit overzicht opent.": "Choose the name and icon of the button that opens this overview.",
+  "Kies de kleuren en iconen voor dit sjabloon.": "Choose colours and icons for this template.",
   "Lampbediening": "Light controls",
   "Deze indeling geldt voor alle pagina’s met dit sjabloon.": "This layout applies to every page using this template.",
   "Zelf samenstellen": "Custom layout",
