@@ -38,7 +38,7 @@ Vanaf Home Assistant 2026.11. [Open Button+ Studio in Home Assistant](https://my
 
 Je kunt de integratie ook vanuit **Instellingen → Marktplaats → Toevoegen via link** toevoegen. Plak `https://github.com/matiediep/buttonplus-studio-home-assistant` in het GitHub-veld en kies **Toevoegen**. Selecteer **Integratie** als de Marktplaats om een type vraagt. [Installatiestappen op GitHub](https://github.com/matiediep/buttonplus-studio-home-assistant#install-from-home-assistant-marketplace)
 
-**Bèta** via het menu van Button+ Studio in de Marktplaats. Kies **Pre-releases opnemen**, werk bij via **Instellingen → Updates** en herstart Home Assistant.
+Open voor **bèta-updates** onder **Instellingen → Apparaten en diensten → Marktplaats** de apparaatpagina van Button+ Studio. Schakel de entiteit **Pre-release** in en zet daarna de schakelaar aan. Installeer de update via **Instellingen → Updates** en herstart Home Assistant. [Marktplaats-documentatie](https://www.home-assistant.io/integrations/marketplace/#keeping-installations-up-to-date)
 
 ### Handmatig installeren met een ZIP-bestand
 
