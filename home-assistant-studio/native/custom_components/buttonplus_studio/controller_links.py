@@ -4,6 +4,7 @@ import re
 
 from aiohttp import ClientError
 
+from . import light_scenes
 from .catalogue import room_id, source_parts
 from .design_snapshot import compact, read_desktop_archive
 from .pairing import local_ipv4
@@ -395,6 +396,10 @@ class ControllerLinks:
             if target.partition(".")[0] not in {"light", "switch", "fan", "input_boolean"} or config["payload"] not in ("toggle", "turn_on", "turn_off"):
                 raise ValueError("Kies een geldige lampactie.")
             return await self.studio.source_actions.action(config)
+        if fields[0] == "scene-list" and len(fields) == 3:
+            return light_scenes.labels(light_scenes.choices(self.studio.devices), "|".join(fields[1:3]))
+        if fields[0] == "scene" and len(fields) == 4:
+            return await light_scenes.activate(self.studio, "|".join(fields[1:3]), fields[3])
         if self.studio.source_actions.is_room_action(action):
             return await self.studio.source_actions.room_action(action)
         if action.startswith("media-group-control|"):

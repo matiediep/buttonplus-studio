@@ -86,6 +86,7 @@ function pageTemplatePreview(template){
   const lamp=example.colorLamp({name:studioT('Voorbeeldlamp'),icon:'room-living'},{on:true});
   const model=DevicePages.lampLayoutPreview(null,previewPanel,template.lampLayout);
   lamp.roles=model.roles;
+  if(model.openScenes)lamp.choice={name:studioT('Ontspannen'),position:'1/2'};
   const detail=`<div class="device visual-device lamp-template-device-preview" inert>${example.lampDetail(lamp,template.lampLayout?model.mode:model.modes.includes('dim')?'dim':'on',count,model.modes,undefined,style)}</div>`;
   return `<div class="page-template-preview-screens">${overview}${detail}</div>`;
  }
@@ -440,7 +441,7 @@ function bindLampLayout(editor,initial,changed){
  const startField=editor.querySelector('[name="lamp-start"]');
  const choices=editor.querySelectorAll('[data-layout-choice]');
  const reset=editor.querySelector('[data-layout-reset]');
- const label=id=>studioT(id==='last'?'Laatst gebruikte functie':id?DevicePages.lampModes[id].name:'Geen functie');
+ const label=id=>studioT(id==='scenes'?'Scènes':id==='last'?'Laatst gebruikte functie':id?DevicePages.lampModes[id].name:'Geen functie');
  const options=(ids,current)=>ids.map(id=>actionOption(id||'',label(id),current||'')).join('');
  // Preserve keyboard focus while redrawing changed choices.
  function draw(count){
@@ -452,11 +453,11 @@ function bindLampLayout(editor,initial,changed){
   grid.innerHTML=Array.from({length:count*2-1},(_,i)=>{
    const id=visible[i];
    if(i>=capacity)return '<span></span>';
-   const icon=id?iconImage(DevicePages.lampModeIcon(id),'#34585a',24):'—';
+   const icon=id?iconImage(id==='scenes'?'heart':DevicePages.lampModeIcon(id),'#34585a',24):'—';
    return `<div data-position="${i}" draggable="${manual}">
     <span aria-hidden="true">${manual?'⠿ ':''}</span>${icon}
     <select aria-label="${esc(studioT('Knop'))} ${i+1}" data-lamp-slot="${i}" ${manual?'':'disabled'}>
-     ${options([...DevicePages.lampModeIds,null],id)}</select></div>`;
+     ${options([...DevicePages.lampSlotIds,null],id)}</select></div>`;
   }).join('')+`<div class="lamp-back">${iconImage('back','#526670',24)} ${studioT('Terug')}</div>`;
   if(focus)grid.querySelector(`[data-lamp-slot="${focus}"]`)?.focus({preventScroll:true});
   startField.disabled=!manual;
@@ -508,7 +509,7 @@ function bindLampTemplateEditor(form,item,readAppearance){
  const roomTemplate=item.deviceType==='room';
  const exampleLabel=roomTemplate?'Voorbeeldkamer':'Voorbeeldlamp';
  const lamps=(roomTemplate?DevicePages.availablePageDevices({devices:catalog.devices.filter(device=>
-  device.class==='hue-room')},true,true):availablePageDevices(true)).sort((a,b)=>a.name.localeCompare(b.name));
+  DevicePages.isLightRoom(device.id))},true,true):[...availablePageDevices(true),...availablePageDevices(true,true)]).sort((a,b)=>a.name.localeCompare(b.name));
  const value=(row,name)=>row.querySelector(`[name="${name}"]`).value;
  const example=visualExamplesReady();
  const preview=editor.querySelector('[data-lamp-preview]');
@@ -532,9 +533,13 @@ function bindLampTemplateEditor(form,item,readAppearance){
   selectLamp(selectedLamp());
   renderDetail();
  });
- let lamp,modes,mode;
+ let lamp,modes,mode,scenes=[],choice=null,sheets=[],sheet=0;
  const appearance=()=>DevicePages.templateStyle({kind:'lamp',appearance:readAppearance('lamp')},state);
  const renderDetail=(style=appearance())=>{
+  if(example){
+   lamp.choice=choice==null?undefined:{name:scenes[choice].name,position:(choice+1)+'/'+scenes.length};
+   if(sheets.length)lamp.roles=sheets[sheet];
+  }
   preview.innerHTML=example?example.lampDetail(lamp,mode,count,modes,undefined,style):
    screenHTML({id:'lamp-detail-preview',elements:lampDetailElements(item.fields||DevicePages.defaultLampFields,selectedLamp())});
  };
@@ -545,6 +550,12 @@ function bindLampTemplateEditor(form,item,readAppearance){
   lamp=example.colorLamp(room,{on:true});
   if(sample)lamp=liveLamp(example,sample);
   const model=DevicePages.lampLayoutPreview(sample,{count},layoutEditor.read(),last);
+  const custom=layoutEditor.read();
+  scenes=sample?DevicePages.lampScenes(sample):['Ontspannen','Gedimd'].map(name=>({name:studioT(name)}));
+  sheets=!custom?DevicePages.lampSceneSheets(sample,{count},scenes):[];
+  sheet=0;
+  choice=model.openScenes?0:null;
+  if(!custom&&count===1&&scenes.length)lamp.sceneHint=DevicePages.lampSceneHint(studioLanguage);
   modes=model.modes;
   lamp.roles=model.roles;
   mode=model.mode;
@@ -554,6 +565,14 @@ function bindLampTemplateEditor(form,item,readAppearance){
   const key=event.target.closest('button[data-visual-action]');
   if(!key||!example)return;
   const action=key.dataset.visualAction;
+  if(choice!=null){
+   if(action==='lamps-back'||action==='lamp-scene-apply')choice=null;
+   else if(action==='lamp-scene-left'||action==='lamp-scene-right')
+    choice=(choice+scenes.length+(action==='lamp-scene-left'?-1:1))%scenes.length;
+   renderDetail();
+   preview.querySelector(choice==null?'[data-visual-action="lamp-scene-scenes"]':`[data-visual-action="${action}"]`)?.focus({preventScroll:true});
+   return;
+  }
   if(action==='lamps-back'){
    mode=DevicePages.lampLayoutPreview(selectedLamp(),{count},layoutEditor.read(),last).mode;
    renderDetail();
@@ -562,7 +581,9 @@ function bindLampTemplateEditor(form,item,readAppearance){
    overview.closest('section').scrollIntoView({block:'start'});
    return;
   }
-  if(action.startsWith('lamp-setting-')){
+  if((action==='lamp-scene-scenes'||action==='lamp-setting-on'&&event.sceneHold)&&scenes.length){choice=0;last='scenes';}
+  else if(action==='lamp-scene-more'||action==='lamp-scene-previous')sheet=action==='lamp-scene-more'?1:0;
+  else if(action.startsWith('lamp-setting-')){
    last=mode=action.slice('lamp-setting-'.length);
    if(mode==='on')lamp.on=!lamp.on;
   }else example.changeLamp(lamp,mode,action==='lamp-down'?-1:1);
@@ -2575,13 +2596,13 @@ async function navigateDevicePagePreview(action,button,shortcut){
   }
   return;
  }
- // The preview browses the placed choices locally. Only an authenticated panel recalls a Hue scene.
- if(template?.kind==='lamp'&&!template.lampLayout&&action.startsWith('lamp-scene-')){
+ // Scene selection in Studio is always local and never recalls a scene.
+ if(template?.kind==='lamp'&&action.startsWith('lamp-scene-')){
   const room=pg.devices.find(device=>device.id===cursor.selected);
   if(!room)return;
   const scenes=DevicePages.lampScenes(room);
   const sheets=DevicePages.lampSceneSheets(room,p,scenes);
-  if(!sheets.length)return;
+  if(!scenes.length||template.lampLayout&&!DevicePages.lampSceneKey(p,template.lampLayout))return;
   const role=action.slice('lamp-scene-'.length);
   if(cursor.scene!=null){
    const count=scenes.length;
@@ -2590,6 +2611,8 @@ async function navigateDevicePagePreview(action,button,shortcut){
    else return;
   }else if(role==='scenes'){
    cursor.scene=0;
+   cursor.sceneStart=false;
+   cursor.lastLampMode='scenes';
    focusAction='lamp-scene-apply';
   }else if(sheets.length===2&&(role==='more'||role==='previous')){
    cursor.roomSheet=role==='more'?1:0;
@@ -2629,7 +2652,11 @@ async function navigateDevicePagePreview(action,button,shortcut){
   if(cursor.favorite==null||items.length<2)return;
   cursor.favorite=(cursor.favorite+items.length+(action==='media-favorite-prev'?-1:1))%items.length;
  }else if(action==='back'){
-  if(cursor.scene!=null){
+  if(cursor.scene!=null&&cursor.sceneStart){
+   focusAction=cursor.selected;
+   cursor.selected=cursor.scene=cursor.mode=null;
+   cursor.sceneStart=false;
+  }else if(cursor.scene!=null){
    cursor.scene=null;
    focusAction='lamp-scene-scenes';
   }else if(cursor.groups){
@@ -2711,7 +2738,9 @@ async function navigateDevicePagePreview(action,button,shortcut){
   cursor.mediaAnchor=audio?.entries.find(entry=>entry.device.id===action&&entry.number)?.device.id;
   cursor.mediaMembersOpen=cursor.mediaIndividual=false;
   cursor.roomSheet=0;
-  cursor.scene=null;
+  const target=template?.kind==='lamp'&&pg.devices.find(device=>device.id===action);
+  cursor.scene=target&&DevicePages.lampLayoutPreview(target,p,template.lampLayout,cursor.lastLampMode).openScenes?0:null;
+  cursor.sceneStart=cursor.scene!=null;
   cursor.mode=cursor.favorite=null;
   cursor.groups=null;
  }else return;
@@ -2752,6 +2781,25 @@ function cancelOverviewPreviewTap(){
  if(overviewPreviewTap)clearTimeout(overviewPreviewTap.timer);
  overviewPreviewTap=null;
 }
+// Holding power on a compact preview browses locally and consumes the release click.
+let sceneHold;
+document.addEventListener('pointerdown',event=>{
+ const button=event.target.closest('button[data-scene-hold],button[data-visual-action="lamp-setting-on"]');
+ if(!button||event.button!==0)return;
+ const preview=button.closest('[data-lamp-preview]');
+ if(!button.hasAttribute('data-scene-hold')&&(!preview||!preview.querySelector('.visual-light-reading small')))return;
+ sceneHold={button,pointer:event.pointerId,start:performance.now()};
+},true);
+document.addEventListener('pointercancel',()=>{sceneHold=null;},true);
+document.addEventListener('click',event=>{
+ const hold=sceneHold;
+ sceneHold=null;
+ if(!hold||!hold.button.contains(event.target)||performance.now()-hold.start<1000||!event.detail)return;
+ if(hold.button.hasAttribute('data-scene-hold')){
+  event.stopImmediatePropagation();
+  void navigateDevicePagePreview('lamp-scene-scenes',hold.button);
+ }else event.sceneHold=true;
+},true);
 let skipOverviewPreviewClick;
 document.addEventListener('pointerdown',event=>{
  if(event.button!==0||overviewPreviewHold)return;
@@ -2831,10 +2879,10 @@ function liveLampPreview(item,panel,cursor,interactive,style,layout){
  const mode=cursor.mode&&modes.includes(cursor.mode)?cursor.mode:model.mode;
  const lamp=liveLamp(example,item);
  lamp.roles=model.roles;
- const scenes=layout?[]:DevicePages.lampScenes(item);
+ const scenes=layout&&!DevicePages.lampSceneKey(panel,layout)?[]:DevicePages.lampScenes(item);
  const sheets=DevicePages.lampSceneSheets(item,panel,scenes);
- if(sheets.length&&previewFirmwareSupports(panel,DevicePages.LAMP_SCENE_KEYS_BUILD)){
-  lamp.roles=sheets[cursor.roomSheet]||sheets[0];
+ if(layout||cursor.scene!=null||sheets.length&&previewFirmwareSupports(panel,DevicePages.LAMP_SCENE_KEYS_BUILD)){
+  if(!layout)lamp.roles=sheets[cursor.roomSheet]||sheets[0];
   if(cursor.scene!=null&&scenes[cursor.scene])
    lamp.choice={name:scenes[cursor.scene].name,position:(cursor.scene+1)+'/'+scenes.length};
  }else if(mode==='on'&&scenes.length&&previewFirmwareSupports(panel,DevicePages.LAMP_SCENES_BUILD))
@@ -2847,7 +2895,8 @@ function liveLampPreview(item,panel,cursor,interactive,style,layout){
    return item.groupMembers?`data-action="device-page-preview" data-value="${action}"`:
     `data-action="simulate-button" data-value="${esc(command)}"`;
   }
-  return `data-action="device-page-preview" data-value="${action==='lamps-back'?'back':esc(action)}"`;
+  const hold=lamp.sceneHint&&action==='lamp-setting-on'?' data-scene-hold':'';
+  return `data-action="device-page-preview" data-value="${action==='lamps-back'?'back':esc(action)}"${hold}`;
  };
  return example.lampDetail(lamp,mode,panel.count,modes,attributes,style);
 }

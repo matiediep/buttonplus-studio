@@ -149,7 +149,7 @@ def device_input(context, button, kind):
         return False
     if kind in (28, MEDIA_VOLUME_REPEAT):
         return button in {1, 2}
-    if kind in (2, 19, 29, 30) or OVERVIEW_PRIMARY <= kind <= OVERVIEW_RAISE or 64 <= kind < 192 or group_event(kind):
+    if kind in (2, 19, 29, 30, 228) or OVERVIEW_PRIMARY <= kind <= OVERVIEW_RAISE or 64 <= kind < 192 or group_event(kind):
         return button >= 3
     if lamp_repeat(kind):
         return button == 1 + (kind - 20) % 2
@@ -157,14 +157,16 @@ def device_input(context, button, kind):
 
 
 def decode_input(payload):
-    if len(payload) not in (11, 13):
+    if len(payload) not in (11, 13, 25):
         return None
     page_byte, button_byte, kind, boot, sequence = struct.unpack_from("<BBBII", payload)
     page, button = page_byte & 31, button_byte & 15
     packed_context = (page_byte >> 5) * 16 + (button_byte >> 4)
     if not 1 <= page <= 16 or not 1 <= button <= 12 or not boot:
         return None
-    wide = len(payload) == 13
+    wide = len(payload) >= 13
+    if (kind == 228 and len(payload) != 25) or (len(payload) == 25 and kind != 228 and not 64 <= kind < 192):
+        return None
     if wide and packed_context:
         return None
     context = WIDE_DEVICE_CONTEXT + struct.unpack_from("<H", payload, 11)[0] if wide else packed_context
@@ -293,7 +295,7 @@ class PanelTransport:
         record = self.record(panel)
         if not record:
             raise web.HTTPNotFound()
-        peer = web.WebSocketResponse(heartbeat=15, max_msg_size=43, compress=False)
+        peer = web.WebSocketResponse(heartbeat=15, max_msg_size=55, compress=False)
         await peer.prepare(request)
         challenge = secrets.token_bytes(16)
         key = sign(bytes.fromhex(record["key"]), b"BP-ACTIONS/1 " + panel.encode() + challenge)
@@ -316,7 +318,7 @@ class PanelTransport:
                 if message.type != WSMsgType.BINARY or self.record(panel) is not record or self.peers.get(panel) is not peer:
                     break
                 frame = message.data
-                if len(frame) not in (40, 42) or frame[0] != 4:
+                if len(frame) not in (40, 42, 54) or frame[0] != 4:
                     break
                 try:
                     payload = encryption.decrypt(frame[1:13], frame[13:], frame[:1])

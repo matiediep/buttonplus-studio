@@ -213,7 +213,7 @@ class DesktopPlacement {
    }
    const compiler=require('../../../vendor/studio/lib/native/CompileDesignInWorker');
    const compile=resetDefault||initialDesign?compiler.compileDesign:compiler.compileSavedDesign;
-   const compiled=await compile(snapshot,id,{...hardware,energyPrices:false,temperatureOffset:adapter.data.panels[id]?.temperatureOffset},this.runtime.data.nativeApplied?.[id]?.values,undefined,this.runtime.data.dateTime);
+   const compiled=await compile(snapshot,id,{...hardware,sceneController:'Hue',energyPrices:false,temperatureOffset:adapter.data.panels[id]?.temperatureOffset},this.runtime.data.nativeApplied?.[id]?.values,undefined,this.runtime.data.dateTime);
    const localSource=source=>isHueSource(source)||MqttModel.isMqtt(source)||source.startsWith(SystemValues.id+'|')||OpenMeteo.isSource(source);
    if(compiled.switches.length||compiled.values.some(entry=>!localSource(entry.source)||
      entry.valueMedia?.meter?.reference&&!MqttModel.isMqtt(entry.valueMedia.meter.reference)))

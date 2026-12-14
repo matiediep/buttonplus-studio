@@ -4,6 +4,7 @@ from collections import deque
 import logging
 from urllib.parse import quote
 
+from . import light_scenes
 from . import media_favorites
 from .catalogue import room_id
 from .design_snapshot import ACTION_FIELDS
@@ -131,7 +132,7 @@ class ButtonActions:
         if not device:
             self.studio.hass.bus.async_fire("buttonplus_studio_click",{"panel_id":panel,"page":page,"button":button,"gesture":gesture})
         if applied:=self.studio.confirmed_design(panel):
-            self.studio.spawn(self.run_gesture(panel,applied,page,button,gesture,context,kind))
+            self.studio.spawn(self.run_gesture(panel,applied,page,button,gesture,context,kind,*([payload[13:]] if len(payload)==25 else [])))
 
 
     @staticmethod
@@ -235,7 +236,7 @@ class ButtonActions:
         if any(isinstance(result, Exception) for result in results):
             raise ValueError("Een of meer apparaten hebben de groepsactie niet bevestigd.")
 
-    async def run_gesture(self,panel,applied,page,button,gesture,context=0,kind=2):
+    async def run_gesture(self,panel,applied,page,button,gesture,context=0,kind=2,scene_request=b""):
         """Resolve and run a gesture against the confirmed panel layout."""
         if self.studio.confirmed_design(panel) is not applied or not applied.get("token"):
             return
@@ -272,6 +273,18 @@ class ButtonActions:
                     if len(actions) == 5 and not heat and not device.get("coverType"):
                         layout = next((t.get("lampLayout") for t in state.get("pageTemplates", [])
                                        if t["id"] == selected.get("templateId")), None)
+                        if scene_request:
+                            if (not members and button == keys[0] and scene_request[:4].hex() == applied["token"]
+                                    and (not layout or "scenes" in layout["slots"][:len(lamp_keys)])):
+                                await light_scenes.handle(self.studio, panel, applied, page, offset, device["status"],
+                                                          kind, scene_request[4:], homey_template_source(device["status"]))
+                            return
+                        if 64 <= kind < 192:
+                            scenes = device.get("scenes", [])
+                            if (not members and button == keys[0] and kind - 64 < len(scenes)
+                                    and (not layout or "scenes" in layout["slots"][:len(lamp_keys)])):
+                                await light_scenes.activate(self.studio, device["status"], scenes[kind - 64]["id"])
+                            return
                         if layout:
                             if kind == 2:
                                 return

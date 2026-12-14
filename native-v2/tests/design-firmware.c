@@ -184,6 +184,9 @@ int main(void) {
                 }
             }
             reply(response,id_size+1);
+        } else if (line[0] == '@') {
+            response[0]=panel_core_scene_fragment(data,size);
+            reply(response,1);
         } else if (line[0] == 'j') {
             reply(device_event,sizeof(device_event));
             memset(device_event,0,sizeof(device_event));

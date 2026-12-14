@@ -461,7 +461,7 @@ class StudioPanel extends Device {
     const idx=button-1, key=`${page}:${idx}:${context}`;
     const message={id:this.buttonId,page,idx,context};
     if(DevicePages.isDeviceInput(context,button,code)){
-      await studio.handleButton(this,{...message,event:'click',code});
+      await studio.handleButton(this,{...message,event:'click',code,sceneToken:decoded.sceneToken,sceneVersion:decoded.sceneVersion});
       return;
     }
     const switching = applied.native.switches.find(s => s.page === page && s.index === idx);

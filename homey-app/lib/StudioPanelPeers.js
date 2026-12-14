@@ -109,6 +109,10 @@ async function runTemplateAction(studio,peerId,{panelId,action}){
  const allowed=templateScope(studio.homey.settings,peerId,panelId);
  if(typeof action!=='string'||action.length>1024)throw new Error('Ongeldige paneelactie.');
  const [verb,id,capability]=action.split('|');
+ if(verb==='scene-list'&&allowed.includes(templateTarget(id+'|'+capability)))
+  return require('./StudioLightScenes').peerChoices(studio,id+'|'+capability);
+ if(verb==='scene'&&allowed.includes(templateTarget(id+'|'+capability)))
+  return require('./StudioLightScenes').activate(studio,action);
  if(verb==='media-group-control'&&allowed.includes(templateTarget(id+'|'+capability)))
   return studio.controlMediaGroup(action,allowed);
  if(!['toggle','on','off','set','adjust','cover','heat-mode'].includes(verb)||

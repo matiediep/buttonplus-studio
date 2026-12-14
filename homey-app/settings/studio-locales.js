@@ -1,5 +1,9 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Scènes": ["Scenes","Scènes","Szenen","Escenas"],
+  "Ontspannen": ["Relax","Détente","Entspannen","Relax"],
+  "Gedimd": ["Dimmed","Tamisé","Gedimmt","Atenuado"],
+  "Scènes in de knopindeling vereisen paneelfirmware 0.3.354 of nieuwer.": ["Scenes in a custom layout require panel firmware 0.3.354 or later.","Les scènes personnalisées nécessitent le micrologiciel 0.3.354 ou ultérieur.","Szenen in der Tastenbelegung erfordern Firmware 0.3.354 oder neuer.","Las escenas en la distribución requieren firmware 0.3.354 o posterior."],
   "Zonnescherm": ["Awning", "Store banne", "Markise", "Toldo"],
   "Rolluik": ["Roller shutter", "Volet roulant", "Rollladen", "Persiana enrollable"],
   "Jaloezieën": ["Venetian blinds", "Stores vénitiens", "Jalousien", "Venecianas"],

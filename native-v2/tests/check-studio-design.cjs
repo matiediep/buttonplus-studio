@@ -1438,6 +1438,53 @@ async function run() {
                         await tap(2);
                         assert.equal((await call('j'))[2],10);
                     }
+                    page.devices[0].scenes=['Reading','Evening'].map((name,i)=>({name,id:'mood:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeee'+i}));
+                    template.lampLayout={slots:['scenes','dim','on',null,null],start:'scenes'};
+                    await assert.rejects(compile(state,'a',{info:{...hw.info,connectors,firmware:'0.3.353'}}),/0.3.354/);
+                    const sceneDesign=await compile(state,'a',{info:{...hw.info,connectors,firmware:'0.3.354'}});
+                    const sceneToken=Buffer.of(count,edition.length,2,1);
+                    assert.equal((await call('S',Buffer.concat([sceneToken,sceneDesign.wire])))[0],0);
+                    assert.equal((await call('C',sceneToken))[4],0);
+                    await press(1,2,10);
+                    await tap(3);
+                    await tap(2);
+                    assert.deepEqual(await call('j'),Buffer.alloc(5));
+                    await tap(3);
+                    assert.equal((await call('j'))[2],65);
+                    await tap(2+2*count);
+                    delete page.devices[0].scenes;
+                    const old=page.devices[0];
+                    const status='studio-light-room:living|onoff';
+                    page.devices[0]={...old,id:status,status,power:'toggle|'+status};
+                    for(const custom of [true,false]){
+                        const layout=template.lampLayout;
+                        if(!custom)delete template.lampLayout;
+                        const live=await compile(state,'a',{sceneController:'Home Assistant',info:{...hw.info,connectors,firmware:'0.3.354'}});
+                        const version=Buffer.of(count,edition.length,3,custom?1:2);
+                        assert.equal((await call('S',Buffer.concat([version,live.wire])))[0],0);
+                        assert.equal((await call('C',version))[4],0);
+                        await press(1,2,10);
+                        await tap(3);
+                        assert.equal((await call('j'))[2],228);
+                        const header=Buffer.concat([version,Buffer.alloc(8,4),Buffer.of(255,1,0,0,6,0,0,0,2)]);
+                        assert.equal((await call('@',Buffer.concat([header,Buffer.of(1,65,0)])))[0],1);
+                        header[18]=3;
+                        header[4]=2;
+                        assert.equal((await call('@',Buffer.concat([header,Buffer.of(1,66,0)])))[0],0);
+                        header[4]=4;
+                        assert.equal((await call('@',Buffer.concat([header,Buffer.of(1,66,0)])))[0],1);
+                        if(!custom){
+                            if(count===1){
+                                await press(3,0,20);await press(3,2,1100);await press(3,1,90);await press(3,2,400);
+                            }else await tap(4);
+                        }
+                        await tap(2);
+                        assert.deepEqual(await call('j'),Buffer.alloc(5));
+                        await tap(3);
+                        assert.equal((await call('j'))[2],65);
+                        template.lampLayout=layout;
+                    }
+                    page.devices[0]=old;
                 }
             }
             console.log('Lamp: short press, hold threshold, repeat, release and legacy design all verified.');

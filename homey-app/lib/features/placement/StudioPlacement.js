@@ -172,6 +172,8 @@ class StudioPlacement {
       };
       for(const page of panel.pages)if(page.enabled&&DevicePages.resolve(state,page.templateId)?.kind==='cover')
         page.devices=page.devices.map(DevicePages.simpleShutter);
+      if(build>=DevicePages.LAMP_SCENES_BUILD&&build<DevicePages.LAMP_SCENE_LAYOUT_BUILD)
+        await optional(()=>require('../../StudioLightScenes').populate(studio,state,panel),'Scènes');
       let artwork;
       const audio=hasAudioPage(state,id);
       const energy=panel.pages.some(page=>page.enabled&&DevicePages.resolve(state,page.templateId)?.kind==='energy');
@@ -256,7 +258,7 @@ class StudioPlacement {
         const [deviceId,capabilityId]=source.split('|');
         return [source,studio.app.api?.devices?.getObservedCapability?.(deviceId,capabilityId)?.value];
       }));
-      const compiled=await compile(state,id,{...hardware,temperatureOffset:device.getStoreValue?.('temperatureOffset')},
+      const compiled=await compile(state,id,{...hardware,sceneController:'Homey',temperatureOffset:device.getStoreValue?.('temperatureOffset')},
         previousValues,observedSwitches,Configuration.dateTime(studio.homey),artwork);
       artwork=undefined;
       const {values,switches,customIconIds,pageCount,warnings:designWarnings}=compiled;

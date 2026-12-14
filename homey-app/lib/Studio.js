@@ -2,6 +2,7 @@
 const {createHash}=require('node:crypto');
 const DevicePages=require('../settings/device-pages');
 const Controls=require('./features/panel-control/StudioPanelControls');
+const LightScenes=require('./StudioLightScenes');
 const LightRooms=require('./StudioLightRooms');
 const Waste=require('./StudioWaste');
 const AppliedDesigns=require('./StudioAppliedDesigns');
@@ -514,16 +515,19 @@ class Studio {
   async catalogue(includeZones = false) {
     const uncached = {$cache:false,$updateCache:false};
     const flowChoices=(items,type)=>Object.values(items).filter(f=>f.triggerable).map(({id,name})=>({id,name,type}));
-    let lightRooms,mediaFavorites;
+    let lightRooms,mediaFavorites,scenes;
     const [devices, flows, advanced, zones, variables, rain, weather, grid, homeyDefault] = await Promise.all([
       this.app.api.devices.getDevices(uncached).then(async items=>{
         mediaFavorites=includeZones?await require('./StudioMediaFavorites').byDevice(this.app.api,Object.values(items),{settings:this.homey.settings}):{};
         const mediaGroups=includeZones?this.mediaGroups.catalogue(Object.values(items)):{};
-        if(includeZones)lightRooms=LightRooms.groups(items);
+        if(includeZones){
+          lightRooms=LightRooms.groups(items);
+          scenes=await LightScenes.catalogue(this.app.api,this.homey.settings,items);
+        }
         return Object.values(items).map(d=>({
           id:d.id,name:d.name,driverId:d.driverId,class:d.class,virtualClass:d.virtualClass,...coverMetadata(d),mediaFavorites:mediaFavorites[d.id],mediaGroups:mediaGroups[d.id],zone:typeof d.zone==='string'?d.zone:d.zone?.id??null,
           capabilities:Object.values(d.capabilitiesObj||{}).map(c=>({
-            id:c.id,title:c.title||c.id,type:c.type,getable:c.getable,setable:c.setable,
+            id:c.id,title:c.title||c.id,type:c.type,getable:c.getable,setable:c.setable,scenes:LightScenes.labels(scenes,d.id+"|"+c.id),
             value:c.value,units:c.units||'',min:c.min,max:c.max,step:c.step,values:c.values,
             readsPlayerVolume:BluOSVolume.supports(d,c.id),relative:null,
           })),
@@ -559,7 +563,8 @@ class Studio {
         ...(grid?.value!=null?[{id:'studio-energy',name:translate(this.homey,'Energie'),zone:null,capabilities:[grid]}]:[]),
         {id:SystemValues.id,name:translate(this.homey,'Homey en dit paneel'),zone:null,capabilities:SystemValues.capabilities(Configuration.dateTime(this.homey)).map(c=>({...c,title:translate(this.homey,c.title)}))},
         {id:DisplayModel.VARIABLE_SOURCE_ID,name:translate(this.homey,'Homey-variabelen'),zone:null,capabilities:variables},
-        ...devices,...Waste.catalogue(devices),...(lightRooms?LightRooms.catalogue(lightRooms,zones):[])],
+        ...devices,...Waste.catalogue(devices),...(lightRooms?LightRooms.catalogue(lightRooms,zones)
+          .map(room=>({...room,scenes:LightScenes.labels(scenes,room.id+'|onoff')})):[])],
       zones,
       flows:[...flows,...advanced],
     };

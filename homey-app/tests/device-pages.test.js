@@ -446,7 +446,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert.equal(Pages.deviceCommands(lamp,compact,7,19,undefined,layout)[0].action,lamp.power);
   for(const invalid of [null,{...layout,start:'hue'},{...layout,slots:['dim']},
    {...layout,slots:['dim','dim',null,null,null]},{...layout,slots:[null,null,null,null,null]},
-   {...layout,slots:['dim','scenes',null,null,null]}]){
+   {...layout,slots:['dim','scenes','scenes',null,null]}]){
    template.lampLayout=invalid;
    assert.throws(()=>validateState(state),/knopindeling/);
   }

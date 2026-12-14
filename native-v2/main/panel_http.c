@@ -1,6 +1,7 @@
 #include "media_art.h"
 #include "panel_notifications.h"
 #include "panel_http.h"
+#include "panel_core.h"
 #include "panel_http_firmware.h"
 #include "panel_http_incidents.h"
 #include "panel_pin.h"
@@ -301,6 +302,10 @@ static const char *apply_value_batch(value_batch_job *job) {
         if(job->size<ART_HEADER || !batch_allow(wire[13],job)) return "403 Forbidden";
         return media_art_receive(wire,job->size,esp_timer_get_time());
     }
+    if (wire[12]==255) {
+        if (job->live) return "403 Forbidden";
+        return panel_core_scene_fragment(wire,job->size)?NULL:"422 Unprocessable Content";
+    }
     const unsigned writer = job->live ? 1 : 0;
     uint8_t digest[32];
     if (mbedtls_sha256(wire, job->size, digest, 0) != 0) return "503 Service Unavailable";
@@ -329,7 +334,7 @@ static void process_value_batch(void) {
 static esp_err_t receive_value_batch(httpd_req_t *req, packet *item, bool live, bool artwork, char next[33]) {
     const char *failure = "400 Bad Request";
     if (item->size > VALUE_BATCH_LIMIT) failure = "413 Content Too Large";
-    else if (artwork ? item->size>=ART_HEADER : (item->size > VALUE_BATCH_HEADER && item->bytes[12] && item->bytes[12] <= SHARED_VALUE_BATCH_MAX)) {
+    else if (artwork ? item->size>=ART_HEADER : (item->size > VALUE_BATCH_HEADER && item->bytes[12] && (item->bytes[12] <= SHARED_VALUE_BATCH_MAX || item->bytes[12]==255))) {
         value_batch_job job = {.artwork=artwork,.bytes = item->bytes, .size = item->size, .live = live,
             .generation = item->live_generation, .done = xSemaphoreCreateBinary()};
         value_batch_job *empty = NULL;

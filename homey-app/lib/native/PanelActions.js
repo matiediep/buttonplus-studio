@@ -9,7 +9,7 @@ const DevicePages = require('../../settings/device-pages');
 const ACTION_PORT = 49881;
 const ACTION_BUILD = 149;
 const types = {challenge: 1, hello: 2, ready: 3, input: 4, ack: 5};
-const inputSize = 11, wideInputSize = 13;
+const inputSize = 11, wideInputSize = 13, sceneInputSize = 25;
 const frameSize = length=>1+12+length+16;
 
 function sign(key, type, data = Buffer.alloc(0)) {
@@ -33,16 +33,19 @@ function openInput(key, frame) {
 }
 
 function decodeInput(input) {
-  if (!input || ![inputSize,wideInputSize].includes(input.length)) return null;
+  if (!input || ![inputSize,wideInputSize,sceneInputSize].includes(input.length)) return null;
   const [pageByte, buttonByte, code] = input;
   const page = pageByte & 31, button = buttonByte & 15;
   if (page < 1 || page > 16 || button < 1 || button > 12) return null;
   const packedContext = (pageByte >> 5) * 16 + (buttonByte >> 4);
-  const wide=input.length===wideInputSize;
+  const wide=input.length>=wideInputSize;
+  if(code===228&&input.length!==sceneInputSize)return null;
+  if(input.length===sceneInputSize&&code!==228&&(code<64||code>=192))return null;
   if(wide&&packedContext)return null;
   const context=wide?DevicePages.WIDE_DEVICE_CONTEXT+input.readUInt16LE(inputSize):packedContext;
   if((wide||code>8)&&!DevicePages.isDeviceInput(context,button,code))return null;
-  return {page,button,code,context};
+  return {page,button,code,context,...(input.length===sceneInputSize?
+    {sceneToken:input.subarray(13,17).toString('hex'),sceneVersion:input.subarray(17).toString('hex')}:{})};
 }
 
 class PanelActions {
@@ -60,7 +63,7 @@ class PanelActions {
     const {WebSocketServer} = require('ws');
     const server = createServer({headersTimeout: 3000, requestTimeout: 3000},
       (_request, response) => response.writeHead(404).end());
-    const ws = new WebSocketServer({noServer: true, maxPayload: frameSize(wideInputSize), perMessageDeflate: false});
+    const ws = new WebSocketServer({noServer: true, maxPayload: frameSize(sceneInputSize), perMessageDeflate: false});
     this.server = server;
     this.ws = ws;
     server.maxConnections = 32;
@@ -126,7 +129,7 @@ class PanelActions {
         peer.send(signedFrame(key, types.ready));
         return;
       }
-      if (![frameSize(inputSize),frameSize(wideInputSize)].includes(frame.length) || frame[0] !== types.input) return peer.terminate();
+      if (![frameSize(inputSize),frameSize(wideInputSize),frameSize(sceneInputSize)].includes(frame.length) || frame[0] !== types.input) return peer.terminate();
       const input = openInput(encryptionKey, frame);
       if (!decodeInput(input))
         return peer.terminate();

@@ -14,6 +14,9 @@ bool panel_core_page_selectable(uint8_t page);
 bool panel_core_at_home(void);
 void panel_core_go_home(void);
 void panel_core_refresh_device_list(void);
+// Receive one authenticated scene fragment or stamp a controller-bound lamp gesture.
+bool panel_core_scene_fragment(const uint8_t *wire, size_t size);
+bool panel_core_scene_stamp(uint8_t kind, uint8_t stamp[12]);
 void panel_core_set_device_input(void (*receive)(uint8_t page,uint8_t button,uint8_t kind,uint16_t index));
 void panel_core_rear(panel_rgb color);
 esp_err_t panel_core_set_rear_lighting(const panel_rear_lighting *next);

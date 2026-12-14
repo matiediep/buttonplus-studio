@@ -1,4 +1,7 @@
 #include "panel_hue.h"
+#include "panel_core.h"
+#include "device_list.h"
+#include "mbedtls/sha256.h"
 #include "panel_http.h"
 #include "hardware.h"
 #include "shared_values.h"
@@ -22,7 +25,7 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {char id[37]; uint8_t kind; uint16_t room;} target;
 typedef struct __attribute__((packed)) {uint16_t index,to,first; uint8_t page,count;} route;
 typedef struct __attribute__((packed)) {uint16_t to,id; uint8_t field;} binding;
-typedef struct {uint16_t route; uint8_t code; TickType_t at;} command;
+typedef struct {uint16_t route; uint8_t code; TickType_t at; uint8_t stamp[12];} command;
 typedef struct {uint16_t id; char text[20];} reading;
 typedef struct {
     char owner[37];
@@ -33,6 +36,7 @@ typedef struct {
 enum { RESPONSE_MAX=256*1024 };
 typedef struct panel_hue {
     atomic_bool stop;
+    _Atomic(uint8_t *) scene_result;
     QueueHandle_t commands,results;
     esp_http_client_handle_t client;
     char *response;
@@ -240,6 +244,66 @@ static void recall(bridge *b,route r,unsigned index) {
     if (valid) request(b,"scene",id,"{\"recall\":{\"action\":\"active\"}}");
 }
 
+static bool uuid(const char *id);
+
+// Check every action against the same freshly resolved set of trusted room lights.
+static bool room_scene(bridge *b,route r,cJSON *scene) {
+    cJSON *group=GET(scene,"group"),*actions=GET(scene,"actions"),*action;
+    const char *type=STR(group,"rtype"),*room=STR(group,"rid");
+    if (!type || strcmp(type,"room") || !room || strcmp(room,b->targets[r.to].id) ||
+        !cJSON_IsArray(actions) || !cJSON_GetArraySize(actions)) return false;
+    cJSON_ArrayForEach(action,actions) {
+        cJSON *dest=GET(action,"target");
+        const char *kind=STR(dest,"rtype");
+        int j=find_target(b,STR(dest,"rid"));
+        if (!kind || strcmp(kind,"light") || j<0 || !b->state[j].member || b->targets[j].room!=r.to) return false;
+    }
+    return true;
+}
+
+// Reuse the Hue worker and HTTPS session. Keep all temporary lists in external RAM.
+static void refresh_scenes(bridge *b,route r,command cmd) {
+    if (b->targets[r.to].kind!=1 || !request(b,"scene",NULL,NULL)) return;
+    cJSON *root=cJSON_Parse(b->response),*data=GET(root,"data"),*scene;
+    if (!cJSON_IsArray(data) || !cJSON_IsArray(GET(root,"errors")) || cJSON_GetArraySize(GET(root,"errors"))) {
+        cJSON_Delete(root);
+        return;
+    }
+    const size_t limit=21+128*98;
+    uint8_t *wire=heap_caps_calloc(1,limit+128*37,MALLOC_CAP_SPIRAM);
+    if (!wire) {cJSON_Delete(root);return;}
+    uint8_t *ids=wire+limit;
+    unsigned count=0,size=0;
+    bool complete=true;
+    cJSON_ArrayForEach(scene,data) {
+        if (!room_scene(b,r,scene)) continue;
+        const char *name=STR(GET(scene,"metadata"),"name"),*id=STR(scene,"id");
+        if (!name || !*name || !id || !uuid(id)) continue;
+        size_t length=strlen(name);
+        if (length>96 || count>=128) {complete=false;break;}
+        memcpy(ids+count*37,id,37);
+        wire[21+size++]=length;
+        memcpy(wire+21+size,name,length+1);
+        size+=length+1;
+        count++;
+    }
+    cJSON_Delete(root);
+    uint8_t hash[32];
+    if (!complete || mbedtls_sha256(wire+21,limit-21+count*37,hash,0)!=0) {free(wire);return;}
+    unsigned index=cmd.code-64;
+    if (index<count && !memcmp(cmd.stamp+4,hash,8)) {
+        if (xTaskGetTickCount()-cmd.at<=pdMS_TO_TICKS(3500))
+            request(b,"scene",(char *)ids+index*37,"{\"recall\":{\"action\":\"active\"}}");
+        free(wire);
+        return;
+    }
+    memcpy(wire,cmd.stamp,4);
+    memcpy(wire+4,hash,8);
+    wire[12]=255;wire[13]=r.page;wire[14]=r.index;wire[15]=r.index>>8;
+    wire[16]=size;wire[17]=size>>8;wire[20]=count;
+    free(atomic_exchange(&b->scene_result,wire));
+}
+
 // Inverse gamma for Bridge xy commands.
 static float linear(float v) {return v<=.04045f?v/12.92f:powf((v+.055f)/1.055f,2.4f);}
 
@@ -278,6 +342,10 @@ static void execute(bridge *b,command cmd) {
     route r=b->routes[cmd.route];
     lamp current=aggregate(b,r.to);
     if (!current.valid || xTaskGetTickCount()-cmd.at>pdMS_TO_TICKS(3500)) return;
+    if (cmd.code==DEVICE_SCENE_READ || ((cmd.stamp[0]|cmd.stamp[1]|cmd.stamp[2]|cmd.stamp[3]) && cmd.code>=64 && cmd.code<192)) {
+        refresh_scenes(b,r,cmd);
+        return;
+    }
     if (cmd.code>=64 && cmd.code<192) {recall(b,r,cmd.code-64);return;}
     for (int i=0;i<b->config.targets;i++) {
         if (b->targets[i].kind==1 || (i!=r.to && !(b->state[i].member && b->targets[i].room==r.to))) continue;
@@ -291,6 +359,7 @@ static void release(bridge *b) {
     if (b->client) esp_http_client_cleanup(b->client);
     if (b->commands) vQueueDelete(b->commands);
     if (b->results) vQueueDelete(b->results);
+    free(atomic_exchange(&b->scene_result,NULL));
     free(b->response);free(b->state);
     mbedtls_platform_zeroize(b,b->bytes);
     free(b);
@@ -367,6 +436,7 @@ bridge *panel_hue_start(const uint8_t *data,size_t size) {
     if (!b) return NULL;
     b->bytes=bytes;
     atomic_init(&b->stop,false);
+    atomic_init(&b->scene_result,NULL);
     if (panel_http_open_hue(data,size,(uint8_t *)&b->config) && decode(b,size-28)) {
         b->response=heap_caps_malloc(RESPONSE_MAX+1,MALLOC_CAP_SPIRAM);
         b->state=heap_caps_calloc(b->config.targets,sizeof(lamp),MALLOC_CAP_SPIRAM);
@@ -388,7 +458,8 @@ void panel_hue_stop(bridge *b) {
 bool panel_hue_input(bridge *b,uint8_t page,uint16_t index,uint8_t code) {
     bool found=false;
     for (int i=0;i<b->config.routes;i++) if (b->routes[i].page==page && b->routes[i].index==index) {
-        command cmd={i,code,xTaskGetTickCount()};
+        command cmd={.route=i,.code=code,.at=xTaskGetTickCount()};
+        panel_core_scene_stamp(code,cmd.stamp);
         xQueueSend(b->commands,&cmd,0);
         found=true;
     }
@@ -397,6 +468,11 @@ bool panel_hue_input(bridge *b,uint8_t page,uint16_t index,uint8_t code) {
 
 // Only the main task mutates shared display values.
 void panel_hue_publish(bridge *b) {
+    uint8_t *wire=atomic_exchange(&b->scene_result,NULL);
+    if (wire) {
+        panel_core_scene_fragment(wire,21+device_list_u16(wire+16));
+        free(wire);
+    }
     reading r;
     for (int i=0;i<32 && xQueueReceive(b->results,&r,0);i++) {
         uint8_t wire[24]={0,r.id,r.id>>8,strlen(r.text)};
