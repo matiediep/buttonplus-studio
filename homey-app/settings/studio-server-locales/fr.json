@@ -1,4 +1,11 @@
 {
+  "Uitlijnen": "Aligner",
+  "Tekstbasislijn": "Ligne de base du texte",
+  "Horizontaal centreren": "Centrer horizontalement",
+  "Verticaal centreren": "Centrer verticalement",
+  "Horizontaal verdelen": "Répartir horizontalement",
+  "Verticaal verdelen": "Répartir verticalement",
+  "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": "Vérifiez la sélection et l’espace disponible pour cet alignement.",
   "Zonnescherm": "Store banne",
   "Rolluik": "Volet roulant",
   "Jaloezieën": "Stores vénitiens",

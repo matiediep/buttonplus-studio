@@ -1,4 +1,11 @@
 {
+  "Uitlijnen": true,
+  "Tekstbasislijn": true,
+  "Horizontaal centreren": true,
+  "Verticaal centreren": true,
+  "Horizontaal verdelen": true,
+  "Verticaal verdelen": true,
+  "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": true,
   "Zonnescherm": true,
   "Rolluik": true,
   "Jaloezieën": true,

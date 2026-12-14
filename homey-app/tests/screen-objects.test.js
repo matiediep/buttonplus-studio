@@ -388,3 +388,55 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   }
  });
 }
+
+for(const root of ['homey-app/settings','standalone-studio/vendor/studio/settings']){
+ const source=fs.readFileSync(path.resolve(__dirname,'../..',root,'studio.js'),'utf8');
+ const context=vm.createContext({studioT:key=>key});
+ vm.runInContext(source.slice(source.indexOf('function textBaselineOffset'),source.indexOf('function dragBaseline'))+
+  source.slice(source.indexOf('function alignmentTools'),source.indexOf('function screenSelectionProps')),context);
+ const boxes=[{x:2,y:8,width:20,height:30,baseline:21},{x:40,y:18,width:12,height:20,baseline:13},
+  {x:90,y:54,width:24,height:22,baseline:15}];
+ test(root+': align edges, centres, first baselines and equal gaps in panel pixels',()=>{
+  const align=(action,axis)=>Array.from(context.alignedPositions(boxes,action,160,80),p=>p[axis]);
+  assert.deepEqual(align('baseline','y'),[8,16,14]);
+  assert.deepEqual(align('left','x'),[2,2,2]);
+  assert.deepEqual(align('center','x'),[48,52,46]);
+  assert.deepEqual(align('right','x'),[94,102,90]);
+  assert.deepEqual(align('top','y'),[8,8,8]);
+  assert.deepEqual(align('middle','y'),[27,32,31]);
+  assert.deepEqual(align('bottom','y'),[46,56,54]);
+  assert.deepEqual(align('spaceX','x'),[2,50,90]);
+  assert.equal(context.alignedPositions(boxes,'spaceY',160,80),null);
+  const spread=boxes.map(box=>({...box,height:10}));
+  assert.deepEqual(Array.from(context.alignedPositions(spread,'spaceY',160,80),p=>p.y),[8,31,54]);
+  assert.equal(context.alignedPositions([...boxes,{...boxes[0],baseline:null}],'baseline',160,80),null);
+  assert.doesNotMatch(context.alignmentTools([{type:'icon'},{type:'text'}]),/baseline|spaceX/);
+  assert.match(context.alignmentTools([{type:'value'},{type:'text'}]),/baseline/);
+ });
+ test(root+': baseline takes precedence, holds and releases at either canvas scale',()=>{
+  for(const button of [true,false]){
+   const height=button?80:240;
+   const track=context.baselineMagnet(boxes[0],[boxes[1]],height,button);
+   let active;
+   const guide={classList:{toggle:(name,on)=>{active=on;}}};
+   for(const dy of [3,12,16]){
+    const result={geometry:{y:7},changes:[{y:7}],guideY:null};
+    track(result,dy,{height:height*2},guide);
+    assert.equal(active,dy!==16);
+    assert.equal(result.guideY,active?31*100/height:null);
+    assert.equal(button?result.geometry.y:result.changes[0].y,active?(button?10:4.1667):7);
+   }
+  }
+ });
+ test(root+': fixed-size live readings keep their baseline when descenders appear',()=>{
+  const metrics={measureText:value=>({actualBoundingBoxAscent:15,actualBoundingBoxDescent:value.includes('g')?4:0,
+   actualBoundingBoxLeft:0,actualBoundingBoxRight:50,width:50})};
+  const layout=vm.createContext({valueFontContext:metrics});
+  vm.runInContext(source.slice(source.indexOf('function measurePanelText'),source.indexOf('function screenAutoTextSize'))+
+   source.slice(source.indexOf('function panelTextLayout'),source.indexOf('const previewFontLoads')),layout);
+  for(const font of require(path.resolve(__dirname,'../..',root,'display-model')).FONT_FAMILIES){
+   const baseline=text=>layout.panelTextLayout(text,90,32,font,'left',24).y;
+   assert.equal(baseline('Zon'),baseline('Regen'));
+  }
+ });
+}

@@ -162,7 +162,7 @@ function freeButtonAddMenu(module, side) {
  return screenAddMenu(
   add('text','text')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+
   (background?'':screenAddButton('background','Achtergrondafbeelding','data-open-button-background'))
- );
+ )+`<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
 }
 
 function defaultFreeObject(type, index) {
@@ -176,6 +176,32 @@ function defaultFreeObject(type, index) {
  return {type,x:(12 + index*12) % (161-width),y:(8 + index*10) % (81-height),width,height,size:'auto',...(type==='image'?{color:'#FFFFFF'}:{colorId:ColorPalette.defaultId(state,'bright-white')}),
   ...(['text','value'].includes(type)?{fontFamily:ButtonFaces.defaultFontFamily}:{}),
   ...(type === 'text' ? {text:studioT('Nieuwe tekst'),textFit:DisplayModel.defaultTextFit('fixed')} : type === 'value' ? {source:'',unit:'',decimals:1} : {})};
+}
+
+// Store multi-selection per button side in the editor only.
+function freeIndices(side,count){
+ const list=editor.freeMulti?.[side];
+ if(list)return list.filter(index=>index<count);
+ const single=selectedFreeField(side,count);
+ return single<0?[]:[single];
+}
+
+// Resolve the current objects again after a redraw.
+function freeAlignmentMembers(canvas){
+ const side=editor.moduleSide??0;
+ const objects=activeFreeButtonLayout(editor.item,side).objects;
+ return freeIndices(side,objects.length).map(index=>({
+  element:objects[index],node:canvas.querySelector(`[data-free-field="${index}"]`)
+ })).filter(member=>member.node);
+}
+
+// Toggle with touch, keyboard or a modifier without starting a drag.
+function toggleFreeObject(index){
+ const side=editor.moduleSide??0;
+ const objects=activeFreeButtonLayout(editor.item,side).objects;
+ const indices=freeIndices(side,objects.length);
+ const next=indices.includes(index)?indices.filter(i=>i!==index):[...indices,index];
+ selectFreeField(next.length===1?next[0]:-1,next.length>1?next:null);
 }
 
 function selectedFreeField(side,count) {
@@ -203,12 +229,12 @@ function freeButtonEditorCanvas(module,side) {
  if (!layout) return '';
  const {objects}=layout;
  const background=BackgroundAssets.get(state,module.backgroundIds?.[side],'button');
- const selected=selectedFreeField(side,objects.length);
+ const indices=freeIndices(side,objects.length);
  const backgroundControl=background?`<button type="button" class="free-canvas-background" data-free-background
   aria-controls="free-button-background-panel" aria-label="${studioT('Achtergrond')}" aria-expanded="${Boolean(editor.buttonBackgroundOpen?.[side])}">
   ${backgroundImage(background,'mini-screen-background')}</button>`:'';
- return `<div data-free-canvas class="free-button-preview free-button-canvas">${backgroundControl}${objects.map((object,index)=>
-  `<div class="free-canvas-field${index===selected?' selected':''}${isFreeShape(object)?' free-field-shape':''}" style="${esc(freeFieldStyle(object))}" data-free-field="${index}"
+ return `<div data-free-canvas class="free-button-preview free-button-canvas${indices.length>1?' multiple':''}">${backgroundControl}${objects.map((object,index)=>
+  `<div class="free-canvas-field${indices.includes(index)?' selected':''}${isFreeShape(object)?' free-field-shape':''}" style="${esc(freeFieldStyle(object))}" data-free-field="${index}"
     tabindex="0" aria-label="${esc(studioT(freeFieldNames[object.type]))} ${index+1}">
     <span class="free-field-content">${freeFieldContent(object)}</span>
     ${resizeHandlesHTML()}
@@ -261,10 +287,11 @@ function freeSelectedFields(object,index) {
 function freeButtonFields(layout,side) {
  const {objects}=layout;
  const selected=selectedFreeField(side,objects.length);
+ const indices=freeIndices(side,objects.length);
  return `<section class="free-button-properties" aria-label="${studioT('Eigenschappen')}">
   <h4>${studioT('Eigenschappen')}</h4>
-  <p data-free-prompt ${selected===-1?'':'hidden'}>${studioT('Selecteer een onderdeel.')}</p>
-  <div data-free-selected-object="${selected}">${freeSelectedFields(objects[selected],selected)}</div>
+  <p data-free-prompt ${!indices.length?'':'hidden'}>${studioT('Selecteer een onderdeel.')}</p>
+  <div data-free-selected-object="${selected}">${indices.length>1?alignmentTools(indices.map(i=>objects[i])):freeSelectedFields(objects[selected],selected)}</div>
   <div class="screen-object-tools free-object-tools" data-free-object-tools="${selected}">${freeObjectTools(selected)}</div>
  </section>`;
 }
@@ -292,8 +319,12 @@ function showFreeObjectProperties() {
  $('[data-free-selected-object] [data-free-object]')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
-function selectFreeField(index) {
+// Keep focus, highlights and the properties panel in sync on each side.
+function selectFreeField(index,multiple=null) {
  const side = editor.moduleSide ?? 0;
+ const previous=editor.freeMulti?.[side];
+ (editor.freeMulti??=[])[side]=multiple;
+ $('[data-free-canvas]')?.classList.toggle('multiple',!!multiple);
  (editor.freeFields??=[-1,-1])[side]=index;
  editor.editModuleButtons=false;
  const panel=$('#module-settings');
@@ -304,14 +335,14 @@ function selectFreeField(index) {
   tools.innerHTML=freeObjectTools(index);
  }
  const prompt=$('[data-free-prompt]');
- if(prompt)prompt.hidden=index!==-1;
+ if(prompt)prompt.hidden=!!multiple||index!==-1;
  const properties=$('[data-free-selected-object]');
- if(properties&&Number(properties.dataset.freeSelectedObject)!==index){
+ if(properties&&(previous||multiple||Number(properties.dataset.freeSelectedObject)!==index)){
   properties.dataset.freeSelectedObject=index;
-  properties.innerHTML=freeSelectedFields(freeMeasurement(index),index);
+  properties.innerHTML=multiple?alignmentTools(multiple.map(freeMeasurement)):freeSelectedFields(freeMeasurement(index),index);
  }
  for (const node of document.querySelectorAll('[data-free-field]')) {
-  node.classList.toggle('selected',Number(node.dataset.freeField)===index);
+  node.classList.toggle('selected',multiple?multiple.includes(Number(node.dataset.freeField)):Number(node.dataset.freeField)===index);
  }
 }
 
@@ -426,6 +457,7 @@ document.addEventListener('change',event=>{
    editor.editModuleButtons=false;
    if (!Array.isArray(next.objects)) next.objects=[defaultFreeObject('text',0)];
    (editor.freeFields??=[-1,-1])[side]=-1;
+   if(editor.freeMulti)editor.freeMulti[side]=null;
   }
   redrawEditorAt('[data-button-layout]:checked');
  }
@@ -433,6 +465,12 @@ document.addEventListener('change',event=>{
 
 document.addEventListener('click',event=>{
  if (editor?.kind!=='modules') return;
+ const toggle=event.target.closest('[data-free-multiple]');
+ if(toggle){
+  editor.freeSelectByTap=!editor.freeSelectByTap;
+  toggle.setAttribute('aria-pressed',editor.freeSelectByTap);
+  return;
+ }
  if (event.target.closest('[data-free-background]')) {
   const side=editor.moduleSide??0;
   const layout=activeFreeButtonLayout(editor.item,side);
@@ -468,7 +506,7 @@ document.addEventListener('click',event=>{
 document.addEventListener('focusin',event=>{
  if (editor?.kind!=='modules') return;
  const field=event.target.closest('[data-free-field]');
- if (field) selectFreeCanvasObject(Number(field.dataset.freeField));
+ if (field&&!editor.freeSelectByTap&&!editor.freeMulti?.[editor.moduleSide??0]) selectFreeCanvasObject(Number(field.dataset.freeField));
 });
 
 document.addEventListener('pointerdown',event=>{
@@ -476,12 +514,19 @@ document.addEventListener('pointerdown',event=>{
  if (!node || editor?.kind!=='modules' || event.button!==0 || !event.isPrimary) return;
  const objects=editableLayout(editor.item,editor.moduleSide ?? 0).objects;
  const index=Number(node.dataset.freeField);
+ if(!event.target.closest('[data-resize-corner]')&&(event.ctrlKey||event.metaKey||editor.freeSelectByTap)){
+  event.preventDefault();
+  toggleFreeObject(index);
+  return;
+ }
  const object=objects[index];
  const canvas=node.closest('[data-free-canvas]');
  const viewport=canvas.getBoundingClientRect();
  const handle=event.target.closest('[data-resize-corner]');
  const track=DisplayModel.buttonLayoutGesture({...object},objects.filter(other=>other!==object),handle?.dataset.resizeCorner);
  const [guideX,guideY]=canvas.querySelectorAll('[data-screen-guide]');
+ guideY.classList.remove('text-baseline');
+ const magnet=handle?null:dragBaseline(canvas,node,object,true,guideY);
  const {clientX,clientY,pointerId}=event;
  const selectionChanged=selectedFreeField(editor.moduleSide??0,objects.length)!==index;
  selectFreeCanvasObject(index);
@@ -490,7 +535,9 @@ document.addEventListener('pointerdown',event=>{
  node.setPointerCapture(pointerId);
  node.onpointermove=move=>{
   if (move.pointerId!==pointerId) return;
-  const {geometry,guideX:x,guideY:y}=track(move.clientX-clientX,move.clientY-clientY,viewport);
+  const result=track(move.clientX-clientX,move.clientY-clientY,viewport);
+  magnet?.(result,move.clientY-clientY,viewport,guideY);
+  const {geometry,guideX:x,guideY:y}=result;
   Object.assign(object,geometry);
   if(handle)refreshFreeField(node,object);
   else node.setAttribute('style',freeFieldStyle(object));
@@ -511,8 +558,13 @@ document.addEventListener('pointerdown',event=>{
 
 document.addEventListener('keydown',event=>{
  const node=event.target.closest('[data-free-field]');
+ if(node&&editor?.kind==='modules'&&(event.code==='Space'||event.key==='Enter')&&(event.ctrlKey||event.metaKey||editor.freeSelectByTap)){
+  event.preventDefault();
+  if(!event.repeat)toggleFreeObject(Number(node.dataset.freeField));
+  return;
+ }
  const delta=editorArrowDelta(event);
- if (!node || !delta || editor?.kind!=='modules') return;
+ if (!node || !delta || editor?.kind!=='modules'||editor.freeMulti?.[editor.moduleSide??0]) return;
  event.preventDefault();
  const index=Number(node.dataset.freeField);
  const object=editableLayout(editor.item,editor.moduleSide ?? 0).objects[index];
@@ -533,13 +585,7 @@ document.addEventListener('keydown',event=>{
 function freeFieldStyle(object) {
  const {x,y,width,height,size}=object;
  const color=ColorPalette.fieldColor(state,object);
- let px=Math.min(height,width);
- if(Number.isInteger(size))px=size;
- else if(object.type==='text'||object.type==='value'){
-  const text=object.type==='text'?object.text:measurementPreview(object).text;
-  const textWidth=object.textIcon?Math.max(1,width-Math.min(height,width)-2):width;
-  px=autoValueFontSize(text,textWidth,height,object);
- }
+ const px=Number.isInteger(size)?size:Math.min(height,width);
  return `left:${x/1.6}%;top:${y/0.8}%;width:${width/1.6}%;height:${height/0.8}%;--face-size:${px/1.6}cqw;${DisplayModel.fontStyle(object)};color:${color}`;
 }
 
@@ -555,13 +601,9 @@ function freeFieldContent(object) {
 
  if (object.type==='value') {
   const {text,color}=measurementPreview(object);
-  if(object.textFit)return fittedPreview(object,text,object,color||ColorPalette.fieldColor(state,object),true);
-  const alignment = DisplayModel.validTextAlignment(object.textAlign) ? object.textAlign || 'center' : 'center';
-  const reading=`<span class="free-reading-text" style="color:${esc(color||ColorPalette.fieldColor(state,object))};text-align:${alignment}">${esc(text)}</span>`;
-  return object.valueIcon?`<span class="free-reading-with-icon" data-icon-position="${esc(object.valueIconPosition||'before')}">${previewValueIcon(object.valueIcon)}${reading}</span>`:reading;
+  return fittedPreview(object,text,object,color||ColorPalette.fieldColor(state,object),true);
  }
- if(object.type==='text'&&object.textFit)return fittedPreview(object,object.text,object,ColorPalette.fieldColor(state,object),true);
- if (object.type==='text') return `<span class="free-static-text">${textWithIcon(object,object.text,Math.min(object.height,object.width)/1.6)}</span>`;
+ if(object.type==='text')return fittedPreview(object,object.text,object,ColorPalette.fieldColor(state,object),true);
  if (object.type==='icon') return iconImage(object.icon,ColorPalette.fieldColor(state,object));
  return /^\s*<svg[\s>]/i.test(object.svg||'')
   ? `<img draggable="false" alt="" src="${esc('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(object.svg))}">` : '';

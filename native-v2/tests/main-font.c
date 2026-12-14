@@ -287,11 +287,27 @@ static void check_condensed_label_spacing(const unsigned char *font) {
     assert(i.left - l.right == 1 && c.left - i.right == 1);
 }
 
+// A descender must not move the common initial glyph, even across a live update.
+static void check_row_baseline(const unsigned char *font) {
+    font_mask a, b;
+    for (unsigned mode=0; mode<4; ++mode) {
+        const unsigned policy=(12<<5)|(2<<2)|mode;
+        assert(font_fit_layout(&a,font,"HH",100,32,24,FONT_ALIGN_LEFT,policy)==0);
+        assert(font_fit_layout(&b,font,"Hg",100,32,24,FONT_ALIGN_LEFT,policy)==0);
+        assert(a.ink.top==b.ink.top && a.ink.bottom<b.ink.bottom);
+        for(unsigned row=0;row<32;++row)
+            assert(!memcmp(a.alpha+row*100,b.alpha+row*100,10));
+        font_mask_release(&a);
+        font_mask_release(&b);
+    }
+}
+
 int main(int argc,char **argv) {
     assert(argc==3);FILE *f=fopen(argv[1],"rb");assert(f);
     fseek(f,0,SEEK_END);long n=ftell(f);rewind(f);unsigned char *font=malloc(n);assert(font);
     assert(fread(font,1,n,f)==(size_t)n);fclose(f);
     char text[97];memset(text,'i',96);text[96]=0;
+    check_row_baseline(font);
     font_mask mask={0};
     assert(font_fit_render_size(&mask,font,text,320,240,0)==0);
     assert(mask.alpha && mask.ink.right<=320 && mask.ink.bottom<=240);
@@ -331,6 +347,7 @@ int main(int argc,char **argv) {
     assert(hint_data && fread(hint_data, 1, hint_size, f) == hint_size);
     fclose(f);
     font_fit_use_hints(font, hint_data, hint_size);
+    check_row_baseline(font);
     assert(font_fit_render_size_left(&hinted, font, "Woonkamer", 106, 26, 16) == 0);
     assert(hinted.pixel_height == baseline.pixel_height && hinted.ink.left == baseline.ink.left);
     assert(memcmp(baseline.alpha, hinted.alpha, 106 * 26));

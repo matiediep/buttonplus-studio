@@ -357,8 +357,12 @@ function panelTextLayout(value, width, height, font, alignment, pixels) {
  const inset=(width-fitWidth)/2;
  const left=alignment==='center'?Math.trunc((width-ink.width)/2):
   alignment==='right'?width-inset-ink.width:inset;
- const top=Math.trunc((height-ink.height)/2);
- return {x:left-ink.left,y:top-ink.top,size:size*font.em};
+ // Match the hhea ascent and descent of the bundled fonts and the firmware's row origin.
+ const ascent=font.id==='inter'?1984/2478:1900/2400;
+ const baseline=Math.floor((height-size)/2)+Math.round(size*ascent);
+ const centered=Math.trunc((height-ink.height)/2)-ink.top;
+ const y=pixels==='auto'||ink.height>height?centered:Math.max(-ink.top,Math.min(height-ink.height-ink.top,baseline));
+ return {x:left-ink.left,y,size:size*font.em};
 }
 
 const previewFontLoads=new Map();
@@ -391,14 +395,16 @@ function fittedPreview(e,value,box,color,button=false) {
  const side=e.textIcon?Math.min(box.width,box.height):stack||(e.valueIcon?DisplayModel.valueIconWidth(box):0);
  const width=stack?box.width:Math.max(1,box.width-side-(e.textIcon?2:0)),height=box.height-stack;
  const icon=e.textIcon?iconImage(e.textIcon,ColorPalette.fieldColor(state,e,'iconColor')):previewValueIcon(e.valueIcon);
+ // Legacy free objects keep their original one-line fit and horizontal alignment.
+ const legacy=!e.textFit?panelTextLayout(value,width,height,font,alignment,pixels):null;
  const direction=stack?'column':'row',reverse=['after','below'].includes(position)?'-reverse':'';
  loadPanelPreviewFont(font);
  return `<span class="fitted-copy" style="color:${esc(color||'currentColor')};${DisplayModel.fontStyle(e)};flex-direction:${direction}${reverse}">
   ${icon?`<span class="fit-icon" style="width:${side*100/box.width}%;height:${side*100/box.height}%">${icon}</span>`:''}
-  <svg class="panel-text-preview" viewBox="0 0 ${width} ${height}" data-fit="${esc(JSON.stringify(e.textFit))}"
+  <svg class="panel-text-preview" viewBox="0 0 ${width} ${height}" ${legacy?'':`data-fit="${esc(JSON.stringify(e.textFit))}"`}
    data-full="${esc(value)}" data-font-family="${font.id}" data-alignment="${alignment}" data-pixels="${esc(pixels)}"
    style="width:${width*100/box.width}%;height:${height*100/box.height}%">
-   <text class="display-text" fill="currentColor">${fittedSpans(value,width,height,font,alignment,pixels,e.textFit)}</text>
+   <text class="display-text" fill="currentColor"${legacy?` x="${legacy.x}" y="${legacy.y}" style="font-size:${legacy.size}px"`:''}>${legacy?esc(value):fittedSpans(value,width,height,font,alignment,pixels,e.textFit)}</text>
   </svg>${e.underline?`<span style="position:absolute;inset:auto 0 0;border-bottom:1px solid ${esc(underlinePreviewColor(e)||'currentColor')}"></span>`:''}
  </span>`;
 }
@@ -447,15 +453,15 @@ function setPreviewText(element,value) {
  const content=value+DisplayModel.unitSuffix(unit);
  const preview=element.querySelector('.panel-text-preview');
  if((preview?.dataset?.full??text.textContent)!==content){
-  if(preview?.dataset?.fit)preview.dataset.full=content;
-  else text.textContent=content;
+  if(preview?.dataset?.full!==undefined)preview.dataset.full=content;
+  if(!preview?.dataset?.fit)text.textContent=content;
   if(preview)updatePanelTextPreview(preview);
  }
  return text;
 }
 
 function panelTextPreview(e,value,box,color) {
- if(e.textFit && e.unitMode!=='clock')return fittedPreview(e,value,box,'var(--screen-value-color,var(--display-base-color))');
+ if(e.valueIcon||e.textIcon||(e.textFit&&e.unitMode!=='clock'))return fittedPreview(e.unitMode==='clock'?{...e,textFit:undefined}:e,value,box,'var(--screen-value-color,var(--display-base-color))');
  const font=DisplayModel.fontFamily(e),pixels=DisplayModel.fontPixels(e);
  const alignment=DisplayModel.validTextAlignment(e.textAlign)?e.textAlign||'left':'left';
  loadPanelPreviewFont(font);
@@ -469,20 +475,22 @@ function panelTextPreview(e,value,box,color) {
  </svg>`;
 }
 
+// Use panel metrics for labels and readings, excluding graphical replacements.
 function usesPanelTextPreview(e) {
- return (e.textFit&&['text','value'].includes(e.type)&&!e.nativeMedia&&!e.rainChart&&!e.trendChart)||(e.type==='text'&&!e.textIcon)||(e.type==='value'&&!e.valueIcon&&!e.rainChart&&!e.trendChart&&!e.nativeMedia);
+ return ['text','value'].includes(e.type)&&!e.nativeMedia&&!e.rainChart&&!e.trendChart;
 }
 
+// Refit only when crossing a display edge changes the visible text area.
 function moveScreenElement(node,element) {
- Object.assign(node.style,screenElementPosition(element,true));
+ const position=screenElementPosition(element,true);
  const preview=node.querySelector('.panel-text-preview');
- if(preview?.dataset?.fit){
-  const next=DisplayModel.mainBox(element);
-  preview.closest('.fitted-copy').outerHTML=panelTextPreview(element,preview.dataset.full,next);
-  return;
- }
- if(preview){
-  const box=DisplayModel.mainBox(element);
+ const resized=preview&&(node.style.width!==position.width||node.style.height!==position.height);
+ Object.assign(node.style,position);
+ if(!resized)return;
+ const box=DisplayModel.mainBox(element);
+ const wrapper=preview.closest('.fitted-copy');
+ if(wrapper)wrapper.outerHTML=panelTextPreview(element,preview.dataset.full,box);
+ else{
   preview.setAttribute('viewBox',`0 0 ${box.width} ${box.height}`);
   updatePanelTextPreview(preview);
  }
@@ -1105,10 +1113,20 @@ function screenSelectionFrameHTML(screen) {
   ${resizeHandlesHTML()}
  </div>`;
 }
+// Offer commands only for meaningful selections.
+function alignmentTools(elements){
+ const actions=[['left','Links'],['center','Horizontaal centreren'],['right','Rechts'],['top','Boven'],['middle','Verticaal centreren'],['bottom','Onder']];
+ if(elements.every(e=>['text','value'].includes(e.type)&&!e.nativeMedia&&!e.rainChart&&!e.trendChart))actions.push(['baseline','Tekstbasislijn']);
+ if(elements.length>=3)actions.push(['spaceX','Horizontaal verdelen'],['spaceY','Verticaal verdelen']);
+ return `<fieldset class="alignment-tools"><legend>${studioT('Uitlijnen')}</legend>${actions.map(([key,label])=>
+  `<button type="button" data-align-objects="${key}">${studioT(label)}</button>`).join('')}</fieldset>`;
+}
+
+// Show the shared alignment controls for multiple objects.
 function screenSelectionProps(screen) {
  const count=screenSelection().length;
  if(count<2)return elementProps(screen.elements[selected]);
- return `<p role="status">${studioT('⟦0⟧ onderdelen geselecteerd',{0:count})}</p>`;
+ return `<p role="status">${studioT('⟦0⟧ onderdelen geselecteerd',{0:count})}</p>${alignmentTools(screenSelection().map(index=>screen.elements[index]))}`;
 }
 function selectInsertedScreenObjects(first) {
  const indices=Array.isArray(first)?first:editor.item.elements.slice(first).map((_,index)=>first+index);
@@ -1814,6 +1832,118 @@ document.addEventListener('change',e=>{
   $('[data-quick-start-edition]')?.focus({preventScroll:true});
  }
  if(t.id==='panel-color'){panel().mainColorId=t.value;mark();render()}});
+// Read the first rendered line once per gesture, including stacked icons.
+function textBaselineOffset(node,element,height){
+ if(!['text','value'].includes(element.type)||element.nativeMedia||element.rainChart||element.trendChart)return null;
+ const svg=node.querySelector('.panel-text-preview');
+ const line=svg?.querySelector('tspan')||svg?.querySelector('.display-text');
+ if(!line?.hasAttribute('y'))return null;
+ const above=element.valueIcon&&element.valueIconPosition==='above'?height-svg.viewBox.baseVal.height:0;
+ return above+Number(line.getAttribute('y'));
+}
+
+// Convert both editors to panel pixels without storing temporary selection data.
+function alignmentBox(node,element,button){
+ const size=button?element:DisplayModel.elementSize(element);
+ const origin=button?element:DisplayModel.normalize(element);
+ const x=button?origin.x:Math.round(origin.x*DisplayModel.WIDTH/100);
+ const y=button?origin.y:Math.round(origin.y*DisplayModel.HEIGHT/100);
+ return {x,y,width:size.width,height:size.height,baseline:textBaselineOffset(node,element,size.height)};
+}
+
+// Keep the outside edges fixed when distributing. Never partially apply an impossible alignment.
+function alignedPositions(boxes,action,width,height){
+ if(boxes.length<2)return null;
+ const horizontal=['left','center','right','spaceX'].includes(action);
+ const axis=horizontal?'x':'y',size=horizontal?'width':'height',limit=horizontal?width:height;
+ const start=Math.min(...boxes.map(box=>box[axis]));
+ const end=Math.max(...boxes.map(box=>box[axis]+box[size]));
+ const positions=[];
+ if(action==='spaceX'||action==='spaceY'){
+  if(boxes.length<3)return null;
+  const order=boxes.map((box,index)=>index).sort((a,b)=>boxes[a][axis]-boxes[b][axis]);
+  const gap=(end-start-boxes.reduce((sum,box)=>sum+box[size],0))/(boxes.length-1);
+  if(gap<0||boxes[order.at(-1)][axis]+boxes[order.at(-1)][size]!==end)return null;
+  let cursor=start;
+  for(const index of order){
+   positions[index]=Math.round(cursor);
+   cursor+=boxes[index][size]+gap;
+  }
+ }else if(action==='baseline'){
+  if(boxes.some(box=>box.baseline===null))return null;
+  const low=Math.max(...boxes.map(box=>box.baseline));
+  const high=Math.min(...boxes.map(box=>height-box.height+box.baseline));
+  if(low>high)return null;
+  const target=Math.max(low,Math.min(high,boxes[0].y+boxes[0].baseline));
+  for(const box of boxes)positions.push(target-box.baseline);
+ }else{
+  const factor={left:0,top:0,center:0.5,middle:0.5,right:1,bottom:1}[action];
+  if(!Number.isFinite(factor))return null;
+  for(const box of boxes)positions.push(Math.round(start+(end-start-box[size])*factor));
+ }
+ if(positions.some((value,i)=>!Number.isFinite(value)||value<0||value+boxes[i][size]>limit))return null;
+ return positions.map(value=>({[axis]:value}));
+}
+
+// Resolve baseline magnets before the ordinary edge guides can hold a nearby line.
+function baselineMagnet(box,others,height,button){
+ if(box.baseline===null)return null;
+ const targets=others.filter(other=>other.baseline!==null).map(other=>other.y+other.baseline)
+  .filter(y=>y>=box.baseline&&y-box.baseline+box.height<=height);
+ if(!targets.length)return null;
+ let held=null;
+ return (result,dy,viewport,guide)=>{
+  const raw=box.y+box.baseline+dy*height/viewport.height;
+  const distance=y=>Math.abs(raw-y)*viewport.height/height;
+  if(held!==null&&distance(held)>10)held=null;
+  if(held===null){
+   for(const y of targets)if(distance(y)<(held===null?5:distance(held)))held=y;
+  }
+  guide.classList.toggle('text-baseline',held!==null);
+  if(held===null)return;
+  result.guideY=held*100/height;
+  const y=held-box.baseline;
+  if(button)result.geometry.y=y;
+  else result.changes[0].y=Number((y*100/height).toFixed(4));
+ };
+}
+
+// Collect only visible neighbours on the active canvas, outside the pointer-move loop.
+function dragBaseline(canvas,node,element,button,guide){
+ const height=button?80:DisplayModel.HEIGHT;
+ const box=alignmentBox(node,element,button);
+ if(box.baseline===null)return null;
+ const items=button?activeFreeButtonLayout(editor.item,editor.moduleSide??0).objects:editor.item.elements;
+ const others=Array.from(canvas.querySelectorAll(button?'[data-free-field]':'[data-element]'))
+  .filter(other=>other!==node).map(other=>alignmentBox(other,items[Number(button?other.dataset.freeField:other.dataset.element)],button));
+ return baselineMagnet(box,others,height,button);
+}
+
+// Reuse the normal editor updates so alignment remains a cancellable draft operation.
+document.addEventListener('click',event=>{
+ const command=event.target.closest('[data-align-objects]');
+ if(!command||!editor)return;
+ const button=editor.kind==='modules';
+ const canvas=$(button?'[data-free-canvas]':'#canvas');
+ if(!canvas)return;
+ const members=button?freeAlignmentMembers(canvas):screenGestureMembers(canvas);
+ if(members.length<2)return;
+ const boxes=members.map(({node,element})=>alignmentBox(node,element,button));
+ const width=button?160:DisplayModel.WIDTH,height=button?80:DisplayModel.HEIGHT;
+ const changes=alignedPositions(boxes,command.dataset.alignObjects,width,height);
+ if(!changes)return toast(studioT('Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.'));
+ if(button){
+  members.forEach(({node,element},i)=>{
+   Object.assign(element,changes[i]);
+   node.setAttribute('style',freeFieldStyle(element));
+  });
+  refreshButtonLayoutPreview();
+ }else{
+  const percentages=changes.map(change=>'x' in change?{x:Number((change.x*100/width).toFixed(4))}:{y:Number((change.y*100/height).toFixed(4))});
+  applyScreenGesture(canvas,members,percentages,false);
+ }
+});
+
 function screenDragGuidesHTML() {
  return '<span class="screen-drag-guides" aria-hidden="true"><span data-screen-guide="x" hidden></span><span data-screen-guide="y" hidden></span></span>';
 }
@@ -1975,6 +2105,8 @@ document.addEventListener('pointerdown',event=>{
  const track=screenGestureTrack(members,corner);
  const viewport={width:canvas.clientWidth,height:canvas.clientHeight};
  const [guideX,guideY]=canvas.querySelectorAll('[data-screen-guide]');
+ guideY.classList.remove('text-baseline');
+ const magnet=!corner&&members.length===1?dragBaseline(canvas,members[0].node,members[0].element,false,guideY):null;
  const pointer=event.pointerId;
  event.preventDefault();
  (handle||node||frame).focus({preventScroll:true});
@@ -1985,7 +2117,9 @@ document.addEventListener('pointerdown',event=>{
   const dx=move.clientX-event.clientX,dy=move.clientY-event.clientY;
   if(!moved&&(tapSelect?Math.hypot(dx,dy)<6:!dx&&!dy))return;
   moved=true;
-  const {changes,guideX:x,guideY:y}=track(dx,dy,viewport);
+  const result=track(dx,dy,viewport);
+  magnet?.(result,dy,viewport,guideY);
+  const {changes,guideX:x,guideY:y}=result;
   // Recalculate each frame from the original geometry, including when the pointer returns to it.
   if(corner){
    members.forEach(({element},i)=>{

@@ -1,4 +1,11 @@
 {
+  "Uitlijnen": "Align",
+  "Tekstbasislijn": "Text baseline",
+  "Horizontaal centreren": "Center horizontally",
+  "Verticaal centreren": "Center vertically",
+  "Horizontaal verdelen": "Distribute horizontally",
+  "Verticaal verdelen": "Distribute vertically",
+  "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": "Check the selection and available space for this alignment.",
   "Zonnescherm": "Awning",
   "Rolluik": "Roller shutter",
   "Jaloezieën": "Venetian blinds",

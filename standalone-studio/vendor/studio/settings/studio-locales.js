@@ -1,5 +1,12 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Uitlijnen": ["Align", "Aligner", "Ausrichten", "Alinear"],
+  "Tekstbasislijn": ["Text baseline", "Ligne de base du texte", "Textgrundlinie", "Línea de base del texto"],
+  "Horizontaal centreren": ["Center horizontally", "Centrer horizontalement", "Horizontal zentrieren", "Centrar horizontalmente"],
+  "Verticaal centreren": ["Center vertically", "Centrer verticalement", "Vertikal zentrieren", "Centrar verticalmente"],
+  "Horizontaal verdelen": ["Distribute horizontally", "Répartir horizontalement", "Horizontal verteilen", "Distribuir horizontalmente"],
+  "Verticaal verdelen": ["Distribute vertically", "Répartir verticalement", "Vertikal verteilen", "Distribuir verticalmente"],
+  "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": ["Check the selection and available space for this alignment.", "Vérifiez la sélection et l’espace disponible pour cet alignement.", "Auswahl und verfügbaren Platz für diese Ausrichtung prüfen.", "Compruebe la selección y el espacio disponible para esta alineación."],
   "Zonnescherm": ["Awning", "Store banne", "Markise", "Toldo"],
   "Rolluik": ["Roller shutter", "Volet roulant", "Rollladen", "Persiana enrollable"],
   "Jaloezieën": ["Venetian blinds", "Stores vénitiens", "Jalousien", "Venecianas"],

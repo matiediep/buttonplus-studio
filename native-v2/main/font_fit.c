@@ -247,10 +247,16 @@ static int render(font_mask *mask, const unsigned char *ttf, const char *text,
     if (alignment == FONT_ALIGN_RIGHT) left = (int)width - inset - ink_width;
     left -= fit.left;
     int top = ((int)height - (fit.bottom - fit.top)) / 2 - fit.top;
-    if(fixed_baseline) {
+    // Anchor exact rows to font metrics. Keep hinting and protect tight legacy boxes.
+    if(fixed_baseline || (exact && fit.bottom-fit.top<=(int)height)) {
         int ascent;
         stbtt_GetFontVMetrics(&font,&ascent,NULL,NULL);
-        top=((int)height-(int)size)/2+(int)(ascent*scale+0.5f);
+        const int space=(int)height-(int)size;
+        top=(space-(space<0 && space%2))/2+(int)(ascent*scale+0.5f);
+        if(!fixed_baseline) {
+            if(top+fit.top<0)top=-fit.top;
+            if(top+fit.bottom>(int)height)top=(int)height-fit.bottom;
+        }
     }
     font_rect ink = {0};
     float previous_error = 0;

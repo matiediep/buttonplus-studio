@@ -1,4 +1,11 @@
 {
+  "Uitlijnen": "Alinear",
+  "Tekstbasislijn": "Línea de base del texto",
+  "Horizontaal centreren": "Centrar horizontalmente",
+  "Verticaal centreren": "Centrar verticalmente",
+  "Horizontaal verdelen": "Distribuir horizontalmente",
+  "Verticaal verdelen": "Distribuir verticalmente",
+  "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": "Compruebe la selección y el espacio disponible para esta alineación.",
   "Zonnescherm": "Toldo",
   "Rolluik": "Persiana enrollable",
   "Jaloezieën": "Venecianas",
