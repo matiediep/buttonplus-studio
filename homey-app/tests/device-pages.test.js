@@ -420,6 +420,46 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert(compiled.values.some(value=>value.source===lamp.status));
   }finally{Icons.setCustom([]);}
  });
+ test(root+' keeps manual lamp positions, mode events and start preferences on shared templates',async()=>{
+  const state=fixture(),[panel]=state.panels,[home,page]=panel.pages;
+  delete home.deviceLinks;
+  const layout={slots:['tint',null,'on','dim','saturation'],start:'dim'};
+  const template={id:'list',kind:'lamp',name:'Lights',overview:'status',lampLayout:layout,
+   controls:Pages.defaultLampControls,fields:Pages.defaultLampFields};
+  state.pageTemplates=[template];
+  page.devices=Pages.lampDevices(template,[page.devices[0],{...page.devices[1],temperature:'d1|light_temperature'}]);
+  const [basic,lamp]=page.devices;
+  assert.doesNotThrow(()=>validateState(state));
+  const compact={count:2,barSlots:[1,3]};
+  assert.deepEqual(Pages.lampModeKeys(compact,layout),[7,0,0,3,0]);
+  assert.deepEqual(Pages.lampLayoutPreview(lamp,compact,layout).roles,['tint',null,'on']);
+  assert.equal(Pages.lampLayoutPreview(lamp,compact,layout).mode,'tint');
+  assert.equal(Pages.lampLayoutPreview(basic,compact,layout).mode,'on');
+  assert.equal(Pages.lampLayoutPreview(lamp,panel,layout).mode,'dim');
+  assert.equal(Pages.lampLayoutPreview(lamp,panel,{...layout,start:'last'},'on').mode,'on');
+  assert.equal(Pages.deviceAction(lamp,compact,7,19,layout),lamp.power);
+  assert.equal(Pages.deviceAction(lamp,compact,3,19,layout),null);
+  assert.equal(Pages.deviceAction(lamp,compact,2,12,layout),null);
+  assert.equal(Pages.deviceAction(lamp,compact,2,16,layout),Pages.lampModeAction(lamp,'tint',1));
+  assert.deepEqual(Pages.lampLayoutPreview(basic,{count:1},layout).roles,[null]);
+  assert.deepEqual(Pages.lampLayoutPreview(lamp,{count:1},layout).roles,['tint']);
+  assert.equal(Pages.deviceCommands(lamp,compact,7,19,undefined,layout)[0].action,lamp.power);
+  for(const invalid of [null,{...layout,start:'hue'},{...layout,slots:['dim']},
+   {...layout,slots:['dim','dim',null,null,null]},{...layout,slots:[null,null,null,null,null]},
+   {...layout,slots:['dim','scenes',null,null,null]}]){
+   template.lampLayout=invalid;
+   assert.throws(()=>validateState(state),/knopindeling/);
+  }
+  template.lampLayout=layout;
+  panel.pages.push({...page,id:'other',name:'Also lights',devices:[basic]});
+  const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.353'}});
+  const lists=records(compiled.wire).filter(entry=>entry.kind===15);
+  assert.equal(lists.length,2);
+  for(const {data} of lists){
+   assert.equal(data[0],16);
+   assert.deepEqual([...data.subarray(14,20)],[5,6,0,3,7,1]);
+  }
+ });
  test(root+' saves an unbound lamp template and preserves each page’s selected devices',async()=>{
   const state=fixture();
   const [panel]=state.panels;

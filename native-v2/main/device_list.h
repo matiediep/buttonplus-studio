@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 enum { DEVICE_LIST_MAX = 30, DEVICE_LIST_HEADER = 10, DEVICE_LIST_EVENT_BASE = 98, DEVICE_LIST_LAMP = 3, DEVICE_LIST_LAMP_MODES = 4, DEVICE_LIST_LAMP_COLOUR_PAIR = 5, DEVICE_LIST_MEDIA = 6, DEVICE_LIST_MEDIA_FAVORITES = 7, DEVICE_LIST_FAVORITE_EVENT = 64, DEVICE_LIST_FAVORITES_MAX = 128, DEVICE_LIST_MEDIA_ACTIONS = 7, DEVICE_LIST_ACTIONS = 5 };
-enum { DEVICE_LIST_MEDIA_GROUPS = 8, DEVICE_LIST_FAVORITE_ART = 9, DEVICE_LIST_GROUP_STATUS = 30, DEVICE_LIST_GROUP_JOIN = 32, DEVICE_LIST_GROUP_LEAVE = 192, DEVICE_LIST_HEAT = 10, DEVICE_LIST_HEAT_LOCAL = 11, DEVICE_LIST_COVER = 12, DEVICE_LIST_MEDIA_CATEGORIES = 13, DEVICE_LIST_LAMP_SCENES = 14, DEVICE_LIST_ROOM_KEYS = 15 };
+enum { DEVICE_LIST_MEDIA_GROUPS = 8, DEVICE_LIST_FAVORITE_ART = 9, DEVICE_LIST_GROUP_STATUS = 30, DEVICE_LIST_GROUP_JOIN = 32, DEVICE_LIST_GROUP_LEAVE = 192, DEVICE_LIST_HEAT = 10, DEVICE_LIST_HEAT_LOCAL = 11, DEVICE_LIST_COVER = 12, DEVICE_LIST_MEDIA_CATEGORIES = 13, DEVICE_LIST_LAMP_SCENES = 14, DEVICE_LIST_ROOM_KEYS = 15, DEVICE_LIST_LAMP_LAYOUT = 16 };
 enum { DEVICE_LIST_MEDIA_TV = 1, DEVICE_LIST_MEDIA_VOLUME_HOLD = 2, DEVICE_LIST_MEDIA_CATEGORIZED = 4, DEVICE_LIST_MEDIA_FAVORITE_PLAYBACK = 8, DEVICE_LIST_MEDIA_FAVORITE_ALL = 16, DEVICE_LIST_MEDIA_VOLUME_STEP = 32, DEVICE_LIST_MEDIA_VOLUME_REPEAT = 31 };
 
 enum { DEVICE_LIST_EXTENDED = 0x80, DEVICE_LIST_SHORTCUTS = 0x40, DEVICE_LIST_DIRECT = 0x20, DEVICE_LIST_LIVE_MEDIA = 0x10, DEVICE_LIST_MEDIA_GROUP_DETAIL = 0x08, DEVICE_LIST_MEDIA_SHELLS = 3, DEVICE_LIST_MEDIA_COLUMN_STEP = 144 };
@@ -42,7 +42,7 @@ typedef struct {
 } device_list;
 
 static inline bool device_list_has_lamp_modes(unsigned kind) {
-    return kind==DEVICE_LIST_ROOM_KEYS || kind==DEVICE_LIST_LAMP_SCENES || kind==DEVICE_LIST_LAMP_MODES || kind==DEVICE_LIST_LAMP_COLOUR_PAIR;
+    return kind==DEVICE_LIST_LAMP_LAYOUT || kind==DEVICE_LIST_ROOM_KEYS || kind==DEVICE_LIST_LAMP_SCENES || kind==DEVICE_LIST_LAMP_MODES || kind==DEVICE_LIST_LAMP_COLOUR_PAIR;
 }
 
 static inline bool device_list_is_heat(unsigned kind) {
@@ -252,7 +252,31 @@ static inline unsigned device_list_media_row_step(unsigned slots) {
     return (192-4*(rows-1))/rows+4;
 }
 
+// Kind 16 adds the physical keys by mode and a start policy just before the entries.
+static inline const uint8_t *device_list_lamp_layout(const device_list *list) {
+    return list->data[0]==DEVICE_LIST_LAMP_LAYOUT ? list->entries-(DEVICE_LIST_ACTIONS+1) : NULL;
+}
+
+// Only real module keys may be assigned, once each. Zero reserves an empty position.
+static inline bool device_list_lamp_layout_valid(const device_list *list) {
+    const uint8_t *map=device_list_lamp_layout(list);
+    if (!map) return true;
+    if (list->direct || map[DEVICE_LIST_ACTIONS]>DEVICE_LIST_ACTIONS) return false;
+    const unsigned slots=device_list_overview_slots(list);
+    for (unsigned i=0;i<DEVICE_LIST_ACTIONS;++i) {
+        if (!map[i]) continue;
+        bool found=slots>1 && slots<=4 && map[i]==list->data[8];
+        for (unsigned j=0;j<slots && j<DEVICE_LIST_ACTIONS;++j)
+            if (map[i]==device_list_select_key(list,j)) found=true;
+        if (!found) return false;
+        for (unsigned j=0;j<i;++j) if (map[i]==map[j]) return false;
+    }
+    return true;
+}
+
 static inline unsigned device_list_action_key(const device_list *list, unsigned slot) {
+    const uint8_t *map=device_list_lamp_layout(list);
+    if (map) return slot<DEVICE_LIST_ACTIONS ? map[slot] : 0;
     const unsigned fifth=device_list_overview_slots(list)>4 ? device_list_select_key(list,4) : list->data[8];
     if (device_list_is_heat(list->data[0]) || list->data[0]==DEVICE_LIST_COVER) {
         const uint8_t *keys=list->data+4;
@@ -333,6 +357,7 @@ static inline bool device_list_room_valid(device_list *list,const device_list_en
 }
 
 static inline unsigned device_list_detail_count(const device_list *list) {
+    if (list->data[0]==DEVICE_LIST_LAMP_LAYOUT) return DEVICE_LIST_ACTIONS+1; // Status only when no key applies.
     if (list->data[0]==DEVICE_LIST_ROOM_KEYS) return list->room_views;
     if (list->data[0]==DEVICE_LIST_COVER) return list->count*2;
     if (device_list_is_heat(list->data[0])) return list->count;
@@ -345,7 +370,7 @@ static inline unsigned device_list_detail_count(const device_list *list) {
 
 // Validates and indexes the list entries and their overview sections.
 static inline bool device_list_open(device_list *list, const uint8_t *p, size_t size, unsigned page, unsigned pages) {
-    if (!p || size<DEVICE_LIST_HEADER || p[0]<1 || p[0]>DEVICE_LIST_ROOM_KEYS || !p[1] || p[1]==page || p[1]>pages ||
+    if (!p || size<DEVICE_LIST_HEADER || p[0]<1 || p[0]>DEVICE_LIST_LAMP_LAYOUT || !p[1] || p[1]==page || p[1]>pages ||
         (p[0]==DEVICE_LIST_LAMP_COLOUR_PAIR && !p[7])) return false;
     const bool wide = p[2]==0 && !(p[3] & ~(DEVICE_LIST_EXTENDED|DEVICE_LIST_SHORTCUTS|DEVICE_LIST_DIRECT|DEVICE_LIST_LIVE_MEDIA|DEVICE_LIST_MEDIA_GROUP_DETAIL));
     const bool extended = wide && (p[3] & DEVICE_LIST_EXTENDED);
@@ -357,14 +382,14 @@ static inline bool device_list_open(device_list *list, const uint8_t *p, size_t 
     if ((group_detail && !live_media) || (live_media && (!device_list_is_media(p[0]) || p[0]<DEVICE_LIST_MEDIA_GROUPS)) ||
         (direct && (!shortcuts || !lamp)) ||
         (shortcuts && !lamp && !device_list_is_media(p[0]) && p[0]!=DEVICE_LIST_COVER)) return false;
-    const unsigned header_size = DEVICE_LIST_HEADER + (wide?4:0) + (extended?4:0);
+    const unsigned header_size = DEVICE_LIST_HEADER + (wide?4:0) + (extended?4:0) + (p[0]==DEVICE_LIST_LAMP_LAYOUT?DEVICE_LIST_ACTIONS+1:0);
     if (size<header_size) return false;
     const unsigned count = wide?device_list_u16(p+DEVICE_LIST_HEADER):p[2];
     const unsigned sheets = wide?device_list_u16(p+DEVICE_LIST_HEADER+2):p[3];
     const uint8_t *entries=p+header_size,*cursor=entries,*end=p+size;
     device_list header={.data=p,.entries=entries,.end=end,.count=count,.sheets=sheets,.wide=wide,
         .extended=extended,.shortcuts=shortcuts,.direct=direct,.live_media=live_media,.group_detail=group_detail};
-    if (!device_list_keys_valid(&header)) return false;
+    if (!device_list_keys_valid(&header) || !device_list_lamp_layout_valid(&header)) return false;
     if (p[0]==DEVICE_LIST_MEDIA_CATEGORIES &&
             (!device_list_action_key(&header,1) || !device_list_action_key(&header,2) ||
              !device_list_action_key(&header,3))) return false;

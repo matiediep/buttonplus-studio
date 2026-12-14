@@ -27,11 +27,12 @@ function configuredActions(state,panel){
   ];
   for(const module of buttons)for(const side of [0,1])for(const gesture of Pages.navigationGestures)
    result.add(Faces.action(module,side,gesture));
-  const kind=Pages.resolve(state,page.templateId)?.kind;
+  const template=Pages.resolve(state,page.templateId);
+  const kind=template?.kind;
   for(const device of page.devices||[]){
    for(const action of device.actions||[])result.add(action);
    if(kind==='lamp'){
-    for(const mode of Pages.lampSupportedModes(device,panel).filter(Boolean)){
+    for(const mode of Pages.lampSupportedModes(device,panel,template.lampLayout).filter(Boolean)){
      for(const direction of [-1,0,1])if(direction||mode==='on')
       result.add(Pages.lampModeAction(device,mode,direction));
     }

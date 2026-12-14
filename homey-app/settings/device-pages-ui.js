@@ -32,6 +32,26 @@ function pinTemplatePreview(template,destination=template.name,instruction,lengt
  </div>`;
 }
 
+// Use the same physical module positions in the library and in both editor previews.
+function lampOverviewPreview(template,previewPanel,style,sample){
+ const layout=DevicePages.layout(previewPanel);
+ const options={};
+ const rooms=layout.select.map((key,index)=>{
+  const label=template.deviceType==='socket'?'Stekker ⟦0⟧':template.deviceType==='room'?'Kamer ⟦0⟧':'Lamp ⟦0⟧';
+  const on=index%2===0;
+  const room=index===0&&sample?lampOverviewRoom(sample,template.overview):{
+   name:studioT(label,{0:index+1}),icon:'room-living',on,
+   reading:template.overview==='status'?studioT(on?'Aan':'Uit'):lampOverviewField(null,template.overview),
+  };
+  const face=DevicePages.lampOverviewIcon(room.on,style);
+  options[key]=['',room.name,face.icon,face.color,'lamp-overview'];
+  return room;
+ });
+ setLampNavigation(options,layout,1,0,style);
+ const content=lampOverviewMarkup(template.name,'1 / 1',rooms,false,'tiles',style,rooms.length);
+ return `<div class="device compact">${screenHTML({id:template.id,elements:[]},undefined,{content})}${devicePagePreviewBars(previewPanel,options,false,true,style)}</div>`;
+}
+
 function pageTemplatePreview(template){
  if(template.kind==='pin')return pinTemplatePreview(template);
  if(!Object.hasOwn(pageTemplateTitles,template.kind))return '';
@@ -48,37 +68,14 @@ function pageTemplatePreview(template){
   return weatherPagePreview(previewPanel,{id:template.id},template,true,false);
  }
  const layout=DevicePages.layout(previewPanel);
- if(template.kind==='cover'){
-  const demo=coverPreviewExample(template.id,template.name);
-  return '<div class="page-template-preview-screens">'+coverPagePreview(previewPanel,demo,{sheet:0},true,false,template)+
-   coverPagePreview(previewPanel,demo,{sheet:0,selected:'cover-demo-0'},true,false,template)+'</div>';
- }
- if(template.kind==='heat'){
-  const demo=heatPreviewExample(template.id,template.name);
-  demo.devices=demo.devices.slice(0,layout.select.length);
-  return '<div class="page-template-preview-screens">'+heatPagePreview(previewPanel,demo,{sheet:0},true,false,template)+
-   heatPagePreview(previewPanel,demo,{sheet:0,selected:'heat-demo-living'},true,false,template)+'</div>';
- }
- if(template.kind==='media'){
-  const overview=mediaTemplateOverview(template.name,previewPanel,template);
-  const detail=mediaTemplateDetail(previewPanel,template);
+ if(Object.hasOwn(deviceCardTypes,template.kind)){
+  const {overview,detail}=deviceTemplateScreens(template,previewPanel);
   return `<div class="page-template-preview-screens">${overview}${detail}</div>`;
  }
  const samplePanel=(screen,options,lamp=false,style)=>`<div class="device compact">${screen}${devicePagePreviewBars(previewPanel,options,false,lamp,style)}</div>`;
  if(template.kind==='lamp'){
   const style=DevicePages.templateStyle(template,state);
-  const rooms=layout.select.map((key,index)=>({
-   name:studioT(template.deviceType==='socket'?'Stekker ⟦0⟧':template.deviceType==='room'?'Kamer ⟦0⟧':'Lamp ⟦0⟧',{0:index+1}),icon:'room-living',on:index%2===0,
-   reading:template.overview==='status'?studioT(index%2===0?'Aan':'Uit'):lampOverviewField(null,template.overview),
-  }));
-  const options=Object.fromEntries(layout.select.map((key,index)=>{
-   const room=rooms[index];
-   const face=DevicePages.lampOverviewIcon(room.on,style);
-   return [key,['',room.name,face.icon,face.color,'lamp-overview']];
-  }));
-  setLampNavigation(options,layout,1,0,style);
-  const content=lampOverviewMarkup(template.name,'1 / 1',rooms,false,'tiles',style);
-  const overview=samplePanel(screenHTML({id:template.id,elements:[]},undefined,{content}),options,true,style);
+  const overview=lampOverviewPreview(template,previewPanel,style);
   if(template.lampPress==='toggle')return overview;
   const example=visualExamplesReady();
   if(!example){
@@ -87,7 +84,9 @@ function pageTemplatePreview(template){
   }
   const count=previewPanel.count;
   const lamp=example.colorLamp({name:studioT('Voorbeeldlamp'),icon:'room-living'},{on:true});
-  const detail=`<div class="device visual-device lamp-template-device-preview" inert>${example.lampDetail(lamp,'dim',count,example.lampModes.slice(0,count*2-1),undefined,style)}</div>`;
+  const model=DevicePages.lampLayoutPreview(null,previewPanel,template.lampLayout);
+  lamp.roles=model.roles;
+  const detail=`<div class="device visual-device lamp-template-device-preview" inert>${example.lampDetail(lamp,template.lampLayout?model.mode:model.modes.includes('dim')?'dim':'on',count,model.modes,undefined,style)}</div>`;
   return `<div class="page-template-preview-screens">${overview}${detail}</div>`;
  }
  for(const panel of state.panels){
@@ -290,27 +289,46 @@ function bindPageTemplateDesignPickers(form){
  }
 }
 
-// Smart plugs use the existing overview without lighting controls or a detail tab.
+// The overview and detail remain visible together. Direct switches only need an overview.
 function lampTemplateEditor(item){
- if(item.deviceType==='socket')return `<p>${studioT('Slimme stekkers')} · ${studioT('Direct aan/uit schakelen')}</p>
-  <div class="lamp-template-preview" data-lamp-overview-preview></div>`;
- return `<div class="lamp-template-tabs" role="tablist" aria-label="${studioT('Verlichtingsbeheer')}">
-  <button type="button" id="lamp-overview-tab" role="tab" aria-selected="true" aria-controls="lamp-overview" data-lamp-tab="overview">${studioT('Overzicht')}</button>
-  <button type="button" id="lamp-detail-tab" role="tab" aria-selected="false" aria-controls="lamp-detail" tabindex="-1" data-lamp-tab="detail">${studioT('Detail')}</button></div>
-  <section id="lamp-overview" role="tabpanel" aria-labelledby="lamp-overview-tab">
+ const socket=item.deviceType==='socket';
+ const intro=socket?'Direct aan/uit schakelen':'Kies wat je op de tegels ziet en wat er gebeurt als je op een lampknop drukt.';
+ const controls=socket?`<p>${studioT('Slimme stekkers')}</p>`:`
    ${pageTemplateField('Apparaattype',`<select name="device-type"><option value="lamp">${studioT(item.deviceType==='room'?'Ruimte':'Lamp')}</option></select>`)}
    ${pageTemplateField('Verlichtingswaarde op de tegel',`<select name="lamp-overview">
     ${Object.entries(DevicePages.lampOverviewReadings).map(([id,reading])=>actionOption(id,studioT(reading.label),item.overview||'status')).join('')}</select>`)}
    ${pageTemplateField('Actie van de lampknop',`<select name="lamp-press">
     ${actionOption('detail',studioT('Subscherm met lampbediening'),item.lampPress||'detail')}
     ${actionOption('toggle',studioT('Direct aan/uit schakelen'),item.lampPress)}</select>`)}
-   <div class="lamp-template-preview" data-lamp-overview-preview></div>
-   ${item.deviceType==='room'?'':`<p>${studioT('Je kiest de lampen wanneer je dit sjabloon op een paneelpagina gebruikt.')}</p>`}
-  </section>
-  <section id="lamp-detail" role="tabpanel" aria-labelledby="lamp-detail-tab" hidden>
-   <div data-lamp-preview-options></div>
-   <div class="device visual-device lamp-template-device-preview" data-lamp-preview></div>
-  </section>`;
+   <p class="configuration-hint" data-lamp-direct hidden>${studioT('Met één druk op de knop schakel je de lamp aan of uit. Je blijft in het overzicht.')}</p>`;
+ const overview=configurationCard(IconLibrary.svg('menu','#126c58',24),studioT('Overzichtspagina'),studioT(intro),`
+  <div class="lamp-layout-editor" id="lamp-overview" tabindex="-1">
+   <div>${controls}${!socket&&item.deviceType!=='room'?`<p class="configuration-hint">${studioT('Je kiest de lampen wanneer je dit sjabloon op een paneelpagina gebruikt.')}</p>`:''}</div>
+   <div class="lamp-layout-example"><div data-lamp-panel-options></div><div data-lamp-overview-preview></div></div>
+  </div>`);
+ if(socket)return overview;
+ const detail=configurationCard(IconLibrary.svg('bulb','#126c58',24),studioT('Detailpagina'),
+  studioT('Stel in hoe je een geselecteerde lamp bedient en welke functies op de knoppen beschikbaar zijn.'),`
+   <div class="lamp-layout-editor" id="lamp-detail">
+    <div>
+     <div class="lamp-layout-choice">
+      <button type="button" data-layout-choice="auto">${studioT('Automatisch')}</button>
+      <button type="button" data-layout-choice="custom">${studioT('Zelf samenstellen')}</button>
+     </div>
+     <div class="row"><h3>${studioT('Knopindeling')}</h3>
+      <button type="button" class="small quiet" data-layout-reset>${studioT('Standaard herstellen')}</button></div>
+     <p class="configuration-hint" data-layout-help>${studioT('Kies een functie of sleep deze naar een andere knop.')}</p>
+     <div data-layout-slots></div>
+     ${pageTemplateField('Startfunctie','<select name="lamp-start"></select>')}
+     <p class="configuration-hint" data-layout-start-hint>${studioT('Ontbreekt de startfunctie, dan opent de eerste beschikbare functie.')}</p>
+    </div>
+    <div class="lamp-layout-example"><div data-lamp-preview-options></div>
+     <div class="device visual-device lamp-template-device-preview" data-lamp-preview></div>
+     <p class="configuration-hint">${studioT('Niet-ondersteunde functies blijven leeg. De andere knoppen houden hun plek.')}</p>
+    </div>
+   </div>
+  `);
+ return overview+`<div data-lamp-detail-page>${detail}</div>`;
 }
 
 function lampFieldText(device,kind){
@@ -414,6 +432,69 @@ function lampDetailElements(fields,device){
  });
 }
 
+// Edit the five shared positions without losing settings outside the current panel.
+function bindLampLayout(editor,initial,changed){
+ const standard=DevicePages.lampDetailButtonOrder(DevicePages.lampModeIds);
+ let manual=!!initial,slots=[...(initial?.slots||standard)],start=initial?.start||'on',drag=null;
+ const grid=editor.querySelector('[data-layout-slots]');
+ const startField=editor.querySelector('[name="lamp-start"]');
+ const choices=editor.querySelectorAll('[data-layout-choice]');
+ const reset=editor.querySelector('[data-layout-reset]');
+ const label=id=>studioT(id==='last'?'Laatst gebruikte functie':id?DevicePages.lampModes[id].name:'Geen functie');
+ const options=(ids,current)=>ids.map(id=>actionOption(id||'',label(id),current||'')).join('');
+ // Preserve keyboard focus while redrawing changed choices.
+ function draw(count){
+  const visible=manual?slots:standard;
+  const capacity=Math.min(5,count*2-1);
+  const focus=grid.querySelector('select:focus')?.dataset.lampSlot;
+  for(const button of choices)button.setAttribute('aria-pressed',String((button.dataset.layoutChoice==='custom')===manual));
+  reset.hidden=editor.querySelector('[data-layout-help]').hidden=editor.querySelector('[data-layout-start-hint]').hidden=!manual;
+  grid.innerHTML=Array.from({length:count*2-1},(_,i)=>{
+   const id=visible[i];
+   if(i>=capacity)return '<span></span>';
+   const icon=id?iconImage(DevicePages.lampModeIcon(id),'#34585a',24):'—';
+   return `<div data-position="${i}" draggable="${manual}">
+    <span aria-hidden="true">${manual?'⠿ ':''}</span>${icon}
+    <select aria-label="${esc(studioT('Knop'))} ${i+1}" data-lamp-slot="${i}" ${manual?'':'disabled'}>
+     ${options([...DevicePages.lampModeIds,null],id)}</select></div>`;
+  }).join('')+`<div class="lamp-back">${iconImage('back','#526670',24)} ${studioT('Terug')}</div>`;
+  if(focus)grid.querySelector(`[data-lamp-slot="${focus}"]`)?.focus({preventScroll:true});
+  startField.disabled=!manual;
+  startField.innerHTML=options([...visible.filter(Boolean),'last'],manual?start:'on');
+ }
+ // Swap duplicates instead of silently removing the original assignment.
+ function move(to,id,from=id?slots.indexOf(id):-1){
+  if(!manual)return;
+  if(from>=0)slots[from]=slots[to];
+  slots[to]=id;
+  if(start!=='last'&&!slots.includes(start))start=slots.find(Boolean)||'last';
+  changed();
+ }
+ grid.addEventListener('change',event=>{
+  if(event.target.matches('select'))move(Number(event.target.dataset.lampSlot),event.target.value||null);
+ });
+ grid.addEventListener('dragstart',event=>{
+  const slot=event.target.closest('[data-position]');
+  if(!slot||!manual){event.preventDefault();return;}
+  drag=Number(slot.dataset.position);
+  event.dataTransfer.setData('text/plain',String(drag));
+ });
+ grid.addEventListener('dragover',event=>{if(drag!==null)event.preventDefault();});
+ grid.addEventListener('dragend',()=>{drag=null;});
+ grid.addEventListener('drop',event=>{
+  const slot=event.target.closest('[data-position]');
+  if(!slot||drag===null)return;
+  event.preventDefault();
+  move(Number(slot.dataset.position),slots[drag],drag);
+  drag=null;
+ });
+ startField.addEventListener('change',()=>{start=startField.value;changed();});
+ for(const button of choices)button.addEventListener('click',()=>{manual=button.dataset.layoutChoice==='custom';changed();});
+ reset.addEventListener('click',()=>{slots=[...standard];start='on';changed();});
+ return {draw,read:()=>manual?{slots:[...slots],start}:undefined};
+}
+
+// Bind the template preview and keep all draft changes local until Save.
 function bindLampTemplateEditor(form,item,readAppearance){
  const editor=form.querySelector('[data-page-template-kind="lamp"]');
  if(item.deviceType==='socket'){
@@ -439,98 +520,92 @@ function bindLampTemplateEditor(form,item,readAppearance){
  const panelPicker=panelOptions.length>1?pageTemplateField('Voorbeeldpaneel',
   `<select name="lamp-panel">${panelOptions.map(p=>
    `<option value="${esc(p.id)}" ${p===selectedPanel?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`):'';
- previewOptions.innerHTML=panelPicker+samplePicker;
+ previewOptions.innerHTML=samplePicker;
+ editor.querySelector('[data-lamp-panel-options]').innerHTML=panelPicker+pageTemplateField('Knopmodules',
+  `<select name="lamp-count">${Array.from({length:DevicePages.MAX_BARS},(_,i)=>actionOption(String(i+1),String(i+1),String(selectedPanel?.count||3))).join('')}</select>`);
  let samplePanel=selectedPanel;
- let count=samplePanel?.count||0;
- let lamp,modes,mode,showDetail=true;
+ let count=samplePanel?.count||3;
+ let last;
+ const sampleField=editor.querySelector('[name="lamp-sample"]');
+ const selectedLamp=()=>lamps.find(lamp=>lamp.id===sampleField?.value);
+ const layoutEditor=bindLampLayout(editor,item.lampLayout,()=>{
+  selectLamp(selectedLamp());
+  renderDetail();
+ });
+ let lamp,modes,mode;
  const appearance=()=>DevicePages.templateStyle({kind:'lamp',appearance:readAppearance('lamp')},state);
- const renderDetail=sample=>{preview.innerHTML=example?(showDetail?
-  example.lampDetail(lamp,mode,count,modes,undefined,appearance()):example.templateLampOverview(lamp,count,appearance())):
-  screenHTML({id:'lamp-detail-preview',elements:lampDetailElements(item.fields||DevicePages.defaultLampFields,sample)});};
+ const renderDetail=(style=appearance())=>{
+  preview.innerHTML=example?example.lampDetail(lamp,mode,count,modes,undefined,style):
+   screenHTML({id:'lamp-detail-preview',elements:lampDetailElements(item.fields||DevicePages.defaultLampFields,selectedLamp())});
+ };
  const selectLamp=sample=>{
+  layoutEditor.draw(count);
   if(!example)return;
   const room={name:sample?.name||studioT(exampleLabel),icon:'room-living'};
   lamp=example.colorLamp(room,{on:true});
   if(sample)lamp=liveLamp(example,sample);
-  modes=sample&&samplePanel?DevicePages.lampSupportedModes(sample,samplePanel):
-   example.lampModes.slice(0,Math.max(0,count*2-1));
-  mode=modes.find(Boolean)||'on';
-  showDetail=true;
+  const model=DevicePages.lampLayoutPreview(sample,{count},layoutEditor.read(),last);
+  modes=model.modes;
+  lamp.roles=model.roles;
+  mode=model.mode;
  };
  selectLamp();
  preview.addEventListener('click',event=>{
   const key=event.target.closest('button[data-visual-action]');
   if(!key||!example)return;
   const action=key.dataset.visualAction;
-  let focus=action;
   if(action==='lamps-back'){
-   showDetail=false;
-   focus='lamp-open';
-  }else if(action==='lamp-open'){
-   showDetail=true;
-   focus=`lamp-setting-${mode}`;
-  }else if(action.startsWith('lamp-setting-')){
-   mode=action.slice('lamp-setting-'.length);
+   mode=DevicePages.lampLayoutPreview(selectedLamp(),{count},layoutEditor.read(),last).mode;
+   renderDetail();
+   const overview=editor.querySelector('#lamp-overview');
+   overview.focus({preventScroll:true});
+   overview.closest('section').scrollIntoView({block:'start'});
+   return;
+  }
+  if(action.startsWith('lamp-setting-')){
+   last=mode=action.slice('lamp-setting-'.length);
    if(mode==='on')lamp.on=!lamp.on;
   }else example.changeLamp(lamp,mode,action==='lamp-down'?-1:1);
   renderDetail();
-  preview.querySelector(`[data-visual-action="${focus}"]`)?.focus({preventScroll:true});
+  preview.querySelector(`[data-visual-action="${action}"]`)?.focus({preventScroll:true});
  });
  const refresh=()=>{
+  if(form.elements.namedItem('kind').value!=='lamp')return;
   const direct=value(editor,'lamp-press')==='toggle';
-  const detailTab=editor.querySelector('#lamp-detail-tab');
-  detailTab.hidden=direct;
-  const sampleId=editor.querySelector('[name="lamp-sample"]')?.value;
-  const sample=lamps.find(lamp=>lamp.id===sampleId);
-  renderDetail(sample);
-  const overview=value(editor,'lamp-overview');
-  if(direct&&detailTab.getAttribute('aria-selected')==='true')show(tabs[0]);
+  editor.querySelector('[data-lamp-detail-page]').hidden=direct;
+  editor.querySelector('[data-lamp-direct]').hidden=!direct;
+  const style=appearance();
+  if(!direct)renderDetail(style);
   const name=form.elements.namedItem('name').value.trim()||studioT('Lampen');
-  const rooms=sample?[lampOverviewRoom(sample,overview)]:[{name:studioT(exampleLabel),icon:'room-living',on:true,reading:lampOverviewField(undefined,overview)}];
-  const content=lampOverviewMarkup(name,'1 / 1',rooms,false,'tiles',appearance());
-  editor.querySelector('[data-lamp-overview-preview]').innerHTML=screenHTML({id:'lamp-overview-preview',elements:[]},undefined,{content});
+  const template={id:'lamp-overview-preview',name,deviceType:item.deviceType,overview:value(editor,'lamp-overview')};
+  const device=samplePanel?.count===count?samplePanel:{count};
+  editor.querySelector('[data-lamp-overview-preview]').innerHTML=lampOverviewPreview(template,device,style,direct?null:selectedLamp());
  };
  form.elements.namedItem('name').addEventListener('change',refresh);
  form.addEventListener('template-look-change',refresh);
  editor.addEventListener('change',event=>{
   const control=event.target;
-  if(control.name==='lamp-panel'){ samplePanel=panelOptions.find(p=>p.id===control.value); count=samplePanel.count; }
-  if(control.name==='lamp-panel'||control.name==='lamp-sample'){
-   const sampleId=editor.querySelector('[name="lamp-sample"]')?.value;
-   selectLamp(lamps.find(lamp=>lamp.id===sampleId));
-  }
+  if(!['lamp-panel','lamp-count','lamp-sample','lamp-overview','lamp-press'].includes(control.name))return;
+  if(control.name==='lamp-panel'){ samplePanel=panelOptions.find(p=>p.id===control.value); count=samplePanel.count; editor.querySelector('[name="lamp-count"]').value=String(count); }
+  if(control.name==='lamp-count')count=Number(control.value);
+  if(['lamp-count','lamp-panel','lamp-sample'].includes(control.name))selectLamp(selectedLamp());
   refresh();
  });
- const tabs=[...editor.querySelectorAll('[data-lamp-tab]')];
- const show=tab=>{
-  for(const node of tabs){
-   const selected=node===tab;
-   node.setAttribute('aria-selected',String(selected));node.tabIndex=selected?0:-1;
-   editor.querySelector('#lamp-'+node.dataset.lampTab).hidden=!selected;
-  }
-  tab.focus();
- };
- tabs.forEach((tab,index)=>{
-  tab.addEventListener('click',()=>show(tab));
-  tab.addEventListener('keydown',event=>{
-   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-   const target=tabs[event.key==='Home'?0:event.key==='End'?1:1-index];
-   event.preventDefault();if(!target.hidden)show(target);
-  });
- });
  refresh();
- return ()=>({...(item.deviceType==='room'?{deviceType:'room'}:{}),fields:item.fields||DevicePages.defaultLampFields,overview:value(editor,'lamp-overview'),lampPress:value(editor,'lamp-press'),controls:item.controls||DevicePages.defaultLampControls});
+ // Only manual detail pages carry the new optional template property.
+ return ()=>{
+  const lampPress=value(editor,'lamp-press');
+  const lampLayout=lampPress==='toggle'?undefined:layoutEditor.read();
+  return {...(item.deviceType==='room'?{deviceType:'room'}:{}),fields:item.fields||DevicePages.defaultLampFields,
+   overview:value(editor,'lamp-overview'),lampPress,...(lampLayout?{lampLayout}:{}),controls:item.controls||DevicePages.defaultLampControls};
+ };
 
 }
 
-function mediaTemplateOverview(name,p,template){
- const style=DevicePages.templateStyle(template||{kind:'media'},state);
+/** Renders a sheet of sample players with the real panel buttons. */
+function mediaTemplateOverview(name,p,template,rooms){
+ const style=DevicePages.templateStyle(template,state);
  const layout=DevicePages.layout(p);
- const samples=['Bluesound NODE','Sonos woonkamer','Bluesound PULSE','Sonos keuken'].slice(0,layout.select.length);
- const rooms=samples.map((name,index)=>{
-  const status=index%2===0?'Speelt':'Gepauzeerd';
-  return {name:studioT(name),icon:'speaker',on:status==='Speelt',status,reading:studioT(status)};
- });
  const options=Object.fromEntries(rooms.map((room,index)=>{
   const {icon,color}=DevicePages.mediaOverviewButtonFace(room.icon,room.on,style);
   return [layout.select[index],['',room.name,icon,color,'device-overview']];
@@ -539,47 +614,104 @@ function mediaTemplateOverview(name,p,template){
  const content=lampOverviewMarkup(name,'1 / 1',rooms,false,'media',style);
  return `<div class="device compact">${screenHTML({id:'media-template-preview',elements:[]},undefined,{content})}${devicePagePreviewBars(p,options,false,true,style)}</div>`;
 }
-function mediaTemplateDetail(p,template){
- const demo={name:'Bluesound NODE',icon:'speaker',status:'Speelt',caption:'Ochtendlicht',meta:'Studio Sessions',volume:35};
+/** Renders playback for the player chosen in the overview. */
+function mediaTemplateDetail(p,template,player){
+ const demo={...player,caption:'Ochtendlicht',meta:'Studio Sessions',volume:35};
  const actions=[true,false,true,true,false,true,true];
  const example=visualExamplesReady();
- return example?`<div class="device compact visual-device" inert>${renderMediaDetail(example,demo,p,actions,true,()=> '',DevicePages.templateStyle(template||{kind:'media'},state))}</div>`:'';
+ return example?`<div class="device compact visual-device" inert>${renderMediaDetail(example,demo,p,actions,true,()=> '',DevicePages.templateStyle(template,state))}</div>`:'';
 }
 /** Shows a percentage input for both volume directions. */
 function mediaVolumeStepField(label,name,step){
  return pageTemplateField(label,`<input type="number" name="${name}" min="1" max="100" step="1" value="${esc(step)}">`);
 }
 
-/** Shows the multimedia previews and the default for newly selected devices. */
-function mediaTemplateEditor(item){
- const p=panel()?.count?panel():{count:3};
- return `<div class="lamp-template-tabs" role="tablist" aria-label="${esc(studioT('Multimediabeheer'))}">
-  <button type="button" role="tab" id="media-overview-tab" aria-controls="media-overview" aria-selected="true" data-media-tab>${studioT('Overzicht')}</button>
-  <button type="button" role="tab" id="media-detail-tab" aria-controls="media-detail" aria-selected="false" tabindex="-1" data-media-tab>${studioT('Detail')}</button></div>
-  ${mediaVolumeStepField('Standaard volumestap (%)','media-default-volume-step',item.volumeStep??DevicePages.defaultMediaVolumeStep)}
-  <section id="media-overview" role="tabpanel" aria-labelledby="media-overview-tab">
-   <p>${studioT('Kies spelers en tv’s wanneer je dit sjabloon op een paneelpagina gebruikt.')}</p>
-   <div data-template-media-overview>${mediaTemplateOverview(item.name||studioT('Multimedia'),p,item.kind==='media'?item:undefined)}</div></section>
-  <section id="media-detail" role="tabpanel" aria-labelledby="media-detail-tab" hidden><div data-template-media-detail>${mediaTemplateDetail(p,item.kind==='media'?item:undefined)}</div></section>`;
-}
-function bindMediaTemplateEditor(form){
- const tabs=[...form.querySelectorAll('[data-media-tab]')];
- function selectTab(tab){
-  for(const item of tabs){
-   const active=item===tab;
-   item.setAttribute('aria-selected',String(active));
-   item.tabIndex=active?0:-1;
-   form.querySelector('#'+item.getAttribute('aria-controls')).hidden=!active;
-  }
-  tab.focus();
- }
- tabs.forEach((tab,index)=>{
-  tab.addEventListener('click',()=>selectTab(tab));
-  tab.addEventListener('keydown',event=>{
-   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-   event.preventDefault();selectTab(tabs[event.key==='Home'?0:event.key==='End'?1:1-index]);
+/** Describes the two preview cards without adding settings to the saved template. */
+const deviceCardTypes={
+ heat:{icon:'radiator',list:'Kamers in het voorbeeld',overview:'Bekijk per kamer de huidige en gewenste temperatuur.',
+  hint:'Kies bij het plaatsen een thermostaat per kamer.',detail:'Stel de gewenste temperatuur in en kies een verwarmingsstand.',
+  help:'De zijknoppen regelen de temperatuur. De knoppen onder het scherm tonen de beschikbare standen.'},
+ media:{icon:'speaker',list:'Spelers in het voorbeeld',overview:'Bekijk welke spelers muziek afspelen en welke op pauze staan.',
+  hint:'Kies spelers en tv’s wanneer je dit sjabloon op een paneelpagina gebruikt.',detail:'Bekijk de bediening van de speler en stel de volumestap in.',
+  help:'De volumestap geldt voor nieuwe spelers. Je kunt de stap per speler aanpassen.'},
+ cover:{icon:'shutter-open',list:'Raambekleding in het voorbeeld',overview:'Bekijk per ruimte de stand van de raambekleding.',
+  hint:'Kies bij het plaatsen welke raambekleding je wilt bedienen.',detail:'Bedien de raambekleding in de geselecteerde ruimte.',
+  help:'De knoppen passen bij de raambekleding. Bij jaloezieën kun je bijvoorbeeld ook de lamellen kantelen.'}
+};
+
+/** Uses the same panel renderers in the library and in both editor cards. */
+function deviceTemplateScreens(template,p,index=0){
+ const {kind,id,name}=template;
+ const slots=DevicePages.layout(p).select.length;
+ if(kind==='media'){
+  const devices=['Bluesound NODE','Sonos woonkamer','Bluesound PULSE','Sonos keuken'].slice(0,slots).map((label,i)=>{
+   const status=i%2?'Gepauzeerd':'Speelt';
+   return {name:studioT(label),icon:'speaker',on:status==='Speelt',status,reading:studioT(status)};
   });
- });
+  const selected=devices[index]||devices[0];
+  return {devices,selected,overview:mediaTemplateOverview(name,p,template,devices),detail:mediaTemplateDetail(p,template,selected)};
+ }
+ const heat=kind==='heat';
+ const demo=heat?heatPreviewExample(id,name):coverPreviewExample(id,name);
+ if(heat)demo.devices=demo.devices.slice(0,slots);
+ const devices=demo.devices;
+ const selected=devices[index]||devices[0];
+ const sheet=Math.floor(devices.indexOf(selected)/slots);
+ const preview=heat?heatPagePreview:coverPagePreview;
+ return {devices,selected,overview:preview(p,demo,{sheet},true,false,template),
+  detail:preview(p,demo,{sheet,selected:selected?.id},true,false,template)};
+}
+
+/** Builds the controls once so changing a preview never resets the volume field. */
+function deviceTemplateCards(kind,item){
+ const info=deviceCardTypes[kind];
+ const count=panel()?.count||3;
+ const example=pageTemplateField('Knopmodules',`<select data-example-count>${Array.from({length:DevicePages.MAX_BARS},(_,i)=>
+  actionOption(String(i+1),String(i+1),String(count))).join('')}</select>`);
+ const volume=kind==='media'?mediaVolumeStepField('Standaard volumestap (%)','media-default-volume-step',item.volumeStep??DevicePages.defaultMediaVolumeStep):'';
+ return configurationCard(IconLibrary.svg('menu','#126c58',24),studioT('Overzichtspagina'),studioT(info.overview),`
+  <div class="lamp-layout-editor"><div>${example}
+   <h3>${esc(studioT(info.list))}</h3><div class="template-samples"></div>
+   <p class="configuration-hint">${esc(studioT(info.hint))}</p></div>
+   <div class="lamp-layout-example" data-example-overview></div></div>`)+
+  configurationCard(IconLibrary.svg(info.icon,'#126c58',24),studioT('Detailpagina'),studioT(info.detail),`
+  <div class="lamp-layout-editor"><div><div class="template-selected" aria-live="polite"></div>${volume}
+   <p class="configuration-hint">${esc(studioT(info.help))}</p></div>
+   <div class="lamp-layout-example" data-example-detail></div></div>`);
+}
+
+/** Returns a localised summary of one example and its matching device icon. */
+function templateSampleFace(kind,device){
+ if(kind==='media')return device;
+ if(kind==='heat'){
+  const format=new Intl.NumberFormat(studioLanguage,{minimumFractionDigits:1});
+  return {icon:'radiator',reading:device.example.map(value=>format.format(value)).join(' → ')+' °C'};
+ }
+ const [icon,label]={curtain:['curtains-open','Gordijnen'],blind:['venetian-blind','Jaloezieën'],
+  shutter:['shutter-open','Rolluik'],awning:['awning-half','Zonnescherm']}[device.coverType];
+ return {icon,reading:studioT(label)};
+}
+
+/** Refreshes only the active type and keeps focus on the selected example. */
+function drawDeviceTemplateCards(editor,template){
+ const count=Number(editor.querySelector('[data-example-count]').value);
+ const current=panel();
+ const p=current?.count===count?current:{count};
+ const list=editor.querySelector('.template-samples');
+ const focused=list.contains(document.activeElement);
+ const {devices,selected,overview,detail}=deviceTemplateScreens(template,p,Number(editor.dataset.sampleIndex));
+ const faces=devices.map(device=>templateSampleFace(template.kind,device));
+ editor.dataset.sampleIndex=String(devices.indexOf(selected));
+ list.innerHTML=devices.map((device,i)=>{
+  const {icon,reading}=faces[i];
+  return `<button type="button" data-sample="${i}" aria-pressed="${selected===device}">${IconLibrary.svg(icon,'#126c58',19)}
+   <b>${esc(device.name)}</b><span>${esc(reading)}</span></button>`;
+ }).join('');
+ if(focused)list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+ editor.querySelector('.template-selected').innerHTML=`${IconLibrary.svg(faces[editor.dataset.sampleIndex].icon,'#126c58',23)}
+  <div><small>${esc(studioT('Voorbeeld'))}</small><b>${esc(selected.name)}</b></div>`;
+ editor.querySelector('[data-example-overview]').innerHTML=overview;
+ editor.querySelector('[data-example-detail]').innerHTML=detail;
 }
 
 function bindTemplateSourceSelect(select,currentSource=select.value) {
@@ -816,6 +948,10 @@ function bindPageTemplateAppearance(form,item){
   const batteryColors=new Set(type==='energy'?DevicePages.batteryLevelStops.map(([key])=>key):[]);
   const fields=DevicePages.appearanceColors[type].filter(key=>!batteryColors.has(key)).map(colorField);
   const style=DevicePages.templateStyle({kind:type,appearance:current},state);
+  if(type==='lamp'||Object.hasOwn(deviceCardTypes,type)){
+   form.querySelector('[data-lamp-colors]').innerHTML=['background','cardOn','on','next','back']
+    .map(key=>`<i style="background:${esc(style[key])}"></i>`).join('');
+  }
   const weatherControls=type==='weather'?WeatherTemplates.pageControls:null;
   const choices=DevicePages.appearanceIconFields(type).map((key,index)=>{
    const control=weatherControls?.[index];
@@ -1169,6 +1305,48 @@ function openPageTemplate(id,{focusPrices=false}={}){
  editPageTemplate(id,{focusPrices});
 }
 
+// Move the existing shortcut and appearance fields as a unit, preserving unsaved choices across type changes.
+function bindDeviceTemplateCards(form){
+ const shortcut=form.querySelector('[data-template-shortcut]');
+ const appearance=form.querySelector('[data-template-appearance]');
+
+ const footer=form.closest('dialog').querySelector('.modalfoot');
+ const original=document.createComment('shortcut position');
+ shortcut.before(original);
+ const card=document.createElement('div');
+ card.innerHTML=configurationCard(IconLibrary.svg('audio-link','#126c58',24),studioT('Sjabloonknop'),
+  studioT('Kies de naam en het icoon van de knop die dit overzicht opent.'),'');
+ const details=document.createElement('details');
+ details.className='box configuration-card lamp-appearance';
+ details.innerHTML=`<summary class="boxtitle"><span class="configuration-card-icon" aria-hidden="true">${IconLibrary.svg('color-hue','#126c58',24)}</span>
+  <span><strong>${studioT('Vormgeving')}</strong><small>${studioT('Kies de kleuren en iconen voor dit sjabloon.')}</small></span>
+  <span data-lamp-colors aria-hidden="true"></span></summary>`;
+
+ const hint=document.createElement('span');
+ hint.className='lamp-template-scope';
+ hint.hidden=true;
+ hint.textContent=studioT('Deze indeling geldt voor alle pagina’s met dit sjabloon.');
+ footer.prepend(hint);
+ const update=()=>{
+  const type=form.elements.namedItem('kind').value;
+  const active=type==='lamp'||Object.hasOwn(deviceCardTypes,type);
+  if(!active&&!form.classList.contains('lamp-template-form'))return;
+  form.classList.toggle('lamp-template-form',active);
+  hint.hidden=!active;
+  if(active){
+   form.querySelector(`[data-page-template-kind="${type}"]`).append(card,details);
+   card.querySelector('.configuration-card-body').append(shortcut);
+   details.append(appearance);
+  }else{
+   original.after(shortcut);
+   form.append(appearance);
+   card.remove();details.remove();
+  }
+ };
+ form.elements.namedItem('kind').addEventListener('change',update);
+ update();
+}
+
 /** Edits a library template or the waste source for one placed page. */
 function editPageTemplate(id,{focusPrices=false,wastePage}={}){
  const previous=DevicePages.resolve(state,id);
@@ -1201,9 +1379,7 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
     name="incident-dismiss-days" value="${item.autoDismissDays===null?'':item.autoDismissDays??DevicePages.incidentDefaultDays}">`)+
    `<p class="configuration-hint">${studioT('Laat het veld leeg om automatisch afmelden uit te schakelen.')}</p>`,
   lamp:lampTemplateEditor(item),
-  media:mediaTemplateEditor(item),
-  cover:`<p>${esc(studioT('Kies bij het plaatsen welke raambekleding je wilt bedienen.'))}</p><div data-template-cover-preview></div>`,
-  heat:`<p>${esc(studioT('Kies bij het plaatsen een thermostaat per kamer.'))}</p><div data-template-heat-preview></div>`,
+  ...Object.fromEntries(Object.keys(deviceCardTypes).map(type=>[type,deviceTemplateCards(type,item)])),
   weather:weatherTemplateEditor(),
   energy:energyTemplateEditor(item),
   waste:pageTemplateField('Afvalapp',`<select name="waste-device" ${wasteChoices.length?'':'disabled'}>
@@ -1224,11 +1400,12 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
  };
  modal(studioT(existing||wastePage?'Paginasjabloon bewerken':'Paginasjabloon toevoegen'),wastePage?.name||studioT('Ontwerpbibliotheek'),`<form id="page-template-form" novalidate>
   ${usage?`<p>${esc(usage)}</p>`:''}
-  <div>
+  <div class="template-identity"><div>
    ${pageTemplateField('Naam',`<input name="name" maxlength="${DevicePages.templateNameMax}" required value="${esc(item.name)}">`)}
    <p class="field-error" id="page-template-name-error" hidden>${esc(studioT('Geef je ontwerp een naam.'))}</p>
   </div>
   ${pageTemplateField('Paginatype',`<select name="kind" ${existing?'disabled':''}>${kinds}</select>`)}
+  </div>
   <fieldset class="page-appearance" data-template-shortcut ${item.kind==='waste'?'hidden':''}>
    <legend>${studioT('Sjabloonknop')}</legend>
    ${pageTemplateField('Knopnaam',`<input name="button-name" maxlength="${DevicePages.shortcutTextLimit}" value="${esc(item.buttonName||'')}">`)}
@@ -1244,7 +1421,6 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
   `<button data-action="close">${studioT('Annuleren')}</button><button type="submit" class="primary" form="page-template-form">${studioT('Bewaren')}</button>`);
  const form=$('#page-template-form');
  bindPageTemplateDesignPickers(form);
- bindMediaTemplateEditor(form);
  const kind=form.elements.namedItem('kind');
  const buttonName=form.elements.namedItem('button-name');
  const nameInput=form.elements.namedItem('name');
@@ -1278,6 +1454,7 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
  });
  kind.addEventListener('change',drawButtonDefaults);
  drawButtonDefaults();
+ bindDeviceTemplateCards(form);
  const readAppearance=bindPageTemplateAppearance(form,item);
  const readLamp=bindLampTemplateEditor(form,item.kind==='lamp'?item:{},readAppearance);
  const currentGrid=item.automaticGrid?{gridSource:item.gridSource,
@@ -1325,10 +1502,7 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
    form.querySelector('[data-pin-template-preview]').innerHTML=pageTemplatePreview(template);
   }
   if(type==='incidents')form.querySelector('[data-incident-template-preview]').innerHTML=pageTemplatePreview(template);
-  if(type==='media'){
-   form.querySelector('[data-template-media-overview]').innerHTML=mediaTemplateOverview(template.name,p,template);
-   form.querySelector('[data-template-media-detail]').innerHTML=mediaTemplateDetail(p,template);
-  }
+  if(Object.hasOwn(deviceCardTypes,type))drawDeviceTemplateCards(form.querySelector(`[data-page-template-kind="${type}"]`),template);
   if(type==='energy'){
    const selected=gridSelect.value;
    const automatic=selected==='automatic';
@@ -1347,11 +1521,16 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
    const target=form.querySelector('[data-template-charger-preview]');
    target.innerHTML=chargerSelect.value?pageTemplatePreview({...template,id:item.id||'charger-preview',device:chargerSelect.value}):'';
   }
-  if(type==='heat')form.querySelector('[data-template-heat-preview]').innerHTML=pageTemplatePreview(template);
-  if(type==='cover')form.querySelector('[data-template-cover-preview]').innerHTML=pageTemplatePreview(template);
   if(type==='detail'||type==='list')form.querySelector(`[data-page-template-kind="${type}"] [data-template-device-preview]`).innerHTML=
    pageTemplatePreview({...template,level:form.elements.namedItem('level').checked});
  };
+ form.querySelectorAll('[data-example-count]').forEach(select=>select.addEventListener('change',previewLook));
+ form.addEventListener('click',event=>{
+  const sample=event.target.closest('[data-sample]');
+  if(!sample)return;
+  sample.closest('[data-page-template-kind]').dataset.sampleIndex=sample.dataset.sample;
+  previewLook();
+ });
  form.addEventListener('template-look-change',previewLook);
  form.elements.namedItem('name').addEventListener('change',previewLook);
  form.elements.namedItem('pin-instruction').addEventListener('input',previewLook);
@@ -1468,6 +1647,9 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
   }
   if(template.kind==='lamp'){
    Object.assign(template,readLamp());
+   if(template.lampLayout&&!template.lampLayout.slots.some(Boolean)){
+    showError('Kies ten minste één functie.');return;
+   }
    if(existing?.devices)template.devices=existing.devices;
   }
   const appearance=readAppearance(template.kind);
@@ -2394,7 +2576,7 @@ async function navigateDevicePagePreview(action,button,shortcut){
   return;
  }
  // The preview browses the placed choices locally. Only an authenticated panel recalls a Hue scene.
- if(template?.kind==='lamp'&&action.startsWith('lamp-scene-')){
+ if(template?.kind==='lamp'&&!template.lampLayout&&action.startsWith('lamp-scene-')){
   const room=pg.devices.find(device=>device.id===cursor.selected);
   if(!room)return;
   const scenes=DevicePages.lampScenes(room);
@@ -2494,7 +2676,9 @@ async function navigateDevicePagePreview(action,button,shortcut){
   if(!command)return;
  }else if(action==='lamp-down'||action==='lamp-up'){
   const item=pg.devices.find(device=>device.id===cursor.selected);
-  const mode=item&&(cursor.mode||DevicePages.lampSupportedModes(item,p).find(Boolean));
+  const model=item&&DevicePages.lampLayoutPreview(item,p,template.lampLayout,cursor.lastLampMode);
+  const mode=model&&(cursor.mode||model.mode);
+  if(!model?.modes.includes(mode))return;
   if(mode)await testTemplateDeviceCommand(button,item,DevicePages.lampModeAction(item,mode,action==='lamp-down'?-1:1));
   return;
  }else if(favoriteDevice?.groupMembers&&action.startsWith('media-control:')){
@@ -2505,8 +2689,8 @@ async function navigateDevicePagePreview(action,button,shortcut){
  }else if(action.startsWith('lamp-setting-')){
   const item=pg.devices.find(device=>device.id===cursor.selected);
   const mode=action.slice('lamp-setting-'.length);
-  if(!item||!DevicePages.lampSupportedModes(item,p).includes(mode))return;
-  cursor.mode=mode;
+  if(!item||!DevicePages.lampSupportedModes(item,p,template.lampLayout).includes(mode))return;
+  cursor.lastLampMode=cursor.mode=mode;
   if(mode==='on')command=DevicePages.lampModeAction(item,mode,0);
  }else if(pg.devices.some(device=>device.id===action)){
   if(template?.kind==='lamp'&&template.lampPress==='toggle'){
@@ -2639,13 +2823,15 @@ function liveLamp(example,item){
   saturation:DevicePages.lampReading('saturation',read(item.saturation),item.saturation),
  });
 }
-function liveLampPreview(item,panel,cursor,interactive,style){
+function liveLampPreview(item,panel,cursor,interactive,style,layout){
  const example=visualExamplesReady();
  if(!example)return '';
- const modes=DevicePages.lampSupportedModes(item,panel);
- const mode=cursor.mode&&modes.includes(cursor.mode)?cursor.mode:modes.find(Boolean)||'on';
+ const model=DevicePages.lampLayoutPreview(item,panel,layout,cursor.lastLampMode);
+ const modes=model.modes;
+ const mode=cursor.mode&&modes.includes(cursor.mode)?cursor.mode:model.mode;
  const lamp=liveLamp(example,item);
- const scenes=DevicePages.lampScenes(item);
+ lamp.roles=model.roles;
+ const scenes=layout?[]:DevicePages.lampScenes(item);
  const sheets=DevicePages.lampSceneSheets(item,panel,scenes);
  if(sheets.length&&previewFirmwareSupports(panel,DevicePages.LAMP_SCENE_KEYS_BUILD)){
   lamp.roles=sheets[cursor.roomSheet]||sheets[0];
@@ -2863,7 +3049,7 @@ function devicePagePreview(p,pg,compact,interactive,mapPort){
  const sources=isLamp?(item?[item.status,item.level,item.temperature,item.color,item.hue,item.saturation,
   ...(item.color?.includes('|onoff')?Object.values(ButtonFaces.lampSources(item.color)):[])]:
   currentDevices.flatMap(device=>[device.status,device[DevicePages.lampOverviewReadings[template.overview]?.source]])):[];
- const lampDetail=item&&isLamp&&liveLampPreview(item,p,cursor,interactive,style);
+ const lampDetail=item&&isLamp&&liveLampPreview(item,p,cursor,interactive,style,template.lampLayout);
  const bindings=isLamp?` data-preview-sources="${esc(sources.filter(Boolean).join(' '))}"
   data-device-preview-panel="${esc(p.id)}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}"`:'';
  return `<div class="device ${compact?'compact':''}${lampDetail?' visual-device device-lamp-detail':''}${isLamp?' device-panel-typography':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview${bindings} ${interactive&&isLamp&&!item?'data-overview-shortcut':''}>${

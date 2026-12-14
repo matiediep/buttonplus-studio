@@ -166,6 +166,15 @@ class TestStudioPeers(IsolatedAsyncioTestCase):
         await studio.button_actions.run_gesture(panel, {**applied, "token": "ffffffff"}, 1, 3, "click", WIDE_DEVICE_CONTEXT + 1, 19)
         self.assertEqual(len(calls), 1)
 
+        # A custom template moves power to the third position on a two-module panel.
+        applied["state"]["pageTemplates"] = [{"id": "lights", "lampLayout": {
+            "slots": ["dim", None, "on", "tint", None], "start": "dim"}}]
+        applied["state"]["panels"][0]["pages"][0]["templateId"] = "lights"
+        await studio.button_actions.run_gesture(panel, applied, 1, 3, "click", WIDE_DEVICE_CONTEXT + 1, 19)
+        self.assertEqual(len(calls), 1)
+        await studio.button_actions.run_gesture(panel, applied, 1, 5, "click", WIDE_DEVICE_CONTEXT + 1, 19)
+        self.assertEqual(calls, [(panel, lamps[1]["power"])] * 2)
+
     async def test_shared_placement_requires_the_grant_and_both_open_revisions(self):
         studio = object.__new__(Studio)
         studio.data = {"studioPeers": {"homey-a": {"address": "192.168.1.20"},

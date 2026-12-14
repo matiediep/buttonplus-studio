@@ -1029,6 +1029,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       throw new Error('Voor multimediabeheer is paneelfirmware 0.3.176 of nieuwer nodig.');
     if(template.kind==='cover'&&!(firmwareBuild>=DevicePages.COVER_BUILD))
       throw new Error('Voor raambekleding is paneelfirmware 0.3.'+DevicePages.COVER_BUILD+' of nieuwer nodig.');
+    if(template.kind==='lamp'&&template.lampLayout&&!(firmwareBuild>=DevicePages.LAMP_LAYOUT_BUILD))
+      throw new Error('Zelf samengestelde lampbediening vereist paneelfirmware 0.3.'+DevicePages.LAMP_LAYOUT_BUILD+' of nieuwer.');
     if(template.kind==='lamp'&&template.lampPress==='toggle'&&!(firmwareBuild>=DevicePages.OVERVIEW_SHORTCUTS_BUILD))
       throw new Error('Direct schakelen vanuit het lampoverzicht vereist paneelfirmware 0.3.'+DevicePages.OVERVIEW_SHORTCUTS_BUILD+' of nieuwer.');
     if(template.kind==='lamp'&&!(firmwareBuild>=167))

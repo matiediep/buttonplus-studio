@@ -106,14 +106,15 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
  const contextualFeedback=firmwareBuild>=CONTEXT_FEEDBACK_BUILD;
  const favoritePlayback=device=>contextualFeedback&&Boolean(device.playback&&device.actions[0]&&device.favorites?.length);
  const extendedFavorites=favoriteCategories||Boolean(mediaFavorites&&mediaKeys[1]&&page.devices.some(favoritePlayback));
- const scenes=lamp&&!direct&&firmwareBuild>=Pages.LAMP_SCENES_BUILD?page.devices.map(Pages.lampScenes):[];
+ const custom=lamp&&!direct&&template.lampLayout;
+ const scenes=lamp&&!direct&&!custom&&firmwareBuild>=Pages.LAMP_SCENES_BUILD?page.devices.map(Pages.lampScenes):[];
  const withScenes=scenes.some(items=>items.length);
  const sceneButtons=withScenes&&panel.count>1&&firmwareBuild>=Pages.LAMP_SCENE_KEYS_BUILD;
  const roomKeys=[];
  const groupLayout=mediaGroups||artwork||extendedFavorites;
  const keys=lamp?Pages.lampKeys(panel):layout.actions;
  const pairedColours=lamp&&keys.length===5&&firmwareBuild>=Pages.LAMP_PAIRED_COLOURS_BUILD;
- const actionKeys=pairedColours?Pages.lampDetailButtonOrder(keys):keys;
+ const actionKeys=custom?Pages.lampModeKeys(panel,custom):pairedColours?Pages.lampDetailButtonOrder(keys):keys;
  const slots=layout.select.length;
  const extended=bars.some(connector=>connector.id>3);
  const extraKeys=extended?Buffer.from([...layout.select.slice(4),...Array(4).fill(0)].slice(0,4)):Buffer.alloc(0);
@@ -223,7 +224,7 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
     volumeStep?[flags|MEDIA_VOLUME_STEP_FLAG,volumeStep]:[flags]);
   }
   if(lamp){
-   const mask=Pages.lampSupportedModes(device,panel).reduce((value,mode,slot)=>mode?value|1<<slot:value,0);
+   const mask=Pages.lampSupportedModes(device,panel,custom,actionKeys).reduce((value,mode,slot)=>mode?value|1<<slot:value,0);
    return entry(event,status(device.status),reading(device.level,'dim'),mask,
     [color(device.color||device.status),reading(device.temperature,'tint'),reading(device.hue,'hue'),reading(device.saturation,'saturation')]);
   }
@@ -574,10 +575,11 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
   });
   const chart=(chartStyle,valueId,x,y,width,height)=>({type:'rainChart',chartStyle,valueId,x,y,width,height,size:'auto',color:style.on});
   // Keep the normal power view available for rooms without scenes on the same page.
-  const lampView=(mode,index,sceneHint=false)=>{
+  const lampView=(mode,index,sceneHint=false,readOnly=false)=>{
    const buttons={...detailKeys};
    const selected=style.on, hint=style.customOff||'#B6C9D4';
    for(const [slot,button] of actionKeys.entries()){
+    if(!button)continue;
     const id=Pages.lampModeIds[slot];
     buttons[button]=selectionLed(lampNav(names[slot],Pages.lampModeIcon(id,firmwareBuild),
      slot===index?selected:style.customOff||style.next),slot,selected);
@@ -596,7 +598,7 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
     {...text(44,14,179,27,'—',style.text,1),size:21},
     mediaBulb(228,18,19),...stateText(252,16,49,24,16),
     {...text(28,64,264,24,names[index],hint),size:17,textAlign:'center'},
-    ...hints,
+    ...(readOnly?[]:hints),
    ];
    if(active){
     if(sceneHint)main.push({...text(8,157,304,29,Pages.lampSceneHint(lang),hint),size:16,textAlign:'center'});
@@ -610,6 +612,7 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
    return section(encodeMain(1,{background:style.background,objects:geometry(main)}),encodeButtons(number,buttons,buttonCount));
   };
   detailViews=Pages.lampModeIds.map((mode,index)=>lampView(mode,index));
+  if(custom)detailViews.push(lampView('on',0,false,true));
   if(withScenes){
    const [heading,previous,next,apply]=({nl:['Scènes','‹ Vorige','Volgende ›','Activeren'],
     fr:['Scènes','‹ Précédent','Suivant ›','Activer']})[lang]||['Scenes','‹ Previous','Next ›','Activate'];
@@ -692,7 +695,7 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
   const header=wide?Buffer.of(value&0xff,value>>>8,peers.length):Buffer.of(value,peers.length);
   return Buffer.concat([header,...peers.map(peer=>wireName(labelWithin(peer.name,'—',96)))]);
  }):[];
- const kind=sceneButtons?15:withScenes?14:cover?12:heat?(localHeat?11:10):media?(extendedFavorites?13:artwork?9:mediaGroups?8:mediaFavorites?7:6):lamp?(pairedColours?5:4):template.kind==='detail'?2:1;
+ const kind=custom?16:sceneButtons?15:withScenes?14:cover?12:heat?(localHeat?11:10):media?(extendedFavorites?13:artwork?9:mediaGroups?8:mediaFavorites?7:6):lamp?(pairedColours?5:4):template.kind==='detail'?2:1;
  const counts=Buffer.alloc(wide?4:0);
  if(wide){
   counts.writeUInt16LE(devices.length,0);
@@ -701,6 +704,8 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
  return Buffer.concat([
   Buffer.of(kind,returnNumber,wide?0:devices.length,
    wide?((extended?0x80:0)|(shortcuts?0x40:0)|(direct?0x20:0)|(liveOverview?0x10:0)|(groupDetails?0x08:0)):sheets.length,...positions),counts,extraKeys,
+  // Kind 16 adds five keys in protocol mode order and the start mode (5 = last).
+  ...(custom?[Buffer.of(...actionKeys,custom.start==='last'?5:Pages.lampModeIds.indexOf(custom.start))]:[]),
   ...devices.map((tuple,index)=>Buffer.concat([tuple,
    ...(shortcuts?[Buffer.of(Object.values(Pages.overviewShortcuts).reduce((mask,code,bit)=>
     Pages.overviewShortcutAction(page.devices[index],code)?mask|1<<bit:mask,0))]:[]),names[index],...(favorites[index]?[favorites[index]]:[]),...(groups[index]?[groups[index]]:[])])),

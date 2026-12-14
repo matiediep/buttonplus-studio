@@ -1,0 +1,88 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+
+// Render the actual template editor with a minimal catalogue and no connected hardware.
+function editorContext(root){
+ const source=readFileSync(join(__dirname,root,'settings/device-pages-ui.js'),'utf8');
+ const context={
+  DisplayModel:require(root+'/settings/display-model'),DevicePages:require(root+'/settings/device-pages'),document:{addEventListener(){}},
+  studioT:(text,args)=>text.replace('⟦0⟧',args?.[0]),esc:String,
+  IconLibrary:{svg:()=>''},configurationCard:(_,title,note,body)=>`<section><h3>${title}</h3>${note}${body}</section>`,
+  actionOption:(_,label)=>label,screenHTML:(_id,_data,{content})=>content,
+  iconImage:()=>'',state:{},studioLanguage:'nl',
+ };
+ vm.runInNewContext(source,context);
+ return context;
+}
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+' shows consecutive overview and detail cards, keeping smart plugs overview-only',()=>{
+  const {lampTemplateEditor}=editorContext(root);
+  for(const item of [{},{deviceType:'room'}]){
+   const html=lampTemplateEditor(item);
+   assert.match(html,/Overzichtspagina[\s\S]*data-lamp-overview-preview[\s\S]*Detailpagina[\s\S]*data-lamp-preview/);
+   assert.doesNotMatch(html,/role="tab|data-lamp-tab/);
+   assert.match(html,/data-lamp-direct hidden/);
+  }
+  const socket=lampTemplateEditor({deviceType:'socket'});
+  assert.match(socket,/Overzichtspagina/);
+  assert.doesNotMatch(socket,/Detailpagina|lamp-start/);
+ });
+ test(root+' renders complete lamp overviews with physically matching button rows',()=>{
+  const context=editorContext(root);
+  const template={kind:'lamp',name:'Verlichting',overview:'status'};
+  const style=context.DevicePages.templateStyle(template,{});
+  for(const panel of [{count:1},{count:2,barSlots:[1,3]},{count:3},{count:4},{count:5}]){
+   const html=context.lampOverviewPreview(template,panel,style);
+   assert.equal(html.match(/class="bar"/g)?.length,panel.count);
+   assert.equal(html.match(/class="mini-button/g)?.length,panel.count*2);
+   assert.match(html,/Verlichting/);
+   assert.match(html,/Lamp 1/i);
+  }
+ });
+}
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+' uses stacked cards and confines the saved volume step to media',()=>{
+  const context=editorContext(root);
+  context.panel=()=>({count:2});
+  for(const kind of ['heat','media','cover']){
+   const html=context.deviceTemplateCards(kind,{volumeStep:7});
+   assert.match(html,/Overzichtspagina[\s\S]*data-example-count[\s\S]*data-example-overview[\s\S]*Detailpagina[\s\S]*data-example-detail/);
+   assert.doesNotMatch(html,/role="tab/);
+   assert.equal(html.includes('name="media-default-volume-step"'),kind==='media');
+   if(kind==='media')assert.match(html,/value="7"/);
+  }
+ });
+ test(root+' matches both previews to the sample, sheet and module count',()=>{
+  const context=editorContext(root);
+  // Capture the input to each panel renderer without coupling the test to its markup.
+  context.heatPagePreview=context.coverPagePreview=(p,demo,cursor)=>[p.count,cursor.sheet,cursor.selected];
+  context.mediaTemplateOverview=(_name,p,_template,devices)=>[p.count,devices.length];
+  context.mediaTemplateDetail=(p,_template,player)=>[p.count,player.name];
+  for(const count of [1,2,3,4,5]){
+   for(const kind of ['media','heat','cover']){
+    const p={count},t={kind,id:'sample',name:'Demo'};
+    const slots=context.DevicePages.layout(p).select.length;
+    const {devices,selected,overview,detail}=context.deviceTemplateScreens(t,p,3);
+    assert.equal(selected,devices[3]||devices[0]);
+    assert.equal(overview[0],count);
+    assert.equal(detail[0],count);
+    if(kind==='media'){
+     assert.equal(detail[1],selected.name);
+     assert.equal(overview[1],Math.min(slots,4));
+    }else{
+     assert.equal(overview[1],Math.floor(devices.indexOf(selected)/slots));
+     assert.equal(detail[1],overview[1]);
+     assert.equal(detail[2],selected.id);
+    }
+    assert.ok(context.templateSampleFace(kind,selected).reading);
+   }
+  }
+ });
+}
