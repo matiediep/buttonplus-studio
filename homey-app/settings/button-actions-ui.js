@@ -1,4 +1,4 @@
-const mainClickTypes = [['click','Enkelklik'],['double','Dubbelklik'],['triple','Tripleklik'],['longpress','Lang indrukken']];
+const mainClickTypes = [['click','1× indrukken'],['double','2× indrukken'],['triple','3× indrukken'],['longpress','Lang indrukken']];
 
 function buttonActionDraft(write=false) {
  if (editor?.kind==='modules') return editor.item;
@@ -16,7 +16,7 @@ function buttonActionSide() {
 function buttonGestureSections(buttons, side, {testButton} = {}) {
  return mainClickTypes.map(([gesture,label])=>[gesture,label,
   gesture==='longpress'&&!ButtonFaces.canAssignLongPress(buttons,side)
-   ? `<p class="configuration-hint">${studioT('Herhalen is ingesteld bij Enkelklik.')}</p>`
+   ? `<p class="configuration-hint">${studioT('Stel herhalen in bij 1× indrukken.')}</p>`
    : (gesture==='longpress'?longPressHint():'')+buttonActionEditor(buttons,side,gesture)+(testButton?.(gesture,label)??'')]);
 }
 
@@ -276,6 +276,8 @@ document.addEventListener('input',event=>{
  const direction = type==='adjust' ? $(`[data-button-action-direction="${field}"]`).value : '';
  const value = type==='adjust' && Number(input.value)<=0 ? '' : input.value;
  ButtonFaces.setAction(buttons,side,`${type}|${id}|${cap}|${direction==='-'?'-':''}${value}`,gesture);
+ const summary=input.closest?.('[data-screen-section]')?.querySelector('.module-assignment');
+ if(summary)summary.textContent=moduleActionSummary(buttons,side,gesture);
 });
 
 function checkButtonActionInputs(module) {

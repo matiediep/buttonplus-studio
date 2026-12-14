@@ -112,33 +112,75 @@ function moduleEditorPreview(module) {
    ${[0,1].map(index=>`<button type="button" data-module-side="${index}" aria-controls="module-settings"
     aria-pressed="${index===side}">${studioT(index?'Rechterknop':'Linkerknop')}</button>`).join('')}
   </div>
+  <details class="module-options"><summary>${studioT('Meer opties')}</summary>
   <div class="module-side-tools">
    ${moduleCopyButton()}<button type="button" class="danger" data-clear-module-side>${studioT("Knop leegmaken")}</button>
-  </div>
+  </div></details>
  </div>`;
+}
+
+// Show the current assignment without opening the action editor.
+function moduleActionSummary(module,side,gesture) {
+ if(gesture==='longpress'&&!ButtonFaces.canAssignLongPress(module,side))return studioT('Zie 1× indrukken');
+ const action=ButtonFaces.action(module,side,gesture);
+ if(action==='none')return studioT('Actie kiezen');
+ const [type,id,cap,amount]=action.split('|');
+ if(type==='choose-flow'||['flow','advancedflow'].includes(type)&&studioActionLocked(action))return studioT('Homey Flow starten');
+ const mode=buttonActionModes.find(([key])=>key===type);
+ if(mode && (!id || studioActionLocked(action)))return studioT(mode[1]);
+ if(NumericActions.isType(type)){
+  const device=catalog.devices.find(item=>item.id===id);
+  if(!cap||!device||!NumericActions.parse(action))return studioT(mode[1]);
+  return device.name+' · '+actionLabel(action)+' ('+amount+')';
+ }
+ return actionLabel(action);
+}
+
+// Keep the selected controls visible when selecting an object or revealing an invalid field.
+function selectModuleGroup(group) {
+ editor.moduleGroup=group;
+ const panel=document.querySelector('#module-settings');
+ if(!panel)return;
+ for(const button of panel.querySelectorAll('[data-module-group]'))button.setAttribute('aria-pressed',String(button.dataset.moduleGroup===group));
+ for(const section of panel.querySelectorAll('[data-module-panel]'))section.hidden=section.dataset.modulePanel!==group;
 }
 
 function moduleEditor(module) {
  const side = buttonActionSide();
  const measurement = ButtonFaces.measurement(module, side);
  const free=activeFreeButtonLayout(module,side);
- const freeMode=free?`data-free-editor-mode="${editor.editModuleButtons?'button':'objects'}"`:'';
+ const group=editor.moduleGroup??'actions';
  const appearance=buttonLayoutChoice(module,side);
  const layoutSettings=measurement?measurementLayoutSections(module,side,measurement):
   free?[]:fixedButtonLayoutSections(module,side);
  const lighting = measurement
   ? `<p class="muted">${studioT("Bij een waarde blijft het statuslampje uit.")}</p>`
   : buttonStatusEditor(module,side);
- const actions = buttonGestureSections(module,side);
+ const actions=buttonGestureSections(module,side).map(([id,label,body])=>{
+  const available=id!=='longpress'||ButtonFaces.canAssignLongPress(module,side);
+  return [id,label,body,moduleActionSummary(module,side,id),available&&ButtonFaces.action(module,side,id)==='none'];
+ });
+ const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;
+ const groups=[['actions','Acties'],['display','Weergave'],['lighting','Statuslampje']];
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
- return `<section id="module-settings" ${freeMode} class="screen-side-properties" aria-labelledby="module-side-title">
-  <h3 id="module-side-title">${studioT(side?'Rechterknop':'Linkerknop')}</h3>
+ return `<section id="module-settings" class="screen-side-properties" aria-labelledby="module-side-title">
+  <div class="module-heading"><h3 id="module-side-title">${studioT(side?'Rechterknop':'Linkerknop')}</h3>
+   <small>${studioT('⟦0⟧ van 4 ingesteld',{0:count})}</small></div>
+  <div class="module-groups" role="group" aria-labelledby="module-side-title">
+   ${groups.map(([id,label])=>`<button type="button" data-module-group="${id}" aria-pressed="${group===id}" aria-controls="module-${id}">${studioT(label)}</button>`).join('')}
+  </div>
   <p id="module-settings-error" class="module-settings-error" role="alert" hidden></p>
+  <div data-module-panel="actions" id="module-actions" ${group==='actions'?'':'hidden'}>
+   ${screenEditorSections(`module-actions-${side}`,actions,{openFirst:false})}
+  </div>
+  <div data-module-panel="display" id="module-display" ${group==='display'?'':'hidden'}>
   ${free?freeButtonFields(free,side):''}
   ${screenEditorSections(`module-${side}`,[
-   ...valueSettings,...layoutSettings,['display','Schermindeling',appearance],...actions,['lighting','Statuslampje',lighting]
+   ...valueSettings,...layoutSettings,['display','Schermindeling',appearance]
   ],{openFirst:false,initialSection:'display'})}
   ${free?freeButtonBackgroundProperties(module,side):''}
+  </div>
+  <div data-module-panel="lighting" id="module-lighting" ${group==='lighting'?'':'hidden'}>${lighting}</div>
  </section>`;
 }
 
@@ -211,10 +253,9 @@ function selectModuleSide(side, control) {
  const free=activeFreeButtonLayout(editor.item,side);
  if (buttonActionSide()===side && !free) return;
  editor.moduleSide=side;
- editor.editModuleButtons=Boolean(free);
  if (free) {
   (editor.freeFields??=[-1,-1])[side]=-1;
-  (editor.screenSections??={})[`module-${side}`]='click';
+  if(editor.freeMulti)editor.freeMulti[side]=null;
  }
  const selector=control.hasAttribute('data-module-side')?'data-module-side':'data-module-preview-select';
  redrawEditorAt(`[${selector}="${side}"]`);
@@ -222,6 +263,8 @@ function selectModuleSide(side, control) {
 
 document.addEventListener('click', event => {
  if (editor?.kind !== 'modules') return;
+ const group=event.target.closest('[data-module-group]');
+ if(group){selectModuleGroup(group.dataset.moduleGroup);return;}
  if (event.target.closest('[data-copy-module-side]')) {
   copySelectedModuleSide();
   return;

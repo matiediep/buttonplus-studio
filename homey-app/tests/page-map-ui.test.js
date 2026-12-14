@@ -536,7 +536,7 @@ for(const edition of ['../settings','../../standalone-studio/vendor/studio/setti
   const detour=redraw();
   assert.match(detour,/^M 150 200/);
   assert.match(detour,/Q /);
-  assert.match(wire.innerHTML,/aria-label="Source · Knop 2 → target · Enkelklik · PIN-scherm"/);
+  assert.match(wire.innerHTML,/aria-label="Source · Knop 2 → target · 1× indrukken · PIN-scherm"/);
   assert.match(wire.innerHTML,/<use href="#page-map-lock" x="-21" y="-21" width="42" height="42"/);
   assert.doesNotMatch(wire.innerHTML,/9876/);
   const points=vm.runInContext(`pageMapRoute({x:130,y:200},{left:30,right:150,top:140,bottom:260},

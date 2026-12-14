@@ -124,7 +124,7 @@ test('MQTT editors show only relevant fields and preserve Homey action controls'
  vm.createContext(context);
  for(const file of ['connections-ui.js','mqtt-ui.js','button-actions-ui.js','button-layout-ui.js','value-color-scale.js','value-color-scale-ui.js','button-module-ui.js','background-library-ui.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../settings',file),'utf8'),context);
  const studioSource=fs.readFileSync(path.join(__dirname,'../settings/studio.js'),'utf8');
- for(const name of ['readingUnitFields','readingRoundingField','screenEditorSections']){
+ for(const name of ['readingUnitFields','readingRoundingField','screenEditorSections','actionLabel']){
   const start=studioSource.indexOf(`function ${name}(`);
   const end=studioSource.indexOf('\nfunction ',start+1);
   assert.ok(start>=0&&end>start,`Missing shared editor function ${name}`);

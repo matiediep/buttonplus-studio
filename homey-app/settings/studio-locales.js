@@ -1,5 +1,13 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "1× indrukken": ["Press once", "Appuyer 1 fois", "1× drücken", "Pulsar 1 vez"],
+  "2× indrukken": ["Press twice", "Appuyer 2 fois", "2× drücken", "Pulsar 2 veces"],
+  "3× indrukken": ["Press three times", "Appuyer 3 fois", "3× drücken", "Pulsar 3 veces"],
+  "Acties": ["Actions", "Actions", "Aktionen", "Acciones"],
+  "Actie kiezen": ["Choose action", "Choisir une action", "Aktion wählen", "Elegir acción"],
+  "Zie 1× indrukken": ["See Press once", "Voir Appuyer 1 fois", "Siehe 1× drücken", "Ver Pulsar 1 vez"],
+  "Stel herhalen in bij 1× indrukken.": ["Set repetition under Press once.", "La répétition se règle sous Appuyer 1 fois.", "Wiederholung wird unter 1× drücken eingestellt.", "La repetición se configura en Pulsar 1 vez."],
+  "⟦0⟧ van 4 ingesteld": ["⟦0⟧ of 4 assigned", "⟦0⟧ sur 4 configurées", "⟦0⟧ von 4 zugewiesen", "⟦0⟧ de 4 configuradas"],
   "Kant-en-klare modules": ["Ready-made modules", "Modules prêts à l’emploi", "Fertige Module", "Módulos prediseñados"],
   "Losse onderdelen": ["Individual parts", "Éléments séparés", "Einzelteile", "Elementos individuales"],
   "Complete pagina’s": ["Complete pages", "Pages complètes", "Ganze Seiten", "Páginas completas"],

@@ -1353,14 +1353,16 @@ function screenEditorSections(group, fields, {openFirst=true,initialSection}={})
  const saved=editor.screenSections?.[group];
  const preferred=saved===undefined?initialSection:saved;
  const active=preferred===null?undefined:fields.find(([id])=>id===preferred)?.[0]??(openFirst?fields[0]?.[0]:undefined);
- return `<div class="screen-editor-sections">${fields.map(([id,label,body])=>
+ return `<div class="screen-editor-sections">${fields.map(([id,label,body,assignment,empty])=>
   `<details name="screen-editor-${group}" data-screen-section="${id}" ${active===id?'open':''}>
-   <summary>${studioT(label)}</summary><div class="screen-section-fields">${body}</div>
+   <summary>${studioT(label)}${assignment===undefined?'':`<span class="module-assignment"${empty?' data-empty':''}>${esc(assignment)}</span>`}</summary><div class="screen-section-fields">${body}</div>
   </details>`).join('')}</div>`;
 }
 
 function revealEditorSection(target) {
  if(!target?.closest?.('#modal'))return;
+ const modulePanel=target.closest('[data-module-panel]');
+ if(modulePanel?.hidden)selectModuleGroup(modulePanel.dataset.modulePanel);
  for(let section=target.closest('details:not(.screen-add-menu)');section;section=section.parentElement.closest('details:not(.screen-add-menu)')){
   section.open=true;
  }

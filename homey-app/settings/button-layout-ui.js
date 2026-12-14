@@ -326,9 +326,7 @@ function selectFreeField(index,multiple=null) {
  (editor.freeMulti??=[])[side]=multiple;
  $('[data-free-canvas]')?.classList.toggle('multiple',!!multiple);
  (editor.freeFields??=[-1,-1])[side]=index;
- editor.editModuleButtons=false;
- const panel=$('#module-settings');
- panel?.setAttribute('data-free-editor-mode','objects');
+ selectModuleGroup('display');
  const tools=$('[data-free-object-tools]');
  if(tools&&Number(tools.dataset.freeObjectTools)!==index){
   tools.dataset.freeObjectTools=index;
@@ -348,7 +346,7 @@ function selectFreeField(index,multiple=null) {
 
 function selectFreeCanvasObject(index) {
  selectFreeField(index);
- const layout=$('#module-settings > .screen-editor-sections > [data-screen-section="display"][open]');
+ const layout=$('#module-display > .screen-editor-sections > [data-screen-section="display"][open]');
  if(layout)layout.open=false;
 }
 
@@ -454,7 +452,6 @@ document.addEventListener('change',event=>{
   if([1,4].includes(type)&&![1,4].includes(next.type))next.textFit??=DisplayModel.defaultTextFit('fixed');
   next.type=type;
   if (type===5) {
-   editor.editModuleButtons=false;
    if (!Array.isArray(next.objects)) next.objects=[defaultFreeObject('text',0)];
    (editor.freeFields??=[-1,-1])[side]=-1;
    if(editor.freeMulti)editor.freeMulti[side]=null;

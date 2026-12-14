@@ -334,6 +334,7 @@ function buttonBackgroundProperties(asset,side){
 function showButtonBackgroundProperties(){
  const block=$('[data-button-background-properties]');
  if(!block)return;
+ selectModuleGroup('display');
  block.open=true;
  block.querySelector('summary').focus({preventScroll:true});
  block.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -372,7 +373,6 @@ function setBackground(context,asset){
   (item.backgroundIds??=[null,null])[context.side]=asset.id;
   hasFreeLayout=Boolean(activeFreeButtonLayout(item,context.side));
   if(hasFreeLayout) {
-   editor.editModuleButtons=false;
    (editor.buttonBackgroundOpen??=[false,false])[context.side]=true;
   }
   focus=hasFreeLayout?'[data-button-background-properties] > summary':'[data-open-button-background]';

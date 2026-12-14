@@ -5,7 +5,7 @@ const pageMapRowHeight=385;
 const pageMapViewport=new Map();
 let pageMapSource=null;
 let selectedPageMapWire=null;
-const pageMapGestureLabels={click:'Enkelklik',double:'Dubbelklik',triple:'Tripleklik',longpress:'Lang indrukken'};
+const pageMapGestureLabels={click:'1× indrukken',double:'2× indrukken',triple:'3× indrukken',longpress:'Lang indrukken'};
 const mapNumber=(value,min=0,max=pageMapLimit)=>Math.min(max,Math.max(min,Math.round(value)));
 
 function pageMapPosition(page,index){

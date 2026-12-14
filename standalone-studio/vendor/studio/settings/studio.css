@@ -1555,6 +1555,8 @@ dialog[open], dialog .modalbody {
 @media (max-width:760px) {
  #modal .screen-workspace {grid-template-columns:minmax(0,1fr)}
  #modal .screen-workspace-canvas {position:static}
+ #modal .screen-workspace:has(.module-editor-workspace) {grid-template-rows:auto 1fr}
+ #modal .module-editor-workspace {gap:6px}
  #modal .screen-workspace-properties {border-inline-start:0;border-top:1px solid #c9ded1}
  #modal .screen-editor-preview {width:min(100%,450px,61svh)}
  #modal .screen-workspace-header h2 {font-size:16px}
@@ -2144,10 +2146,22 @@ dialog[open], dialog .modalbody {
 #modal .screen-add-options > .configuration-hint {margin:3px 8px 5px}
 #modal .screen-add-options button:disabled {background:transparent}
 
-#module-settings[data-free-editor-mode="objects"] > .screen-editor-sections > details:not([data-screen-section="display"]) {
- display:none
-}
-#module-settings[data-free-editor-mode="button"] > .free-button-properties{display:none}
+#modal .module-heading {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#modal .module-heading h3 {margin:0}
+#modal .module-heading small {color:#465f55}
+#modal .module-groups {display:flex;flex-wrap:wrap;margin:8px 0 12px;border-bottom:1px solid #bad6c4}
+#modal .module-groups button {flex:1 0 auto;min-height:44px;background:transparent;color:#476355;border:0;border-radius:0;padding:6px;font-size:14px}
+#modal .module-groups button[aria-pressed="true"] {box-shadow:inset 0 -3px #126c58;color:#105443;background:#eef7f1}
+#modal #module-actions summary {display:flex;gap:8px;align-items:center;background:white;justify-content:space-between;flex-wrap:wrap}
+#modal #module-actions summary::-webkit-details-marker {display:none}
+#modal #module-actions summary:hover,#modal #module-actions details[open] > summary {background:#e5f3ea}
+.module-assignment {margin-inline-start:auto;display:flex;align-items:center;gap:10px;font-weight:500;color:#12654e;text-align:end;min-width:0;overflow-wrap:anywhere}
+.module-assignment::after {content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 4px}
+details[open] > summary .module-assignment::after {transform:rotate(225deg);margin-block:4px 0}
+.module-assignment[data-empty] {color:#54665f}
+#module-actions details:not([open]) .module-assignment[data-empty]::after {content:"+";border:0;transform:none;width:auto;height:auto;margin:0;font-size:18px;line-height:1}
+.module-options > summary {cursor:pointer;padding:12px 0;min-height:44px;text-align:center;color:#245a47}
+#modal [data-module-panel][hidden] {display:none}
 [data-free-prompt]{margin:0}
 [data-free-selected-object]:empty{display:none}
 .screen-background-properties {
@@ -2163,7 +2177,7 @@ dialog[open], dialog .modalbody {
 #modal .free-object-tools{display:flex;flex-wrap:wrap;gap:6px;margin:0}
 #modal .free-object-tools:empty{display:none}
 
-#module-settings > .screen-editor-sections {margin-block-end:8px}
+#module-display > .screen-editor-sections {margin-block-end:8px}
 
 .free-button-preview > div:not(.free-field-shape){z-index:1}
 .free-button-preview > .free-field-shape,.free-button-canvas > .free-field-shape.selected{z-index:0}

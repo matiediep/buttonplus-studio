@@ -9,7 +9,7 @@ function authenticationDialog(){
  const a=authenticationDraft,p=state.panels.find(p=>p.id===authenticationPanelId);if(!a||!p)return;
  const scrollTop=$('#modal')?.open?$('#modal .modalbody')?.scrollTop:0;
  const select=(values,value,attrs)=>`<select ${attrs}>${values.map(([id,label])=>`<option value="${esc(id)}" ${id===value?'selected':''}>${esc(studioT(label))}</option>`).join('')}</select>`;
- const keys=[['either','Links of rechts'],['left','Links'],['right','Rechts']],gestures=[['click','Enkele klik'],['double','Dubbelklik'],['triple','Tripleklik'],['longpress','Lang indrukken']];
+ const keys=[['either','Links of rechts'],['left','Links'],['right','Rechts']],gestures=[['click','1× indrukken'],['double','2× indrukken'],['triple','3× indrukken'],['longpress','Lang indrukken']];
  const iconOptions=[['','Geen icoon'],...IconLibrary.all().map(i=>[i.id,i.name])];
 
  const feedbackIcon=(id,color)=>{
