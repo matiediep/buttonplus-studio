@@ -51,6 +51,45 @@ for(const edition of ['../settings','../../standalone-studio/vendor/studio/setti
   assert.deepEqual(edited,{id:waste.id,wastePage:pages[2]});
  });
 
+ test(edition+' adds and links a waste template with the catalogue loaded and no device picker',async()=>{
+  const waste={id:'waste-template',kind:'waste',device:'studio-waste-ha:calendar',name:'Afvalbeheer'};
+  const start={id:'start',name:'Thuis',enabled:true};
+  const p={name:'Test Panel',pages:[start]};
+  const shortcut={page:start.id,button:1};
+  const choice={dataset:{mapTemplateChoice:waste.id}};
+  const error={textContent:''};
+  let choose, catalogueLoaded=false, sourceAvailable=true, placed;
+  const dialog={querySelector:selector=>selector==='[data-map-template-error]'?error:
+   {addEventListener:(_event,handler)=>{choose=handler;}}};
+  const board={querySelectorAll:()=>[]};
+  const context=vm.createContext({
+   DevicePages:{...DevicePages,shortcutSlot:()=>true,canConnect:()=>true},
+   state:{pageTemplates:[waste]},panel:()=>p,catalog:{devices:[]},studioT:String,studioError:String,esc:String,
+   $:selector=>selector==='#modal'?dialog:board,modal:()=>{},pageTemplatePreview:()=>'<div>Afvalbeheer</div>',
+   document:{addEventListener(){}},
+   openWithEditorCatalogue:async (_button,open)=>{catalogueLoaded=true;open();},
+   openPlacePageTemplate:()=>assert.fail('The selected waste source already supplies the page.'),
+   placeTemplatePage:(target,template,options)=>{
+    assert.equal(catalogueLoaded,true);
+    if(!sourceAvailable)throw Error('Kies een beschikbare afvalapp.');
+    placed={target,template,shortcut:options.shortcutSource};
+   },
+  });
+  vm.runInContext(source,context);
+  context.pageMapTemplatePosition=()=>({x:0,y:0});
+  for(const entry of [undefined,shortcut]){
+   catalogueLoaded=false;
+   context.openPageMapTemplatePicker(entry);
+   await choose({target:{closest:()=>choice}});
+   assert.deepEqual(placed,{target:p,template:waste,shortcut:entry});
+  }
+  sourceAvailable=false;
+  placed=undefined;
+  await choose({target:{closest:()=>choice}});
+  assert.equal(placed,undefined);
+  assert.equal(error.textContent,'Kies een beschikbare afvalapp.');
+ });
+
  test(edition+' requires one panel PIN length and removes incompatible PINs only on confirmation',()=>{
   const configured={name:'Matching',length:4,salt:'a'.repeat(32),hash:'b'.repeat(64)};
   const outdated={...configured,name:'Old',length:5};

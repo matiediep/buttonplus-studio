@@ -807,6 +807,7 @@ function pageMapTemplatePosition(board){
  return position;
 }
 
+/** Adds a library page to the design, optionally linking it to a button. */
 function openPageMapTemplatePicker(shortcutSource){
  const board=$('[data-page-map]'),target=panel();
  if(!board||target.pages.length>=15)return;
@@ -833,10 +834,13 @@ function openPageMapTemplatePicker(shortcutSource){
   const template=DevicePages.resolve(state,button.dataset.mapTemplateChoice);
   if(!template)return;
   const position=pageMapTemplatePosition($('[data-page-map]'));
-  if(['fixed','switch','weather','energy','charger'].includes(template.kind)){
+  const place=()=>{
    try{placeTemplatePage(target,template,{position,shortcutSource});}
    catch(error){dialog.querySelector('[data-map-template-error]').textContent=studioError(error.message);}
-  }else await openWithEditorCatalogue(button,()=>openPlacePageTemplate({templateId:template.id,position,shortcutSource}));
+  };
+  if(['fixed','switch','weather','energy','charger'].includes(template.kind))place();
+  else if(template.kind==='waste')await openWithEditorCatalogue(button,place);
+  else await openWithEditorCatalogue(button,()=>openPlacePageTemplate({templateId:template.id,position,shortcutSource}));
  });
 }
 
