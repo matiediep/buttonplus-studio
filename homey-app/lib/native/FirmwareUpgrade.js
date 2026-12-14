@@ -8,7 +8,7 @@ const {readPackage,sendFirmware,migrateFirmwareLayout}=require('./FirmwareUpdate
 
 const ORIGINAL_TRANSITION=240;
 const CURRENT_TRANSITION=280;
-const TARGET=353;
+const TARGET=354;
 const SLOT_OLD=0x200000;
 const SLOT_NEW=0x300000;
 const MAC=/^(?:[a-f0-9]{2}:){5}[a-f0-9]{2}$/;
