@@ -504,6 +504,7 @@ function elementHTML(e,index=null,handles=true,readCapability=capabilityFor){
  const classes=index!==null ? 'element '+(active?'selected':'') : '';
  const editorAttrs=index!==null ? `data-element="${index}" tabindex="-1"` : '';
  const resize=handles && active && indices.length===1 ? resizeHandlesHTML() : '';
+ if(e.type==='artwork')return `<div class="display-element ${classes}" ${editorAttrs} style="${style}">${artworkPreview(e)}${resize}</div>`;
  if(DisplayModel.isShape(e)){
   const radius=e.type==='circle'?'50%':`${(e.radius??0)/3.2}cqw`;
   const fill=ColorPalette.fieldColor(state,e,'color','#27343C');
@@ -930,7 +931,6 @@ function configView(){
   ${panelAvailabilityView()}
   <section class="box previewbox panel-page-preview">
    <div class="boxtitle panel-preview-title"><div><h3>${studioT("Zo ziet ⟦13⟧ eruit", {13: esc(p.name)})}</h3><p>${livePreviewHint()}</p></div>
-    <button type="button" class="small" data-action="media-images">${studioT('Media-afbeelding')}</button>
     ${remote?'':panelReplacementControl(p)}
    </div>
    <div class="previewwrap">${deviceHTML(p,pg,false,true)}${priceSettings}</div>
@@ -1176,7 +1176,7 @@ function syncScreenObjectTools(){
  if(duplicate)duplicate.innerHTML=screenObjectDuplicateButton()+screenObjectBackButton();
  if(remove)remove.innerHTML=screenObjectRemoveButton();
 }
-function screenObjectError(e){return e?.type==='value'?(checkScreenIconValues(e)||checkStudioColorScale(e.colorScale)||(MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')):'';}
+function screenObjectError(e){return e?.type==='artwork'?artworkError({elements:[e]},'screens'):e?.type==='value'?(checkScreenIconValues(e)||checkStudioColorScale(e.colorScale)||(MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')):'';}
 function openScreenObjectDuplicate(){
  if(!editor?.item.elements[selected]||editor.kind!=='screens')return;
  let dialog=$('#object-duplicate-picker');
@@ -1317,6 +1317,7 @@ function screenEditorWorkspace(screen) {
      ${screenAddButton('devices','Apparaten','data-open-value-layouts aria-haspopup="dialog"')}
      ${screenAddButton('date','Datum- en tijdsjablonen','data-action="open-date-time-templates" aria-haspopup="dialog"')}
      ${screenAddButton('weather','Weersjablonen','data-action="open-weather-templates" aria-haspopup="dialog"')}
+     ${artworkMenu()}
      ${screenAddButton('image','SVG-afbeelding','data-action="upload-image"')}
      ${background?'':screenAddButton('background','Achtergrondafbeelding','data-action="upload-background"')}
    `)}
@@ -1611,6 +1612,7 @@ function screenIconFields(e) {
 function elementProps(e) {
  if(!e)return `<p>${studioT("Selecteer een onderdeel.")}</p>`;
  const type=e.type;
+ if(type==='artwork')return artworkFields(e,false);
  const fields=type==='value'?screenMeasurementFields(e):type==='text'?screenTextFields(e):type==='icon'?screenIconFields(e):[];
  if(DisplayModel.isShape(e)){
   const cornerRadius=type==='rectangle'
@@ -1666,16 +1668,18 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  }
  if(a==='incident-status-refresh'){void refreshIncidentGroupStatus();return;}
  if(a==='incident-sources'){openIncidentSources(v);return;}
- if(a==='media-images'){
+ if(a==='add-artwork'){
+  if(v==='mqtt')return addArtwork(v);
   if(window.desktopStudio&&!catalog.nativeHomeAssistant&&catalog.homey===false){
-   const current=page();
+   const current=editor;
    b.disabled=true;
    try{catalog.localMedia=await window.desktopStudio.request('GET','/desktop/media-players');}
    finally{b.disabled=false;}
-   if(current!==page()||!b.isConnected)return;
+   if(current!==editor||!b.isConnected)return;
   }
-  return openWithEditorCatalogue(b,()=>editMediaImages(panel(),page()));
+  return openWithEditorCatalogue(b,()=>addArtwork(v));
  }
+ if(a==='duplicate-artwork')return duplicateButtonArtwork(Number(v));
  if(a==='new-page-template'||a==='edit-page-template'){
   await ensureVisualExamples().catch(()=>{});
   if(b.isConnected)await openWithEditorCatalogue(b,()=>openPageTemplate(a==='edit-page-template'?v:undefined,{focusPrices:b.hasAttribute('data-focus-prices')}));
@@ -1734,7 +1738,7 @@ case'remove-text-icon':{
  break;
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
-case'remove-background':removeScreenBackground();break;case'save-design':{const invalid=$('#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
+case'remove-background':removeScreenBackground();break;case'save-design':{const invalid=$('#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;const imageError=artworkError(item,kind);if(imageError){toast(studioError(imageError));break}if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
 state.panels.forEach(p=>{if(globalsChanged||p.pages.some(pg=>panelUsesDesign(pg,kind,item.id)))p.dirty=true});
 editor=null;persist();$('#modal').close();render();
 try{
@@ -2009,6 +2013,7 @@ function screenGestureTrack(members,corner,snap=true) {
 function applyScreenGesture(canvas,members,changes,resizing) {
  members.forEach(({element,node,index},i)=>{
   Object.assign(element,changes[i]);
+  if(element.type==='artwork'&&members.length===1)syncArtworkGeometry(element,false);
   if(resizing)updateScreenResizePreview(node,element,index);
   else moveScreenElement(node,element);
  });

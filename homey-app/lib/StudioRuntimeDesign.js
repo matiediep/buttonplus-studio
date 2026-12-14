@@ -32,7 +32,7 @@ function projectRuntimeDesign(entry,id) {
   const initialPages=Array.from({length:pages.length+1},(_,number)=>{
     const {page,kind,sources}=initialPage(state,id,number);
     // Keep only the destinations needed to gate live artwork, including older placements.
-    const artwork=page?.mediaImages?.map(({source,preference,pause})=>({source,preference,pause}));
+    const artwork=page&&DevicePages.artworkTargets(state,page,DisplayModel).map(({source,preference,pause})=>({source,preference,pause}));
     return {page:!!page,kind,sources,...(artwork?.length?{artwork}:{})};
   });
   const layout=state&&{

@@ -65,7 +65,9 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
    ScreenObjects:require(path.resolve(__dirname,'../..',root,'screen-objects')),
    hiddenScreenElementsHTML:()=>'', screenBackgroundProperties:()=>'', mainButtonFields:()=>'', elementProps:()=>'',
   });
-  vm.runInContext(rgb+snippet,context);
+  vm.runInContext(read('artwork-ui.js')+rgb+snippet,context);
+  assert.match(context.screenEditorWorkspace(item),/MQTT-afbeelding[\s\S]*Media-afbeelding/);
+  assert.doesNotMatch(source,/data-action="media-images"/);
   const preview=()=>context.screenEditorWorkspace(item), fields=()=>context.screenEditorFields(item);
   assert.match(preview(),/<details class="screen-add-menu">[\s\S]*?<summary[^>]*>Toevoegen/);
   assert.equal((preview().match(/data-action="add-element"/g)||[]).length,2);
@@ -131,7 +133,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   const handlers={},nodes=new Map(),node=selector=>{if(!nodes.has(selector))nodes.set(selector,{innerHTML:'',focus(){},addEventListener(){},classList:{add(){},remove(){},toggle(){}},close(){},showModal(){}});return nodes.get(selector);};
   const context=vm.createContext({structuredClone,ButtonFaces:require('../settings/button-faces'),ScreenObjects:require('../settings/screen-objects'),ColorPalette:require('../settings/color-palette'),DisplayModel:require('../settings/display-model'),IconLibrary:require('../settings/icon-library'),SystemValues:require('../settings/system-values'),MqttModel:require('../settings/mqtt-model'),document:{addEventListener:(name,fn)=>{(handlers[name]??=[]).push(fn);},querySelector:node,querySelectorAll:()=>[]},window:{setTimeout(){},clearTimeout(){}},setInterval(){},setTimeout(){},clearTimeout(){},studioT:s=>s,backupAction:async()=>false,paletteAction:async()=>false,configurationAction:async()=>false});
   context.ValueColorScale=require('../settings/value-color-scale');
-  for(const file of ['studio.js','preview-actions.js','value-color-scale-ui.js']){
+  for(const file of ['studio.js','preview-actions.js','value-color-scale-ui.js','artwork-ui.js']){
    vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../..',root,file),'utf8'),context);
   }
   const reading=context.ScreenObjects.templates.find(template=>template.id==='calendar-clock-columns').elements

@@ -825,10 +825,10 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           return view;
         }
         if (layout?.type === 5 && !templateShortcut) {
-          if (!layout.objects.length) return {type:1,text:' ',size:'auto',color:'#FFFFFF'};
+          if (!layout.objects.some(object=>object.type!=='artwork')) return {type:1,text:' ',size:'auto',color:'#FFFFFF'};
           const objects = [];
           for (const object of layout.objects)
-            if(object.type!=='rectangle'&&object.type!=='circle')objects.push(...[].concat(await renderObject(object)));
+            if(object.type!=='artwork'&&object.type!=='rectangle'&&object.type!=='circle')objects.push(...[].concat(await renderObject(object)));
           return {type:5,objects};
         }
         const moduleFace=Faces.layoutFace(state,module,side,on);
@@ -1066,7 +1066,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   }
   // Bind one transient source per player and preference across both kinds of screen.
   const mediaTargets=[],mediaSources=new Map();
-  for(const [index,page] of pages.entries())for(const item of page.mediaImages||[]){
+  for(const [index,page] of pages.entries())for(const item of DevicePages.artworkTargets(state,page,Display)){
     if(item.preference==='mqtt'&&!(firmwareBuild>=355))throw new Error('Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.');
     if(!(firmwareBuild>=351))throw new Error('Media-afbeeldingen vereisen paneelfirmware 0.3.351.');
     if(!DevicePages.validMediaImage(item,bars.length)||mediaTargets.length>=32)throw new Error('Ongeldige media-afbeelding.');

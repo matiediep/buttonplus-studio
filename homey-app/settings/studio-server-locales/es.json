@@ -48,6 +48,8 @@
   "Ongeldige knopindeling voor lampbediening.": "Distribución de controles de luz no válida.",
   "Kies ten minste één functie.": "Elige al menos una función.",
   "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": "Los controles personalizados requieren firmware 0.3.353 o posterior.",
+  "Geen mediaspeler beschikbaar.": "No hay reproductores disponibles.",
+  "MQTT-afbeelding": "Imagen MQTT",
   "Media-afbeelding": "Imagen multimedia",
   "Mediaspeler": "Reproductor multimedia",
   "Passend": "Ajustar",

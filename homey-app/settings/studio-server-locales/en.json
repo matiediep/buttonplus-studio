@@ -48,6 +48,8 @@
   "Ongeldige knopindeling voor lampbediening.": "Invalid light control layout.",
   "Kies ten minste één functie.": "Choose at least one control.",
   "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": "Custom light controls require panel firmware 0.3.353 or later.",
+  "Geen mediaspeler beschikbaar.": "No media player available.",
+  "MQTT-afbeelding": "MQTT image",
   "Media-afbeelding": "Media image",
   "Mediaspeler": "Media player",
   "Passend": "Fit",

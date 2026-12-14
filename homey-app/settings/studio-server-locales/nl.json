@@ -48,6 +48,8 @@
   "Ongeldige knopindeling voor lampbediening.": true,
   "Kies ten minste één functie.": true,
   "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": true,
+  "Geen mediaspeler beschikbaar.": true,
+  "MQTT-afbeelding": true,
   "Media-afbeelding": true,
   "Mediaspeler": true,
   "Passend": true,

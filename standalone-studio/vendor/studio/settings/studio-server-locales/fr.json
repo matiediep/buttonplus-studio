@@ -48,6 +48,8 @@
   "Ongeldige knopindeling voor lampbediening.": "Disposition de commandes non valide.",
   "Kies ten minste één functie.": "Choisissez au moins une commande.",
   "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": "Les commandes personnalisées nécessitent le micrologiciel 0.3.353 ou ultérieur.",
+  "Geen mediaspeler beschikbaar.": "Aucun lecteur disponible.",
+  "MQTT-afbeelding": "Image MQTT",
   "Media-afbeelding": "Image multimédia",
   "Mediaspeler": "Lecteur multimédia",
   "Passend": "Ajuster",

@@ -235,3 +235,16 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         self.assertEqual(len(result["values"]), 1)
         self.assertEqual(result["values"][0]["source"], source)
         self.assertEqual(result["values"][0]["mediaArt"]["boxes"], [[320, 240, "fit"], [160, 80, "fit"]])
+
+        # The library representation must produce the same two image destinations.
+        binding = {key: value for key, value in image.items() if key not in ("button", "width", "height")}
+        screen = dict(id="main", name="Main", elements=[dict(binding, type="artwork", width=100, boxHeight=240)])
+        layout = dict(type=5, size="auto", objects=[dict(binding, type="artwork", width=160, height=80)])
+        module = dict(id="buttons", name="Buttons", actions=["none", "none"], left="", right="",
+                      buttonLayouts=[layout, None])
+        state.update(screens=[screen], modules=[module])
+        page.pop("mediaImages")
+        page.update(screen="main", modules=["buttons"])
+        snapshot.update(state=await validate_draft(state, []), syncRevision="2")
+        library = await compile_saved_design("aabbcc", snapshot, inventory, AsyncMock(return_value={}))
+        self.assertEqual(library["values"], result["values"])

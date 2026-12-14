@@ -48,6 +48,8 @@
   "Ongeldige knopindeling voor lampbediening.": "Ungültige Tastenbelegung für die Lichtsteuerung.",
   "Kies ten minste één functie.": "Wähle mindestens eine Funktion.",
   "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": "Die eigene Lichtsteuerung erfordert Firmware 0.3.353 oder neuer.",
+  "Geen mediaspeler beschikbaar.": "Kein Mediaplayer verfügbar.",
+  "MQTT-afbeelding": "MQTT-Bild",
   "Media-afbeelding": "Medienbild",
   "Mediaspeler": "Mediaplayer",
   "Passend": "Einpassen",

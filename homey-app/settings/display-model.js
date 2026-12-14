@@ -245,7 +245,7 @@
       x:0,y:0,width:100,height:100,align:1};
   }
   function pageElements(screen, common, exceptions, sharedShapes, fill, state) {
-    const local = [...common, ...screen.elements.filter(e => !isShape(e)),
+    const local = [...common, ...screen.elements.filter(e => !isShape(e)&&e.type!=='artwork'),
       ...exceptions.filter(e => visibleOn(e, screen.id))];
     const shapes = [...screen.elements, ...sharedShapes].filter(e => isShape(e) && visibleOn(e, screen.id));
     let background = screenBackground(screen,state);
@@ -267,7 +267,7 @@
   // Keep firmware item order in one place for compilation and icon repairs.
   function displayEntries(state, panel, alternateScreens = [], fill = e => e.color || '#27343C') {
     const sharedShapes = (state.globalElements || []).filter(isShape);
-    const shared = (state.globalElements || []).filter(e => !isShape(e));
+    const shared = (state.globalElements || []).filter(e => !isShape(e)&&e.type!=='artwork');
     const pages = panel.pages.filter(page => page.enabled);
     const common = shared.filter(e => !e.hiddenOnScreens?.length);
     const shownOnAllPages = pages.every(page => page.screen !== null);
@@ -279,7 +279,7 @@
       const local = pageElements(screen, shownOnAllPages ? [] : common, exceptions, sharedShapes, fill, state);
       // Firmware discovers pages from display items and button assignments.
       // Keep an otherwise empty exception page reachable even without bars.
-      if (!local.length && exceptions.length && panel.count === 0) local.push({type: 'text', text: '', x: 0, y: 0});
+      if (!local.length && (exceptions.length || elements(state,screen).some(e=>e.type==='artwork')) && panel.count === 0) local.push({type: 'text', text: '', x: 0, y: 0});
       entries.push(...local.map(element => ({element, page: index + 1})));
     });
     for (const screen of alternateScreens) {
@@ -340,6 +340,7 @@
     };
   }
   function minimumScreenSize(element) {
+    if(element.type==='artwork')return {width:8,height:8};
     return element.rainChart || element.trendChart ? {width:Math.ceil(WIDTH*.08),height:8} : {width:3,height:1};
   }
   function screenGeometry(element,original,box,fitted=false) {
@@ -366,7 +367,7 @@
     const minimum=minimumScreenSize(element);
     const circle=element.type==='circle';
     const track=resizeBox(original,neighbours.map(screenRectangle),corner,WIDTH,HEIGHT,
-      {minWidth:minimum.width,minHeight:circle?minimum.width:minimum.height,maxWidth:circle?HEIGHT:WIDTH,inside:circle,snap,fitSize});
+      {minWidth:minimum.width,minHeight:circle?minimum.width:minimum.height,maxWidth:circle?HEIGHT:WIDTH,inside:circle||element.type==='artwork',snap,fitSize});
     return (dx,dy,viewport)=>{
       if (circle) {
         const horizontal=dx*WIDTH/viewport.width*(corner.includes('w')?-1:1);
@@ -471,7 +472,7 @@
   function buttonLayoutGesture(object, neighbours, corner, snap=true) {
     const width=160,height=80;
     if (corner) {
-      const track=resizeBox(object,neighbours,corner,width,height,{inside:true,snap});
+      const track=resizeBox(object,neighbours,corner,width,height,{inside:true,snap,...(object.type==='artwork'?{minWidth:8,minHeight:8}:{})});
       return (dx,dy,viewport)=>{
         const result=track(dx,dy,viewport);
         if (!object.textFit && Number.isInteger(object.size))
@@ -755,5 +756,5 @@
     return true;
   }
 
-  return {defaultTextFit,fitTextRows,fitModes,validFit,isChargingPlanFormat,FONT_FAMILIES,fontFamily,validFontFamily,fontStyle,isMainDisplay,hasMainDisplayRgb,hasPanelRgb,detectedRgbConnectors,syncPanelBars,visibleOn,setHiddenOn,validScreenSvg,isShape,screenBackground,displayEntries,elements,editScreen,saveScreen,dateTimeOptions,topLabels,WIDTH,HEIGHT,FONTS,TEXT_ALIGNMENTS,validTextAlignment,elementSize,mainBox,UNIT_GROUPS,VARIABLE_SOURCE_ID,isReadableValue,sourceController,templateSourceController,MAX_ICON_VALUES,iconValueKey,checkIconValues,fontId,font,fontPixels,valueIconWidth,valueIconStackSize,normalize,position,screenDrag,screenResize,screenTextSize,fitScreenBox,screenSelectionBounds,screenSelectionGesture,buttonLayoutGesture,unit,unitSuffix,value,durationSeconds};
+  return {screenRectangle,defaultTextFit,fitTextRows,fitModes,validFit,isChargingPlanFormat,FONT_FAMILIES,fontFamily,validFontFamily,fontStyle,isMainDisplay,hasMainDisplayRgb,hasPanelRgb,detectedRgbConnectors,syncPanelBars,visibleOn,setHiddenOn,validScreenSvg,isShape,screenBackground,displayEntries,elements,editScreen,saveScreen,dateTimeOptions,topLabels,WIDTH,HEIGHT,FONTS,TEXT_ALIGNMENTS,validTextAlignment,elementSize,mainBox,UNIT_GROUPS,VARIABLE_SOURCE_ID,isReadableValue,sourceController,templateSourceController,MAX_ICON_VALUES,iconValueKey,checkIconValues,fontId,font,fontPixels,valueIconWidth,valueIconStackSize,normalize,position,screenDrag,screenResize,screenTextSize,fitScreenBox,screenSelectionBounds,screenSelectionGesture,buttonLayoutGesture,unit,unitSuffix,value,durationSeconds};
 });

@@ -49,6 +49,8 @@ const StudioMessages = {
   "Ongeldige knopindeling voor lampbediening.": ["Invalid light control layout.", "Disposition de commandes non valide.", "Ungültige Tastenbelegung für die Lichtsteuerung.", "Distribución de controles de luz no válida."],
   "Kies ten minste één functie.": ["Choose at least one control.", "Choisissez au moins une commande.", "Wähle mindestens eine Funktion.", "Elige al menos una función."],
   "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": ["Custom light controls require panel firmware 0.3.353 or later.", "Les commandes personnalisées nécessitent le micrologiciel 0.3.353 ou ultérieur.", "Die eigene Lichtsteuerung erfordert Firmware 0.3.353 oder neuer.", "Los controles personalizados requieren firmware 0.3.353 o posterior."],
+  "Geen mediaspeler beschikbaar.": ["No media player available.", "Aucun lecteur disponible.", "Kein Mediaplayer verfügbar.", "No hay reproductores disponibles."],
+  "MQTT-afbeelding": ["MQTT image", "Image MQTT", "MQTT-Bild", "Imagen MQTT"],
   "Media-afbeelding": ["Media image", "Image multimédia", "Medienbild", "Imagen multimedia"],
   "Mediaspeler": ["Media player", "Lecteur multimédia", "Mediaplayer", "Reproductor multimedia"],
   "Passend": ["Fit", "Ajuster", "Einpassen", "Ajustar"],
