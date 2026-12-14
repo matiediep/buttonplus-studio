@@ -48,7 +48,7 @@ Thanks to the makers of [Button+](https://button.plus/) for creating the modular
 
 ButtonPlus-Studio is alternative software for **Button+ V2** and **Button+ V1 with the V1 to V2 Base PCB Upgrade**. An original V1 main display on the upgraded board requires ButtonPlus-Studio firmware **0.3.236 or newer**. [V1 to V2 upgrade board](https://button.plus/product/12)
 
-Thanks also to the Homey, Home Assistant and open-source projects that Studio uses. The app lists bundled components and their notices under **Info → Libraries and licenses**. Desktop releases include the matching source archive and licensing information.
+Thanks also to the Homey, Home Assistant and open-source projects that Studio uses. The app lists bundled components and their notices under **Info → Libraries and licenses**. See the [third-party notices](THIRD_PARTY_NOTICES.md) for bundled components and source references.
 
 ## Quick start
 
@@ -66,4 +66,4 @@ Each release lists supported versions and tested combinations. Open **Info** in 
 
 ## Source and development
 
-This repository contains the source for [Button+ Studio Desktop](standalone-studio/), [Button+ Studio for Homey](homey-app/), [Button+ Studio for Home Assistant](home-assistant-studio/native/) and [ButtonPlus-Studio firmware](native-v2/). See the [installation guide](Docs/INSTALLATIE.md), [user guides](Docs/Guides.md) and [maintainer guide](Docs/MAINTAINING.md). [Licence](homey-app/LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+This repository contains the source for [Button+ Studio Desktop](standalone-studio/), [Button+ Studio for Homey](homey-app/), [Button+ Studio for Home Assistant](home-assistant-studio/native/) and [ButtonPlus-Studio firmware](native-v2/). See the [installation guide](Docs/INSTALLATIE.md), [user guides](Docs/Guides.md) and [maintainer guide](Docs/MAINTAINING.md). [GNU GPL v3 text in the Homey app](homey-app/LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
