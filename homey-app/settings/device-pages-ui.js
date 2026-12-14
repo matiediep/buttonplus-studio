@@ -68,20 +68,8 @@ function pageTemplatePreview(template){
   return weatherPagePreview(previewPanel,{id:template.id},template,true,false);
  }
  const layout=DevicePages.layout(previewPanel);
- if(template.kind==='cover'){
-  const demo=coverPreviewExample(template.id,template.name);
-  return '<div class="page-template-preview-screens">'+coverPagePreview(previewPanel,demo,{sheet:0},true,false,template)+
-   coverPagePreview(previewPanel,demo,{sheet:0,selected:'cover-demo-0'},true,false,template)+'</div>';
- }
- if(template.kind==='heat'){
-  const demo=heatPreviewExample(template.id,template.name);
-  demo.devices=demo.devices.slice(0,layout.select.length);
-  return '<div class="page-template-preview-screens">'+heatPagePreview(previewPanel,demo,{sheet:0},true,false,template)+
-   heatPagePreview(previewPanel,demo,{sheet:0,selected:'heat-demo-living'},true,false,template)+'</div>';
- }
- if(template.kind==='media'){
-  const overview=mediaTemplateOverview(template.name,previewPanel,template);
-  const detail=mediaTemplateDetail(previewPanel,template);
+ if(Object.hasOwn(deviceCardTypes,template.kind)){
+  const {overview,detail}=deviceTemplateScreens(template,previewPanel);
   return `<div class="page-template-preview-screens">${overview}${detail}</div>`;
  }
  const samplePanel=(screen,options,lamp=false,style)=>`<div class="device compact">${screen}${devicePagePreviewBars(previewPanel,options,false,lamp,style)}</div>`;
@@ -614,14 +602,10 @@ function bindLampTemplateEditor(form,item,readAppearance){
 
 }
 
-function mediaTemplateOverview(name,p,template){
- const style=DevicePages.templateStyle(template||{kind:'media'},state);
+/** Renders a sheet of sample players with the real panel buttons. */
+function mediaTemplateOverview(name,p,template,rooms){
+ const style=DevicePages.templateStyle(template,state);
  const layout=DevicePages.layout(p);
- const samples=['Bluesound NODE','Sonos woonkamer','Bluesound PULSE','Sonos keuken'].slice(0,layout.select.length);
- const rooms=samples.map((name,index)=>{
-  const status=index%2===0?'Speelt':'Gepauzeerd';
-  return {name:studioT(name),icon:'speaker',on:status==='Speelt',status,reading:studioT(status)};
- });
  const options=Object.fromEntries(rooms.map((room,index)=>{
   const {icon,color}=DevicePages.mediaOverviewButtonFace(room.icon,room.on,style);
   return [layout.select[index],['',room.name,icon,color,'device-overview']];
@@ -630,47 +614,104 @@ function mediaTemplateOverview(name,p,template){
  const content=lampOverviewMarkup(name,'1 / 1',rooms,false,'media',style);
  return `<div class="device compact">${screenHTML({id:'media-template-preview',elements:[]},undefined,{content})}${devicePagePreviewBars(p,options,false,true,style)}</div>`;
 }
-function mediaTemplateDetail(p,template){
- const demo={name:'Bluesound NODE',icon:'speaker',status:'Speelt',caption:'Ochtendlicht',meta:'Studio Sessions',volume:35};
+/** Renders playback for the player chosen in the overview. */
+function mediaTemplateDetail(p,template,player){
+ const demo={...player,caption:'Ochtendlicht',meta:'Studio Sessions',volume:35};
  const actions=[true,false,true,true,false,true,true];
  const example=visualExamplesReady();
- return example?`<div class="device compact visual-device" inert>${renderMediaDetail(example,demo,p,actions,true,()=> '',DevicePages.templateStyle(template||{kind:'media'},state))}</div>`:'';
+ return example?`<div class="device compact visual-device" inert>${renderMediaDetail(example,demo,p,actions,true,()=> '',DevicePages.templateStyle(template,state))}</div>`:'';
 }
 /** Shows a percentage input for both volume directions. */
 function mediaVolumeStepField(label,name,step){
  return pageTemplateField(label,`<input type="number" name="${name}" min="1" max="100" step="1" value="${esc(step)}">`);
 }
 
-/** Shows the multimedia previews and the default for newly selected devices. */
-function mediaTemplateEditor(item){
- const p=panel()?.count?panel():{count:3};
- return `<div class="lamp-template-tabs" role="tablist" aria-label="${esc(studioT('Multimediabeheer'))}">
-  <button type="button" role="tab" id="media-overview-tab" aria-controls="media-overview" aria-selected="true" data-media-tab>${studioT('Overzicht')}</button>
-  <button type="button" role="tab" id="media-detail-tab" aria-controls="media-detail" aria-selected="false" tabindex="-1" data-media-tab>${studioT('Detail')}</button></div>
-  ${mediaVolumeStepField('Standaard volumestap (%)','media-default-volume-step',item.volumeStep??DevicePages.defaultMediaVolumeStep)}
-  <section id="media-overview" role="tabpanel" aria-labelledby="media-overview-tab">
-   <p>${studioT('Kies spelers en tv’s wanneer je dit sjabloon op een paneelpagina gebruikt.')}</p>
-   <div data-template-media-overview>${mediaTemplateOverview(item.name||studioT('Multimedia'),p,item.kind==='media'?item:undefined)}</div></section>
-  <section id="media-detail" role="tabpanel" aria-labelledby="media-detail-tab" hidden><div data-template-media-detail>${mediaTemplateDetail(p,item.kind==='media'?item:undefined)}</div></section>`;
-}
-function bindMediaTemplateEditor(form){
- const tabs=[...form.querySelectorAll('[data-media-tab]')];
- function selectTab(tab){
-  for(const item of tabs){
-   const active=item===tab;
-   item.setAttribute('aria-selected',String(active));
-   item.tabIndex=active?0:-1;
-   form.querySelector('#'+item.getAttribute('aria-controls')).hidden=!active;
-  }
-  tab.focus();
- }
- tabs.forEach((tab,index)=>{
-  tab.addEventListener('click',()=>selectTab(tab));
-  tab.addEventListener('keydown',event=>{
-   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-   event.preventDefault();selectTab(tabs[event.key==='Home'?0:event.key==='End'?1:1-index]);
+/** Describes the two preview cards without adding settings to the saved template. */
+const deviceCardTypes={
+ heat:{icon:'radiator',list:'Kamers in het voorbeeld',overview:'Bekijk per kamer de huidige en gewenste temperatuur.',
+  hint:'Kies bij het plaatsen een thermostaat per kamer.',detail:'Stel de gewenste temperatuur in en kies een verwarmingsstand.',
+  help:'De zijknoppen regelen de temperatuur. De knoppen onder het scherm tonen de beschikbare standen.'},
+ media:{icon:'speaker',list:'Spelers in het voorbeeld',overview:'Bekijk welke spelers muziek afspelen en welke op pauze staan.',
+  hint:'Kies spelers en tv’s wanneer je dit sjabloon op een paneelpagina gebruikt.',detail:'Bekijk de bediening van de speler en stel de volumestap in.',
+  help:'De volumestap geldt voor nieuwe spelers. Je kunt de stap per speler aanpassen.'},
+ cover:{icon:'shutter-open',list:'Raambekleding in het voorbeeld',overview:'Bekijk per ruimte de stand van de raambekleding.',
+  hint:'Kies bij het plaatsen welke raambekleding je wilt bedienen.',detail:'Bedien de raambekleding in de geselecteerde ruimte.',
+  help:'De knoppen passen bij de raambekleding. Bij jaloezieën kun je bijvoorbeeld ook de lamellen kantelen.'}
+};
+
+/** Uses the same panel renderers in the library and in both editor cards. */
+function deviceTemplateScreens(template,p,index=0){
+ const {kind,id,name}=template;
+ const slots=DevicePages.layout(p).select.length;
+ if(kind==='media'){
+  const devices=['Bluesound NODE','Sonos woonkamer','Bluesound PULSE','Sonos keuken'].slice(0,slots).map((label,i)=>{
+   const status=i%2?'Gepauzeerd':'Speelt';
+   return {name:studioT(label),icon:'speaker',on:status==='Speelt',status,reading:studioT(status)};
   });
- });
+  const selected=devices[index]||devices[0];
+  return {devices,selected,overview:mediaTemplateOverview(name,p,template,devices),detail:mediaTemplateDetail(p,template,selected)};
+ }
+ const heat=kind==='heat';
+ const demo=heat?heatPreviewExample(id,name):coverPreviewExample(id,name);
+ if(heat)demo.devices=demo.devices.slice(0,slots);
+ const devices=demo.devices;
+ const selected=devices[index]||devices[0];
+ const sheet=Math.floor(devices.indexOf(selected)/slots);
+ const preview=heat?heatPagePreview:coverPagePreview;
+ return {devices,selected,overview:preview(p,demo,{sheet},true,false,template),
+  detail:preview(p,demo,{sheet,selected:selected?.id},true,false,template)};
+}
+
+/** Builds the controls once so changing a preview never resets the volume field. */
+function deviceTemplateCards(kind,item){
+ const info=deviceCardTypes[kind];
+ const count=panel()?.count||3;
+ const example=pageTemplateField('Knopmodules',`<select data-example-count>${Array.from({length:DevicePages.MAX_BARS},(_,i)=>
+  actionOption(String(i+1),String(i+1),String(count))).join('')}</select>`);
+ const volume=kind==='media'?mediaVolumeStepField('Standaard volumestap (%)','media-default-volume-step',item.volumeStep??DevicePages.defaultMediaVolumeStep):'';
+ return configurationCard(IconLibrary.svg('menu','#126c58',24),studioT('Overzichtspagina'),studioT(info.overview),`
+  <div class="lamp-layout-editor"><div>${example}
+   <h3>${esc(studioT(info.list))}</h3><div class="template-samples"></div>
+   <p class="configuration-hint">${esc(studioT(info.hint))}</p></div>
+   <div class="lamp-layout-example" data-example-overview></div></div>`)+
+  configurationCard(IconLibrary.svg(info.icon,'#126c58',24),studioT('Detailpagina'),studioT(info.detail),`
+  <div class="lamp-layout-editor"><div><div class="template-selected" aria-live="polite"></div>${volume}
+   <p class="configuration-hint">${esc(studioT(info.help))}</p></div>
+   <div class="lamp-layout-example" data-example-detail></div></div>`);
+}
+
+/** Returns a localised summary of one example and its matching device icon. */
+function templateSampleFace(kind,device){
+ if(kind==='media')return device;
+ if(kind==='heat'){
+  const format=new Intl.NumberFormat(studioLanguage,{minimumFractionDigits:1});
+  return {icon:'radiator',reading:device.example.map(value=>format.format(value)).join(' → ')+' °C'};
+ }
+ const [icon,label]={curtain:['curtains-open','Gordijnen'],blind:['venetian-blind','Jaloezieën'],
+  shutter:['shutter-open','Rolluik'],awning:['awning-half','Zonnescherm']}[device.coverType];
+ return {icon,reading:studioT(label)};
+}
+
+/** Refreshes only the active type and keeps focus on the selected example. */
+function drawDeviceTemplateCards(editor,template){
+ const count=Number(editor.querySelector('[data-example-count]').value);
+ const current=panel();
+ const p=current?.count===count?current:{count};
+ const list=editor.querySelector('.template-samples');
+ const focused=list.contains(document.activeElement);
+ const {devices,selected,overview,detail}=deviceTemplateScreens(template,p,Number(editor.dataset.sampleIndex));
+ const faces=devices.map(device=>templateSampleFace(template.kind,device));
+ editor.dataset.sampleIndex=String(devices.indexOf(selected));
+ list.innerHTML=devices.map((device,i)=>{
+  const {icon,reading}=faces[i];
+  return `<button type="button" data-sample="${i}" aria-pressed="${selected===device}">${IconLibrary.svg(icon,'#126c58',19)}
+   <b>${esc(device.name)}</b><span>${esc(reading)}</span></button>`;
+ }).join('');
+ if(focused)list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+ editor.querySelector('.template-selected').innerHTML=`${IconLibrary.svg(faces[editor.dataset.sampleIndex].icon,'#126c58',23)}
+  <div><small>${esc(studioT('Voorbeeld'))}</small><b>${esc(selected.name)}</b></div>`;
+ editor.querySelector('[data-example-overview]').innerHTML=overview;
+ editor.querySelector('[data-example-detail]').innerHTML=detail;
 }
 
 function bindTemplateSourceSelect(select,currentSource=select.value) {
@@ -907,7 +948,7 @@ function bindPageTemplateAppearance(form,item){
   const batteryColors=new Set(type==='energy'?DevicePages.batteryLevelStops.map(([key])=>key):[]);
   const fields=DevicePages.appearanceColors[type].filter(key=>!batteryColors.has(key)).map(colorField);
   const style=DevicePages.templateStyle({kind:type,appearance:current},state);
-  if(type==='lamp'){
+  if(type==='lamp'||Object.hasOwn(deviceCardTypes,type)){
    form.querySelector('[data-lamp-colors]').innerHTML=['background','cardOn','on','next','back']
     .map(key=>`<i style="background:${esc(style[key])}"></i>`).join('');
   }
@@ -1265,10 +1306,10 @@ function openPageTemplate(id,{focusPrices=false}={}){
 }
 
 // Move the existing shortcut and appearance fields as a unit, preserving unsaved choices across type changes.
-function bindLampTemplateCards(form){
+function bindDeviceTemplateCards(form){
  const shortcut=form.querySelector('[data-template-shortcut]');
  const appearance=form.querySelector('[data-template-appearance]');
- const editor=form.querySelector('[data-page-template-kind="lamp"]');
+
  const footer=form.closest('dialog').querySelector('.modalfoot');
  const original=document.createComment('shortcut position');
  shortcut.before(original);
@@ -1280,23 +1321,26 @@ function bindLampTemplateCards(form){
  details.innerHTML=`<summary class="boxtitle"><span class="configuration-card-icon" aria-hidden="true">${IconLibrary.svg('color-hue','#126c58',24)}</span>
   <span><strong>${studioT('Vormgeving')}</strong><small>${studioT('Kies de kleuren en iconen voor dit sjabloon.')}</small></span>
   <span data-lamp-colors aria-hidden="true"></span></summary>`;
- editor.append(card,details);
+
  const hint=document.createElement('span');
  hint.className='lamp-template-scope';
  hint.hidden=true;
  hint.textContent=studioT('Deze indeling geldt voor alle pagina’s met dit sjabloon.');
  footer.prepend(hint);
  const update=()=>{
-  const active=form.elements.namedItem('kind').value==='lamp';
+  const type=form.elements.namedItem('kind').value;
+  const active=type==='lamp'||Object.hasOwn(deviceCardTypes,type);
   if(!active&&!form.classList.contains('lamp-template-form'))return;
   form.classList.toggle('lamp-template-form',active);
   hint.hidden=!active;
   if(active){
+   form.querySelector(`[data-page-template-kind="${type}"]`).append(card,details);
    card.querySelector('.configuration-card-body').append(shortcut);
    details.append(appearance);
   }else{
    original.after(shortcut);
    form.append(appearance);
+   card.remove();details.remove();
   }
  };
  form.elements.namedItem('kind').addEventListener('change',update);
@@ -1335,9 +1379,7 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
     name="incident-dismiss-days" value="${item.autoDismissDays===null?'':item.autoDismissDays??DevicePages.incidentDefaultDays}">`)+
    `<p class="configuration-hint">${studioT('Laat het veld leeg om automatisch afmelden uit te schakelen.')}</p>`,
   lamp:lampTemplateEditor(item),
-  media:mediaTemplateEditor(item),
-  cover:`<p>${esc(studioT('Kies bij het plaatsen welke raambekleding je wilt bedienen.'))}</p><div data-template-cover-preview></div>`,
-  heat:`<p>${esc(studioT('Kies bij het plaatsen een thermostaat per kamer.'))}</p><div data-template-heat-preview></div>`,
+  ...Object.fromEntries(Object.keys(deviceCardTypes).map(type=>[type,deviceTemplateCards(type,item)])),
   weather:weatherTemplateEditor(),
   energy:energyTemplateEditor(item),
   waste:pageTemplateField('Afvalapp',`<select name="waste-device" ${wasteChoices.length?'':'disabled'}>
@@ -1379,7 +1421,6 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
   `<button data-action="close">${studioT('Annuleren')}</button><button type="submit" class="primary" form="page-template-form">${studioT('Bewaren')}</button>`);
  const form=$('#page-template-form');
  bindPageTemplateDesignPickers(form);
- bindMediaTemplateEditor(form);
  const kind=form.elements.namedItem('kind');
  const buttonName=form.elements.namedItem('button-name');
  const nameInput=form.elements.namedItem('name');
@@ -1413,7 +1454,7 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
  });
  kind.addEventListener('change',drawButtonDefaults);
  drawButtonDefaults();
- bindLampTemplateCards(form);
+ bindDeviceTemplateCards(form);
  const readAppearance=bindPageTemplateAppearance(form,item);
  const readLamp=bindLampTemplateEditor(form,item.kind==='lamp'?item:{},readAppearance);
  const currentGrid=item.automaticGrid?{gridSource:item.gridSource,
@@ -1461,10 +1502,7 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
    form.querySelector('[data-pin-template-preview]').innerHTML=pageTemplatePreview(template);
   }
   if(type==='incidents')form.querySelector('[data-incident-template-preview]').innerHTML=pageTemplatePreview(template);
-  if(type==='media'){
-   form.querySelector('[data-template-media-overview]').innerHTML=mediaTemplateOverview(template.name,p,template);
-   form.querySelector('[data-template-media-detail]').innerHTML=mediaTemplateDetail(p,template);
-  }
+  if(Object.hasOwn(deviceCardTypes,type))drawDeviceTemplateCards(form.querySelector(`[data-page-template-kind="${type}"]`),template);
   if(type==='energy'){
    const selected=gridSelect.value;
    const automatic=selected==='automatic';
@@ -1483,11 +1521,16 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
    const target=form.querySelector('[data-template-charger-preview]');
    target.innerHTML=chargerSelect.value?pageTemplatePreview({...template,id:item.id||'charger-preview',device:chargerSelect.value}):'';
   }
-  if(type==='heat')form.querySelector('[data-template-heat-preview]').innerHTML=pageTemplatePreview(template);
-  if(type==='cover')form.querySelector('[data-template-cover-preview]').innerHTML=pageTemplatePreview(template);
   if(type==='detail'||type==='list')form.querySelector(`[data-page-template-kind="${type}"] [data-template-device-preview]`).innerHTML=
    pageTemplatePreview({...template,level:form.elements.namedItem('level').checked});
  };
+ form.querySelectorAll('[data-example-count]').forEach(select=>select.addEventListener('change',previewLook));
+ form.addEventListener('click',event=>{
+  const sample=event.target.closest('[data-sample]');
+  if(!sample)return;
+  sample.closest('[data-page-template-kind]').dataset.sampleIndex=sample.dataset.sample;
+  previewLook();
+ });
  form.addEventListener('template-look-change',previewLook);
  form.elements.namedItem('name').addEventListener('change',previewLook);
  form.elements.namedItem('pin-instruction').addEventListener('input',previewLook);
