@@ -38,7 +38,7 @@ class StudioInitialValues {
     const visible=[],background=[],audioGroups=[];
     const localClock=panelClock.hasPanelClock(native,firmware);
     for(const binding of native.values){
-      if(binding.panelLocal||binding.peerId||localClock&&SystemValues.isPanelTimeSource(binding.source)||
+      if(binding.mediaArt||binding.panelLocal||binding.peerId||localClock&&SystemValues.isPanelTimeSource(binding.source)||
         DisplayModel.sourceController(binding.source)==='Home Assistant')continue;
       if(isMediaGroupSource(binding.source)){audioGroups.push({binding});continue;}
       const matches=sources.has(binding.source)||bindingSources(binding).some(source=>sources.has(source));

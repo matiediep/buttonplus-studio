@@ -163,6 +163,10 @@ class StudioHomeyApi {
         };
       },
     };
+    this.moods={
+      getMoods:async()=>transform(await get('/manager/moods/mood'),identify),
+      setMood:({id})=>post('/manager/moods/mood/'+segment(id)+'/set',{}),
+    };
     this.flow={
       getFlow:async({id})=>identify(await get(flow+'/flow/'+segment(id)),id),
       getAdvancedFlow:async({id})=>identify(await get(flow+'/advancedflow/'+segment(id)),id),

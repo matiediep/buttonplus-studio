@@ -115,7 +115,7 @@ class DesktopLiveValues {
   const priority=entry=>DevicePages.isOverviewStatusBinding(entry)?0:
    DevicePages.isEnergyValueFormat(entry.item?.valueFormat)?1:2;
   const localClock=this.panelClock(id,applied);
-  const rows=applied.values.filter(entry=>!entry.panelLocal&&!(localClock&&SystemValues.isPanelTimeSource(entry.source))).sort((a,b)=>priority(a)-priority(b));
+  const rows=applied.values.filter(entry=>!entry.mediaArt&&!entry.panelLocal&&!(localClock&&SystemValues.isPanelTimeSource(entry.source))).sort((a,b)=>priority(a)-priority(b));
   const groups=[[],[]];
   for(const entry of rows){
    const visible=!page||sources.has(entry.source)||sources.has(entry.valueMedia?.meter?.reference)||
@@ -144,6 +144,7 @@ class DesktopLiveValues {
    if(!current())return;
   }
   for(const entry of applied.values){
+   if(entry.mediaArt)continue;
    const reference=entry.valueMedia?.meter?.reference;
    for(const source of new Set([entry.source,reference].filter(MqttModel.isMqtt))){
     subscriptions.push(this.runtime.mqtt.subscribeSource(source,result=>{
@@ -157,7 +158,11 @@ class DesktopLiveValues {
     },{allowInactive:true}));
    }
   }
-  if(applied.values.some(entry=>entry.mediaArt)){
+  if(applied.values.some(entry=>entry.mediaArt?.preference==='mqtt')){
+   subscriptions.push(require('../../../vendor/studio/lib/MediaArtwork').observeImages(applied,this.runtime.mqtt,
+    bytes=>this.adapter.httpPanels.send(id,'core/media/frame',bytes)));
+  }
+  if(applied.values.some(entry=>entry.mediaArt&&entry.mediaArt.preference!=='mqtt')){
    const observer=require('../../../vendor/studio/lib/MediaArtwork').observe(applied,
     require('../../media-players.cjs').resolver(),bytes=>this.adapter.httpPanels.send(id,'core/media/frame',bytes));
    if(observer)subscriptions.push(observer);
@@ -343,7 +348,7 @@ class DesktopLiveValues {
    if(only&&id!==only)continue;
    const sources=onlyCapability?new Set([SystemValues.id+'|'+onlyCapability]):undefined;
    const localClock=this.panelClock(id,applied);
-   const values=applied.values.filter(entry=>!entry.panelLocal&&!(localClock&&SystemValues.isPanelTimeSource(entry.source)));
+   const values=applied.values.filter(entry=>!entry.mediaArt&&!entry.panelLocal&&!(localClock&&SystemValues.isPanelTimeSource(entry.source)));
    const bySource=this.systemCapabilities(id,values,sources);
    const sends=[];
    for(const entry of values){

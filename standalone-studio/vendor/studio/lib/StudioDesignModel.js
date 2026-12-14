@@ -159,7 +159,8 @@ function validateState(state) {
     required(s.background === undefined || DisplayModel.validScreenSvg(s.background), 'Gebruik een zelfstandige SVG zonder scripts of externe inhoud.');
     required(Array.isArray(s.elements) && s.elements.length + Number(!!(s.backgroundId||s.background)) <= 40, 'Maximaal 40 onderdelen per hoofdscherm.');
     for (const e of s.elements) {
-      required(DisplayModel.isShape(e) || ['text', 'value', 'image', 'icon'].includes(e.type), 'Aanraakknoppen in het hoofdscherm worden nog niet ondersteund. Gebruik de fysieke knoppen.');
+      if(e.type==='artwork')required(DevicePages.validMediaImage(DevicePages.artworkTarget(e,0,DisplayModel),0),'Controleer de bron, positie en afmetingen.');
+      required(DisplayModel.isShape(e) || ['artwork','text', 'value', 'image', 'icon'].includes(e.type), 'Aanraakknoppen in het hoofdscherm worden nog niet ondersteund. Gebruik de fysieke knoppen.');
       required(Number.isFinite(e.x) && e.x >= -100 && e.x <= 100 && Number.isFinite(e.y) && e.y >= -100 && e.y <= 100, 'Onderdeel valt buiten het scherm.');
       required(DisplayModel.validFit(e.textFit),'Ongeldige tekstopmaak.');
       required(!e.text || (typeof e.text === 'string' && e.text.length <= 250), 'Tekst is te lang.');
@@ -265,6 +266,7 @@ function validateState(state) {
         const error = ButtonFaces.checkLayout(layout, ButtonFaces.topLabel(m,side), texts);
         required(!error,error);
         if (layout.type===5) for (const object of layout.objects) {
+          if(object.type==='artwork')required(DevicePages.validMediaImage(DevicePages.artworkTarget(object,1,DisplayModel),1),'Controleer de bron, positie en afmetingen.');
           validateTextIcon(object);
           if (object.type==='value') validateValueColor(state,object);
         }

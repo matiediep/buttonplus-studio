@@ -85,14 +85,14 @@ async function download({url,base},signal){
 }
 
 // Size one raster for all destinations and bypass the persistent SVG cache.
-async function raster(data,boxes){
+async function raster(data,boxes,alpha=false){
  const {width:w,height:h,type}=imageSize(data);
  if(!['jpg','png','gif','webp'].includes(type)||!w||!h||w>2048||h>2048)throw new Error('Invalid media image');
  const scale=Math.min(1,320/w,320/h,Math.sqrt(76800/(w*h)),Math.max(...boxes.map(([x,y,fit])=>(fit==='fit'?Math.min:Math.max)(x/w,y/h))));
  const width=Math.max(1,Math.floor(w*scale)),height=Math.max(1,Math.floor(h*scale));
  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'"><image preserveAspectRatio="none" width="'+width+'" height="'+height+'" xlink:href="data:image/'+(type==='jpg'?'jpeg':type)+';base64,'+data.toString('base64')+'"/></svg>';
  const worker=rasterizer();
- try{return await worker.render(svg,width,height,'#000000',true);}
+ try{return await worker.render(svg,width,height,alpha?undefined:'#000000',true,alpha);}
  finally{await worker.close();}
 }
 
@@ -112,7 +112,7 @@ async function transmit(token,entry,send,signal,stamp,width,height,pixels=Buffer
 
 // Track only the active digest and lease. Serialise conversions across panels.
 function observe(design,resolve,send){
- const rows=design.values.filter(e=>e.mediaArt&&!e.peerId);
+ const rows=design.values.filter(e=>e.mediaArt&&e.mediaArt.preference!=='mqtt'&&!e.peerId);
  if(!rows.length)return;
  const controller=new AbortController(),{signal}=controller;
  // Retain only successful player endpoints for this visible page, never image bytes.
@@ -192,4 +192,75 @@ function observe(design,resolve,send){
   },
  };
 }
-module.exports={observe,readPlayer,raster,download,transmit,local};
+// A renderer can silently skip damaged embedded images. Check all PNG chunks first.
+function validChunks(data){
+ const {crc32}=require('node:zlib');
+ let pixels=false;
+ for(let offset=8;offset+12<=data.length;){
+  const length=data.readUInt32BE(offset),end=offset+8+length;
+  if(end+4>data.length||crc32(data.subarray(offset+4,end))!==data.readUInt32BE(end))return false;
+  const kind=data.toString('latin1',offset+4,offset+8);
+  if(offset===8&&(kind!=='IHDR'||length!==13))return false;
+  if(kind==='IDAT'&&length)pixels=true;
+  if(kind==='IEND')return pixels&&length===0&&end+4===data.length;
+  offset=end+4;
+ }
+ return false;
+}
+
+// Decode bounded MQTT bytes without interpreting binary images as UTF-8 text.
+function imagePayload(data){
+ if(!Buffer.isBuffer(data)||!data.length||data.length>699100)return;
+ let mime;
+ if(data[0]!==137&&data[0]!==255){
+  const text=data.toString('latin1');
+  const prefix=/^data:image\/(png|jpeg|jpg);base64,/i.exec(text);
+  mime=prefix?.[1].toLowerCase();
+  const encoded=text.slice(prefix?.[0].length||0);
+  data=Buffer.from(encoded,'base64');
+  if(data.toString('base64')!==encoded)return;
+ }
+ if(data.length>maxBytes||data.length<12)return;
+ const png=data.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'));
+ if(png){
+  if(mime&&mime!=='png'||!validChunks(data))return;
+ }else if(mime==='png'||data.readUIntBE(0,3)!==0xffd8ff||data.readUInt16BE(data.length-2)!==0xffd9)return;
+ return data;
+}
+
+// Keep one pending publication per bound slot and share the existing conversion queue.
+function observeImages(design,mqtt,send){
+ const controller=new AbortController(),{signal}=controller;
+ const subscriptions=[];
+ for(const entry of design.values){
+  if(entry.mediaArt?.preference!=='mqtt'||entry.peerId)continue;
+  let pending,busy=false;
+  // A superseded or invalid sample cannot clear the last completed frame.
+  const processLatest=async()=>{
+   const data=pending;
+   pending=undefined;
+   if(signal.aborted||!data)return;
+   const input=imagePayload(data);
+   if(!input)return;
+   const bytes=await raster(input,entry.mediaArt.boxes,true);
+   signal.throwIfAborted();
+   const w=bytes.readUInt16LE(),h=bytes.readUInt16LE(2);
+   if(bytes.length!==4+3*w*h)return;
+   // A JPEG cannot legitimately decode to a transparent frame.
+   if(input[0]===255&&!bytes[6])return;
+   serial=Math.max(serial+1,Date.now()*1000);
+   await transmit(design.token,entry,send,signal,serial,w,h,bytes.subarray(4));
+  };
+  // Queue at most one job, giving other panels a turn between publications.
+  const schedule=()=>{
+   if(busy||signal.aborted||!pending)return;
+   busy=true;
+   queue=queue.then(processLatest).catch(()=>{/* Drop malformed images and interrupted frames. */})
+    .finally(()=>{busy=false;schedule();});
+  };
+  subscriptions.push(mqtt.subscribeSource(entry.source,data=>{pending=data;schedule();},{binary:true,allowInactive:true}));
+ }
+ return {destroy(){controller.abort();for(const subscription of subscriptions)subscription.destroy();}};
+}
+
+module.exports={imagePayload,observeImages,observe,readPlayer,raster,download,transmit,local};

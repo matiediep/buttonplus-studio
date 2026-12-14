@@ -6,6 +6,7 @@ import re
 import secrets
 import struct
 
+from . import light_scenes
 from . import media_favorites
 from .deployment_result import DeploymentResult
 from .design_compiler import compile_saved_design
@@ -224,6 +225,9 @@ class Placement:
                     device.pop("tilt", None)
                     device.update(adjustPosition=False, adjustTilt=False, tiltSet=False,
                                   tiltDirections=[None, None], actions=[*device["actions"][:3], None])
+        if saved_inputs is not None and body.get("sceneSnapshot"):
+            if light_scenes.populate(self.studio, snapshot, panel) != body["sceneSnapshot"]:
+                raise ValueError("De scènes zijn intussen gewijzigd. Probeer opnieuw.")
         favorites = body.get("mediaFavorites", {})
         if not isinstance(favorites, dict):
             raise ValueError("Ongeldige mediafavorieten.")
@@ -448,7 +452,10 @@ class Placement:
                     return await self.studio.placement_favorites(target, body)
                 return await self.studio.dispatch(method, route, body)
 
+            scenes = {} if build(inventory["info"]["firmware"]) >= 354 else light_scenes.populate(self.studio, snapshot["state"], panel)
             placement = await compile_saved_design(panel, snapshot, inventory, read)
+            if scenes:
+                placement["sceneSnapshot"] = scenes
         await self.deploy(panel, placement, saved_inputs=(record, icons, settings, inventory["info"]), confirmed=confirmed)
 
     async def deploy_saved_design(self, panel):
@@ -476,7 +483,10 @@ class Placement:
             inventory = await self.placement_inventory(panel, verify_firmware=True)
             if not inventory["canDeploy"]:
                 raise ValueError("Dit paneel heeft al een ontwerp van een andere installatie.")
+            scenes = {} if build(inventory["info"]["firmware"]) >= 354 else light_scenes.populate(self.studio, snapshot["state"], panel)
             placement = await compile_saved_design(panel, snapshot, inventory, self.studio.dispatch)
+            if scenes:
+                placement["sceneSnapshot"] = scenes
             self.studio.check(placement)
             return placement, (record, icons, settings, inventory["info"])
 

@@ -42,7 +42,7 @@ test('actual editor checkbox, save action and previews move shared content betwe
  const node=selector=>{if(!nodes.has(selector))nodes.set(selector,{innerHTML:'',outerHTML:'',matches:()=>false,closest:()=>null,focus(options){this.focusOptions=options;},addEventListener(){},classList:{add(){},remove(){},toggle(){}},close(){},showModal(){},scrollTop:0});return nodes.get(selector);};
  const context={structuredClone,DevicePages:require('../settings/device-pages'),ButtonFaces:require('../settings/button-faces'),ColorPalette:require('../settings/color-palette'),DisplayModel:D,BackgroundAssets:require('../settings/background-assets'),IconLibrary:require('../settings/icon-library'),SystemValues:require('../settings/system-values'),MqttModel:require('../settings/mqtt-model'),document:{addEventListener:(event,fn)=>{(handlers[event]??=[]).push(fn);},querySelector:node,querySelectorAll:()=>[]},window:{setTimeout(){},clearTimeout(){}},setInterval(){},setTimeout(){},clearTimeout(){},studioT:s=>s,designColorField:()=>'',actionOption:()=>'',configuration:{},updatePublicationControls(){},backupAction:async()=>false,paletteAction:async()=>false,configurationAction:async()=>false};
  vm.createContext(context);
- for(const file of ['studio.js','background-library-ui.js','button-layout-ui.js','preview-actions.js'])
+ for(const file of ['studio.js','background-library-ui.js','button-layout-ui.js','preview-actions.js','artwork-ui.js'])
   vm.runInContext(fs.readFileSync(require.resolve('../settings/'+file),'utf8'),context);
  context.fixture=fixture();vm.runInContext("state=fixture;editorRender=()=>{};render=()=>{};editDesign('a','screens')",context);
  vm.runInContext('selected=0',context);

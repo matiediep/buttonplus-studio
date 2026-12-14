@@ -406,6 +406,8 @@ class Studio:
         for collection in ("applied", "placements"):
             for panel, design in self.data[collection].items():
                 for row in design.get("values", []):
+                    if row.get("mediaArt"):
+                        continue
                     for binding in self.binding_sources(row):
                         for source in derived_sources(binding):
                             if config := mqtt_source(source):

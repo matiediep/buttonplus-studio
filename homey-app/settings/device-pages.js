@@ -41,7 +41,7 @@
  const lampRepeat=code=>code>=20&&code<=27;
  const lampEvent=(code,button)=>code===19?button>=3:
   lampRepeat(code)?button===1+(code-20)%2:code>=9&&code<=18&&button===1+(code-9)%2;
- const isDeviceInput=(context,button,code=2)=>Number.isInteger(context)&&context>=CONTEXT_MIN&&((code===2||code===29||code===30||overviewShortcutCode(code)||mediaFavoriteCode(code)||mediaGroupCode(code))?button>=3:(code===28||code===MEDIA_VOLUME_REPEAT)?button===1||button===2:lampEvent(code,button));
+ const isDeviceInput=(context,button,code=2)=>Number.isInteger(context)&&context>=CONTEXT_MIN&&((code===2||code===29||code===30||code===228||overviewShortcutCode(code)||mediaFavoriteCode(code)||mediaGroupCode(code))?button>=3:(code===28||code===MEDIA_VOLUME_REPEAT)?button===1||button===2:lampEvent(code,button));
  function layout(panel){
   const slots=panel.barSlots?.length===panel.count?panel.barSlots:Array.from({length:panel.count},(_,i)=>i+1);
   const keys=slots.flatMap(slot=>[slot*2+1,slot*2+2]);
@@ -896,14 +896,43 @@
 
  /** Maps catalogue players and TVs to media page devices with default actions. */
  // Only configuration may enter a saved layout, never URLs, thumbnails or live state.
+ /** Convert the editor's percentage geometry or button pixels to a panel destination. */
+ function artworkTarget(object,button,display){
+  const {source,radius,fit,preference,pause,fallback}=object;
+  const {x,y,width,height}=button?object:display.screenRectangle(object);
+  return {source,button,x,y,width,height,radius,fit,preference,pause,fallback};
+ }
+ /** Resolve only visible objects on the effective page. Older placements remain readable. */
+ function artworkTargets(state,page,display){
+  const result=[...(page.mediaImages||[])];
+  const screen=state.screens?.find(s=>s.id===page.screen);
+  for(const object of display.elements(state,screen))
+   if(object.type==='artwork')result.push(artworkTarget(object,0,display));
+  for(const [index,id] of (page.modules||[]).entries()){
+   const module=id&&state.modules?.find(m=>m.id===id);
+   if(!module)continue;
+   for(const side of [0,1]){
+    const layout=module.buttonLayouts?.[side];
+    if(layout?.type!==5||buttonFaces().measurement(module,side))continue;
+    for(const object of layout.objects||[])if(object.type==='artwork')
+     result.push(artworkTarget(object,2*index+side+1,display));
+   }
+  }
+  return result;
+ }
  function validMediaImage(item,bars){
   if(!item||typeof item!=='object'||Object.keys(item).some(k=>!['source','button','x','y','width','height','radius','fit','preference','pause','fallback'].includes(k)))return false;
   const {source,button,x,y,width,height,radius,fit,preference,pause,fallback}=item;
-  return typeof source==='string'&&/^[\w.:-]{1,128}\|(speaker_playing|onoff|state\.media_player\.[a-z0-9_]+)$/.test(source)&&
+  const config=mqttModel().decode(source);
+  const dynamic=preference==='mqtt';
+  if(dynamic&&(!config||mqttModel().check(config)||config.type!=='text'||config.format!=='plain'||config.path!==''||
+    source!==mqttModel().encode({broker:config.broker,topic:config.topic,type:'text',format:'plain',path:''})||
+    pause!==false||fallback!=='hide'))return false;
+  return typeof source==='string'&&(dynamic||/^[\w.:-]{1,128}\|(speaker_playing|onoff|state\.media_player\.[a-z0-9_]+)$/.test(source))&&
    [button,x,y,width,height,radius].every(Number.isInteger)&&button>=0&&button<=bars*2&&
    x>=0&&y>=0&&width>=8&&height>=8&&x+width<=(button?160:320)&&y+height<=(button?80:240)&&
    radius>=0&&radius*2<=Math.min(width,height)&&['fit','fill'].includes(fit)&&
-   ['auto','cover','station'].includes(preference)&&typeof pause==='boolean'&&['hide','music'].includes(fallback);
+   ['auto','cover','station','mqtt'].includes(preference)&&typeof pause==='boolean'&&['hide','music'].includes(fallback);
  }
  function mediaDevices(devices,homeAssistant){
   const result=[];
@@ -1010,12 +1039,15 @@
   const step=lampModes[mode].step/(fine?5:1)/(mode==='hue'?360:mode==='tint'&&!lampKelvin(source)?4300:1);
   return 'adjust|'+source+'|'+direction*step;
  }
- const LAMP_LAYOUT_BUILD=353;
+ const LAMP_LAYOUT_BUILD=353,LAMP_SCENE_LAYOUT_BUILD=354;
+ // Navigation is not a sixth adjustable lamp mode.
+ const lampSlotIds=[...lampModeIds,'scenes'];
+ const lampSceneKey=(panel,layout)=>lampKeys(panel)[layout?.slots.indexOf('scenes')]||0;
  // A shared physical order, independent of the number of connected modules.
  function validLampLayout(layout){
   if(!layout||!Array.isArray(layout.slots)||layout.slots.length!==5)return false;
   const ids=layout.slots.filter(id=>id!==null);
-  return ids.length>0&&ids.every(id=>lampModeIds.includes(id))&&new Set(ids).size===ids.length&&
+  return ids.length>0&&ids.every(id=>lampSlotIds.includes(id))&&new Set(ids).size===ids.length&&
    (layout.start==='last'||ids.includes(layout.start));
  }
  // Bind stable wire mode IDs to actual connector keys, never compressing gaps.
@@ -1026,9 +1058,12 @@
  // Build physical preview roles and choose the first usable position when necessary.
  function lampLayoutPreview(device,panel,layout,last){
   const modes=lampSupportedModes(device,panel,layout);
-  const roles=layout?.slots.slice(0,lampKeys(panel).length).map(id=>modes.includes(id)?id:null);
+  const hasScenes=lampSceneKey(panel,layout)&&(!device||lampScenes(device).length);
+  const roles=layout?.slots.slice(0,lampKeys(panel).length).map(id=>modes.includes(id)||id==='scenes'&&hasScenes?id:null);
   const preferred=layout?.start==='last'?last:layout?.start;
-  return {modes,roles,mode:preferred&&modes.includes(preferred)?preferred:(roles||modes).find(Boolean)||'on'};
+  const first=(roles||modes).find(Boolean);
+  return {modes,roles,openScenes:hasScenes&&(preferred==='scenes'||!modes.includes(preferred)&&first==='scenes'),
+   mode:preferred&&modes.includes(preferred)?preferred:(roles||modes).find(id=>id&&id!=='scenes')||'on'};
  }
  // Keep the capability mask indexed by mode, including on small custom panels.
  function lampSupportedModes(device,panel,layout,keys=lampModeKeys(panel,layout)){
@@ -1552,9 +1587,13 @@
   }
  }
 
- // Scene order belongs to the placed design. Only authenticated Hue rooms can supply choices.
+ // The applied order is authoritative. Each controller must revalidate the target before recall.
  function lampScenes(device){
-  if(device.groupMembers||!device.status?.startsWith('studio-light-room:hue-room-')||!Array.isArray(device.scenes))return [];
+  if(device.groupMembers||!device.status||!Array.isArray(device.scenes))return [];
+  if(!device.status.startsWith('studio-light-room:hue-room-')){
+   return device.scenes.filter(s=>typeof s?.name==='string'&&s.name.trim()&&typeof s.id==='string'&&
+    /^(?:(?:mood|homey-hue):[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|ha:[a-f0-9]{32})$/.test(s.id)).slice(0,MAX_MEDIA_FAVORITES);
+  }
   return device.scenes.filter(item=>typeof item?.name==='string'&&item.name.trim()&&
    typeof item.id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(item.id)).slice(0,MAX_MEDIA_FAVORITES);
  }
@@ -1574,7 +1613,7 @@
  // Shared labels and symbols for scene navigation on the panel and in Studio.
  function lampSceneKeys(lang){
   const [scenes,more,previous,apply]=({nl:['Scènes','Meer','Vorige','Activeren'],
-   fr:['Scènes','Plus','Précédent','Activer']})[lang]||['Scenes','More','Previous','Activate'];
+   de:['Szenen','Mehr','Zurück','Aktivieren'],es:['Escenas','Más','Anterior','Activar'],fr:['Scènes','Plus','Précédent','Activer']})[lang]||['Scenes','More','Previous','Activate'];
   return {scenes:[scenes,'heart'],more:[more,'next'],previous:[previous,'previous'],apply:[apply,'play']};
  }
  // Shared hint for the power view and the interactive preview.
@@ -1610,7 +1649,7 @@
     const color=huePlug?undefined:room?device.id+'|lamp_color':(hue?.getable||adjustableHue)?(integrated?device.id+'|lamp_color'+suffix:identity):undefined;
     // Long display labels can be edited in the device list. IDs survive renames.
     result.push({id:identity,name:power.zone&&power.title?power.title:device.name,status:identity,
-     ...(lampsOnly&&device.class==='hue-room'&&device.scenes?.length?{scenes:device.scenes}:{}),
+     ...(lampsOnly&&(power.scenes||device.scenes)?.length?{scenes:power.scenes||device.scenes}:{}),
      ...(level?{level}:{}),...(level&&!canDim?{readOnlyLevel:true}:{}),
      ...(adjustableHue?{hue:adjustableHue}:{}),...(adjustableSaturation?{saturation:adjustableSaturation}:{}),...(color?{color}:{}),
      ...(temperature?{temperature}:{}),...(temperature&&!canAdjustTint?{readOnlyTemperature:true}:{}),
@@ -2021,9 +2060,9 @@
    const keys=lampModeKeys(panel,lampLayout);
    const modes=lampSupportedModes(device,panel,lampLayout,keys);
    if(mediaFavoriteCode(code)){
-    if(lampLayout)return null;
+    if(lampLayout&&!lampSceneKey(panel,lampLayout))return null;
     const scene=lampScenes(device)[code-MEDIA_FAVORITE_EVENT];
-    return scene&&button===keys[0]?'scene|'+device.status+'|'+scene.id:null;
+    return scene&&button===lampKeys(panel)[0]?'scene|'+device.status+'|'+scene.id:null;
    }
    if(code===19)return modes[0]==='on'&&button===keys[0]?lampModeAction(device,'on',0):null;
    const fine=lampRepeat(code);
@@ -2307,8 +2346,8 @@
    return designTemplate(template?.kind)?{...page,screen:template.screen,modules:template.modules.slice(0,panel.count)}:page;
   })};
  }
- return {validMediaImage,groupKinds,maxDeviceGroupMembers,overviewDevices,overviewPage,overviewDeviceIndex,deviceAction,deviceCommands,groupCommands,groupLampToggle,pinLengths,panelPinLength,pinCodesValid,pinCredentialsValid,pinFieldValid,pinLockoutDefaults,pinLockoutValueValid,INCIDENT_BANNER_BUILD,incidentBannerFirmwareError,incidentDetailLabel,incidentCategoryLabel,incidentDeviceTileLabel,incidentTone,incidentColors,incidentIcons,incidentDefaultDays,incidentDefaultRecentHours,incidentHoursMax,incidentHoursFirmwareError,INCIDENT_HOURS_BUILD,incidentDisplayHours,incidentDays,incidentCategory,incidentCategoryLabels,incidentSourceValid,templateNameMax,templateNameKey,templateNameConflict,templateNameConflictMessage,assertUniqueTemplateNames,uniqueTemplateName,normalizeTemplateNames,OVERVIEW_SHORTCUTS_BUILD,overviewShortcuts,overviewAdjustment,overviewShortcutAction,lampOverviewReadings,templateIdsForPanel,templateDesignIds,templateAppearanceSignature,checkTemplateRemoval,LIST_SHORTCUT_BUILD,activeNavigationEntry,shortcutIcons,shortcutTextLimit,shortcutLabel,shortcutSlot,shortcutFace,shortcutOptions,MAX_BARS,MAX_BUTTONS,EXTENDED_BARS_BUILD,extendedOverviewCard,SWITCH_BUILD,SWITCH_LINKS_BUILD,SWITCH_TITLE,SWITCH_HINT,SWITCH_REQUIRED,SWITCH_COUNT,switchFirmwareError,designTemplate,isSwitch,navigable,switchFits,switchError,switchConnection,canConnect,switchTarget,pageKind,COVER_BUILD,simpleShutter,refreshCoverDevices,coverPositionReading,coverHalfArtwork,coverArtwork,coverLabels,coverStates,coverState,coverStateColor,coverStateInk,coverPercent,coverStateSource,coverDevices,coverKeys,coverButtons,coverAction,CHARGER_BUILD,SCREEN_LED_BUILD,LIVE_SCREEN_LED_BUILD,chargerPageBackground,chargerDriver,compatibleChargerChoice,chargerPlanCapability,chargerForcedCapability,chargerDevices,parseChargerAction,chargerKeys,chargerElements,fitChargerLabel,energyChargerLink,energyChargerPosition,energyChargerKey,overviewCharger,gridPowerSource,isEnergyValueFormat,gridColor,energyAccent,gridRows,energyElements,energyKeys,energyDetailViews,PRICE_CHART_BUILD,PRICE_MARKER_BUILD,priceId,isPriceSource,isPriceClockSource,priceTemplateId,pricesChanged,isPriceView,energyPriceFields,energyPriceSettings,energyTaxBasis,defaultEnergyVatPercent,parseEnergyPriceAmount,validEnergyPriceAmount,validEnergyPriceField,energyPriceTariff,energyPriceTitle,VIEW_HISTORY_BUILD,TEMPLATE_HOME_BUILD,SIBLING_VIEW_BUILD,BATTERY_FLOW_BUILD,batteryLevelStops,batteryThresholds,batteryId,batterySources,energySensor,MAX_SOLAR,solarId,solarSpec,solarUnit,solarReading,energyFlowId,energyFlowSpec,derivedSources,templateBindingSources,derivedReading,templateAppearance,templateStyle,heatAppearanceState,heatCardReadings,heatCardIconSize,heatCardIcon,adjustmentHints,heatAdjustments,heatDetailLayout,heatMeter,heatMeterColors,appearanceColors,appearanceIcons,appearanceIconFields,HEAT_BUILD,HEAT_LOCAL_BUILD,heatAccent,heatOverviewButtonFace,heatKeys,heatModeIcon,heatModeFace,heatActivity,homeAssistantHeatActivity,heatActivityChoices,HEAT_ACTIVITY_WAVES_BUILD,heatDevices,heatActions,parseHeatMode,EVENT_BASE,LEGACY_DEVICE_LIMIT,WIDE_DEVICE_LIST_BUILD,WIDE_DEVICE_CONTEXT,AUDIO_SCROLL_BUILD,AUDIO_SCROLL_BYTES,MEDIA_BUILD,MEDIA_VOLUME_HOLD_BUILD,MEDIA_VOLUME_REPEAT,MEDIA_FAVORITES_BUILD,MEDIA_FAVORITE_EVENT,FAVORITE_ART_BUILD,FAVORITE_ART_SIZE,FAVORITE_LARGE_ART_BUILD,FAVORITE_LARGE_ART_SIZE,MAX_FAVORITE_ART,MEDIA_FAVORITE_CATEGORIES_BUILD,MEDIA_FAVORITES_ALL_BUILD,allMediaFavorites,mediaFavoriteCategories,showMediaFavoriteCategories,favoritesInCategory,mediaFavoriteItems,categorizedMediaFavorites,favoriteSource,mediaFavoriteCode,mediaFavoriteAction,favoriteAction,mediaFavorites,applyMediaFavorites,
+ return {artworkTarget,artworkTargets,validMediaImage,groupKinds,maxDeviceGroupMembers,overviewDevices,overviewPage,overviewDeviceIndex,deviceAction,deviceCommands,groupCommands,groupLampToggle,pinLengths,panelPinLength,pinCodesValid,pinCredentialsValid,pinFieldValid,pinLockoutDefaults,pinLockoutValueValid,INCIDENT_BANNER_BUILD,incidentBannerFirmwareError,incidentDetailLabel,incidentCategoryLabel,incidentDeviceTileLabel,incidentTone,incidentColors,incidentIcons,incidentDefaultDays,incidentDefaultRecentHours,incidentHoursMax,incidentHoursFirmwareError,INCIDENT_HOURS_BUILD,incidentDisplayHours,incidentDays,incidentCategory,incidentCategoryLabels,incidentSourceValid,templateNameMax,templateNameKey,templateNameConflict,templateNameConflictMessage,assertUniqueTemplateNames,uniqueTemplateName,normalizeTemplateNames,OVERVIEW_SHORTCUTS_BUILD,overviewShortcuts,overviewAdjustment,overviewShortcutAction,lampOverviewReadings,templateIdsForPanel,templateDesignIds,templateAppearanceSignature,checkTemplateRemoval,LIST_SHORTCUT_BUILD,activeNavigationEntry,shortcutIcons,shortcutTextLimit,shortcutLabel,shortcutSlot,shortcutFace,shortcutOptions,MAX_BARS,MAX_BUTTONS,EXTENDED_BARS_BUILD,extendedOverviewCard,SWITCH_BUILD,SWITCH_LINKS_BUILD,SWITCH_TITLE,SWITCH_HINT,SWITCH_REQUIRED,SWITCH_COUNT,switchFirmwareError,designTemplate,isSwitch,navigable,switchFits,switchError,switchConnection,canConnect,switchTarget,pageKind,COVER_BUILD,simpleShutter,refreshCoverDevices,coverPositionReading,coverHalfArtwork,coverArtwork,coverLabels,coverStates,coverState,coverStateColor,coverStateInk,coverPercent,coverStateSource,coverDevices,coverKeys,coverButtons,coverAction,CHARGER_BUILD,SCREEN_LED_BUILD,LIVE_SCREEN_LED_BUILD,chargerPageBackground,chargerDriver,compatibleChargerChoice,chargerPlanCapability,chargerForcedCapability,chargerDevices,parseChargerAction,chargerKeys,chargerElements,fitChargerLabel,energyChargerLink,energyChargerPosition,energyChargerKey,overviewCharger,gridPowerSource,isEnergyValueFormat,gridColor,energyAccent,gridRows,energyElements,energyKeys,energyDetailViews,PRICE_CHART_BUILD,PRICE_MARKER_BUILD,priceId,isPriceSource,isPriceClockSource,priceTemplateId,pricesChanged,isPriceView,energyPriceFields,energyPriceSettings,energyTaxBasis,defaultEnergyVatPercent,parseEnergyPriceAmount,validEnergyPriceAmount,validEnergyPriceField,energyPriceTariff,energyPriceTitle,VIEW_HISTORY_BUILD,TEMPLATE_HOME_BUILD,SIBLING_VIEW_BUILD,BATTERY_FLOW_BUILD,batteryLevelStops,batteryThresholds,batteryId,batterySources,energySensor,MAX_SOLAR,solarId,solarSpec,solarUnit,solarReading,energyFlowId,energyFlowSpec,derivedSources,templateBindingSources,derivedReading,templateAppearance,templateStyle,heatAppearanceState,heatCardReadings,heatCardIconSize,heatCardIcon,adjustmentHints,heatAdjustments,heatDetailLayout,heatMeter,heatMeterColors,appearanceColors,appearanceIcons,appearanceIconFields,HEAT_BUILD,HEAT_LOCAL_BUILD,heatAccent,heatOverviewButtonFace,heatKeys,heatModeIcon,heatModeFace,heatActivity,homeAssistantHeatActivity,heatActivityChoices,HEAT_ACTIVITY_WAVES_BUILD,heatDevices,heatActions,parseHeatMode,EVENT_BASE,LEGACY_DEVICE_LIMIT,WIDE_DEVICE_LIST_BUILD,WIDE_DEVICE_CONTEXT,AUDIO_SCROLL_BUILD,AUDIO_SCROLL_BYTES,MEDIA_BUILD,MEDIA_VOLUME_HOLD_BUILD,MEDIA_VOLUME_REPEAT,MEDIA_FAVORITES_BUILD,MEDIA_FAVORITE_EVENT,FAVORITE_ART_BUILD,FAVORITE_ART_SIZE,FAVORITE_LARGE_ART_BUILD,FAVORITE_LARGE_ART_SIZE,MAX_FAVORITE_ART,MEDIA_FAVORITE_CATEGORIES_BUILD,MEDIA_FAVORITES_ALL_BUILD,allMediaFavorites,mediaFavoriteCategories,showMediaFavoriteCategories,favoritesInCategory,mediaFavoriteItems,categorizedMediaFavorites,favoriteSource,mediaFavoriteCode,mediaFavoriteAction,favoriteAction,mediaFavorites,applyMediaFavorites,
   MEDIA_GROUP_DETAIL_BUILD,MEDIA_GROUP_CONTEXT,isMediaGroupContext,mediaGroupDeviceContext,mediaOverviewEntries,mediaFavoriteName,mediaGroupControl,mediaGroupDeviceAction,
   MEDIA_GROUP_BADGE_BUILD,MEDIA_GROUP_ICON,mediaGroupActionIcon,MEDIA_GROUP_BUILD,MEDIA_GROUP_JOIN,MEDIA_GROUP_LEAVE,MAX_MEDIA_GROUPS,mediaGroupCode,mediaGroupSource,mediaGroupNumbers,mediaGroupAction,mediaPlayerId,applyMediaGroups,mediaGroupPress,
-  mediaStyle,mediaControlLayout,mediaControlColor,mediaOverviewButtonFace,mediaVolumeDownColor,mediaKeys,deviceEntry,mediaStatus,mediaPlaybackIcon,mediaDevices,defaultMediaVolumeStep,validMediaVolumeStep,mediaVolumeStepError,mediaVolumeStep,withMediaVolumeStep,mediaControlLabels,HOME_RETURN_BUILD,MAX_HOME_RETURN_SECONDS,validHomeReturnSeconds,deviceClass,lightRoomId,isLightRoom,isOverviewStatusBinding,contextFor,isDeviceInput,layout,resolve,references,listFor,entries,action,check,applyFixed,removePage,startPage,defaultMainPageAction,navigationKeys,navigationGestures,navigationEntry,navigationTarget,lampOverviewStyle,lampOverviewName,lampIsOn,lampOverviewIcon,lampButtonLabel,deviceOverviewButtonLayout,mediaOverviewCardLabel,sheetArrowLayout,moreArrow,lampCard,lampFields,lampActions,defaultLampControls,defaultLampFields,lampKeys,lampSceneSheets,lampSceneKeys,LAMP_SCENE_KEYS_BUILD,lampSceneHint,lampScenes,LAMP_SCENES_BUILD,availablePageDevices,lampDevices,lampModes,lampModeIds,lampModeLabels,lampModeIcon,LAMP_PAIRED_COLOURS_BUILD,lampDetailButtonOrder,lampReading,lampReadingText,lampModeAction,LAMP_LAYOUT_BUILD,lampModeKeys,lampLayoutPreview,lampSupportedModes,lampEvent,lampRepeat,LAMP_HOLD_BUILD};
+  mediaStyle,mediaControlLayout,mediaControlColor,mediaOverviewButtonFace,mediaVolumeDownColor,mediaKeys,deviceEntry,mediaStatus,mediaPlaybackIcon,mediaDevices,defaultMediaVolumeStep,validMediaVolumeStep,mediaVolumeStepError,mediaVolumeStep,withMediaVolumeStep,mediaControlLabels,HOME_RETURN_BUILD,MAX_HOME_RETURN_SECONDS,validHomeReturnSeconds,deviceClass,lightRoomId,isLightRoom,isOverviewStatusBinding,contextFor,isDeviceInput,layout,resolve,references,listFor,entries,action,check,applyFixed,removePage,startPage,defaultMainPageAction,navigationKeys,navigationGestures,navigationEntry,navigationTarget,lampOverviewStyle,lampOverviewName,lampIsOn,lampOverviewIcon,lampButtonLabel,deviceOverviewButtonLayout,mediaOverviewCardLabel,sheetArrowLayout,moreArrow,lampCard,lampFields,lampActions,defaultLampControls,defaultLampFields,lampKeys,lampSceneSheets,lampSceneKeys,LAMP_SCENE_KEYS_BUILD,lampSceneHint,lampScenes,LAMP_SCENES_BUILD,availablePageDevices,lampDevices,lampModes,lampModeIds,lampSlotIds,lampSceneKey,LAMP_SCENE_LAYOUT_BUILD,lampModeLabels,lampModeIcon,LAMP_PAIRED_COLOURS_BUILD,lampDetailButtonOrder,lampReading,lampReadingText,lampModeAction,LAMP_LAYOUT_BUILD,lampModeKeys,lampLayoutPreview,lampSupportedModes,lampEvent,lampRepeat,LAMP_HOLD_BUILD};
 });

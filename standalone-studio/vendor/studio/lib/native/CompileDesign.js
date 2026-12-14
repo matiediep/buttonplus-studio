@@ -825,10 +825,10 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           return view;
         }
         if (layout?.type === 5 && !templateShortcut) {
-          if (!layout.objects.length) return {type:1,text:' ',size:'auto',color:'#FFFFFF'};
+          if (!layout.objects.some(object=>object.type!=='artwork')) return {type:1,text:' ',size:'auto',color:'#FFFFFF'};
           const objects = [];
           for (const object of layout.objects)
-            if(object.type!=='rectangle'&&object.type!=='circle')objects.push(...[].concat(await renderObject(object)));
+            if(object.type!=='artwork'&&object.type!=='rectangle'&&object.type!=='circle')objects.push(...[].concat(await renderObject(object)));
           return {type:5,objects};
         }
         const moduleFace=Faces.layoutFace(state,module,side,on);
@@ -1029,6 +1029,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       throw new Error('Voor multimediabeheer is paneelfirmware 0.3.176 of nieuwer nodig.');
     if(template.kind==='cover'&&!(firmwareBuild>=DevicePages.COVER_BUILD))
       throw new Error('Voor raambekleding is paneelfirmware 0.3.'+DevicePages.COVER_BUILD+' of nieuwer nodig.');
+    if(template.kind==='lamp'&&template.lampLayout?.slots.includes('scenes')&&!(firmwareBuild>=DevicePages.LAMP_SCENE_LAYOUT_BUILD))
+      throw new Error('Scènes in de knopindeling vereisen paneelfirmware 0.3.354 of nieuwer.');
     if(template.kind==='lamp'&&template.lampLayout&&!(firmwareBuild>=DevicePages.LAMP_LAYOUT_BUILD))
       throw new Error('Zelf samengestelde lampbediening vereist paneelfirmware 0.3.'+DevicePages.LAMP_LAYOUT_BUILD+' of nieuwer.');
     if(template.kind==='lamp'&&template.lampPress==='toggle'&&!(firmwareBuild>=DevicePages.OVERVIEW_SHORTCUTS_BUILD))
@@ -1058,13 +1060,14 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       for(const level of ValueLayouts.meterLevels(meter))options.push({value:String(level),imageId:await frame(level)});
       heatArc={options,fallback:{imageId:await frame('—')}};
     }
-    records.push(record(15,index+1,0,wireForList({page,pages,number:index+1,bars,priorCount,wide:wideDeviceLists,binding,cardImages,heatArc,heatActivities:hardware.heatActivities,firmwareBuild,favoriteArt,language:clockSettings?.langCode,
+    records.push(record(15,index+1,0,wireForList({sceneController:hardware.sceneController,page,pages,number:index+1,bars,priorCount,wide:wideDeviceLists,binding,cardImages,heatArc,heatActivities:hardware.heatActivities,firmwareBuild,favoriteArt,language:clockSettings?.langCode,
       template,state,wireIcon,overviewShortcut:shortcut(page,DevicePages.layout(shortcutPanel).next),detailTemplate:template.kind==='detail'?template:DevicePages.resolve(state,template.detail)})));
     priorCount+=page.devices.length;
   }
   // Bind one transient source per player and preference across both kinds of screen.
   const mediaTargets=[],mediaSources=new Map();
-  for(const [index,page] of pages.entries())for(const item of page.mediaImages||[]){
+  for(const [index,page] of pages.entries())for(const item of DevicePages.artworkTargets(state,page,Display)){
+    if(item.preference==='mqtt'&&!(firmwareBuild>=355))throw new Error('Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.');
     if(!(firmwareBuild>=351))throw new Error('Media-afbeeldingen vereisen paneelfirmware 0.3.351.');
     if(!DevicePages.validMediaImage(item,bars.length)||mediaTargets.length>=32)throw new Error('Ongeldige media-afbeelding.');
     const {source,button,x,y,width,height,radius,fit,preference,pause,fallback}=item;
@@ -1085,7 +1088,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const contextual=page.devices?.some(player=>player.status===t.source&&player.actions?.length===7);
     const status=contextual?values.find(row=>row.devicePage&&row.source===t.source&&row.valueMedia?.text)?.id:0;
     return Buffer.of(t.index+1,t.physical,t.art.slot,field,t.x,t.x>>8,t.width,t.width>>8,t.height,t.y,
-      (t.fit==='fill'?1:0)|(t.fallback==='music'?2:0),t.radius,status,status>>8);
+      (t.fit==='fill'?1:0)|(t.fallback==='music'?2:0)|(t.art.preference==='mqtt'?4:0),t.radius,status,status>>8);
   }))));
   if(lampHold)records.push(record(18,0,0,Buffer.of(1)));
   for(const [index,page] of pages.entries()){

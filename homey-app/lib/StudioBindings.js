@@ -41,6 +41,8 @@ class StudioBindings {
   /** Stops the active bindings and invalidates their queued work. */
   async stop() {
     this.generation++;
+    this.images?.destroy();
+    this.images=null;
     this.replayingArtwork=null;
     this.stopArtwork();
     clearTimeout(this.clockTimer);
@@ -83,7 +85,7 @@ class StudioBindings {
     if(page===this.artworkPage)return;
     this.stopArtwork();
     if(!page)return;
-    const values=native.values.filter(row=>row.mediaArt&&!row.peerId&&targets.some(item=>
+    const values=native.values.filter(row=>row.mediaArt&&row.mediaArt.preference!=='mqtt'&&!row.peerId&&targets.some(item=>
       item.source===row.source&&item.preference===row.mediaArt.preference&&item.pause===row.mediaArt.pause));
     if(!values.length)return;
     this.artworkPage=page;
@@ -106,10 +108,23 @@ class StudioBindings {
     },350);
     this.artworkTimer.unref?.();
   }
+  /** Subscribe across pages, renewing retained MQTT publications after a panel reboot. */
+  syncImages(){
+    this.images?.destroy();
+    this.images=null;
+    const panel=this.panel;
+    const design=AppliedDesigns.runtime(panel.homey.settings)[panel.getData().id];
+    const native=design?.active&&design.native;
+    if(!native?.token||!native.values.some(row=>row.mediaArt?.preference==='mqtt'&&!row.peerId))return;
+    const runtime=panel.homey.app.runtime;
+    this.images=require('./MediaArtwork').observeImages(native,runtime.mqtt||runtime.externalMqtt(),
+      bytes=>runtime.panelHttp().send(panel.nativeId,'core/media/frame',bytes));
+  }
   /** Checks whether both designs use the same live values and media configuration. */
   canReuse(previous,next) {
     // Artwork is restarted separately and never owns a capability subscription.
     const live=rows=>rows?.some(row=>row.mediaArt)?rows.filter(row=>!row.mediaArt):rows;
+    if([previous,next].some(snapshot=>snapshot?.native?.values?.some(row=>row.mediaArt?.preference==='mqtt')))return false;
     if(this.boundGeneration!==this.generation||!this.compiled||!previous?.native||
       this.compiled.pageCount!==next.pageCount||
       !isDeepStrictEqual(live(previous.native.values),live(next.native.values))||
@@ -255,6 +270,7 @@ class StudioBindings {
     }
     if(generation===this.generation){
       this.boundGeneration=generation;
+      this.syncImages();
       this.syncArtwork();
       this.syncEnergySubscriptions();
     }
@@ -597,6 +613,7 @@ class StudioBindings {
     finally {
       if(this.replayingArtwork===replay){
         this.replayingArtwork=null;
+        this.syncImages();
         this.syncArtwork();
       }
     }

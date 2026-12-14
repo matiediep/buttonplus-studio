@@ -168,6 +168,7 @@
       if (!o || ![o.x,o.y,o.width,o.height].every(Number.isInteger) || o.x<0 || o.y<0 ||
           o.width<1 || o.height<1 || o.x+o.width>160 || o.y+o.height>80)
         return 'Een object moet binnen het knopscherm van 160 × 80 pixels vallen.';
+      if(o.type==='artwork')continue;
       if (o.type==='rectangle'||o.type==='circle') {
         if(o.colorId===undefined&&!validColor(o.color)||o.type==='rectangle'&&
            o.radius!==undefined&&(!Number.isInteger(o.radius)||o.radius<0||o.radius>40))return 'Ongeldige vulkleur of hoekradius.';

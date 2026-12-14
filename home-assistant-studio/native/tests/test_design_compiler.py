@@ -215,3 +215,36 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         studio.data["panels"][panel].pop("foreignDesign")
         self.assertEqual(await studio.dispatch("POST", "/studio/deploy/start", request), reply)
         self.assertEqual(len(tasks), 1)
+
+    async def test_mqtt_image_compilation(self):
+        """Keep both display destinations on one MQTT image binding through the HA compiler."""
+        from urllib.parse import quote
+
+        topic = dict(broker="home-assistant-mqtt", topic="forecast/today", type="text", format="plain", path="")
+        source = "mqtt|" + quote(json.dumps(topic, separators=(",", ":")), safe="")
+        image = dict(source=source, button=0, x=0, y=0, width=320, height=240, radius=0,
+                     fit="fit", preference="mqtt", pause=False, fallback="hide")
+        page = dict(id="day", name="Day", enabled=True, screen=None, modules=[],
+                    mediaImages=[image, dict(image, button=1, width=160, height=80)])
+        state = dict(version=1, screens=[], modules=[], panels=[dict(id="aabbcc", name="Panel", count=1, pages=[page])])
+        snapshot = dict(state=await validate_draft(state, []), validated=True, syncRevision="1",
+                        customIcons=[], configuration={"dateTime": {}})
+        inventory = {"info": {"firmware": "0.3.355", "connectors": [{"id": 0, "type": 2}, {"id": 1, "type": 1}]},
+                     "designToken": "01234567", "previousValues": []}
+        result = await compile_saved_design("aabbcc", snapshot, inventory, AsyncMock(return_value={}))
+        self.assertEqual(len(result["values"]), 1)
+        self.assertEqual(result["values"][0]["source"], source)
+        self.assertEqual(result["values"][0]["mediaArt"]["boxes"], [[320, 240, "fit"], [160, 80, "fit"]])
+
+        # The library representation must produce the same two image destinations.
+        binding = {key: value for key, value in image.items() if key not in ("button", "width", "height")}
+        screen = dict(id="main", name="Main", elements=[dict(binding, type="artwork", width=100, boxHeight=240)])
+        layout = dict(type=5, size="auto", objects=[dict(binding, type="artwork", width=160, height=80)])
+        module = dict(id="buttons", name="Buttons", actions=["none", "none"], left="", right="",
+                      buttonLayouts=[layout, None])
+        state.update(screens=[screen], modules=[module])
+        page.pop("mediaImages")
+        page.update(screen="main", modules=["buttons"])
+        snapshot.update(state=await validate_draft(state, []), syncRevision="2")
+        library = await compile_saved_design("aabbcc", snapshot, inventory, AsyncMock(return_value={}))
+        self.assertEqual(library["values"], result["values"])

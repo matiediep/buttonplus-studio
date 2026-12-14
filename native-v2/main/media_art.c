@@ -47,18 +47,19 @@ bool media_art_dirty(int64_t now) {
 void media_art_painted(void) {dirty=false;}
 
 // Resolve one bound writer from the active layout.
-static bool bound(unsigned slot,unsigned field) {
+static bool bound(unsigned slot,unsigned field,bool *dynamic) {
     size_t n;
     const uint8_t *p=panel_design_record(DESIGN_MEDIA_ART,0,0,&n);
     for(;n>=ART_ENTRY;n-=ART_ENTRY,p+=ART_ENTRY)
-        if(p[2]==slot && p[3]==field) return true;
+        if(p[2]==slot && p[3]==field) { *dynamic=(p[10]&ART_DYNAMIC)!=0; return true; }
     return false;
 }
 
 // Accept ordered chunks, a renewal or a clear. All image allocations require PSRAM.
 const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
     const char *invalid="422 Unprocessable Content";
-    if(n<ART_HEADER || !p[12] || p[12]>ART_SOURCES || !bound(p[12],p[13])) return invalid;
+    bool dynamic=false;
+    if(n<ART_HEADER || !p[12] || p[12]>ART_SOURCES || !bound(p[12],p[13],&dynamic)) return invalid;
     unsigned i=p[12]-1,w=art_u16(p+14),h=art_u16(p+16);
     unsigned offset=art_u16(p+18)+65536u*p[20];
     uint64_t generation;
@@ -75,9 +76,9 @@ const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
         return NULL;
     }
     if(!w || !h || w>320 || h>320 || w*h>76800) return invalid;
-    unsigned total=w*h*2;
+    unsigned total=w*h*(dynamic?3:2);
     if(old->generation==generation && old->pixels && w==old->width && h==old->height) {
-        old->expiry=now+45000000;
+        old->expiry=dynamic?INT64_MAX:now+45000000;
         return NULL;
     }
     if(!n || offset>=total || n>total-offset || generation==old->generation) return invalid;
@@ -85,8 +86,7 @@ const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
         release(next);
         uint8_t *pixels=heap_caps_malloc(total,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
         if(!pixels) {
-            release(old);
-            dirty=true;
+            if(!dynamic) {release(old);dirty=true;}
             return "503 Service Unavailable";
         }
         *next=(raster){pixels,w,h,generation,now+10000000};
@@ -97,10 +97,12 @@ const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
     if(offset!=received[i]) return invalid;
     memcpy(next->pixels+offset,p+ART_HEADER,n);
     received[i]+=n;
+    // Allow large frames over slower links while expiring stalled transfers.
+    if(dynamic)next->expiry=now+10000000;
     if(received[i]==total) {
         release(old);
         *old=*next;
-        old->expiry=now+45000000;
+        old->expiry=dynamic?INT64_MAX:now+45000000;
         *next=(raster){0};
         dirty=true;
     }
@@ -133,6 +135,17 @@ static void music_note(const uint8_t *p,uint16_t *pixels,unsigned stride) {
     }
 }
 
+// Composite straight alpha in the panel's native RGB565 colour space.
+static uint16_t composite(uint16_t fg,uint16_t bg,unsigned alpha) {
+    if(alpha==255)return fg;
+    if(!alpha)return bg;
+    unsigned inv=255-alpha;
+    unsigned r=((fg>>11)*alpha+(bg>>11)*inv+127)/255;
+    unsigned g=(((fg>>5)&63)*alpha+((bg>>5)&63)*inv+127)/255;
+    unsigned b=((fg&31)*alpha+(bg&31)*inv+127)/255;
+    return (r<<11)|(g<<5)|b;
+}
+
 // Centre a native display RGB565 raster and clip it to a rounded destination.
 void media_art_draw(unsigned page,unsigned button,uint16_t *pixels,unsigned stride) {
     size_t n;
@@ -142,6 +155,7 @@ void media_art_draw(unsigned page,unsigned button,uint16_t *pixels,unsigned stri
         const raster *r=current+p[2]-1;
         if(!r->pixels) {if(p[10]&2) music_note(p,pixels,stride); continue;}
         int w=art_u16(p+6),h=p[8],radius=p[11],sw=r->width,sh=r->height;
+        const bool dynamic=(p[10]&ART_DYNAMIC)!=0;
         bool by_width=(w*sh<=h*sw)!=!!(p[10]&1);
         int dw=by_width?w:(sw*h+sh/2)/sh, dh=by_width?(sh*w+sw/2)/sw:h;
         if(dw<1) dw=1;
@@ -155,8 +169,10 @@ void media_art_draw(unsigned page,unsigned button,uint16_t *pixels,unsigned stri
                 if(u<0 || u>=dw) continue;
                 int dx=radius-(x<w-x-1?x:w-x-1);
                 if(dx>0 && dy>0 && dx*dx+dy*dy>radius*radius) continue;
-                unsigned k=2*((u*sw/dw)*sh+sh-1-v*sh/dh);
-                pixels[(p[9]+y)*stride+art_u16(p+4)+x]=(r->pixels[k]<<8)|r->pixels[k+1];
+                unsigned k=(dynamic?3:2)*((u*sw/dw)*sh+sh-1-v*sh/dh);
+                uint16_t *dest=pixels+(p[9]+y)*stride+art_u16(p+4)+x;
+                uint16_t color=(r->pixels[k]<<8)|r->pixels[k+1];
+                *dest=dynamic?composite(color,*dest,r->pixels[k+2]):color;
             }
         }
     }

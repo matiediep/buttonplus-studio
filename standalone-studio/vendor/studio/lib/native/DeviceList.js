@@ -72,7 +72,7 @@ function lampCardImage(on,template,state){
  return {svg,width,height};
 }
 // Compiles placed device entries and their main and button views for the target firmware.
-function wireForList({page,pages,number,bars,priorCount,wide,binding,language,template,detailTemplate,firmwareBuild,cardImages=[],heatArc,heatActivities={},overviewShortcut,favoriteArt=()=>0,state,wireIcon=icon=>icon}){
+function wireForList({sceneController,page,pages,number,bars,priorCount,wide,binding,language,template,detailTemplate,firmwareBuild,cardImages=[],heatArc,heatActivities={},overviewShortcut,favoriteArt=()=>0,state,wireIcon=icon=>icon}){
  const lang=language?.split('-')[0];
  const [title,on,off,toggle,less,more,back,level]=labels[lang]||labels.en;
  const panel={count:bars.length,barSlots:bars.map(connector=>connector.id)};
@@ -107,9 +107,14 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
  const favoritePlayback=device=>contextualFeedback&&Boolean(device.playback&&device.actions[0]&&device.favorites?.length);
  const extendedFavorites=favoriteCategories||Boolean(mediaFavorites&&mediaKeys[1]&&page.devices.some(favoritePlayback));
  const custom=lamp&&!direct&&template.lampLayout;
- const scenes=lamp&&!direct&&!custom&&firmwareBuild>=Pages.LAMP_SCENES_BUILD?page.devices.map(Pages.lampScenes):[];
- const withScenes=scenes.some(items=>items.length);
- const sceneButtons=withScenes&&panel.count>1&&firmwareBuild>=Pages.LAMP_SCENE_KEYS_BUILD;
+ const sceneKey=custom&&Pages.lampSceneKey(panel,custom);
+ const scenes=lamp&&!direct&&(!custom||sceneKey)&&firmwareBuild>=Pages.LAMP_SCENES_BUILD?page.devices.map(Pages.lampScenes):[];
+ // A controller-owned design can acquire its first scene after placement.
+ const liveScenes=!!sceneController&&wide&&firmwareBuild>=Pages.LAMP_SCENE_LAYOUT_BUILD&&scenes.length>0&&
+  page.devices.every(d=>sceneController==='Hue'?d.status?.startsWith('studio-light-room:hue-room-'):
+   !d.status?.startsWith('studio-light-room:hue-room-')&&['Home Assistant','Homey'].includes(Display.templateSourceController(d.status)));
+ const withScenes=liveScenes||scenes.some(items=>items.length);
+ const sceneButtons=!custom&&withScenes&&panel.count>1&&firmwareBuild>=Pages.LAMP_SCENE_KEYS_BUILD;
  const roomKeys=[];
  const groupLayout=mediaGroups||artwork||extendedFavorites;
  const keys=lamp?Pages.lampKeys(panel):layout.actions;
@@ -584,6 +589,7 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
     buttons[button]=selectionLed(lampNav(names[slot],Pages.lampModeIcon(id,firmwareBuild),
      slot===index?selected:style.customOff||style.next),slot,selected);
    }
+   if(sceneKey)buttons[sceneKey]=lampNav(...Pages.lampSceneKeys(lang).scenes,style.next);
    const active=mode==='on';
    const hints=Pages.adjustmentHints.map(({text:label,color,...layout},side)=>{
     if(!active)return positionedText(layout,label,color);
@@ -613,7 +619,7 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
   };
   detailViews=Pages.lampModeIds.map((mode,index)=>lampView(mode,index));
   if(custom)detailViews.push(lampView('on',0,false,true));
-  if(withScenes){
+  if(withScenes||sceneKey){
    const [heading,previous,next,apply]=({nl:['Scènes','‹ Vorige','Volgende ›','Activeren'],
     fr:['Scènes','‹ Précédent','Suivant ›','Activer']})[lang]||['Scenes','‹ Previous','Next ›','Activate'];
    const main=geometry([
@@ -624,7 +630,7 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
     {...text(166,197,138,31,next,'#FF9B51'),size:16,textAlign:'right'},
    ]);
    const buttons={[keys[0]]:lampNav(apply,'play',style.on),[layout.back]:detailKeys[layout.back]};
-   if(!sceneButtons)detailViews.push(lampView('on',0,true));
+   if(!sceneButtons&&!custom)detailViews.push(lampView('on',0,true));
    detailViews.push(section(encodeMain(1,{background:style.background,objects:main}),
     encodeButtons(number,buttons,buttonCount)));
    if(sceneButtons){
@@ -633,7 +639,7 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
     const physical=[...layout.select,layout.next];
     const empty=encodeMain(1,{background:style.background,objects:[]});
     for(const [index,device] of page.devices.entries()){
-     const sheets=Pages.lampSceneSheets(device,panel,scenes[index]);
+     const sheets=Pages.lampSceneSheets(device,panel,liveScenes?[true]:scenes[index]);
      if(!sheets.length){roomKeys.push(Buffer.alloc(6));continue;}
      const signature=JSON.stringify(sheets);
      if(!layouts.has(signature)){
@@ -680,8 +686,8 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
   bytes.writeUInt16LE(favoriteNames.get(normalized));
   return bytes;
  };
- const favorites=withScenes||mediaFavorites||groupLayout?page.devices.map((device,index)=>{
-  const items=withScenes?scenes[index]:mediaFavorites?Pages.mediaFavorites(device.favorites):[];
+ const favorites=sceneKey||withScenes||mediaFavorites||groupLayout?page.devices.map((device,index)=>{
+  const items=liveScenes?[]:withScenes?scenes[index]:mediaFavorites?Pages.mediaFavorites(device.favorites):[];
   return Buffer.concat([...(sceneButtons?[roomKeys[index]]:[]),Buffer.of(items.length),...items.flatMap((item,choice)=>[
    wireName(labelWithin(item.name,'—',96)),
    ...(artwork||extendedFavorites?[Buffer.of(favoriteImages[index]?.[choice]||0)]:[]),
@@ -695,7 +701,7 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
   const header=wide?Buffer.of(value&0xff,value>>>8,peers.length):Buffer.of(value,peers.length);
   return Buffer.concat([header,...peers.map(peer=>wireName(labelWithin(peer.name,'—',96)))]);
  }):[];
- const kind=custom?16:sceneButtons?15:withScenes?14:cover?12:heat?(localHeat?11:10):media?(extendedFavorites?13:artwork?9:mediaGroups?8:mediaFavorites?7:6):lamp?(pairedColours?5:4):template.kind==='detail'?2:1;
+ const kind=sceneKey?17:custom?16:sceneButtons?15:withScenes?14:cover?12:heat?(localHeat?11:10):media?(extendedFavorites?13:artwork?9:mediaGroups?8:mediaFavorites?7:6):lamp?(pairedColours?5:4):template.kind==='detail'?2:1;
  const counts=Buffer.alloc(wide?4:0);
  if(wide){
   counts.writeUInt16LE(devices.length,0);
@@ -703,9 +709,9 @@ function wireForList({page,pages,number,bars,priorCount,wide,binding,language,te
  }
  return Buffer.concat([
   Buffer.of(kind,returnNumber,wide?0:devices.length,
-   wide?((extended?0x80:0)|(shortcuts?0x40:0)|(direct?0x20:0)|(liveOverview?0x10:0)|(groupDetails?0x08:0)):sheets.length,...positions),counts,extraKeys,
+   wide?((extended?0x80:0)|(shortcuts?0x40:0)|(direct?0x20:0)|(liveOverview?0x10:0)|(groupDetails?0x08:0)|(liveScenes?4:0)):sheets.length,...positions),counts,extraKeys,
   // Kind 16 adds five keys in protocol mode order and the start mode (5 = last).
-  ...(custom?[Buffer.of(...actionKeys,custom.start==='last'?5:Pages.lampModeIds.indexOf(custom.start))]:[]),
+  ...(custom?[Buffer.of(...actionKeys,custom.start==='last'?5:custom.start==='scenes'?(sceneKey?6:5):Pages.lampModeIds.indexOf(custom.start),...(sceneKey?[sceneKey]:[]))]:[]),
   ...devices.map((tuple,index)=>Buffer.concat([tuple,
    ...(shortcuts?[Buffer.of(Object.values(Pages.overviewShortcuts).reduce((mask,code,bit)=>
     Pages.overviewShortcutAction(page.devices[index],code)?mask|1<<bit:mask,0))]:[]),names[index],...(favorites[index]?[favorites[index]]:[]),...(groups[index]?[groups[index]]:[])])),

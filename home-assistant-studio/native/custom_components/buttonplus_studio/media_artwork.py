@@ -12,7 +12,7 @@ from urllib.parse import urljoin, urlsplit
 from aiohttp import ClientTimeout
 
 
-def raster(data, boxes):
+def raster(data, boxes, *, alpha=False):
     """Resize once for all screens and emit native bottom-up RGB565 columns."""
     from PIL import Image, ImageOps
 
@@ -25,14 +25,19 @@ def raster(data, boxes):
                     max((min if mode == "fit" else max)(x/w, y/h) for x, y, mode in boxes))
         width, height = max(1, int(w*scale)), max(1, int(h*scale))
         image = source.convert("RGBA").resize((width, height), Image.Resampling.LANCZOS)
-        rgb = Image.new("RGB", image.size)
-        rgb.paste(image, mask=image.getchannel("A"))
-        pixels = rgb.load()
+        if alpha:
+            pixels = image.load()
+        else:
+            rgb = Image.new("RGB", image.size)
+            rgb.paste(image, mask=image.getchannel("A"))
+            pixels = rgb.load()
         wire = bytearray()
         for x in range(width):
             for y in range(height-1, -1, -1):
-                r, g, b = pixels[x, y]
+                r, g, b = pixels[x, y][:3]
                 wire.extend(((r & 248) | g >> 5, ((g & 28) << 3) | b >> 3))
+                if alpha:
+                    wire.append(pixels[x, y][3])
         return width, height, wire
 
 
@@ -141,6 +146,14 @@ async def update(studio, panel, design, row, previous, *, live=False):
             width, height, pixels = await download(studio.hass, url, art["boxes"])
             if current(studio.hass, entity, art["preference"])[0] != url:
                 return None
+    if await send_frame(studio, panel, design, row, stamp, width, height, pixels, live=live):
+        return digest, monotonic(), stamp, width, height
+    return None
+
+
+async def send_frame(studio, panel, design, row, stamp, width, height, pixels, *, live=False):
+    """Send an authorised frame through the existing serialised panel transport."""
+    art = row["mediaArt"]
     header = bytes.fromhex(design["token"])+pack("<QBBHH", stamp, art["slot"], row["id"], width, height)
     for offset in range(0, max(1, len(pixels)), 4075):
         async with studio.transport.lock(panel):
@@ -152,14 +165,117 @@ async def update(studio, panel, design, row, previous, *, live=False):
             payload = header+offset.to_bytes(3, "little")+pixels[offset:offset+4075]
             record = design if live else studio.transport.record(panel)
             await studio.transport.value_batch_locked(panel, record, payload, live=live, route="core/media/frame")
-    return digest, monotonic(), stamp, width, height
+    return True
+
+
+def image_raster(data, boxes):
+    """Validate an MQTT publication and resize outside the Home Assistant event loop."""
+    from base64 import b64decode, b64encode
+    import re
+
+    if not isinstance(data, bytes) or not 0 < len(data) <= 699100:
+        raise ValueError("Invalid image length")
+    prefix = re.match(rb"data:image/(jpeg|jpg|png);base64,", data, re.I)
+    if not data.startswith((b"\x89", b"\xff")):
+        text = data[prefix.end():] if prefix else data
+        data = b64decode(text, validate=True)
+        if b64encode(data) != text:
+            raise ValueError("Invalid Base64")
+    png = data.startswith(b"\x89PNG\r\n\x1a\n") and data.endswith(b"\x00\x00\x00\x00IEND\xaeB\x60\x82")
+    jpeg = data.startswith(b"\xff\xd8\xff") and data.endswith(b"\xff\xd9")
+    if len(data) > 524288 or not (png or jpeg) or prefix and (prefix[1].lower() == b"png") != png:
+        raise ValueError("Invalid MQTT image")
+    if png:
+        from PIL import Image
+        with Image.open(BytesIO(data), formats=("PNG",)) as source:
+            if max(source.size) > 2048:
+                raise ValueError("Oversized artwork")
+            source.verify()
+    return raster(data, boxes, alpha=True)
+
+
+class ImageSubscriptions:
+    """Follow confirmed MQTT image slots independently of visible pages and player leases."""
+
+    def __init__(self, studio):
+        """Keep a single conversion in flight and only the latest pending sample per slot."""
+        self.studio = studio
+        self.listeners = {}
+        self.pending = {}
+        self.worker = None
+
+    def close(self):
+        """Release broker callbacks, queued bytes and in-flight work on unload."""
+        for unsubscribe in self.listeners.values():
+            unsubscribe()
+        self.listeners.clear()
+        self.pending.clear()
+        if self.worker:
+            self.worker.cancel()
+
+    async def sync(self, targets):
+        """Subscribe to raw bytes and retire slots on replacement or disconnect."""
+        from homeassistant.components import mqtt
+        from homeassistant.core import callback
+        from .mqtt_sources import source_config
+
+        for key in self.listeners.keys() - targets.keys():
+            self.listeners.pop(key)()
+            self.pending.pop(key, None)
+        for key in targets.keys() - self.listeners.keys():
+            _, _, row = targets[key]
+            config = source_config(row["source"])
+            if not config or config["type"] != "text" or config.get("path"):
+                continue
+
+            @callback
+            def receive(message, slot=key, target=targets[key]):
+                """Coalesce bursts before dispatching to the executor."""
+                if isinstance(message.payload, bytes) and 0 < len(message.payload) <= 699100:
+                    self.pending[slot] = (target, message.payload)
+                    if not self.worker or self.worker.done():
+                        self.worker = self.studio.spawn_background(self.deliver())
+
+            # Retained packets can arrive while a subscription is being acknowledged.
+            self.listeners[key] = lambda: None
+            try:
+                self.listeners[key] = await mqtt.async_subscribe(
+                    self.studio.hass, config["topic"], receive, encoding=None)
+            except Exception:
+                self.listeners.pop(key, None)
+                self.pending.pop(key, None)
+                # The MQTT integration may still be starting. Retry on the next pass.
+                continue
+
+    async def deliver(self):
+        """Convert outside the event loop and recheck the active design before each chunk."""
+        while self.pending:
+            key = next(iter(self.pending))
+            (panel, design, row), data = self.pending.pop(key)
+            try:
+                frame = await self.studio.hass.async_add_executor_job(image_raster, data, row["mediaArt"]["boxes"])
+                if key in self.listeners:
+                    await send_frame(self.studio, panel, design, row, time_ns()//1000, *frame)
+            except Exception:
+                # Leave the last complete frame untouched. Do not log image data.
+                continue
 
 
 async def observe(studio):
+    """Release every image subscription when the integration stops."""
+    images = ImageSubscriptions(studio)
+    try:
+        await observe_sources(studio, images)
+    finally:
+        images.close()
+
+
+async def observe_sources(studio, images):
     """Serialise artwork conversion, forgetting retired bindings after each pass."""
     leases = {}
     while True:
         active = {}
+        targets = {}
         designs = [(panel, design, False) for panel, design in studio.data["applied"].items()]
         designs.extend((panel, design, True) for panel, design in studio.data.get("directLiveInputs", {}).items())
         for panel, design, live in designs:
@@ -168,11 +284,18 @@ async def observe(studio):
             for row in design.get("rows" if live else "values", ()):
                 if not row.get("mediaArt") or row.get("peerId"):
                     continue
+                if row["mediaArt"].get("preference") == "mqtt":
+                    if not live:
+                        boot = studio.transport.boot.get(panel)
+                        targets[panel, id(design), design.get("token"), row["id"], boot] = panel, design, row
+                    continue
                 key = panel, design.get("token"), row["id"], live
                 try:
                     active[key] = await update(studio, panel, design, row, leases.get(key), live=live)
                 except Exception:
                     # Optional images expire independently. Never log image URLs or bytes.
                     continue
+        if targets or images.listeners:
+            await images.sync(targets)
         leases = active
         await asyncio.sleep(4)

@@ -20,7 +20,7 @@ async function loadRenderer() {
   }
 }
 
-async function raster(svg, width, height, background, exactSize = false) {
+async function raster(svg, width, height, background, exactSize = false, alpha = false) {
   await loadRenderer();
   const font={loadSystemFonts:false};
   if (!exactSize) {
@@ -45,12 +45,22 @@ async function raster(svg, width, height, background, exactSize = false) {
     image = renderer.render();
     const {width:w,height:h,pixels} = image;
     if (!w || !h || w > width || h > height) throw new Error('De afbeelding past niet in het schermvak.');
-    const data = Buffer.alloc(4 + 2*w*h);
+    const data = Buffer.alloc(4 + (alpha?3:2)*w*h);
     data.writeUInt16LE(w);
     data.writeUInt16LE(h, 2);
     let offset = 4;
+    // Convert premultiplied components to straight colour before quantisation.
+    const channel=(value,a)=>a?Math.min(255,Math.round(value*255/a)):0;
     for (let x = 0; x < w; ++x) for (let y = h - 1; y >= 0; --y) {
       const i = (y*w+x)*4;
+      // Resvg supplies premultiplied components. Undo multiplication before RGB565 quantisation.
+      if(alpha){
+        const a=pixels[i+3];
+        data.writeUInt16BE((channel(pixels[i],a)>>3)<<11|(channel(pixels[i+1],a)>>2)<<5|(channel(pixels[i+2],a)>>3),offset);
+        data[offset+2]=a;
+        offset+=3;
+        continue;
+      }
       data.writeUInt16BE((pixels[i] >> 3) << 11 | (pixels[i+1] >> 2) << 5 | (pixels[i+2] >> 3), offset);
       offset += 2;
     }

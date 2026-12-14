@@ -24,7 +24,7 @@
 
 enum {
     CHALLENGE = 1, HELLO = 2, READY = 3, INPUT = 4, ACK = 5,
-    CHALLENGE_BYTES = 16, ACTION_TAG_BYTES = 16, ACTION_IV_BYTES = 12, INPUT_BYTES = 13, HASH_BYTES = 32,
+    CHALLENGE_BYTES = 16, ACTION_TAG_BYTES = 16, ACTION_IV_BYTES = 12, INPUT_BYTES = 25, HASH_BYTES = 32,
     FRAME_BYTES = 1 + ACTION_IV_BYTES + INPUT_BYTES + ACTION_TAG_BYTES,
     ACK_TIMEOUT_MS = 350, IO_TIMEOUT_MS = 500, CONNECT_TIMEOUT_MS = 1500,
     POLL_MS = 20, IDLE_LIMIT_MS = 40000, RETRY_LIMIT = 3, QUEUE_SIZE = 64
@@ -57,7 +57,8 @@ static int64_t now_ms(void) {
 }
 
 bool panel_actions_send(const uint8_t *input,size_t size) {
-    if (size!=11 && size!=INPUT_BYTES) return false;
+    if (size!=11 && size!=13 && size!=INPUT_BYTES) return false;
+    if (size==25 && (!atomic_load(&wifi) || !queue)) return false;
     if (input[2] == DEVICE_LIST_MEDIA_VOLUME_REPEAT &&
             (!atomic_load(&wifi) || !queue || uxQueueMessagesWaiting(queue))) return false;
     action_input action={.size=size,.queued_at=(uint32_t)now_ms()};
@@ -146,6 +147,8 @@ static bool send_action(connection *link, const action_input *input) {
     uint8_t expected[1 + HASH_BYTES], received[1 + HASH_BYTES];
     if (!encrypted || !signed_frame(link, ACK, frame, size, expected)) return false;
     for (unsigned attempt = 0; attempt < RETRY_LIMIT; ++attempt) {
+        // Never replay scene choices after an outage.
+        if (input->size==25 && (uint32_t)now_ms()-input->queued_at>1500) return true;
         // A delayed hold signal is obsolete by the time the next step is due.
         if (input->bytes[2] == DEVICE_LIST_MEDIA_VOLUME_REPEAT &&
                 (uint32_t)now_ms() - input->queued_at >= PANEL_REPEAT_MS) return true;

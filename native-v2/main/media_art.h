@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { ART_ENTRY=14, ART_SOURCES=4, ART_HEADER=21 };
+enum { ART_ENTRY=14, ART_SOURCES=4, ART_HEADER=21, ART_DYNAMIC=4 };
 // Reads a little-endian field without requiring alignment.
 static inline unsigned art_u16(const uint8_t *p) {return p[0]+256u*p[1];}
 
@@ -15,10 +15,11 @@ static inline bool media_art_valid(const uint8_t *p,size_t n,unsigned pages) {
         unsigned w=art_u16(p+6),h=p[8];
         if (!p[0] || p[0]>pages || p[1]>12 || !p[2] || p[2]>ART_SOURCES || !p[3] ||
             w<8 || h<8 || art_u16(p+4)+w>(p[1]?160:320) || p[9]+h>(p[1]?80:240) ||
-            p[10]>3 || 2*p[11]>w || 2*p[11]>h) return false;
+            p[10]>5 || ((p[10]&ART_DYNAMIC) && art_u16(p+12)) || 2*p[11]>w || 2*p[11]>h) return false;
         unsigned slot=p[2]-1;
-        if(fields[slot] && fields[slot]!=p[3])return false;
-        fields[slot]=p[3];
+        unsigned format=p[3] | ((p[10]&ART_DYNAMIC)<<8);
+        if(fields[slot] && fields[slot]!=format)return false;
+        fields[slot]=format;
     }
     return true;
 }

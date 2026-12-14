@@ -9,6 +9,8 @@ from homeassistant.components.media_player.const import MediaPlayerEntityFeature
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.helpers import area_registry, device_registry, entity_registry, floor_registry
 
+from . import light_scenes
+
 MEASUREMENTS = {
     "battery": "measure_battery",
     "carbon_dioxide": "measure_co2",
@@ -365,7 +367,7 @@ class DeviceCatalogue:
             if item := self.describe(state):
                 groups.setdefault(item["id"], {**item, "capabilities": []})["capabilities"].extend(item["capabilities"])
         light_states = sorted(self.hass.states.async_all("light"), key=lambda item: item.entity_id)
-        return {
+        result = {
             "devices": [*groups.values(), *(
                 self.room_descriptor(area.id, members) for area in self.areas.async_list_areas()
                 if (members := self.room_members(area.id, light_states))
@@ -376,6 +378,13 @@ class DeviceCatalogue:
                   for area in self.areas.async_list_areas()),
             ],
         }
+
+        index = light_scenes.choices(self)
+        for device in result["devices"]:
+            for cap in device["capabilities"]:
+                if items := light_scenes.labels(index, device["id"] + "|" + cap["id"]):
+                    cap["scenes"] = items
+        return result
 
     def reading(self, source, rooms=None):
         identifier, _, capability_id = source.partition("|") if isinstance(source, str) else ("", "", "")

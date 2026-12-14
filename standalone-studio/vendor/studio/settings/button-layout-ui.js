@@ -148,7 +148,7 @@ function fixedButtonLayoutSections(module,side) {
  return sections;
 }
 
-const freeFieldNames = {text:'Tekst',value:'Waarde',icon:'Icoon',image:'SVG-afbeelding',rectangle:'Rechthoek',circle:'Cirkel'};
+const freeFieldNames = {artwork:'Media-afbeelding',text:'Tekst',value:'Waarde',icon:'Icoon',image:'SVG-afbeelding',rectangle:'Rechthoek',circle:'Cirkel'};
 
 function activeFreeButtonLayout(module,side) {
  const layout=ButtonFaces.layout(module,side);
@@ -160,12 +160,13 @@ function freeButtonAddMenu(module, side) {
  const add=(icon,type)=>screenAddButton(icon,freeFieldNames[type],`data-layout-add="${type}"`);
  const background=module.backgroundIds?.[side];
  return screenAddMenu(
-  add('text','text')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+
+  add('text','text')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
   (background?'':screenAddButton('background','Achtergrondafbeelding','data-open-button-background'))
  )+`<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
 }
 
 function defaultFreeObject(type, index) {
+ if(type==='artwork')return {type};
  if(type==='circle'||type==='rectangle'){
   const width=type==='circle'?38:60, height=38;
   return {type,x:(12+index*12)%(161-width),y:(8+index*10)%(81-height),width,height,color:'#27343C',
@@ -235,7 +236,7 @@ function freeButtonEditorCanvas(module,side) {
   ${backgroundImage(background,'mini-screen-background')}</button>`:'';
  return `<div data-free-canvas class="free-button-preview free-button-canvas${indices.length>1?' multiple':''}">${backgroundControl}${objects.map((object,index)=>
   `<div class="free-canvas-field${indices.includes(index)?' selected':''}${isFreeShape(object)?' free-field-shape':''}" style="${esc(freeFieldStyle(object))}" data-free-field="${index}"
-    tabindex="0" aria-label="${esc(studioT(freeFieldNames[object.type]))} ${index+1}">
+    tabindex="0" aria-label="${esc(studioT(object.type==='artwork'&&object.preference==='mqtt'?'MQTT-afbeelding':freeFieldNames[object.type]))} ${index+1}">
     <span class="free-field-content">${freeFieldContent(object)}</span>
     ${resizeHandlesHTML()}
    </div>`).join('')}${screenDragGuidesHTML()}</div>`;
@@ -260,6 +261,7 @@ function iconObjectSections(object,field,{target,colorKey='iconColor',size=''}) 
 }
 
 function freeSelectedFields(object,index) {
+ if(object?.type==='artwork')return `<div data-free-object="${index}">${artworkFields(object,true)}</div>`;
  if(!object)return '';
  const field=key=>`data-layout-object="${index}" data-object-field="${key}"${key==='text'?' maxlength="48"':''}`;
  const align=readingAlignmentField(object.textAlign||'center',field('textAlign'));
@@ -298,7 +300,8 @@ function freeButtonFields(layout,side) {
 
 function freeObjectTools(index) {
  if (index<0) return '';
- return `<button type="button" class="small danger" data-layout-remove="${index}">${studioT('Verwijderen')}</button>`;
+ const duplicate=freeMeasurement(index)?.type==='artwork'?`<button type="button" class="small" data-action="duplicate-artwork" data-value="${index}">${studioT('Object dupliceren')}</button>`:'';
+ return duplicate+`<button type="button" class="small danger" data-layout-remove="${index}">${studioT('Verwijderen')}</button>`;
 }
 
 function freeMeasurement(index) {
@@ -536,6 +539,7 @@ document.addEventListener('pointerdown',event=>{
   magnet?.(result,move.clientY-clientY,viewport,guideY);
   const {geometry,guideX:x,guideY:y}=result;
   Object.assign(object,geometry);
+  if(object.type==='artwork')syncArtworkGeometry(object,true);
   if(handle)refreshFreeField(node,object);
   else node.setAttribute('style',freeFieldStyle(object));
   showScreenGuide(guideX,x);
@@ -591,6 +595,7 @@ function isFreeShape(object) {
 }
 
 function freeFieldContent(object) {
+ if(object.type==='artwork')return artworkPreview(object);
  if(isFreeShape(object)){
   const fill=ColorPalette.fieldColor(state,object,'color','#27343C');
   return `<svg class="free-shape-content" viewBox="0 0 ${object.width} ${object.height}" aria-hidden="true">${BackgroundAssets.shapeMarkup(object,{...object,x:0,y:0},fill)}</svg>`;

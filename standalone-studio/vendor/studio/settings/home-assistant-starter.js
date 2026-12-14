@@ -29,7 +29,7 @@
    DevicePages.applyMediaFavorites(studio.state,body.panelId,mediaFavorites);
    const mediaGroups=await call('POST','/ha/media/groups',{panelId:body.panelId}).catch(()=>({}));
    DevicePages.applyMediaGroups(studio.state,body.panelId,mediaGroups);
-   const compiled=await compileDesign(studio.state,body.panelId,inventory,inventory.previousValues,undefined,studio.configuration.dateTime,favoritesResponse.artwork);
+   const compiled=await compileDesign(studio.state,body.panelId,{...inventory,sceneController:'Home Assistant'},inventory.previousValues,undefined,studio.configuration.dateTime,favoritesResponse.artwork);
    if(compiled.values.flatMap(item=>DevicePages.derivedSources(item.source)).some(source=>
      !/^(?:studio-system|studio-media-group|studio-battery|studio-energy-prices)\|/.test(source)&&
      DisplayModel.templateSourceController(source)!=='Homey'&&
