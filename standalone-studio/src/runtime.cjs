@@ -150,6 +150,7 @@ class Runtime {
       this.temperature=Math.round((21.4+Math.sin(Date.now()/30000)*0.5)*10)/10;
       this.mqtt.publish('desktop','studio/demo/temperature',this.temperature,false,true).catch(error=>this.log(error.message));
     },5000);
+    if(this.data.hueConnection)this.hue.run('GET','/desktop/hue').catch(()=>{/* Retry on status check or placement. */});
     this.panels=new Panels(this);await this.panels.start();
     if(this.data.firmwareReleases?.token)this.firmware.releases.start();
     this.persist();return this;

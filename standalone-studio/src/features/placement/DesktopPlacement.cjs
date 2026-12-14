@@ -2,7 +2,7 @@
 
 const {createHash}=require('node:crypto');
 const {isDeepStrictEqual}=require('node:util');
-const {isHueSource}=require('../../hue-lights.cjs');
+const {isHueSource,usesHue,hueClock}=require('../../hue-lights.cjs');
 const StarterDesign=require('../../../vendor/studio/settings/starter-design');
 const StudioLanguage=require('../../../vendor/studio/settings/studio-language');
 const DevicePages=require('../../../vendor/studio/settings/device-pages');
@@ -211,9 +211,13 @@ class DesktopPlacement {
     if(slots.length>DevicePages.MAX_BARS)throw new Error('This panel has more than five button modules.');
     snapshot=this.starterDesign(snapshot,{...record,id},slots,true);
    }
+   const panel=snapshot.panels.find(panel=>panel.id===id);
+   if(this.runtime.data.hueConnection&&usesHue(panel))
+    await this.runtime.hue.run('GET','/desktop/hue').catch(()=>{/* Use the last verified zone. */});
+   const dateTime=hueClock(this.runtime.data,panel);
    const compiler=require('../../../vendor/studio/lib/native/CompileDesignInWorker');
    const compile=resetDefault||initialDesign?compiler.compileDesign:compiler.compileSavedDesign;
-   const compiled=await compile(snapshot,id,{...hardware,energyPrices:false,temperatureOffset:adapter.data.panels[id]?.temperatureOffset},this.runtime.data.nativeApplied?.[id]?.values,undefined,this.runtime.data.dateTime);
+   const compiled=await compile(snapshot,id,{...hardware,energyPrices:false,temperatureOffset:adapter.data.panels[id]?.temperatureOffset},this.runtime.data.nativeApplied?.[id]?.values,undefined,dateTime);
    const localSource=source=>isHueSource(source)||MqttModel.isMqtt(source)||source.startsWith(SystemValues.id+'|')||OpenMeteo.isSource(source);
    if(compiled.switches.length||compiled.values.some(entry=>!localSource(entry.source)||
      entry.valueMedia?.meter?.reference&&!MqttModel.isMqtt(entry.valueMedia.meter.reference)))
@@ -223,7 +227,6 @@ class DesktopPlacement {
    const ntpClock=hasClockRecord(compiled.wire),build=StarterDesign.firmwareBuild(record.firmware);
    const services=[];
    if(build>=347&&compiled.values.some(v=>v.devicePage&&isHueSource(v.source))){
-    const panel=snapshot.panels.find(p=>p.id===id);
     const hue=await this.runtime.hue.panelRecord(panel,compiled.values,adapter.httpPanels.pairing(id)?.key);
     services.push(hue);
    }
@@ -237,8 +240,8 @@ class DesktopPlacement {
     const status=await adapter.native.read(id);
     if(status.designToken!==hardware.designToken)throw new Error("Panel changed elsewhere. Read its configuration again.");
     const value=Archive.create(snapshot,id,{controller:{kind:'desktop'},starterFingerprint:fingerprint===starterFingerprint?starterFingerprint:undefined,
-     settings:{brokers:this.runtime.data.brokers,dateTime:this.runtime.data.dateTime},customIcons:this.runtime.data.customIcons||[],bindings:{values:compiled.values,switches:[],pageCount:compiled.pageCount,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons}});
-    restoreNtpServer(value.state.panels,this.runtime.data.dateTime);
+     settings:{brokers:this.runtime.data.brokers,dateTime},customIcons:this.runtime.data.customIcons||[],bindings:{values:compiled.values,switches:[],pageCount:compiled.pageCount,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons}});
+    restoreNtpServer(value.state.panels,dateTime);
     const expected=this.runtime.data.nativeApplied?.[id]?.token;
     if(!replacing&&(current||hardware.designSize>0)&&expected!==hardware.designToken)throw new Error("Panel has a different configuration. Read it again first.");
     configurationRevision=(current?.revision||0)+1;

@@ -3,7 +3,7 @@
 const {randomBytes}=require('node:crypto');
 const LocalPreview=require('./local-preview.cjs');
 const Design=require('./local-panel-design.cjs');
-const {isHueSource}=require('./hue-lights.cjs');
+const {usesHue,hueClock}=require('./hue-lights.cjs');
 const owners=['homey','home-assistant'];
 const sameOwner=(left,right)=>left?.kind===right?.kind&&left?.id===right?.id;
 
@@ -50,7 +50,7 @@ class PanelWorkspace {
    statusKey:statuses.filter(item=>item.id===panel.id).map(item=>[
     item.available,item.firmware,item.configurationRevision,item.savedRevision,item.activeRevision,item.needsDeploy,
    ]).flat(),
-   hue:panel.pages.some(page=>page.devices?.some(device=>isHueSource(device.id))),
+   hue:usesHue(panel),
   }));
   const panels=[...local,...remote.filter(panel=>panel.controller==='home-assistant'&&!local.some(item=>item.id===panel.id))];
   return {panels,assistantIds:homeAssistantConnection?linkedHaPanelIds||[]:[]};
@@ -86,7 +86,7 @@ class PanelWorkspace {
   const snapshot=Design.read(runtime.data.state,panelId,owner);
   snapshot.panelStatus=runtime.publication().find(item=>item.id===panelId);
   snapshot.customIcons=runtime.data.customIcons||[];
-  snapshot.dateTime=runtime.data.dateTime;
+  snapshot.dateTime=hueClock(runtime.data,snapshot.state.panels[0]);
   return {snapshot};
  }
 

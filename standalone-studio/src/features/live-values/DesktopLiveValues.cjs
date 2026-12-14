@@ -1,6 +1,6 @@
 'use strict';
 
-const {isHueSource,isHueRoom}=require('../../hue-lights.cjs');
+const {isHueSource,isHueRoom,hueClock}=require('../../hue-lights.cjs');
 const DevicePages=require('../../../vendor/studio/settings/device-pages');
 const WasteTemplates=require('../../../vendor/studio/settings/waste-templates');
 const {supportsValueBatches}=require('../../../vendor/studio/lib/native/PanelValueQueue');
@@ -313,13 +313,18 @@ class DesktopLiveValues {
   const build=Number(/^0\.3\.(\d+)$/.exec(firmware||'')?.[1]);
   return build>=MIN_NTP_BUILD&&!!panel?.ntpServer;
  }
+ /** Uses the Hue clock only for the confirmed design on this panel. */
+ #clockSettings(id){
+  const panel=this.runtime.data.nativeApplied?.[id]?.state?.panels.find(panel=>panel.id===id);
+  return hueClock(this.runtime.data,panel);
+ }
  /** Sends the clock to panels that need controller time. */
  async refreshStandbyClocks(only) {
   if(this.runtime.firmware?.busy||this.runtime.usbBusy)return;
-  const date=new Date(),timeZone=this.runtime.data.dateTime.timeZone;
+  const date=new Date();
   await Promise.all(Object.entries(this.adapter.data.panels).filter(([id,record])=>record.kind==='studio'&&!this.panelClock(id)&&
    (only ? id===only : this.adapter.live.get(id)?.available===true)).map(([id,record])=>
-   this.adapter.native.syncStandbyClock(id,this.adapter.live.get(id)?.firmware||record.firmware,date,timeZone)
+   this.adapter.native.syncStandbyClock(id,this.adapter.live.get(id)?.firmware||record.firmware,date,this.#clockSettings(id).timeZone)
     .catch(error=>this.runtime.log(error.message))));
  }
  /** Projects the system values requested by the current bindings. */
@@ -327,7 +332,7 @@ class DesktopLiveValues {
   const record=this.adapter.data.panels[id];
   const ids=SystemValues.selectedIds(values,sources);
   if(!record||!ids.size)return new Map();
-  const capabilities=SystemValues.capabilities(this.runtime.data.dateTime,record.address,new Date(),
+  const capabilities=SystemValues.capabilities(this.#clockSettings(id),record.address,new Date(),
    {...this.adapter.live.get(id),temperatureOffset:record.temperatureOffset},ids);
   return new Map(capabilities.map(capability=>[SystemValues.id+'|'+capability.id,capability]));
  }

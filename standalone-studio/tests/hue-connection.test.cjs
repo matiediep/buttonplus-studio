@@ -39,6 +39,46 @@ test('Hue registration stays local, survives offline checks and cannot be redire
  assert.deepEqual(runtime.data,{});
 });
 
+test('Hue clock uses the last valid zone of the paired Bridge and isolates other panels',async()=>{
+ const {hueClock}=require('../src/hue-lights.cjs');
+ const {lightRoomId}=require('../vendor/studio/settings/device-pages');
+ const id='1234567890abcdef',other='abcdef1234567890',address='192.168.1.20';
+ const registration={id,address};
+ const runtime={data:{hueConnection:{address,secret:'wrapped'},dateTime:{timeZone:'UTC'}},persist(){writes++;}};
+ let writes=0,requests=0,online=true,reported=id,certificate=id,timeZone='Europe/Amsterdam';
+ const hue=new HueConnection(runtime,{decrypt:()=>JSON.stringify(registration)},async()=>{
+  requests++;
+  if(!online)throw new Error('offline');
+  return {id:certificate,result:{data:[{bridge_id:reported,time_zone:{time_zone:timeZone}}]}};
+ });
+ const status=()=>hue.run('GET','/desktop/hue');
+ const panel=(bridge='')=>({pages:[{devices:bridge?[{id:lightRoomId('hue-room-'+bridge+'-'+randomUUID())+'|onoff'}]:[]}]});
+ const direct=panel(id);
+ assert.equal(hueClock(runtime.data,direct).timeZone,'UTC');
+ assert.deepEqual((await Promise.all([status(),status()])).map(value=>value.connected),[true,true]);
+ assert.equal(requests,1);
+ assert.equal(writes,1);
+ assert.equal(hueClock(runtime.data,direct).timeZone,'Europe/Amsterdam');
+ assert.equal(hueClock(runtime.data,panel(other)).timeZone,'UTC');
+ assert.equal(hueClock(runtime.data,panel()).timeZone,'UTC');
+ timeZone='Europe/Invalid';
+ assert.equal((await status()).connected,true);
+ timeZone='America/New_York';
+ reported=other;
+ assert.equal((await status()).connected,false);
+ reported=id;certificate=other;
+ assert.equal((await status()).connected,false);
+ certificate=id;online=false;
+ assert.equal((await status()).connected,false);
+ assert.equal(writes,1);
+ assert.equal(hueClock(runtime.data,direct).timeZone,'Europe/Amsterdam');
+ online=true;
+ assert.equal((await status()).connected,true);
+ assert.equal(hueClock(runtime.data,direct).timeZone,'America/New_York');
+ await hue.run('POST','/desktop/hue/disconnect');
+ assert.equal(hueClock(runtime.data,direct).timeZone,'UTC');
+});
+
 test('Hue registration rejects concurrent changes and rolls back a failed save',async()=>{
  const runtime={data:{},persist(){throw new Error('disk');}};
  const hue=new HueConnection(runtime,{encrypt:()=> 'wrapped'},async()=>({id:'1234567890abcdef',result:[{success:{username:randomUUID()}}]}));
