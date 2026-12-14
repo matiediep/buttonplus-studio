@@ -69,7 +69,7 @@ controllerConnections['home-assistant'].details=()=>{
    connected:'Homey en Home Assistant kunnen elkaars Studio-panelen openen.',
    unavailable:'Studio kon Homey en Home Assistant nog niet rechtstreeks koppelen.',
    disconnecting:'Loskoppelen wacht op bevestiging van Homey en Home Assistant.',
-  }[homeAssistantStatus?.peerLink]:"Connect to view Home Assistant panels alongside Homey.",
+  }[homeAssistantStatus?.peerLink]:"Start here or return after installing the Button+ Studio integration. Have your Home Assistant address and access token ready.",
   actions:controllerConnectionButton('controller-ha-link',url?"Home Assistant connection…":"Connect to Home Assistant…",!url)+
    (url?controllerConnectionButton('controller-ha-open','Open in Home Assistant'):''),
  };
@@ -99,20 +99,43 @@ function showInheritedHomeAssistant({connected}){
 /** Keeps the return route on the connection form, including after a refresh. */
 function showHomeAssistantConnection({url='',connected}){
  modal(studioT("Link Home Assistant"),url?controllerConnectionStatus({connected}):'',
-  `<p>${esc(studioT("First install and set up the Button+ Studio integration in Home Assistant."))}
-   <a href="https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a></p>
-   <p>${studioT("Enter your Home Assistant address and a long-lived access token from an administrator profile. Studio saves the token securely on this computer.")}</p>
-   ${homeAssistantAddressField('controller-ha-url','Home Assistant URL',url,'http://127.0.0.1:8123')}
-   <p>${controllerConnectionButton('controller-ha-token-page','Open Profile → Security in Home Assistant')}</p>
-   <p>${esc(studioT("Choose Long-lived access tokens → Create token."))}</p>
-   <label class="field"><span>${studioT("Access token")}</span><input id="controller-ha-token" type="password" autocomplete="off"></label>`,
-  `<button type="button" data-action="close" data-platform-back>${studioT("Back")}</button>
-   ${url?`<button type="button" data-action="controller-ha-disconnect">${studioT("Disconnect Home Assistant")}</button>
-   <button type="button" data-action="controller-ha-refresh">${studioT("Refresh panels")}</button>
-   ${connected?controllerConnectionButton('controller-ha-transfers','Paneel overdragen naar Home Assistant'):''}`:''}
-   <div class="ha-connection-action"><p id="controller-ha-result" role="status"></p>
-   <button type="button" class="primary" data-action="controller-ha-connect">${studioT(url?"Update connection":"Connect")}</button></div>`);
+  `<div class="ha-setup">
+    <div class="ha-guide">
+     ${connected?'':`<strong>${esc(studioT("First install and set up the Button+ Studio integration in Home Assistant."))}</strong>`}
+     <a href="https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a>
+     <p>${esc(studioT("Return to this window after using your browser. If you close it, select Home Assistant in the Studio sidebar and enter your details again."))}</p>
+    </div>
+    ${homeAssistantAddressField('controller-ha-url','Home Assistant URL',url,'http://127.0.0.1:8123')}
+    <div class="ha-token-help">
+     ${controllerConnectionButton('controller-ha-token-page','Open Profile → Security in Home Assistant')}
+     <p>${esc(studioT("In an administrator profile, choose Long-lived access tokens → Create token. Copy the token and paste it below."))}</p>
+    </div>
+    <label class="field"><span>${studioT("Access token")}</span><input id="controller-ha-token" type="password" autocomplete="off"></label>
+    <small>${esc(studioT("Studio saves the token securely on this computer only after a successful link."))}</small>
+   </div>`,
+  `<div class="ha-feedback">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 21h20Z M12 10v4 M12 17v.1"/></svg>
+    <p id="controller-ha-result" role="status" aria-atomic="true"></p>
+   </div>
+   ${url?`<div class="ha-management">
+    ${controllerConnectionButton('controller-ha-disconnect','Disconnect Home Assistant')}
+    ${controllerConnectionButton('controller-ha-refresh','Refresh panels')}
+    ${connected?controllerConnectionButton('controller-ha-transfers','Paneel overdragen naar Home Assistant'):''}</div>`:''}
+   <button type="button" data-action="close" data-platform-back>${studioT("Back")}</button>
+   ${controllerConnectionButton('controller-ha-connect',url?"Update connection":"Connect",true)}`);
  bindHomeAssistantSearch('controller-ha-url');
+ $('#modal').addEventListener('close',clearHomeAssistantToken,{once:true});
+}
+/** A closed dialog stays in the DOM until another view replaces its contents. */
+function clearHomeAssistantToken(event){
+ if(event.target.open)return;
+ const token=event.target.querySelector('#controller-ha-token');
+ if(token)token.value='';
+}
+/** Keep server messages as plain text and clear the error style on retry. */
+function showHomeAssistantFeedback(output,message,failed=false){
+ output.classList.toggle('ha-error',failed);
+ output.textContent=message;
 }
 async function showHomeAssistantTransfers() {
  const panels=await api('GET','/desktop/ha/transfer-panels');
@@ -169,13 +192,13 @@ document.addEventListener('click',async event=>{
   if(action==='controller-ha-token-page'){
    address.value=normalizeHomeAssistantAddress(address.value);
    try{await api('POST','/desktop/ha/open-token-page',{url:address.value});}
-   catch(error){if(visible())output.textContent=studioError(error.message);}
+   catch(error){if(visible())showHomeAssistantFeedback(output,studioError(error.message),true);}
    return;
   }
   const connecting=action==='controller-ha-connect';
   const controls=[...$('#modal').querySelectorAll('button[data-action^="controller-ha-"]')];
   for(const control of controls)control.disabled=true;
-  output.textContent=studioT("Checking Home Assistant…");
+  showHomeAssistantFeedback(output,studioT("Checking Home Assistant…"));
   try{
    if(action==='controller-ha-disconnect'){
     await api('POST','/desktop/ha/disconnect');
@@ -187,11 +210,13 @@ document.addEventListener('click',async event=>{
      try{await queueSave({notifyError:false});}
      catch(error){
       const message=studioT('Niet opgeslagen:')+' '+studioError(error.message);
-      if(visible())output.textContent=message;
+      if(visible())showHomeAssistantFeedback(output,message,true);
       else toast(message);
       return;
      }
     }
+    // A user who left during the design save has not sent any credentials yet.
+    if(!visible())return;
     if(credentials)await api('POST','/desktop/ha/link',credentials);
     else await api('POST','/desktop/ha/refresh');
    }
@@ -201,15 +226,17 @@ document.addEventListener('click',async event=>{
    if(visible()&&action!=='controller-ha-disconnect'){
     if(connecting&&homeAssistantStatus.connected){
      showHomeAssistantConnection(homeAssistantStatus);
-     $('#controller-ha-result').textContent=message;
-    }else output.textContent=message;
+     showHomeAssistantFeedback($('#controller-ha-result'),message);
+    }else showHomeAssistantFeedback(output,message,!homeAssistantStatus.connected);
    }else if(connecting){
     toast(message);
    }
   }catch(error){
-   const detail=studioError(error.message);
-   const message=connecting?`${studioT("Could not link Studio to Home Assistant.")} ${detail}`:detail;
-   if(visible())output.textContent=message;
+   const detail=error.originalMessage||error.message;
+   const message=connecting&&detail==='Home Assistant refused the access token.'
+    ?studioT("Home Assistant rejected this token. Open Profile → Security, create a new long-lived access token and paste it here.")
+    :error.message;
+   if(visible())showHomeAssistantFeedback(output,message,true);
    else toast(message);
    if(!connecting){
     try{homeAssistantStatus=await api('GET','/desktop/ha/link');}

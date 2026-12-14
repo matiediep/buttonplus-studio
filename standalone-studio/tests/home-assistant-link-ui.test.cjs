@@ -11,10 +11,13 @@ const renderer = fs.readFileSync(path.join(__dirname, '../vendor/studio/settings
 /** Mounts the Desktop click handler with a design revision and observable save and link actions. */
 function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
  const form = {};
- const output = {textContent: '', isConnected: true};
+ const output = {textContent: '', isConnected: true, classList: {
+  toggle(name, enabled) { assert.equal(name, 'ha-error'); form.failed = enabled; },
+ }};
  const button = {dataset: {action: 'controller-ha-connect'}};
  const elements = {
-  '#modal': {open: true, querySelectorAll: () => [button]},
+  '#modal': {open: true, querySelectorAll: () => [button], querySelector: selector => elements[selector],
+   addEventListener(event, handler) { if(event === 'close') form.onClose = handler; }},
   '#controller-ha-result': output,
   '#controller-ha-url': {value: 'https://localhost:8443'},
   '#controller-ha-token': {value: 'fixture'},
@@ -27,8 +30,8 @@ function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
   document: {addEventListener: (event, handler) => handlers.push(handler)},
   $: selector => elements[selector],
   designRevision: pendingEdits ? 1 : 0, lastSavedRevision: 0,
-  studioPoll() {}, render() {}, modal(title, status, body) {form.body = body;}, updateControllerConnection() {},
-  controllerConnectionButton: () => '',
+  studioPoll() {}, render() {}, modal(title, status, body, foot) {Object.assign(form, {body, foot});}, updateControllerConnection() {},
+  controllerConnectionButton: action => action,
   homeAssistantAddressField: () => '', bindHomeAssistantSearch() {},
   controllerConnectionStatus: () => '', esc: value => value,
   studioT: message => message, studioError: message => message,
@@ -49,7 +52,13 @@ function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
   button.dataset.action = action;
   return handlers[0]({target: {closest: () => button}, preventDefault() {}, stopImmediatePropagation() {}});
  };
- return {actions, output, button, click, form, open: () => context.showHomeAssistantConnection({})};
+ return {actions, output, button, click, form, elements,
+  close() {
+   const target = elements['#modal'];
+   target.open = false;
+   form.onClose({target});
+  },
+  open: () => context.showHomeAssistantConnection({})};
 }
 
 test('a clean design can link and refresh Home Assistant without saving', async () => {
@@ -61,6 +70,8 @@ test('a clean design can link and refresh Home Assistant without saving', async 
   'POST /desktop/ha/refresh', 'GET /desktop/ha/link',
  ]);
  assert.equal(dialog.output.textContent, 'Connected to Home Assistant');
+ assert.equal(dialog.form.failed, false);
+ assert.doesNotMatch(dialog.form.body, /First install/);
 });
 
 test('Home Assistant links only after a pending design save completes', async () => {
@@ -84,10 +95,15 @@ test('a conflicting design save is reported separately and preserves the connect
 });
 
 test('a Home Assistant authentication error keeps its connection context', async () => {
- const dialog = homeAssistantDialog({linkError: new Error('Home Assistant refused the access token.')});
+ const linkError = Object.assign(new Error('Home Assistant heeft het toegangstoken geweigerd.'), {
+  originalMessage: 'Home Assistant refused the access token.',
+ });
+ const dialog = homeAssistantDialog({linkError});
  await dialog.click('controller-ha-connect');
  assert.deepEqual(dialog.actions, ['POST /desktop/ha/link']);
- assert.equal(dialog.output.textContent, 'Could not link Studio to Home Assistant. Home Assistant refused the access token.');
+ assert.match(dialog.output.textContent, /Open Profile → Security, create a new long-lived access token/);
+ assert.equal(dialog.form.failed, true);
+ assert.equal(dialog.button.disabled, false);
 });
 
 test('a proxy address is applied only after selection and successful verification',async()=>{
@@ -134,8 +150,31 @@ test('Desktop offers the approved integration guide before requesting a token', 
  const dialog = homeAssistantDialog();
  dialog.open();
  const guide = 'https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update';
- assert.match(dialog.form.body, /First install and set up the Button\+ Studio integration.*Enter your Home Assistant address/s);
+ assert.match(dialog.form.body, /First install and set up the Button\+ Studio integration.*Studio sidebar.*controller-ha-token-page/s);
  assert.ok(dialog.form.body.includes(`href="${guide}" target="_blank" rel="noopener noreferrer"`));
  const main = fs.readFileSync(path.join(__dirname, '../src/main.cjs'), 'utf8');
  assert.ok(main.match(/const studioExternalLinks=new Set\(\[([\s\S]*?)\]\)/)[1].includes(`'${guide}'`));
+});
+
+test('the browser leaves the dialog intact and closing it clears the draft token', async () => {
+ const dialog = homeAssistantDialog();
+ dialog.open();
+ await dialog.click('controller-ha-token-page');
+ assert.deepEqual(dialog.actions, ['POST /desktop/ha/open-token-page']);
+ assert.equal(dialog.elements['#controller-ha-token'].value, 'fixture');
+ assert.match(dialog.form.foot, /data-platform-back.*controller-ha-connect/s);
+ dialog.close();
+ assert.equal(dialog.elements['#controller-ha-token'].value, '');
+});
+
+test('leaving during a pending save stops the unsent link attempt', async () => {
+ const pending = Promise.withResolvers();
+ const dialog = homeAssistantDialog({pendingEdits: true, save: () => pending.promise});
+ dialog.open();
+ const linking = dialog.click('controller-ha-connect');
+ dialog.close();
+ pending.resolve();
+ await linking;
+ assert.deepEqual(dialog.actions, ['save']);
+ assert.equal(dialog.button.disabled, false);
 });
