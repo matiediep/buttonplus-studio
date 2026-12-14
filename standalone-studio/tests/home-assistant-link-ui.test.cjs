@@ -6,18 +6,19 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const renderer = fs.readFileSync(path.join(__dirname, '../vendor/studio/settings/desktop-homey-ui.js'), 'utf8');
+const renderer = fs.readFileSync(path.join(__dirname, '../vendor/studio/settings/desktop-connection-feedback.js'), 'utf8') +
+ fs.readFileSync(path.join(__dirname, '../vendor/studio/settings/desktop-homey-ui.js'), 'utf8');
 
 /** Mounts the Desktop click handler with a design revision and observable save and link actions. */
-function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
+function connectionDialog({pendingEdits = false, save, linkError, homeyLink, notify} = {}) {
  const form = {};
- const output = {textContent: '', isConnected: true, classList: {
-  toggle(name, enabled) { assert.equal(name, 'ha-error'); form.failed = enabled; },
- }};
+ const output = {textContent: '', isConnected: true};
  const button = {dataset: {action: 'controller-ha-connect'}};
  const elements = {
-  '#modal': {open: true, querySelectorAll: () => [button], querySelector: selector => elements[selector],
+  '#modal': {open: true, querySelectorAll: () => [button], querySelector: selector => selector === '[data-connection-secret]' ? elements[form.body.includes('id="controller-code"') ? '#controller-code' : '#controller-ha-token'] : elements[selector],
    addEventListener(event, handler) { if(event === 'close') form.onClose = handler; }},
+  '#homey-result': output,
+  '#controller-code': {value: 'fixture', isConnected: true, focus() {}},
   '#controller-ha-result': output,
   '#controller-ha-url': {value: 'https://localhost:8443'},
   '#controller-ha-token': {value: 'fixture'},
@@ -26,7 +27,7 @@ function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
  const actions = [];
  const context = vm.createContext({
   controllerConnections: {homey: {}, 'home-assistant': {}},
-  controllerEditor: {}, configuration: {}, buttonActionModes: [],
+  controllerEditor: {}, configuration: {}, buttonActionModes: [], editor: {},
   document: {addEventListener: (event, handler) => handlers.push(handler)},
   $: selector => elements[selector],
   designRevision: pendingEdits ? 1 : 0, lastSavedRevision: 0,
@@ -36,13 +37,14 @@ function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
   controllerConnectionStatus: () => '', esc: value => value,
   studioT: message => message, studioError: message => message,
   normalizeHomeAssistantAddress: value => value,
-  toast: message => assert.fail(message),
+  toast: notify || (message => assert.fail(message)),
   async queueSave() {
    actions.push('save');
    await save?.();
   },
   async api(method, route) {
    actions.push(`${method} ${route}`);
+   if(route === '/desktop/homey/connect' && homeyLink) return homeyLink();
    if(method === 'POST' && linkError) throw linkError;
    return {connected: true, url: 'https://localhost:8443'};
   },
@@ -50,7 +52,7 @@ function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
  vm.runInContext(renderer, context);
  const click = action => {
   button.dataset.action = action;
-  return handlers[0]({target: {closest: () => button}, preventDefault() {}, stopImmediatePropagation() {}});
+  return handlers[action.startsWith('controller-ha-') ? 0 : 1]({target: {closest: () => button}, preventDefault() {}, stopImmediatePropagation() {}});
  };
  return {actions, output, button, click, form, elements,
   close() {
@@ -62,7 +64,7 @@ function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
 }
 
 test('a clean design can link and refresh Home Assistant without saving', async () => {
- const dialog = homeAssistantDialog();
+ const dialog = connectionDialog();
  await dialog.click('controller-ha-connect');
  await dialog.click('controller-ha-refresh');
  assert.deepEqual(dialog.actions, [
@@ -70,13 +72,13 @@ test('a clean design can link and refresh Home Assistant without saving', async 
   'POST /desktop/ha/refresh', 'GET /desktop/ha/link',
  ]);
  assert.equal(dialog.output.textContent, 'Connected to Home Assistant');
- assert.equal(dialog.form.failed, false);
+ assert.match(dialog.output.className, /success/);
  assert.doesNotMatch(dialog.form.body, /First install/);
 });
 
 test('Home Assistant links only after a pending design save completes', async () => {
  const pending = Promise.withResolvers();
- const dialog = homeAssistantDialog({pendingEdits: true, save: () => pending.promise});
+ const dialog = connectionDialog({pendingEdits: true, save: () => pending.promise});
  const linking = dialog.click('controller-ha-connect');
  assert.deepEqual(dialog.actions, ['save']);
  pending.resolve();
@@ -86,7 +88,7 @@ test('Home Assistant links only after a pending design save completes', async ()
 
 test('a conflicting design save is reported separately and preserves the connection form', async () => {
  const conflict = 'De configuratie is elders gewijzigd. Bewaar je concept en laad eerst de nieuwste configuratie.';
- const dialog = homeAssistantDialog({pendingEdits: true, save() { throw new Error(conflict); }});
+ const dialog = connectionDialog({pendingEdits: true, save() { throw new Error(conflict); }});
  await dialog.click('controller-ha-connect');
  assert.deepEqual(dialog.actions, ['save']);
  assert.equal(dialog.output.textContent, 'Niet opgeslagen: ' + conflict);
@@ -98,11 +100,11 @@ test('a Home Assistant authentication error keeps its connection context', async
  const linkError = Object.assign(new Error('Home Assistant heeft het toegangstoken geweigerd.'), {
   originalMessage: 'Home Assistant refused the access token.',
  });
- const dialog = homeAssistantDialog({linkError});
+ const dialog = connectionDialog({linkError});
  await dialog.click('controller-ha-connect');
  assert.deepEqual(dialog.actions, ['POST /desktop/ha/link']);
  assert.match(dialog.output.textContent, /Open Profile → Security, create a new long-lived access token/);
- assert.equal(dialog.form.failed, true);
+ assert.match(dialog.output.className, /error/);
  assert.equal(dialog.button.disabled, false);
 });
 
@@ -147,7 +149,7 @@ test('a proxy address is applied only after selection and successful verificatio
 });
 
 test('Desktop offers the approved integration guide before requesting a token', () => {
- const dialog = homeAssistantDialog();
+ const dialog = connectionDialog();
  dialog.open();
  const guide = 'https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update';
  assert.match(dialog.form.body, /First install and set up the Button\+ Studio integration.*Studio sidebar.*controller-ha-token-page/s);
@@ -157,7 +159,7 @@ test('Desktop offers the approved integration guide before requesting a token', 
 });
 
 test('the browser leaves the dialog intact and closing it clears the draft token', async () => {
- const dialog = homeAssistantDialog();
+ const dialog = connectionDialog();
  dialog.open();
  await dialog.click('controller-ha-token-page');
  assert.deepEqual(dialog.actions, ['POST /desktop/ha/open-token-page']);
@@ -169,7 +171,7 @@ test('the browser leaves the dialog intact and closing it clears the draft token
 
 test('leaving during a pending save stops the unsent link attempt', async () => {
  const pending = Promise.withResolvers();
- const dialog = homeAssistantDialog({pendingEdits: true, save: () => pending.promise});
+ const dialog = connectionDialog({pendingEdits: true, save: () => pending.promise});
  dialog.open();
  const linking = dialog.click('controller-ha-connect');
  dialog.close();
@@ -177,4 +179,46 @@ test('leaving during a pending save stops the unsent link attempt', async () => 
  await linking;
  assert.deepEqual(dialog.actions, ['save']);
  assert.equal(dialog.button.disabled, false);
+});
+
+test('Homey keeps code errors in the dialog and clears its field when closed', async () => {
+ const dialog = connectionDialog({linkError: new Error('Rejected')});
+ await dialog.click('controller-connect');
+ assert.match(dialog.form.body, /five minutes.*once/);
+ assert.match(dialog.form.body, /type="password"/);
+ assert.match(dialog.form.foot, /data-platform-back/);
+ await dialog.click('controller-connect-confirm');
+ assert.equal(dialog.output.textContent, 'Rejected');
+ assert.match(dialog.output.className, /error/);
+ assert.equal(dialog.button.disabled, false);
+ dialog.close();
+ assert.equal(dialog.elements['#controller-code'].value, '');
+});
+
+test('Homey does not submit a code after leaving during a design save', async () => {
+ const pending = Promise.withResolvers();
+ const dialog = connectionDialog({pendingEdits: true, save: () => pending.promise});
+ await dialog.click('controller-connect');
+ const linking = dialog.click('controller-connect-confirm');
+ dialog.close();
+ pending.resolve();
+ await linking;
+ assert.deepEqual(dialog.actions, ['save']);
+});
+
+test('a late Homey reply leaves another dialog and its editor alone', async () => {
+ const pending = Promise.withResolvers();
+ const notices = [];
+ const dialog = connectionDialog({homeyLink: () => pending.promise, notify: message => notices.push(message)});
+ await dialog.click('controller-connect');
+ const linking = dialog.click('controller-connect-confirm');
+ assert.match(dialog.output.className, /progress/);
+ dialog.close();
+ dialog.elements['#controller-code'].isConnected = false;
+ dialog.elements['#modal'].open = true;
+ pending.resolve({editor: {}, panels: [{id:'abcdef'}]});
+ await linking;
+ assert.deepEqual(notices, ['Connected to Homey']);
+ assert.deepEqual(dialog.actions, ['POST /desktop/homey/connect']);
+ assert.equal(dialog.elements['#modal'].open, true);
 });

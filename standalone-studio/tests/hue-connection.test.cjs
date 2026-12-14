@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const feedback=require('node:fs').readFileSync(require('node:path').join(__dirname,'../vendor/studio/settings/desktop-connection-feedback.js'),'utf8');
 const HueConnection=require('../src/hue-connection.cjs');
 const {Runtime}=require('../src/runtime.cjs');
 const {randomUUID}=require('node:crypto');
@@ -107,7 +108,7 @@ test('Hue scan retries an empty first browse, verifies recent addresses again an
 });
 
 /** Drives the actual Desktop pairing loop with a controllable clock and Bridge responses. */
-function pairingDialog(request){
+function pairingDialog(request,clock=Date){
  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../vendor/studio/settings/desktop-ui.js'),'utf8');
  const dialog=new EventTarget(),timers=new Map(),output={},retry={hidden:true},states=[],updates=[],calls=[];
  const input={value:'192.168.1.83',dataset:{selected:'192.168.1.83'},isConnected:true};
@@ -115,14 +116,14 @@ function pairingDialog(request){
  dialog.open=true;
  const elements={'#modal':dialog,'#hue-message':output,'[data-action="desktop-hue-retry"]':retry,
   '.hue-device':{classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)}}};
- const context={$:selector=>elements[selector],studioT:x=>x,studioError:x=>x,
+ const context={Date:clock,$:selector=>elements[selector],studioT:x=>x,studioError:x=>x,
   desktopSetHueState:status=>{updates.push(status);return status;},desktopHueStatus:status=>states.push(status),
   setTimeout(fn,ms){timers.set(fn,ms);return fn;},clearTimeout:fn=>timers.delete(fn),
   api:async(method,route,body)=>{
    assert.equal(method,'POST');assert.equal(route,'/desktop/hue/link');
    calls.push(body.address);return request(calls.length);
   }};
- require('node:vm').runInNewContext(source.slice(source.indexOf('let desktopHueWait')),context);
+ require('node:vm').runInNewContext(feedback+source.slice(source.indexOf('let desktopHueWait')),context);
  return {dialog,classes,input,retry,states,updates,calls,timers,output,start:()=>context.desktopWaitForHue(input),
   tick(ms){
    assert.equal(timers.size,1);
@@ -210,7 +211,7 @@ test('Hue dropdown keeps address, model photo and pairing target together',async
   desktopStopHueWait(){},desktopWaitForHue(field){target=field.value;},
   document:{createElement(){return {options:[],setAttribute(){},add(option){this.options.push(option);}};}},
   Option:class{constructor(text,value){this.text=text;this.value=value;}}};
- require('node:vm').runInNewContext(source.slice(source.indexOf('function desktopHueSelection'),source.indexOf('let desktopHueWait')),context);
+ require('node:vm').runInNewContext(feedback+source.slice(source.indexOf('function desktopHueSelection'),source.indexOf('let desktopHueWait')),context);
  await context.desktopSearchHue();
  assert.equal(found.select.value,bridges[0].address);
  assert.equal(found.select.options[1].text,'West · Hue Bridge');
@@ -246,7 +247,7 @@ test('Hue sidebar follows the registration and success offers only Continue',asy
   api:async(method,route)=>{
    assert.equal(method,'GET');assert.equal(route,'/desktop/hue');calls++;return reply;
   }};
- require('node:vm').runInNewContext(source.slice(source.indexOf('let desktopHueState'),source.indexOf('function desktopHueSelection')),context);
+ require('node:vm').runInNewContext(feedback+source.slice(source.indexOf('let desktopHueState'),source.indexOf('function desktopHueSelection')),context);
  context.desktopHueShortcut({querySelector:()=>({querySelector:()=>null,insertAdjacentHTML:(_,html)=>{shortcut=html;}})});
  assert.match(shortcut,/Philips Hue/);
  await context.desktopCheckHue();
@@ -315,7 +316,7 @@ test('Hue Continue retains the panel code without a second field, count or confi
    return body.prepareHue?{lightCount:2}:{state:{panels:[candidate]},starterPlaced:true};
   }};
  const vm=require('node:vm');
- vm.runInNewContext(source.slice(source.indexOf('let desktopPlatformOrigin;'),source.indexOf('firmwareConfigurationView=function',source.indexOf('let desktopPlatformOrigin;')))+
+ vm.runInNewContext(feedback+source.slice(source.indexOf('let desktopPlatformOrigin;'),source.indexOf('firmwareConfigurationView=function',source.indexOf('let desktopPlatformOrigin;')))+
  source.slice(source.indexOf('function desktopHuePanel'),source.indexOf('function desktopHueSelection')),context);
  context.desktopRememberPlatform({dataset:{platformIndex:'1',action:'desktop-hue'}});
  await context.desktopHueStatus({connected:true,linked:true,address:'192.168.1.83'});
@@ -430,4 +431,30 @@ test('Hue classifies only smart plugs and does not request products for live rea
  assert.equal(catalog.devices[1].class,undefined);
  await hue.lights();
  assert.equal(products,1);
+});
+
+test('Hue adds a reminder only while the bridge confirms that it is waiting',async()=>{
+ let time=0;
+ const ui=pairingDialog(()=>({pressButton:true}),{now:()=>time});
+ ui.start();
+ await ui.tick(0);
+ assert.match(ui.output.className,/progress/);
+ assert.doesNotMatch(ui.output.textContent,/Still waiting/);
+ time=20000;
+ await ui.tick(2000);
+ assert.match(ui.output.textContent,/Still waiting.*right Bridge/);
+ assert.equal(ui.calls.length,2);
+ ui.dialog.dispatchEvent(new Event('close'));
+ assert.equal(ui.timers.size,0);
+});
+
+test('Hue retry clears the previous warning before polling again',async()=>{
+ const ui=pairingDialog(()=>{throw new Error('Hue Bridge unavailable');});
+ ui.start();
+ await ui.tick(0);
+ assert.match(ui.output.className,/error/);
+ assert.match(ui.output.textContent,/local network/);
+ ui.start();
+ assert.match(ui.output.className,/progress/);
+ assert.equal(ui.retry.hidden,true);
 });

@@ -22,6 +22,8 @@ app.setName('Button+ Studio Desktop');
 const renderer=path.join(__dirname,'../vendor/studio/settings/index.html');
 const studioExternalLinks=new Set([
   'https://my.homey.app/',
+  'https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/',
+  'https://github.com/matiediep/buttonplus-studio/blob/main/Docs/INSTALLATIE.md#install-on-homey',
   'https://homey.app/apps/',
   'https://button.plus/',
   'https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update',

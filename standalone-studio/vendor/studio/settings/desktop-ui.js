@@ -517,7 +517,7 @@ studioPoll(()=>{
 async function desktopHueDialog(action){
  const forget=action==='desktop-hue-forget';
  const back=action==='desktop-hue-manage'?'close':'desktop-pair-back';
- modal('Philips Hue Bridge','',`<p id="hue-progress" role="status">${studioT("Checking Hue Bridge…")}</p>`);
+ modal('Philips Hue Bridge','',desktopConnectionNotice('hue-progress',studioT("Checking Hue Bridge…")));
  const progress=$('#hue-progress');
  let status,message='';
  try{
@@ -528,6 +528,9 @@ async function desktopHueDialog(action){
  if(forget)return modal('Philips Hue Bridge','',`<p role="status">${studioT("Disconnected")}</p>`,
   `<button data-action="close">${studioT("Close")}</button>`);
  modal('Philips Hue Bridge',studioT("The panel connection stays unchanged."),`
+  <div class="connection-setup">
+  ${desktopConnectionGuide("Connect your computer and Hue Bridge to the same local network.",
+   "Select your Bridge and press its button when the blue rings appear. To return later, choose Philips Hue in the Studio sidebar.")}
   <div class="hue-setup">
    <div>
     <div id="hue-found" role="status"></div>
@@ -537,8 +540,8 @@ async function desktopHueDialog(action){
    </div>
    <div class="hue-art" aria-hidden="true"><img src="philips-hue.svg" alt=""><div class="hue-device unselected"><img id="hue-model" src="hue-bridge.jpg" alt=""><span class="hue-pulse"></span></div></div>
   </div>
-  <p id="hue-message" role="status"></p>`,
-  `<button data-action="${back}" data-platform-back>${studioT("Back")}</button>
+  </div>`,
+  `${desktopConnectionNotice('hue-message')}<button data-action="${back}" data-platform-back>${studioT("Back")}</button>
    <button class="primary" data-action="desktop-hue-retry" hidden>${studioT("Try again")}</button>`);
  await desktopSearchHue();
 }
@@ -547,8 +550,8 @@ async function desktopHueDialog(action){
 function desktopHuePanel(status){
  const {candidate,index}=desktopPlatformOrigin;
  if(desktopCandidates[index]!==candidate)return toast(studioError('Panel identity changed. Scan again.'));
- modal('Philips Hue',studioT("Connected")+' · '+status.address,
-  `<strong>${esc(candidate.name)}</strong> · ${esc(candidate.address)}<p id="desktop-pair-result" role="status"></p>`,
+ modal('Philips Hue','',
+  desktopConnectionNotice('hue-result',studioT("Connected")+' · '+status.address,'success')+`<strong>${esc(candidate.name)}</strong> · ${esc(candidate.address)}<p id="desktop-pair-result" role="status"></p>`,
   `<button class="primary" data-hue-starter data-desktop-pair="${index}">${studioT("Verder")}</button>`);
 }
 
@@ -556,13 +559,14 @@ function desktopHuePanel(status){
 function desktopHueStatus(status,message,manage=false){
  if(status?.connected&&!manage){
   if(desktopPlatformOrigin)return desktopHuePanel(status);
-  return modal('Philips Hue Bridge',studioT("Connected")+' · '+status.address,
-    '',
+  return modal('Philips Hue Bridge','',
+    desktopConnectionNotice('hue-result',studioT("Connected")+' · '+status.address,'success'),
    `<button class="primary" data-action="desktop-hue-continue">${studioT("Verder")}</button>`);
  }
  const linked=status?.linked;
- const body=linked?`<p>${esc(status.address)} · ${studioT(status.connected?"Connected":"Hue Bridge unavailable")}</p>
-  ${manage?`<p>${studioT("Forgetting removes the key from this computer only.")}</p>`:''}`:`<p role="alert">${esc(message)}</p>`;
+ const detail=linked?status.address+' · '+studioT(status.connected?"Connected":"Check the Hue Bridge address and local network, then try again."):message;
+ const body=desktopConnectionNotice('hue-result',detail,status?.connected?'success':'error')+
+  (linked&&manage?`<p>${studioT("Forgetting removes the key from this computer only.")}</p>`:'');
  modal('Philips Hue Bridge',studioT("The panel connection stays unchanged."),body,
   `${manage?'':'<button data-action="desktop-pair-back" data-platform-back>'+studioT("Back")+'</button>'}
    ${linked&&manage?`<button data-action="desktop-hue-forget">${studioT("Forget Bridge")}</button>`:''}
@@ -583,8 +587,9 @@ async function desktopSearchHue(){
  if(!input||search.disabled)return;
  desktopStopHueWait();
  search.disabled=true;
- $('#hue-message').textContent='';
- found.textContent=studioT("Searching for Hue Bridges…");
+ const output=$('#hue-message');
+ desktopConnectionFeedback(output,studioT("Searching for Hue Bridges…"));
+ found.textContent='';
  const previous=input.dataset.selected;
  if(previous===input.value)input.value='';
  delete input.dataset.selected;
@@ -609,7 +614,8 @@ async function desktopSearchHue(){
   });
   found.replaceChildren(select);
   select.onchange=()=>{input.value=select.value;input.oninput();};
- }else found.textContent=studioT(failed?"Search failed. Scan again or enter an IP address.":"No Hue Bridge found. Scan again or enter an IP address.");
+ }
+ desktopConnectionFeedback(output,'');
  input.oninput=()=>{
   const address=input.value.trim(),match=bridges.find(bridge=>bridge.address===address);
   input.dataset.selected=match?.address||'';
@@ -622,6 +628,8 @@ async function desktopSearchHue(){
  const chosen=desktopHueSelection(bridges,input.value.trim(),previous);
  if(!input.value.trim())input.value=chosen;
  input.oninput();
+ if(!bridges.length&&!input.value.trim())desktopConnectionFeedback(output,
+  studioT(failed?"Search failed. Scan again or enter an IP address.":"No Hue Bridge found. Check its power and network, then scan again or enter its IP address."),'error');
 }
 
 let desktopHueWait,desktopHueRequest;
@@ -644,10 +652,10 @@ function desktopWaitForHue(input){
  output.textContent='';
  if(!address)return;
  if(!/^([0-9]{1,3}\.){3}[0-9]{1,3}$/.test(address)){
-  output.textContent=studioT("Enter a private IPv4 address.");
+  desktopConnectionFeedback(output,studioT("Enter a private IPv4 address, for example 192.168.1.50."),'error');
   return;
  }
- const current=desktopHueWait={dialog};
+ const current=desktopHueWait={dialog,remindAt:Date.now()+20000};
  dialog.addEventListener('close',desktopStopHueWait);
  const retry=$('[data-action="desktop-hue-retry"]');
  const device=$('.hue-device');
@@ -673,15 +681,22 @@ function desktopWaitForHue(input){
     return desktopHueStatus(result);
    }
    if(!result.pressButton)throw new Error('Hue Bridge unavailable');
+   if(Date.now()>=current.remindAt){
+    desktopConnectionFeedback(output,studioT("Still waiting. Check that you selected the right Bridge, then press its physical button."));
+    current.remindAt=Infinity;
+   }
    current.timer=setTimeout(poll,2000);
   }catch(error){
    if(!active())return;
    device.classList.remove('waiting');
-   output.textContent=studioError(error.message);
+   const detail=error.originalMessage||error.message;
+   const hint=detail==='Hue Bridge unavailable'?"Check the Hue Bridge address and local network, then try again.":
+    detail==='Enter a private IPv4 address.'?"Enter a private IPv4 address, for example 192.168.1.50.":null;
+   desktopConnectionFeedback(output,hint?studioT(hint):studioError(error.message),'error');
    retry.hidden=false;
   }
  }
  device.classList.add('waiting');
- output.textContent=studioT("Press the button on the Hue Bridge. Studio will connect automatically.");
+ desktopConnectionFeedback(output,studioT("Press the button on the Hue Bridge. Studio will connect automatically."));
  current.timer=setTimeout(poll,input.dataset.selected===address?0:1000);
 }

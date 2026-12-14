@@ -7,34 +7,45 @@
 .desktop-password-field button[aria-pressed="false"] .desktop-password-slash{display:none}
 
 .desktop-onboarding-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-#modal[open]:has(.desktop-onboarding-grid, .desktop-usb-footer-status, .ha-setup){
+#modal[open]:has(.desktop-onboarding-grid, .desktop-usb-footer-status, .connection-setup){
   display:flex;
   flex-direction:column;
   max-height:calc(100dvh - 32px);
   overflow:hidden;
 }
-#modal:has(.desktop-onboarding-grid, .desktop-usb-footer-status, .ha-setup) > :is(.modalhead,.modalfoot){flex:none}
-#modal:has(.desktop-onboarding-grid, .desktop-usb-footer-status, .ha-setup) > .modalbody{min-height:0;max-height:none}
+#modal:has(.desktop-onboarding-grid, .desktop-usb-footer-status, .connection-setup) > :is(.modalhead,.modalfoot){flex:none}
+#modal:has(.desktop-onboarding-grid, .desktop-usb-footer-status, .connection-setup) > .modalbody{min-height:0;max-height:none}
 #modal .modalfoot:has(.desktop-usb-footer-status){align-items:center;flex-wrap:wrap}
 #modal .desktop-usb-footer-status{flex:1 1 16rem;min-width:0;margin:0}
 #modal #desktop-usb-progress.desktop-usb-error{color:#9b2727;background:#fff2f2}
-#modal .ha-setup{display:grid;gap:14px;line-height:1.4}
-#modal .ha-setup [role="status"]:empty{margin:0}
+#modal .connection-setup{display:grid;gap:14px;line-height:1.4}
+#modal .connection-setup [role="status"]:empty{margin:0}
 @media(max-height:780px){
- #modal:has(.ha-setup) > :is(.modalhead,.modalbody,.modalfoot){padding-block:12px}
- #modal .ha-setup{gap:10px}
- #modal .ha-setup .ha-guide{padding:9px 14px;font-size:15px}
+ #modal:has(.connection-setup) > :is(.modalhead,.modalbody,.modalfoot){padding-block:12px}
+ #modal .connection-setup{gap:10px}
+ #modal .connection-setup .connection-guide{padding:9px 14px;font-size:15px}
 }
-#modal .ha-setup .field,#modal .ha-setup p,#modal .ha-feedback p{margin:0}
-#modal .ha-guide{background:#edf5fc;border:1px solid #c3d5e8;color:#183d5a;border-radius:10px;padding:12px 16px}
-#modal .ha-guide a{display:inline-block;color:#075b93;font-weight:600;text-underline-offset:3px}
-#modal .ha-guide p,#modal .ha-token-help p{margin-top:6px;font-size:14px}
-#modal .ha-setup small{color:#50606d;margin-top:-6px}
-#modal .modalfoot:has(.ha-feedback){flex-wrap:wrap;align-items:center}
-#modal .ha-feedback{flex:1 0 100%;display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;max-height:22vh;overflow:auto}
-#modal .ha-feedback:has(p:empty),#modal .ha-feedback:not(:has(.ha-error)) svg{display:none}
-#modal .ha-feedback:has(.ha-error){color:#922424;background:#fff2f2;border:1px solid #edc7c7;border-radius:10px;padding:10px 14px}
-#modal .ha-feedback svg{flex:none;width:20px;height:20px}
+#modal .connection-setup>.field,#modal .connection-setup p{margin:0}
+#modal .connection-guide{background:#edf5fc;border:1px solid #c3d5e8;color:#183d5a;border-radius:10px;padding:12px 16px}
+#modal .connection-setup a{display:inline-block;color:#075b93;font-weight:600;text-underline-offset:3px}
+#modal .connection-guide p,#modal .ha-token-help p{margin-top:6px;font-size:14px}
+#modal .connection-setup small{color:#50606d;margin-top:-6px}
+#modal .modalfoot:has(.connection-notice){flex-wrap:wrap;align-items:center}
+#modal .connection-notice{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;max-height:22vh;overflow:auto;margin:0;padding:10px 14px;border:1px solid;border-radius:10px}
+#modal .connection-notice+.connection-notice{margin-top:10px}
+#modal .modalfoot>.connection-notice{flex:1 0 100%}
+#modal .connection-notice:empty{display:none}
+#modal .connection-notice.error{color:#922424;background:#fff2f2;border-color:#edc7c7}
+#modal .connection-notice.success{color:#135c43;background:#edf8f1;border-color:#b9ddc9}
+#modal .connection-notice.progress{color:#183d5a;background:#edf5fc;border-color:#c3d5e8}
+#modal .connection-notice::before{flex:none;font-size:18px;line-height:20px;font-weight:700}
+#modal .connection-notice.error::before{content:"⚠"}
+#modal .connection-notice.success::before{content:"✓"}
+#modal .connection-notice.progress::before{content:"";width:14px;height:14px;margin-top:2px;border:2px solid #aac7dc;border-top-color:currentColor;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ #modal .connection-notice.progress::before{animation:connection-wait 1s linear infinite}
+ @keyframes connection-wait{to{transform:rotate(360deg)}}
+}
 #modal .ha-management{display:flex;flex-wrap:wrap;gap:8px;margin-right:auto}
 .ha-address-field>label{display:block;font-size:13px;font-weight:600;color:#50606d;margin-bottom:8px}
 .ha-address-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
@@ -151,7 +162,7 @@
  @keyframes hue-press{0%,100%{transform:translate(-50%,-50%) scale(1.06)}50%{transform:translate(-50%,-50%) scale(.78)}}
 }
 #modal [data-action="desktop-hue-retry"][hidden]{display:none}
-#hue-message:empty{display:none}
+#hue-found:empty{display:none}
 @media(max-width:600px){
  .hue-setup{grid-template-columns:minmax(0,1fr);gap:10px}
  .hue-art{grid-row:1;width:200px;justify-self:center;padding:0}

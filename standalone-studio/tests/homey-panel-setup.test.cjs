@@ -234,3 +234,39 @@ test('Desktop protects an existing design when Homey cannot preserve drafts',asy
  assert.equal(result.design.mode,'preserve');
  assert.equal(result.design.saved.panels[0].id,id);
 });
+
+test('Homey rejects missing and incomplete codes before contacting a controller',async()=>{
+ const {homey,runtime}=fixture();
+ const previous=runtime.data.homeyConnection;
+ homey.request=()=>assert.fail('unexpected request');
+ await assert.rejects(homey.connect('  '),/Enter the connection code/);
+ for(const code of ['12345','https://example.org','buttonplus-studio://192.0.2.1:443/short?api=2'])
+  await assert.rejects(homey.connect(code),/Paste the full connection code/);
+ assert.equal(runtime.data.homeyConnection,previous);
+});
+
+test('Homey distinguishes code, installation and network failures without replacing saved credentials',async()=>{
+ const {homey,runtime}=fixture();
+ const previous=runtime.data.homeyConnection;
+ const connection='buttonplus-studio://192.0.2.1:443/'+'b'.repeat(48)+'?api=2';
+ for(const [statusCode,expected] of [[401,/expired/],[404,/installed and running/],[undefined,/local network/]]){
+  homey.request=async()=>{throw Object.assign(new Error('private data'),{statusCode});};
+  await assert.rejects(homey.connect(connection),expected);
+  assert.equal(runtime.data.homeyConnection,previous);
+ }
+ homey.request=async()=>({token:'fixture',controllerId:'next'});
+ homey.load=async()=>{throw new Error('load failed');};
+ await assert.rejects(homey.connect(connection),/load failed/);
+ assert.equal(runtime.data.homeyConnection,previous);
+});
+
+test('a late Homey reply cannot overwrite a newer connection',async()=>{
+ const {homey,runtime}=fixture();
+ const pending=Promise.withResolvers();
+ homey.request=()=>pending.promise;
+ const linking=homey.connect('buttonplus-studio://192.0.2.1:443/'+'a'.repeat(48)+'?api=2');
+ const replacement=runtime.data.homeyConnection={controllerId:'newer'};
+ pending.resolve({token:'fixture'});
+ await assert.rejects(linking,{code:'CONFIGURATION_CONFLICT'});
+ assert.equal(runtime.data.homeyConnection,replacement);
+});

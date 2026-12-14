@@ -46,19 +46,35 @@ class HomeyConnection {
   if(net.isIP(address)!==4)throw new Error("The saved Homey address is invalid.");
   return {transport:'homey',address,url:`https://${address.replaceAll('.','-')}.homey.homeylocal.com/api/app/nl.tielemanbeheer.buttonplus.studio/studio/desktop`};
  }
+ /** Validate the one-time link locally and preserve the previous Homey on failure. */
  async connect(connection,useDraft=true){
-  const url=new URL(String(connection).trim());
+  const value=String(connection??'').trim();
+  if(!value)throw new Error('Enter the connection code from Button+ Studio on Homey.');
+  const invalid='Paste the full connection code from Button+ Studio on Homey.';
+  let url;
+  try{url=new URL(value);}catch{throw new Error(invalid);}
   const native=url.searchParams.get('api')==='2';
   if(url.protocol!=='buttonplus-studio:'||url.username||url.password||net.isIP(url.hostname)!==4||
     !/^\/[a-f0-9]{48}$/.test(url.pathname)||!native||url.port!=='443')
-   throw new Error("Paste the code from Homey → Studio → Settings → Management.");
+   throw new Error(invalid);
   const old=this.runtime.data.homeyConnection;
-  this.runtime.data.homeyConnection=this.nativeTransport(url.hostname);
+  const target=this.nativeTransport(url.hostname);
+  // Keep the existing connection available until Homey accepts the one-time code.
+  let result;
+  try{result=await this.request('/connect',{code:url.pathname.slice(1),name:'Studio Desktop'},undefined,target);}
+  catch(error){
+   if(error.statusCode===401)throw new Error('Invalid or expired code. Create a new connection code on Homey.');
+   if(error.statusCode===404)throw new Error('Check that Button+ Studio is installed and running on Homey.');
+   throw new Error('Could not connect to Homey. Check that Homey is on and reachable on your local network.');
+  }
+  if(!result?.token||typeof result.token!=='string')throw new Error('Check that Button+ Studio is installed and running on Homey.');
+  if(this.runtime.data.homeyConnection!==old)throw configurationConflict();
+  const previousStatus=this.status;
   try{
-   const result=await this.request('/connect',{code:url.pathname.slice(1),name:'Studio Desktop'});
-   Object.assign(this.runtime.data.homeyConnection,result);this.runtime.persist();
+   this.runtime.data.homeyConnection={...target,token:result.token,controllerId:result.controllerId};
+   this.runtime.persist();
    return await this.load(useDraft,true);
-  }catch(error){this.runtime.data.homeyConnection=old;this.runtime.persist();throw error;}
+  }catch(error){this.status=previousStatus;this.runtime.data.homeyConnection=old;this.runtime.persist();throw error;}
  }
  async call(method,route,payload={},signal){
   const config=this.runtime.data.homeyConnection;if(!config?.token)throw new Error("Authorise this computer in Homey.");

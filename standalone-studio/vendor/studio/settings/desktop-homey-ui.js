@@ -99,24 +99,19 @@ function showInheritedHomeAssistant({connected}){
 /** Keeps the return route on the connection form, including after a refresh. */
 function showHomeAssistantConnection({url='',connected}){
  modal(studioT("Link Home Assistant"),url?controllerConnectionStatus({connected}):'',
-  `<div class="ha-setup">
-    <div class="ha-guide">
-     ${connected?'':`<strong>${esc(studioT("First install and set up the Button+ Studio integration in Home Assistant."))}</strong>`}
-     <a href="https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a>
-     <p>${esc(studioT("Return to this window after using your browser. If you close it, select Home Assistant in the Studio sidebar and enter your details again."))}</p>
-    </div>
+  `<div class="connection-setup">
+    ${desktopConnectionGuide(connected?'':"First install and set up the Button+ Studio integration in Home Assistant.",
+     "Return to this window after using your browser. If you close it, select Home Assistant in the Studio sidebar and enter your details again.",
+     `<a href="https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a>`)}
     ${homeAssistantAddressField('controller-ha-url','Home Assistant URL',url,'http://127.0.0.1:8123')}
     <div class="ha-token-help">
      ${controllerConnectionButton('controller-ha-token-page','Open Profile → Security in Home Assistant')}
      <p>${esc(studioT("In an administrator profile, choose Long-lived access tokens → Create token. Copy the token and paste it below."))}</p>
     </div>
-    <label class="field"><span>${studioT("Access token")}</span><input id="controller-ha-token" type="password" autocomplete="off"></label>
+    <label class="field"><span>${studioT("Access token")}</span><input id="controller-ha-token" data-connection-secret type="password" autocomplete="off"></label>
     <small>${esc(studioT("Studio saves the token securely on this computer only after a successful link."))}</small>
    </div>`,
-  `<div class="ha-feedback">
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 21h20Z M12 10v4 M12 17v.1"/></svg>
-    <p id="controller-ha-result" role="status" aria-atomic="true"></p>
-   </div>
+  `${desktopConnectionNotice('controller-ha-result')}
    ${url?`<div class="ha-management">
     ${controllerConnectionButton('controller-ha-disconnect','Disconnect Home Assistant')}
     ${controllerConnectionButton('controller-ha-refresh','Refresh panels')}
@@ -124,18 +119,7 @@ function showHomeAssistantConnection({url='',connected}){
    <button type="button" data-action="close" data-platform-back>${studioT("Back")}</button>
    ${controllerConnectionButton('controller-ha-connect',url?"Update connection":"Connect",true)}`);
  bindHomeAssistantSearch('controller-ha-url');
- $('#modal').addEventListener('close',clearHomeAssistantToken,{once:true});
-}
-/** A closed dialog stays in the DOM until another view replaces its contents. */
-function clearHomeAssistantToken(event){
- if(event.target.open)return;
- const token=event.target.querySelector('#controller-ha-token');
- if(token)token.value='';
-}
-/** Keep server messages as plain text and clear the error style on retry. */
-function showHomeAssistantFeedback(output,message,failed=false){
- output.classList.toggle('ha-error',failed);
- output.textContent=message;
+ $('#modal').addEventListener('close',clearDesktopConnectionSecret,{once:true});
 }
 async function showHomeAssistantTransfers() {
  const panels=await api('GET','/desktop/ha/transfer-panels');
@@ -192,13 +176,13 @@ document.addEventListener('click',async event=>{
   if(action==='controller-ha-token-page'){
    address.value=normalizeHomeAssistantAddress(address.value);
    try{await api('POST','/desktop/ha/open-token-page',{url:address.value});}
-   catch(error){if(visible())showHomeAssistantFeedback(output,studioError(error.message),true);}
+   catch(error){if(visible())desktopConnectionFeedback(output,studioError(error.message),'error');}
    return;
   }
   const connecting=action==='controller-ha-connect';
   const controls=[...$('#modal').querySelectorAll('button[data-action^="controller-ha-"]')];
   for(const control of controls)control.disabled=true;
-  showHomeAssistantFeedback(output,studioT("Checking Home Assistant…"));
+  desktopConnectionFeedback(output,studioT("Checking Home Assistant…"));
   try{
    if(action==='controller-ha-disconnect'){
     await api('POST','/desktop/ha/disconnect');
@@ -210,7 +194,7 @@ document.addEventListener('click',async event=>{
      try{await queueSave({notifyError:false});}
      catch(error){
       const message=studioT('Niet opgeslagen:')+' '+studioError(error.message);
-      if(visible())showHomeAssistantFeedback(output,message,true);
+      if(visible())desktopConnectionFeedback(output,message,'error');
       else toast(message);
       return;
      }
@@ -226,8 +210,8 @@ document.addEventListener('click',async event=>{
    if(visible()&&action!=='controller-ha-disconnect'){
     if(connecting&&homeAssistantStatus.connected){
      showHomeAssistantConnection(homeAssistantStatus);
-     showHomeAssistantFeedback($('#controller-ha-result'),message);
-    }else showHomeAssistantFeedback(output,message,!homeAssistantStatus.connected);
+     desktopConnectionFeedback($('#controller-ha-result'),message,'success');
+    }else desktopConnectionFeedback(output,message,homeAssistantStatus.connected?'success':'error');
    }else if(connecting){
     toast(message);
    }
@@ -236,7 +220,7 @@ document.addEventListener('click',async event=>{
    const message=connecting&&detail==='Home Assistant refused the access token.'
     ?studioT("Home Assistant rejected this token. Open Profile → Security, create a new long-lived access token and paste it here.")
     :error.message;
-   if(visible())showHomeAssistantFeedback(output,message,true);
+   if(visible())desktopConnectionFeedback(output,message,'error');
    else toast(message);
    if(!connecting){
     try{homeAssistantStatus=await api('GET','/desktop/ha/link');}
@@ -269,12 +253,70 @@ function adoptHomey(data,selectedId){
  const panel=state.panels.find(panel=>panel.id===(selectedId||panelId))||state.panels[0];
  panelId=panel?.id||'';pageId=panel?.pages[0]?.id||'';render();
 }
+/** Keeps Homey setup and the route back to the selected panel in one dialog. */
+function showDesktopHomeyConnection(){
+ modal(studioT("Connect to Homey"),'',
+  `<div class="connection-setup">
+   ${desktopConnectionGuide("Install Button+ Studio on Homey first.",
+    "Return here with your code. If you close this window, choose Homey in the Studio sidebar.",
+    `<a href="https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/" target="_blank" rel="noopener noreferrer">Homey App Store</a> ·
+     <a href="https://github.com/matiediep/buttonplus-studio/blob/main/Docs/INSTALLATIE.md#install-on-homey" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a>`)}
+   <p>${studioT("Maak in Studio voor Homey een code via Configuratie → Koppelingen → Homey → ⟦0⟧.", {0:"<strong>"+esc(studioT("Verbindingscode maken"))+"</strong>"})}
+    <a href="https://my.homey.app/" target="_blank" rel="noopener noreferrer">${esc(studioT("Open Homey"))}</a></p>
+   <label class="field"><span>${studioT("Connection code")}</span><input id="controller-code" data-connection-secret type="password" autocomplete="off" placeholder="buttonplus-studio://…"></label>
+   <small>${esc(studioT("The code is valid for five minutes and can only be used once."))}</small>
+  </div>`,
+  `${desktopConnectionNotice('homey-result')}
+   <button data-action="close" data-platform-back>${studioT("Back")}</button>
+   ${controllerConnectionButton('controller-connect-confirm','Connect',true)}`);
+ $('#modal').addEventListener('close',clearDesktopConnectionSecret,{once:true});
+}
+
+/** Saves pending edits before switching the editor to the newly linked Homey. */
+async function connectDesktopHomey(button){
+ const dialog=$('#modal'),input=$('#controller-code'),output=$('#homey-result');
+ const active=()=>dialog.open&&input.isConnected;
+ const connection=input.value.trim();
+ if(!connection){
+  desktopConnectionFeedback(output,studioT('Enter the connection code from Button+ Studio on Homey.'),'error');
+  input.focus();
+  return;
+ }
+ button.disabled=input.disabled=true;
+ desktopConnectionFeedback(output,studioT('Connecting to Homey…'));
+ let result;
+ try{
+  if(designRevision!==lastSavedRevision){
+   try{await queueSave({notifyError:false});}
+   catch(error){if(configuration?.homeyConnection?.connected!==false)throw error;}
+  }
+  if(!active())return;
+  result=await api('POST','/desktop/homey/connect',{connection});
+ }catch(error){
+  if(active())desktopConnectionFeedback(output,studioError(error.message),'error');
+  else toast(studioError(error.message));
+  return;
+ }finally{button.disabled=input.disabled=false;}
+ if(typeof sharedPanelIndex!=='undefined')sharedPanelIndex=null;
+ const message=studioT('Connected to Homey');
+ if(!active()){
+  // Do not replace another dialog or start panel setup after the user has left.
+  if(!editor&&designRevision===lastSavedRevision)adoptHomey(result.editor);
+  return toast(message);
+ }
+ input.value='';
+ adoptHomey(result.editor);
+ void refreshHomeAssistant();
+ if(result.downloadOnly)return modal('Homey','',desktopConnectionNotice('homey-result',message,'success'),controllerConnectionButton('close','Sluiten',true));
+ return selectHomeySetupPanel(result.panels);
+}
 async function syncHomeyPanel(id){
  homeySetupBusy=true;homeySetupFailed=false;render();
  const progressDialog=$('#modal');
  const keepOpen=event=>{event.preventDefault();event.stopImmediatePropagation();};
  modal(studioT("Homey panel setup"),'',
-  `<p role="status">${studioT("Synchronizing Homey and placing its configuration…")}</p>`,'');
+  desktopConnectionNotice('homey-result',studioT('Connected to Homey'),'success')+
+  desktopConnectionNotice('homey-sync',studioT("Synchronizing Homey and placing its configuration…")),'');
  progressDialog.querySelector('[data-action="close"]').remove();
  progressDialog.addEventListener('cancel',keepOpen,true);
  try{
@@ -296,21 +338,30 @@ async function syncHomeyPanel(id){
  }catch(error){
   homeySetupBusy=false;homeySetupFailed=true;render();
   modal(studioT("Homey panel setup"),studioT("Resume when the panel is ready."),
-   `<p role="alert">${esc(studioError(error.message))}</p>`,
+   desktopConnectionNotice('homey-sync',studioError(error.message),'error'),
    `<button data-action="close">${studioT("Close")}</button><button class="primary" data-action="controller-sync">${studioT("Try again")}</button>`);
  }finally{progressDialog.removeEventListener('cancel',keepOpen,true);}
 }
 async function selectHomeySetupPanel(panels){
+ const connected=desktopConnectionNotice('homey-result',studioT('Connected to Homey'),'success');
  if(panels.length===1)return syncHomeyPanel(panels[0].id);
  if(!panels.length){
-  const {studioPanelReachable}=await api('GET','/desktop/homey/prepare-pairing');
+  modal('Homey','',connected+desktopConnectionNotice('homey-progress',studioT('Checking for panels…')));
+  const progress=$('#homey-progress');
+  let pairing;
+  try{pairing=await api('GET','/desktop/homey/prepare-pairing');}
+  catch(error){
+   if(progress.isConnected&&$('#modal').open)desktopConnectionFeedback(progress,studioError(error.message),'error');
+   return;
+  }
+  if(!progress.isConnected||!$('#modal').open)return;
   return modal(studioT("Add a panel to Homey"),'',
-   studioPanelReachable?`<p>${studioT("Open Devices in Homey, choose Add device and select Button+ Studio.")}</p>`:
+   connected+(pairing.studioPanelReachable?`<p>${studioT("Open Devices in Homey, choose Add device and select Button+ Studio.")}</p>`:
    `<p>${studioT("If Studio firmware is already on the panel, add Button+ Studio in Homey Devices. Press CONFIG twice and use the code shown on the panel.")}</p>
-    <p>${studioT("Start de USB-installatie voor Homey via de Snelstartgids in Button+ Studio voor Homey.")}</p>`,
+    <p>${studioT("Start de USB-installatie voor Homey via de Snelstartgids in Button+ Studio voor Homey.")}</p>`),
    `<button data-action="close">${studioT("Close")}</button>`);
  }
- modal(studioT("Choose a panel for Homey"),studioT("Homey will place its configuration on the selected panel."),`<div>${panels.map(panel=>
+ modal(studioT("Choose a panel for Homey"),studioT("Homey will place its configuration on the selected panel."),connected+`<div>${panels.map(panel=>
   `<p><button class="primary" data-action="controller-sync-confirm" data-panel="${esc(panel.id)}">${esc(panel.name)} · ${esc(panel.id)}</button>
    <span>${studioT(panel.target==='desktop'?"Add to Homey":panel.target==='repair'?"Repair Homey connection":"Already in Homey")}</span></p>`).join('')}</div>`,
   `<button data-action="close">${studioT("Back")}</button>`);
@@ -348,23 +399,8 @@ document.addEventListener('click',async event=>{
    }finally{button.disabled=false;}
    return;
   }
-  // Preserve the inspected panel when entering Homey from the platform list.
-  if(action==='controller-connect')return modal(studioT("Connect to Homey"),studioT("Connect to Homey to sync and place its configuration on your panel."),`<p>${studioT("Maak in Studio voor Homey een code via Configuratie → Koppelingen → Homey → ⟦0⟧.", {0:"<strong>"+esc(studioT("Verbindingscode maken"))+"</strong>"})}</p><label class="field"><span>${studioT("Connection code")}</span><input id="controller-code" autocomplete="off" placeholder="buttonplus-studio://…"></label>`,`<button data-action="close" data-platform-back>${studioT("Back")}</button><button class="primary" data-action="controller-connect-confirm">${studioT("Connect")}</button>`);
-  if(action==='controller-connect-confirm'){
-   button.disabled=true;
-   try{
-    if(designRevision!==lastSavedRevision){
-     try{await queueSave({notifyError:false});}
-     catch(error){if(configuration?.homeyConnection?.connected!==false)throw error;}
-    }
-    const {editor,panels,downloadOnly}=await api('POST','/desktop/homey/connect',{connection:$('#controller-code').value});
-    if(typeof sharedPanelIndex!=='undefined')sharedPanelIndex=null;
-    $('#modal').close();adoptHomey(editor);
-    void refreshHomeAssistant();
-    if(!downloadOnly)await selectHomeySetupPanel(panels);
-   }finally{button.disabled=false;}
-   return;
-  }
+  if(action==='controller-connect')return showDesktopHomeyConnection();
+  if(action==='controller-connect-confirm')return await connectDesktopHomey(button);
   if(action==='controller-sync'){
    button.disabled=true;
    try{const panels=await api('GET','/desktop/homey/sync-panels');$('#modal').close();await selectHomeySetupPanel(panels);}
