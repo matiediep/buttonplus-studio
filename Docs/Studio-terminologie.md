@@ -1,5 +1,7 @@
 # Studio · terminologie voor fase 1
 
+Zie ook het [uitvoeringsplan voor fase 1](Studio-fase-1.md).
+
 Dit ontwerpbesluit geldt voor de Nederlandstalige interface van Homey, Studio Desktop en Home Assistant. Het beschrijft de afgesproken namen voor fase 1. De huidige schermen kunnen nog afwijken.
 
 ## Bibliotheek
