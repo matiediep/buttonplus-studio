@@ -604,7 +604,7 @@ globalThis.StudioVisualExamples=(()=>{
    <div class="visual-light-reading"><span>${t(control.name)}</span>
     <div>${readingIcon}<strong>${esc(lampValue(lamp,mode))}</strong></div>
     ${scale}${lamp.sceneHint?`<small>${esc(lamp.sceneHint)}</small>`:''}</div>
-   <div class="visual-light-hints visual-light-adjustment-hints" aria-hidden="true"><span>${mode==='on'?t('Uit'):'−'}</span><span>${mode==='on'?t('Aan'):'+'}</span></div>
+   <div class="visual-light-hints visual-light-adjustment-hints" ${modes.includes(mode)?'':'hidden'} aria-hidden="true"><span>${mode==='on'?t('Uit'):'−'}</span><span>${mode==='on'?t('Aan'):'+'}</span></div>
   </div>`;
   const keys=Array.from({length:Math.max(0,count*2-1)},(_,index)=>{
    const id=lamp.roles?lamp.roles[index]:modes[index],item=lampControls[id];

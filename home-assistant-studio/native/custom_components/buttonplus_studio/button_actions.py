@@ -81,7 +81,7 @@ def lamp_mode_action(device, keys, button, kind, group_on=None):
         return lamp_mode_action(device, keys, 2 if not group_on else 1, 9)
     fine = lamp_repeat(kind)
     mode = 1 + (kind - 20) // 2 if fine else (kind - 9) // 2
-    if mode >= len(keys):
+    if mode >= len(keys) or not keys[mode]:
         return None, None
     if mode == 0:
         if direct:
@@ -268,6 +268,15 @@ class ButtonActions:
                     actions=device.get("actions", [])
                     if live_group and (members or len(actions) != 7 or not device.get("groups")):
                         return
+                    # Resolve lamp gestures against the placed template, including empty slots.
+                    if len(actions) == 5 and not heat and not device.get("coverType"):
+                        layout = next((t.get("lampLayout") for t in state.get("pageTemplates", [])
+                                       if t["id"] == selected.get("templateId")), None)
+                        if layout:
+                            if kind == 2:
+                                return
+                            bindings = dict(zip(layout["slots"], lamp_keys))
+                            lamp_keys = [bindings.get(role, 0) for role in ("on", "dim", "hue", "tint", "saturation")]
                     action_keys=lamp_keys if len(actions)==5 else old_keys
                     config = None
                     cover = bool(device.get("coverType"))

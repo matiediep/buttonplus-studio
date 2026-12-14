@@ -1,5 +1,18 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Lampbediening": ["Light controls", "Commandes de la lampe", "Lichtsteuerung", "Controles de luz"],
+  "Deze indeling geldt voor alle pagina’s met dit sjabloon.": ["This layout applies to every page using this template.", "Cette disposition s’applique à toutes les pages utilisant ce modèle.", "Diese Belegung gilt für alle Seiten mit dieser Vorlage.", "Esta distribución se aplica a todas las páginas con esta plantilla."],
+  "Zelf samenstellen": ["Custom layout", "Personnaliser", "Selbst festlegen", "Personalizar"],
+  "Standaard herstellen": ["Restore defaults", "Rétablir les réglages par défaut", "Standard wiederherstellen", "Restaurar valores"],
+  "Kies een functie of sleep deze naar een andere knop.": ["Choose a function or drag it to another button.", "Choisissez une fonction ou faites-la glisser vers un autre bouton.", "Funktion wählen oder auf eine andere Taste ziehen.", "Elige una función o arrástrala a otro botón."],
+  "Startfunctie": ["Opening control", "Commande initiale", "Startfunktion", "Función inicial"],
+  "Ontbreekt de startfunctie, dan opent de eerste beschikbare functie.": ["If unavailable, the first available control opens.", "Si elle est indisponible, la première commande disponible s’ouvre.", "Falls nicht verfügbar, öffnet sich die erste verfügbare Funktion.", "Si no está disponible, se abre la primera función disponible."],
+  "Niet-ondersteunde functies blijven leeg. De andere knoppen houden hun plek.": ["Unsupported controls stay blank. Other buttons keep their positions.", "Les boutons non pris en charge restent vides. Les autres gardent leur place.", "Nicht unterstützte Tasten bleiben leer. Die anderen behalten ihre Position.", "Los botones no compatibles quedan vacíos. Los demás mantienen su posición."],
+  "Laatst gebruikte functie": ["Last control used", "Dernière commande utilisée", "Zuletzt verwendete Funktion", "Última función utilizada"],
+  "Geen functie": ["No function", "Aucune fonction", "Keine Funktion", "Sin función"],
+  "Ongeldige knopindeling voor lampbediening.": ["Invalid light control layout.", "Disposition de commandes non valide.", "Ungültige Tastenbelegung für die Lichtsteuerung.", "Distribución de controles de luz no válida."],
+  "Kies ten minste één functie.": ["Choose at least one control.", "Choisissez au moins une commande.", "Wähle mindestens eine Funktion.", "Elige al menos una función."],
+  "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": ["Custom light controls require panel firmware 0.3.353 or later.", "Les commandes personnalisées nécessitent le micrologiciel 0.3.353 ou ultérieur.", "Die eigene Lichtsteuerung erfordert Firmware 0.3.353 oder neuer.", "Los controles personalizados requieren firmware 0.3.353 o posterior."],
   "Studio verwijdert ook het apparaat uit Home Assistant.": ["Studio also removes the device from Home Assistant.", "Studio supprime aussi l’appareil de Home Assistant.", "Studio entfernt das Gerät auch aus Home Assistant.", "Studio también elimina el dispositivo de Home Assistant."],
   "Standaard volumestap (%)": ["Default volume step (%)", "Pas de volume par défaut (%)", "Standard-Lautstärkeschritt (%)", "Paso de volumen predeterminado (%)"],
   "Volumestap (%)": ["Volume step (%)", "Pas de volume (%)", "Lautstärkeschritt (%)", "Paso de volumen (%)"],

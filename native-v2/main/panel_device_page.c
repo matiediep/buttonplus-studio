@@ -12,6 +12,23 @@
 static device_list active_list;
 static unsigned list_sheet, list_detail;
 static uint8_t list_origin, list_mode;
+static uint8_t lamp_last[PANEL_MAX_PAGES+1];
+static uint32_t lamp_token;
+
+// Resolve a fresh detail entry, including direct links. Remember only explicit selections.
+static void start_lamp_detail(void) {
+    if (!active_list.data) return;
+    const uint8_t *map=device_list_lamp_layout(&active_list);
+    if (!map) return;
+    if (lamp_token!=panel_design_token()) {
+        lamp_token=panel_design_token();
+        for (unsigned i=0;i<=PANEL_MAX_PAGES;++i) lamp_last[i]=0;
+    }
+    const unsigned page=panel_core_page();
+    const unsigned saved=page<=PANEL_MAX_PAGES?lamp_last[page]:0;
+    list_mode=map[DEVICE_LIST_ACTIONS];
+    if (list_mode==DEVICE_LIST_ACTIONS && saved) list_mode=saved-1;
+}
 static bool list_favorites, list_groups, room_second;
 enum { OVERVIEW_HOLD_REVERSE_MS = 1000 };
 static struct {
@@ -109,12 +126,18 @@ static void show_device_list(void) {
     const bool heat=device_list_is_heat(active_list.data[0]);
     const bool cover=active_list.data[0]==DEVICE_LIST_COVER;
     if (interactive && list_detail && !(item.actions & (1u<<list_mode))) {
-        for (unsigned mode=0;mode<DEVICE_LIST_ACTIONS;++mode)
-            if (item.actions & (1u<<mode)) { list_mode=mode; break; }
+        unsigned first=PANEL_BUTTON_COUNT+1;
+        for (unsigned mode=0;mode<DEVICE_LIST_ACTIONS;++mode) {
+            if (!(item.actions & (1u<<mode))) continue;
+            const unsigned key=device_list_action_key(&active_list,mode);
+            if (key<first) { first=key; list_mode=mode; }
+            if (!device_list_lamp_layout(&active_list)) break;
+        }
+        if (!item.actions && device_list_lamp_layout(&active_list)) list_mode=0;
     }
     const unsigned favorite_view=list_favorite_category?3+list_favorite_category:2;
     const unsigned details=device_list_detail_count(&active_list);
-    const unsigned lamp_view=item.room_keys ? (list_favorites?DEVICE_LIST_ACTIONS:list_mode) :
+    const unsigned lamp_view=!item.actions && device_list_lamp_layout(&active_list) ? DEVICE_LIST_ACTIONS : item.room_keys ? (list_favorites?DEVICE_LIST_ACTIONS:list_mode) :
         interactive && item.favorite_count && (list_favorites || !list_mode) ? DEVICE_LIST_ACTIONS+list_favorites:list_mode;
     const unsigned index=list_detail ? (cover?2*(list_detail-1)+list_mode:heat?list_detail-1:
         media?(list_groups?3:group_detail()?(list_favorites?details-1:details-2):
@@ -388,6 +411,7 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
                 const unsigned key=item.room_keys?item.room_keys[mode+1]:device_list_action_key(&active_list,mode);
                 if (key!=(button|(room_second?128u:0u)) || !(item.actions & (1u<<mode))) continue;
                 list_mode=mode;
+                if (device_list_lamp_layout(&active_list) && page<=PANEL_MAX_PAGES) lamp_last[page]=mode+1;
                 show_device_list();
                 if (mode==0) {
                     main_views_predict_lamp(0,0,false,now);
@@ -504,6 +528,7 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
         const unsigned item=device_overview_index(slot);
         if (button==device_list_select_key(&active_list, slot) && item<active_list.count) {
             list_detail=item+1;
+            start_lamp_detail();
             if (active_list.group_detail && panel_media_overview_group(list_detail)) {
                 media_anchor=list_detail;
                 collect_group_favorites();
@@ -702,6 +727,7 @@ bool panel_device_at_home(void) {
 void panel_device_open_link(uint8_t origin, uint8_t button, unsigned detail) {
     room_second=false;
     list_detail = detail;
+    start_lamp_detail();
     list_origin = origin;
     show_device_list();
     if (button >= 3) report_media_detail(button);

@@ -1862,6 +1862,23 @@ dialog[open], dialog .modalbody {
  .page-device-actions{justify-content:flex-end}
 }
 
+#modal:has([data-page-template-kind="lamp"]:not([hidden]) #lamp-detail:not([hidden])){width:min(1040px,96vw);max-width:96vw}
+.lamp-layout-editor{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.lamp-layout-editor .configuration-hint{margin:8px 0 16px}
+.lamp-layout-editor .row{justify-content:space-between}
+.lamp-layout-choice{display:flex;gap:4px;padding:4px;background:#f2f5f6;border-radius:10px;margin-bottom:18px}
+.lamp-layout-choice button{flex:1;background:transparent;border-color:transparent;padding:9px 5px}
+.lamp-layout-choice button[aria-pressed=true]{background:white;color:var(--green);box-shadow:0 1px 5px #15252b22}
+[data-layout-slots]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 20px}
+[data-layout-slots]>div{display:flex;align-items:center;gap:5px;border:1px solid #ccd7da;border-radius:9px;padding:5px 8px;min-height:48px}
+[data-layout-slots] [draggable=true]{cursor:grab}
+[data-layout-slots] img{width:23px;height:23px;flex:none;pointer-events:none}
+[data-layout-slots] select{min-width:0;width:100%;border:0;background:white;padding:7px 0;font:inherit;color:inherit}
+[data-layout-slots] .lamp-back{background:#f4f6f8;color:#526670;padding-left:28px}
+.lamp-layout-example{background:#f4f6f8;border-radius:12px;padding:16px;min-width:0}
+.lamp-layout-example .device.visual-device.lamp-template-device-preview{width:min(100%,302px);margin:16px auto}
+@media(max-width:850px){.lamp-layout-editor{grid-template-columns:minmax(0,1fr);gap:12px}}
+@media(max-width:520px){[data-layout-slots]{gap:5px}[data-layout-slots]>div{padding:4px;gap:2px;font-size:14px}[data-layout-slots] span,[data-layout-slots] img{display:none}}
 .lamp-template-tabs{display:flex;gap:8px;margin:12px 0;border-bottom:1px solid var(--line);padding-bottom:8px}
 .lamp-template-tabs>[aria-selected="true"]{background:#175744;color:#fff;border-color:#175744}
 .lamp-template-preview{display:grid;justify-items:start;gap:8px;margin-bottom:12px}

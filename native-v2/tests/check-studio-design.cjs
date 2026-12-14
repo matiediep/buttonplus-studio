@@ -1385,6 +1385,34 @@ async function run() {
                 await press(1,2,1000);
                 assert.deepEqual(await readEvent(),zeros); // No extra tap or repeat after release.
             }
+            // Exercise the real compiled key map, unsupported roles and the physical Back key.
+            for(const edition of ['homey-app','standalone-studio/vendor/studio']){
+                const compile=require(`../../${edition}/lib/native/CompileDesign`).compileDesign;
+                for(const count of [1,2,3]){
+                    state.panels[0].count=count;
+                    const connectors=[{id:0,type:2},...Array.from({length:count},(_,i)=>({id:i+1,type:1}))];
+                    template.lampLayout={slots:['dim','hue','on',null,'tint'],start:'last'};
+                    await assert.rejects(compile(state,'a',{info:{...hw.info,connectors,firmware:'0.3.349'}}),/0.3.353/);
+                    const {wire}=await compile(state,'a',{info:{...hw.info,connectors,firmware:'0.3.353'}});
+                    const token=Buffer.of(count,edition.length,1,1);
+                    assert.equal((await call('S',Buffer.concat([token,wire])))[0],0);
+                    assert.equal((await call('C',token))[4],0);
+                    await press(1,2,10);
+                    await tap(3);
+                    await tap(2);
+                    assert.equal((await call('j'))[2],12);
+                    if(count>1){
+                        await tap(4);
+                        assert.deepEqual(await call('j'),Buffer.alloc(5));
+                        await tap(5);
+                        assert.equal((await call('j'))[2],19);
+                        await tap(2+2*count);
+                        await tap(3);
+                        await tap(2);
+                        assert.equal((await call('j'))[2],10);
+                    }
+                }
+            }
             console.log('Lamp: short press, hold threshold, repeat, release and legacy design all verified.');
             return;
         }

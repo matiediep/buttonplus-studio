@@ -88,9 +88,9 @@ class StudioPanelInput {
     return version >= 80 && this.runGestureAction(device,message,ButtonFaces.action(buttons,side,'longpress'));
   }
   /** Sends a grouped gesture through each member's own authorized action route. */
-  async runDeviceGroup(d,message,applied,panel,item) {
+  async runDeviceGroup(d,message,applied,panel,item,lampLayout) {
     const button=message.idx+1;
-    const command=DevicePages.deviceAction(item,panel,button,message.code);
+    const command=DevicePages.deviceAction(item,panel,button,message.code,lampLayout);
     if(!command)return false;
     this.deviceGroupWrites??=new Set();
     const key=message.id+'|'+item.id;
@@ -170,7 +170,9 @@ class StudioPanelInput {
         }catch(error){this.studio.log('error',message.id,`Groepsbediening mislukt: ${error.message}`);}
         return true;
       }
-      if(item.groupMembers)return this.runDeviceGroup(d,message,a,panel,item);
+      const page=panel.pages.filter(p=>p.enabled)[message.page-1];
+      const lampLayout=DevicePages.resolve(a.state,page?.templateId)?.lampLayout;
+      if(item.groupMembers)return this.runDeviceGroup(d,message,a,panel,item,lampLayout);
       if(message.code===30||DevicePages.mediaGroupCode(message.code)){
         if(item.actions?.length!==7||!item.groups?.length)return false;
         const button=message.idx+1;
@@ -186,7 +188,7 @@ class StudioPanelInput {
         void d.bindings?.refreshMedia?.(item);
         return true;
       }
-      const action=DevicePages.action(panel,message.context,message.idx+1,message.page,message.code);
+      const action=DevicePages.action(panel,message.context,message.idx+1,message.page,message.code,lampLayout);
       if(!action)return false;
       if(DisplayModel.templateSourceController(item.id)==='Home Assistant'){
         const peerId=a.native?.values.find(binding=>binding.peerId)?.peerId;
