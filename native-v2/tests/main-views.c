@@ -158,6 +158,21 @@ static void check_media_group_feedback(const char *dir) {
 }
 
 int main(int argc,char **argv) {
+    // Reject truncated, reserved or out-of-range extensions before reading the string.
+    const uint8_t extended[]={129,138,1,'X'};
+    uint16_t fit=0;
+    for(unsigned n=0;n<3;++n) {
+        const uint8_t *cursor=extended;
+        assert(!shared_text_length(&cursor,extended+n,&fit));
+    }
+    const uint8_t *cursor=extended;
+    assert(!shared_text_length(&cursor,extended+4,NULL));
+    assert(shared_text_length(&cursor,extended+4,&fit)==1 && fit==394 && *cursor=='X');
+    const uint8_t malformed[][3]={{129,0,0},{129,36,0},{129,52,0},{129,0,255}};
+    for(unsigned i=0;i<4;++i){
+        cursor=malformed[i];
+        assert(!shared_text_length(&cursor,malformed[i]+3,&fit));
+    }
     check_local_sensors();
     assert(argc==2);uint8_t wire[MAIN_WIRE_MAX],readback[MAIN_WIRE_MAX],bad[MAIN_WIRE_MAX],update[MAIN_WIRE_MAX];
     size_t n=load(argv[1],"main.bin",wire),u=load(argv[1],"update.bin",update);

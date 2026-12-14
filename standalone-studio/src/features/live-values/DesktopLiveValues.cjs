@@ -157,6 +157,11 @@ class DesktopLiveValues {
     },{allowInactive:true}));
    }
   }
+  if(applied.values.some(entry=>entry.mediaArt)){
+   const observer=require('../../../vendor/studio/lib/MediaArtwork').observe(applied,
+    require('../../media-players.cjs').resolver(),bytes=>this.adapter.httpPanels.send(id,'core/media/frame',bytes));
+   if(observer)subscriptions.push(observer);
+  }
   subscribing=false;
   this.instances.set(id,subscriptions);
   const queue=initialValuesFor(this);

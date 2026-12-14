@@ -52,6 +52,33 @@ async function run() {
             panels:[{id:'a',name:'Studio',count:1,pages:[1,2].map(n=>({id:`p${n}`,name:`P${n}`,
                 modules:['m'],screen:'s',enabled:true}))}]};
         const hw = {info:{firmware:'0.3.71',connectors:[{id:0,type:2},{id:1,type:1}]}};
+        if(process.argv.includes('--text-fit')){
+            const draft=structuredClone(cfg);
+            const [reading,,label]=draft.screens[0].elements;
+            reading.textFit={mode:'shrink',min:10};
+            label.textFit={mode:'wrap',lines:3};
+            label.text='Korte\ntekst';
+            const [value,fixed]=draft.modules[0].buttonLayouts[0].objects;
+            value.textFit={mode:'wrapShrink',lines:2,min:9};
+            fixed.textFit={mode:'ellipsis'};
+            fixed.text='Één\nTwee';
+            const module=draft.modules[0];
+            module.topLabels=['','Test'];
+            module.buttonLayouts[1]={type:4,size:20,textFit:{mode:'wrap'},labelFit:{mode:'ellipsis'}};
+            const desktop=require('../../standalone-studio/vendor/studio/lib/native/CompileDesign');
+            const token=Buffer.of(1,2,3,4);
+            hw.info.firmware='0.3.349';
+            await assert.rejects(compileDesign(draft,'a',hw),/0\.3\.350/);
+            hw.info.firmware='0.3.350';
+            const {wire}=await compileDesign(draft,'a',hw);
+            assert.deepEqual((await desktop.compileDesign(draft,'a',hw)).wire,wire);
+            assert(wire.includes(Buffer.from('Korte\ntekst')));
+            assert(wire.includes(Buffer.from('Één\nTwee')));
+            assert.deepEqual(await call('S',Buffer.concat([token,wire])),Buffer.of(0));
+            assert.equal((await call('C',token))[4],0);
+            console.log('Fitted main, bound and button text accepted by firmware');
+            return;
+        }
         if (process.argv.includes('--pin')) {
             const desktop=require('../../standalone-studio/vendor/studio/lib/native/CompileDesign');
             const Pin=require('../../homey-app/lib/native/PinPrompt');

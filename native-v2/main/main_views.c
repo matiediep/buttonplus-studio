@@ -1,3 +1,4 @@
+#include "media_art.h"
 #include "main_views.h"
 #include "main_view_format.h"
 #include "media_group_display.h"
@@ -348,6 +349,9 @@ static unsigned favorite_match(const char *label,const char *favorite,size_t byt
 
 static playing_art media_artwork(void) {
     playing_art result={0};
+#ifdef ESP_PLATFORM
+    if (media_context && media_art_target(selected,0)) return (playing_art){.image=1,.label=4};
+#endif
     if (!media_context || !media_player.favorite_art) return result;
     const char *status=context_text(2);
     if (!status || (strcmp(status,"Playing") && strcmp(status,"Speelt") && strcmp(status,"En cours"))) return result;
@@ -628,6 +632,9 @@ const uint8_t *main_views_artwork(unsigned *edge, unsigned *top) {
         *top=50;
         return favorite_artwork;
     }
+#ifdef ESP_PLATFORM
+    if(media_context && media_art_target(selected,0))return NULL;
+#endif
     *top=43;
     return panel_design_favorite_art(media_artwork().image,edge);
 }
@@ -682,6 +689,11 @@ void main_views_show_lamp_mode(const uint8_t *view,size_t size,const char *name,
 static const uint8_t *local_view(void) {
     if (alternate_view) return alternate_view;
     return selected && lengths[selected] ? cache[selected] : NULL;
+}
+
+// Identify the selected media detail without exposing other contextual screens.
+unsigned main_media_status(void) {
+    return contextual && media_context ? context_values[0] : 0;
 }
 
 uint8_t main_views_base_page(void) {

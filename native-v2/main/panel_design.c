@@ -1,3 +1,4 @@
+#include "media_art.h"
 #include "panel_hue.h"
 #include "panel_weather.h"
 #include "panel_design_format.h"
@@ -118,6 +119,7 @@ static void activate(uint8_t *wire, size_t size, uint32_t token, design_index *n
     uint8_t *previous = active;
     texture_clear_custom();
 #ifdef ESP_PLATFORM
+    media_art_reset();
     if (design_records && design_records->services) {
         panel_hue_stop(design_records->services->bridge);
         panel_weather_stop(design_records->services->forecast);

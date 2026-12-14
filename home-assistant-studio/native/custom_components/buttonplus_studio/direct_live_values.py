@@ -101,6 +101,8 @@ class DirectLiveValues:
         rooms = {}
         records, updates = [], {}
         for row in entry["rows"]:
+            if row.get("mediaArt"):
+                continue
             record = self.studio.controller_links.direct_input(panel)
             if record is not entry or not self.studio.controller_links.allow_direct_binding(panel, entry["peer"], row):
                 return

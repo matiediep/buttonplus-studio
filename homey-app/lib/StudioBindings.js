@@ -60,6 +60,7 @@ class StudioBindings {
   }
   /** Checks whether both designs use the same live values and media configuration. */
   canReuse(previous,next) {
+    if(previous?.native?.values?.some(row=>row.mediaArt))return false;
     if(this.boundGeneration!==this.generation||!this.compiled||!previous?.native||
       this.compiled.pageCount!==next.pageCount||
       !isDeepStrictEqual(previous.native.values,next.native.values)||
@@ -80,6 +81,21 @@ class StudioBindings {
     if (!native) return;
     this.compiled={pageCount:applied.pageCount ?? native.pageCount};
     if(!initial)this.syncEnergySubscriptions();
+    if(native.values.some(entry=>entry.mediaArt&&!entry.peerId)){
+      const app=panel.homey.app;
+      const observer=require('./MediaArtwork').observe(native,async source=>{
+        const device=await app.getHomeyDeviceById(DevicePages.mediaPlayerId(source));
+        const blu=require('./BluOSVolume');
+        if(blu.isPlayer(device))return {type:'musc',host:new URL(blu.playerOrigin(device)).hostname};
+        const local=require('./SonosFavorites'),id=local.sonosId(device);
+        if(!id)return;
+        const members=await require('./StudioSonos').localTopology(panel.homey.settings,device,[device])||
+          await local.discoveredTopology(device,[device]);
+        const host=members?.get(members.get(id)?.coordinator)?.host;
+        if(host)return {type:'sonos',host};
+      },bytes=>app.runtime.panelHttp().send(panel.nativeId,'core/media/frame',bytes));
+      this.instances.push(observer);
+    }
     const entries=mediaEntries(applied,panelId);
     if(entries.length){
       const groupSources=new Set(native.values.filter(value=>isMediaGroupSource(value.source)).map(value=>value.source));
@@ -100,7 +116,7 @@ class StudioBindings {
     if(!initial)await this.refreshSystemValues();
     if (generation !== this.generation) return;
     this.trendSources=new Set(native.values.filter(binding=>binding.valueMedia?.trend||binding.trendChart).map(binding=>binding.source));
-    const sources=new Set([...native.values.filter(binding=>!binding.peerId).flatMap(bindingSources),...native.switches.map(entry=>entry.source)]);
+    const sources=new Set([...native.values.filter(binding=>!binding.mediaArt&&!binding.peerId).flatMap(bindingSources),...native.switches.map(entry=>entry.source)]);
     const wasteSources=[...sources].filter(Waste.isSource);
     for(const source of wasteSources)sources.delete(source);
     await this.refreshWaste(generation,wasteSources,!initial,Waste.reminderModes(applied.state,panelId));
@@ -112,7 +128,7 @@ class StudioBindings {
       if(!switchOverrides.has(source))switchOverrides.set(source,[]);
       switchOverrides.get(source).push(key);
     }
-    const requiredSources=new Set([...native.values.filter(binding=>!binding.heatTarget&&!binding.peerId).flatMap(binding=>[...DevicePages.derivedSources(binding.source),
+    const requiredSources=new Set([...native.values.filter(binding=>!binding.mediaArt&&!binding.heatTarget&&!binding.peerId).flatMap(binding=>[...DevicePages.derivedSources(binding.source),
       binding.valueMedia?.meter?.reference]),...switchOverrides.keys()]);
     const primed=this.initialValues.takePrimed();
     const deviceReads=initial&&primed?.token===native.token&&primed.expires>Date.now()?primed.devices:new Map();
@@ -628,7 +644,7 @@ class StudioBindings {
       new Set(DisplayModel.elements(snapshot.state,screen).map(element=>element.nativeMedia?.source || element.source));
     const energySubscription=this.energySubscription;
     const managedEnergy=source=>source===DevicePages.gridPowerSource?energySubscription?.grid:isBatterySource(source)&&energySubscription?.battery;
-    const eligible = selected.values.filter(binding=>!binding.panelLocal&&!binding.peerId&&DisplayModel.sourceController(binding.source)!=='Home Assistant'&&
+    const eligible = selected.values.filter(binding=>!binding.mediaArt&&!binding.panelLocal&&!binding.peerId&&DisplayModel.sourceController(binding.source)!=='Home Assistant'&&
       (!overviewOnly||DevicePages.isOverviewStatusBinding(binding))&&
       (!systemOnly||isSystemValue(binding))&&(energyOnly||startup||!managedEnergy(binding.source)));
     const clocks = [], statuses = [], energy = [], visible = [], other = [];

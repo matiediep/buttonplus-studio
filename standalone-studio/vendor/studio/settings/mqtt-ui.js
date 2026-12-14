@@ -23,7 +23,11 @@ function setMqttEditorValue(target,value) {
  const gesture=ButtonFaces.actionGesture(target);
  if(gesture?studioActionLocked(mqttEditorValue(target)):studioSourceLocked(mqttEditorValue(target)))return false;
  if(gesture)ButtonFaces.setAction(buttonActionDraft(true),buttonActionSide(),value,gesture);
- else mqttValueObject(target).source=value;
+ else {
+  const field=mqttValueObject(target);
+  if(!field.source&&value)field.textFit??=DisplayModel.defaultTextFit(MqttModel.decode(value)?.type);
+  field.source=value;
+ }
  return true;
 }
 function studioValueSourceEditor(kind,source) {

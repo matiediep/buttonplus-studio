@@ -5,6 +5,12 @@ Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build
 hardware and memory experiments; its old version heading is not the current
 release version.
 
+Firmware 0.3.352 raises the Studio socket limit from 10 to 16. The secure command and pairing servers need to run together during controller handover while discovery, Hue and other clients remain connected. The migration image keeps its existing limit.
+
+Firmware 0.3.350 adds per-field wrapping, shrinking and ellipsis on both displays.
+The [wire format](../Docs/Firmware-Developer-Reference.html#text-fit) is optional.
+Host tests cover the renderer. Physical display verification is pending.
+
 Firmware 0.3.348 supports local Open-Meteo and Buienradar GPS updates after a
 local placement with Desktop 0.3.411 or newer. The existing screen renderer and
 clock remain unchanged. The panel needs internet access and a working NTP clock.

@@ -400,6 +400,10 @@ class Runtime {
     if(method==='POST'&&route==='/desktop/sleep')return body.mode?this.panels.controlSleep(body.panelId,body.mode):this.panels.readSleepState(body.panelId);
     if(method==='POST'&&route==='/desktop/pair')return this.panels.pair(body);
     if(method==='POST'&&route==='/studio/panel/remove')return this.panels.remove(body.panelId);
+    if(method==='GET'&&route==='/desktop/media-players'){
+      const players=await require('./media-players.cjs').discover();
+      return [...players.values()].map(({name,status})=>({name,status}));
+    }
     if(method==='GET'&&route==='/desktop/info')return {version:require('../package.json').version,directory:this.directory,port:this.local.port,temperature:this.temperature,logs:this.logs.slice(-10)};
     if(method==='GET'&&route==='/studio/configuration')return this.configuration();
     if(method==='GET'&&route==='/studio/status'){

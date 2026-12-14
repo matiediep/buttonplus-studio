@@ -1,3 +1,4 @@
+#include "media_art.h"
 #include "panel_design_format.h"
 #include "panel_weather.h"
 
@@ -22,6 +23,7 @@ static const design_index *checking_design;
 // Maps a supported record identifier to its unique slot.
 record *panel_design_index_record(design_index *design, uint8_t kind, uint8_t page, uint8_t id) {
     if (page > PANEL_MAX_PAGES) return NULL;
+    if (kind == DESIGN_MEDIA_ART && !page && !id) return &design->media_art;
     if (kind == DESIGN_SOURCE && page == 0 && id == 0) return &design->source;
     if (kind == DESIGN_MAIN_IMAGES && !page && !id) return &design->main_images;
     if (kind == DESIGN_FAVORITE_ART && !page && !id) return &design->favorite_art;
@@ -207,6 +209,7 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
     panel_config decoded;
     const panel_config *core = &decoded;
     if (p != end || !panel_config_decode(&decoded, (const panel_config *)next->core.data, next->core.size)) return false;
+    if (next->media_art.data && !media_art_valid(next->media_art.data,next->media_art.size,core->count)) return false;
     if (!source_valid(next->source) || !main_images_valid(next->main_images)) return false;
     unsigned favorite_edge;
     size_t favorite_art_count;

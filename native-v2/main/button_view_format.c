@@ -22,12 +22,11 @@ static unsigned upper_codepoint(unsigned cp) {
 }
 
 // Decodes one length-prefixed text field and optionally uppercases a label.
-static bool read_text(const uint8_t **data, const uint8_t *end, char *out, bool upper) {
+static bool read_text(const uint8_t **data, const uint8_t *end, char *out, bool upper, uint16_t *fit) {
     const uint8_t *p = *data;
-    if (p == end || !*p || *p > (upper ? VIEW_LABEL_BYTES : VIEW_TEXT_BYTES) ||
-            *p > end - p - 1) return false;
-    const uint8_t *limit = p + *p + 1;
-    ++p;
+    const unsigned length=shared_text_length(&p,end,fit);
+    if(!length || length>(upper?VIEW_LABEL_BYTES:VIEW_TEXT_BYTES) || end-p<length)return false;
+    const uint8_t *limit=p+length;
     while (p < limit) {
         unsigned cp = *p++;
         if (cp >= 0xc2 && cp <= 0xdf && p < limit && (*p & 0xc0) == 0x80) {
@@ -37,7 +36,7 @@ static bool read_text(const uint8_t **data, const uint8_t *end, char *out, bool 
             cp = ((cp & 15) << 12) | ((p[0] & 63) << 6) | (p[1] & 63);
             p += 2;
             if (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff)) return false;
-        } else if (cp < 32 || cp >= 127) {
+        } else if ((cp < 32 && !(fit && *fit && cp==10)) || cp >= 127) {
             return false;
         }
 
@@ -55,7 +54,7 @@ static bool read_text(const uint8_t **data, const uint8_t *end, char *out, bool 
 // Decodes precisely one text field from a direct live-value command.
 bool button_view_format_live_text(const uint8_t *wire, size_t size, char out[VIEW_TEXT_BYTES + 1]) {
     const uint8_t *p = wire, *end = wire + size;
-    return read_text(&p, end, out, false) && p == end;
+    return read_text(&p, end, out, false,NULL) && p == end;
 }
 
 // Decodes one free-layout object and resolves values only for the active view.
@@ -70,7 +69,7 @@ bool button_view_format_read_object(const uint8_t **cursor, const uint8_t *end, 
     object->text_alignment = (p[0] & SHARED_TEXT_ALIGN_MASK) >> SHARED_TEXT_ALIGN_SHIFT;
     const bool inline_icon = (p[0] & SHARED_TEXT_ICON_FLAG) != 0;
     if (inline_icon && object->type != VIEW_OBJECT_TEXT) return false;
-    if (object->text_alignment && object->type != VIEW_OBJECT_BOUND_TEXT && !inline_icon) return false;
+    if (object->text_alignment && object->type != VIEW_OBJECT_BOUND_TEXT && object->type != VIEW_OBJECT_TEXT) return false;
     if (!object->width || !object->height || object->x + object->width > VIEW_SCREEN_WIDTH ||
             object->y + object->height > VIEW_SCREEN_HEIGHT || object->size > VIEW_SCREEN_WIDTH)
         return false;
@@ -95,7 +94,8 @@ bool button_view_format_read_object(const uint8_t **cursor, const uint8_t *end, 
             // Fall through to read the default text.
             __attribute__((fallthrough));
         case VIEW_OBJECT_TEXT:
-            if (!read_text(&p, end, object->text, false)) return false;
+            if (!read_text(&p, end, object->text, false,&object->text_fit)) return false;
+            if (object->text_alignment && !object->value_id && !inline_icon && !object->text_fit) return false;
             if (values && shared_value_get(object->value_id))
                 strlcpy(object->text, shared_value_get(object->value_id), sizeof(object->text));
             break;
@@ -149,12 +149,12 @@ static bool read_view(const uint8_t **cursor, const uint8_t *end,
         if (icon) {
             if (p == end || !texture_icon_valid(*p)) return false;
             view.icon = *p++;
-        } else if (!read_text(&p, end, out ? view.text : NULL, false)) return false;
+        } else if (!read_text(&p, end, out ? view.text : NULL, false,NULL)) return false;
         if (labeled) {
             if (end - p < 3) return false;
             view.label_color = (panel_rgb){p[0], p[1], p[2]};
             p += 3;
-            if (!read_text(&p, end, out ? view.label : NULL, true)) return false;
+            if (!read_text(&p, end, out ? view.label : NULL, true,NULL)) return false;
         }
     }
     if (out) *out = view;
@@ -183,7 +183,7 @@ bool button_view_format_decode(const uint8_t *wire, size_t size, button_view *vi
             if (p == end || *p > 1) return false;
             if (*p++) {
                 if (!shared_value_read_id(&p, end, &rule->value_id) ||
-                        !read_text(&p, end, meta ? rule->value : NULL, false) || end - p < 3)
+                        !read_text(&p, end, meta ? rule->value : NULL, false,NULL) || end - p < 3)
                     return false;
                 rule->color = (panel_rgb){p[0], p[1], p[2]};
                 p += 3;

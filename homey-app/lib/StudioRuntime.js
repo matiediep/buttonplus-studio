@@ -11,6 +11,7 @@ const StudioPanelDiscovery = require('./StudioPanelDiscovery');
 const StudioDiagnosticLog = require('./StudioDiagnosticLog');
 const AppliedDesigns = require('./StudioAppliedDesigns');
 const {getHeapStatistics}=require('node:v8');
+const workerClosed=require('node:diagnostics_channel').channel('buttonplus.homey.rasterizer.closed');
 const {hasPanelClock}=require('./native/panel-clock');
 const EDITOR_CLEANUP_DELAY=15000;
 const PRESSURE_CLEANUP_DELAY=1000;
@@ -96,6 +97,12 @@ class StudioRuntime {
   async start() {
     const {app,homey}=this;
     if(homey.settings.get('logEnabled')===true)this.diagnostics.enable({startup:true});
+    // Coalesce image work with editor cleanup, including failed renders and background media.
+    this.onRasterizerClosed=backend=>{
+      this.scheduleEditorCleanup();
+      this.diagnostics.limited('rasterizer-closed','worker',{backend});
+    };
+    workerClosed.subscribe(this.onRasterizerClosed);
     homey.on('memwarn',this.memoryWarning);
     homey.on('cpuwarn',this.cpuWarning);
     app.studio=new Studio(app);
@@ -341,6 +348,7 @@ class StudioRuntime {
     this.app.studio?.releaseService?.close();
     this.app.studio?.incidentPages?.close();
     this.app.studio?.energyLive?.close();
+    if(this.onRasterizerClosed)workerClosed.unsubscribe(this.onRasterizerClosed);
     clearTimeout(this.editorCleanupTimer);
     clearInterval(this.standbyClock);
     this.homey.removeListener('memwarn',this.memoryWarning);

@@ -173,6 +173,12 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     if (buttons?.holdSteps?.some(step=>step!==null) && !(firmwareBuild >= 80))
       throw new Error('Voor herhaalde stappen bij vasthouden is paneelfirmware 0.3.80 of nieuwer nodig.');
   }
+  // Old decoders must never receive the extended text length.
+  function fitFor(element,key='textFit') {
+    const fit=element?.[key];
+    if(fit && !(firmwareBuild>=350))throw new Error('Voor tekst passend maken is paneelfirmware 0.3.350 of nieuwer nodig.');
+    return fit;
+  }
   function textIconFor(element) {
     if (element.type!=='text' || !element.textIcon) return undefined;
     if (firmwareBuild<71) throw new Error('Voor een icoon naast tekst is paneelfirmware 0.3.71 of nieuwer nodig.');
@@ -649,7 +655,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     if(underline && e.underlineColorId && !underlineColor)
       warnings.add('Voor een aparte onderlijnkleur is paneelfirmware 0.3.234 of nieuwer nodig.');
     insert({...layout,type:'text',text:e.type==='value'?(Display.isChargingPlanFormat(e.valueFormat)?Display.value(e,null,clockSettings):e.source?.includes('|waste-')?' ':'—'):item.text,size:font,color,valueId,
-      clockBlink,fontFamily:fontFor(e),textAlign:textAlignment(e,'left',e.type === 'text' ? 68 : 67),underline,underlineColor,underlineSpan,textIcon:textIconFor(e),colorScale});
+      clockBlink,textFit:clock?undefined:fitFor(e),fontFamily:fontFor(e),textAlign:textAlignment(e,'left',e.type === 'text' ? 68 : 67),underline,underlineColor,underlineSpan,textIcon:textIconFor(e),colorScale});
   }
   const records = [];
   for(const [index,page] of pages.entries()){
@@ -765,12 +771,12 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         const {svg, ...fields} = object;
         fields.color=ColorPalette.fieldColor(state,object);
         fields.colorScale=ColorPalette.scaleColors(state,object.colorScale);
-        if (fields.type === 'text') return {...fields,fontFamily:fontFor(object),textIcon:textIconFor(object)};
+        if (fields.type === 'text') return {...fields,textFit:fitFor(object),fontFamily:fontFor(object),textIcon:textIconFor(object)};
         if (fields.type === 'value') {
           const {x,y,width,height,size,color,colorScale,source,unit,decimals,showUnit,valueFormat}=fields;
           const valueId=binding(source,{measurement:{source,unit,decimals,showUnit,valueFormat}});
           const reading={type:'text',text:'—',x,y,width,height,size,color,colorScale,valueId,fontFamily:fontFor(object),
-            textAlign:textAlignment(fields,'center')};
+            textFit:fitFor(object),textAlign:textAlignment(fields,'center')};
           if(!object.valueIcon||width<2||height<2)return reading;
           const position=object.valueIconPosition||'before';
           const vertical=position==='above'||position==='below';
@@ -797,7 +803,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const foreground = async on => {
         const box = {x:0,y:label?23:0,width:160,height:label?57:80,size:'auto'};
         const freeView = (content, topColor = labelColor) => ({type:5,objects:[
-          ...(label ? [{type:'text',x:0,y:0,width:160,height:23,size:measurement?.labelSize ?? layout?.labelSize ?? (measurement ? 18 : 20),color:topColor,text:label,fontFamily:fontFor(measurement || layout,'labelFontFamily')}] : []),
+          ...(label ? [{type:'text',x:0,y:0,width:160,height:23,size:measurement?.labelSize ?? layout?.labelSize ?? (measurement ? 18 : 20),color:topColor,text:label,textFit:fitFor(measurement||layout,'labelFit'),fontFamily:fontFor(measurement || layout,'labelFontFamily')}] : []),
           {...box,color:'#FFFFFF',...content},
         ]});
         if (measurement) {
@@ -807,7 +813,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           const color = ColorPalette.fieldColor(state,measurement,'textColor');
           const colorScale = ColorPalette.scaleColors(state,measurement.colorScale);
           const view = freeView({...content,valueId,colorScale,
-            size:measurement.size ?? 'auto',fontFamily:fontFor(measurement), color});
+            textFit:measurement.media?undefined:fitFor(measurement),size:measurement.size ?? 'auto',fontFamily:fontFor(measurement), color});
           if (label) view.objects[0].colorScale = labelScale({...measurement,colorScale},valueId);
           if (!measurement.media && measurement.valueIcon) {
             const icon = valueIconBox(box,wireIcon(measurement.valueIcon),color,colorScale,valueId,isMulticolor(measurement.valueIcon));
@@ -840,9 +846,9 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           return freeView({type:'image',size,imageId:await image(number,svg,size,size,'#080C10')},topColor);
         }
         if (isMulticolor(icon)) return freeView({type:'icon',icon,size:keepLayout?layout?.size ?? 'auto':'auto'},templateShortcut?topColor:undefined);
-        if (keepLayout && (layout?.fontFamily || layout?.labelFontFamily || layout?.labelSize)) {
+        if (keepLayout && (layout?.textFit || layout?.labelFit || layout?.fontFamily || layout?.labelFontFamily || layout?.labelSize)) {
           const result = freeView(icon ? {type:'icon',icon,size:layout.size ?? 'auto',color:f.color || '#FFFFFF'} :
-            {type:'text',text:f.text || ' ',size:layout.size ?? 'auto',color:f.color || '#FFFFFF',fontFamily:fontFor(layout)},
+            {type:'text',text:f.text || ' ',textFit:fitFor(layout),size:layout.size ?? 'auto',color:f.color || '#FFFFFF',fontFamily:fontFor(layout)},
             ColorPalette.fieldColor(state,layout,'labelColor',labelColor));
           return result;
         }
@@ -1056,6 +1062,31 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       template,state,wireIcon,overviewShortcut:shortcut(page,DevicePages.layout(shortcutPanel).next),detailTemplate:template.kind==='detail'?template:DevicePages.resolve(state,template.detail)})));
     priorCount+=page.devices.length;
   }
+  // Bind one transient source per player and preference across both kinds of screen.
+  const mediaTargets=[],mediaSources=new Map();
+  for(const [index,page] of pages.entries())for(const item of page.mediaImages||[]){
+    if(!(firmwareBuild>=351))throw new Error('Media-afbeeldingen vereisen paneelfirmware 0.3.351.');
+    if(!DevicePages.validMediaImage(item,bars.length)||mediaTargets.length>=32)throw new Error('Ongeldige media-afbeelding.');
+    const {source,button,x,y,width,height,radius,fit,preference,pause,fallback}=item;
+    const key=JSON.stringify([source,preference,pause]);
+    let art=mediaSources.get(key);
+    if(!art){
+      if(mediaSources.size>=4)throw new Error('Gebruik maximaal vier verschillende mediabronnen.');
+      art={slot:mediaSources.size+1,preference,pause,boxes:[]};
+      mediaSources.set(key,art);
+    }
+    art.boxes.push([width,height,fit]);
+    const physical=button?2*bars[Math.floor((button-1)/2)].id+1+(button-1)%2:0;
+    mediaTargets.push({index,physical,art,source,x,y,width,height,radius,fit,fallback});
+  }
+  if(mediaTargets.length)records.push(record(28,0,0,Buffer.concat(mediaTargets.map(t=>{
+    const field=binding(t.source,{mediaArt:t.art});
+    const page=pages[t.index];
+    const contextual=page.devices?.some(player=>player.status===t.source&&player.actions?.length===7);
+    const status=contextual?values.find(row=>row.devicePage&&row.source===t.source&&row.valueMedia?.text)?.id:0;
+    return Buffer.of(t.index+1,t.physical,t.art.slot,field,t.x,t.x>>8,t.width,t.width>>8,t.height,t.y,
+      (t.fit==='fill'?1:0)|(t.fallback==='music'?2:0),t.radius,status,status>>8);
+  }))));
   if(lampHold)records.push(record(18,0,0,Buffer.of(1)));
   for(const [index,page] of pages.entries()){
     if(!page.deviceLinks?.some(Boolean))continue;

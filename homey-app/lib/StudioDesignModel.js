@@ -161,6 +161,7 @@ function validateState(state) {
     for (const e of s.elements) {
       required(DisplayModel.isShape(e) || ['text', 'value', 'image', 'icon'].includes(e.type), 'Aanraakknoppen in het hoofdscherm worden nog niet ondersteund. Gebruik de fysieke knoppen.');
       required(Number.isFinite(e.x) && e.x >= -100 && e.x <= 100 && Number.isFinite(e.y) && e.y >= -100 && e.y <= 100, 'Onderdeel valt buiten het scherm.');
+      required(DisplayModel.validFit(e.textFit),'Ongeldige tekstopmaak.');
       required(!e.text || (typeof e.text === 'string' && e.text.length <= 250), 'Tekst is te lang.');
       required(DisplayModel.validFontFamily(e.fontFamily), 'Kies een beschikbaar lettertype.');
       required(e.fontSize === undefined || Number.isInteger(e.fontSize) && e.fontSize >= 1 && e.fontSize <= 5, 'Kies een beschikbare firmware-lettergrootte (1 tot 5).');
@@ -296,6 +297,7 @@ function validateState(state) {
       'Kies een actieve startpagina op dit paneel.');
     const ids = new Set();
     for (const pg of p.pages) {
+      if(pg.mediaImages!==undefined)required(Array.isArray(pg.mediaImages)&&pg.mediaImages.length<=32&&pg.mediaImages.every(item=>DevicePages.validMediaImage(item,p.count)),'Ongeldige media-afbeelding.');
       required(typeof pg.id === 'string' && !ids.has(pg.id), 'Dubbele pagina-ID.'); ids.add(pg.id);
       required(typeof pg.name === 'string' && pg.name.trim().length > 0 && pg.name.length <= 80, 'Geef elke pagina een naam.');
       required(typeof pg.enabled === 'boolean' && Array.isArray(pg.modules) && pg.modules.length <= DevicePages.MAX_BARS, 'Ongeldige pagina.');

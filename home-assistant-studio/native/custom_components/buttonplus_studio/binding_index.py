@@ -21,6 +21,8 @@ class BindingIndex:
         self.battery = set()
         local_clock = has_panel_clock(design, panel)
         for row in design.get("values", ()):
+            if row.get("mediaArt"):
+                continue
             if row.get("panelLocal") or (local_clock and row.get("source") in CLOCK_SOURCES):
                 continue
             position = len(self.rows)

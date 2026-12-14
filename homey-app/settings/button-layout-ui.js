@@ -8,6 +8,53 @@ function iconTile(id,color,target,label='Icoon wijzigen',mark=false) {
 function buttonFontFamilyField(value, attributes) {
  return `<label class="field"><span>${studioT('Lettertype')}</span><select ${attributes}>${DisplayModel.FONT_FAMILIES.map(f=>`<option value="${f.id}" ${DisplayModel.fontFamily(value).id===f.id?'selected':''}>${esc(studioT(f.name))}</option>`).join('')}</select></label>`;
 }
+// Shared controls for screen objects, module faces, readings and top labels.
+function textFitFields(object,target,key='textFit') {
+ const fit=object[key];
+ const attr=part=>`data-fit-part="${part}" data-fit-target="${target}" data-fit-key="${key}"`;
+ const labels=[studioT('Automatisch verkleinen'),studioT('Meerdere regels'),studioT('Meerdere regels en verkleinen'),studioT('Afkorten met …')];
+ const modes=DisplayModel.fitModes.map((mode,i)=>actionOption(mode,labels[i],fit?.mode)).join('');
+ let html=`<label class="field"><span>${studioT('Tekst passend maken')}</span><select ${attr('mode')}>
+  ${fit?'':actionOption('',studioT('Bestaande weergave'),'')}${modes}</select></label>`;
+ if(['wrap','wrapShrink'].includes(fit?.mode))html+=`<label class="field"><span>${studioT('Maximaal aantal regels')}</span>
+  <select ${attr('lines')}>${[0,2,3,4].map(n=>actionOption(String(n),n||studioT('Automatisch'),String(fit.lines??0))).join('')}</select></label>`;
+ if(['shrink','wrapShrink'].includes(fit?.mode))html+=`<label class="field"><span>${studioT('Minimale lettergrootte (px)')}</span>
+  <input type="number" required min="1" max="320" ${attr('min')} value="${esc(fit.min??12)}"></label>`;
+ return `<div class="text-fit-fields">${html}</div>`;
+}
+
+// Enter in a fixed field selects wrapping without replacing the active textarea.
+function applyTextBreak(input,object,target,key='textFit') {
+ if(!input.value.includes('\n')||['wrap','wrapShrink'].includes(object[key]?.mode))return;
+ object[key]={...object[key],mode:object[key]?.mode==='shrink'?'wrapShrink':'wrap'};
+ const control=$(`[data-fit-target="${target}"][data-fit-key="${key}"][data-fit-part="mode"]`);
+ if(control)control.closest('.text-fit-fields').outerHTML=textFitFields(object,target,key);
+}
+
+// Resolve the active draft at input time so duplicated objects stay independent.
+document.addEventListener('input',event=>{
+ const input=event.target;
+ const {fitPart:part,fitTarget:target,fitKey:key}=input.dataset;
+ if(!part || !editor || !input.checkValidity())return;
+ const side=editor.moduleSide??0;
+ const object=target==='screen'?editor.item.elements[selected]:target==='measure'?ButtonFaces.measurement(editor.item,side):
+  target==='layout'?editableLayout(editor.item,side):freeMeasurement(Number(target));
+ if(!object)return;
+ const fit=object[key]??={};
+ fit[part]=part==='mode'?input.value:Number(input.value);
+ if(part==='mode')redrawEditorAt(`[data-fit-target="${target}"][data-fit-key="${key}"][data-fit-part="mode"]`);
+ else if(target==='screen'){
+  const node=$(`[data-element="${selected}"]`);
+  if(node)node.outerHTML=elementHTML(object,selected);
+ }else{
+  if(object.type==='text'){
+   const node=$(`[data-free-field="${target}"]`);
+   if(node)refreshFreeField(node,object);
+  }
+  refreshButtonLayoutPreview();
+ }
+});
+
 function textFontFields(value,max,sizeAttributes,fontAttributes) {
  return `<div class="text-font-row">${layoutSizeField(value.size,max,sizeAttributes)}${buttonFontFamilyField(value,fontAttributes)}</div>`;
 }
@@ -69,15 +116,15 @@ function fixedButtonLayoutSections(module,side) {
  const faces=modes.map(mode=>({...ButtonFaces.layoutFace(state,module,side,mode==='on'),mode}));
  const sections=[];
  const labelText=label?`<label class="field"><span>${studioT('Bovenlabel')}</span>
-  <input data-top-label="${side}" maxlength="24" value="${esc(module.topLabels[side])}"></label>`:'';
+  <textarea rows="2" data-top-label="${side}" maxlength="24">${esc(module.topLabels[side])}</textarea></label>`:'';
  const faceText=icon?'':fixedButtonFaceFields(faces,face=>
   `<label class="field"><span>${studioT('Tekst')}</span>
-   <input data-face-text="${face.mode}" data-side="${side}" maxlength="48" value="${esc(face.text)}"></label>`);
+   <textarea rows="2" data-face-text="${face.mode}" data-side="${side}" maxlength="48">${esc(face.text)}</textarea></label>`);
  if(labelText||faceText)sections.push(['text','Tekst',labelText+faceText]);
 
- const textStyle=icon?'':textFontFields(selected,ButtonFaces.maxSize(type),'data-layout-field="size"','data-layout-field="fontFamily"');
+ const textStyle=icon?'':textFontFields(selected,ButtonFaces.maxSize(type),'data-layout-field="size"','data-layout-field="fontFamily"')+textFitFields(selected,'layout');
  const labelStyle=label?textFontFields({size:selected.labelSize ?? 20,fontFamily:selected.labelFontFamily},
-  50,'data-layout-field="labelSize"','data-layout-field="labelFontFamily"'):'';
+  50,'data-layout-field="labelSize"','data-layout-field="labelFontFamily"')+textFitFields(selected,'layout','labelFit'):'';
  if(textStyle||labelStyle)sections.push(['text-style','Tekstopmaak',textStyle+(label&&textStyle?`<h4>${studioT('Bovenlabel')}</h4>`:'')+labelStyle]);
 
  if(icon){
@@ -128,7 +175,7 @@ function defaultFreeObject(type, index) {
  const height = type === 'text' || type === 'value' ? 28 : 46;
  return {type,x:(12 + index*12) % (161-width),y:(8 + index*10) % (81-height),width,height,size:'auto',...(type==='image'?{color:'#FFFFFF'}:{colorId:ColorPalette.defaultId(state,'bright-white')}),
   ...(['text','value'].includes(type)?{fontFamily:ButtonFaces.defaultFontFamily}:{}),
-  ...(type === 'text' ? {text:studioT('Nieuwe tekst')} : type === 'value' ? {source:'',unit:'',decimals:1} : {})};
+  ...(type === 'text' ? {text:studioT('Nieuwe tekst'),textFit:DisplayModel.defaultTextFit('fixed')} : type === 'value' ? {source:'',unit:'',decimals:1} : {})};
 }
 
 function selectedFreeField(side,count) {
@@ -170,7 +217,7 @@ function freeButtonEditorCanvas(module,side) {
 
 function textObjectSections(object,field,{target,typography,color}) {
  return [
-  ['settings','Tekst',`<label class="field"><span>${studioT('Tekst')}</span><input ${field('text')} value="${esc(object.text)}"></label>`],
+  ['settings','Tekst',`<label class="field"><span>${studioT('Tekst')}</span><textarea rows="2" ${field('text')}>${esc(object.text)}</textarea></label>`],
   ['text','Tekstopmaak',typography],
   ['icon','Icoon',objectTextIconFields(object,target,field,{screen:true})],
   ['color','Kleur',color]
@@ -190,11 +237,11 @@ function freeSelectedFields(object,index) {
  if(!object)return '';
  const field=key=>`data-layout-object="${index}" data-object-field="${key}"${key==='text'?' maxlength="48"':''}`;
  const align=readingAlignmentField(object.textAlign||'center',field('textAlign'));
- const typography=textFontFields(object,160,field('size'),field('fontFamily'));
+ const typography=textFontFields(object,160,field('size'),field('fontFamily'))+textFitFields(object,index);
  const color=designColorField('Tekstkleur',field('colorId'),object);
  const shape=object.type==='rectangle'||object.type==='circle';
  const fields=object.type==='text'?textObjectSections(object,field,{
-  target:`free-text-icon-${index}`,typography:typography+(object.textIcon?align:''),color
+  target:`free-text-icon-${index}`,typography:typography+(object.textIcon||object.textFit?align:''),color
  }):object.type==='value'?[
   ['settings','Waarde-instellingen',freeMeasurementFields(object,index,field)],
   ['text','Tekstopmaak',typography+align],
@@ -329,6 +376,7 @@ function applyButtonLayoutInput(input) {
  if (!input.checkValidity()) return false;
  if (input.dataset.measureStyle) {
   const key = input.dataset.measureStyle;
+  if(key==='topLabel')applyTextBreak(input,measure,'measure','labelFit');
   measure[key] = ['size','labelSize'].includes(key) ? (input.value ? Number(input.value) : 'auto') : input.value;
  } else if (input.dataset.layoutField) {
   const key = input.dataset.layoutField;
@@ -338,6 +386,7 @@ function applyButtonLayoutInput(input) {
   const objects = editableLayout(editor.item,side).objects;
   const object = objects[index];
   const key = input.dataset.objectField;
+  if(key==='text')applyTextBreak(input,object,index);
   object[key] = key==='size' ? (input.value ? Number(input.value) : 'auto') :
    key==='decimals' ? (input.value==='none'?null:Number(input.value)) : key==='radius' ? Number(input.value) : input.value;
   const node = $(`[data-free-field="${index}"]`);
@@ -370,6 +419,8 @@ document.addEventListener('change',event=>{
   const next=editableLayout(editor.item,side);
   const type=Number(input.value);
   if (next.type!==type && previous.size!=='auto' && previous.size>ButtonFaces.maxSize(type)) next.size='auto';
+  if(ButtonFaces.hasLabel(type)&&!ButtonFaces.hasLabel(next.type))next.labelFit??=DisplayModel.defaultTextFit('label');
+  if([1,4].includes(type)&&![1,4].includes(next.type))next.textFit??=DisplayModel.defaultTextFit('fixed');
   next.type=type;
   if (type===5) {
    editor.editModuleButtons=false;
@@ -504,10 +555,12 @@ function freeFieldContent(object) {
 
  if (object.type==='value') {
   const {text,color}=measurementPreview(object);
+  if(object.textFit)return fittedPreview(object,text,object,color||ColorPalette.fieldColor(state,object),true);
   const alignment = DisplayModel.validTextAlignment(object.textAlign) ? object.textAlign || 'center' : 'center';
   const reading=`<span class="free-reading-text" style="color:${esc(color||ColorPalette.fieldColor(state,object))};text-align:${alignment}">${esc(text)}</span>`;
   return object.valueIcon?`<span class="free-reading-with-icon" data-icon-position="${esc(object.valueIconPosition||'before')}">${previewValueIcon(object.valueIcon)}${reading}</span>`:reading;
  }
+ if(object.type==='text'&&object.textFit)return fittedPreview(object,object.text,object,ColorPalette.fieldColor(state,object),true);
  if (object.type==='text') return `<span class="free-static-text">${textWithIcon(object,object.text,Math.min(object.height,object.width)/1.6)}</span>`;
  if (object.type==='icon') return iconImage(object.icon,ColorPalette.fieldColor(state,object));
  return /^\s*<svg[\s>]/i.test(object.svg||'')

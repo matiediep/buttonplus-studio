@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include "media_art.h"
 #include "panel_notifications.h"
 #include "panel_incidents.h"
 #include "panel_pin.h"
@@ -339,7 +340,7 @@ static void supervisor(void *arg) {
         const bool page_transition = draw_main && drawn_main_page && drawn_main_page != page;
         const bool main_transition = draw_main && (leaving_overlay || page_transition || drawn_main_view != main_view || drawn_pin_active != pin_active);
         const bool main_changed = draw_main && (main_transition || drawn_main != main_generation || drawn_pin_seconds != pin_seconds || drawn_notifications != notifications);
-        const bool refresh_panel = page_transition || drawn_page != page || drawn_views != views ||
+        const bool refresh_panel = media_art_dirty(esp_timer_get_time()) || page_transition || drawn_page != page || drawn_views != views ||
             drawn_sync != sync_pending || drawn_auth != auth_generation || drawn_pin != pin_generation || drawn_incidents != incidents_generation || clock_changed || hardware_shared_values_dirty() || (draw_main && drawn_banner && !banner && !main_views_active());
         if (show_page && wifi_portal && !wifi_minis_ready)
             wifi_minis_ready = hardware_draw_wifi_setup(panel_core_has_config()) == ESP_OK;
@@ -364,6 +365,7 @@ static void supervisor(void *arg) {
                     drawn_notifications = notifications;
                     drawn_banner = banner;
                 }
+                media_art_painted();
                 drawn_page = page;
                 drawn_views = views;
                 drawn_auth=auth_generation;

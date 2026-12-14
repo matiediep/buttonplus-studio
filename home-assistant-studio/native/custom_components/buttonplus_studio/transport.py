@@ -457,7 +457,7 @@ class PanelTransport:
     def endpoint(record):
         return f"http://{record['address']}:{COMMAND_PORT}/buttonplus/v1"
 
-    async def value_batch_locked(self, panel, record, payload, *, live=False, nonce=None):
+    async def value_batch_locked(self, panel, record, payload, *, live=False, nonce=None, route="core/values/batch"):
         base, key = self.endpoint(record), bytes.fromhex(record["key"])
         timeout = ClientTimeout(total=3)
         cached = None if live else self.remote_challenges.pop(panel, None)
@@ -466,7 +466,7 @@ class PanelTransport:
             try:
                 nonce = nonce or await self.request_challenge(base, timeout, live=live)
                 direction = "live" if live else "command"
-                body = encode_command(key, panel, nonce, "core/values/batch", payload, direction=direction)
+                body = encode_command(key, panel, nonce, route, payload, direction=direction)
                 nonce = None
                 async with self.session.post(f"{base}/{direction}", data=body, timeout=timeout,
                                              allow_redirects=False) as response:

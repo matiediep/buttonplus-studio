@@ -146,21 +146,21 @@
   }
   const validColor = color => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color);
   const byteLength = value => new TextEncoder().encode(value.normalize('NFC')).length;
-  function validText(value, max) {
+  function validText(value, max, fit) {
     return !Array.from(value).some(char => {
       const code = char.codePointAt(0);
-      return code < 32 || code === 127 || code > 0xffff || (code >= 0xd800 && code <= 0xdfff);
+      return (code < 32 && !(fit && code===10)) || code === 127 || code > 0xffff || (code >= 0xd800 && code <= 0xdfff);
     }) && byteLength(value) <= max;
   }
   function checkLayout(selected, label, texts = []) {
     if (!selected || !layouts.some(entry=>entry.id===selected.type) || !validSize(selected.size,maxSize(selected.type)) ||
         (selected.color !== undefined && !validColor(selected.color)) ||
         (selected.labelColor !== undefined && !validColor(selected.labelColor))) return 'Ongeldige knopindeling.';
-    if (!DisplayModel.validFontFamily(selected.fontFamily) || !DisplayModel.validFontFamily(selected.labelFontFamily) ||
+    if (!DisplayModel.validFit(selected.textFit) || !DisplayModel.validFit(selected.labelFit) || !DisplayModel.validFontFamily(selected.fontFamily) || !DisplayModel.validFontFamily(selected.labelFontFamily) ||
         selected.labelSize !== undefined && !validSize(selected.labelSize,50)) return 'Ongeldig lettertype of labelgrootte.';
-    if (hasLabel(selected.type) && (!label?.trim() || !validText(label,24)))
+    if (hasLabel(selected.type) && (!label?.trim() || !validText(label,24,selected.labelFit)))
       return 'Vul een bovenlabel van maximaal 24 UTF-8-bytes in.';
-    if ([1,4].includes(selected.type) && texts.some(text=>!validText(text,48)))
+    if ([1,4].includes(selected.type) && texts.some(text=>!validText(text,48,selected.textFit)))
       return 'Knoptekst mag maximaal 48 UTF-8-bytes bevatten.';
     if (selected.type !== 5) return '';
     if (!Array.isArray(selected.objects)) return 'Ongeldige knopindeling.';
@@ -173,7 +173,7 @@
            o.radius!==undefined&&(!Number.isInteger(o.radius)||o.radius<0||o.radius>40))return 'Ongeldige vulkleur of hoekradius.';
         continue;
       }
-      if (!DisplayModel.validFontFamily(o.fontFamily)) return 'Ongeldig lettertype.';
+      if (!DisplayModel.validFit(o.textFit) || !DisplayModel.validFontFamily(o.fontFamily)) return 'Ongeldig lettertype.';
       if (!validSize(o.size,160) || o.colorId===undefined && !validColor(o.color)) return 'Ongeldige grootte of kleur van het knopobject.';
       if (o.type==='value') {
         if (!DisplayModel.validTextAlignment(o.textAlign)) return 'Ongeldige tekstuitlijning.';
@@ -183,7 +183,7 @@
         if (error) return error;
         continue;
       }
-      if (o.type==='text' && typeof o.text==='string' && o.text.trim() && validText(o.text,48)) continue;
+      if (o.type==='text' && typeof o.text==='string' && o.text.trim() && validText(o.text,48,o.textFit)) continue;
       if (o.type==='icon' && IconLibrary.get(o.icon)) continue;
       if (o.type==='image' && BackgroundAssets.validSvg(o.svg)) continue;
       return 'Vul geldige tekst, een icoon of een zelfstandige SVG in.';
@@ -256,10 +256,10 @@
         measure.valueFormat !== undefined && !['raw','local-time','grid-power'].includes(measure.valueFormat)) {
       return 'Ongeldige waardeweergave.';
     }
-    if (!DisplayModel.validFontFamily(measure.fontFamily) || !DisplayModel.validFontFamily(measure.labelFontFamily) ||
+    if (!DisplayModel.validFit(measure.textFit) || !DisplayModel.validFit(measure.labelFit) || !DisplayModel.validFontFamily(measure.fontFamily) || !DisplayModel.validFontFamily(measure.labelFontFamily) ||
         measure.labelSize !== undefined && !validSize(measure.labelSize,50)) return 'Ongeldig lettertype of labelgrootte.';
     if (measure.topLabel !== undefined &&
-        (typeof measure.topLabel !== 'string' || !validText(measure.topLabel.trim(),24)))
+        (typeof measure.topLabel !== 'string' || !validText(measure.topLabel.trim(),24,measure.labelFit)))
       return 'Gebruik maximaal 24 UTF-8-bytes voor het bovenlabel.';
     if (measure.size !== undefined && !validSize(measure.size,160) ||
         measure.textColor !== undefined && !validColor(measure.textColor)) return 'Ongeldige grootte of kleur van de waarde.';

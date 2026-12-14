@@ -2198,3 +2198,12 @@ dialog[open], dialog .modalbody {
 .panel-pin-table table { width: 100%; border-collapse: collapse; text-align: left; }
 .panel-pin-table :is(th,td) { padding: 4px; }
 .panel-pin-table input { width: 100%; min-width: 6ch; }
+
+/* Keep every fitted field within its own panel rectangle. */
+.fitted-copy{display:flex;position:relative;width:100%;height:100%;align-items:center;justify-content:space-between;overflow:hidden;min-width:0;min-height:0}
+.fitted-copy .panel-text-preview{display:block;overflow:hidden;flex:none;font-weight:600;font-style:normal;font-variant-ligatures:none}
+.fitted-copy .fit-icon{display:block;flex:none}
+.fitted-copy .fit-icon :is(.builtin-icon,.preview-value-icon){display:block;width:100%;height:100%;margin:0}
+#app .mini-screen .mini-top:has(.fitted-copy),#modal .mini-screen .mini-top:has(.fitted-copy){flex:0 0 28.75%;padding:0}
+.text-fit-fields{display:grid;gap:10px;min-width:0}
+.field textarea:is([data-prop="text"],[data-object-field="text"],[data-face-text],[data-top-label],[data-measure-style="topLabel"]){width:100%;resize:vertical;font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px}

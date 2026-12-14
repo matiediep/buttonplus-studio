@@ -1,3 +1,4 @@
+#include "media_art.h"
 #include "panel_notifications.h"
 #include "panel_http.h"
 #include "panel_http_firmware.h"
@@ -262,7 +263,7 @@ enum { VALUE_BATCH_HEADER = 13, VALUE_BATCH_LIMIT = 4096 };
 typedef struct {
     const uint8_t *bytes;
     size_t size;
-    bool live;
+    bool live, artwork;
     unsigned generation;
     const char *status;
     SemaphoreHandle_t done;
@@ -296,6 +297,10 @@ static const char *apply_value_batch(value_batch_job *job) {
     const uint32_t token = wire[0] | (uint32_t)wire[1] << 8 | (uint32_t)wire[2] << 16 | (uint32_t)wire[3] << 24;
     if (!token || token != panel_design_token() || job->generation != atomic_load(&live_generation))
         return "409 Conflict";
+    if (job->artwork) {
+        if(job->size<ART_HEADER || !batch_allow(wire[13],job)) return "403 Forbidden";
+        return media_art_receive(wire,job->size,esp_timer_get_time());
+    }
     const unsigned writer = job->live ? 1 : 0;
     uint8_t digest[32];
     if (mbedtls_sha256(wire, job->size, digest, 0) != 0) return "503 Service Unavailable";
@@ -321,11 +326,11 @@ static void process_value_batch(void) {
     xSemaphoreGive(job->done);
 }
 
-static esp_err_t receive_value_batch(httpd_req_t *req, packet *item, bool live, char next[33]) {
+static esp_err_t receive_value_batch(httpd_req_t *req, packet *item, bool live, bool artwork, char next[33]) {
     const char *failure = "400 Bad Request";
     if (item->size > VALUE_BATCH_LIMIT) failure = "413 Content Too Large";
-    else if (item->size > VALUE_BATCH_HEADER && item->bytes[12] && item->bytes[12] <= SHARED_VALUE_BATCH_MAX) {
-        value_batch_job job = {.bytes = item->bytes, .size = item->size, .live = live,
+    else if (artwork ? item->size>=ART_HEADER : (item->size > VALUE_BATCH_HEADER && item->bytes[12] && item->bytes[12] <= SHARED_VALUE_BATCH_MAX)) {
+        value_batch_job job = {.artwork=artwork,.bytes = item->bytes, .size = item->size, .live = live,
             .generation = item->live_generation, .done = xSemaphoreCreateBinary()};
         value_batch_job *empty = NULL;
         failure = "503 Service Unavailable";
@@ -754,7 +759,8 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
     const bool configure_wifi = owner && (!strcmp(message + 33, "core/wifi/scan") ||
         !strcmp(message + 33, "core/wifi/set") || !strcmp(message + 33, "core/wifi/confirm"));
     const bool shared_value = !strcmp(message + 33, "core/values/set");
-    const bool value_batch = !strcmp(message + 33, "core/values/batch");
+    const bool artwork = (live || owner) && !strcmp(message + 33,"core/media/frame");
+    const bool value_batch = artwork || !strcmp(message + 33, "core/values/batch");
     if (control ? !panel_control_allowed(message + 33) : live ? !shared_value && !value_batch :
         !configure_control && !configure_live && !configure_wifi && !configure_ethernet && !configure_firmware && !value_batch &&
         !panel_http_incidents_accepts(message + 33) && strcmp(message + 33, PANEL_NOTIFICATION_COMMAND) &&
@@ -766,7 +772,7 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
     uint8_t *sealed = (uint8_t *)separator + 1;
     if (!hex_decode(sealed, (const char *)sealed, sealed_size))
         return reply(req, "400 Bad Request", "");
-    packet *item = heap_caps_malloc(sizeof(*item) + payload_size, http_server_memory_caps());
+    packet *item = heap_caps_malloc(sizeof(*item) + payload_size, artwork ? (MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT) : http_server_memory_caps());
     if (!item) return reply(req, "503 Service Unavailable", "");
     strcpy(item->path, live ? "core/live/value" : message + 33);
     item->size = payload_size;
@@ -836,7 +842,7 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
         renew_nonce(next);
         return reply(req, status, next);
     }
-    if (decrypted && value_batch) return receive_value_batch(req, item, live, next);
+    if (decrypted && value_batch) return receive_value_batch(req, item, live, artwork, next);
     if (decrypted && configure_live) {
         const bool installed = update_live_grant(item->bytes, item->size);
         mbedtls_platform_zeroize(item->bytes, item->size);

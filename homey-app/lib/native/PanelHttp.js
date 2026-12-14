@@ -59,7 +59,7 @@ const commands = new Set([
   'core/views/get', 'core/value/set', 'core/image/set',
   'core/image/get', 'core/button/set', 'core/button/get',
   'core/button/states/get', 'core/main/set', 'core/main/get',
-  'core/main/object/set', 'core/values/set', 'core/values/batch', 'core/auto-dim/set',
+  'core/main/object/set', 'core/values/set', 'core/values/batch', 'core/media/frame', 'core/auto-dim/set',
   'core/brightness/main/set', 'core/brightness/mini/set', 'core/sources/set',
   'core/values/get', 'core/design/commit',
   'core/live/grant', 'core/firmware/grant', 'core/control/grant',
@@ -478,7 +478,7 @@ class PanelHttp {
   }
 
   async request(id, record, state, route, bytes, live = false) {
-    const batch=route==='core/values/batch';
+    const batch=route==='core/values/batch'||route==='core/media/frame';
     const base = 'http://' + record.address + ':8082/buttonplus/v1/';
     this.agent ??= new Agent({keepAlive:true,maxSockets:1,maxFreeSockets:1,timeout:5000});
     const options = {timeout: route === 'core/wifi/scan' ? 8000 : route === 'firmware/request' ? 4500 : 1500,
@@ -513,6 +513,7 @@ class PanelHttp {
         if(response.status!==200||!nonce.test(challenge)||receipt!==bytes.subarray(4,12).toString('hex')||next.length!==49)
           throw new Error('Het paneel gaf geen geldige bevestiging voor het waardepakket.');
         state.remoteChallenge=challenge;
+        if(route==='core/media/frame')return;
         state.counts.valueWrites=(state.counts.valueWrites||0)+1;
         state.counts.valueBatches=(state.counts.valueBatches||0)+1;
         state.counts.batchedValues=(state.counts.batchedValues||0)+bytes[12];
