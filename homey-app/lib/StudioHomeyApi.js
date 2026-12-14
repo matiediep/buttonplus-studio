@@ -89,10 +89,15 @@ class StudioHomeyApi {
       return get(homey.platformVersion===1?devices+'/':devices);
     };
     let inventoryRead;
-    const projectDevices=async project=>{
+    // Share only the pending SDK read. Release it before processing or retrying.
+    const inventory=async()=>{
       inventoryRead??=readDevices().finally(()=>{inventoryRead=null;});
       const raw=await inventoryRead;
       if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Homey-apparaatlijst ontbreekt.');
+      return raw;
+    };
+    const projectDevices=async project=>{
+      const raw=await inventory();
       const selected=[];
       for(const id of Object.keys(raw)){
         const device=raw[id];
@@ -109,7 +114,7 @@ class StudioHomeyApi {
     };
     this.devices={
       deleteDevice:({id})=>call('delete',devices+'/'+segment(id)),
-      getDevices:async()=>transform(await readDevices(),deviceShape),
+      getDevices:async()=>transform(await inventory(),deviceShape),
       projectDevices,
       observeRoomCapability:(id,capabilityId,value,listener)=>observeValue(id,capabilityId,{value},listener,{reconcile:false,room:true}),
       observeLiveCapability:(id,capabilityId,value,listener)=>observeValue(id,capabilityId,{value},listener,{reconcile:false}),

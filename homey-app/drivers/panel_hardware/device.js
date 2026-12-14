@@ -101,6 +101,7 @@ class StudioPanel extends Device {
       this.homey.app.runtime.diagnostics?.error('panel-refresh',error);
       await this.setUnavailable(translate(this.homey,error.message));
       this.bindings?.syncEnergySubscriptions?.();
+      this.bindings?.syncArtwork?.();
     }
   }
   async refresh(paired) {
@@ -137,7 +138,7 @@ class StudioPanel extends Device {
       this.startupSyncPending=true;
       this.syncVisibleSwitches().catch(error=>this.error(error));
     }
-    if (config.page) this.page=config.page+1;
+    if (config.page) {this.page=config.page+1;this.pageConfirmed=true;}
     const wasReady = this.nativeDesignReady;
     if(this.confirmedDesignToken===confirmedBeforeRead||config.designToken===this.confirmedDesignToken)
       this.nativeDesignReady = this.homey.app.studio.observePanelDesign(this,config.designToken,config.designSize);
@@ -167,6 +168,7 @@ class StudioPanel extends Device {
     if(this.stopped || this.disabled)return false;
     await this.setAvailable();
     this.bindings?.syncEnergySubscriptions?.();
+    this.bindings?.syncArtwork?.();
     this.lastAvailabilityCheck=Date.now();
     this.homey.app.studio.queueStarter?.(this);
     await this.homey.app.studio.retireDiagnosticsOnPanel?.(this).catch(error=>this.error(error));
@@ -197,6 +199,7 @@ class StudioPanel extends Device {
     const previous=this.sleepState;
     this.sleepState=state;
     this.bindings?.syncEnergySubscriptions?.();
+    this.bindings?.syncArtwork?.();
     await this.safeSetCapabilityValue('panel_sleeping',state.asleep);
     await this.safeSetCapabilityValue('panel_sleep_automatic',state.automatic);
     if(previous&&(previous.asleep!==state.asleep||previous.automatic!==state.automatic))
@@ -341,6 +344,8 @@ class StudioPanel extends Device {
     this.switchSyncState=undefined;
     this.startupSyncPending=true;
     this.nativeDesignReady=false;
+    this.pageConfirmed=false;
+    this.bindings?.syncArtwork?.();
     this.bindings.invalidateNativeValues();
   }
   observeNativeInput(message) {
@@ -394,17 +399,21 @@ class StudioPanel extends Device {
         }
         await this.setAvailable();
         this.bindings?.syncEnergySubscriptions?.();
+        this.bindings?.syncArtwork?.();
         await this.bindings.enqueue();
       } else {
         if (!this.supportsSwitchSync()) this.nativeDesignReady=false;
         await this.setUnavailable('Het paneel is niet verbonden.');
         this.bindings?.syncEnergySubscriptions?.();
+        this.bindings?.syncArtwork?.();
       }
       return;
     }
     if (path === 'core/page/state' && data.length === 2 && data[0] >= 1 && data[0] <= data[1]) {
       const changed = this.page !== data[0]+1;
       this.page = data[0]+1;
+      this.pageConfirmed=true;
+      this.bindings?.syncArtwork?.();
       if(changed){
         this.bindings?.syncEnergySubscriptions?.();
         this.bindings?.refreshOpenedPage?.();

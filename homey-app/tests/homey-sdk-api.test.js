@@ -50,10 +50,12 @@ test('concurrent projected inventories share one request and the raw list expire
   const path='/manager/devices/device';
   let release;
   reads.set(path,()=>new Promise(resolve=>{release=resolve;}));
+  const full=sdk.devices.getDevices();
   const names=sdk.devices.projectDevices((device,id)=>({id,name:device.name}));
   const battery=sdk.devices.projectDevices((device,id)=>device.battery&&{id,battery:device.battery});
   assert.deepEqual(calls,[['get',path]]);
   release({sensor:{name:'Sensor',battery:23,settings:{large:'data'}},lamp:{name:'Lamp'}});
+  assert.equal((await full).sensor.settings.large,'data');
   assert.deepEqual(await names,{sensor:{id:'sensor',name:'Sensor'},lamp:{id:'lamp',name:'Lamp'}});
   assert.deepEqual(await battery,{sensor:{id:'sensor',battery:23}});
   reads.set(path,{lamp:{name:'New lamp'}});

@@ -7,40 +7,12 @@ const Display=require('../../settings/display-model');
 const Faces=require('../../settings/button-faces');
 const Pages=require('../../settings/device-pages');
 const Palette=require('../../settings/color-palette');
-const BackgroundAssets=require('../../settings/background-assets');
+const panelReferences=require('./panel-references');
 const MIN_BUILD=117, KIND=8, HEADER=45, MAX_BYTES=512*1024, MAX_JSON=4*1024*1024;
 const hash=bytes=>createHash('sha256').update(bytes).digest();
 function supported(firmware){return Number(/^0\.3\.(\d+)$/.exec(firmware||'')?.[1])>=MIN_BUILD;}
-/** Selects the panel and every referenced library entry for the recovery archive. */
-function selectState(state,id){
- const panel=state.panels.find(p=>p.id===id);if(!panel)throw new Error('Paneel ontbreekt in de configuratie.');
- const screens=new Set(panel.pages.flatMap(page=>Faces.pageScreenIds(state,page,true)));
- const modules=new Set(panel.pages.flatMap(p=>[...p.modules,...Object.values(p.parkedModules||{})]));
- const {screenGroups,moduleGroups,pageTemplates,...panelState}=state;
- if(pageTemplates){
-  const usedIds=Pages.templateIdsForPanel(state,id);
-  panelState.pageTemplates=pageTemplates.filter(template=>usedIds.has(template.id));
-  for(const template of panelState.pageTemplates){
-   if(!['fixed','switch'].includes(template.kind))continue;
-   if(template.screen)screens.add(template.screen);
-   for(const id of template.modules)modules.add(id);
-  }
- }
- for(const module of state.modules){
-  if(modules.has(module.id))for(const action of Faces.screenActions(module))screens.add(action.target);
- }
- for(const id of screens){
-  const buttons=state.screens.find(screen=>screen.id===id)?.mainButtons;
-  for(const action of Faces.screenActions(buttons))screens.add(action.target);
- }
- const selectedScreens=state.screens.filter(s=>screens.has(s.id));
- const selectedModules=state.modules.filter(m=>modules.has(m.id));
- if(state.backgroundAssets){
-  const ids=BackgroundAssets.references(selectedScreens,selectedModules,state.globalElements);
-  panelState.backgroundAssets=state.backgroundAssets.filter(asset=>ids.has(asset.id));
- }
- return structuredClone({...panelState,panels:[panel],screens:selectedScreens,modules:selectedModules});
-}
+/** Archive callers may edit their independent copy of the selected library. */
+function selectState(state,id){return structuredClone(panelReferences(state,id));}
 // Compare panel content, including referenced library entries, independently of save metadata.
 function designFingerprint(state,id){
  const selected=selectState(state,id),panel=selected.panels[0];

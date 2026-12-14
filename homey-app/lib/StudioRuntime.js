@@ -73,6 +73,7 @@ class StudioRuntime {
       metrics:()=>({
         editorRequests:this.editorRequests||0, placementMemoryPending:!!this.placementMemoryPending,
         deploymentResultBytes:[...(app.studio?.deploymentJobs?.values()||[])].reduce((bytes,job)=>bytes+(job.storedResult?.bufferBytes||0),0),
+        visibleArtworkChecks:[...this.panels.values()].reduce((sum,panel)=>sum+(panel.bindings?.artwork?.checks||0),0),
         homeyDeviceInventoryReads:app.api?.deviceInventoryReads||0,
         homeyBatteryDevices:app.studio?.energyLive?.batteryCount()||0,
         panels:this.panels.size, mqttLibraryLoaded:!!require.cache[require.resolve('mqtt')],

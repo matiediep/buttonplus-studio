@@ -31,7 +31,9 @@ function projectRuntimeDesign(entry,id) {
   // Resolve effective fixed pages and sources before dropping graphical layout data.
   const initialPages=Array.from({length:pages.length+1},(_,number)=>{
     const {page,kind,sources}=initialPage(state,id,number);
-    return {page:!!page,kind,sources};
+    // Keep only the destinations needed to gate live artwork, including older placements.
+    const artwork=page?.mediaImages?.map(({source,preference,pause})=>({source,preference,pause}));
+    return {page:!!page,kind,sources,...(artwork?.length?{artwork}:{})};
   });
   const layout=state&&{
     panels:panel?[{

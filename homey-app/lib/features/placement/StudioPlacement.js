@@ -7,7 +7,7 @@ const DisplayModel=require('../../../settings/display-model');
 const {MIN_BUILD: CUSTOM_ICON_BUILD}=require('../../../settings/custom-icons');
 const AppliedDesigns=require('../../StudioAppliedDesigns');
 const Configuration=require('../../StudioConfiguration');
-const {removeRetiredDiagnostics}=require('../../RetiredDiagnostics');
+const {hasRetiredDiagnostics,removeRetiredDiagnostics}=require('../../RetiredDiagnostics');
 const PlacementArchive=require('./PlacementArchive');
 const PlacementSetup=require('./PlacementSetup');
 
@@ -20,6 +20,16 @@ const AUDIO_LAYOUT_BUILD=339;
 function hasAudioPage(state,id){
   return state?.panels.find(panel=>panel.id===id)?.pages.some(page=>page.enabled&&
     page.devices?.length&&DevicePages.resolve(state,page.templateId)?.kind==='media');
+}
+
+/** Copy only editable placement data. Old diagnostic pages require workspace-wide cleanup. */
+function placementState(design,id){
+  if(hasRetiredDiagnostics(design)){
+    const state=structuredClone(design);
+    removeRetiredDiagnostics(state);
+    return state;
+  }
+  return {...design,panels:design.panels.map(panel=>panel.id===id?structuredClone(panel):panel)};
 }
 
 class StudioPlacement {
@@ -89,6 +99,7 @@ class StudioPlacement {
     this.uploading.add(id);
     if(options.resetDefault)this.resettingPanel=id;
     try {
+      device.bindings?.stopArtwork?.();
       await runtime?.preparePlacementMemory?.(id);
       const draft=AppliedDesigns.draft(studio.homey.settings);
       const revision=options.expectedRevision??(options.resetDefault||options.handover?studio.sync.revision(draft):undefined);
@@ -143,8 +154,7 @@ class StudioPlacement {
         if(!draft?.panels.some(panel=>panel.id===id))throw new Error('Deze paneelconfiguratie bestaat niet meer.');
         design=await studio.createStarterDesign(device,hardware,()=>draft,{rebuild:true});
       }
-      const state=clone(design);
-      removeRetiredDiagnostics(state);
+      const state=placementState(design,id);
       const build = Number(/^0\.3\.(\d+)$/.exec(hardware.info.firmware || '')?.[1]);
       if (build >= CUSTOM_ICON_BUILD) {
         try { studio.icons.merge(await studio.icons.readPanel(device)); }
@@ -163,12 +173,26 @@ class StudioPlacement {
       for(const page of panel.pages)if(page.enabled&&DevicePages.resolve(state,page.templateId)?.kind==='cover')
         page.devices=page.devices.map(DevicePages.simpleShutter);
       let artwork;
-      if(build>=DevicePages.MEDIA_FAVORITES_BUILD){
+      const audio=hasAudioPage(state,id);
+      const energy=panel.pages.some(page=>page.enabled&&DevicePages.resolve(state,page.templateId)?.kind==='energy');
+      // Drop the raw inventory before awaiting network calls to players.
+      let players;
+      if(audio&&build>=DevicePages.MEDIA_FAVORITES_BUILD){
+        const readPlayers=async()=>{
+          const devices=Object.values(await studio.app.api.devices.getDevices());
+          if(energy)hardware.energyCharger=DevicePages.overviewCharger(devices);
+          const {isPlayer}=require('../../BluOSVolume'),{isSonos}=require('../../StudioSonos');
+          return devices.filter(device=>isPlayer(device)||isSonos(device));
+        };
+        players=options.audioUpgradeToken?await readPlayers():await optional(readPlayers,'Homey-apparaten');
+      }
+      if(energy&&!players)hardware.energyCharger=await optional(()=>studio.energyOverviewCharger(),'Laadpaal');
+      if(players){
         const ids=new Set(panel.pages.filter(page=>page.enabled&&DevicePages.resolve(state,page.templateId)?.kind==='media')
           .flatMap(page=>page.devices.map(device=>device.status.split('|')[0])));
         if(ids.size){
           const includeArtwork=build>=DevicePages.FAVORITE_ART_BUILD&&Boolean(DevicePages.mediaKeys(panel)[1]);
-          const favorites=await optional(()=>studio.mediaFavorites(ids,{includeArtwork}),'Mediafavorieten');
+          const favorites=await optional(()=>studio.mediaFavorites(ids,{includeArtwork,players}),'Mediafavorieten');
           if(favorites){
             DevicePages.applyMediaFavorites(state,id,favorites);
             if(includeArtwork)
@@ -178,16 +202,15 @@ class StudioPlacement {
         }
       }
       let audioLayout;
-      if(build>=DevicePages.MEDIA_GROUP_BUILD&&hasAudioPage(state,id)){
-        const readGroups=async()=>studio.mediaGroups.catalogue(await studio.mediaGroups.devices());
+      if(build>=DevicePages.MEDIA_GROUP_BUILD&&players){
+        const readGroups=async()=>studio.mediaGroups.catalogue(players);
         const groups=options.audioUpgradeToken?await readGroups():await optional(readGroups,'Mediagroepen');
         if(groups){
           DevicePages.applyMediaGroups(state,id,groups);
           if(build>=AUDIO_LAYOUT_BUILD)audioLayout=AUDIO_LAYOUT_BUILD;
         }
       }
-      if(panel.pages.some(page=>page.enabled&&DevicePages.resolve(state,page.templateId)?.kind==='energy'))
-        hardware.energyCharger=await optional(()=>studio.energyOverviewCharger(),'Laadpaal');
+      players=undefined;
       const previous = AppliedDesigns.get(studio.homey.settings)[id];
       hardware.heatActivities=Object.fromEntries((previous?.native?.values||[]).filter(binding=>binding.heatTarget)
         .map(binding=>[binding.heatTarget,{source:binding.source,kind:binding.heatActivityKind}]));
@@ -255,6 +278,7 @@ class StudioPlacement {
       }
       let wire=await this.prepareArchive(device,state,hardware,compiled,options.handover);
       const installedSize=wire.length;
+      artwork=undefined;
       let {sections,payload} = require('../../native/DesignDelta').prepareDesign(wire,base,hardware.designToken);
       compiled.wire=undefined;
       wire=undefined;
@@ -322,6 +346,7 @@ class StudioPlacement {
       return this.placementResult(state,messages,timings);
     } finally {
       this.uploading.delete(id);
+      device.bindings?.syncArtwork?.();
       if(options.resetDefault)this.resettingPanel=null;
       studio.busy = false;
       if (this.designConflicts.has(id)) device.refresh?.().catch(error=>studio.log('error',id,error.message));
@@ -377,7 +402,13 @@ class StudioPlacement {
     const stopping=reuse?undefined:device.bindings.stop();
     device.nativeDesignReady=true;
     studio.resumeNativeBindings(device,id,stopping,token,snapshot.pageCount,reuse);
-    void studio.energyLive?.selection.resync();
+    // Give visible values priority over a fresh Energy inventory.
+    const refreshEnergy=()=>{
+      if(!device.stopped&&device.nativeDesignReady&&device.confirmedDesignToken===token)
+        return studio.energyLive?.selection.resync();
+    };
+    if(studio.energyLive)void Promise.resolve(device.nativeBindingJob).then(refreshEnergy)
+      .catch(error=>studio.app.runtime?.diagnostics?.error('placement-energy',error));
     studio.incidentPages?.placementConfirmed(device);
     return true;
   }

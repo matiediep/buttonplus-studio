@@ -8,6 +8,8 @@ function compileDesign(...args) {return compileInWorker(false,...args);}
 function compileSavedDesign(...args) {return compileInWorker(true,...args);}
 
 async function compileInWorker(saved,state,id,hardware,previousValues,readSwitchStates,clockSettings,artwork) {
+  // Worker construction already copies the selected graph. Validate unsaved workspaces in full.
+  if(saved)state=require('./panel-references')(state,id);
   const worker=new Worker(join(__dirname,'CompileDesignWorker.js'),{
     execArgv:[],
     workerData:{task:'buttonplus-compile',saved,args:[state,id,hardware,previousValues,clockSettings,artwork],

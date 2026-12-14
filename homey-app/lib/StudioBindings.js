@@ -41,6 +41,8 @@ class StudioBindings {
   /** Stops the active bindings and invalidates their queued work. */
   async stop() {
     this.generation++;
+    this.replayingArtwork=null;
+    this.stopArtwork();
     clearTimeout(this.clockTimer);
     clearTimeout(this.priceTimer);
     clearTimeout(this.wasteTimer);
@@ -58,12 +60,59 @@ class StudioBindings {
     const mediaStopped=media?.stop();
     await Promise.allSettled([...old.map(instance=>instance.destroy()),mediaStopped]);
   }
+  /** Cancels all work belonging to the previous visible page or design token. */
+  stopArtwork(){
+    clearTimeout(this.artworkTimer);
+    this.artwork?.destroy();
+    this.artwork=null;
+    this.artworkPage=null;
+  }
+  /** Start only confirmed, local destinations once the initial live bindings have settled. */
+  syncArtwork(){
+    const {panel}=this;
+    if(!this.compiled||this.boundGeneration!==this.generation||this.replayingArtwork||!panel.pageConfirmed)
+      return this.stopArtwork();
+    const id=panel.getData().id;
+    const app=panel.homey.app;
+    const ready=panel.nativeDesignReady&&!panel.startupSyncPending&&!panel.stopped&&
+      !panel.disabled&&!panel.sleepState?.asleep&&panel.getAvailable?.()!==false&&!app.studio?.uploading?.has(id);
+    const snapshot=ready&&AppliedDesigns.runtime(panel.homey.settings)[id];
+    const native=snapshot?.active&&snapshot.native;
+    const targets=native&&snapshot.initialPages?.[panel.page-1]?.artwork;
+    const page=targets&&native.token?native.token+':'+panel.page:null;
+    if(page===this.artworkPage)return;
+    this.stopArtwork();
+    if(!page)return;
+    const values=native.values.filter(row=>row.mediaArt&&!row.peerId&&targets.some(item=>
+      item.source===row.source&&item.preference===row.mediaArt.preference&&item.pause===row.mediaArt.pause));
+    if(!values.length)return;
+    this.artworkPage=page;
+    // Coalesce fast navigation and keep rasterization out of the activation burst.
+    this.artworkTimer=setTimeout(()=>{
+      this.syncArtwork();
+      if(this.artworkPage!==page)return;
+      this.artwork=require('./MediaArtwork').observe({token:native.token,values},async (source,signal)=>{
+        const device=await app.getHomeyDeviceById(DevicePages.mediaPlayerId(source));
+        signal.throwIfAborted();
+        const blu=require('./BluOSVolume');
+        if(blu.isPlayer(device))return {type:'musc',host:new URL(blu.playerOrigin(device)).hostname};
+        const local=require('./SonosFavorites'),id=local.sonosId(device);
+        if(!id)return;
+        const members=await require('./StudioSonos').localTopology(panel.homey.settings,device,[device])||
+          await local.discoveredTopology(device,[device]);
+        const host=members?.get(members.get(id)?.coordinator)?.host;
+        if(host)return {type:'sonos',host};
+      },bytes=>app.runtime.panelHttp().send(panel.nativeId,'core/media/frame',bytes));
+    },350);
+    this.artworkTimer.unref?.();
+  }
   /** Checks whether both designs use the same live values and media configuration. */
   canReuse(previous,next) {
-    if(previous?.native?.values?.some(row=>row.mediaArt))return false;
+    // Artwork is restarted separately and never owns a capability subscription.
+    const live=rows=>rows?.some(row=>row.mediaArt)?rows.filter(row=>!row.mediaArt):rows;
     if(this.boundGeneration!==this.generation||!this.compiled||!previous?.native||
       this.compiled.pageCount!==next.pageCount||
-      !isDeepStrictEqual(previous.native.values,next.native.values)||
+      !isDeepStrictEqual(live(previous.native.values),live(next.native.values))||
       !isDeepStrictEqual(previous.native.switches,next.native.switches))return false;
     const id=this.panel.getData().id;
     return isDeepStrictEqual(mediaEntries(previous,id),mediaEntries(next,id))&&
@@ -81,21 +130,6 @@ class StudioBindings {
     if (!native) return;
     this.compiled={pageCount:applied.pageCount ?? native.pageCount};
     if(!initial)this.syncEnergySubscriptions();
-    if(native.values.some(entry=>entry.mediaArt&&!entry.peerId)){
-      const app=panel.homey.app;
-      const observer=require('./MediaArtwork').observe(native,async source=>{
-        const device=await app.getHomeyDeviceById(DevicePages.mediaPlayerId(source));
-        const blu=require('./BluOSVolume');
-        if(blu.isPlayer(device))return {type:'musc',host:new URL(blu.playerOrigin(device)).hostname};
-        const local=require('./SonosFavorites'),id=local.sonosId(device);
-        if(!id)return;
-        const members=await require('./StudioSonos').localTopology(panel.homey.settings,device,[device])||
-          await local.discoveredTopology(device,[device]);
-        const host=members?.get(members.get(id)?.coordinator)?.host;
-        if(host)return {type:'sonos',host};
-      },bytes=>app.runtime.panelHttp().send(panel.nativeId,'core/media/frame',bytes));
-      this.instances.push(observer);
-    }
     const entries=mediaEntries(applied,panelId);
     if(entries.length){
       const groupSources=new Set(native.values.filter(value=>isMediaGroupSource(value.source)).map(value=>value.source));
@@ -221,6 +255,7 @@ class StudioBindings {
     }
     if(generation===this.generation){
       this.boundGeneration=generation;
+      this.syncArtwork();
       this.syncEnergySubscriptions();
     }
   }
@@ -548,12 +583,23 @@ class StudioBindings {
       this.nativeSent.set(`${index%2?'right':'left'}_${Math.floor(index/2)}_${page}`,value);
     }
   }
-  replay(initial=true) {
+  /** Keep live subscriptions but restart the image lease for the confirmed token. */
+  async replay(initial=true) {
+    this.stopArtwork();
+    const replay=this.replayingArtwork=Symbol();
     // A new design clears the panel's wide values. A reconnect can reuse the
     // acknowledgements already received during the boot handshake.
-    if(initial)this.invalidateNativeValues();
-    this.syncEnergySubscriptions();
-    return this.replayInitialValues(undefined,!initial);
+    if(initial){this.bindingIndex=null;this.invalidateNativeValues();}
+    try {
+      this.syncEnergySubscriptions();
+      return await this.replayInitialValues(undefined,!initial);
+    }
+    finally {
+      if(this.replayingArtwork===replay){
+        this.replayingArtwork=null;
+        this.syncArtwork();
+      }
+    }
   }
   /** Sends initial values or replays unconfirmed values after reconnecting. */
   replayInitialValues(startup,recovering=false) {

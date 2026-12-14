@@ -115,12 +115,23 @@ function observe(design,resolve,send){
  const rows=design.values.filter(e=>e.mediaArt&&!e.peerId);
  if(!rows.length)return;
  const controller=new AbortController(),{signal}=controller;
+ // Retain only successful player endpoints for this visible page, never image bytes.
+ const endpoints=new Map();
  const leases=new Map();
- let timer;
+ let timer,checks=0;
  const update=async entry=>{
   const previous=leases.get(entry.id);
-  const player=await resolve(entry.source,signal);
+  let endpoint=endpoints.get(entry.source);
+  if(!endpoint||endpoint.until<=Date.now()){
+   const player=await resolve(entry.source,signal);
+   signal.throwIfAborted();
+   endpoint={player,until:Date.now()+30000};
+   if(player)endpoints.set(entry.source,endpoint);
+  }
+  const {player}=endpoint;
+  checks++;
   const result=await readPlayer(player,entry.mediaArt.preference,signal);
+  signal.throwIfAborted();
   const keep=result.paused&&entry.mediaArt.pause;
   const key=keep?previous?.key:result.key;
   const push=(...args)=>transmit(design.token,entry,send,signal,...args);
@@ -137,7 +148,10 @@ function observe(design,resolve,send){
    await push(stamp,0,0);
    leases.delete(entry.id);
   }
-  const bytes=await raster(await download(result,signal),entry.mediaArt.boxes);
+  const input=await download(result,signal);
+  signal.throwIfAborted();
+  const bytes=await raster(input,entry.mediaArt.boxes);
+  signal.throwIfAborted();
   const width=bytes.readUInt16LE(),height=bytes.readUInt16LE(2);
   if(bytes.length!==4+width*height*2)throw new Error('Invalid artwork size');
   const latest=await readPlayer(player,entry.mediaArt.preference,signal);
@@ -150,6 +164,7 @@ function observe(design,resolve,send){
   for(const entry of rows){
    if(signal.aborted)return;
    queue=queue.then(()=>signal.aborted?undefined:update(entry)).catch(async()=>{
+    endpoints.delete(entry.source);
     if(!signal.aborted&&leases.get(entry.id)?.key){
      serial=Math.max(serial+1,Date.now()*1000);
      await transmit(design.token,entry,send,signal,serial,0,0).catch(()=>{});
@@ -161,6 +176,20 @@ function observe(design,resolve,send){
   if(!signal.aborted)timer=setTimeout(tick,4000);
  };
  void tick();
- return {destroy(){controller.abort();clearTimeout(timer);leases.clear();}};
+ return {
+  get checks(){return checks;},
+  // No new player requests on exit. Clear the displayed slots, with expiry as offline fallback.
+  destroy(){
+   controller.abort();
+   clearTimeout(timer);
+   const clear=AbortSignal.timeout(3000);
+   for(const entry of rows)if(leases.get(entry.id)?.key){
+    serial=Math.max(serial+1,Date.now()*1000);
+    void transmit(design.token,entry,send,clear,serial,0,0).catch(()=>{});
+   }
+   leases.clear();
+   endpoints.clear();
+  },
+ };
 }
 module.exports={observe,readPlayer,raster,download,transmit,local};

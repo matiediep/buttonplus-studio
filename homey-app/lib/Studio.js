@@ -434,9 +434,11 @@ class Studio {
     }
   }
   sonosAddresses(input){return require('./StudioSonos').addressSettings(this.app.api,this.homey.settings,input);}
+  /** Use the current placement inventory when favorites and grouping share one read. */
   async mediaFavorites(deviceIds,options) {
-    const devices=Object.values(await this.app.api.devices.getDevices({$cache:false}));
-    return require('./StudioMediaFavorites').byDevice(this.app.api,devices.filter(device=>!deviceIds||deviceIds.has(device.id)),{...options,settings:this.homey.settings},devices);
+    const {players, ...preferences}=options||{};
+    const devices=players??await this.mediaGroups.devices();
+    return require('./StudioMediaFavorites').byDevice(this.app.api,devices.filter(device=>!deviceIds||deviceIds.has(device.id)),{...preferences,settings:this.homey.settings},devices);
   }
   get mediaGroups(){
     const {StudioMediaGroups}=require('./StudioMediaGroups');

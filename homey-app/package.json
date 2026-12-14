@@ -1,6 +1,6 @@
 {
   "name": "nl.tielemanbeheer.buttonplus.studio",
-  "version": "0.1.736",
+  "version": "0.1.737",
   "license": "GPL-3.0-only",
   "main": "app.js",
   "scripts": {
