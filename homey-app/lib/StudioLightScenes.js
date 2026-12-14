@@ -100,7 +100,7 @@ async function dispatch(api,match){
 /** Build bounded packets with the same version on every fragment. */
 function packets(message,rows,version){
   const names=Buffer.concat(rows.map(({name})=>{
-    const text=Buffer.from(name.replace(/[\x00-\x1f]/g,' ').trim());
+    const text=Buffer.from(name.replace(/\p{Cc}/gu,' ').trim());
     if(!text.length||text.length>96)throw new Error('Ongeldige scènenaam.');
     return Buffer.concat([Buffer.of(text.length),text,Buffer.of(0)]);
   }));
