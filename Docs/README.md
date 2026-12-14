@@ -10,6 +10,8 @@ Gebruik voor [lokale testbuilds](../standalone-studio/README.md#local-desktop-te
 
 ## Ontwerpdocumenten en applicatieprofielen
 
+Zie [Studio-terminologie voor fase 1](Studio-terminologie.md) voor de afgesproken namen in de bibliotheek, de editors en de paneelbediening.
+
 - [Codeontwerp](../ontwerprichtlijnen/README-codeontwerp.md) voor architectuur, wijzigingspaden, libraries, prestaties en releasecontrole.
 - [Databaseontwerp](../ontwerprichtlijnen/README-databaseontwerp.md) voor opslag, transacties, query’s en migraties.
 - [UI-ontwerp](../ontwerprichtlijnen/README-ui-ontwerp.md) voor gebruikersroutes, componenten, toegankelijkheid, laadtijden en veilige gegevensweergave.

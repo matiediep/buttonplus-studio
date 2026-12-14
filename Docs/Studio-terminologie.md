@@ -1,0 +1,46 @@
+# Studio · terminologie voor fase 1
+
+Dit ontwerpbesluit geldt voor de Nederlandstalige interface van Homey, Studio Desktop en Home Assistant. Het beschrijft de afgesproken namen voor fase 1. De huidige schermen kunnen nog afwijken.
+
+## Bibliotheek
+
+De bibliotheek bewaart ontwerpen die je op meerdere panelen kunt gebruiken. Toon twee groepen.
+
+| Groep | Ingang | Betekenis |
+| --- | --- | --- |
+| Pagina’s | Zelf samenstellen | Combineer een hoofdscherm met knopschermen en bewaar de combinatie als zelf samengestelde pagina. |
+| Pagina’s | Kant-en-klare modules | Kies een module en stel de apparaten en voorkeuren in. |
+| Losse onderdelen | Hoofdschermen | Ontwerpen voor het grote scherm van het paneel. |
+| Losse onderdelen | Knopschermen | Ontwerpen voor de twee kleine schermen en hun knoppen samen. |
+
+De drie soorten ontwerpen zijn pagina’s, hoofdschermen en knopschermen. **Zelf samenstellen** en **Kant-en-klare modules** zijn de twee routes binnen **Pagina’s**. Laat de twee groepen ook herkenbaar als de introductie is gesloten.
+
+## Woorden en acties
+
+| Context | Gebruik |
+| --- | --- |
+| Ontwerp voor het grote scherm | Hoofdscherm toevoegen · Hoofdscherm ontwerpen · Hoofdscherm vervangen |
+| Ontwerp voor één paar knoppen | Knopscherm toevoegen · Knopscherm ontwerpen · Knopscherm vervangen |
+| Binnen dat knopscherm | Linkerknop · Rechterknop |
+| Eigen ontwerp | Zelf samenstellen · Pagina samenstellen · Zelf samengestelde pagina |
+| Vooraf ontwikkelde functionaliteit | Kant-en-klare modules · Module kiezen · Kant-en-klare module |
+| Modulenamen | Verlichting · Media · Verwarming · Energie · Raambekleding · Weer · Storingsmeldingen |
+| Ontwerp bewaren in Studio | Opslaan |
+| Een opgeslagen pagina aan een paneel toewijzen | Pagina toevoegen |
+| De indeling naar het fysieke paneel sturen | Op paneel plaatsen |
+
+Gebruik **knopmodule** voor de fysieke hardware, bijvoorbeeld bij detectie, aansluitingen en firmwarediagnostiek. Een paneel met twee fysieke knopmodules heeft per pagina ruimte voor twee knopschermen. Elk ontwerp bevat een linkerknop en een rechterknop.
+
+## Eerste kennismaking
+
+Houd het panelenoverzicht rustig. Toon bij de eerste kennismaking in de bibliotheek dezelfde korte illustratie als in de snelstartgids. Maak die na **Begrepen** opnieuw bereikbaar via **Hoe werkt het?**. Bij een nieuw paneel kan **Hoe maak ik mijn eerste pagina?** naar deze uitleg verwijzen.
+
+- **Zelf samenstellen** → hoofdscherm en knopschermen combineren → pagina opslaan.
+- **Kant-en-klare modules** → bijvoorbeeld Verlichting kiezen → lampen kiezen → pagina opslaan.
+- Beide routes eindigen bij **Panelen** → **Pagina toevoegen** → **Op paneel plaatsen**.
+
+## Controle bij doorvoering
+
+Volg beide routes in alle drie de edities. Controleer ook venstertitels, lege toestanden, vervang- en verwijderacties, bevestigingen, foutmeldingen, toegankelijke namen, de snelstartgids en de ingebouwde handleiding. Controleer enkelvoud, meervoud en lidwoorden, zoals *dit knopscherm* en *deze knopmodule*.
+
+Behoud door gebruikers gekozen namen, opgeslagen ontwerpen, technische identifiers en publieke contracten. Beoordeel elk gebruik van *module* in zijn context. Houd in andere talen hetzelfde onderscheid aan tussen ontwerp, functionaliteit en hardware.
