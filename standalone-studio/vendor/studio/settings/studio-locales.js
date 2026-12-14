@@ -1,5 +1,9 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Horizontaal": ["Horizontal", "Horizontal", "Horizontal", "Horizontal"],
+  "Verticaal": ["Vertical", "Vertical", "Vertikal", "Vertical"],
+  "Objecten op dit scherm": ["Objects on this screen", "Objets sur cet écran", "Objekte auf diesem Bildschirm", "Objetos en esta pantalla"],
+  "Alle objecten": ["All objects", "Tous les objets", "Alle Objekte", "Todos los objetos"],
   "1× indrukken": ["Press once", "Appuyer 1 fois", "1× drücken", "Pulsar 1 vez"],
   "2× indrukken": ["Press twice", "Appuyer 2 fois", "2× drücken", "Pulsar 2 veces"],
   "3× indrukken": ["Press three times", "Appuyer 3 fois", "3× drücken", "Pulsar 3 veces"],
@@ -3859,7 +3863,7 @@ const StudioMessages = {
     "Content",
     "Contenu",
     "Inhalt",
-    "Índice"
+    "Contenido"
   ],
   "Instelbare apparaatfunctie ontbreekt in ⟦0⟧.": [
     "Missing adjustable function in ⟦0⟧.",

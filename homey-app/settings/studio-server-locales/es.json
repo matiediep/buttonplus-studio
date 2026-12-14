@@ -1,4 +1,8 @@
 {
+  "Horizontaal": "Horizontal",
+  "Verticaal": "Vertical",
+  "Objecten op dit scherm": "Objetos en esta pantalla",
+  "Alle objecten": "Todos los objetos",
   "1× indrukken": "Pulsar 1 vez",
   "2× indrukken": "Pulsar 2 veces",
   "3× indrukken": "Pulsar 3 veces",
@@ -2108,7 +2112,7 @@
   "Informatie": "Información",
   "Ingebouwde Homey-server": "Servidor Homey incorporado",
   "Ingesteld": "Set",
-  "Inhoud": "Índice",
+  "Inhoud": "Contenido",
   "Instelbare apparaatfunctie ontbreekt in ⟦0⟧.": "Desapareciendo la función ajustable en ⟦0⟧.",
   "Instellingen": "Configuración",
   "Instellingen voor": "Ajustes para",

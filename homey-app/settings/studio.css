@@ -2148,14 +2148,14 @@ dialog[open], dialog .modalbody {
 #modal .module-groups {display:flex;flex-wrap:wrap;margin:8px 0 12px;border-bottom:1px solid #bad6c4}
 #modal .module-groups button {flex:1 0 auto;min-height:44px;background:transparent;color:#476355;border:0;border-radius:0;padding:6px;font-size:14px}
 #modal .module-groups button[aria-pressed="true"] {box-shadow:inset 0 -3px #126c58;color:#105443;background:#eef7f1}
-#modal #module-actions summary {display:flex;gap:8px;align-items:center;background:white;justify-content:space-between;flex-wrap:wrap}
-#modal #module-actions summary::-webkit-details-marker {display:none}
-#modal #module-actions summary:hover,#modal #module-actions details[open] > summary {background:#e5f3ea}
+#modal :is(#module-actions,.main-button-editor) summary {display:flex;gap:8px;align-items:center;background:white;justify-content:space-between;flex-wrap:wrap}
+#modal :is(#module-actions,.main-button-editor) summary::-webkit-details-marker {display:none}
+#modal :is(#module-actions,.main-button-editor) summary:hover,#modal :is(#module-actions,.main-button-editor) details[open] > summary {background:#e5f3ea}
 .module-assignment {margin-inline-start:auto;display:flex;align-items:center;gap:10px;font-weight:500;color:#12654e;text-align:end;min-width:0;overflow-wrap:anywhere}
 .module-assignment::after {content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 4px}
 details[open] > summary .module-assignment::after {transform:rotate(225deg);margin-block:4px 0}
 .module-assignment[data-empty] {color:#54665f}
-#module-actions details:not([open]) .module-assignment[data-empty]::after {content:"+";border:0;transform:none;width:auto;height:auto;margin:0;font-size:18px;line-height:1}
+:is(#module-actions,.main-button-editor) details:not([open]) .module-assignment[data-empty]::after {content:"+";border:0;transform:none;width:auto;height:auto;margin:0;font-size:18px;line-height:1}
 .module-options > summary {cursor:pointer;padding:12px 0;min-height:44px;text-align:center;color:#245a47}
 #modal [data-module-panel][hidden] {display:none}
 [data-free-prompt]{margin:0}
@@ -2235,3 +2235,39 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #modal .alignment-tools button{white-space:normal;overflow-wrap:anywhere;min-height:36px}
 #modal .free-button-canvas.multiple .resize-handle{display:none}
 #modal .screen-drag-guides [data-screen-guide="y"].text-baseline{border-top:2px solid #50e8ff;box-shadow:0 1px 1px #0009}
+
+
+/* Object selection and editing share a single properties column. */
+#modal .object-toolbar,#modal .object-heading,#modal .object-selection {
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+}
+#modal .object-toolbar {width:min(100%,560px,66svh);justify-self:center}
+#modal .object-toolbar .screen-editor-controls {width:auto}
+#modal .object-toolbar .screen-add-options {
+ width:min(500px,calc(100vw - 42px));grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:4px;
+}
+#modal .object-toolbar .screen-add-options button {min-height:48px;overflow-wrap:anywhere;white-space:normal;padding:8px;min-width:0}
+#modal .object-toolbar .screen-add-options span {min-width:0}
+#modal .object-heading {margin:0 0 10px}
+#modal .object-heading h3,#modal .object-title {margin:0;overflow-wrap:anywhere}
+#modal .objects-back {border:none;background:none;color:#10614c;min-height:44px;padding:4px 0}
+#modal .object-list {display:grid;border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
+#modal .object-list button {
+ display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,auto) 16px;align-items:center;
+ text-align:start;gap:10px;padding:12px;min-height:52px;color:#174535;background:#fff;
+ border-radius:0;border:0;white-space:normal;overflow-wrap:anywhere;font-weight:550;
+}
+#modal .object-list button+button {border-top:1px solid #d5e6db}
+#modal .object-list button:hover,#modal .object-list button[aria-pressed=true] {background:#e8f7ef}
+#modal .object-list button:focus-visible {outline-offset:-3px}
+#modal .object-list :is(svg,.builtin-icon) {margin:0;width:18px;height:18px;color:#12654e}
+#modal .object-list small {max-width:12ch;font-size:14px;color:#50675f;font-weight:400;text-align:end}
+#modal .object-list span:last-child {font-size:20px;text-align:center}
+#modal [data-object-group][hidden] {display:none}
+#modal [data-position-axis] {width:100%;accent-color:#126c58;min-height:36px}
+@media(max-width:760px){
+ #modal .screen-workspace:has(.object-toolbar){grid-template-rows:auto 1fr}
+ #modal .object-toolbar {width:min(100%,450px,61svh)}
+ #modal .object-toolbar .screen-multiselect-toggle {font-size:14px;padding:8px}
+ #modal .object-list button {gap:6px;padding:10px}
+}

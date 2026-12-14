@@ -119,23 +119,6 @@ function moduleEditorPreview(module) {
  </div>`;
 }
 
-// Show the current assignment without opening the action editor.
-function moduleActionSummary(module,side,gesture) {
- if(gesture==='longpress'&&!ButtonFaces.canAssignLongPress(module,side))return studioT('Zie 1× indrukken');
- const action=ButtonFaces.action(module,side,gesture);
- if(action==='none')return studioT('Actie kiezen');
- const [type,id,cap,amount]=action.split('|');
- if(type==='choose-flow'||['flow','advancedflow'].includes(type)&&studioActionLocked(action))return studioT('Homey Flow starten');
- const mode=buttonActionModes.find(([key])=>key===type);
- if(mode && (!id || studioActionLocked(action)))return studioT(mode[1]);
- if(NumericActions.isType(type)){
-  const device=catalog.devices.find(item=>item.id===id);
-  if(!cap||!device||!NumericActions.parse(action))return studioT(mode[1]);
-  return device.name+' · '+actionLabel(action)+' ('+amount+')';
- }
- return actionLabel(action);
-}
-
 // Keep the selected controls visible when selecting an object or revealing an invalid field.
 function selectModuleGroup(group) {
  editor.moduleGroup=group;
@@ -156,10 +139,7 @@ function moduleEditor(module) {
  const lighting = measurement
   ? `<p class="muted">${studioT("Bij een waarde blijft het statuslampje uit.")}</p>`
   : buttonStatusEditor(module,side);
- const actions=buttonGestureSections(module,side).map(([id,label,body])=>{
-  const available=id!=='longpress'||ButtonFaces.canAssignLongPress(module,side);
-  return [id,label,body,moduleActionSummary(module,side,id),available&&ButtonFaces.action(module,side,id)==='none'];
- });
+ const actions=assignedButtonSections(module,side);
  const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;
  const groups=[['actions','Acties'],['display','Weergave'],['lighting','Statuslampje']];
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];

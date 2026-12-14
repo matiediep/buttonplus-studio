@@ -453,6 +453,13 @@ function setPreviewText(element,value) {
  if(!text)return null;
  const unit=element.dataset.previewTextUnit;
  const content=value+DisplayModel.unitSuffix(unit);
+ if(element.dataset.element!==undefined&&editor?.kind==='screens'){
+  const row=$(`.object-list [data-value="${Number(element.dataset.element)}"] small`);
+  if(row){
+   const reading=unit===undefined?value+DisplayModel.unitSuffix(element.querySelector('.display-unit')?.textContent.trim()):content;
+   if(row.textContent!==reading)row.textContent=reading;
+  }
+ }
  const preview=element.querySelector('.panel-text-preview');
  if((preview?.dataset?.full??text.textContent)!==content){
   if(preview?.dataset?.full!==undefined)preview.dataset.full=content;
@@ -1102,6 +1109,10 @@ function screenSelection() {
  return editor?.screenSelection ?? (selected<0 ? [] : [selected]);
 }
 function setScreenSelection(indices) {
+ if(selected!==indices.at(-1)){
+  editor.objectGroup=null;
+  for(const key of ['content','style','position'])if(editor.screenSections)delete editor.screenSections['object-'+key];
+ }
  editor.screenSelection=indices;
  selected=indices.at(-1)??-1;
 }
@@ -1124,15 +1135,62 @@ function alignmentTools(elements){
   `<button type="button" data-align-objects="${key}">${studioT(label)}</button>`).join('')}</fieldset>`;
 }
 
-// Show the shared alignment controls for multiple objects.
+// Name each object from its existing source or content without fetching device data.
+function screenObjectInfo(element) {
+ const type=element.type;
+ const label=studioT(({text:'Tekst',value:'Waarde',icon:'Icoon',rectangle:'Rechthoek',circle:'Cirkel',image:'Afbeelding'})[type]||'Afbeelding');
+ if(type==='value'){
+  const capability=capabilityFor(element);
+  const id=element.source?.split('|')[0];
+  const device=catalog.devices.find(item=>item.id===id);
+  const name=[device?.name,id===SystemValues.id&&capability?.title?studioT(capability.title):capability?.title].filter(Boolean).join(' · ');
+  const value=capability&&!element.nativeMedia&&!element.trendChart&&!element.rainChart?screenTextContent(element,capability).text:'';
+  return {name:name||label,detail:value||label};
+ }
+ const icon=type==='icon'&&IconLibrary.get(element.icon);
+ const name=icon?iconDisplayName(icon):element.text;
+ return {name:name||label,detail:name?label:''};
+}
+
+// Use the original element index even when layers overlap or some objects are hidden.
+function screenObjectList(screen) {
+ const active=new Set(screenSelection());
+ const rows=screen.elements.map((element,index)=>{
+  if(!DisplayModel.visibleOn(element,screen.id))return '';
+  const {name,detail}=screenObjectInfo(element);
+  const glyph=screenAddGlyphs[element.type==='rectangle'?'shape':element.type]||screenAddGlyphs.image;
+  const image=element.type==='icon'?iconImage(element.icon,'#12654e',20):'';
+  const multiple=editor.selectByTap||active.size>1;
+  return `<button type="button" data-action="screen-object" data-value="${index}" ${multiple?'aria-pressed="'+active.has(index)+'"':''}>
+   ${image?`<span aria-hidden="true">${image}</span>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`}
+   <span>${esc(name)}</span><small>${esc(detail)}</small><span aria-hidden="true">${multiple?(active.has(index)?'☑':'☐'):'›'}</span>
+  </button>`;
+ }).filter(Boolean);
+ return `<div class="object-heading"><h3>${studioT('Objecten op dit scherm')}</h3><small>${rows.length}</small></div>
+  ${rows.length?`<div class="object-list">${rows.join('')}</div>`:`<button type="button" data-action="screen-add-first">${studioT('Objecten toevoegen')}</button>`}
+  ${hiddenScreenElementsHTML(screen)}`;
+}
+
+// Return from either a selected object or the physical button settings.
+function screenObjectsBack(){
+ return `<button type="button" class="objects-back" data-action="screen-overview">← ${studioT('Alle objecten')}</button>`;
+}
+
+// Keep the list available while adding to a selection.
 function screenSelectionProps(screen) {
  const count=screenSelection().length;
- if(count<2)return elementProps(screen.elements[selected]);
- return `<p role="status">${studioT('⟦0⟧ onderdelen geselecteerd',{0:count})}</p>${alignmentTools(screenSelection().map(index=>screen.elements[index]))}`;
+ if(count!==1||editor.selectByTap){
+  const tools=count>1?alignmentTools(screenSelection().map(index=>screen.elements[index])):'';
+  const status=count||editor.selectByTap?`<div class="object-selection"><span role="status">${studioT('⟦0⟧ onderdelen geselecteerd',{0:count})}</span>${screenObjectsBack()}</div>`:'';
+  return status+tools+screenObjectList(screen);
+ }
+ const element=screen.elements[selected];
+ return screenObjectsBack()+`<h3 class="object-title">${esc(screenObjectInfo(element).name)}</h3>`+elementProps(element);
 }
 function selectInsertedScreenObjects(first) {
  const indices=Array.isArray(first)?first:editor.item.elements.slice(first).map((_,index)=>first+index);
  setScreenSelection(indices);
+ editor.selectByTap=false;
  editor.editMainButtons=false;
  redrawEditorAt(indices.length>1?'[data-screen-selection-frame]':`[data-element="${selected}"]`);
 }
@@ -1310,7 +1368,7 @@ function designEditorWorkspace(preview, properties) {
 function screenEditorWorkspace(screen) {
  const background=screen.backgroundId||screen.background;
  const editingSide=editor.editMainButtons ? buttonActionSide() : -1;
- return designEditorWorkspace(`${screenAddMenu(`
+ return designEditorWorkspace(`<div class="object-toolbar">${screenAddMenu(`
      ${screenAddButton('text','Tekst','data-action="add-element" data-value="text"')}
      ${screenAddButton('value','Waarde','data-action="add-element" data-value="value"')}
      ${screenAddButton('icon','Icoon','data-action="pick-icon" data-value="new"')}
@@ -1322,13 +1380,14 @@ function screenEditorWorkspace(screen) {
      ${screenAddButton('image','SVG-afbeelding','data-action="upload-image"')}
      ${background?'':screenAddButton('background','Achtergrondafbeelding','data-action="upload-background"')}
    `)}
-   ${screenEditorPreview(screen)}
    <div class="screen-editor-controls">
     <button type="button" class="screen-multiselect-toggle" data-action="screen-multiselect"
      aria-pressed="${!!editor.selectByTap}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
      <path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M8 12l3 3 5-6"/>
-    </svg><span>${studioT('Meerdere objecten selecteren')}</span></button>
+    </svg><span>${studioT('Meerdere selecteren')}</span></button>
    </div>
+   </div>
+   ${screenEditorPreview(screen)}
    <div class="screen-side-links" role="group" aria-label="${studioT('Knop kiezen')}">
     ${[0,1].map(side=>`<button type="button" data-action="screen-button-actions" data-value="${side}" aria-pressed="${side===editingSide}">${studioT(side?'Rechterknop':'Linkerknop')}</button>`).join('')}
    </div>
@@ -1338,14 +1397,12 @@ function screenEditorWorkspace(screen) {
 function screenEditorFields(screen) {
  if (editor.editMainButtons) return mainButtonFields();
  return `<div class="screen-editor-fields">
-  <h3>${studioT('Eigenschappen')}</h3>
   <div class="editorprops">${screenSelectionProps(screen)}</div>
   ${screenBackgroundProperties(screen)}
   <div class="screen-object-tools">
    <span id="screen-object-duplicate-control">${screenObjectDuplicateButton()}${screenObjectBackButton()}</span>
    <span id="screen-object-remove-control">${screenObjectRemoveButton()}</span>
   </div>
-  ${hiddenScreenElementsHTML(screen)}
  </div>`;
 }
 
@@ -1361,6 +1418,8 @@ function screenEditorSections(group, fields, {openFirst=true,initialSection}={})
 
 function revealEditorSection(target) {
  if(!target?.closest?.('#modal'))return;
+ const objectPanel=target.closest('[data-object-group]');
+ if(objectPanel?.hidden)showObjectGroup(objectPanel.dataset.objectGroup);
  const modulePanel=target.closest('[data-module-panel]');
  if(modulePanel?.hidden)selectModuleGroup(modulePanel.dataset.modulePanel);
  for(let section=target.closest('details:not(.screen-add-menu)');section;section=section.parentElement.closest('details:not(.screen-add-menu)')){
@@ -1621,8 +1680,46 @@ function elementProps(e) {
    ? `<label class="field"><span>${studioT('Hoekradius (px)')}</span><input data-prop="radius" type="number" min="0" max="120" required value="${e.radius??0}"></label>` : '';
   fields.push(['shape',type==='circle'?'Cirkel':'Rechthoek',designColorField('Vulkleur','data-prop="colorId"',e,'color','#27343C')+cornerRadius]);
  }
- fields.push(['visibility','Zichtbaarheid',elementPageFields(e)]);
- return screenEditorSections('object',fields);
+ const content=fields.filter(([id])=>id==='settings'||id==='shape'||id==='icon'&&type==='icon');
+ const style=fields.filter(field=>!content.includes(field));
+ const groups=[['content','Inhoud',content],['style','Opmaak',style],
+  ['position','Positie',[['position','Positie',screenPositionFields(e)],['visibility','Zichtbaarheid',elementPageFields(e)]]]]
+  .filter(([, ,items])=>items.length);
+ const active=groups.some(([id])=>id===editor.objectGroup)?editor.objectGroup:groups[0][0];
+ return `<div class="module-groups" role="group" aria-label="${studioT('Eigenschappen')}">${groups.map(([id,label])=>
+  `<button type="button" data-action="object-group" data-value="${id}" aria-pressed="${id===active}" aria-controls="object-${id}">${studioT(label)}</button>`).join('')}</div>
+  ${groups.map(([id,,items])=>`<div id="object-${id}" data-object-group="${id}" ${active===id?'':'hidden'}>${screenEditorSections('object-'+id,items)}</div>`).join('')}`;
+}
+
+// Keep coordinates current after dragging without rebuilding the other controls.
+function syncPositionFields(element){
+ for(const input of document.querySelectorAll('#modal [data-position-axis]')){
+  const axis=input.dataset.positionAxis;
+  const limit=axis==='x'?DisplayModel.WIDTH:DisplayModel.HEIGHT;
+  const size=DisplayModel.elementSize(element);
+  input.max=Math.max(0,limit-(axis==='x'?size.width:size.height));
+  input.value=Math.round(element[axis]*limit/100);
+  input.closest('label').querySelector('output').textContent=input.value+' px';
+ }
+}
+
+// Show pixel coordinates while retaining the existing percentage-based design format.
+function screenPositionFields(element){
+ const position=DisplayModel.normalize(element);
+ const size=DisplayModel.elementSize(position);
+ return [['x',DisplayModel.WIDTH,size.width],['y',DisplayModel.HEIGHT,size.height]].map(([key,limit,extent])=>{
+  const value=Math.round(position[key]*limit/100);
+  return `<label class="field"><span>${studioT(key==='x'?'Horizontaal':'Verticaal')} · <output>${value} px</output></span>
+   <input type="range" min="0" max="${Math.max(0,limit-extent)}" value="${value}" data-position-axis="${key}"></label>`;
+ }).join('');
+}
+
+// Switch groups in place so pending inputs, focus and layout selections survive.
+function showObjectGroup(group){
+ editor.objectGroup=group;
+ for(const button of document.querySelectorAll('#modal [data-action="object-group"]'))button.setAttribute('aria-pressed',String(button.dataset.value===group));
+ for(const section of document.querySelectorAll('#modal [data-object-group]'))section.hidden=section.dataset.objectGroup!==group;
+
 }
 
 async function selectScreenButton(button) {
@@ -1695,6 +1792,36 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='delete-design'){showDesignDeletion(b.dataset.kind,v);return;}
  if(a==='confirm-delete-design'){deleteLibraryDesign(b.dataset.kind,v);return;}
  if(a==='screen-button-actions')return selectScreenButton(b);
+ if(a==='object-group'){showObjectGroup(v);return;}
+ if(a==='screen-add-first'){
+  const menu=$('#modal .screen-add-menu');
+  menu.open=true;
+  menu.querySelector('summary').focus();
+  return;
+ }
+ if(a==='screen-overview'){
+  editor.editMainButtons=false;
+  editor.selectByTap=false;
+  const index=selected;
+  setScreenSelection([]);
+  const hidden=index>=0&&!DisplayModel.visibleOn(editor.item.elements[index],editor.item.id);
+  redrawEditorAt(index<0?'.object-toolbar summary':`[data-action="${hidden?'select-hidden-element':'screen-object'}"][data-value="${index}"]`);
+  return;
+ }
+ if(a==='screen-object'){
+  const index=Number(v);
+  if(editor.selectByTap||screenSelection().length>1||e.ctrlKey||e.metaKey){
+   editor.selectByTap=true;
+   $('.screen-multiselect-toggle').setAttribute('aria-pressed','true');
+   toggleScreenSelection($('#canvas'),index);
+   $(`[data-action="screen-object"][data-value="${index}"]`)?.focus({preventScroll:true});
+  }else{
+   setScreenSelection([index]);
+   syncScreenCanvasSelection($('#canvas'));
+   $('.objects-back')?.focus();
+  }
+  return;
+ }
  if(a==='open-weather-templates'||(['edit-design','new-design'].includes(a)&&tab==='modules'))await ensureEditorCatalogue();
  if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':editor=null;$('#modal').close();break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
  navigateBrowserPreview(b,+v);
@@ -1727,7 +1854,7 @@ case'remove-text-icon':{
  editor.item.elements[selected].nativeMedia.options.splice(Number(v),1);
  redrawEditorAt('[data-action="add-icon-value"]');
  break;
-}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':setScreenSelection([Number(v)]);redrawEditorAt(`[data-action="select-hidden-element"][data-value="${selected}"]`);break;case'tab':selectLibraryTab(v);break;case'new-design':if(tab==='modules'&&catalog.homey)openNewModuleChoice();else editDesign(null,tab,true);break;case'edit-design':editDesign(v,tab);break;case'duplicate-design':{let x=structuredClone(state[tab].find(x=>x.id===v));x.id='d'+Date.now();x.name+=' '+studioT('(kopie)');state[tab].push(x);duplicateLibraryGroupMember(tab,v,x.id);persist();render();toast(studioT("Kopie toegevoegd aan de bibliotheek."));break}case'screen-multiselect':editor.selectByTap=!editor.selectByTap;if(editor.editMainButtons){editor.editMainButtons=false;redrawEditorAt('.screen-multiselect-toggle');}else b.setAttribute('aria-pressed',editor.selectByTap);break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
+}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'tab':selectLibraryTab(v);break;case'new-design':if(tab==='modules'&&catalog.homey)openNewModuleChoice();else editDesign(null,tab,true);break;case'edit-design':editDesign(v,tab);break;case'duplicate-design':{let x=structuredClone(state[tab].find(x=>x.id===v));x.id='d'+Date.now();x.name+=' '+studioT('(kopie)');state[tab].push(x);duplicateLibraryGroupMember(tab,v,x.id);persist();render();toast(studioT("Kopie toegevoegd aan de bibliotheek."));break}case'screen-multiselect':editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection([]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
  const draft=editor;
  const fontFamily='roboto';
  if(document.fonts){
@@ -1765,7 +1892,21 @@ function selectPage(id, fromPreview = false) {
  pageId=id;
  render();
 }
+// Apply the same coordinates to the draft and the canvas without rebuilding the active slider.
+function updateObjectPosition(input){
+ const axis=input.dataset?.positionAxis;
+ if(!['x','y'].includes(axis)||!hasSelectedScreenObject())return;
+ const element=editor.item.elements[selected];
+ const limit=axis==='x'?DisplayModel.WIDTH:DisplayModel.HEIGHT;
+ if(element.align&&element.align!==1)Object.assign(element,DisplayModel.normalize(element));
+ element[axis]=Number((input.valueAsNumber*100/limit).toFixed(4));
+ input.closest('label').querySelector('output').textContent=input.value+' px';
+ const node=$(`#canvas [data-element="${selected}"]`);
+ if(node)moveScreenElement(node,element);
+}
+
 document.addEventListener('input',e=>{let t=e.target;
+ if(t.dataset?.positionAxis)return updateObjectPosition(t);
  if(editor?.kind==='screens'&&t.matches('[data-icon-range],[data-meter-limit]')){
   const element=editor.item.elements[selected],media=element.nativeMedia;
   if(t.matches('[data-icon-range]'))media.options[Number(t.dataset.iconRange)].min=t.valueAsNumber;
@@ -1795,7 +1936,11 @@ document.addEventListener('input',e=>{let t=e.target;
  }
  return;
 }if(t.matches('[data-unit-preset]')&&editor){updateUnitSelection(t.value,editor.item.elements[selected]);return}if(t.id==='design-name'&&editor)editor.item.name=t.value;if(t.dataset.prop&&editor){const el=editor.item.elements[selected],key=t.dataset.prop;
- if(key==='text')applyTextBreak(t,el,'screen');
+ if(key==='text'){
+  applyTextBreak(t,el,'screen');
+  const title=$('.object-title');
+  if(title)title.textContent=t.value||studioT('Tekst');
+ }
  if(key==='hiddenOnScreen')DisplayModel.setHiddenOn(el,editor.item.id,t.checked);
  else if(key==='underline'){
   el.underline=t.checked;
@@ -1825,7 +1970,7 @@ document.addEventListener('input',e=>{let t=e.target;
  if(['allScreens','hiddenOnScreen'].includes(key)){
   redrawEditorAt(`[data-prop="${key}"]`);return
  }
- if(['text','unit','rounding','valueFormat','valueIconPosition','textIconPosition'].includes(key))fitAutoScreenTextBox(el);
+ if(['text','unit','rounding','valueFormat','valueIconPosition','textIconPosition'].includes(key)&&fitAutoScreenTextBox(el))syncPositionFields(el);
  if(key==='unit'){const choices=$('[data-unit-preset]');if(choices)choices.value=unitSelection(el)}
  const node=$(`[data-element="${selected}"]`);if(node)node.outerHTML=elementHTML(el,selected);
  }});
@@ -2034,6 +2179,7 @@ document.addEventListener('click',event=>{
  const menu=$('#modal .screen-add-menu[open]');
  if(!menu)return;
  const item=event.target.closest('.screen-add-options button');
+ if(event.target.closest('[data-action="screen-add-first"]'))return;
  if(item||!menu.contains(event.target))menu.open=false;
  if(item)menu.querySelector('summary').focus({preventScroll:true});
 });
@@ -2142,7 +2288,10 @@ document.addEventListener('pointerdown',event=>{
   if(up.pointerId!==pointer)return;
   guideX.hidden=guideY.hidden=true;
   canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;
-  if(moved&&corner&&members.length===1)$('.editorprops').innerHTML=screenSelectionProps(editor.item);
+  if(moved&&members.length===1&&!editor.selectByTap){
+   if(corner)$('.editorprops').innerHTML=screenSelectionProps(editor.item);
+   else syncPositionFields(members[0].element);
+  }
   if(!moved&&!corner&&node&&up.type==='pointerup'){
    if(tapSelect)toggleScreenSelection(canvas,index);
    else if(members.length>1){

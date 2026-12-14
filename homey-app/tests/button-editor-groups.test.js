@@ -50,11 +50,11 @@ for(const base of ['../settings','../../standalone-studio/vendor/studio/settings
  test(base+' distinguishes hold settings, unassigned targets and locked actions',()=>{
   const run=editorContext();
   run("editor.item.actions[0]='adjust|desk|dim|5'");
-  assert.equal(run("moduleActionSummary(editor.item,0,'longpress')"),'Zie 1× indrukken');
-  assert.equal(run("moduleActionSummary(editor.item,0,'click')"),'Lamp <bureau> · Licht verhogen (5)');
+  assert.equal(run("buttonActionSummary(editor.item,0,'longpress')"),'Zie 1× indrukken');
+  assert.equal(run("buttonActionSummary(editor.item,0,'click')"),'Lamp <bureau> · Licht verhogen (5)');
   run("editor.item.actions[0]='toggle||onoff'");
-  assert.equal(run("moduleActionSummary(editor.item,0,'click')"),'Apparaat aan/uit');
+  assert.equal(run("buttonActionSummary(editor.item,0,'click')"),'Apparaat aan/uit');
   run("studioActionLocked=()=>true;editor.item.actions[0]='on|foreign|onoff'");
-  assert.equal(run("moduleActionSummary(editor.item,0,'click')"),'Apparaat inschakelen');
+  assert.equal(run("buttonActionSummary(editor.item,0,'click')"),'Apparaat inschakelen');
  });
 }

@@ -52,6 +52,36 @@ for(const [name,api]of [['Homey',require('../settings/screen-objects')],['Deskto
 }
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 for(const root of ['homey-app/settings','standalone-studio/vendor/studio/settings']){
+ // Exercise the same list, layer selection and position controls in both editors.
+ test(root+': object rows retain layer indices and escape names when a shared object is hidden',()=>{
+  const directory=path.resolve(__dirname,'../..',root);
+  const context=vm.createContext({
+   document:{addEventListener(){},querySelector:selector=>selector.startsWith('#canvas')?null:{addEventListener(){}}},
+   window:{},setInterval(){},studioT:key=>key,DisplayModel:require(path.join(directory,'display-model')),
+  });
+  const run=source=>vm.runInContext(source,context);
+  run(fs.readFileSync(path.join(directory,'studio.js'),'utf8'));
+  run(`editor={kind:'screens',item:{id:'s',elements:[
+   {type:'text',text:'<Lamp>',x:10,y:15,width:20},
+   {type:'text',text:'hidden',allScreens:true,hiddenOnScreens:['s']},
+   {type:'text',text:'Clock',x:10,y:15,width:20}
+  ]}};setScreenSelection([])`);
+  const list=run('screenObjectList(editor.item)');
+  assert.match(list,/data-action="screen-object" data-value="0"[^]*&lt;Lamp&gt;/);
+  assert.match(list,/data-action="screen-object" data-value="2"[^]*Clock/);
+  assert.doesNotMatch(list,/data-action="screen-object" data-value="1"/);
+  assert.match(list,/data-action="select-hidden-element" data-value="1"/);
+  const multi=run('editor.selectByTap=true;setScreenSelection([2,0]);screenSelectionProps(editor.item)');
+  assert.equal((multi.match(/aria-pressed="true"/g)||[]).length,2);
+  assert.match(multi,/data-align-objects="baseline"/);
+  run("editor.selectByTap=false;setScreenSelection([2]);editor.objectGroup='position'");
+  assert.match(run('screenPositionFields(editor.item.elements[2])'),/max="256" value="32" data-position-axis="x"/);
+  run(`updateObjectPosition({dataset:{positionAxis:'x'},valueAsNumber:80,value:'80',closest:()=>({querySelector:()=>({})})})`);
+  assert.equal(run('editor.item.elements[2].x'),25);
+  assert.equal(run('editor.item.elements[0].x'),10);
+  assert.equal(run('setScreenSelection([]);editor.objectGroup'),null);
+  assert.match(run("screenObjectList({id:'s',elements:[]})"),/data-action="screen-add-first"/);
+ });
  test(root+': the add menu and selection-specific object controls use their own groups',()=>{
   const read=file=>fs.readFileSync(path.resolve(__dirname,'../..',root,file),'utf8');
   const source=read('studio.js'),snippet=source.slice(source.indexOf('function screenSelection()'),source.indexOf('function hiddenScreenElementsHTML'));
@@ -63,7 +93,9 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
    studioT:x=>x, esc:x=>x, screenHTML:()=>'<div>preview</div>',
    document:{addEventListener(){}},
    ScreenObjects:require(path.resolve(__dirname,'../..',root,'screen-objects')),
-   hiddenScreenElementsHTML:()=>'', screenBackgroundProperties:()=>'', mainButtonFields:()=>'', elementProps:()=>'',
+   DisplayModel:require(path.resolve(__dirname,'../..',root,'display-model')),
+   IconLibrary:require(path.resolve(__dirname,'../..',root,'icon-library')),
+   iconDisplayName:icon=>icon.name,iconImage:()=>'',hiddenScreenElementsHTML:()=>'', screenBackgroundProperties:()=>'', mainButtonFields:()=>'', elementProps:()=>'',
   });
   vm.runInContext(rgb+snippet,context);
   const preview=()=>context.screenEditorWorkspace(item), fields=()=>context.screenEditorFields(item);

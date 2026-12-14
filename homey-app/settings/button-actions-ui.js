@@ -20,6 +20,31 @@ function buttonGestureSections(buttons, side, {testButton} = {}) {
    : (gesture==='longpress'?longPressHint():'')+buttonActionEditor(buttons,side,gesture)+(testButton?.(gesture,label)??'')]);
 }
 
+// Show the current assignment without opening the action editor.
+function buttonActionSummary(module,side,gesture) {
+ if(gesture==='longpress'&&!ButtonFaces.canAssignLongPress(module,side))return studioT('Zie 1× indrukken');
+ const action=ButtonFaces.action(module,side,gesture);
+ if(action==='none')return studioT('Actie kiezen');
+ const [type,id,cap,amount]=action.split('|');
+ if(type==='choose-flow'||['flow','advancedflow'].includes(type)&&studioActionLocked(action))return studioT('Homey Flow starten');
+ const mode=buttonActionModes.find(([key])=>key===type);
+ if(mode && (!id || studioActionLocked(action)))return studioT(mode[1]);
+ if(NumericActions.isType(type)){
+  const device=catalog.devices.find(item=>item.id===id);
+  if(!cap||!device||!NumericActions.parse(action))return studioT(mode[1]);
+  return device.name+' · '+actionLabel(action)+' ('+amount+')';
+ }
+ return actionLabel(action);
+}
+
+// Share gesture rows between main-screen buttons and the smaller button displays.
+function assignedButtonSections(module,side,options) {
+ return buttonGestureSections(module,side,options).map(([id,label,body])=>{
+  const available=id!=='longpress'||ButtonFaces.canAssignLongPress(module,side);
+  return [id,label,body,buttonActionSummary(module,side,id),available&&ButtonFaces.action(module,side,id)==='none'];
+ });
+}
+
 function mainButtonRgbAvailable() {
  const current = view === 'config' ? panel() : state.panels.find(p => p.id === sharedPanelEditor?.snapshot?.panelId);
  if (current) return panelMainDisplayRgb(current);
@@ -43,7 +68,7 @@ function mainButtonFields() {
    aria-label="${esc(sideName+' · '+studioT(label)+' · '+studioT('testen'))}"
     ${studioActionLocked(action)||checkActionInput(action)||action==='none'&&!light.glow? 'disabled':''}>${studioT('Actie testen')}</button>`;
  };
- const sections=buttonGestureSections(buttons,side,{testButton});
+ const sections=assignedButtonSections(buttons,side,{testButton});
  const lighting=`
    <div class="module-field-pair">
     ${paletteSelect(studioT('Lampje vooraan'),'data-main-light="frontColorId" data-palette-fallback="#000000"',light.frontColorId)}
@@ -56,8 +81,8 @@ function mainButtonFields() {
     `<p class="configuration-hint">${studioT('De korte highlight duurt 0,6 seconde. Het paneel gebruikt één highlightkleur voor zijn hoofdschermknoppen.')}</p>`:''}
  `;
  return `<section class="main-button-editor screen-side-properties" aria-labelledby="main-button-title">
-  <h3 id="main-button-title">${sideName}</h3>
-  ${screenEditorSections('keys',[...sections,...(rgbAvailable?[['lighting','Knopverlichting',lighting]]:[])])}
+  ${screenObjectsBack()}<h3 id="main-button-title">${sideName}</h3>
+  ${screenEditorSections('keys',[...sections,...(rgbAvailable?[['lighting','Knopverlichting',lighting]]:[])],{openFirst:false})}
  </section>`;
 }
 
@@ -277,7 +302,7 @@ document.addEventListener('input',event=>{
  const value = type==='adjust' && Number(input.value)<=0 ? '' : input.value;
  ButtonFaces.setAction(buttons,side,`${type}|${id}|${cap}|${direction==='-'?'-':''}${value}`,gesture);
  const summary=input.closest?.('[data-screen-section]')?.querySelector('.module-assignment');
- if(summary)summary.textContent=moduleActionSummary(buttons,side,gesture);
+ if(summary)summary.textContent=buttonActionSummary(buttons,side,gesture);
 });
 
 function checkButtonActionInputs(module) {
