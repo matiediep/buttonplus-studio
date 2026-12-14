@@ -1,3 +1,5 @@
+#include "media_art.h"
+#include "main_view_format.h"
 #include "panel_notifications.h"
 #include "panel_incidents.h"
 #include "panel_pin.h"
@@ -1021,7 +1023,7 @@ esp_err_t hardware_draw_page(unsigned page, bool draw_main, bool show_sync, bool
     button_display_set_painted_page(0);
     const int64_t start = esp_timer_get_time();
     const unsigned before_bytes = wire_pixel_bytes, before_windows = wire_windows;
-    const bool custom_main = draw_main && (main_views_active() || panel_incidents_active(page) || panel_notifications_visible() || panel_pin_active());
+    const bool custom_main = draw_main && (media_art_target(main_views_base_page(),0) || main_views_active() || panel_incidents_active(page) || panel_notifications_visible() || panel_pin_active());
     if (draw_main && !custom_main) main_display_clear_audio_titles();
     const bool main_first = main_transition && custom_main;
     esp_err_t error = ESP_ERR_NOT_SUPPORTED;

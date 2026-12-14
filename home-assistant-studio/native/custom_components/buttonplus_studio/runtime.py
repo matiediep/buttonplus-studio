@@ -31,6 +31,8 @@ class StudioRuntime:
         hass = studio.hass
         studio.energy_manager = await async_get_manager(hass)
         await studio.transport.start()
+        from .media_artwork import observe
+        studio.spawn_background(observe(studio))
         await studio.diagnostics.start()
         self.listeners.append(hass.bus.async_listen(EVENT_STATE_CHANGED, studio.entity_changed))
         self.listeners.append(async_track_time_interval(hass, studio.refresh_clock, timedelta(seconds=15)))

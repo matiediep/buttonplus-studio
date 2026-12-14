@@ -424,9 +424,14 @@ class ControllerLinks:
         for row in rows:
             if (not isinstance(row, dict) or type(row.get("id")) is not int or not 1 <= row["id"] <= 65535
                     or row["id"] in identifiers or not isinstance(row.get("source"), str)
-                    or not (isinstance(row.get("item"), dict) or row.get("devicePage") is True)
+                    or not (isinstance(row.get("item"), dict) or row.get("devicePage") is True
+                            or isinstance(row.get("mediaArt"), dict))
                     or not self.allow_direct_binding(panel, peer, row)):
                 raise ValueError("Kies deze livebronnen eerst in Home Assistant.")
+            if "mediaArt" in row:
+                from .media_artwork import valid_binding
+                if not valid_binding(row):
+                    raise ValueError("Ongeldige media-afbeelding.")
             identifiers.add(row["id"])
         if body.get("validateOnly") is True:
             return {"configured": True}

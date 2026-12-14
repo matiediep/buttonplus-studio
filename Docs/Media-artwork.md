@@ -1,0 +1,23 @@
+# Volatile media artwork on main and button displays
+
+Approved for local testing on 14 December 2026. Firmware 0.3.351 introduces record 28 and core/media/frame. See the firmware developer reference for byte layout.
+
+## Ownership and lifetime
+
+The saved object describes a player or current multimedia selection, destination rectangle, fit or fill, corner radius, source preference and pause, stop and fallback behaviour. Store no live image, URL, digest or playback history in a design, library, export, backup, log or diagnostics. The panel can draw a fallback music note without a bitmap. Keep normal button actions and layout bounds intact.
+
+Only the active controller follows players referenced by the confirmed design. Resolve Sonos groups at the coordinator and use BluOS status or the authorised Home Assistant media entity. Accept a station logo when no track cover exists. A single unclassified image cannot reliably be labelled as a cover or logo. Never perform an external title search.
+
+Process one conversion at a time per controller and check the player again before sending a replacement. Reject arbitrary user URLs, redirects to untrusted origins, unsupported content, oversized inputs and excessive decoded pixel counts before rasterising. Restrict local access to the verified player. Use no disk-backed rasteriser, HTTP response cache, retained message, persistent live-value queue or image history. Release input, intermediate and output references on success, error, cancellation and shutdown. Retain only current identifiers needed for deduplication and recovery.
+
+## Panel behaviour
+
+Use the paired encrypted HTTP connection. Authorise each transfer against the active design revision, writer and bound source. Reject out-of-range dimensions, byte counts, offsets and stale generations before touching the display. Gate placement on firmware support. Never route live artwork through persistent image staging or design uploads.
+
+Send one aspect-preserving RGB565 raster per source sized for its destinations. Fit centres content over the existing background. Fill crops centrally. Size for the most demanding scale across both modes, subject to a tested pixel budget. A 120 × 120 raster uses 28,800 bytes. Replacement may temporarily require both old and incoming buffers. Bound aggregate memory and time for incomplete transfers. Avoid per-object copies. Confirm replacement only after complete validation and activation. Discard superseded work and prevent late replies from reviving a cleared image.
+
+Clear on missing artwork, stop, source removal, design replacement or lease expiry. Pause may retain the current image while the controller confirms it is still needed. Renew by metadata only. After restart or reconnection request current state again. Keep artwork out of flash. No database or cache migration is required.
+
+## Verification before acceptance
+
+Test fit, fill, differing aspect ratios, both display types and shared sources. Exercise malformed, unauthorised, duplicate, interrupted and reordered transfers. Check older firmware rejection. Run 1,000 changes including skips and failures. Compare file inventories, retained buffers, heap and largest free block before and after cleanup. Verify no downloads without a binding. Check actual controller shutdown and panel restart. Confirm Panel 1 identity and preserve its existing layout and pairing before physical testing. Record actual memory limits and version requirements after measurement.

@@ -1,3 +1,4 @@
+#include "media_art.h"
 #include "display_render_internal.h"
 
 #include <stdlib.h>
@@ -169,6 +170,9 @@ static esp_err_t prepare_page_region(const text_job *jobs, const font_mask *mask
         }
     }
 
+    const unsigned button=2*slot+side+1,source_page=panel_core_button_page(page,button);
+    const bool live_art=!incident_button && !panel_pin_active() && media_art_target(source_page,button);
+    if(live_art) next=(font_rect){0,0,MINI_WIDTH,MINI_HEIGHT};
     const font_rect window = font_rect_union(scene_bounds[slot][side], next);
     *frame = (button_display_frame){
         .slot = slot, .side = side, .window = window, .next = next, .ink = masks[0].ink,
@@ -199,6 +203,7 @@ static esp_err_t prepare_page_region(const text_job *jobs, const font_mask *mask
         if (!(view->highlighted ? texture_draw_icon_highlight : texture_draw_icon)(id, size, icon_box.foreground, out, width, 0, 0, size, size))
             return ESP_ERR_NO_MEM;
     }
+    if(live_art) media_art_draw(source_page,button,pixels,MINI_WIDTH);
     return ESP_OK;
 }
 

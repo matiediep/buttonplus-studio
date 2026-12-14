@@ -889,6 +889,7 @@ function configView(){
   ${panelAvailabilityView()}
   <section class="box previewbox panel-page-preview">
    <div class="boxtitle panel-preview-title"><div><h3>${studioT("Zo ziet ⟦13⟧ eruit", {13: esc(p.name)})}</h3><p>${livePreviewHint()}</p></div>
+    <button type="button" class="small" data-action="media-images">${studioT('Media-afbeelding')}</button>
     ${remote?'':panelReplacementControl(p)}
    </div>
    <div class="previewwrap">${deviceHTML(p,pg,false,true)}${priceSettings}</div>
@@ -1614,6 +1615,16 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  }
  if(a==='incident-status-refresh'){void refreshIncidentGroupStatus();return;}
  if(a==='incident-sources'){openIncidentSources(v);return;}
+ if(a==='media-images'){
+  if(window.desktopStudio&&!catalog.nativeHomeAssistant&&catalog.homey===false){
+   const current=page();
+   b.disabled=true;
+   try{catalog.localMedia=await window.desktopStudio.request('GET','/desktop/media-players');}
+   finally{b.disabled=false;}
+   if(current!==page()||!b.isConnected)return;
+  }
+  return openWithEditorCatalogue(b,()=>editMediaImages(panel(),page()));
+ }
  if(a==='new-page-template'||a==='edit-page-template'){
   await ensureVisualExamples().catch(()=>{});
   if(b.isConnected)await openWithEditorCatalogue(b,()=>openPageTemplate(a==='edit-page-template'?v:undefined,{focusPrices:b.hasAttribute('data-focus-prices')}));

@@ -241,7 +241,7 @@ class StudioPlacement {
         const sources=DevicePages.templateBindingSources(row);
         return sources.length&&sources.every(source=>DisplayModel.templateSourceController(source)==='Home Assistant');
       }).sort((a,b)=>a.id-b.id);
-      if(peerValues.length&&(build<222||peerValues.length>128||peerValues.some(row=>!row.item&&!row.devicePage)))
+      if(peerValues.length&&(build<222||peerValues.length>128||peerValues.some(row=>!row.item&&!row.devicePage&&!row.mediaArt)))
         throw new Error('Deze rechtstreekse Home Assistant-waarden vereisen paneelfirmware 0.3.222.');
       const peerWorkspaces=peerValues.length?require('../../StudioPanelPeers'):null;
       const peerId=peerWorkspaces&&await optional(()=>peerWorkspaces.livePeer(studio.homey.settings),'Home Assistant');

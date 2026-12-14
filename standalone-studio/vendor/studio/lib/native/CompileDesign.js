@@ -1054,6 +1054,31 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       template,state,wireIcon,overviewShortcut:shortcut(page,DevicePages.layout(shortcutPanel).next),detailTemplate:template.kind==='detail'?template:DevicePages.resolve(state,template.detail)})));
     priorCount+=page.devices.length;
   }
+  // Bind one transient source per player and preference across both kinds of screen.
+  const mediaTargets=[],mediaSources=new Map();
+  for(const [index,page] of pages.entries())for(const item of page.mediaImages||[]){
+    if(!(firmwareBuild>=351))throw new Error('Media-afbeeldingen vereisen paneelfirmware 0.3.351.');
+    if(!DevicePages.validMediaImage(item,bars.length)||mediaTargets.length>=32)throw new Error('Ongeldige media-afbeelding.');
+    const {source,button,x,y,width,height,radius,fit,preference,pause,fallback}=item;
+    const key=JSON.stringify([source,preference,pause]);
+    let art=mediaSources.get(key);
+    if(!art){
+      if(mediaSources.size>=4)throw new Error('Gebruik maximaal vier verschillende mediabronnen.');
+      art={slot:mediaSources.size+1,preference,pause,boxes:[]};
+      mediaSources.set(key,art);
+    }
+    art.boxes.push([width,height,fit]);
+    const physical=button?2*bars[Math.floor((button-1)/2)].id+1+(button-1)%2:0;
+    mediaTargets.push({index,physical,art,source,x,y,width,height,radius,fit,fallback});
+  }
+  if(mediaTargets.length)records.push(record(28,0,0,Buffer.concat(mediaTargets.map(t=>{
+    const field=binding(t.source,{mediaArt:t.art});
+    const page=pages[t.index];
+    const contextual=page.devices?.some(player=>player.status===t.source&&player.actions?.length===7);
+    const status=contextual?values.find(row=>row.devicePage&&row.source===t.source&&row.valueMedia?.text)?.id:0;
+    return Buffer.of(t.index+1,t.physical,t.art.slot,field,t.x,t.x>>8,t.width,t.width>>8,t.height,t.y,
+      (t.fit==='fill'?1:0)|(t.fallback==='music'?2:0),t.radius,status,status>>8);
+  }))));
   if(lampHold)records.push(record(18,0,0,Buffer.of(1)));
   for(const [index,page] of pages.entries()){
     if(!page.deviceLinks?.some(Boolean))continue;

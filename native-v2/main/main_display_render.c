@@ -1,3 +1,4 @@
+#include "media_art.h"
 #include "panel_notifications.h"
 #include "display_render_internal.h"
 
@@ -480,7 +481,9 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
     panel_rgb active_auth_color;
     main_scene *scene = NULL;
     const char *miss = "special-view";
-    if (!full_frame && !pin_active && !incident_page && !art &&
+    const unsigned art_page=main_media_status()?page:main_views_base_page();
+    const bool live_art=!pin_active && !incident_page && media_art_target(art_page,0);
+    if (!live_art && !full_frame && !pin_active && !incident_page && !art &&
         !panel_auth_overlay(&active_auth_icon, &active_auth_color))
         scene = prepare_main_scene(slot, ordinary_count, background, phase % 2 != 0,
             show_sync, incident_objects, overlay_count, &miss);
@@ -606,6 +609,7 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
         }
     }
     if (error == ESP_OK) {
+        if(live_art && !overlay_count) media_art_draw(art_page,0,frame,MAIN_WIDTH);
         uint8_t auth_icon;
         panel_rgb auth_color;
         if (!pin_active && panel_auth_overlay(&auth_icon, &auth_color)) {

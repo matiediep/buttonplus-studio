@@ -296,6 +296,7 @@ function validateState(state) {
       'Kies een actieve startpagina op dit paneel.');
     const ids = new Set();
     for (const pg of p.pages) {
+      if(pg.mediaImages!==undefined)required(Array.isArray(pg.mediaImages)&&pg.mediaImages.length<=32&&pg.mediaImages.every(item=>DevicePages.validMediaImage(item,p.count)),'Ongeldige media-afbeelding.');
       required(typeof pg.id === 'string' && !ids.has(pg.id), 'Dubbele pagina-ID.'); ids.add(pg.id);
       required(typeof pg.name === 'string' && pg.name.trim().length > 0 && pg.name.length <= 80, 'Geef elke pagina een naam.');
       required(typeof pg.enabled === 'boolean' && Array.isArray(pg.modules) && pg.modules.length <= DevicePages.MAX_BARS, 'Ongeldige pagina.');

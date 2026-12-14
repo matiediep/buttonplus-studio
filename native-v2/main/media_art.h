@@ -1,0 +1,31 @@
+#pragma once
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+enum { ART_ENTRY=14, ART_SOURCES=4, ART_HEADER=21 };
+// Reads a little-endian field without requiring alignment.
+static inline unsigned art_u16(const uint8_t *p) {return p[0]+256u*p[1];}
+
+// Validate destinations before indexing the confirmed design.
+static inline bool media_art_valid(const uint8_t *p,size_t n,unsigned pages) {
+    if (!n || n%ART_ENTRY || n>32*ART_ENTRY) return false;
+    unsigned fields[ART_SOURCES]={0};
+    for (;n;n-=ART_ENTRY,p+=ART_ENTRY) {
+        unsigned w=art_u16(p+6),h=p[8];
+        if (!p[0] || p[0]>pages || p[1]>12 || !p[2] || p[2]>ART_SOURCES || !p[3] ||
+            w<8 || h<8 || art_u16(p+4)+w>(p[1]?160:320) || p[9]+h>(p[1]?80:240) ||
+            p[10]>3 || 2*p[11]>w || 2*p[11]>h) return false;
+        unsigned slot=p[2]-1;
+        if(fields[slot] && fields[slot]!=p[3])return false;
+        fields[slot]=p[3];
+    }
+    return true;
+}
+void media_art_reset(void);
+bool media_art_dirty(int64_t now);
+void media_art_painted(void);
+unsigned main_media_status(void);
+bool media_art_target(unsigned page,unsigned button);
+void media_art_draw(unsigned page,unsigned button,uint16_t *pixels,unsigned stride);
+const char *media_art_receive(const uint8_t *p,size_t n,int64_t now);
