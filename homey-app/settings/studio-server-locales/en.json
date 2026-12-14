@@ -1,4 +1,12 @@
 {
+  "Tekst passend maken": "Fit text",
+  "Automatisch verkleinen": "Shrink automatically",
+  "Meerdere regels": "Wrap text",
+  "Meerdere regels en verkleinen": "Wrap and shrink",
+  "Afkorten met …": "Shorten with …",
+  "Maximaal aantal regels": "Maximum lines",
+  "Minimale lettergrootte (px)": "Minimum font size (px)",
+  "Bestaande weergave": "Current layout",
   "Regengrafiek · maximum": "Rain chart maximum",
   "Regengrafiek · midden": "Rain chart midpoint",
   "Regenstatus": "Rain status",

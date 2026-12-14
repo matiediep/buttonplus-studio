@@ -186,7 +186,8 @@ for(const [name,root] of [['Homey','..'],['Desktop','../../standalone-studio/ven
   assert(!Templates.validThresholds([800,800,1200]));
   const state=design(screens);
   validateState(state);
-  const compiled=await compileDesign(state,'p',hardware);
+  await assert.rejects(compileDesign(state,'p',hardware),/0\.3\.350/);
+  const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.350'}});
   for(const choice of [room,target,heating,power,returned,circuit,position,movement,air,humidity,track,artist,elapsed,duration])
    assert(compiled.values.some(binding=>binding.source===choice.value),choice.value);
   const meter=style=>compiled.values.find(binding=>binding.valueMedia?.meter?.style===style).valueMedia;

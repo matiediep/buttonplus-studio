@@ -1,4 +1,12 @@
 {
+  "Tekst passend maken": "Text einpassen",
+  "Automatisch verkleinen": "Automatisch verkleinern",
+  "Meerdere regels": "Zeilenumbruch",
+  "Meerdere regels en verkleinen": "Umbrechen und verkleinern",
+  "Afkorten met …": "Mit … kürzen",
+  "Maximaal aantal regels": "Maximale Zeilenzahl",
+  "Minimale lettergrootte (px)": "Mindestschriftgröße (px)",
+  "Bestaande weergave": "Bisherige Darstellung",
   "Studio verwijdert ook het apparaat uit Home Assistant.": "Studio entfernt das Gerät auch aus Home Assistant.",
   "Standaard volumestap (%)": "Standard-Lautstärkeschritt (%)",
   "Volumestap (%)": "Lautstärkeschritt (%)",

@@ -301,6 +301,7 @@ function measurePanelText(value,font,size) {
 
 // Match the renderer's four-pixel inset and the space reserved for an attached icon.
 function screenAutoTextSize(element) {
+ if(element.textFit)return null;
  if(DisplayModel.fontPixels(element)!=='auto'||!['text','value'].includes(element.type)||
     element.rainChart||element.trendChart||element.nativeMedia)return null;
  const capability=element.type==='value'?capabilityFor(element):undefined;
@@ -370,27 +371,51 @@ function loadPanelPreviewFont(font) {
  }).catch(()=>{}));
 }
 
+// Position each line inside its allocated row, keeping the original live string separately.
+function fittedSpans(value,width,height,font,alignment,pixels,fit) {
+ const {lines,size}=DisplayModel.fitTextRows(value,width,height,pixels,fit,(line,n)=>measurePanelText(line,font,n));
+ const top=Math.floor((height-lines.length*size)/2);
+ return lines.map((line,i)=>{
+  const pos=panelTextLayout(line,width,size,font,alignment,size);
+  return `<tspan x="${pos.x}" y="${top+i*size+pos.y}" style="font-size:${pos.size}px">${esc(line)}</tspan>`;
+ }).join('');
+}
+
+// Reserve icon space before fitting the same field on either display.
+function fittedPreview(e,value,box,color,button=false) {
+ if(!box.width||!box.height)return '';
+ const font=DisplayModel.fontFamily(e),alignment=DisplayModel.validTextAlignment(e.textAlign)&&e.textAlign||(button?'center':'left');
+ const pixels=button?e.size??'auto':DisplayModel.fontPixels(e);
+ const position=e.textIcon?e.textIconPosition:e.valueIconPosition;
+ const stack=e.valueIcon?DisplayModel.valueIconStackSize(box,position):0;
+ const side=e.textIcon?Math.min(box.width,box.height):stack||(e.valueIcon?DisplayModel.valueIconWidth(box):0);
+ const width=stack?box.width:Math.max(1,box.width-side-(e.textIcon?2:0)),height=box.height-stack;
+ const icon=e.textIcon?iconImage(e.textIcon,ColorPalette.fieldColor(state,e,'iconColor')):previewValueIcon(e.valueIcon);
+ const direction=stack?'column':'row',reverse=['after','below'].includes(position)?'-reverse':'';
+ loadPanelPreviewFont(font);
+ return `<span class="fitted-copy" style="color:${esc(color||'currentColor')};${DisplayModel.fontStyle(e)};flex-direction:${direction}${reverse}">
+  ${icon?`<span class="fit-icon" style="width:${side*100/box.width}%;height:${side*100/box.height}%">${icon}</span>`:''}
+  <svg class="panel-text-preview" viewBox="0 0 ${width} ${height}" data-fit="${esc(JSON.stringify(e.textFit))}"
+   data-full="${esc(value)}" data-font-family="${font.id}" data-alignment="${alignment}" data-pixels="${esc(pixels)}"
+   style="width:${width*100/box.width}%;height:${height*100/box.height}%">
+   <text class="display-text" fill="currentColor">${fittedSpans(value,width,height,font,alignment,pixels,e.textFit)}</text>
+  </svg>${e.underline?`<span style="position:absolute;inset:auto 0 0;border-bottom:1px solid ${esc(underlinePreviewColor(e)||'currentColor')}"></span>`:''}
+ </span>`;
+}
+
 function updatePanelTextPreview(preview) {
  const text=preview.querySelector('.display-text');
  const {width,height}=preview.viewBox.baseVal;
  const {fontFamily,alignment,pixels}=preview.dataset;
+ if(preview.dataset.fit){
+  text.innerHTML=fittedSpans(preview.dataset.full,width,height,DisplayModel.fontFamily({fontFamily}),alignment,
+   pixels==='auto'?pixels:Number(pixels),JSON.parse(preview.dataset.fit));
+  return;
+ }
  const layout=panelTextLayout(text.textContent,width,height,DisplayModel.fontFamily({fontFamily}),alignment,pixels==='auto'?pixels:Number(pixels));
  text.setAttribute('x',layout.x);
  text.setAttribute('y',layout.y);
  text.style.fontSize=`${layout.size}px`;
-}
-
-function setPreviewText(element,value) {
- const text=element.querySelector('.display-text');
- if(!text)return null;
- const unit=element.dataset.previewTextUnit;
- const content=value+DisplayModel.unitSuffix(unit);
- if(text.textContent!==content){
-  text.textContent=content;
-  const preview=element.querySelector('.panel-text-preview');
-  if(preview)updatePanelTextPreview(preview);
- }
- return text;
 }
 
 function screenTextContent(element,capability) {
@@ -403,6 +428,7 @@ function screenTextContent(element,capability) {
 }
 
 function screenTextFitSize(element) {
+ if(element.textFit)return null;
  const pixels=DisplayModel.fontPixels(element);
  if(!Number.isInteger(pixels)||!['text','value'].includes(element.type)||
     element.rainChart||element.trendChart||element.nativeMedia)return null;
@@ -419,15 +445,17 @@ function setPreviewText(element,value) {
  if(!text)return null;
  const unit=element.dataset.previewTextUnit;
  const content=value+DisplayModel.unitSuffix(unit);
- if(text.textContent!==content){
-  text.textContent=content;
-  const preview=element.querySelector('.panel-text-preview');
+ const preview=element.querySelector('.panel-text-preview');
+ if((preview?.dataset?.full??text.textContent)!==content){
+  if(preview?.dataset?.fit)preview.dataset.full=content;
+  else text.textContent=content;
   if(preview)updatePanelTextPreview(preview);
  }
  return text;
 }
 
 function panelTextPreview(e,value,box,color) {
+ if(e.textFit && e.unitMode!=='clock')return fittedPreview(e,value,box,'var(--screen-value-color,var(--display-base-color))');
  const font=DisplayModel.fontFamily(e),pixels=DisplayModel.fontPixels(e);
  const alignment=DisplayModel.validTextAlignment(e.textAlign)?e.textAlign||'left':'left';
  loadPanelPreviewFont(font);
@@ -442,12 +470,17 @@ function panelTextPreview(e,value,box,color) {
 }
 
 function usesPanelTextPreview(e) {
- return (e.type==='text'&&!e.textIcon)||(e.type==='value'&&!e.valueIcon&&!e.rainChart&&!e.trendChart&&!e.nativeMedia);
+ return (e.textFit&&['text','value'].includes(e.type)&&!e.nativeMedia&&!e.rainChart&&!e.trendChart)||(e.type==='text'&&!e.textIcon)||(e.type==='value'&&!e.valueIcon&&!e.rainChart&&!e.trendChart&&!e.nativeMedia);
 }
 
 function moveScreenElement(node,element) {
  Object.assign(node.style,screenElementPosition(element,true));
  const preview=node.querySelector('.panel-text-preview');
+ if(preview?.dataset?.fit){
+  const next=DisplayModel.mainBox(element);
+  preview.closest('.fitted-copy').outerHTML=panelTextPreview(element,preview.dataset.full,next);
+  return;
+ }
  if(preview){
   const box=DisplayModel.mainBox(element);
   preview.setAttribute('viewBox',`0 0 ${box.width} ${box.height}`);
@@ -1025,7 +1058,7 @@ function designPickerPreview(kind, design, interactive = false) {
  return kind==='screens'?screenHTML(design):modulePreview(design,interactive);
 }
 function defaultElements(x){return [{type:'text',text:x.title,x:6,y:8,size:18,color:'#adc5c5'},{type:'value',text:x.value+' '+x.unit,x:6,y:32,size:38,color:'#ffffff',source:x.type==='weather'?studioT("Weerstation · Buitentemperatuur"):studioT("Voorbeeldwaarde")},{type:'text',text:x.note,x:6,y:70,size:14,color:'#7be1b2'}]}
-function editDesign(id,kind,isNew=false,preset=null){const x=isNew?(kind==='screens'?{id:'s'+Date.now(),name:studioT("Nieuw hoofdscherm"),elements:[]}:{id:'m'+Date.now(),name:studioT("Nieuwe knopmodule"),left:studioT("Linker knop"),right:studioT("Rechter knop"),topLabels:['',''],actions:['none','none'],buttonLayouts:[ButtonFaces.newLayout(),ButtonFaces.newLayout()],...preset}):structuredClone(state[kind].find(x=>x.id===id));if(kind==='screens'){x.elements=DisplayModel.editScreen(state,{...x,elements:x.elements||defaultElements(x)}).elements;}else {x.topLabels=DisplayModel.topLabels(x);delete x.top;}editor={kind,item:x,isNew,original:JSON.stringify(x),ledPreview:'auto'};if(preset&&x.actions[0]==='none'&&!ButtonFaces.isMeasurement(x,0))editor.moduleSide=1;selected=kind==='screens'?-1:0;editorRender()}
+function editDesign(id,kind,isNew=false,preset=null){const x=isNew?(kind==='screens'?{id:'s'+Date.now(),name:studioT("Nieuw hoofdscherm"),elements:[]}:{id:'m'+Date.now(),name:studioT("Nieuwe knopmodule"),left:studioT("Linker knop"),right:studioT("Rechter knop"),topLabels:['',''],actions:['none','none'],buttonLayouts:[0,1].map(()=>({...ButtonFaces.newLayout(),textFit:DisplayModel.defaultTextFit('fixed')})),...preset}):structuredClone(state[kind].find(x=>x.id===id));if(kind==='screens'){x.elements=DisplayModel.editScreen(state,{...x,elements:x.elements||defaultElements(x)}).elements;}else {x.topLabels=DisplayModel.topLabels(x);delete x.top;}editor={kind,item:x,isNew,original:JSON.stringify(x),ledPreview:'auto'};if(preset&&x.actions[0]==='none'&&!ButtonFaces.isMeasurement(x,0))editor.moduleSide=1;selected=kind==='screens'?-1:0;editorRender()}
 function redrawEditorAt(focus) {
  const positions = ['#modal', '#modal .modalbody'].map(selector => ({
   selector, top: $(selector)?.scrollTop || 0, left: $(selector)?.scrollLeft || 0,
@@ -1507,7 +1540,7 @@ function screenMeasurementFields(e) {
  const sections=[['settings','Waarde-instellingen',sources+(e.nativeMedia?'':unitFields+valueFormat)]];
  if(!e.nativeMedia){
   sections.push(
-   ['text','Tekstopmaak',elementFontField(e)+readingAlignmentField(e.textAlign||'left','data-prop="textAlign"')+elementUnderlineField(e)],
+   ['text','Tekstopmaak',elementFontField(e)+readingAlignmentField(e.textAlign||'left','data-prop="textAlign"')+elementUnderlineField(e)+(e.unitMode==='clock'?'':textFitFields(e,'screen'))],
    ['icon','Icoon',valueIconFields(e,true,{screen:true})],
    ['color','Kleur',colorScaleFields(e,capability,{includeIcon:false,screen:true})+elementUnderlineColorField(e)]
   );
@@ -1547,7 +1580,7 @@ function textIconTarget(target) {
 
 function screenTextFields(e) {
  return textObjectSections(e,key=>`data-prop="${key}"`,{
-  target:'text-icon',typography:elementFontField(e)+readingAlignmentField(e.textAlign||'left','data-prop="textAlign"')+elementUnderlineField(e),
+  target:'text-icon',typography:elementFontField(e)+readingAlignmentField(e.textAlign||'left','data-prop="textAlign"')+elementUnderlineField(e)+textFitFields(e,'screen'),
   color:designColorField('Tekstkleur','data-prop="colorId"',e)
  });
 }
@@ -1667,7 +1700,7 @@ case'remove-text-icon':{
   const font=DisplayModel.fontFamily({fontFamily});
   try{await document.fonts.load(`600 16px "${font.family}"`);}catch{}
  }
- if(editor===draft)addScreenElement({type:v,text:v==='text'?studioT("Nieuwe tekst"):v==='value'?'12,8 °C':studioT("Mijn knop"),
+ if(editor===draft)addScreenElement({type:v,...(v==='text'?{textFit:DisplayModel.defaultTextFit('fixed'),boxHeight:52}:v==='value'?{boxHeight:52}:{}),text:v==='text'?studioT("Nieuwe tekst"):v==='value'?'12,8 °C':studioT("Mijn knop"),
   x:10,y:45,fontSize:1,fontPixels:'auto',fontFamily,width:45,align:1,showUnit:true,source:'',action:studioT("Geen actie")});
  break;
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
@@ -1728,6 +1761,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }
  return;
 }if(t.matches('[data-unit-preset]')&&editor){updateUnitSelection(t.value,editor.item.elements[selected]);return}if(t.id==='design-name'&&editor)editor.item.name=t.value;if(t.dataset.prop&&editor){const el=editor.item.elements[selected],key=t.dataset.prop;
+ if(key==='text')applyTextBreak(t,el,'screen');
  if(key==='hiddenOnScreen')DisplayModel.setHiddenOn(el,editor.item.id,t.checked);
  else if(key==='underline'){
   el.underline=t.checked;
@@ -2029,7 +2063,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
  const measure=ButtonFaces.measurement(module,side);
  const labelLayout = measure || module?.buttonLayouts?.[side];
  const labelFont = {fontFamily:labelLayout?.labelFontFamily};
- const labelSize = top && labelLayout?.labelSize === 'auto' ? autoValueFontSize(top,160,23,labelFont) :
+ const labelSize = top && !labelLayout?.labelFit && labelLayout?.labelSize === 'auto' ? autoValueFontSize(top,160,23,labelFont) :
   Number.isInteger(labelLayout?.labelSize) ? labelLayout.labelSize : 20;
  const [actionType,device,capability]=String(module?.actions?.[side]||'').split('|');
  const previewSources=[
@@ -2050,7 +2084,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
    ${key}
    <${screen} class="mini-screen${background?' has-background':''}" ${screenAttrs} style="--layout-label-color:${esc(!ButtonFaces.isMeasurement(module,side) && ColorPalette.fieldColor(state,module?.buttonLayouts?.[side],'labelColor','') || '')}">
      ${backgroundImage(background,'mini-screen-background')}
-     ${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${esc(top)}</em>` : ''}
+     ${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
      <span class="mini-bottom">${shortcut?iconImage(shortcut.icon,ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF'):module ? moduleFace(module, side) : studioT("Selecteer module")}</span>
    </${screen}>
  </div>`;
@@ -2065,12 +2099,14 @@ function moduleFace(module, side) {
  const measure = ButtonFaces.measurement(module, side);
  if (measure) {
   const {text,color}=measurementPreview(measure);
+  if(measure.textFit&&!measure.media)return fittedPreview(measure,text,{width:160,height:ButtonFaces.topLabel(module,side)?57:80},color||ColorPalette.fieldColor(state,measure,'textColor'),true);
   const size = Number.isInteger(measure.size) ? `font-size:calc(${measure.size/1.6}cqw * var(--panel-font-em));` : '';
   return `<span style="${DisplayModel.fontStyle(measure)};${size}color:${esc(color || ColorPalette.fieldColor(state,measure,'textColor'))}">${previewValueIcon(measure.valueIcon)}${esc(text)}</span>`;
  }
  const layout = module?.buttonLayouts?.[side];
  if (layout?.type === 5) return freeButtonPreview(layout);
  const face = ButtonFaces.layoutFace(state, module, side, modulePreviewOn(module, side));
+ if(layout?.textFit&&!face.icon)return fittedPreview(layout,face.text,{width:160,height:ButtonFaces.topLabel(module,side)?57:80},face.color,true);
  const pixels = Number.isInteger(layout?.size) ? layout.size :
    IconLibrary.dimmerButtonSize(face.icon, Boolean(ButtonFaces.topLabel(module, side)));
  const size = pixels ? `--face-size:${pixels/1.6}cqw;` : '';
@@ -2202,6 +2238,7 @@ document.addEventListener('keydown',e=>{const t=e.target.closest('[role="tab"][d
 document.addEventListener('input', event => {
  const input = event.target;
  if (editor?.kind !== 'modules' || input.dataset.topLabel === undefined) return;
+ if(input.value.includes('\n'))applyTextBreak(input,editableLayout(editor.item,Number(input.dataset.topLabel)),'layout','labelFit');
  editor.item.topLabels[Number(input.dataset.topLabel)] = input.value;
  $('#modal .libpreview').innerHTML = modulePreview(editor.item);
 });

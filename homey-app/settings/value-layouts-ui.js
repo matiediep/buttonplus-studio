@@ -35,7 +35,19 @@ function openValueLayouts(choice) {
  dialog.showModal();
 }
 
+// Apply field defaults to newly inserted layouts and their preview only.
 function valueLayoutObjects() {
+ const objects=draftValueLayout();
+ if(!valueLayoutSession.choice.local)for(const object of objects){
+  if(object.type==='text')object.textFit??=DisplayModel.defaultTextFit('fixed');
+  if(object.type==='value'&&!object.nativeMedia&&!object.rainChart&&!object.trendChart&&object.unitMode!=='clock')
+   object.textFit??=DisplayModel.defaultTextFit(capabilityFor(object)?.type);
+ }
+ return objects;
+}
+
+// Build a template without changing the saved design.
+function draftValueLayout() {
  const {id,choice,settings,icon,battery,showBattery,batteryBands,barAppearance}=valueLayoutSession;
  if(choice.local){
   const source=settings?.clockFormat||SystemValues.clockLineFormats[choice.local][0][0];

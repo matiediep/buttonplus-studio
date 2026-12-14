@@ -472,3 +472,129 @@ int font_fit_render_incident_label(font_mask *mask,const unsigned char *ttf,cons
                                    unsigned width,unsigned height,unsigned size,font_alignment alignment) {
     return render_two_lines(mask,ttf,text,width,height,size,alignment,height/2,true,true);
 }
+
+// Measure a candidate line with the same hints used for rasterization.
+static bool fits_row(const stbtt_fontinfo *font,const char *line,unsigned width,unsigned size) {
+    glyph glyphs[MAX_TEXT_GLYPHS];
+    const int count=collect_glyphs(font,line,glyphs);
+    if(count<0)return false;
+    const bounds ink=measure(font,glyphs,count,stbtt_ScaleForPixelHeight(font,size),size,true);
+    return ink.right-ink.left<=(int)width && ink.bottom-ink.top<=(int)size;
+}
+
+// Find the longest UTF-8 prefix that fits, optionally reserving the ellipsis.
+static size_t fitting_prefix(const stbtt_fontinfo *font,const char *text,size_t length,
+                             unsigned width,unsigned size,char *out,bool dots) {
+    size_t low=0,high=length;
+    while(low<high) {
+        size_t mid=(low+high+1)/2;
+        while(mid<length && ((unsigned char)text[mid]&0xc0)==0x80)++mid;
+        memcpy(out,text,mid);
+        strcpy(out+mid,dots?"…":"");
+        if(fits_row(font,out,width,size))low=mid;
+        else high=mid-1;
+        while(high && high<length && ((unsigned char)text[high]&0xc0)==0x80)--high;
+    }
+    return low;
+}
+
+// Store row boundaries only. All candidates share one bounded scratch buffer.
+typedef struct {
+    uint8_t start[MAX_TEXT_GLYPHS+1],length[MAX_TEXT_GLYPHS+1];
+    unsigned count;
+    bool dots;
+} text_rows;
+
+// Prefer spaces, then split an oversized word at a code point boundary.
+static bool arrange_rows(const stbtt_fontinfo *font,const char *text,unsigned width,unsigned height,
+                         unsigned size,unsigned limit,text_rows *rows,char *scratch) {
+    unsigned capacity=height/size;
+    if(!capacity)capacity=1;
+    if(limit && capacity>limit)capacity=limit;
+    rows->count=0;
+    rows->dots=false;
+    const char *p=text;
+    for(;;) {
+        const unsigned row=rows->count++;
+        rows->start[row]=p-text;
+        const size_t length=strcspn(p,"\n");
+        size_t n=fitting_prefix(font,p,length,width,size,scratch,false);
+        if(n==length && !p[n]) {
+            rows->length[row]=n;
+            return true;
+        }
+        if(rows->count==capacity || (!n && length)) {
+            rows->dots=true;
+            rows->length[row]=fitting_prefix(font,p,n,width,size,scratch,true);
+            return false;
+        }
+        if(n<length && p[n]!=' ') {
+            size_t boundary=n;
+            while(boundary && p[boundary]!=' ')--boundary;
+            if(boundary)n=boundary;
+        }
+        rows->length[row]=n;
+        p+=n;
+        if(n==length)++p;
+        else while(*p==' ')++p;
+        if(n<length && !*p)return true;
+    }
+}
+
+// Use one size for all lines and rasterize only the winning layout.
+int font_fit_layout(font_mask *mask,const unsigned char *ttf,const char *text,unsigned width,
+                    unsigned height,unsigned size,font_alignment alignment,uint16_t fit) {
+    *mask=(font_mask){0};
+    if(!width || !height || width>MAX_BOX_WIDTH || height>MAX_BOX_HEIGHT ||
+       !fit || strlen(text)>MAX_TEXT_GLYPHS)return -1;
+    stbtt_fontinfo font={0};
+    if(!stbtt_InitFont(&font,ttf,0))return -1;
+    const unsigned mode=fit&3,limit=mode==1||mode==2?(fit>>2)&7:1;
+    const unsigned available=width>4?width-4:width;
+    if(!size)size=limit==1?height:(height>24?24:height);
+    unsigned low=fit>>5;
+    if(!low || low>size || mode==1 || mode==3)low=size;
+    unsigned high=size<height?size:height;
+    if(low>high)low=high;
+    text_rows rows;
+    char scratch[MAX_TEXT_GLYPHS+sizeof("…")];
+    while(low<high) {
+        const unsigned mid=(low+high+1)/2;
+        if(arrange_rows(&font,text,available,height,mid,limit,&rows,scratch))low=mid;
+        else high=mid-1;
+    }
+    size=low;
+    arrange_rows(&font,text,available,height,size,limit,&rows,scratch);
+    // Avoid a second mask for the common single-line case.
+    if(rows.count==1) {
+        memcpy(scratch,text,rows.length[0]);
+        strcpy(scratch+rows.length[0],rows.dots?"…":"");
+        return render(mask,ttf,scratch,width,height,size,alignment,true,0,false,false);
+    }
+    font_memory memory={0};
+    uint8_t *alpha=font_alloc(width*height,&memory);
+    if(!alpha)return -1;
+    memset(alpha,0,width*height);
+    *mask=(font_mask){width,height,size,alpha,memory.peak,{0}};
+    unsigned y=(height-size*rows.count)/2;
+    for(unsigned i=0;i<rows.count;++i,y+=size) {
+        const size_t n=rows.length[i];
+        memcpy(scratch,text+rows.start[i],n);
+        strcpy(scratch+n,rows.dots && i+1==rows.count?"…":"");
+        if(!*scratch)continue;
+        font_mask line={0};
+        if(render(&line,ttf,scratch,width,size,size,alignment,true,0,false,false)!=0) {
+            font_mask_release(mask);
+            return -1;
+        }
+        memcpy(alpha+y*width,line.alpha,width*size);
+        if(line.ink.bottom>line.ink.top) {
+            line.ink.top+=y;
+            line.ink.bottom+=y;
+            mask->ink=font_rect_union(mask->ink,line.ink);
+        }
+        if(mask->peak_bytes<memory.peak+line.peak_bytes)mask->peak_bytes=memory.peak+line.peak_bytes;
+        font_mask_release(&line);
+    }
+    return 0;
+}

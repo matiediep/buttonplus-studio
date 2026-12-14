@@ -25,6 +25,9 @@ typedef struct {
 
 // Set once, before the display workers start. The caller retains both buffers.
 void font_fit_use_hints(const unsigned char *ttf, const uint8_t *data, size_t bytes);
+// Fits an extended Studio text field into its original rectangle.
+int font_fit_layout(font_mask *mask,const unsigned char *ttf,const char *text,unsigned width,
+                    unsigned height,unsigned size,font_alignment alignment,uint16_t fit);
 int font_fit_render(font_mask *mask, const unsigned char *ttf, const char *text,
                     unsigned width, unsigned height);
 int font_fit_render_left(font_mask *mask, const unsigned char *ttf, const char *text,

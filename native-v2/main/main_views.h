@@ -11,6 +11,7 @@ enum { MAIN_CHART_BARS = 0, MAIN_CHART_RANGE = 1, MAIN_CHART_POSITION = 2, MAIN_
        MAIN_CHART_LAMP_TINT, MAIN_CHART_LAMP_SATURATION, MAIN_CHART_LAMP_SWATCH, MAIN_CHART_LAMP_BACKGROUND, MAIN_CHART_VOLUME_WAVES, MAIN_CHART_LEVEL_FILL, MAIN_CHART_DAY_BARS,
        MAIN_CHART_DAY_MARKER };
 typedef struct {
+    uint16_t text_fit;
     uint8_t font_family;
     uint8_t id, type, text_alignment, audio_title;
     uint16_t icon, value_id, color_value_id;

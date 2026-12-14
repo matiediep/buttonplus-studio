@@ -1,5 +1,13 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Tekst passend maken": ["Fit text","Ajuster le texte","Text einpassen","Ajustar texto"],
+  "Automatisch verkleinen": ["Shrink automatically","Réduire automatiquement","Automatisch verkleinern","Reducir automáticamente"],
+  "Meerdere regels": ["Wrap text","Plusieurs lignes","Zeilenumbruch","Varias líneas"],
+  "Meerdere regels en verkleinen": ["Wrap and shrink","Plusieurs lignes et réduction","Umbrechen und verkleinern","Varias líneas y reducir"],
+  "Afkorten met …": ["Shorten with …","Tronquer avec …","Mit … kürzen","Acortar con …"],
+  "Maximaal aantal regels": ["Maximum lines","Nombre maximal de lignes","Maximale Zeilenzahl","Máximo de líneas"],
+  "Minimale lettergrootte (px)": ["Minimum font size (px)","Taille minimale (px)","Mindestschriftgröße (px)","Tamaño mínimo (px)"],
+  "Bestaande weergave": ["Current layout","Affichage existant","Bisherige Darstellung","Vista actual"],
   "Regengrafiek · maximum": ["Rain chart maximum", "Maximum du graphique de pluie", "Regendiagramm · Maximum", "Gráfico de lluvia · máximo"],
   "Regengrafiek · midden": ["Rain chart midpoint", "Milieu du graphique de pluie", "Regendiagramm · Mitte", "Gráfico de lluvia · centro"],
   "Regenstatus": ["Rain status", "État des précipitations", "Regenstatus", "Estado de la lluvia"],

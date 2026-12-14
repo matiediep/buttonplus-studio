@@ -1,4 +1,12 @@
 {
+  "Tekst passend maken": true,
+  "Automatisch verkleinen": true,
+  "Meerdere regels": true,
+  "Meerdere regels en verkleinen": true,
+  "Afkorten met …": true,
+  "Maximaal aantal regels": true,
+  "Minimale lettergrootte (px)": true,
+  "Bestaande weergave": true,
   "Regengrafiek · maximum": true,
   "Regengrafiek · midden": true,
   "Regenstatus": true,

@@ -246,7 +246,7 @@ static void draw_main_underline(uint16_t *frame, const main_object *object, uint
 static text_job main_text_job(const main_object *object, uint16_t color, uint16_t hidden_glyphs, bool wrap) {
     return (text_job){
         .box = {object->x, object->y, object->width, object->height, object->text, color, 0},
-        .size = object->size, .font_family = object->font_family,
+        .text_fit=object->text_fit, .size = object->size, .font_family = object->font_family,
         .alignment = object->text_alignment ? object->text_alignment : FONT_ALIGN_LEFT,
         .hidden_glyphs = hidden_glyphs, .wrap = wrap,
         .incident_label = object->type == INCIDENT_TILE_NAME || object->type == INCIDENT_DEVICE_NAME,
@@ -563,7 +563,7 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
                 error = draw_main_text(frame, &o, &job);
                 continue;
             }
-            if (o.audio_title) {
+            if (o.audio_title && !o.text_fit) {
                 const font_mask *mask=audio_title_mask(&o,&job,now);
                 if (mask) {
                     const unsigned i=o.audio_title-1;

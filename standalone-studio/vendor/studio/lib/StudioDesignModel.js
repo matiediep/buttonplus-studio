@@ -161,6 +161,7 @@ function validateState(state) {
     for (const e of s.elements) {
       required(DisplayModel.isShape(e) || ['text', 'value', 'image', 'icon'].includes(e.type), 'Aanraakknoppen in het hoofdscherm worden nog niet ondersteund. Gebruik de fysieke knoppen.');
       required(Number.isFinite(e.x) && e.x >= -100 && e.x <= 100 && Number.isFinite(e.y) && e.y >= -100 && e.y <= 100, 'Onderdeel valt buiten het scherm.');
+      required(DisplayModel.validFit(e.textFit),'Ongeldige tekstopmaak.');
       required(!e.text || (typeof e.text === 'string' && e.text.length <= 250), 'Tekst is te lang.');
       required(DisplayModel.validFontFamily(e.fontFamily), 'Kies een beschikbaar lettertype.');
       required(e.fontSize === undefined || Number.isInteger(e.fontSize) && e.fontSize >= 1 && e.fontSize <= 5, 'Kies een beschikbare firmware-lettergrootte (1 tot 5).');

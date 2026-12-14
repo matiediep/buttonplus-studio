@@ -1,5 +1,13 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Tekst passend maken": ["Fit text","Ajuster le texte","Text einpassen","Ajustar texto"],
+  "Automatisch verkleinen": ["Shrink automatically","Réduire automatiquement","Automatisch verkleinern","Reducir automáticamente"],
+  "Meerdere regels": ["Wrap text","Plusieurs lignes","Zeilenumbruch","Varias líneas"],
+  "Meerdere regels en verkleinen": ["Wrap and shrink","Plusieurs lignes et réduction","Umbrechen und verkleinern","Varias líneas y reducir"],
+  "Afkorten met …": ["Shorten with …","Tronquer avec …","Mit … kürzen","Acortar con …"],
+  "Maximaal aantal regels": ["Maximum lines","Nombre maximal de lignes","Maximale Zeilenzahl","Máximo de líneas"],
+  "Minimale lettergrootte (px)": ["Minimum font size (px)","Taille minimale (px)","Mindestschriftgröße (px)","Tamaño mínimo (px)"],
+  "Bestaande weergave": ["Current layout","Affichage existant","Bisherige Darstellung","Vista actual"],
   "Studio verwijdert ook het apparaat uit Home Assistant.": ["Studio also removes the device from Home Assistant.", "Studio supprime aussi l’appareil de Home Assistant.", "Studio entfernt das Gerät auch aus Home Assistant.", "Studio también elimina el dispositivo de Home Assistant."],
   "Standaard volumestap (%)": ["Default volume step (%)", "Pas de volume par défaut (%)", "Standard-Lautstärkeschritt (%)", "Paso de volumen predeterminado (%)"],
   "Volumestap (%)": ["Volume step (%)", "Pas de volume (%)", "Lautstärkeschritt (%)", "Paso de volumen (%)"],

@@ -1,4 +1,12 @@
 {
+  "Tekst passend maken": "Fit text",
+  "Automatisch verkleinen": "Shrink automatically",
+  "Meerdere regels": "Wrap text",
+  "Meerdere regels en verkleinen": "Wrap and shrink",
+  "Afkorten met …": "Shorten with …",
+  "Maximaal aantal regels": "Maximum lines",
+  "Minimale lettergrootte (px)": "Minimum font size (px)",
+  "Bestaande weergave": "Current layout",
   "Studio verwijdert ook het apparaat uit Home Assistant.": "Studio also removes the device from Home Assistant.",
   "Standaard volumestap (%)": "Default volume step (%)",
   "Volumestap (%)": "Volume step (%)",

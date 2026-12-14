@@ -1,4 +1,12 @@
 {
+  "Tekst passend maken": "Ajustar texto",
+  "Automatisch verkleinen": "Reducir automáticamente",
+  "Meerdere regels": "Varias líneas",
+  "Meerdere regels en verkleinen": "Varias líneas y reducir",
+  "Afkorten met …": "Acortar con …",
+  "Maximaal aantal regels": "Máximo de líneas",
+  "Minimale lettergrootte (px)": "Tamaño mínimo (px)",
+  "Bestaande weergave": "Vista actual",
   "Regengrafiek · maximum": "Gráfico de lluvia · máximo",
   "Regengrafiek · midden": "Gráfico de lluvia · centro",
   "Regenstatus": "Estado de la lluvia",
