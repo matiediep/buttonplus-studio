@@ -1,4 +1,11 @@
 {
+  "Overzichtspagina": "Page d’ensemble",
+  "Detailpagina": "Page de détail",
+  "Kies wat je op de tegels ziet en wat er gebeurt als je op een lampknop drukt.": "Choisissez le contenu des tuiles et l’action du bouton de chaque lampe.",
+  "Stel in hoe je een geselecteerde lamp bedient en welke functies op de knoppen beschikbaar zijn.": "Choisissez comment commander la lampe sélectionnée et quelles fonctions affecter aux boutons.",
+  "Met één druk op de knop schakel je de lamp aan of uit. Je blijft in het overzicht.": "Appuyez une fois pour allumer ou éteindre la lampe sans quitter la vue d’ensemble.",
+  "Kies de naam en het icoon van de knop die dit overzicht opent.": "Choisissez le nom et l’icône du bouton qui ouvre cette vue d’ensemble.",
+  "Kies de kleuren en iconen voor dit sjabloon.": "Choisissez les couleurs et les icônes de ce modèle.",
   "Lampbediening": "Commandes de la lampe",
   "Deze indeling geldt voor alle pagina’s met dit sjabloon.": "Cette disposition s’applique à toutes les pages utilisant ce modèle.",
   "Zelf samenstellen": "Personnaliser",

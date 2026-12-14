@@ -1,4 +1,11 @@
 {
+  "Overzichtspagina": true,
+  "Detailpagina": true,
+  "Kies wat je op de tegels ziet en wat er gebeurt als je op een lampknop drukt.": true,
+  "Stel in hoe je een geselecteerde lamp bedient en welke functies op de knoppen beschikbaar zijn.": true,
+  "Met één druk op de knop schakel je de lamp aan of uit. Je blijft in het overzicht.": true,
+  "Kies de naam en het icoon van de knop die dit overzicht opent.": true,
+  "Kies de kleuren en iconen voor dit sjabloon.": true,
   "Lampbediening": true,
   "Deze indeling geldt voor alle pagina’s met dit sjabloon.": true,
   "Zelf samenstellen": true,
