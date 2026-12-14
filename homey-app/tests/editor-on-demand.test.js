@@ -71,6 +71,47 @@ for(const root of ['../settings','../../standalone-studio/vendor/studio/settings
   assert.equal(context.StudioDocumentation,undefined);
   assert.equal(context.StudioDeveloperDocumentation,undefined);
  });
+ test(root+' refreshes each new catalogue choice and retries after a failed read',async()=>{
+  const source=fs.readFileSync(path.resolve(__dirname,root,'controller-sync-ui.js'),'utf8');
+  const pending=[],messages=[],opened=[];
+  const button=()=>({dataset:{},isConnected:true,setAttribute(){},removeAttribute(){}});
+  const context=vm.createContext({
+   state:{},editor:{},catalog:{selectiveLive:true,complete:true,devices:[{id:'old-lamp'}]},
+   studioVisible:()=>true,toast:message=>messages.push(message),
+   api(method,route){
+    assert.equal(method,'GET');
+    assert.equal(route,'/studio/editor/catalogue');
+    return new Promise((resolve,reject)=>pending.push({resolve,reject}));
+   },
+  });
+  vm.runInContext(source.slice(source.indexOf('let catalogueLoad;'),source.indexOf('function previewSources')),context);
+  const open=opener=>vm.runInContext('openWithEditorCatalogue(opener, onOpen)',Object.assign(context,{
+   opener,onOpen:()=>opened.push(context.catalog.devices.map(device=>device.id)),
+  }));
+  const first=open(button()),second=open(button());
+  assert.equal(pending.length,1);
+  assert.deepEqual(opened,[]);
+  pending.shift().resolve({devices:[{id:'old-lamp'},{id:'new-lamp'}]});
+  await Promise.all([first,second]);
+  assert.deepEqual(opened,[['old-lamp','new-lamp'],['old-lamp','new-lamp']]);
+
+  const failed=open(button());
+  pending.shift().reject(new Error('Controller unavailable'));
+  await failed;
+  assert.deepEqual(messages,['Controller unavailable']);
+  assert.equal(opened.length,2);
+
+  const obsolete=open(button());
+  context.state={};
+  const retry=open(button());
+  assert.equal(pending.length,2);
+  pending.shift().resolve({devices:[{id:'other-workspace'}]});
+  await obsolete;
+  assert.equal(opened.length,2);
+  pending.shift().resolve({devices:[{id:'renamed-lamp'}]});
+  await retry;
+  assert.deepEqual(opened[2],['renamed-lamp']);
+ });
  test(root+' loads editor assets and the full catalogue on demand',async()=>{
   const folder=path.resolve(__dirname,root);
   const index=fs.readFileSync(path.join(folder,'index.html'),'utf8');

@@ -46,28 +46,41 @@ panelFirmwareLabel=function(id){const version=configuration?.panels?.find(p=>p.i
 const controllerEditor={studioT,render,valueSourceEditor,panelSettingsView,showPanelPublishDialog,panelFirmwareLabel,mqttConfigurationView,configurationView,firmwareConfigurationView,managementConfigurationView,panelPublicationControl,buttonActionModes:[...buttonActionModes]};
 
 let catalogueLoad;
-async function ensureEditorCatalogue(){
- if(!catalog.selectiveLive||catalog.complete)return true;
- if(!catalogueLoad){
-  const currentState=state;
-  catalogueLoad=api('GET','/studio/editor/catalogue').then(result=>{
-   if(studioVisible()&&state===currentState)catalog={...catalog,...result,complete:true};
-  }).catch(error=>toast(error.message)).finally(()=>{catalogueLoad=null;});
- }
- await catalogueLoad;
- return catalog.complete===true;
+// Shares a fresh catalogue request among choices in the same workspace.
+function refreshEditorCatalogue(){
+ const currentState=state;
+ if(catalogueLoad?.state===currentState)return catalogueLoad.result;
+ const result=api('GET','/studio/editor/catalogue').then(next=>{
+  if(!studioVisible()||state!==currentState)return false;
+  catalog={...catalog,...next,complete:true};
+  return true;
+ }).catch(error=>{
+  if(studioVisible()&&state===currentState)toast(error.message);
+  return false;
+ }).finally(()=>{
+  if(catalogueLoad?.result===result)catalogueLoad=null;
+ });
+ catalogueLoad={state:currentState,result};
+ return result;
 }
 
+// Loads the full catalogue for editor views that only need an initial snapshot.
+async function ensureEditorCatalogue(){
+ if(!catalog.selectiveLive||catalog.complete)return true;
+ return refreshEditorCatalogue();
+}
+
+// Opens a new choice with current sources from the active controller.
 async function openWithEditorCatalogue(button, open) {
  if (button.dataset.catalogueLoading!==undefined) return;
  const currentEditor=editor;
  const currentState=state;
- if (catalog.selectiveLive && !catalog.complete) {
+ if (catalog.selectiveLive) {
   button.dataset.catalogueLoading='';
   button.setAttribute('aria-busy','true');
   button.setAttribute('aria-disabled','true');
   try {
-   if (!await ensureEditorCatalogue()) return;
+   if (!await refreshEditorCatalogue()) return;
   } finally {
    delete button.dataset.catalogueLoading;
    button.removeAttribute('aria-busy');
