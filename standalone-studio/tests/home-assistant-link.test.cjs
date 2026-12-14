@@ -258,3 +258,32 @@ test('the fallback caps the local subnet, connection count and port',async()=>{
  assert.equal(peak,48);
  assert.ok(probed.every(url=>/^http:\/\/192\.168\.1[0-3]\.\d+:8123$/.test(url)));
 });
+
+test('only an authenticated unknown Studio command points to the integration', async t=>{
+ const server=new WebSocketServer({port:0,host:'127.0.0.1'});
+ await new Promise(resolve=>server.once('listening',resolve));
+ t.after(()=>server.close());
+ const url='http://127.0.0.1:'+server.address().port;
+ const runtime={data:{}};
+ const connection=new HomeAssistantConnection(runtime,{encrypt:async()=>'encrypted-fixture'});
+ let code='unknown_command';
+ server.on('connection',ws=>{
+  ws.send(JSON.stringify({type:'auth_required'}));
+  ws.on('message',data=>{
+   const request=JSON.parse(data);
+   if(request.type==='auth'){
+    ws.send(JSON.stringify({type:request.access_token==='accepted'?'auth_ok':'auth_invalid'}));
+    return;
+   }
+   assert.equal(request.type,'buttonplus_studio/request');
+   ws.send(JSON.stringify({type:'result',id:request.id,success:false,error:{code,message:'Unknown command.'}}));
+  });
+ });
+ await assert.rejects(connection.link(url,'rejected'),/Home Assistant refused the access token/);
+ await assert.rejects(connection.link(url,'accepted'),/accepted your token.*Button\+ Studio integration.*enabled/);
+ code='other_error';
+ await assert.rejects(connection.link(url,'accepted'),{message:'Unknown command.'});
+ await new Promise(resolve=>server.close(resolve));
+ await assert.rejects(connection.link(url,'accepted'),/Could not connect to Home Assistant/);
+ assert.equal(runtime.data.homeAssistantConnection,undefined);
+});

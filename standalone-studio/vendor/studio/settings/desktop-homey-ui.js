@@ -99,7 +99,9 @@ function showInheritedHomeAssistant({connected}){
 /** Keeps the return route on the connection form, including after a refresh. */
 function showHomeAssistantConnection({url='',connected}){
  modal(studioT("Link Home Assistant"),url?controllerConnectionStatus({connected}):'',
-  `<p>${studioT("Enter your Home Assistant address and a long-lived access token from an administrator profile. Studio saves the token securely on this computer.")}</p>
+  `<p>${esc(studioT("First install and set up the Button+ Studio integration in Home Assistant."))}
+   <a href="https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a></p>
+   <p>${studioT("Enter your Home Assistant address and a long-lived access token from an administrator profile. Studio saves the token securely on this computer.")}</p>
    ${homeAssistantAddressField('controller-ha-url','Home Assistant URL',url,'http://127.0.0.1:8123')}
    <p>${controllerConnectionButton('controller-ha-token-page','Open Profile → Security in Home Assistant')}</p>
    <p>${esc(studioT("Choose Long-lived access tokens → Create token."))}</p>
@@ -206,7 +208,7 @@ document.addEventListener('click',async event=>{
    }
   }catch(error){
    const detail=studioError(error.message);
-   const message=connecting?`${studioT("Home Assistant connection failed.")} ${detail}`:detail;
+   const message=connecting?`${studioT("Could not link Studio to Home Assistant.")} ${detail}`:detail;
    if(visible())output.textContent=message;
    else toast(message);
    if(!connecting){

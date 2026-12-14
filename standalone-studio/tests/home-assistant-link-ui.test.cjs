@@ -10,6 +10,7 @@ const renderer = fs.readFileSync(path.join(__dirname, '../vendor/studio/settings
 
 /** Mounts the Desktop click handler with a design revision and observable save and link actions. */
 function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
+ const form = {};
  const output = {textContent: '', isConnected: true};
  const button = {dataset: {action: 'controller-ha-connect'}};
  const elements = {
@@ -26,7 +27,7 @@ function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
   document: {addEventListener: (event, handler) => handlers.push(handler)},
   $: selector => elements[selector],
   designRevision: pendingEdits ? 1 : 0, lastSavedRevision: 0,
-  studioPoll() {}, render() {}, modal() {}, updateControllerConnection() {},
+  studioPoll() {}, render() {}, modal(title, status, body) {form.body = body;}, updateControllerConnection() {},
   controllerConnectionButton: () => '',
   homeAssistantAddressField: () => '', bindHomeAssistantSearch() {},
   controllerConnectionStatus: () => '', esc: value => value,
@@ -48,7 +49,7 @@ function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
   button.dataset.action = action;
   return handlers[0]({target: {closest: () => button}, preventDefault() {}, stopImmediatePropagation() {}});
  };
- return {actions, output, button, click};
+ return {actions, output, button, click, form, open: () => context.showHomeAssistantConnection({})};
 }
 
 test('a clean design can link and refresh Home Assistant without saving', async () => {
@@ -86,7 +87,7 @@ test('a Home Assistant authentication error keeps its connection context', async
  const dialog = homeAssistantDialog({linkError: new Error('Home Assistant refused the access token.')});
  await dialog.click('controller-ha-connect');
  assert.deepEqual(dialog.actions, ['POST /desktop/ha/link']);
- assert.equal(dialog.output.textContent, 'Home Assistant connection failed. Home Assistant refused the access token.');
+ assert.equal(dialog.output.textContent, 'Could not link Studio to Home Assistant. Home Assistant refused the access token.');
 });
 
 test('a proxy address is applied only after selection and successful verification',async()=>{
@@ -127,4 +128,14 @@ test('a proxy address is applied only after selection and successful verificatio
   {route:'/ha/discover/verify',url},
   {route:'/ha/discover/verify',url},
  ]);
+});
+
+test('Desktop offers the approved integration guide before requesting a token', () => {
+ const dialog = homeAssistantDialog();
+ dialog.open();
+ const guide = 'https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update';
+ assert.match(dialog.form.body, /First install and set up the Button\+ Studio integration.*Enter your Home Assistant address/s);
+ assert.ok(dialog.form.body.includes(`href="${guide}" target="_blank" rel="noopener noreferrer"`));
+ const main = fs.readFileSync(path.join(__dirname, '../src/main.cjs'), 'utf8');
+ assert.ok(main.match(/const studioExternalLinks=new Set\(\[([\s\S]*?)\]\)/)[1].includes(`'${guide}'`));
 });

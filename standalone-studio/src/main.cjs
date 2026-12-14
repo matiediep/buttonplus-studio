@@ -24,6 +24,7 @@ const studioExternalLinks=new Set([
   'https://my.homey.app/',
   'https://homey.app/apps/',
   'https://button.plus/',
+  'https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update',
   'https://support.homey.app/hc/en-us/articles/360015784034-Submit-a-support-request',
   'https://github.com/yisibl/resvg-js/tree/v2.6.2',
   'mailto:info@tielemanbeheer.nl',

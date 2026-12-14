@@ -45,6 +45,9 @@ function exchangeRequests(url,token,first,next,maxPayload=1024*1024,timeoutMs=12
      send(first);
     }else if(message?.type==='auth_invalid')finish(new Error('Home Assistant refused the access token.'));
     else if(authenticated&&message?.type==='result'&&message.id===id){
+     // Only an authenticated response to our Studio command can identify a missing handler.
+     if(message.success===false&&message.error?.code==='unknown_command')
+      return finish(new Error('Home Assistant accepted your token but could not find the Button+ Studio integration. Check that it is installed, enabled and up to date, then try again.'));
      if(!message.success)return finish(new Error(message.error?.message||'Install the current Button+ Studio integration in Home Assistant.'));
      if(id===1&&next)return send(next(message.result));
      finish(null,message.result);
