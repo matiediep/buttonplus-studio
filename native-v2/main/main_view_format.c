@@ -44,9 +44,9 @@ bool main_view_format_read_object(const uint8_t **cursor, const uint8_t *end, ma
     }
     if (o.type == 1) {
         if (p==end) return false;
-        const unsigned n = *p++;
+        const unsigned n = shared_text_length(&p,end,o.clock_blink?NULL:&o.text_fit);
         if (!n || n > MAIN_TEXT_MAX || end - p < n) return false;
-        // Match the existing European-text renderer: valid BMP UTF-8, no controls.
+        // Match the existing European-text renderer: valid BMP UTF-8, LF only for fitted text.
         const uint8_t *q = p, *limit = p + n;
         while (q < limit) {
             unsigned cp = *q++;
@@ -56,7 +56,7 @@ bool main_view_format_read_object(const uint8_t **cursor, const uint8_t *end, ma
                      (q[0] & 0xc0) == 0x80 && (q[1] & 0xc0) == 0x80) {
                 cp = ((cp & 15) << 12) | ((q[0] & 63) << 6) | (q[1] & 63); q += 2;
                 if (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff)) return false;
-            } else if (cp < 32 || cp >= 127) return false;
+            } else if ((cp < 32 && !(o.text_fit && cp==10)) || cp >= 127) return false;
         }
         memcpy(o.text, p, n); o.text[n] = 0; p += n;
         if (values) values->text(&o);

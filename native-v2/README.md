@@ -1,9 +1,13 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.349**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.350**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+Firmware 0.3.350 adds per-field wrapping, shrinking and ellipsis on both displays.
+The [wire format](../Docs/Firmware-Developer-Reference.html#text-fit) is optional.
+Host tests cover the renderer. Physical display verification is pending.
 
 Firmware 0.3.348 supports local Open-Meteo and Buienradar GPS updates after a
 local placement with Desktop 0.3.411 or newer. The existing screen renderer and

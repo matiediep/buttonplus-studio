@@ -699,7 +699,9 @@ static text_result rasterize(const text_job *job) {
     const uint8_t *hints=select_font_hints(job->font_family,&hint_bytes);
     font_fit_use_hints(ttf,hints,hint_bytes);
     int error;
-    if (job->incident_label)
+    if (job->text_fit)
+        error = font_fit_layout(&result.mask,ttf,box->text,box->width,box->height,job->size,job->alignment,job->text_fit);
+    else if (job->incident_label)
         error = font_fit_render_incident_label(&result.mask,ttf,box->text,box->width,box->height,job->size,job->alignment);
     else if (job->wrap)
         error = font_fit_render_two_lines(&result.mask,ttf,box->text,box->width,box->height,job->size,job->alignment);

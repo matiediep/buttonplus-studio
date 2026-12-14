@@ -25,6 +25,7 @@ typedef struct {
 } button_view;
 
 typedef struct {
+    uint16_t text_fit;
     uint8_t font_family;
     uint8_t type, text_alignment;
     uint16_t asset, value_id, color_value_id;

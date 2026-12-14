@@ -163,13 +163,13 @@ function buttonMeasurementLayout(module,side) {
 function measurementLayoutSections(module,side,value) {
  const hasLabel=buttonMeasurementLayout(module,side)==='value-with-label';
  const topLabel=hasLabel?`<label class="field"><span>${studioT('Bovenlabel')}</span>
-  <input data-measure-style="topLabel" maxlength="24" value="${esc(ButtonFaces.topLabel(module,side))}"></label>`:'';
+  <textarea rows="2" data-measure-style="topLabel" maxlength="24">${esc(ButtonFaces.topLabel(module,side))}</textarea></label>`:'';
  const labelStyle=hasLabel?`<h4>${studioT('Bovenlabel')}</h4>`+
   textFontFields({size:value.labelSize??18,fontFamily:value.labelFontFamily},50,
-   'data-measure-style="labelSize"','data-measure-style="labelFontFamily"'):'';
+   'data-measure-style="labelSize"','data-measure-style="labelFontFamily"')+textFitFields(value,'measure','labelFit'):'';
  return [
   ...(hasLabel?[['text','Tekst',topLabel]]:[]),
-  ['text-style','Tekstopmaak',textFontFields(value,160,'data-measure-style="size"','data-measure-style="fontFamily"')+labelStyle],
+  ['text-style','Tekstopmaak',textFontFields(value,160,'data-measure-style="size"','data-measure-style="fontFamily"')+textFitFields(value,'measure')+labelStyle],
   ['icon','Icoon',valueIconFields(value,false)],
   ['color','Kleur',designColorField('Tekstkleur','data-measure-style="textColorId"',value,'textColor')+
    colorScaleFields(value,capabilityFor(value),{hasLabel,includeIcon:false})],
@@ -181,6 +181,7 @@ function setButtonMeasurementLayout(module,side,withLabel) {
  const current=ButtonFaces.measurement(module,side);
  const draft=(editor.usageDrafts??=[{},{}])[side];
  const value=current??draft.measurement??ButtonFaces.measurementDraft('',withLabel?ButtonFaces.topLabel(module,side):'');
+ if(withLabel&&!value.showTopLabel&&!value.topLabel)value.labelFit??=DisplayModel.defaultTextFit('label');
  const label=current?ButtonFaces.topLabel(module,side):value.topLabel;
  if(withLabel) {
   value.topLabel=(value.showTopLabel?label:label||draft.topLabel)||'';
@@ -276,7 +277,8 @@ document.addEventListener('input', event => {
  const module = editor.item;
  const buttonSide = Number(side);
  if (faceText !== undefined) {
-  editableLayout(module,buttonSide);
+  const layout=editableLayout(module,buttonSide);
+  applyTextBreak(input,layout,'layout');
   if (faceText === 'on') setSideField(module, 'textsOn', buttonSide, input.value);
   else module[buttonSide ? 'right' : 'left'] = input.value;
  } else if (measureInput !== undefined) {

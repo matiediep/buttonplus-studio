@@ -153,8 +153,8 @@
    const length=sources.duration;
    const [min,max]=progress&&Numeric.scale(progress.capability)===1&&progress.capability.max===1?[0,1]:[0,100];
    return [heading,glyph(config.icon||'music','teal',8,31,19,57),
-    value(choice,32,30,61,51,{showUnit:false,textAlign:'left'}),
-    ...(sources.artist?[value(sources.artist,32,54,61,29,{showUnit:false,textAlign:'left',color:colors.muted})]:[]),
+    value(choice,32,30,61,51,{textFit:{mode:'wrapShrink'},showUnit:false,textAlign:'left'}),
+    ...(sources.artist?[value(sources.artist,32,54,61,29,{textFit:{mode:'wrapShrink'},showUnit:false,textAlign:'left',color:colors.muted})]:[]),
     ...(timed?[meter(position,{min:0,max:1,style:'track-progress',reference:length.value},72)]:progress?
      [meter(progress,{min,max,style:'track-progress'},72)]:[]),
     ...(position?[value(position,12,81,24,24,{showUnit:false,valueFormat:'media-time',textAlign:'left'})]:[]),

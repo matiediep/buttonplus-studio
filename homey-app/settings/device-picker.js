@@ -173,12 +173,15 @@ function openDevicePicker(kind, opener) {
   const measurement = mqttValueObject(kind === 'module-value' ? 'module' : kind);
   current = measurement.source;
   accepts = DisplayModel.isReadableValue;
-  applyChoice = choice => { measurement.source = choice.value; };
+  applyChoice = choice => { if(!measurement.source)measurement.textFit??=DisplayModel.defaultTextFit(choice.capability?.type);
+   measurement.source = choice.value; };
  } else {
   const element = editor.item.elements[selected];
   current = element.source;
   accepts = capability => capability.getable;
   applyChoice = choice => {
+   if(!element.source && !element.nativeMedia && element.unitMode!=='clock')
+    element.textFit??=DisplayModel.defaultTextFit(choice.capability?.type);
    element.source = choice.value;
    fitAutoScreenTextBox(element);
   };

@@ -99,7 +99,7 @@ static esp_err_t compose_free_view(uint16_t *pixels, font_rect window, const but
         }
         const text_job job = {
             .box = {object.x, object.y, object.width, object.height, object.text, view_color(object.color), 0},
-            .size = object.size, .font_family = object.font_family, .alignment = object.text_alignment, .highlighted = object.highlighted,
+            .text_fit=object.text_fit, .size = object.size, .font_family = object.font_family, .alignment = object.text_alignment, .highlighted = object.highlighted,
         };
         if (object.text_icon.position) {
             text_job combined = job;

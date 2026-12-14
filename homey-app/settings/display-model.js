@@ -7,6 +7,65 @@
   else root.DisplayModel = model;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function(WeatherTemplates, BackgroundAssets, StudioLanguage) {
   'use strict';
+  // Keep the order stable. These indices are the panel wire codes.
+  const fitModes=['shrink','wrap','wrapShrink','ellipsis'];
+  // Set defaults only on newly assigned fields. Saved designs keep legacy layout.
+  function defaultTextFit(type) {
+    return {mode:type==='number'?'shrink':type==='fixed'?'wrap':type==='label'?'ellipsis':'wrapShrink'};
+  }
+  // Validate imported designs before preview or placement.
+  function validFit(fit) {
+    return fit===undefined || Boolean(fit && fitModes.includes(fit.mode) &&
+      [0,2,3,4].includes(fit.lines??0) && Number.isInteger(fit.min??12) &&
+      (fit.min??12)>=1 && (fit.min??12)<=320);
+  }
+  // Mirror the panel's greedy word wrapping and bounded search for a uniform size.
+  function fitTextRows(value,width,height,pixels,fit,measure) {
+    if(width<1||height<1)return {size:1,lines:[],complete:false};
+    const wrap=['wrap','wrapShrink'].includes(fit.mode);
+    const available=width>4?width-4:width;
+    const preferred=pixels==='auto'?(wrap?24:height):pixels;
+    let high=Math.min(height,preferred);
+    let low=['shrink','wrapShrink'].includes(fit.mode)?Math.min(high,fit.min??12):high;
+    // Keep explicit line breaks and split only words too wide for an empty row.
+    function arrange(size){
+      const limit=wrap?Math.min(fit.lines||Infinity,Math.floor(height/size)):1;
+      const lines=[];
+      let rest=String(value);
+      for(;;){
+        const paragraph=rest.split('\n',1)[0];
+        const chars=Array.from(paragraph);
+        // Binary search over code points to keep long live values inexpensive.
+        function prefix(dots,max){
+          let a=0,b=max;
+          while(a<b){
+            const mid=Math.ceil((a+b)/2);
+            const ink=measure(chars.slice(0,mid).join('')+dots,size);
+            if(ink.width<=available&&ink.height<=size)a=mid;
+            else b=mid-1;
+          }
+          return chars.slice(0,a).join('');
+        }
+        let line=prefix('',chars.length);
+        if(line===rest)return {size,lines:[...lines,line],complete:true};
+        if(lines.length+1>=limit||(!line&&paragraph))
+          return {size,lines:[...lines,prefix('…',Array.from(line).length)+'…'],complete:false};
+        if(line===paragraph)rest=rest.slice(line.length+1);
+        else{
+          if(rest[line.length]!==' '&&line.lastIndexOf(' ')>0)line=line.slice(0,line.lastIndexOf(' '));
+          rest=rest.slice(line.length).replace(/^ +/,'');
+          if(!rest)return {size,lines:[...lines,line],complete:true};
+        }
+        lines.push(line);
+      }
+    }
+    while(low<high){
+      const mid=Math.ceil((low+high)/2);
+      if(arrange(mid).complete)low=mid;
+      else high=mid-1;
+    }
+    return arrange(low);
+  }
   const WIDTH = 320, HEIGHT = 240;
   // Discrete firmware choices, as exposed by the existing Homey configurator.
   // These preview metrics approximate the firmware's bitmap fonts; they are
@@ -294,7 +353,7 @@
     } else if (box.width!==original.width || box.height!==original.height) {
       // Store height independently from width and font size once a box is resized.
       geometry.boxHeight=box.height;
-      if (!fitted && (element.type==='value' || element.type==='text')) {
+      if (!fitted && !element.textFit && (element.type==='value' || element.type==='text')) {
         const size=fontPixels(element);
         const next=scaledFontSize(size,original,box,320);
         if (next!==size) geometry.fontPixels=next;
@@ -415,7 +474,7 @@
       const track=resizeBox(object,neighbours,corner,width,height,{inside:true,snap});
       return (dx,dy,viewport)=>{
         const result=track(dx,dy,viewport);
-        if (Number.isInteger(object.size))
+        if (!object.textFit && Number.isInteger(object.size))
           result.geometry.size=scaledFontSize(object.size,object,result.geometry,160);
         return result;
       };
@@ -696,5 +755,5 @@
     return true;
   }
 
-  return {isChargingPlanFormat,FONT_FAMILIES,fontFamily,validFontFamily,fontStyle,isMainDisplay,hasMainDisplayRgb,hasPanelRgb,detectedRgbConnectors,syncPanelBars,visibleOn,setHiddenOn,validScreenSvg,isShape,screenBackground,displayEntries,elements,editScreen,saveScreen,dateTimeOptions,topLabels,WIDTH,HEIGHT,FONTS,TEXT_ALIGNMENTS,validTextAlignment,elementSize,mainBox,UNIT_GROUPS,VARIABLE_SOURCE_ID,isReadableValue,sourceController,templateSourceController,MAX_ICON_VALUES,iconValueKey,checkIconValues,fontId,font,fontPixels,valueIconWidth,valueIconStackSize,normalize,position,screenDrag,screenResize,screenTextSize,fitScreenBox,screenSelectionBounds,screenSelectionGesture,buttonLayoutGesture,unit,unitSuffix,value,durationSeconds};
+  return {defaultTextFit,fitTextRows,fitModes,validFit,isChargingPlanFormat,FONT_FAMILIES,fontFamily,validFontFamily,fontStyle,isMainDisplay,hasMainDisplayRgb,hasPanelRgb,detectedRgbConnectors,syncPanelBars,visibleOn,setHiddenOn,validScreenSvg,isShape,screenBackground,displayEntries,elements,editScreen,saveScreen,dateTimeOptions,topLabels,WIDTH,HEIGHT,FONTS,TEXT_ALIGNMENTS,validTextAlignment,elementSize,mainBox,UNIT_GROUPS,VARIABLE_SOURCE_ID,isReadableValue,sourceController,templateSourceController,MAX_ICON_VALUES,iconValueKey,checkIconValues,fontId,font,fontPixels,valueIconWidth,valueIconStackSize,normalize,position,screenDrag,screenResize,screenTextSize,fitScreenBox,screenSelectionBounds,screenSelectionGesture,buttonLayoutGesture,unit,unitSuffix,value,durationSeconds};
 });

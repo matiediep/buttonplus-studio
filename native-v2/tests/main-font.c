@@ -299,6 +299,22 @@ int main(int argc,char **argv) {
     assert(font_fit_render_size(&mask,font,"W",20,240,320)==0);
     assert(mask.alpha && mask.ink.right<=20 && mask.ink.bottom<=240);
     font_mask_release(&mask);
+    // Explicit line breaks, overflow, Unicode and extreme live strings on all fonts.
+    for(unsigned mode=0;mode<4;++mode) {
+        const unsigned policy=(12<<5)|(2<<2)|mode;
+        assert(font_fit_layout(&mask,font,"Één\nTwee",120,52,24,FONT_ALIGN_CENTER,policy)==0);
+        if(mode==1 || mode==2)assert(mask.ink.bottom-mask.ink.top>24 && mask.pixel_height==24);
+        assert(mask.ink.right<=120 && mask.ink.bottom<=52);
+        font_mask_release(&mask);
+        assert(font_fit_layout(&mask,font,"élève woonkamerverlichting 123456789",66,40,20,FONT_ALIGN_RIGHT,policy)==0);
+        assert(mask.pixel_height==(mode==0||mode==2?12:20));
+        assert(mask.ink.right<=66 && mask.ink.bottom<=40);
+        font_mask_release(&mask);
+    }
+    char breaks[193];
+    memset(breaks,'\n',192);breaks[192]=0;
+    assert(font_fit_layout(&mask,font,breaks,3,240,1,FONT_ALIGN_LEFT,33)==0);
+    font_mask_release(&mask);
     check_pin_labels(font);
     check_left(font, 0);
     check_left(font, 27);

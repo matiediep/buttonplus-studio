@@ -18,12 +18,18 @@ function rgb(value) {
     return Buffer.from(value.slice(1), 'hex');
 }
 
-function characters(value, limit) {
-    assert(typeof value === 'string' && !/[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/u.test(value),
+const Display = require('../../settings/display-model');
+// Bit 7 announces a little-endian layout word before the UTF-8 bytes.
+function characters(value, limit, fit) {
+    assert(Display.validFit(fit), 'Ongeldige tekstopmaak.');
+    const checked=fit && typeof value==='string' ? value.replaceAll('\n',' ') : value;
+    assert(typeof value === 'string' && !/[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/u.test(checked),
         'Gebruik gewone Europese tekst zonder regeleinden');
     const bytes = Buffer.from(value.normalize('NFC'), 'utf8');
     assert(bytes.length > 0 && bytes.length <= limit, `Tekst moet 1–${limit} UTF-8-bytes lang zijn`);
-    return Buffer.concat([Buffer.from([bytes.length]), bytes]);
+    if (!fit) return Buffer.concat([Buffer.of(bytes.length),bytes]);
+    const word=Display.fitModes.indexOf(fit.mode) | ((fit.lines??0)<<2) | ((fit.min??12)<<5);
+    return Buffer.concat([Buffer.of(bytes.length|128,word&255,word>>8),bytes]);
 }
 
 function iconCode(name) {
@@ -66,7 +72,7 @@ function encodeObject(object) {
     assert(Number.isInteger(size) && size >= 0 && size <= 160, 'Ongeldige objectgrootte');
     let content;
     if (kind === 5) content = encodeMediaMap(object, iconCode, images, true);
-    else if (kind === 1) content = characters(object.text, 48);
+    else if (kind === 1) content = characters(object.text, 48, object.textFit);
     else if (kind === 2) content = assetId(icons, object.icon);
     else if (object.imageId === undefined) content = assetId(images, object.image);
     else {
@@ -80,7 +86,7 @@ function encodeObject(object) {
         wireKind = 4;
         content = Buffer.concat([encodeValueId(object.valueId), content]);
     }
-    wireKind |= textAlignmentBits(object, wireKind === 4 || !!object.textIcon, 'center');
+    wireKind |= textAlignmentBits(object, wireKind === 4 || !!object.textIcon || !!object.textFit, 'center');
     if (object.textIcon) {
         wireKind |= 0x08;
         content = Buffer.concat([content,encodeTextIcon(object)]);
@@ -200,11 +206,7 @@ function encodeMainObject(o) {
     } else if (type === 5) {
         content = encodeImageReference(o.imageId,true);
     } else if (type === 1) {
-        assert(typeof o.text === 'string' && !/[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/u.test(o.text),
-            'Gebruik Europese tekst zonder regeleinden');
-        const text = Buffer.from(o.text.normalize('NFC'));
-        assert(text.length >= 1 && text.length <= 96, 'Gebruik 1–96 UTF-8-bytes per tekst');
-        content = Buffer.concat([Buffer.from([text.length]), text]);
+        content = characters(o.text, 96, o.textFit);
     } else {
         content = assetId(icons, o.icon);
     }

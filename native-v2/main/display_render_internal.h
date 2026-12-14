@@ -23,6 +23,7 @@ typedef struct {
     int slot, side;
     const button_view *view;
     unsigned size;
+    uint16_t text_fit;
     uint8_t font_family;
     font_alignment alignment;
     uint16_t hidden_glyphs;
