@@ -1,5 +1,5 @@
 {
-  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.354.": "Dynamische Bilder erfordern Panel-Firmware 0.3.354.",
+  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.": "Dynamische Bilder erfordern Panel-Firmware 0.3.355.",
   "Dynamische afbeelding": "Dynamisches Bild",
   "Uitlijnen": "Ausrichten",
   "Tekstbasislijn": "Textgrundlinie",
@@ -8,6 +8,10 @@
   "Horizontaal verdelen": "Horizontal verteilen",
   "Verticaal verdelen": "Vertikal verteilen",
   "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": "Auswahl und verfügbaren Platz für diese Ausrichtung prüfen.",
+  "Scènes": "Szenen",
+  "Ontspannen": "Entspannen",
+  "Gedimd": "Gedimmt",
+  "Scènes in de knopindeling vereisen paneelfirmware 0.3.354 of nieuwer.": "Szenen in der Tastenbelegung erfordern Firmware 0.3.354 oder neuer.",
   "Zonnescherm": "Markise",
   "Rolluik": "Rollladen",
   "Jaloezieën": "Jalousien",

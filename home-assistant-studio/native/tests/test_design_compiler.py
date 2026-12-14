@@ -229,7 +229,7 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         state = dict(version=1, screens=[], modules=[], panels=[dict(id="aabbcc", name="Panel", count=1, pages=[page])])
         snapshot = dict(state=await validate_draft(state, []), validated=True, syncRevision="1",
                         customIcons=[], configuration={"dateTime": {}})
-        inventory = {"info": {"firmware": "0.3.354", "connectors": [{"id": 0, "type": 2}, {"id": 1, "type": 1}]},
+        inventory = {"info": {"firmware": "0.3.355", "connectors": [{"id": 0, "type": 2}, {"id": 1, "type": 1}]},
                      "designToken": "01234567", "previousValues": []}
         result = await compile_saved_design("aabbcc", snapshot, inventory, AsyncMock(return_value={}))
         self.assertEqual(len(result["values"]), 1)

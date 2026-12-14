@@ -172,6 +172,18 @@ class StudioPanelInput {
       }
       const page=panel.pages.filter(p=>p.enabled)[message.page-1];
       const lampLayout=DevicePages.resolve(a.state,page?.templateId)?.lampLayout;
+      if(message.sceneToken){
+        if(message.sceneToken!==a.native?.token||item.groupMembers||item.actions?.length!==5||
+           DevicePages.resolve(a.state,page?.templateId)?.kind!=='lamp'||message.idx+1!==DevicePages.lampKeys(panel)[0]||
+           lampLayout&&!DevicePages.lampSceneKey(panel,lampLayout))return false;
+        const remote=DisplayModel.templateSourceController(item.status)==='Home Assistant';
+        const peerId=remote&&a.native.values.find(row=>row.peerId)?.peerId;
+        if(remote&&!peerId)return false;
+        const request=remote? action=>StudioPanelPeers.templateAction(this.studio.homey.settings,
+          {peerId,panelId:d.nativeId,token:a.native.token,action}):null;
+        await require('../../StudioLightScenes').handle(this.studio,d.nativeId,message,item.status,request);
+        return true;
+      }
       if(item.groupMembers)return this.runDeviceGroup(d,message,a,panel,item,lampLayout);
       if(message.code===30||DevicePages.mediaGroupCode(message.code)){
         if(item.actions?.length!==7||!item.groups?.length)return false;
@@ -201,6 +213,10 @@ class StudioPanelInput {
           await StudioPanelPeers.templateAction(this.studio.homey.settings,{peerId,panelId:d.nativeId,token:a.native.token,action});
         }catch(error){this.studio.log('error',message.id,`Knopactie mislukt: ${error.message}`);}
         finally{this.remoteTemplateWrites.delete(key);}
+        return true;
+      }
+      if(action.startsWith('scene|')){
+        await require('../../StudioLightScenes').activate(this.studio,action,item.scenes);
         return true;
       }
       if(item.actions?.length===7){

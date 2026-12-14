@@ -1,5 +1,5 @@
 {
-  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.354.": "Las imágenes dinámicas requieren el firmware 0.3.354 del panel.",
+  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.": "Las imágenes dinámicas requieren el firmware 0.3.355 del panel.",
   "Dynamische afbeelding": "Imagen dinámica",
   "Uitlijnen": "Alinear",
   "Tekstbasislijn": "Línea de base del texto",
@@ -8,6 +8,10 @@
   "Horizontaal verdelen": "Distribuir horizontalmente",
   "Verticaal verdelen": "Distribuir verticalmente",
   "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": "Compruebe la selección y el espacio disponible para esta alineación.",
+  "Scènes": "Escenas",
+  "Ontspannen": "Relax",
+  "Gedimd": "Atenuado",
+  "Scènes in de knopindeling vereisen paneelfirmware 0.3.354 of nieuwer.": "Las escenas en la distribución requieren firmware 0.3.354 o posterior.",
   "Zonnescherm": "Toldo",
   "Rolluik": "Persiana enrollable",
   "Jaloezieën": "Venecianas",

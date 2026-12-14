@@ -28,8 +28,8 @@ async function check(root){
  const model=require(root+'/settings/mqtt-model');
  const binding=topic=>model.encode({broker:'demo',topic,type:'text',format:'plain',path:''});
  for(const item of pg.mediaImages)Object.assign(item,{source:binding('weather/image'),preference:'mqtt',pause:false});
- await assert.rejects(compileDesign(input,'a',{info}),/354/);
- info.firmware='0.3.354';
+ await assert.rejects(compileDesign(input,'a',{info}),/355/);
+ info.firmware='0.3.355';
  const result=await compileDesign(input,'a',{info});
  assert.equal(result.values.length,1);
  assert.equal(result.values[0].mediaArt.boxes.length,2);

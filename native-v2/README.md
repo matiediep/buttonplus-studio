@@ -1,11 +1,11 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.354**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.355**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
 
-Firmware 0.3.354 supports [dynamic MQTT images](../Docs/Media-artwork.md) on main and button displays. Studio decodes PNG or JPEG and transmits RGB565 with alpha over the paired connection. Host tests cover both displays. Physical verification is pending.
+Firmware 0.3.355 supports [dynamic MQTT images](../Docs/Media-artwork.md) on main and button displays. Studio decodes PNG or JPEG and transmits RGB565 with alpha over the paired connection. Host tests cover both displays. Panel 1 confirmed the transfers to the main display and two button destinations. Visual verification of the physical pixels is pending.
 
 Firmware 0.3.352 raises the Studio socket limit from 10 to 16. The secure command and pairing servers need to run together during controller handover while discovery, Hue and other clients remain connected. The migration image keeps its existing limit.
 

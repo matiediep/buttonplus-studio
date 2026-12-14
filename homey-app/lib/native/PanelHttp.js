@@ -513,7 +513,16 @@ class PanelHttp {
         if(response.status!==200||!nonce.test(challenge)||receipt!==bytes.subarray(4,12).toString('hex')||next.length!==49)
           throw new Error('Het paneel gaf geen geldige bevestiging voor het waardepakket.');
         state.remoteChallenge=challenge;
-        if(route==='core/media/frame')return;
+        if(route==='core/media/frame'){
+          // Count accepted pixel bytes only after a matching authenticated receipt.
+          const size=bytes.length-21;
+          if(size>0){
+            state.counts.imageBytes=(state.counts.imageBytes||0)+size;
+            state.counts.imageChunks=(state.counts.imageChunks||0)+1;
+          }
+          return;
+        }
+        if(bytes[12]===255)return;
         state.counts.valueWrites=(state.counts.valueWrites||0)+1;
         state.counts.valueBatches=(state.counts.valueBatches||0)+1;
         state.counts.batchedValues=(state.counts.batchedValues||0)+bytes[12];

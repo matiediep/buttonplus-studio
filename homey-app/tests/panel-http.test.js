@@ -276,3 +276,23 @@ test('both transports deliver the new address only once and only from the paired
     assert.deepEqual(received, [[`buttonplus/${id}/${route}`, address]]);
   }
 });
+
+test('both controllers count only acknowledged image bytes and exclude renewals',async()=>{
+  for(const Client of [PanelHttp,desktop.PanelHttp]){
+    const link=new Client({load:()=>({})}),id='abcdef',record={key:'12'.repeat(32),address:'127.0.0.1'};
+    const state=link.state(id),nonce='ef'.repeat(16);
+    state.remoteChallenge=nonce;
+    const frame=Buffer.alloc(24,7);
+    let receipt='00'.repeat(8);
+    link.fetch=async()=>({ok:true,status:200,text:async()=>nonce+'.'+receipt});
+    const send=bytes=>link.request(id,record,state,'core/media/frame',bytes);
+    await assert.rejects(send(frame),/bevestiging/);
+    assert.equal(link.status(id).imageBytes,undefined);
+    state.remoteChallenge=nonce;
+    receipt=frame.subarray(4,12).toString('hex');
+    await send(frame);
+    await send(frame.subarray(0,21));
+    assert.equal(link.status(id).imageBytes,3);
+    assert.equal(link.status(id).imageChunks,1);
+  }
+});

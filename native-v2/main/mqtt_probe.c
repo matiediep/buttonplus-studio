@@ -240,12 +240,12 @@ static void send_input(uint8_t page,uint8_t button,uint8_t kind,const uint16_t *
     if (!session) session = esp_random() | 1;
     if (++sequence == 0) session = esp_random() | 1;
     const uint32_t number = sequence;
-    uint8_t input[13] = {page, button, kind};
+    uint8_t input[25] = {page, button, kind};
     for (unsigned i = 0; i < 4; ++i) {
         input[3 + i] = session >> (8 * i);
         input[7 + i] = number >> (8 * i);
     }
-    const size_t size=device?sizeof(input):11;
+    const size_t size=device?(panel_core_scene_stamp(kind,input+13)?25:13):11;
     if (device) {
         input[11]=*device;
         input[12]=*device >> 8;

@@ -1,5 +1,5 @@
 {
-  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.354.": true,
+  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.": true,
   "Dynamische afbeelding": true,
   "Uitlijnen": true,
   "Tekstbasislijn": true,
@@ -8,6 +8,10 @@
   "Horizontaal verdelen": true,
   "Verticaal verdelen": true,
   "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": true,
+  "Scènes": true,
+  "Ontspannen": true,
+  "Gedimd": true,
+  "Scènes in de knopindeling vereisen paneelfirmware 0.3.354 of nieuwer.": true,
   "Zonnescherm": true,
   "Rolluik": true,
   "Jaloezieën": true,

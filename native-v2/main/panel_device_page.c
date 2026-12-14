@@ -8,16 +8,66 @@
 #include "media_group_display.h"
 
 #include <string.h>
+#include <stdlib.h>
 
 static device_list active_list;
 static unsigned list_sheet, list_detail;
 static uint8_t list_origin, list_mode;
 static uint8_t lamp_last[PANEL_MAX_PAGES+1];
 static uint32_t lamp_token;
+static bool list_favorites, list_groups, room_second;
+static uint8_t list_favorite, list_favorite_category, media_hold_keys, held_detail_keys;
+
+static void (*device_input_sink)(uint8_t page,uint8_t button,uint8_t kind,uint16_t index);
+static bool scene_start, scene_waiting;
+typedef struct {
+    uint16_t size, filled;
+    uint8_t version[8], count, names[];
+} scene_list;
+static scene_list *current_scenes, *incoming_scenes;
+
+// Own at most one complete list and one bounded transfer for the open detail.
+static void clear_scenes(void) {
+    free(current_scenes);
+    free(incoming_scenes);
+    current_scenes=incoming_scenes=NULL;
+    scene_start=scene_waiting=false;
+}
+
+// Only the new controller-owned lamp records can use the scene transport.
+static bool live_scenes(void) {
+    return active_list.data && active_list.wide && (active_list.data[3]&DEVICE_LIST_LIVE_SCENES) && list_detail;
+}
+
+// Stamp an event before navigation can change its source.
+bool panel_core_scene_stamp(uint8_t kind, uint8_t stamp[12]) {
+    if (!live_scenes() || (kind!=DEVICE_SCENE_READ && (kind<64 || kind>=192))) return false;
+    const uint32_t token=panel_design_token();
+    memcpy(stamp,&token,4);
+    if (current_scenes) memcpy(stamp+4,current_scenes->version,8);
+    else memset(stamp+4,0,8);
+    return true;
+}
+
+// Keep the original capability bits. Replace only the transient names and navigation.
+static bool detail_entry(device_list_entry *item) {
+    if (!device_list_entry_at(&active_list,list_detail-1,item)) return false;
+    if (live_scenes()) {
+        item->favorite_count=current_scenes?current_scenes->count:0;
+        item->favorites=current_scenes?current_scenes->names:NULL;
+        if (!item->favorite_count) item->room_keys=NULL;
+    }
+    return true;
+}
 
 // Resolve a fresh detail entry, including direct links. Remember only explicit selections.
 static void start_lamp_detail(void) {
     if (!active_list.data) return;
+    clear_scenes();
+    if (live_scenes() && device_input_sink) {
+        scene_waiting=true;
+        device_input_sink(panel_core_page(),active_list.data[4],DEVICE_SCENE_READ,list_detail-1);
+    }
     const uint8_t *map=device_list_lamp_layout(&active_list);
     if (!map) return;
     if (lamp_token!=panel_design_token()) {
@@ -28,15 +78,25 @@ static void start_lamp_detail(void) {
     const unsigned saved=page<=PANEL_MAX_PAGES?lamp_last[page]:0;
     list_mode=map[DEVICE_LIST_ACTIONS];
     if (list_mode==DEVICE_LIST_ACTIONS && saved) list_mode=saved-1;
+    scene_start=list_mode==6;
+    const unsigned scene_key=device_list_scene_key(&active_list);
+    device_list_entry entry;
+    if (scene_key && list_detail && detail_entry(&entry) && entry.favorite_count) {
+        unsigned first=scene_key;
+        for (unsigned i=0;i<DEVICE_LIST_ACTIONS;i++)
+            if ((entry.actions&(1u<<i)) && map[i]<first) first=map[i];
+        if (list_mode==6 || (!(entry.actions&(1u<<list_mode)) && first==scene_key)) {
+            scene_start=list_favorites=true;
+            list_favorite=list_favorite_category=0;
+        }
+    }
 }
-static bool list_favorites, list_groups, room_second;
 enum { OVERVIEW_HOLD_REVERSE_MS = 1000 };
 static struct {
     unsigned item;
     uint32_t released;
     bool held, reverse, previous;
 } overview_holds[PANEL_BUTTON_COUNT];
-static uint8_t list_favorite, list_favorite_category, media_hold_keys, held_detail_keys;
 
 static unsigned media_anchor, member_sheet, group_favorite_count;
 static bool member_detail;
@@ -73,7 +133,7 @@ static void collect_group_favorites(void) {
     }
 }
 
-static void (*device_input_sink)(uint8_t page,uint8_t button,uint8_t kind,uint16_t index);
+
 
 // Returns the live audio sheet count or the number of fixed overview sheets.
 static unsigned device_overview_sheets(void) {
@@ -120,7 +180,7 @@ static void show_device_list(void) {
     }
     device_list_view view;
     device_list_entry item={0};
-    if (list_detail && !device_list_entry_at(&active_list,list_detail-1,&item)) return;
+    if (list_detail && !detail_entry(&item)) return;
     const bool interactive=device_list_has_lamp_modes(active_list.data[0]);
     const bool media=device_list_is_media(active_list.data[0]);
     const bool heat=device_list_is_heat(active_list.data[0]);
@@ -137,7 +197,8 @@ static void show_device_list(void) {
     }
     const unsigned favorite_view=list_favorite_category?3+list_favorite_category:2;
     const unsigned details=device_list_detail_count(&active_list);
-    const unsigned lamp_view=!item.actions && device_list_lamp_layout(&active_list) ? DEVICE_LIST_ACTIONS : item.room_keys ? (list_favorites?DEVICE_LIST_ACTIONS:list_mode) :
+    const unsigned scene_key=device_list_scene_key(&active_list);
+    const unsigned lamp_view=scene_key ? (list_favorites?6:item.actions?list_mode:5) : !item.actions && device_list_lamp_layout(&active_list) ? DEVICE_LIST_ACTIONS : item.room_keys ? (list_favorites?DEVICE_LIST_ACTIONS:list_mode) :
         interactive && item.favorite_count && (list_favorites || !list_mode) ? DEVICE_LIST_ACTIONS+list_favorites:list_mode;
     const unsigned index=list_detail ? (cover?2*(list_detail-1)+list_mode:heat?list_detail-1:
         media?(list_groups?3:group_detail()?(list_favorites?details-1:details-2):
@@ -181,9 +242,10 @@ static void show_device_list(void) {
         return;
     }
     uint16_t hidden=0;
-    if (list_favorites && !favorite_count)
+    if (scene_key && list_detail && !list_favorites && !item.favorite_count) hidden|=1u<<(scene_key-3);
+    if (!scene_key && list_favorites && !favorite_count)
         hidden|=1u<<(device_list_action_key(&active_list,0)-3);
-    if (list_favorites && !group_detail() && !item.favorite_all) {
+    if (!scene_key && list_favorites && !group_detail() && !item.favorite_all) {
         for (unsigned slot=item.favorite_categories?4:1;slot<=4;++slot) {
             const unsigned key=device_list_action_key(&active_list,slot);
             if (key>=3) hidden|=1u<<(key-3);
@@ -212,7 +274,42 @@ static void show_device_list(void) {
 }
 
 // Loads the selected page’s device list and resets its view state.
+// Commit a complete list only after validating every name, count and boundary.
+bool panel_core_scene_fragment(const uint8_t *wire, size_t size) {
+    if (size<21 || !live_scenes() || wire[13]!=panel_core_page() ||
+        device_list_u16(wire+14)!=list_detail-1) return false;
+    const unsigned total=device_list_u16(wire+16), offset=device_list_u16(wire+18), count=wire[20];
+    if (count>128 || total>count*98 || total<count*3 || offset+size-21>total) return false;
+    if (!offset) {
+        free(incoming_scenes);
+        incoming_scenes=calloc(1,sizeof(scene_list)+total);
+        if (!incoming_scenes) return false;
+        incoming_scenes->size=total;
+        incoming_scenes->count=count;
+        memcpy(incoming_scenes->version,wire+4,8);
+    }
+    scene_list *next=incoming_scenes;
+    if (!next || next->size!=total || next->count!=count || next->filled!=offset ||
+        memcmp(next->version,wire+4,8)) return false;
+    memcpy(next->names+offset,wire+21,size-21);
+    next->filled+=size-21;
+    if (next->filled<total) return true;
+    const uint8_t *cursor=next->names, *end=cursor+total;
+    for (unsigned i=0;i<count;i++) if (!device_list_read_name(&cursor,end)) return false;
+    if (cursor!=end) return false;
+    free(current_scenes);
+    current_scenes=next;
+    incoming_scenes=NULL;
+    list_favorite=list_favorite_category=0;
+    list_favorites=count && (list_favorites || (scene_waiting && scene_start));
+    scene_waiting=room_second=false;
+    show_device_list();
+    return true;
+}
+
+// Reset transient scene state with the design or page.
 void panel_core_refresh_device_list(void) {
+    clear_scenes();
     active_list=(device_list){0};
     panel_media_overview_reset();
     list_sheet=1;
@@ -332,6 +429,7 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
         return;
     }
     if (button==keys[5]) {
+        if (list_favorites && scene_start) list_favorites=scene_start=false;
         if (list_favorites || list_groups) {
             list_favorites=list_groups=false;
             show_device_list();
@@ -343,6 +441,7 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
             collect_group_favorites();
             show_device_list();
         } else if (!list_origin && list_detail && active_list.data[0]!=2) {
+            clear_scenes();
             room_second=false;
             list_detail=list_mode=media_anchor=member_sheet=0;
             show_device_list();
@@ -354,7 +453,7 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
     }
     if (list_detail) {
         device_list_entry item;
-        if (!device_list_entry_at(&active_list,list_detail-1,&item)) return;
+        if (!detail_entry(&item)) return;
         if (active_list.data[0]==DEVICE_LIST_COVER) {
             if (button<=2) {
                 const bool compact=device_list_slots(&active_list)==1;
@@ -381,16 +480,29 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
             return;
         }
         if (device_list_has_lamp_modes(active_list.data[0])) {
+            scene_waiting=false;
             if (list_favorites && item.favorite_count) {
                 if (button<=2) {
                     const unsigned step=button==1?item.favorite_count-1:1;
                     list_favorite=(list_favorite+step)%item.favorite_count;
                     show_device_list();
-                } else if (button==device_list_action_key(&active_list,0)) {
+                } else if (button==active_list.data[4]) {
                     emit_device_action(page,button,DEVICE_LIST_FAVORITE_EVENT+list_favorite,item.event);
+                    if (scene_start) {
+                        scene_start=list_favorites=false;
+                        device_list_click(page,keys[5],false,now);
+                        return;
+                    }
                     list_favorites=false;
                     show_device_list();
                 }
+                return;
+            }
+            if (button==device_list_scene_key(&active_list) && item.favorite_count) {
+                list_favorites=true;
+                list_favorite=list_favorite_category=0;
+                if (page<=PANEL_MAX_PAGES) lamp_last[page]=7;
+                show_device_list();
                 return;
             }
             if (adjust_lamp(page,button,item,false,now)) return;
@@ -618,7 +730,7 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
             held_detail_keys |= 1u<<(button-1);
             device_list_entry item;
             if (!device_list_action_key(&active_list,4) &&
-                    device_list_entry_at(&active_list,list_detail-1,&item) && (item.actions&8u))
+                    detail_entry(&item) && (item.actions&8u))
                 emit_device_action(page,device_list_media_more_key(&active_list),PANEL_SINGLE,item.event);
             return;
         }
@@ -633,10 +745,10 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
         // Defer power until release only in rooms with a scene selector.
         const bool scene_key=list_kind==DEVICE_LIST_LAMP_SCENES &&
             button==device_list_action_key(&active_list,0) &&
-            device_list_entry_at(&active_list,list_detail-1,&group_item) && group_item.favorite_count;
+            detail_entry(&group_item) && group_item.favorite_count;
         const bool play_or_group=device_list_is_media(list_kind) && !list_favorites && !list_groups &&
             button==device_list_action_key(&active_list,0) && !device_list_action_key(&active_list,4) &&
-            device_list_entry_at(&active_list,list_detail-1,&group_item) && group_item.group_count;
+            detail_entry(&group_item) && group_item.group_count;
         if (kind==PANEL_DOWN) {
             held_detail_keys &= ~key;
             if (!scene_key && !compact_cover_hold && !play_or_group &&
@@ -661,7 +773,7 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
                 size_t size;
                 device_list_entry item;
                 if (panel_design_record(DESIGN_LAMP_HOLD,0,0,&size) &&
-                        device_list_entry_at(&active_list,list_detail-1,&item))
+                        detail_entry(&item))
                     adjust_lamp(page,button,item,true,now);
             } else if (media_hold_keys & key) {
                 if (compact_cover_hold) held_detail_keys |= key;
@@ -688,7 +800,7 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
 void panel_device_apply_leds(panel_page *effective) {
     if (active_list.data && list_detail && device_list_has_lamp_modes(active_list.data[0])) {
         device_list_entry item;
-        if (device_list_entry_at(&active_list,list_detail-1,&item) && (item.actions & (1u<<list_mode))) {
+        if (detail_entry(&item) && (item.actions & (1u<<list_mode))) {
             effective->buttons[0].front=(panel_rgb){121,185,255};
             effective->buttons[1].front=(panel_rgb){255,155,81};
         }
@@ -699,7 +811,7 @@ void panel_device_apply_leds(panel_page *effective) {
     }
     if (active_list.data && active_list.data[0]==DEVICE_LIST_COVER && list_detail) {
         device_list_entry item;
-        if (device_list_entry_at(&active_list,list_detail-1,&item)) {
+        if (detail_entry(&item)) {
             const unsigned directions=list_mode?item.cover_tilt_directions:item.actions>>5;
             if (directions & 1u) effective->buttons[0].front=(panel_rgb){121,185,255};
             if (directions & 2u) effective->buttons[1].front=(panel_rgb){255,155,81};

@@ -7,6 +7,13 @@ static const char *reply;
 static char sent[128],url[128];
 static int writes,method;
 static command queued;
+// Exercise dynamic scene reads with host memory and a deterministic design token.
+void *heap_caps_calloc(size_t count,size_t size,unsigned caps) { return calloc(count,size); }
+bool panel_core_scene_stamp(uint8_t kind,uint8_t stamp[12]) {
+    if (kind!=DEVICE_SCENE_READ) return false;
+    stamp[0]=1;
+    return true;
+}
 // Capture a button press without starting a worker.
 int xQueueSend(QueueHandle_t q,const void *v,unsigned timeout) {
     (void)q;(void)timeout;queued=*(const command *)v;return 1;
@@ -62,5 +69,19 @@ int main(void) {
     execute(&b,queued);assert(writes==6 && strstr(url,"/scene/scene1") && strstr(sent,"recall"));
     queued.at-=4000;execute(&b,queued);assert(writes==6);
     state[0].member=false;execute(&b,(command){0,64,100});assert(writes==6);
+    state[0].member=true;
+    reply="{\"errors\":[],\"data\":[{\"id\":\"abcdef01-1234-1234-1234-123456789012\",\"metadata\":{\"name\":\"Read\"},\"group\":{\"rid\":\"room\",\"rtype\":\"room\"},\"actions\":[{\"target\":{\"rid\":\"bulb\",\"rtype\":\"light\"}}]}]}";
+    assert(panel_hue_input(&b,2,3,DEVICE_SCENE_READ));
+    execute(&b,queued);
+    uint8_t *list=atomic_exchange(&b.scene_result,NULL);
+    assert(list && list[20]==1 && !strcmp((const char *)list+22,"Read") && writes==6);
+    queued.code=64;
+    execute(&b,queued);
+    assert(writes==6);
+    free(atomic_exchange(&b.scene_result,NULL));
+    memcpy(queued.stamp,list,12);
+    free(list);
+    execute(&b,queued);
+    assert(writes==7 && strstr(url,"/scene/abcdef01-"));
     puts("Hue firmware routing, adjustments, scene checks and expiry passed.");
 }

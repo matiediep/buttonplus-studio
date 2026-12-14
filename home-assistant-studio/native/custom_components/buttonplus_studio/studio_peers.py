@@ -13,6 +13,7 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from . import light_scenes
 _PREFIX = b"buttonplus-studio-peer/v1/"
 _KEY = re.compile(r"[a-f0-9]{64}")
 _GRANT = re.compile(r"[a-f0-9]{32}")
@@ -22,6 +23,7 @@ _LIMIT = 5 * 1024 * 1024 + 28
 _WORKSPACE = "/studio/controller/panel-workspace"
 _WORKSPACES = "/studio/controller/workspaces"
 _PREVIEW = "/studio/controller/panel-preview"
+_HUE_LINKS = "/studio/controller/hue-scene-links"
 _LIVE_INPUTS = "/studio/controller/live-inputs"
 _TEMPLATE_ACTION = "/studio/controller/template-action"
 _TEMPLATE_READ = "/studio/controller/template-read"
@@ -289,7 +291,7 @@ class StudioPeers:
                 or abs(now - request["time"]) > 60_000
                 or not isinstance(request.get("body"), dict)
                 or (request.get("method"), request.get("route")) not in
-                (("GET", _WORKSPACES), ("GET", _WORKSPACE), ("POST", _WORKSPACE), ("POST", _LIVE_INPUTS), ("POST", _TEMPLATE_ACTION), ("POST", _TEMPLATE_READ))):
+                (("GET", _WORKSPACES), ("GET", _WORKSPACE), ("POST", _WORKSPACE), ("POST", _LIVE_INPUTS), ("POST", _TEMPLATE_ACTION), ("POST", _HUE_LINKS), ("POST", _TEMPLATE_READ))):
             raise web.HTTPBadRequest()
         self.nonces = {key: expiry for key, expiry in self.nonces.items() if expiry >= now}
         index = (grant, nonce)
@@ -301,6 +303,8 @@ class StudioPeers:
         try:
             if request["route"] == _LIVE_INPUTS:
                 result = {"result": await self.studio.controller_links.set_live_inputs(peer["id"], request["body"])}
+            elif request["route"] == _HUE_LINKS:
+                result = {"result": light_scenes.hue_links(self.studio.devices, request["body"])}
             elif request["route"] == _TEMPLATE_READ:
                 result = {"result": self.studio.controller_links.read_peer_template_power(peer["id"], request["body"])}
             elif request["route"] == _TEMPLATE_ACTION:

@@ -1,6 +1,6 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
-  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.354.": ["Dynamic images require panel firmware 0.3.354.", "Les images dynamiques nécessitent le firmware 0.3.354 du panneau.", "Dynamische Bilder erfordern Panel-Firmware 0.3.354.", "Las imágenes dinámicas requieren el firmware 0.3.354 del panel."],
+  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.": ["Dynamic images require panel firmware 0.3.355.", "Les images dynamiques nécessitent le firmware 0.3.355 du panneau.", "Dynamische Bilder erfordern Panel-Firmware 0.3.355.", "Las imágenes dinámicas requieren el firmware 0.3.355 del panel."],
   "Dynamische afbeelding": ["Dynamic image", "Image dynamique", "Dynamisches Bild", "Imagen dinámica"],
   "Uitlijnen": ["Align", "Aligner", "Ausrichten", "Alinear"],
   "Tekstbasislijn": ["Text baseline", "Ligne de base du texte", "Textgrundlinie", "Línea de base del texto"],
@@ -9,6 +9,10 @@ const StudioMessages = {
   "Horizontaal verdelen": ["Distribute horizontally", "Répartir horizontalement", "Horizontal verteilen", "Distribuir horizontalmente"],
   "Verticaal verdelen": ["Distribute vertically", "Répartir verticalement", "Vertikal verteilen", "Distribuir verticalmente"],
   "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": ["Check the selection and available space for this alignment.", "Vérifiez la sélection et l’espace disponible pour cet alignement.", "Auswahl und verfügbaren Platz für diese Ausrichtung prüfen.", "Compruebe la selección y el espacio disponible para esta alineación."],
+  "Scènes": ["Scenes","Scènes","Szenen","Escenas"],
+  "Ontspannen": ["Relax","Détente","Entspannen","Relax"],
+  "Gedimd": ["Dimmed","Tamisé","Gedimmt","Atenuado"],
+  "Scènes in de knopindeling vereisen paneelfirmware 0.3.354 of nieuwer.": ["Scenes in a custom layout require panel firmware 0.3.354 or later.","Les scènes personnalisées nécessitent le micrologiciel 0.3.354 ou ultérieur.","Szenen in der Tastenbelegung erfordern Firmware 0.3.354 oder neuer.","Las escenas en la distribución requieren firmware 0.3.354 o posterior."],
   "Zonnescherm": ["Awning", "Store banne", "Markise", "Toldo"],
   "Rolluik": ["Roller shutter", "Volet roulant", "Rollladen", "Persiana enrollable"],
   "Jaloezieën": ["Venetian blinds", "Stores vénitiens", "Jalousien", "Venecianas"],

@@ -1,5 +1,5 @@
 {
-  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.354.": "Les images dynamiques nécessitent le firmware 0.3.354 du panneau.",
+  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.": "Les images dynamiques nécessitent le firmware 0.3.355 du panneau.",
   "Dynamische afbeelding": "Image dynamique",
   "Uitlijnen": "Aligner",
   "Tekstbasislijn": "Ligne de base du texte",
@@ -8,6 +8,10 @@
   "Horizontaal verdelen": "Répartir horizontalement",
   "Verticaal verdelen": "Répartir verticalement",
   "Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.": "Vérifiez la sélection et l’espace disponible pour cet alignement.",
+  "Scènes": "Scènes",
+  "Ontspannen": "Détente",
+  "Gedimd": "Tamisé",
+  "Scènes in de knopindeling vereisen paneelfirmware 0.3.354 of nieuwer.": "Les scènes personnalisées nécessitent le micrologiciel 0.3.354 ou ultérieur.",
   "Zonnescherm": "Store banne",
   "Rolluik": "Volet roulant",
   "Jaloezieën": "Stores vénitiens",
