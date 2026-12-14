@@ -65,7 +65,8 @@ class StudioBindings {
       !isDeepStrictEqual(previous.native.values,next.native.values)||
       !isDeepStrictEqual(previous.native.switches,next.native.switches))return false;
     const id=this.panel.getData().id;
-    return isDeepStrictEqual(mediaEntries(previous,id),mediaEntries(next,id));
+    return isDeepStrictEqual(mediaEntries(previous,id),mediaEntries(next,id))&&
+      isDeepStrictEqual(Waste.reminderModes(previous.state,id),Waste.reminderModes(next.state,id));
   }
   /** Binds the confirmed design and schedules its initial values. */
   async start(initial=false) {
@@ -102,7 +103,7 @@ class StudioBindings {
     const sources=new Set([...native.values.filter(binding=>!binding.peerId).flatMap(bindingSources),...native.switches.map(entry=>entry.source)]);
     const wasteSources=[...sources].filter(Waste.isSource);
     for(const source of wasteSources)sources.delete(source);
-    await this.refreshWaste(generation,wasteSources,!initial);
+    await this.refreshWaste(generation,wasteSources,!initial,Waste.reminderModes(applied.state,panelId));
     if(generation!==this.generation)return;
     const switchOverrides=new Map();
     for(const {source,index,page} of native.switches){
@@ -251,13 +252,14 @@ class StudioBindings {
     void this.resendMediaSource(source).catch(()=>{});
   }
   /** Refreshes approved waste sources and reconciles this panel's single green reminder. */
-  async refreshWaste(generation,sources,send=true) {
+  async refreshWaste(generation,sources,send=true,modes=new Map()) {
     const {panel}=this;
     const active=()=>generation===this.generation&&!panel.stopped&&!panel.disabled&&!panel.deleted;
     if(!active()||!sources.length&&this.wasteMessage===undefined)return;
     const keys=[...new Set(sources.map(source=>source.split('|')[0]))];
     try {
-      const results=await Promise.all(keys.map(id=>Waste.read(panel.homey.app.api,id,Configuration.dateTime(panel.homey))));
+      const clock=Configuration.dateTime(panel.homey);
+      const results=await Promise.all(keys.map(id=>Waste.read(panel.homey.app.api,id,clock,panel.homey.settings)));
       if(!active())return;
       const readings=new Map();
       for(const source of sources){
@@ -267,21 +269,22 @@ class StudioBindings {
       }
       if(send&&readings.size)this.publishSourceValues(generation,readings);
       else for(const [source,reading] of readings)this.setValue(source,reading);
-      const next=results.find(result=>result.message);
+      const message=Waste.reminderMessage(keys,results,modes);
       // A temporary source failure must not revoke a reminder already stored on the panel.
-      if(!next&&results.some(result=>!result.available))return;
-      const message=next?.message||'', identity=next?next.expires+'|'+message:'';
+      if(!message&&results.some(result=>!result.available))return;
+      const expires=message?results.find(result=>result.expires)?.expires:null;
+      const identity=message?expires+'|'+message:'';
       const firmware=Number(/^0\.3\.(\d+)$/.exec(panel.firmwareVersion||panel.getSetting('firmware'))?.[1]);
       if(firmware>=expiryFirmware&&this.wasteMessage!==identity){
         await PanelControls.updateNotification(panel,message?'upsert_notification':'remove_notification',
-          {notification_id:'studio-waste-tomorrow',text:message,color:'green',expires_at:next?.expires});
+          {notification_id:'studio-waste-tomorrow',text:message,color:'green',expires_at:expires});
         if(active())this.wasteMessage=identity;
       }
     }catch(error){
       if(active())panel.error('Afvalplanning bijwerken mislukt:',error.message);
     }finally{
       if(active()&&(sources.length||this.wasteMessage))
-        this.wasteTimer=setTimeout(()=>void this.refreshWaste(generation,sources),60000);
+        this.wasteTimer=setTimeout(()=>void this.refreshWaste(generation,sources,true,modes),60000);
     }
   }
 

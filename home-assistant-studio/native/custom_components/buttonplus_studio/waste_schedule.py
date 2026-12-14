@@ -108,12 +108,13 @@ def _category(label):
 
 
 def _projection(entries, today, language):
-    """Format the next seven dates and prepare tomorrow's put-out reminder."""
+    """Format the next seven dates and prepare separate reminders for today and tomorrow."""
     tomorrow, end = today + timedelta(days=1), today + timedelta(days=7)
     language = language if language in DAY_NAMES else "en"
     lng = ("nl", "en", "fr").index(language)
-    rows = sorted({(day, re.sub(r"[\x00-\x1f\x7f]", " ", label).strip()[:42])
-                   for day, label in entries or () if tomorrow <= day <= end and label.strip()})
+    dated = sorted({(day, re.sub(r"[\x00-\x1f\x7f]", " ", label).strip()[:42])
+                    for day, label in entries or () if today <= day <= end and label.strip()})
+    rows = [(day, label) for day, label in dated if day >= tomorrow]
     if entries is None:
         status = ("Bron niet beschikbaar", "Source unavailable", "Source indisponible")[lng]
     elif len(rows) > ROWS:
@@ -127,11 +128,50 @@ def _projection(entries, today, language):
         values[f"waste-day-{i}"] = DAY_NAMES[language][day.weekday()]
         values[f"waste-label-{i}"] = label
         values[f"waste-icon-{i}"] = _category(label)
-    reminder = [label for day, label in rows if day == tomorrow and
-                not re.search(r"recyclagepark|recycleplein|milieustraat", label, re.I)]
-    message = (("Morgen ophaling", "Collection tomorrow", "Collecte demain")[lng] +
-               " · " + ", ".join(reminder)) if reminder else ""
-    return values, message.encode("utf-8")[:88].decode("utf-8", "ignore"), entries is not None
+    def message_for(target, titles):
+        """Format confirmed pickups for the requested local date."""
+        labels = [label for day, label in dated if day == target and label and
+                  not re.search(r"recyclagepark|recycleplein|milieustraat", label, re.I)]
+        return _shorten(titles[lng] + " · " + ", ".join(labels), 88) if labels else ""
+
+    messages = {
+        "today": message_for(today, ("Vandaag ophaling", "Collection today", "Collecte aujourd’hui")),
+        "tomorrow": message_for(tomorrow, ("Morgen ophaling", "Collection tomorrow", "Collecte demain")),
+    }
+    return values, messages, entries is not None
+
+
+def _shorten(message, limit):
+    """Respect the firmware byte limit while preserving UTF-8 characters."""
+    return message.encode("utf-8")[:limit].decode("utf-8", "ignore")
+
+
+def _reminder_modes(design, panel):
+    """Resolve reminder modes from the confirmed panel pages, including shared sources."""
+    state = design.get("state") or {}
+    configured = next((row for row in state.get("panels", ()) if row.get("id") == panel), {})
+    active = {page.get("templateId") for page in configured.get("pages", ()) if page.get("enabled")}
+    modes = {}
+    for template in state.get("pageTemplates", ()):
+        if template.get("kind") == "waste" and template["id"] in active:
+            source = template.get("device")
+            mode = template.get("notificationDays", "tomorrow")
+            modes[source] = mode if modes.get(source, mode) == mode else "both"
+    return modes
+
+
+def _reminder_message(sources, plans, modes):
+    """Join the enabled day messages within the existing single green notification."""
+    today = tomorrow = ""
+    for source in sources:
+        _, messages, _ = plans[source]
+        mode = modes.get(source, "tomorrow")
+        if mode in ("today", "both"):
+            today = today or messages["today"]
+        if mode != "today":
+            tomorrow = tomorrow or messages["tomorrow"]
+    return _shorten(today, 42) + " / " + _shorten(tomorrow, 43) if today and tomorrow else today or tomorrow
+
 
 
 class WasteSchedule:
@@ -176,8 +216,8 @@ class WasteSchedule:
                 if state and (day := _collection_date(state.state, now, rad_attributes=state.attributes)) is not None:
                     rows.append((day, label))
             return rows or None
-        begin = datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo)
-        end = begin + timedelta(days=7)
+        begin = datetime.combine(now.date(), time.min, now.tzinfo)
+        end = begin + timedelta(days=8)
         try:
             async with asyncio.timeout(8):
                 data = await self.hass.services.async_call(
@@ -195,12 +235,12 @@ class WasteSchedule:
                 rows.append((day, label))
         return rows
 
-    async def projections(self, identifiers):
+    async def projections(self, identifiers, now=None):
         """Share one in-flight calendar read per location and cache at most one minute."""
         identifiers = set(identifiers)
         if not identifiers:
             return {}
-        now = dt_util.now()
+        now = now or dt_util.now()
         language = self.studio.settings()["dateTime"]["langCode"]
         if len(identifiers) > 16:
             raise ValueError("Te veel afvalbronnen in één aanvraag.")
@@ -235,15 +275,15 @@ class WasteSchedule:
             identifiers = dict.fromkeys(source.split("|", 1)[0] for row in design.get("values", ())
                                         if is_waste_source(source := row.get("source")))
             if identifiers or panel in self.messages:
-                active[panel] = identifiers
-        plans = await self.projections(source for identifiers in active.values() for source in identifiers)
+                active[panel] = (identifiers, _reminder_modes(design, panel))
         now = dt_util.now()
+        plans = await self.projections((source for identifiers, _ in active.values() for source in identifiers), now)
         expires = int(datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo).timestamp())
-        for panel, identifiers in active.items():
+        for panel, (identifiers, modes) in active.items():
             firmware = self.studio.data["panels"].get(panel, {}).get("firmware", "")
             if build(firmware) < EXPIRY_FIRMWARE:
                 continue
-            message = next((plans[source][1] for source in identifiers if plans[source][1]), "")
+            message = _reminder_message(identifiers, plans, modes)
             # Keep the panel’s saved reminder when its calendar is temporarily unavailable.
             if not message and any(not plans[source][2] for source in identifiers):
                 continue

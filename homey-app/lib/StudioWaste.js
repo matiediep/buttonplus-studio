@@ -1,9 +1,11 @@
 'use strict';
 
 const Waste=require('../settings/waste-templates');
+const {isDeepStrictEqual}=require('node:util');
 
 const prefix='studio-waste-homey:';
 const fields=Waste.capabilities();
+const klikoCacheKey='studioWasteConfirmedPickups';
 const months=Array.from({length:12},(_,i)=>new Date(Date.UTC(2020,i,1))).map(date=>
  ['en','nl','fr'].flatMap(locale=>['long','short'].map(month=>
   new Intl.DateTimeFormat(locale,{month,timeZone:'UTC'}).format(date).toLowerCase().replace(/\.$/,''))));
@@ -123,18 +125,19 @@ function plan(device,today){
 }
 
 /** Produces the same bounded rows used by the page and the next-day reminder. */
-function projection(schedule,today,locale){
+function projection(schedule,today,locale,remembered=[]){
  const t=(nl,en,fr)=>({nl,en,fr}[locale]||en);
  const tomorrow=offsetDay(today,1), end=offsetDay(today,7);
  const unique=new Map();
- for(const entry of schedule?.entries||[]){
+ for(const entry of [...(schedule?.entries||[]),...remembered]){
   // Strip control characters before sending the provider's label to the panel.
   // eslint-disable-next-line no-control-regex
   const label=entry.label.replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,42);
-  if(entry.date>=tomorrow&&entry.date<=end&&label)
+  if(entry.date>=today&&entry.date<=end&&label.trim())
    unique.set(entry.date+'|'+label.toLocaleLowerCase(),{date:entry.date,label});
  }
- const rows=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.label.localeCompare(b.label));
+ const dated=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.label.localeCompare(b.label));
+ const rows=dated.filter(row=>row.date>=tomorrow);
  const dateFormat=new Intl.DateTimeFormat(locale||'en',{weekday:'long',timeZone:'UTC'});
  const values={
   'waste-status': schedule===null?t('Bron niet beschikbaar','Source unavailable','Source indisponible'):
@@ -147,10 +150,68 @@ function projection(schedule,today,locale){
   values[`waste-label-${i}`]=label;
   values[`waste-icon-${i}`]=category(label);
  });
- const types=rows.filter(row=>row.date===tomorrow&&!/recyclagepark|recycleplein|milieustraat/i.test(row.label))
-  .map(row=>row.label);
- const message=types.length?t('Morgen ophaling','Collection tomorrow','Collecte demain')+' · '+types.join(', '):'';
- return {values,message:[...message].reduce((text,char)=>Buffer.byteLength(text+char)<=88?text+char:text,'')};
+ /** Formats one date's known collections for the notification. */
+ const messageFor=(day,title)=>{
+  const types=dated.filter(row=>row.date===day&&!/recyclagepark|recycleplein|milieustraat/i.test(row.label))
+   .map(row=>row.label);
+  return types.length?shortenMessage(title+' · '+types.join(', '),88):'';
+ };
+ return {values,message:messageFor(tomorrow,t('Morgen ophaling','Collection tomorrow','Collecte demain')),
+  todayMessage:messageFor(today,t('Vandaag ophaling','Collection today','Collecte aujourd’hui'))};
+}
+
+/** Keeps notification text within the firmware byte limit without breaking UTF-8. */
+function shortenMessage(message,limit){
+ let bytes=0, text='';
+ for(const char of message){
+  bytes+=Buffer.byteLength(char);
+  if(bytes>limit)break;
+  text+=char;
+ }
+ return text;
+}
+
+/** Resolves reminder modes from the confirmed panel pages, including shared sources. */
+function reminderModes(state,panelId){
+ const pages=state?.panels?.find(panel=>panel.id===panelId)?.pages||[];
+ const active=new Set(pages.filter(page=>page.enabled).map(page=>page.templateId));
+ const modes=new Map();
+ for(const template of state?.pageTemplates||[]){
+  if(template.kind!=='waste'||!active.has(template.id))continue;
+  const mode=template.notificationDays??'tomorrow';
+  const previous=modes.get(template.device);
+  modes.set(template.device,previous&&previous!==mode?'both':mode);
+ }
+ return modes;
+}
+
+/** Selects the enabled date messages and retains the existing single green notification. */
+function reminderMessage(keys,results,modes){
+ let today='',tomorrow='';
+ for(const [index,key] of keys.entries()){
+  const mode=modes.get(key)??'tomorrow';
+  const result=results[index];
+  if(mode!=='tomorrow')today||=result.todayMessage;
+  if(mode!=='today')tomorrow||=result.message;
+ }
+ return today&&tomorrow?shortenMessage(today,42)+' / '+shortenMessage(tomorrow,43):today||tomorrow;
+}
+
+/** Remembers only current and next-day pickups confirmed by the limited Kliko source. */
+function rememberKliko(settings,id,today,schedule){
+ const cache=settings.get(klikoCacheKey)||{};
+ const tomorrow=offsetDay(today,1);
+ const current=cache[id]?.[today]||[];
+ if(schedule){
+  const next=schedule.entries.slice(0,12).map(entry=>entry.label.slice(0,42));
+  const days=[today,tomorrow];
+  const recent=Object.entries(cache).filter(([key,dates])=>key!==id&&days.some(day=>dates[day]?.length))
+   .slice(-63).map(([key,dates])=>[key,Object.fromEntries(days.filter(day=>dates[day]?.length).map(day=>[day,dates[day]]))]);
+  if(current.length||next.length)recent.push([id,{...(current.length?{[today]:current}:{}),...(next.length?{[tomorrow]:next}:{})}]);
+  const updated=Object.fromEntries(recent);
+  if(!isDeepStrictEqual(cache,updated))settings.set(klikoCacheKey,updated);
+ }
+ return current.map(label=>({date:today,label}));
 }
 
 /** Finds the next local midnight, including changes in the UTC offset. */
@@ -165,16 +226,18 @@ function nextMidnight(now,timeZone,today){
 }
 
 /** Reads the designated Homey waste device through the existing authorized device API. */
-async function read(api,id,clock){
+async function read(api,id,clock,settings){
  const now=new Date(),timeZone=clock.timeZone||'Europe/Amsterdam';
  const today=localDay(now,timeZone);
  const device=await api.devices.getDevice({id:id.slice(prefix.length),$cache:false,$updateCache:false}).catch(()=>null);
  const schedule=plan(device,today);
- const result=projection(schedule,today,clock.langCode);
- return {...result,available:schedule!==null,expires:result.message?nextMidnight(now,timeZone,today):null};
+ const remembered=settings&&(!device||provider(device)==='nl.klikokalender')
+  ?rememberKliko(settings,id,today,schedule):[];
+ const result=projection(schedule,today,clock.langCode,remembered);
+ return {...result,available:schedule!==null,expires:result.message||result.todayMessage?nextMidnight(now,timeZone,today):null};
 }
 
 /** Checks if a native binding belongs to the local Homey adapter. */
 const isSource=source=>typeof source==='string'&&source.startsWith(prefix)&&Waste.validId(source.split('|')[0]);
 
-module.exports={catalogue,category,dateValue,descriptor,isSource,plan,projection,read};
+module.exports={catalogue,category,dateValue,descriptor,isSource,plan,projection,read,reminderMessage,reminderModes};

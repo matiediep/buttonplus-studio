@@ -1211,6 +1211,9 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
    (wasteChoices.length?'':`<p>${esc(studioT('Installeer en configureer eerst een afvalapp.'))}</p><ul>
     ${WasteTemplates.installationLinks(catalog.homey===true).map(([name,url])=>
      `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a></li>`).join('')}</ul>`)+
+   (wastePage?'':pageTemplateField('Toon notificatie',`<select name="waste-notification-days">
+    ${Object.entries(WasteTemplates.notificationChoices).map(([value,label])=>
+     `<option value="${value}" ${(item.notificationDays??'tomorrow')===value?'selected':''}>${esc(studioT(label))}</option>`).join('')}</select>`))+
    `<label class="toggleline"><input type="checkbox" name="waste-large-text" ${item.largeText===true?'checked':''}>
     ${studioT('Dubbele tekstgrootte en grotere iconen')}</label><div data-template-waste-preview></div>`,
   charger:pageTemplateField('PowerWizard',`<select name="charger-device">
@@ -1418,6 +1421,8 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
   if(template.kind==='waste'){
    if(!wasteChoices.some(source=>source.id===wasteSelect.value)){showError('Kies een beschikbare afvalapp.');return;}
    template.device=wasteSelect.value;
+   const notificationDays=wastePage?item.notificationDays:fields.get('waste-notification-days');
+   if(notificationDays!==undefined&&notificationDays!=='tomorrow')template.notificationDays=notificationDays;
    if(wasteLargeText.checked)template.largeText=true;
   }
   if(template.kind==='charger'){

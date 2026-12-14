@@ -14,10 +14,11 @@ class WasteScheduleTest(IsolatedAsyncioTestCase):
     """Test the known Home Assistant calendar shape and bounded read policy."""
 
     async def test_reads_only_the_requested_week_and_reuses_one_projection(self):
-        """Use dated calendar events for rows and the next-day notification."""
+        """Use one calendar read for future rows and both reminder days."""
         entity = "calendar.waste_test"
         date_time = datetime(2026, 12, 11, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
         service = AsyncMock(return_value={entity: {"events": [
+            {"start": "2026-12-11", "summary": "Papier"},
             {"start": "2026-12-12", "summary": "Mini Recyclagepark"},
             {"start": "2026-12-12", "summary": "PMD"},
             {"start": "2026-12-15", "summary": "GFT"},
@@ -37,10 +38,10 @@ class WasteScheduleTest(IsolatedAsyncioTestCase):
         self.assertEqual([rows.get(f"waste-day-{i}") for i in range(4)],
                          ["zaterdag", "zaterdag", "dinsdag", None])
         self.assertTrue(available)
-        self.assertEqual(message, "Morgen ophaling · PMD")
+        self.assertEqual(message, {"today": "Vandaag ophaling · Papier", "tomorrow": "Morgen ophaling · PMD"})
         service.assert_awaited_once_with(
             "calendar", "get_events",
-            {"start_date_time": "2026-12-12T00:00:00+01:00", "end_date_time": "2026-12-19T00:00:00+01:00"},
+            {"start_date_time": "2026-12-11T00:00:00+01:00", "end_date_time": "2026-12-19T00:00:00+01:00"},
             target={"entity_id": entity}, blocking=True, return_response=True,
         )
 
@@ -102,7 +103,7 @@ class WasteScheduleTest(IsolatedAsyncioTestCase):
             rows, message, available = (await waste.projections([source]))[source]
         self.assertTrue(available)
         self.assertEqual([rows[f"waste-label-{i}"] for i in range(3)], ["PMD", "Papier", "GFT"])
-        self.assertEqual(message, "Morgen ophaling · PMD, Papier")
+        self.assertEqual(message, {"today": "", "tomorrow": "Morgen ophaling · PMD, Papier"})
 
     async def test_unavailable_calendar_preserves_reminder_across_restart(self):
         """Keep the saved panel notification during an outage and clear it after recovery."""
@@ -112,8 +113,8 @@ class WasteScheduleTest(IsolatedAsyncioTestCase):
             "panels": {panel: {"firmware": "0.3.329"}},
             "applied": {panel: {"values": [{"source": source + "|waste-label-0"}]}},
         })
-        failed_read = ({"waste-status": "Bron niet beschikbaar"}, "", False)
-        empty_calendar = ({"waste-status": "Geen bekende ophalingen"}, "", True)
+        failed_read = ({"waste-status": "Bron niet beschikbaar"}, {"today": "", "tomorrow": ""}, False)
+        empty_calendar = ({"waste-status": "Geen bekende ophalingen"}, {"today": "", "tomorrow": ""}, True)
         restarted = WasteSchedule(studio)
         restarted.projections = AsyncMock(side_effect=[{source: failed_read}, {source: empty_calendar}])
         with patch("custom_components.buttonplus_studio.waste_schedule.update_notification", new_callable=AsyncMock) as send:
@@ -121,6 +122,42 @@ class WasteScheduleTest(IsolatedAsyncioTestCase):
             send.assert_not_awaited()
             await restarted.reminders()
             self.assertEqual(send.await_args.args[2], "remove_notification")
+
+    async def test_reminder_uses_each_panels_confirmed_template(self):
+        """Apply the three modes and the legacy default using the same read."""
+        source = PREFIX + "calendar.waste_test"
+        modes = {"before": "tomorrow", "day": "today", "both": "both", "legacy": None}
+        applied = {
+            panel: {
+                "values": [{"source": source + "|waste-label-0"}],
+                "state": {
+                    "panels": [{"id": panel, "pages": [{"enabled": True, "templateId": "waste"}]}],
+                    "pageTemplates": [{"id": "waste", "kind": "waste", "device": source,
+                                       **({"notificationDays": mode} if mode else {})}],
+                },
+            } for panel, mode in modes.items()
+        }
+        studio = SimpleNamespace(hass=None, automation=object(), data={
+            "panels": {panel: {"firmware": "0.3.335"} for panel in modes}, "applied": applied,
+        })
+        schedule = WasteSchedule(studio)
+        schedule.projections = AsyncMock(return_value={
+            source: ({}, {"today": "Vandaag ophaling · Papier", "tomorrow": "Morgen ophaling · PMD"}, True),
+        })
+        now = datetime(2026, 12, 12, 0, 0, tzinfo=ZoneInfo("Europe/Amsterdam"))
+        with (patch("custom_components.buttonplus_studio.waste_schedule.dt_util.now", return_value=now),
+              patch("custom_components.buttonplus_studio.waste_schedule.update_notification", new_callable=AsyncMock) as send):
+            await schedule.reminders()
+            messages = {call.args[1]: call.args[3]["text"] for call in send.await_args_list}
+            self.assertEqual(messages, {
+                "before": "Morgen ophaling · PMD", "day": "Vandaag ophaling · Papier",
+                "both": "Vandaag ophaling · Papier / Morgen ophaling · PMD", "legacy": "Morgen ophaling · PMD",
+            })
+            self.assertTrue(all(call.args[3]["expires_at"] == int(datetime(
+                2026, 12, 13, tzinfo=now.tzinfo).timestamp()) for call in send.await_args_list))
+            send.reset_mock()
+            await schedule.reminders()
+            send.assert_not_awaited()
 
     def test_expiring_reminder_has_a_separate_wire_operation(self):
         """Preserve the previous operation and add the UTC expiration to the new one."""

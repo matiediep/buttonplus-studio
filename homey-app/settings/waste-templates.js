@@ -11,6 +11,9 @@
  const icon='waste-apple-core';
  const rowsPerScreen=7;
  const rowCount=2*rowsPerScreen;
+ const notificationChoices=Object.freeze({
+  tomorrow:'Alleen de dag ervoor', today:'Alleen op de ophaaldag', both:'De dag ervoor én op de ophaaldag',
+ });
  const background='#10191E';
  const rowColor='#203640';
  const standardRows={count:rowsPerScreen,top:52,titleY:26,height:21,gap:3,iconX:112,iconSize:17,
@@ -93,5 +96,5 @@
    reading('waste-status',15,219,290,19,14,look.off),
   ];
  }
- return {background,blankReading,capabilities,choices,elements,icon,installationLinks,minimumFirmware,overflowChoices,overflowSource,panelTitle,providers,rowCount,validId};
+ return {background,blankReading,capabilities,choices,elements,icon,installationLinks,minimumFirmware,notificationChoices,overflowChoices,overflowSource,panelTitle,providers,rowCount,validId};
 });

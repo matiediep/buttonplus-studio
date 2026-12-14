@@ -2120,6 +2120,8 @@
    if(template.kind==='waste'){
     if(!waste.validId(template.device))return 'Kies een beschikbare afvalapp.';
     if(template.largeText!==undefined&&typeof template.largeText!=='boolean')return 'Ongeldige tekstgrootte.';
+    if(template.notificationDays!==undefined&&(typeof template.notificationDays!=='string'||
+      !Object.hasOwn(waste.notificationChoices,template.notificationDays)))return 'Ongeldige afvalnotificatie.';
    }
    if(template.kind==='charger'&&!chargerDeviceId(template.device))
     return 'Kies een beschikbare PowerWizard.';

@@ -198,7 +198,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.equal(values.filter(row=>row.raw).length,Templates.rowCount);
    assert.ok(values.some(row=>row.source===Templates.overflowSource({device:id})&&row.raw));
    assert.ok(wire.includes(Buffer.from('Meer')));
-   const largeTemplate={...state.pageTemplates[0],largeText:true,
+   const largeTemplate={...state.pageTemplates[0],largeText:true,notificationDays:'both',
     appearance:{backgroundId:'waste-night',card:'#203040',text:'#FFEECC',off:'#EEDDCC'}};
    const palette=[...Palette.defaults(),{id:'waste-night',name:'Nachtdonker',color:'#104050'}];
    const largeState=validateState({...state,palette,pageTemplates:[largeTemplate]});
@@ -210,6 +210,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.equal(Pages.templateStyle(recovered.pageTemplates[0],recovered).background,'#104050');
    assert.notEqual(Archive.designFingerprint(state,'panel'),Archive.designFingerprint(recovered,'panel'));
    assert.throws(()=>validateState({...largeState,pageTemplates:[{...largeTemplate,largeText:'true'}]}),/tekstgrootte/);
+   assert.throws(()=>validateState({...largeState,pageTemplates:[{...largeTemplate,notificationDays:'never'}]}),/afvalnotificatie/);
    const look=Pages.templateStyle(largeTemplate,restored);
    const largeRows=Templates.elements(largeTemplate,String,0,look);
    const barsLarge=largeRows.filter(element=>element.wasteArtwork&&element.width>90);
@@ -236,3 +237,40 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   }
  });
 }
+
+test('uses the confirmed template mode for each enabled waste page',()=>{
+ const id='studio-waste-homey:test';
+ const testPanel={id:'panel',pages:[{templateId:'waste',enabled:true},{templateId:'other',enabled:false}]};
+ const waste={id:'waste',kind:'waste',device:id};
+ const other={...waste,id:'other',notificationDays:'both'};
+ const sourceResult=[{todayMessage:'Vandaag ophaling · GFT',message:'Morgen ophaling · PMD'}];
+ for(const [mode,expected] of [
+  [undefined,'Morgen ophaling · PMD'],
+  ['tomorrow','Morgen ophaling · PMD'],
+  ['today','Vandaag ophaling · GFT'],
+  ['both','Vandaag ophaling · GFT / Morgen ophaling · PMD'],
+ ]){
+  const state={panels:[testPanel],pageTemplates:[{...waste,notificationDays:mode},other]};
+  assert.equal(Waste.reminderMessage([id],sourceResult,Waste.reminderModes(state,testPanel.id)),expected);
+ }
+});
+
+test('retains a confirmed Kliko collection across local midnight and a process restart',async t=>{
+ const id='studio-waste-homey:device-id', clock={timeZone:'Europe/Amsterdam',langCode:'nl'};
+ const store=new Map();
+ const settings={get:key=>store.get(key),set:(key,value)=>store.set(key,JSON.parse(JSON.stringify(value)))};
+ const before=source('nl.klikokalender',{collection_tomorrow:true,collection_types_tomorrow:'GFT'});
+ const after=source('nl.klikokalender',{collection_tomorrow:false});
+ const read=async(device,storage=settings)=>Waste.read({devices:{getDevice:async()=>device}},id,clock,storage);
+ t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-11T22:59:00Z')});
+ assert.equal((await read(before)).message,'Morgen ophaling · GFT');
+ t.mock.timers.setTime(Date.parse('2026-12-11T23:00:00Z'));
+ assert.equal((await read(after,{get:()=>null,set:()=>{}})).todayMessage,'');
+ const resumed=await read(after,{...settings});
+ assert.equal(resumed.todayMessage,'Vandaag ophaling · GFT');
+ assert.equal(resumed.message,'');
+ assert.equal(resumed.values['waste-label-0'],undefined);
+ assert.equal(resumed.expires,Date.parse('2026-12-12T23:00:00Z')/1000);
+ t.mock.timers.setTime(Date.parse('2026-12-12T23:00:00Z'));
+ assert.equal((await read(after)).todayMessage,'');
+});

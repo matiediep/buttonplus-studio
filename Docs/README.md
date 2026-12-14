@@ -515,7 +515,17 @@ Vaste pagina’s en wisselpagina’s gebruiken de kleuren uit hun gekoppelde
 hoofdschermen en knopmodules.
 Op paneelfirmware met ondersteuning voor
 verborgen navigatieknoppen opent drukken op een lege knop geen tweede pagina.
-Kliko Kalender kan alleen de beschikbare planning voor morgen leveren.
+In **Bibliotheek → Pagina’s en sjablonen → Afvalbeheer** kies je bij
+**Toon notificatie** voor alleen de dag ervoor, alleen op de ophaaldag of beide
+dagen. Bestaande sjablonen gebruiken de dag ervoor. Plaats het bijgewerkte
+ontwerp opnieuw op elk paneel dat het sjabloon gebruikt. De planning op de
+afvalpagina blijft de komende zeven dagen tonen, vanaf morgen.
+
+Kliko Kalender levert alleen de planning voor morgen. Homey bewaart per
+gekozen Kliko-bron de bevestigde, eerstvolgende ophaaldatum en afvaltypen.
+Op de ophaaldag gebruikt Homey deze gegevens voor de melding, ook na een
+herstart. Als Homey de datum eerder niet heeft kunnen ophalen, kan het op
+die dag geen melding geven.
 
 Gebruik **Bewerken** onder de pagina **AFVALBEHEER** in het paginavlak om de
 bron voor die pagina te wijzigen.
@@ -531,6 +541,11 @@ van uitlezen door RAD. Anders zet de adapter aanduidingen zoals Vandaag,
 Morgen en Overmorgen om tegen de lokale kalenderdag. De gedeelde compiler
 gebruikt dezelfde indeling en kleuren in de drie Studio-edities. Studio Desktop
 gebruikt de bron van de gekoppelde controller.
+
+Studio bewaart de meldingskeuze als optioneel veld `notificationDays` op het
+afvalsjabloon. De waarden zijn `tomorrow`, `today` en `both`. De controller
+leest de keuze uit het bevestigde ontwerp. Home Assistant deelt voor beide
+meldingsdagen één agenda-opvraging per bron met de paginaweergave.
 
 De planning blijft op de controller. Het paneel ontvangt alleen beperkte
 tekstvelden en icoonkeuzen via de bestaande beveiligde verbinding. De
