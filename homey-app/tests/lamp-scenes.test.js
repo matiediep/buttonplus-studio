@@ -68,3 +68,15 @@ test('A foreign room reads and confirms only through its authenticated peer',asy
  await Scenes.handle(studio,'abcd',{...message,sceneVersion:packets[0].subarray(4,12).toString('hex'),code:64},status,request);
  assert.deepEqual(writes,['scene-list|'+status,'scene-list|'+status,'scene|'+status+'|'+id]);
 });
+test('Older Hue endpoints require unique device membership and share only a digest',async()=>{
+ const group={bridge_id,id:randomUUID()},scene={id:randomUUID(),name:'Reading',bridge_id};
+ const legacy={...device,data:{bridge_id,id:'00:11:22:33:44:55:66:77-01'}};
+ const source={flow:{getFlowCardAutocomplete:async({name})=>name==='scene'?[scene]:[group]}};
+ const peer={livePeer:()=>1,request:async(s,m,p,{lights})=>{
+   assert.match(lights[0],/^z:[a-f0-9]{32}$/);
+   return {[scene.id]:{group:group.id,lights}};
+ }};
+ assert.equal((await Scenes.catalogue(source,{},[legacy],peer)).get(room).length,1);
+ const second={...legacy,id:randomUUID(),data:{bridge_id,id:'00:11:22:33:44:55:66:77-02'}};
+ assert.equal((await Scenes.catalogue(source,{},[legacy,second],peer)).size,0);
+});

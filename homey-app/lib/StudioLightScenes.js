@@ -1,28 +1,43 @@
 'use strict';
 
+const {createHash}=require('node:crypto');
 const Rooms=require('./StudioLightRooms');
 const Pages=require('../settings/device-pages');
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const hue='homey:app:nl.philips.hue:';
 const uncached={$cache:false,$updateCache:false};
 
+/** Match older Hue endpoints by device only if Homey exposes a single endpoint. */
+function bulbKey(device){
+  const value=String(device.data?.id||'').toLowerCase();
+  if(UUID.test(value))return value;
+  if(!/^(?:[a-f0-9]{2}:){7}[a-f0-9]{2}-[a-f0-9]{2}$/.test(value))return;
+  return 'z:'+createHash('sha256').update(value.slice(0,-3)).digest('hex').slice(0,32);
+}
+
 /** Resolve only complete Hue rooms confirmed by the paired HA registry. */
 async function hueScenes(api,settings,devices,add,peers){
-  const lights=Object.values(devices).filter(d=>d.driverId===hue+'bulb'&&UUID.test(d.data?.id));
-  if(!lights.length)return;
+  const lights=new Map();
+  for(const device of Object.values(devices)){
+    if(device.driverId!==hue+'bulb')continue;
+    const key=bulbKey(device);
+    if(key)lights.set(key,lights.has(key)?null:device);
+  }
+  for(const [key,device] of lights)if(!device)lights.delete(key);
+  if(!lights.size)return;
   const peerId=peers.livePeer(settings);
   const read=(id,name)=>api.flow.getFlowCardAutocomplete({id:hue+id,name,query:''});
   const [scenes,groups]=await Promise.all([read('setScene','scene'),read('groupOn','group')]);
   const ids=rows=>rows.map(row=>row.id).filter(id=>UUID.test(id));
   const links=await peers.request(settings,'POST',{peerId},{
-    lights:ids(lights.map(d=>d.data)),groups:ids(groups),scenes:ids(scenes),
+    lights:[...lights.keys()],groups:ids(groups),scenes:ids(scenes),
   },'/studio/controller/hue-scene-links');
   for(const scene of scenes){
     const link=links?.[scene.id];
     if(!scene.bridge_id||!link?.lights?.length||!groups.some(g=>g.id===link.group&&g.bridge_id===scene.bridge_id))continue;
-    const members=link.lights.map(id=>lights.filter(d=>d.data.id===id&&d.data.bridge_id===scene.bridge_id));
-    if(members.some(matches=>matches.length!==1))continue;
-    add('homey-hue',scene,members.map(([device])=>device.id));
+    const members=link.lights.map(id=>lights.get(id));
+    if(members.some(device=>device?.data.bridge_id!==scene.bridge_id))continue;
+    add('homey-hue',scene,members.map(device=>device.id));
   }
 }
 
@@ -139,7 +154,7 @@ async function handle(studio,panel,message,status,request){
   const rows=request?await request('scene-list|'+status):await current(studio,status);
   if(!Array.isArray(rows)||rows.length>128||request&&rows.some(r=>!/^ha:[a-f0-9]{32}$/.test(r.id)))
     throw new Error('Ongeldige scènelijst.');
-  const version=require('node:crypto').createHash('sha256')
+  const version=createHash('sha256')
     .update(JSON.stringify([status,rows.map(({id,name})=>[id,name])])).digest('hex').slice(0,16);
   if(message.code!==228&&message.sceneVersion===version){
     const match=rows[message.code-64];

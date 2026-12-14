@@ -59,3 +59,19 @@ class SceneTest(IsolatedAsyncioTestCase):
         studio.hass.services.async_call.assert_not_called()
         await scenes.handle(*args, 64, transport.value_batch_locked.call_args.args[2][4:12])
         studio.hass.services.async_call.assert_awaited_once_with("scene", "turn_on", {"entity_id":"scene.read"}, blocking=True)
+
+    def test_single_zigbee_endpoint(self):
+        """Device-level proof is valid only for a single endpoint."""
+        from hashlib import sha256
+        bulb, group, scene = self.ids
+        address = "00:11:22:33:44:55:66:77"
+        key = "z:" + sha256(address.encode()).hexdigest()[:32]
+        for entity, entry in self.entries.items():
+            entry.entity_id = entity
+        self.catalogue.entities.entities = self.entries
+        self.catalogue.devices.async_get = lambda item: Row(
+            identifiers={("hue", group if item == "group" else bulb)}, connections={("zigbee", address)})
+        request = {"scenes":[scene], "groups":[group], "lights":[key]}
+        self.assertEqual(scenes.hue_links(self.catalogue, request)[scene]["lights"], [key])
+        self.entries["light.extra"] = self.entries["light.one"]
+        self.assertFalse(scenes.hue_links(self.catalogue, request))

@@ -1,5 +1,5 @@
 """Resolve existing lighting scenes without storing platform credentials or actions."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from hashlib import sha256
 import struct
 import json
@@ -117,14 +117,20 @@ async def activate(studio, status, key):
 
 
 def hue_links(catalogue, body):
-    """Return only requested UUIDs proven to belong to one Hue room by HA."""
+    """Return only requested light keys proven to belong to one Hue room by HA."""
     for field in ("scenes", "groups", "lights"):
         rows = body.get(field)
-        if not isinstance(rows, list) or len(rows) > 1024 or not all(isinstance(v, str) and _UUID.fullmatch(v) for v in rows):
+        if not isinstance(rows, list) or len(rows) > 1024 or not all(
+                isinstance(v, str) and (_UUID.fullmatch(v) or field == "lights" and re.fullmatch(r"z:[a-f0-9]{32}", v))
+                for v in rows):
             raise ValueError("Ongeldige Hue-identificatie.")
     groups = _groups(catalogue)
     matches = {}
     lights = set(body["lights"])
+    # The Zigbee device key omits the endpoint. Reject any ambiguous device.
+    counts = Counter(entry.device_id for entry in catalogue.entities.entities.values()
+                     if entry.platform == "hue" and entry.entity_id.startswith("light.")) if any(
+                         key.startswith("z:") for key in lights) else {}
     for scene in catalogue.hass.states.async_all("scene"):
         entry = _entry(catalogue, scene.entity_id)
         if (not entry or entry.platform != "hue" or entry.unique_id not in body["scenes"]
@@ -142,6 +148,9 @@ def hue_links(catalogue, body):
             if not bulb or light.platform != "hue":
                 break
             common = lights.intersection({light.unique_id, *(v for k, v in bulb.identifiers if k == "hue")})
+            if not common and counts.get(light.device_id) == 1:
+                common = lights.intersection("z:" + sha256(value.lower().encode()).hexdigest()[:32]
+                                             for kind, value in bulb.connections if kind == "zigbee")
             if len(common) != 1:
                 break
             members.extend(common)
