@@ -1,6 +1,7 @@
 {
   "name": "nl.tielemanbeheer.buttonplus.studio",
   "version": "0.1.733",
+  "license": "GPL-3.0-only",
   "main": "app.js",
   "scripts": {
     "lint": "eslint app.js api.js lib drivers tests vendor",

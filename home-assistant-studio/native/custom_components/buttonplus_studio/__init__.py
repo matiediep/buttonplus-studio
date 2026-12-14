@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Button+ Studio integration loaded by Home Assistant Core."""
 from __future__ import annotations
 

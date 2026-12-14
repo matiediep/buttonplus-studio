@@ -66,4 +66,8 @@ Each release lists supported versions and tested combinations. Open **Info** in 
 
 ## Source and development
 
-This repository contains the source for [Button+ Studio Desktop](standalone-studio/), [Button+ Studio for Homey](homey-app/), [Button+ Studio for Home Assistant](home-assistant-studio/native/) and [ButtonPlus-Studio firmware](native-v2/). See the [installation guide](Docs/INSTALLATIE.md), [user guides](Docs/Guides.md) and [maintainer guide](Docs/MAINTAINING.md). [GNU GPL v3 text in the Homey app](homey-app/LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+This repository contains the source for [Button+ Studio Desktop](standalone-studio/), [Button+ Studio for Homey](homey-app/), [Button+ Studio for Home Assistant](home-assistant-studio/native/) and [ButtonPlus-Studio firmware](native-v2/). See the [installation guide](Docs/INSTALLATIE.md), [user guides](Docs/Guides.md) and [maintainer guide](Docs/MAINTAINING.md).
+
+## License
+
+Button+ Studio project code is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`). This covers the project code for Desktop, Homey, Home Assistant and ButtonPlus-Studio firmware. Bundled libraries, tools, fonts and other third-party material retain their own terms. See the [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and component licenses.

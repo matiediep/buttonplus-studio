@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 #include "panel_notifications.h"
 #include "panel_incidents.h"
 #include "panel_pin.h"

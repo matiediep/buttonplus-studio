@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 'use strict';
 const {app,autoUpdater:electronUpdater,BrowserWindow,ipcMain,dialog,Menu,clipboard,shell,safeStorage}=require('electron');
 const path=require('node:path');

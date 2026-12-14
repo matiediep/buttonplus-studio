@@ -2,6 +2,7 @@
   "name": "buttonplus-studio-desktop",
   "productName": "Button+ Studio Desktop",
   "version": "0.3.413",
+  "license": "GPL-3.0-only",
   "private": true,
   "description": "Button+ design, pairing and USB recovery",
   "author": "Tieleman Beheer",
