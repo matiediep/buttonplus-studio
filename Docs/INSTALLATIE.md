@@ -49,22 +49,22 @@ Open voor **bèta-updates** onder **Instellingen → Apparaten en diensten → M
 
 [Uitgebreide handleiding voor de native integratie](../home-assistant-studio/native/README.md) · [Home Assistant over de map voor aangepaste integraties](https://contributors.home-assistant.io/core/integrations/file-structure/#where-home-assistant-looks-for-integrations)
 
-## Paneelfirmware 0.3.334
+## Paneelfirmware
 
 Voor de rechtstreekse Home Assistant-bediening van een Homey-paneel is minimaal paneelfirmware 0.3.251 nodig. De Storingen-lijst **Alles** vereist minimaal 0.3.333. Gebruik 0.3.334 om Homey-storingsafmeldingen ook na een herstart te behouden.
 
-Het bestand [ButtonPlus-Studio-Firmware.bpf](https://github.com/matiediep/buttonplus-studio/releases/download/desktop-v0.3.391/ButtonPlus-Studio-Firmware.bpf) is het losse, ondertekende firmwarepakket. Dezelfde ondertekende ButtonPlus-Studio firmware 0.3.342 is meegeleverd in de Studio-pakketten.
+Het bestand `ButtonPlus-Studio-Firmware.bpf` bij de [Studio-release](https://github.com/matiediep/buttonplus-studio/releases) is het losse, ondertekende firmwarepakket. De Studio-pakketten van die release bevatten hetzelfde pakket.
 
 ### Een gekoppeld paneel bijwerken
 
 - **Button+ Studio Desktop, Homey en Home Assistant** — Open **Configuratie → Firmware**, kies het paneel en laat **Meegeleverde firmware** geselecteerd en klik op **Bijwerken**. Studio controleert de slotgrootte en voert een ondersteunde migratie automatisch uit vóór installatie van de definitieve firmware.
-- **Van leveranciersfirmware naar Studio via USB** — Kies **Button+ Studio installeren via USB**. Desktop bewaart een volledige back-up van het paneel en installeert de USB-startfirmware. Koppel het paneel daarna en volg de netwerkstappen hierboven om 0.3.334 te installeren.
+- **Van leveranciersfirmware naar Studio via USB** — Kies **Button+ Studio installeren via USB**. Desktop bewaart een volledige back-up van het paneel en installeert de USB-startfirmware. Koppel het paneel daarna en volg de netwerkstappen hierboven om de meegeleverde firmware te installeren.
 - **Herstel via USB** — Open **Configuratie → Firmware → Firmware herstellen** in Desktop en sluit het paneel met een USB-datakabel aan.
 - **Home Assistant als directe controller** — Gebruik **Configuratie → Firmware → GitHub** voor updates uit het aparte firmwarekanaal als je daarvoor leestoegang hebt. De knop **Bijwerken** gebruikt de meegeleverde firmware vanuit het lokale Studio-pakket.
 
 In Studio Desktop kunnen Home Assistant-panelen onder **Panelen** zichtbaar zijn. Werk ze bij vanuit **Configuratie → Firmware** in de Button+ Studio-zijbalk van Home Assistant. De Desktop-editie verwijst voor deze panelen naar hun beheercontroller.
 
-Deze release met eindfirmware 0.3.334 bevat ook de ondertekende overgangsfirmware 0.3.280. Een paneel met slots van 2 MiB op bijvoorbeeld 0.3.253 blijft bij zijn huidige controller gekoppeld. Kies de meegeleverde firmware zoals hierboven en laat het paneel de overgang en eindupdate voltooien. Eén klik op **Bijwerken** volstaat. De oude indeling duurt wat langer doordat het paneel een extra keer herstart en de ontwerpgegevens worden verplaatst. Voor deze netwerkherindeling is geen leveranciersback-up nodig. Studio bevestigt de nieuwe slotgrootte, het actieve ontwerp en de uiteindelijke firmwareversie. Een paneel met slots van 3 MiB slaat de overgang over. De fysieke overgang van 2 MiB naar 3 MiB is voor 0.3.334 nog niet getest.
+Voor de ondersteunde netwerkherindeling leveren de Studio-pakketten ook de ondertekende overgangsfirmware 0.3.280 mee. Een paneel met slots van 2 MiB op bijvoorbeeld 0.3.253 blijft bij zijn huidige controller gekoppeld. Kies de meegeleverde firmware zoals hierboven en laat het paneel de overgang en eindupdate voltooien. Eén klik op **Bijwerken** volstaat. De oude indeling duurt wat langer doordat het paneel een extra keer herstart en de ontwerpgegevens worden verplaatst. Voor deze netwerkherindeling is geen leveranciersback-up nodig. Studio bevestigt de nieuwe slotgrootte, het actieve ontwerp en de uiteindelijke firmwareversie. Een paneel met slots van 3 MiB slaat de overgang over. Raadpleeg de release-opmerkingen voor de geteste firmwarecombinaties.
 
 Je kunt vóór een netwerkupdate een Button+ Studio-back-up van je ontwerp en instellingen maken. Houd Button+ Studio open en laat het paneel aangesloten tot Button+ Studio de herstart heeft bevestigd. Controleer daarna de versie in Button+ Studio of druk op het paneel één keer kort op **CONFIG** om de diagnose te openen. Een netwerkupdate accepteert alleen een hogere firmwareversie.
 
@@ -116,11 +116,11 @@ Een aantoonbaar ongewijzigde Desktop-startindeling maakt plaats voor een Home As
 
 Open de [openbare releases voor Studio Desktop](https://github.com/matiediep/buttonplus-studio/releases) en kies de release die je wilt installeren. Een versie met **Pre-release** is een bèta. Controleer het downloadbestand met `SHA256SUMS.txt` bij die release.
 
-- **Mac met Apple Silicon**. Open de DMG en sleep Button+ Studio Desktop naar **Programma’s**. Start daar de app. De openbare Mac-bèta 0.3.391 is met Developer ID ondertekend en door Apple genotariseerd.
+- **Mac met Apple Silicon**. Open de DMG en sleep Button+ Studio Desktop naar **Programma’s**. Start daar de app. De release-opmerkingen vermelden de ondertekening en notarisatie.
 - **Windows x64**. Gebruik de Setup-EXE om Studio te installeren en vanuit Start te openen. De portable EXE start rechtstreeks vanuit een eigen map. Voor installatie vanuit Studio gebruik je de geïnstalleerde versie.
 
 Open in de geïnstalleerde app **Configuratie → App-updates**. Kies **Bèta** als je testversies wilt ontvangen en klik op **Nu controleren**. Zodra een nieuwere versie beschikbaar is, verschijnt **Nieuwe versie** naast het versienummer in de zijbalk. Klik op **Bijwerken** in het updatescherm. Je kunt daar ook kiezen voor **Updates automatisch installeren bij afsluiten**.
 
-Download [Windows-bèta 0.3.391](https://github.com/matiediep/buttonplus-studio/releases/tag/desktop-v0.3.391) handmatig. Zowel Setup als Portable voor Windows x64 is in deze release ongetekend.
+Download een Windows-bèta met een zelfondertekend certificaat handmatig bij de betreffende release. Windows kan om bevestiging vragen omdat de uitgever niet standaard wordt vertrouwd. De release-opmerkingen vermelden de ondertekenaar en de checksum van het bestand.
 
 Bij **Bèta-updates voor controllers** opent **Open Homey Test** de testpagina van Button+ Studio in je browser. **Open Homey App Store** opent de algemene catalogus. Gebruik **Installeren** op de testpagina om de Homey-app bij te werken.
