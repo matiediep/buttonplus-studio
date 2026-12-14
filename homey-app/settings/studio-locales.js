@@ -1,5 +1,7 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Dynamische afbeeldingen vereisen paneelfirmware 0.3.354.": ["Dynamic images require panel firmware 0.3.354.", "Les images dynamiques nécessitent le firmware 0.3.354 du panneau.", "Dynamische Bilder erfordern Panel-Firmware 0.3.354.", "Las imágenes dinámicas requieren el firmware 0.3.354 del panel."],
+  "Dynamische afbeelding": ["Dynamic image", "Image dynamique", "Dynamisches Bild", "Imagen dinámica"],
   "Uitlijnen": ["Align", "Aligner", "Ausrichten", "Alinear"],
   "Tekstbasislijn": ["Text baseline", "Ligne de base du texte", "Textgrundlinie", "Línea de base del texto"],
   "Horizontaal centreren": ["Center horizontally", "Centrer horizontalement", "Horizontal zentrieren", "Centrar horizontalmente"],

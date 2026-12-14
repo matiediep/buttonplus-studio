@@ -90,8 +90,14 @@ class StudioMqtt {
     client.on('message',(name,data,packet) => {
       if(this.clients.get(id)!==client)return;
       this.observeTraffic?.('received',data.length);
-      if(data.length<=65536)for(const subscription of this.subscriptions.values()){
+      for(const subscription of this.subscriptions.values()){
         if(subscription.config.broker!==id||subscription.config.topic!==name)continue;
+        // Deliver image bytes before text decoding, without storing them in the scalar cache.
+        if(subscription.binary){
+          if(data.length && data.length<=699100)for(const listener of subscription.listeners)listener(data);
+          continue;
+        }
+        if(data.length>65536)continue;
         if(!this.received.has(id))this.received.set(id,new Map());
         const received={payload:String(data),at:new Date().toISOString()};
         this.received.get(id).set(name,received);
@@ -107,6 +113,7 @@ class StudioMqtt {
     return client;
   }
   notifySource(subscription) {
+    if(subscription.binary)return;
     for(const callback of subscription.listeners)try{callback(subscription.latest);}catch(error){this.onError(error);}
   }
   invalidateSources(id) {
@@ -119,24 +126,25 @@ class StudioMqtt {
       if(denied)for(const source of this.subscriptions.values())if(source.config.broker===id&&source.config.topic===topic){source.latest={value:null,error:'Het MQTT-topic kon niet worden gelezen.'};this.notifySource(source);}
     });
   }
-  subscribeSource(encoded,callback,{allowInactive=false}={}) {
+  subscribeSource(encoded,callback,{allowInactive=false,binary=false}={}) {
     const config=MqttModel.decode(encoded),error=MqttModel.check(config);
     if(error)throw new Error(error);
     if(!allowInactive&&!this.brokers.has(config.broker)&&!this.clients.has(config.broker))throw new Error('De gekozen MQTT-server bestaat niet of is uitgeschakeld.');
     this.connect(config.broker);
-    let source=this.subscriptions.get(encoded);
+    const key=binary?'image:'+encoded:encoded;
+    let source=this.subscriptions.get(key);
     if(!source){
       const received=this.received.get(config.broker)?.get(config.topic);
-      source={config,listeners:new Set(),latest:received?{...MqttModel.extract(config,received.payload),at:received.at}:{value:null}};
-      this.subscriptions.set(encoded,source);
+      source={config,binary,listeners:new Set(),latest:!binary&&received?{...MqttModel.extract(config,received.payload),at:received.at}:{value:null}};
+      this.subscriptions.set(key,source);
     }
     source.listeners.add(callback);
-    callback(source.latest);
+    if(!binary)callback(source.latest);
     if(this.clients.get(config.broker)?.connected)this.subscribeTopic(config.broker,config.topic);
     return {destroy:()=>{
       if(!source.listeners.delete(callback))return;
       if(source.listeners.size)return;
-      this.subscriptions.delete(encoded);
+      this.subscriptions.delete(key);
       if(![...this.subscriptions.values()].some(s=>s.config.broker===config.broker&&s.config.topic===config.topic)){
         this.received.get(config.broker)?.delete(config.topic);
         if(this.clients.get(config.broker)?.connected)this.clients.get(config.broker).unsubscribe(config.topic);

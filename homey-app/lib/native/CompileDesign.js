@@ -1065,6 +1065,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   // Bind one transient source per player and preference across both kinds of screen.
   const mediaTargets=[],mediaSources=new Map();
   for(const [index,page] of pages.entries())for(const item of page.mediaImages||[]){
+    if(item.preference==='mqtt'&&!(firmwareBuild>=354))throw new Error('Dynamische afbeeldingen vereisen paneelfirmware 0.3.354.');
     if(!(firmwareBuild>=351))throw new Error('Media-afbeeldingen vereisen paneelfirmware 0.3.351.');
     if(!DevicePages.validMediaImage(item,bars.length)||mediaTargets.length>=32)throw new Error('Ongeldige media-afbeelding.');
     const {source,button,x,y,width,height,radius,fit,preference,pause,fallback}=item;
@@ -1085,7 +1086,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const contextual=page.devices?.some(player=>player.status===t.source&&player.actions?.length===7);
     const status=contextual?values.find(row=>row.devicePage&&row.source===t.source&&row.valueMedia?.text)?.id:0;
     return Buffer.of(t.index+1,t.physical,t.art.slot,field,t.x,t.x>>8,t.width,t.width>>8,t.height,t.y,
-      (t.fit==='fill'?1:0)|(t.fallback==='music'?2:0),t.radius,status,status>>8);
+      (t.fit==='fill'?1:0)|(t.fallback==='music'?2:0)|(t.art.preference==='mqtt'?4:0),t.radius,status,status>>8);
   }))));
   if(lampHold)records.push(record(18,0,0,Buffer.of(1)));
   for(const [index,page] of pages.entries()){

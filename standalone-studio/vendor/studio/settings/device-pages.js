@@ -899,11 +899,16 @@
  function validMediaImage(item,bars){
   if(!item||typeof item!=='object'||Object.keys(item).some(k=>!['source','button','x','y','width','height','radius','fit','preference','pause','fallback'].includes(k)))return false;
   const {source,button,x,y,width,height,radius,fit,preference,pause,fallback}=item;
-  return typeof source==='string'&&/^[\w.:-]{1,128}\|(speaker_playing|onoff|state\.media_player\.[a-z0-9_]+)$/.test(source)&&
+  const config=mqttModel().decode(source);
+  const dynamic=preference==='mqtt';
+  if(dynamic&&(!config||mqttModel().check(config)||config.type!=='text'||config.format!=='plain'||config.path!==''||
+    source!==mqttModel().encode({broker:config.broker,topic:config.topic,type:'text',format:'plain',path:''})||
+    pause!==false||fallback!=='hide'))return false;
+  return typeof source==='string'&&(dynamic||/^[\w.:-]{1,128}\|(speaker_playing|onoff|state\.media_player\.[a-z0-9_]+)$/.test(source))&&
    [button,x,y,width,height,radius].every(Number.isInteger)&&button>=0&&button<=bars*2&&
    x>=0&&y>=0&&width>=8&&height>=8&&x+width<=(button?160:320)&&y+height<=(button?80:240)&&
    radius>=0&&radius*2<=Math.min(width,height)&&['fit','fill'].includes(fit)&&
-   ['auto','cover','station'].includes(preference)&&typeof pause==='boolean'&&['hide','music'].includes(fallback);
+   ['auto','cover','station','mqtt'].includes(preference)&&typeof pause==='boolean'&&['hide','music'].includes(fallback);
  }
  function mediaDevices(devices,homeAssistant){
   const result=[];

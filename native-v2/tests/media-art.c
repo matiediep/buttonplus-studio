@@ -62,5 +62,45 @@ int main(void){
     data[4]++;data[14]=data[16]=0;
     assert(!media_art_receive(data,ART_HEADER,74000000));assert(!blocks);
     media_art_reset();assert(!blocks);
+    // A shared transparent image outlives a player lease and survives a failed replacement.
+    layout[10]=ART_DYNAMIC;
+    assert(!media_art_valid(layout,sizeof layout,1));
+    layout[ART_ENTRY+10]=ART_DYNAMIC;
+    assert(media_art_valid(layout,sizeof layout,1));
+    uint8_t frame[ART_HEADER+8*8*3]={0};
+    frame[4]=frame[12]=frame[13]=1;
+    frame[14]=frame[16]=8;
+    frame[ART_HEADER]=0xf8;
+    frame[ART_HEADER+2]=128;
+    assert(!media_art_receive(frame,sizeof frame,1));
+    frame[4]++;
+    fail=true;
+    assert(media_art_receive(frame,sizeof frame,2));
+    fail=false;
+    assert(!media_art_receive(frame,ART_HEADER+5,3));
+    media_art_dirty(3600000000LL);
+    assert(blocks==1);
+    for(int button=0;button<=3;button+=3){
+        uint16_t screen[64];
+        for(unsigned j=0;j<64;j++)screen[j]=31;
+        media_art_draw(1,button,screen,8);
+        assert(screen[56]==0x800f && screen[57]==31);
+    }
+    media_art_reset();assert(!blocks);
+    // 57 chunks at 250 ms intervals exceed ten seconds without stalling.
+    uint8_t large[ART_HEADER+4075]={0};
+    large[4]=large[12]=large[13]=1;
+    large[14]=64;large[15]=1;large[16]=240;
+    unsigned total=320*240*3;
+    int64_t now=0;
+    for(unsigned offset=0;offset<total;offset+=4075){
+        now+=250000;
+        media_art_dirty(now);
+        large[18]=offset;large[19]=offset>>8;large[20]=offset>>16;
+        unsigned length=total-offset>4075?4075:total-offset;
+        assert(!media_art_receive(large,ART_HEADER+length,now));
+    }
+    assert(current[0].pixels && current[0].width==320 && current[0].height==240);
+    media_art_reset();assert(!blocks);
     puts("1000 replacements, 2 peak allocations, 0 outstanding");
 }

@@ -24,7 +24,19 @@ async function check(root){
  assert.equal(frames[1].readUIntLE(18,3),4075);
  assert.equal(frames[0].readUInt32BE(),0x01020304);
  image.pixels='invalid';await assert.rejects(compileDesign(input,'a',{info}),/media-afbeelding/);
- return design.wire;
+ delete image.pixels;
+ const model=require(root+'/settings/mqtt-model');
+ const binding=topic=>model.encode({broker:'demo',topic,type:'text',format:'plain',path:''});
+ for(const item of pg.mediaImages)Object.assign(item,{source:binding('weather/image'),preference:'mqtt',pause:false});
+ await assert.rejects(compileDesign(input,'a',{info}),/354/);
+ info.firmware='0.3.354';
+ const result=await compileDesign(input,'a',{info});
+ assert.equal(result.values.length,1);
+ assert.equal(result.values[0].mediaArt.boxes.length,2);
+ assert(result.wire.includes(Buffer.from([1,0,1,result.values[0].id,0,0,117,0,117,0,4,8,0,0])));
+ image.source=binding('weather/#');
+ await assert.rejects(compileDesign(input,'a',{info}),/media-afbeelding/);
+ return [design.wire,result.wire];
 }
 // Keep host binaries outside the checkout.
 async function run(){
