@@ -34,6 +34,14 @@ When discovery has no verified result, Desktop tries the Home Assistant WebSocke
 
 Use **Edit** below the **WASTE COLLECTION** page in the panel’s page map to choose a configured source from its owning controller. Desktop saves the page and shows the controller’s forecast. The owner places the design and maintains the green reminder even after Desktop closes. For a Home Assistant panel, connect Desktop directly to that Home Assistant instance.
 
+The orange update banner is visible below the header across Studio screens when
+panel firmware or a linked controller app has a newer release. Desktop reads
+only the installed app version through the existing direct controller grant.
+Homey must support the version read on that grant. The controller catalogue
+uses the public Homey App Store and Home Assistant release repository. Regular
+offers stable builds and Beta includes test releases. Install a controller app
+update in Homey or in the Home Assistant update settings.
+
 ## Application profile
 
 - **Use and runtime.** The macOS and Windows Electron app supports interactive editing, panel management and USB setup. Prioritise a responsive editor and reliable USB and placement workflows. The Homey idle-memory target applies to the Homey runtime.
@@ -55,6 +63,7 @@ Incident pages use a [dedicated Desktop component](src/features/incidents/Deskto
 | Place or recover a design | [Desktop placement](src/features/placement/DesktopPlacement.cjs) owns placement requests, confirmed designs and archive recovery. The [compiler](vendor/studio/lib/native/CompileDesign.js) owns binary design generation. The [runtime](src/runtime.cjs) and [Panels](src/panels.cjs) retain the existing route and adapter entry points. |
 | Send live values or handle a button event | [Desktop live values](src/features/live-values/DesktopLiveValues.cjs) owns subscriptions, initial values, refresh and queued writes for the confirmed design. [Desktop button actions](src/features/panel-control/DesktopButtonActions.cjs) validates the active design and handles authenticated button events. [Panels](src/panels.cjs) routes events. [MQTT](vendor/studio/lib/StudioMqtt.js) owns broker connections. |
 | Edit or transfer a panel managed by another controller | [Homey](src/homey-connection.cjs), [Home Assistant](src/home-assistant-link.cjs) and [handover](src/home-assistant-handover.cjs) own controller access, snapshots and transfer. The controller that manages the panel owns placement and device actions. When the editor is using Homey, Studio backup requests also go to Homey. |
+| Check Homey and Home Assistant versions | [Controller app updates](src/features/app-updates/ControllerAppUpdates.cjs) reads the installed app version through the existing controller grants, caches the public catalogues for one day and returns newer releases to the header. |
 | Update the Desktop app | [App updates](src/features/app-updates/DesktopAppUpdates.cjs) owns release selection, preferences and download state. [Electron main](src/main.cjs) accepts update actions from the bundled editor and coordinates saving and shutdown before installation. |
 | Install, update or recover firmware | [Desktop firmware](src/desktop-firmware.cjs) owns network update operations. [USB setup](src/usb.cjs) and the [USB session](src/usb-session.mjs) own local flash installation, recovery and session cleanup. |
 | Adopt an MCP draft or inspect diagnostics | [MCP designs](src/mcp-designs.cjs) owns concept storage and adoption checks. [Studio diagnostics](vendor/studio/lib/StudioDiagnostics.js) owns diagnostic events and reports. |

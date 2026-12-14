@@ -1,4 +1,11 @@
 {
+  "Nieuwe firmware beschikbaar voor één paneel.": "Un nouveau micrologiciel est disponible pour un panneau.",
+  "Nieuwe firmware beschikbaar voor ⟦0⟧ panelen.": "Un nouveau micrologiciel est disponible pour ⟦0⟧ panneaux.",
+  "Bekijk firmware": "Voir le micrologiciel",
+  "Button+ Studio op Homey kan worden bijgewerkt van ⟦0⟧ naar ⟦1⟧.": "Button+ Studio sur Homey peut être mis à jour de ⟦0⟧ vers ⟦1⟧.",
+  "Button+ Studio in Home Assistant kan worden bijgewerkt van ⟦0⟧ naar ⟦1⟧.": "Button+ Studio dans Home Assistant peut être mis à jour de ⟦0⟧ vers ⟦1⟧.",
+  "Werk bij in Homey.": "Effectuez la mise à jour dans Homey.",
+  "Werk bij via Instellingen → Updates in Home Assistant.": "Effectuez la mise à jour dans Paramètres → Mises à jour de Home Assistant.",
   "Paneelfirmware bijwerken": "Mettre à jour le micrologiciel des panneaux",
   "Update naar ⟦0⟧ beschikbaar": "Mise à jour vers ⟦0⟧ disponible",
   "Firmwarestatus onbekend": "État du micrologiciel inconnu",

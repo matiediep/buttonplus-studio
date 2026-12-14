@@ -4,18 +4,12 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {load} = require('js-yaml');
+const {compareVersions} = require('./release-version.cjs');
 
 const CHECK_INTERVAL = 24 * 60 * 60 * 1000;
 const RELEASES = 'https://github.com/matiediep/buttonplus-studio/releases';
 const RELEASE_API = 'https://api.github.com/repos/matiediep/buttonplus-studio/releases';
 const DESKTOP_TAG = /^(?:desktop-v|studio-\d{4}-\d{2}-\d{2}-desktop-)(\d{1,6})\.(\d{1,6})\.(\d{1,6})$/;
-
-/** Orders the numeric Desktop versions used in both release channels. */
-function compareVersions(a, b) {
-  const left = a.split('.').map(Number);
-  const right = b.split('.').map(Number);
-  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
-}
 
 /** Locates the newest eligible Desktop release using the public GitHub release flags. */
 async function desktopRelease(channel, platform, fetchRelease) {

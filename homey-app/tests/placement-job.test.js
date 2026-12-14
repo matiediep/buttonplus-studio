@@ -518,3 +518,13 @@ for(const [edition,file] of [
   assert.equal(context.pageId,media.id);
  });
 }
+
+test('the installed Homey app version requires a Desktop grant and returns only the version',async()=>{
+ const settings=new Map([['studioDesktopClients',[{token:'approved-desktop'}]]]);
+ const studio={homey:{settings,manifest:{version:'0.1.735'}},app:{}};
+ const bridge=new StudioDesktopBridge(studio,{address:'192.0.2.1'});
+ const request={method:'GET',route:'/desktop/version',payload:{}};
+ await assert.rejects(bridge.request(request),{statusCode:401});
+ assert.equal(await bridge.request({...request,token:'approved-desktop'}),'0.1.735');
+ await assert.rejects(bridge.request({...request,method:'POST',token:'approved-desktop'}),/niet beschikbaar|Onbekend|niet ondersteund/);
+});

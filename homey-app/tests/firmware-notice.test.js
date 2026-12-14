@@ -20,7 +20,7 @@ function noticeHarness(path, storage = new Map(), services = {}) {
   const requests = [], dialogs = [], listeners = {}, installed = [];
   const skip = {checked:false,addEventListener(event,listener){listeners[event]=listener;}};
   const install = {addEventListener(event,listener){listeners[event]=listener;}};
-  const close = {};
+  const close = {}, banner = {dataset:{}};
   let now = 0;
   const host = {open:false,results:[],
     querySelector(selector){return selector.endsWith('skip]') ? skip : install;},
@@ -34,7 +34,7 @@ function noticeHarness(path, storage = new Map(), services = {}) {
     configuration:{panels},sharedPanelIndex:[{id:'btn_current'},{id:'remote',name:'Extern paneel'}],
     studioT:(text,tokens)=>text.replace('⟦0⟧',tokens?.[0] ?? ''),
     esc:value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;'),
-    document:{querySelector:()=>host.open ? host : null,getElementById:()=>host},
+    document:{querySelector:()=>host.open ? host : null,getElementById:id=>id==='studio-update-banner'?banner:host,addEventListener(){}},
     modal(title,subtitle,body,footer){
       dialogs.push({title,body,footer}); host.open=true; skip.checked=false;
       host.results=Array.from(body.matchAll(/data-firmware-notice-result/g),()=>({}));
@@ -52,7 +52,7 @@ function noticeHarness(path, storage = new Map(), services = {}) {
   });
   const run = script => runInContext(script,context);
   run(readFileSync(join(__dirname,path,'firmware-notice-ui.js'),'utf8'));
-  return {run,requests,dialogs,host,installed,listeners,skip,advance:ms=>{now+=ms;},
+  return {run,requests,dialogs,host,banner,installed,listeners,skip,advance:ms=>{now+=ms;},
     dismiss(){host.open=false;listeners.close();}};
 }
 
@@ -108,6 +108,24 @@ for (const path of copies) {
     assert.deepEqual(test.installed,[['old','0.3.342'],['other','0.3.342']]);
     assert.equal(test.host.results[0].textContent,'proeffout');
     assert.equal(test.host.results[3].textContent,'bevestigd');
+  });
+
+  test(`${path} update banner persists across views and after skipping, then clears when current`,async()=>{
+    const harness = noticeHarness(path,new Map(),{globals:{controllerUpdateRows:()=>[{text:'Controller update'}]}});
+    harness.run('refreshFirmwareNoticeCatalogue()');
+    await harness.run('firmwareNoticeCheck');
+    assert.match(harness.banner.innerHTML,/3 panelen/);
+    assert.match(harness.banner.innerHTML,/Controller update/);
+    harness.skip.checked=true;
+    harness.dismiss();
+    harness.run("view='library'; renderStudioUpdateBanner(); showFirmwareNotice()");
+    assert.equal(harness.dialogs.length,1);
+    assert.match(harness.banner.innerHTML,/3 panelen/);
+    harness.run("configuration.panels=[]; renderStudioUpdateBanner()");
+    assert.doesNotMatch(harness.banner.innerHTML,/Nieuwe firmware/);
+    harness.run('controllerUpdateRows=()=>[]; renderStudioUpdateBanner()');
+    assert.equal(harness.banner.hidden,true);
+    assert.equal(harness.requests.length,1);
   });
 
   test(`${path} GitHub updates are sent to the existing signed package route`,async()=>{

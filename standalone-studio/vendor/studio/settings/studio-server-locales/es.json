@@ -1,4 +1,11 @@
 {
+  "Nieuwe firmware beschikbaar voor één paneel.": "Hay nuevo firmware disponible para un panel.",
+  "Nieuwe firmware beschikbaar voor ⟦0⟧ panelen.": "Hay nuevo firmware disponible para ⟦0⟧ paneles.",
+  "Bekijk firmware": "Ver firmware",
+  "Button+ Studio op Homey kan worden bijgewerkt van ⟦0⟧ naar ⟦1⟧.": "Button+ Studio en Homey se puede actualizar de ⟦0⟧ a ⟦1⟧.",
+  "Button+ Studio in Home Assistant kan worden bijgewerkt van ⟦0⟧ naar ⟦1⟧.": "Button+ Studio en Home Assistant se puede actualizar de ⟦0⟧ a ⟦1⟧.",
+  "Werk bij in Homey.": "Actualiza en Homey.",
+  "Werk bij via Instellingen → Updates in Home Assistant.": "Actualiza en Ajustes → Actualizaciones en Home Assistant.",
   "Paneelfirmware bijwerken": "Actualizar el firmware de los paneles",
   "Update naar ⟦0⟧ beschikbaar": "Actualización a ⟦0⟧ disponible",
   "Firmwarestatus onbekend": "Estado del firmware desconocido",

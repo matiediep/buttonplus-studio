@@ -1,6 +1,6 @@
 /* global api, configuration, configurationSection, esc, homeyBridge, homeyReady, infoGuide,
           installBundledFirmware, modal, pageId, panelId, refreshPanelMetadata, sharedPanelIndex, studioPoll,
-          studioT, studioVisible, tab, toast, view, waitForFirmwareUpdate */
+          render, studioT, studioVisible, tab, toast, view, waitForFirmwareUpdate */
 'use strict';
 
 const firmwareNoticeInterval = 24 * 60 * 60 * 1000;
@@ -100,6 +100,7 @@ function adoptFirmwareNoticeCatalogue(result, owner = firmwareNoticeOwner()) {
       latest: firmwareNoticeCatalogue?.latest, assetId: firmwareNoticeCatalogue?.assetId,
     } : {}),
   };
+  renderStudioUpdateBanner();
   showFirmwareNotice(true);
 }
 
@@ -116,6 +117,30 @@ async function installFirmwareNoticeTarget(row, report) {
   });
   const read = id => api('GET','/studio/firmware/status/'+encodeURIComponent(id));
   return waitForFirmwareUpdate({...await read(operationId),operationId},read,report);
+}
+
+/** Describe outstanding updates under the global header on every editor screen. */
+function renderStudioUpdateBanner() {
+  const banner = document.getElementById('studio-update-banner');
+  if (!banner) return;
+  const rows = typeof controllerUpdateRows === 'function' ? controllerUpdateRows() : [];
+  const ownerMatches = firmwareNoticeController === firmwareNoticeOwner();
+  const firmware = ownerMatches && configuration && firmwareNoticeRows(configuration.panels,[],
+    firmwareNoticeCatalogue?.bundled,firmwareNoticeCatalogue?.assetId ? {version:firmwareNoticeCatalogue.latest} : null);
+  const behind = firmware ? firmware.filter(row=>row.behind).length : 0;
+  if (behind) rows.unshift({
+    text:studioT(behind === 1 ? 'Nieuwe firmware beschikbaar voor één paneel.' : 'Nieuwe firmware beschikbaar voor ⟦0⟧ panelen.',{0:behind}),
+    firmware:true,
+  });
+  banner.hidden = rows.length === 0;
+  const markup = rows.map(row=>`<div class="studio-update-row">
+    <span>${esc(row.text)}${row.instruction ? ` <span class="studio-update-instruction">${esc(row.instruction)}</span>` : ''}</span>
+    ${row.firmware ? `<button type="button" class="quiet" data-studio-update-firmware>${esc(studioT('Bekijk firmware'))}</button>` : ''}
+  </div>`).join('');
+  if (banner.dataset.content !== markup) {
+    banner.dataset.content = markup;
+    banner.innerHTML = markup;
+  }
 }
 
 /** Offer outstanding firmware once per screen visit, without starting a network request. */
@@ -192,6 +217,7 @@ function showFirmwareNotice(catalogueChanged = false) {
         }
       }
       await refreshPanelMetadata();
+      renderStudioUpdateBanner();
     } finally {
       dialog.removeEventListener('cancel', cancel);
       for (const button of close) button.disabled = false;
@@ -202,3 +228,12 @@ function showFirmwareNotice(catalogueChanged = false) {
 }
 
 studioPoll(refreshFirmwareNoticeCatalogue, 60 * 1000);
+
+// Open the ordinary firmware configuration when a user follows the banner.
+document.addEventListener('click',event=>{
+  if (!event.target.closest('[data-studio-update-firmware]')) return;
+  view='configuration';
+  configurationSection='firmware';
+  render();
+  document.getElementById('configuration-tab-firmware')?.focus();
+});

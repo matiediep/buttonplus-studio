@@ -76,6 +76,12 @@ class HomeyConnection {
    }
   }catch(error){this.status={connected:false,error:error.message};throw error;}
  }
+ /** Read the Studio version with the existing Desktop grant, independent of editor health. */
+ readAppVersion(){
+  const config=this.runtime.data.homeyConnection;
+  return this.request('/request',{method:'GET',route:'/desktop/version',payload:{}},
+   config?.token,config,AbortSignal.timeout(editorConnectionTimeoutMs));
+ }
  async peerWorkspace(method,payload={}){
   const config=this.runtime.data.homeyConnection;
   if(!config?.token)throw new Error('Authorise this computer in Homey.');

@@ -1,5 +1,12 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Nieuwe firmware beschikbaar voor één paneel.": ["New firmware is available for one panel.", "Un nouveau micrologiciel est disponible pour un panneau.", "Für ein Panel ist neue Firmware verfügbar.", "Hay nuevo firmware disponible para un panel."],
+  "Nieuwe firmware beschikbaar voor ⟦0⟧ panelen.": ["New firmware is available for ⟦0⟧ panels.", "Un nouveau micrologiciel est disponible pour ⟦0⟧ panneaux.", "Für ⟦0⟧ Panels ist neue Firmware verfügbar.", "Hay nuevo firmware disponible para ⟦0⟧ paneles."],
+  "Bekijk firmware": ["View firmware", "Voir le micrologiciel", "Firmware ansehen", "Ver firmware"],
+  "Button+ Studio op Homey kan worden bijgewerkt van ⟦0⟧ naar ⟦1⟧.": ["Button+ Studio on Homey can be updated from ⟦0⟧ to ⟦1⟧.", "Button+ Studio sur Homey peut être mis à jour de ⟦0⟧ vers ⟦1⟧.", "Button+ Studio auf Homey kann von ⟦0⟧ auf ⟦1⟧ aktualisiert werden.", "Button+ Studio en Homey se puede actualizar de ⟦0⟧ a ⟦1⟧."],
+  "Button+ Studio in Home Assistant kan worden bijgewerkt van ⟦0⟧ naar ⟦1⟧.": ["Button+ Studio in Home Assistant can be updated from ⟦0⟧ to ⟦1⟧.", "Button+ Studio dans Home Assistant peut être mis à jour de ⟦0⟧ vers ⟦1⟧.", "Button+ Studio in Home Assistant kann von ⟦0⟧ auf ⟦1⟧ aktualisiert werden.", "Button+ Studio en Home Assistant se puede actualizar de ⟦0⟧ a ⟦1⟧."],
+  "Werk bij in Homey.": ["Update in Homey.", "Effectuez la mise à jour dans Homey.", "Aktualisiere in Homey.", "Actualiza en Homey."],
+  "Werk bij via Instellingen → Updates in Home Assistant.": ["Update in Home Assistant under Settings → Updates.", "Effectuez la mise à jour dans Paramètres → Mises à jour de Home Assistant.", "Aktualisiere unter Einstellungen → Updates in Home Assistant.", "Actualiza en Ajustes → Actualizaciones en Home Assistant."],
   "Paneelfirmware bijwerken": ["Update panel firmware", "Mettre à jour le micrologiciel des panneaux", "Panel-Firmware aktualisieren", "Actualizar el firmware de los paneles"],
   "Update naar ⟦0⟧ beschikbaar": ["Update to ⟦0⟧ available", "Mise à jour vers ⟦0⟧ disponible", "Update auf ⟦0⟧ verfügbar", "Actualización a ⟦0⟧ disponible"],
   "Firmwarestatus onbekend": ["Firmware status unknown", "État du micrologiciel inconnu", "Firmwarestatus unbekannt", "Estado del firmware desconocido"],
