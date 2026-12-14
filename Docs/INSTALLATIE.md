@@ -22,7 +22,7 @@ Je hebt een Homey Pro met Homey-software 12.9.0 of nieuwer nodig en een computer
    npm install -g homey@4.6.4
    homey login
    homey select
-   homey app install
+   npm run install:homey
    ```
 
 3. Controleer in Homey bij **Meer → Apps → Button+ Studio** of het versienummer overeenkomt met `homey-app/app.json`. Bij een bestaande installatie voer je dezelfde installatieopdracht uit op dezelfde Homey Pro, zodat de app wordt bijgewerkt.

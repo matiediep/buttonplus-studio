@@ -1,9 +1,12 @@
 {
   "name": "nl.tielemanbeheer.buttonplus.studio",
-  "version": "0.1.735",
+  "version": "0.1.736",
   "license": "GPL-3.0-only",
   "main": "app.js",
   "scripts": {
+    "postinstall": "node scripts/native-renderer.cjs",
+    "build": "node scripts/native-renderer.cjs && homey app build && node scripts/native-renderer.cjs verify",
+    "install:homey": "npm run build && homey app install",
     "lint": "eslint app.js api.js lib drivers tests vendor",
     "test": "node --test tests/*.test.js"
   },

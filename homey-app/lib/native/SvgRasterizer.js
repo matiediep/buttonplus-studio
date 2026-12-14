@@ -1,9 +1,10 @@
 'use strict';
 
 const path = require('node:path');
+const workerClosed=require('node:diagnostics_channel').channel('buttonplus.homey.rasterizer.closed');
 
 function createWorker() {
-  let worker, pending, stopped;
+  let worker, pending, stopped, usedBackend;
   function fail(error) {
     stopped=error;
     pending?.reject(error);
@@ -17,7 +18,7 @@ function createWorker() {
       if(!stopped)fail(new Error('SVG-rasterisatie is gestopt (worker '+code+').'));
     });
     worker.on('message',({data,error,backend})=>{
-      module.exports.lastBackend=backend;
+      usedBackend=module.exports.lastBackend=backend;
       const request=pending;
       pending=undefined;
       if(!request)return;
@@ -36,7 +37,12 @@ function createWorker() {
       });
     },
     async close() {
-      if(worker)await worker.terminate();
+      if(!worker)return;
+      const active=worker;
+      worker=undefined;
+      await active.terminate();
+      // Notify the Homey runtime after native memory is safe to reclaim. Never publish pixels.
+      workerClosed.publish(usedBackend);
     },
   };
 }

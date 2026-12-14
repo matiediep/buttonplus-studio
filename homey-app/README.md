@@ -120,20 +120,13 @@ Onder **Configuratie → Beheer → Periodieke schakelaarcontrole** kun je het v
 
 De firmwareklok beheert de klokvelden die in het geplaatste ontwerp aan de paneelklok zijn gekoppeld. Klokvelden die expliciet Homey als bron gebruiken, krijgen de tijd rechtstreeks van Homey. De stand-byklok loopt op het paneel. Homey stuurt bij paneelinitialisatie en daarna één keer per uur de actuele Homey-tijd om de stand-byklok zo nodig te corrigeren. Bij geldige NTP-tijd gebruikt het paneel zijn eigen klok. Weer en andere bronnen zonder push krijgen een uitlezing bij het activeren van de koppelingen of openen van een paneelpagina. De prijsindicator heeft een eigen minuutgrens terwijl de bijbehorende pagina open is. Een MQTT-storing verloopt op de opgegeven eindtijd.
 
-Bij een Homey-build vanaf macOS kiest npm standaard de Mac-binary van resvg. Voeg voor het Homey-pakket ook de Linux-ARM-binaries toe. Voer dit na `npm ci` uit vanuit deze map en bouw daarna de app.
+### Native beeldverwerking bij iedere Homey-build
 
-```sh
-resvg_version=$(node -p 'require("./package.json").dependencies["@resvg/resvg-js"]')
-resvg_packages=$(mktemp -d)
-for arch in arm64-gnu arm-gnueabihf; do
-  npm pack --pack-destination "$resvg_packages" "@resvg/resvg-js-linux-$arch@$resvg_version"
-  target="node_modules/@resvg/resvg-js-linux-$arch"
-  mkdir -p "$target"
-  tar -xzf "$resvg_packages/resvg-resvg-js-linux-$arch-$resvg_version.tgz" --strip-components=1 -C "$target"
-done
-```
+Gebruik in `homey-app` eerst `npm ci` en daarna `npm run build` of `npm run install:homey`. De postinstall-stap voegt de Linux ARM- en ARM64-modules van resvg ook op macOS toe. Het bouwscript herhaalt de controle vóór Homey Compose en controleert daarna de bestanden in `.homeybuild`. Gebruik de projectopdrachten voor installatie en validatie van het pakket. De losse Homey CLI voert bij een JavaScript-app geen npm-bouwscript uit.
 
-Controleer dat de Linux-binaries in `.homeybuild/node_modules/@resvg/` staan en dat de draaiende Homey tijdens een plaatsing `rasterizer: native` rapporteert. Bij een ontbrekende of niet-ondersteunde binary gebruikt de worker de bestaande WebAssembly-renderer.
+`scripts/native-renderer.cjs` gebruikt de vastgelegde npm-versie, verifieert de SHA-512 van ieder opgehaald pakket vóór uitpakken en controleert het ingangspunt en de SHA-256 van de Linux-binaries. Een ontbrekend of afwijkend bestand in het eindpakket stopt de build. Controleer bij een resvg-upgrade de binaries van de drie doelplatforms uit het nieuwe lockbestand en actualiseer de SHA-256-waarden. Test in een Linux ARM64-omgeving en controleer bij een echte afbeelding in de Homey-diagnostiek dat de renderer `native` is.
+
+Na het beëindigen van een beeldworker plant Homey dezelfde geheugenopruiming als na editorwerk. Die wacht op rust en combineert overlappende aanvragen. Alleen het type renderer wordt aan de diagnostiek doorgegeven. Een ongewijzigd livebeeld wordt verlengd zonder nieuwe beeldworker. Vergelijk bij een praktijktest de PSS vóór, tijdens en na herhaald beeldwerk met dezelfde gekoppelde panelen.
 
 De handleidingen en visuele voorbeelden leven in de browser van de editor. Button+ Studio laadt ze bij gebruik en geeft de inhoud en gebeurtenislisteners vrij als het betreffende scherm sluit of de editor op de achtergrond gaat. Voorbeelden die in een actief paneelvoorbeeld of de paginabibliotheek nodig zijn, worden daar opnieuw geladen. Meet het browsergeheugen hiervoor afzonderlijk van de PSS van de Homey-app.
 
