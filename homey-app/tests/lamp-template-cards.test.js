@@ -46,3 +46,43 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   }
  });
 }
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+' uses stacked cards and confines the saved volume step to media',()=>{
+  const context=editorContext(root);
+  context.panel=()=>({count:2});
+  for(const kind of ['heat','media','cover']){
+   const html=context.deviceTemplateCards(kind,{volumeStep:7});
+   assert.match(html,/Overzichtspagina[\s\S]*data-example-count[\s\S]*data-example-overview[\s\S]*Detailpagina[\s\S]*data-example-detail/);
+   assert.doesNotMatch(html,/role="tab/);
+   assert.equal(html.includes('name="media-default-volume-step"'),kind==='media');
+   if(kind==='media')assert.match(html,/value="7"/);
+  }
+ });
+ test(root+' matches both previews to the sample, sheet and module count',()=>{
+  const context=editorContext(root);
+  // Capture the input to each panel renderer without coupling the test to its markup.
+  context.heatPagePreview=context.coverPagePreview=(p,demo,cursor)=>[p.count,cursor.sheet,cursor.selected];
+  context.mediaTemplateOverview=(_name,p,_template,devices)=>[p.count,devices.length];
+  context.mediaTemplateDetail=(p,_template,player)=>[p.count,player.name];
+  for(const count of [1,2,3,4,5]){
+   for(const kind of ['media','heat','cover']){
+    const p={count},t={kind,id:'sample',name:'Demo'};
+    const slots=context.DevicePages.layout(p).select.length;
+    const {devices,selected,overview,detail}=context.deviceTemplateScreens(t,p,3);
+    assert.equal(selected,devices[3]||devices[0]);
+    assert.equal(overview[0],count);
+    assert.equal(detail[0],count);
+    if(kind==='media'){
+     assert.equal(detail[1],selected.name);
+     assert.equal(overview[1],Math.min(slots,4));
+    }else{
+     assert.equal(overview[1],Math.floor(devices.indexOf(selected)/slots));
+     assert.equal(detail[1],overview[1]);
+     assert.equal(detail[2],selected.id);
+    }
+    assert.ok(context.templateSampleFace(kind,selected).reading);
+   }
+  }
+ });
+}
