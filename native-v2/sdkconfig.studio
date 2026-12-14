@@ -1,1 +1,4 @@
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions-studio.csv"
+
+# Both secure control and pairing need HTTP server sockets alongside Hue and discovery.
+CONFIG_LWIP_MAX_SOCKETS=16
