@@ -234,7 +234,7 @@ for (const [edition,source] of [
   context.button=button;
   await vm.runInContext('publishSelectedPanel(button)',context);
   assert.equal(context.closed,true);
-  assert.match(vm.runInContext('panelPublicationControl(state.panels[0])',context),/Concept gewijzigd/);
+  assert.match(vm.runInContext('panelPublicationControl(state.panels[0])',context),/Nog niet op paneel geplaatst/);
   assert.deepEqual(messages,['Configuratie op Keuken geplaatst en gecontroleerd. Het concept bevat nog wijzigingen.']);
  });
 }

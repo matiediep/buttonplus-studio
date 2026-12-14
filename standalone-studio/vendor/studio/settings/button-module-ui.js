@@ -1,5 +1,5 @@
 function openNewModuleChoice() {
- modal(studioT('Nieuwe knopmodule'), '',
+ modal(studioT('Nieuw knopscherm'), '',
   '<div class="choices"><button type="button" data-module-create-manual>' +
    studioT('Handmatig maken') + '</button><button type="button" data-device-picker="new-module-device">' +
    studioT('Vanuit een Homey-apparaat') + '</button></div>',
@@ -29,7 +29,7 @@ function configureDeviceModule(deviceId, capabilityId) {
   '<select data-module-create-layout>' +
   layouts.map(layout => actionOption(layout,studioT(captions[layout]),layouts[0])).join('') + '</select></label>';
  const zone = catalog.zones?.find(item => item.id === device.zone)?.name;
- modal(studioT('Knopmodule vanuit apparaat'), [device.name,zone].filter(Boolean).join(' · '), form,
+ modal(studioT('Knopscherm vanuit apparaat'), [device.name,zone].filter(Boolean).join(' · '), form,
   '<button type="button" data-device-picker="new-module-device">' + studioT('Ander apparaat kiezen') + '</button>' +
   '<button type="button" class="primary" data-module-create-review="' + esc(deviceId) + '">' +
    studioT('Verder') + '</button>');

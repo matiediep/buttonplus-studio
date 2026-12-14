@@ -6,8 +6,8 @@ const libraryGroupTypes={
  },
  modules:{
   key:'moduleGroups',ids:'moduleIds',grid:'librarygrid librarygrid--modules',
-  empty:"Sleep een knopmodule hierheen.",
-  removed:"De knopmodules uit deze groep gaan terug naar het algemene overzicht in je bibliotheek.",
+  empty:"Sleep een knopscherm hierheen.",
+  removed:"De knopschermen uit deze groep gaan terug naar het algemene overzicht in je bibliotheek.",
  },
 };
 

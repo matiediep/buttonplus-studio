@@ -11,7 +11,7 @@ globalThis.StudioQuickStart=(()=>{
    usbController:['Ga verder in Button+ Studio Desktop','Na installatie van Desktop opent deze knop de USB-wizard voor deze controller.'],
    haUsb:'Gebruik in de Button+ Studio-zijbalk van Home Assistant <strong>Info → Snelstartgids → Ga verder in Button+ Studio Desktop</strong>. Via deze tijdelijke link kun je de firmware via USB installeren en het paneel koppelen zonder zelf een toegangstoken aan te maken.',
    haLink:['Koppel Studio Desktop blijvend',[
-    'Open <strong>Configuratie → Koppelingen → Home Assistant</strong> en klik op <strong>Verbinden met Home Assistant…</strong>. Klik op <strong>Zoek Home Assistant</strong> of vul de <strong>Home Assistant URL</strong> handmatig in. Als je het protocol weglaat, vult Studio <code>http://</code> aan. Met deze koppeling kun je je Home Assistant-panelen later in Desktop bekijken en hun editor openen. Kies het volledige HTTPS-adres als het in de lijst staat. Vindt Studio via mDNS geen werkend adres, dan zoekt het ook op poort 8123 op je lokale netwerk.',
+    'Open <strong>Instellingen → Koppelingen → Home Assistant</strong> en klik op <strong>Verbinden met Home Assistant…</strong>. Klik op <strong>Zoek Home Assistant</strong> of vul de <strong>Home Assistant URL</strong> handmatig in. Als je het protocol weglaat, vult Studio <code>http://</code> aan. Met deze koppeling kun je je Home Assistant-panelen later in Desktop bekijken en hun editor openen. Kies het volledige HTTPS-adres als het in de lijst staat. Vindt Studio via mDNS geen werkend adres, dan zoekt het ook op poort 8123 op je lokale netwerk.',
     'Open in Home Assistant je beheerdersprofiel via je naam in de zijbalk. Ga naar <strong>Beveiliging → Toegangstokens met lange levensduur → Maak token aan</strong>. Geef het token een naam en kopieer het zodra het verschijnt.',
     'Plak het rechtstreeks in <strong>Toegangstoken</strong> in Studio Desktop en klik op <strong>Verbinden</strong>. Links van de knop staat of de verbinding is gelukt.',
     'Na het verbinden draagt Desktop bestaande zelfstandige panelen automatisch over aan Home Assistant. Home Assistant maakt een eigen startindeling wanneer de Desktop-startindeling ongewijzigd is. Bij een eigen indeling blijven het actieve ontwerp en apart opgeslagen wijzigingen behouden. Zodra het paneel de plaatsing bevestigt, beheert Home Assistant het paneel en bewaart het de indeling.',
@@ -29,11 +29,9 @@ globalThis.StudioQuickStart=(()=>{
     ha:'Laat de Button+ Studio-zijbalk open. Button+ Studio maakt en plaatst automatisch een startindeling op een nieuw, leeg paneel met beschikbare entiteiten en bronnen.',
    },
    design:['Maak je eerste ontwerp',[
-    'Open de <strong>Bibliotheek</strong>. Maak een ontwerp onder <strong>Grote schermen</strong> en maak je knoppenbalken onder <strong>Knopmodules</strong>.',
-    'Maak onder <strong>Pagina’s / sjablonen</strong> een <strong>Vaste pagina</strong> en combineer je hoofdscherm en knoppenbalken.',
-    'Open je paneel onder <strong>Panelen</strong>. Voeg de gewenste sjablonen toe via <strong>Pagina / sjabloon toevoegen</strong>.',
-    'Trek in het <strong>Paginavlak</strong> een pijl van een knop naar de pagina die die knop moet openen.',
-    'Klik op <strong>Plaatsen</strong> en bevestig om je ontwerp naar het paneel te sturen.',
+    'Open <strong>Bibliotheek → Pagina’s</strong>. Kies <strong>Zelf samenstellen</strong> of <strong>Kant-en-klare modules</strong>.',
+    'Kies <strong>Opslaan</strong>. Open je paneel onder <strong>Panelen</strong> en kies <strong>Pagina toevoegen</strong>.',
+    'Verbind een knop met de nieuwe pagina in <strong>Pagina’s en navigatie</strong>. Bevestig via <strong>Op paneel plaatsen</strong>.',
    ]],
    haInstallLink:'Open Button+ Studio in Home Assistant',
    haInstall:'Vanaf Home Assistant 2026.11. Koppel zo nodig je eigen GitHub-account en klik op <strong>Opnieuw proberen</strong>. Kies <strong>Toevoegen → Installeren → Instellen</strong>.',
@@ -47,7 +45,7 @@ globalThis.StudioQuickStart=(()=>{
    usbController:['Continue in Button+ Studio Desktop','After installing Desktop, use this button to open the USB wizard for this controller.'],
    haUsb:'In the Home Assistant Button+ Studio sidebar, choose <strong>Info → Quick Start → Continue in Button+ Studio Desktop</strong>. This temporary link lets you install the firmware over USB and pair the panel without creating an access token.',
    haLink:['Keep Studio Desktop connected',[
-    'Open <strong>Configuration → Connections → Home Assistant</strong> and click <strong>Connect to Home Assistant…</strong>. Click <strong>Find Home Assistant</strong> or enter the <strong>Home Assistant URL</strong> manually. If you omit the protocol, Studio adds <code>http://</code>. This connection lets you view your Home Assistant panels in Desktop and open their editor later. Select the full HTTPS address if it appears in the list. If mDNS yields no working address, Studio also checks your local network on port 8123.',
+    'Open <strong>Settings → Connections → Home Assistant</strong> and click <strong>Connect to Home Assistant…</strong>. Click <strong>Find Home Assistant</strong> or enter the <strong>Home Assistant URL</strong> manually. If you omit the protocol, Studio adds <code>http://</code>. This connection lets you view your Home Assistant panels in Desktop and open their editor later. Select the full HTTPS address if it appears in the list. If mDNS yields no working address, Studio also checks your local network on port 8123.',
     'In Home Assistant, open your administrator profile by clicking your name in the sidebar. Go to <strong>Security → Long-lived access tokens → Create token</strong>. Name the token and copy it when it appears.',
     'Paste it directly into <strong>Access token</strong> in Studio Desktop and click <strong>Connect</strong>. The result appears to the left of the button.',
     'Once connected, Desktop automatically transfers existing standalone panels to Home Assistant. Home Assistant creates its own starter layout when the Desktop starter is unchanged. For a customised layout, the active layout and any separately saved changes are retained. Once the panel confirms deployment, Home Assistant manages the panel and stores the design.',
@@ -65,11 +63,9 @@ globalThis.StudioQuickStart=(()=>{
     ha:'Keep the Button+ Studio sidebar open. Button+ Studio automatically creates and deploys a starter layout to a new, empty panel using available entities and sources.',
    },
    design:['Create your first design',[
-    'Open <strong>Library</strong>. Create a design under <strong>Large screens</strong> and create your button bars under <strong>Button modules</strong>.',
-    'Under <strong>Pages / Templates</strong>, create a <strong>Fixed page</strong> and combine your main screen and button bars.',
-    'Open your panel under <strong>Panels</strong>. Use <strong>Add Page / Template</strong> to add the templates you want.',
-    'In the <strong>Page map</strong>, drag an arrow from a button to the page it should open.',
-    'Click <strong>Deploy</strong> and confirm to send your design to the panel.',
+    'Open <strong>Library → Pages</strong>. Choose <strong>Build your own</strong> or <strong>Ready-made modules</strong>.',
+    'Select <strong>Save</strong>. Open your panel under <strong>Panels</strong> and select <strong>Add page</strong>.',
+    'Link a button to the new page in <strong>Pages and navigation</strong>. Confirm with <strong>Place on panel</strong>.',
    ]],
    haInstallLink:'Open Button+ Studio in Home Assistant',
    haInstall:'Requires Home Assistant 2026.11 or later. If prompted, connect your own GitHub account and select <strong>Try again</strong>. Choose <strong>Add → Install → Set up</strong>.',
@@ -83,7 +79,7 @@ globalThis.StudioQuickStart=(()=>{
    usbController:['In Button+ Studio Desktop fortfahren','Nach der Installation von Desktop öffnet diese Schaltfläche den USB-Assistenten für diesen Controller.'],
    haUsb:'Wähle in der Button+ Studio-Seitenleiste von Home Assistant <strong>Info → Schnellstart → In Button+ Studio Desktop fortfahren</strong>. Über diesen temporären Link kannst du die Firmware per USB installieren und das Panel koppeln, ohne ein Zugriffstoken zu erstellen.',
    haLink:['Studio Desktop dauerhaft verbinden',[
-    'Öffne <strong>Konfiguration → Verbindungen → Home Assistant</strong> und klicke auf <strong>Mit Home Assistant verbinden…</strong>. Klicke auf <strong>Home Assistant suchen</strong> oder gib die <strong>Home Assistant URL</strong> manuell ein. Ohne Protokoll ergänzt Studio <code>http://</code>. Mit dieser Verbindung kannst du deine Home-Assistant-Panels später in Desktop anzeigen und ihren Editor öffnen. Wähle die vollständige HTTPS-Adresse aus, wenn sie in der Liste steht. Wenn mDNS keine erreichbare Adresse liefert, sucht Studio auch im lokalen Netzwerk auf Port 8123.',
+    'Öffne <strong>Einstellungen → Verbindungen → Home Assistant</strong> und klicke auf <strong>Mit Home Assistant verbinden…</strong>. Klicke auf <strong>Home Assistant suchen</strong> oder gib die <strong>Home Assistant URL</strong> manuell ein. Ohne Protokoll ergänzt Studio <code>http://</code>. Mit dieser Verbindung kannst du deine Home-Assistant-Panels später in Desktop anzeigen und ihren Editor öffnen. Wähle die vollständige HTTPS-Adresse aus, wenn sie in der Liste steht. Wenn mDNS keine erreichbare Adresse liefert, sucht Studio auch im lokalen Netzwerk auf Port 8123.',
     'Klicke in der Home-Assistant-Seitenleiste auf deinen Namen, um dein Administratorprofil zu öffnen. Gehe zu <strong>Sicherheit → Langlebige Zugriffstoken → Token erstellen</strong>. Gib dem Token einen Namen und kopiere es, sobald es angezeigt wird.',
     'Füge es direkt in das Feld <strong>Access-Token</strong> in Studio Desktop ein und klicke auf <strong>Anschluss</strong>. Das Ergebnis erscheint links neben der Schaltfläche.',
     'Nach dem Verbinden überträgt Desktop eigenständige Panels automatisch an Home Assistant. Home Assistant ersetzt ein unverändertes Desktop-Startlayout durch sein eigenes. Bei einem eigenen Layout bleiben das aktive Design und separat gespeicherte Änderungen erhalten.',
@@ -101,11 +97,9 @@ globalThis.StudioQuickStart=(()=>{
     ha:'Lass die Button+ Studio-Seitenleiste geöffnet. Button+ Studio erstellt für ein neues, leeres Panel automatisch ein Startlayout mit verfügbaren Entitäten und Quellen und überträgt es.',
    },
    design:['Erstelle dein erstes Design',[
-    'Öffne die <strong>Bibliothek</strong>. Erstelle ein Design unter <strong>Große Bildschirme</strong> und deine Tastenleisten unter <strong>Tastenmodule</strong>.',
-    'Erstelle unter <strong>Seiten/Vorlagen</strong> eine <strong>Feste Seite</strong> und kombiniere deinen Hauptbildschirm mit den Tastenleisten.',
-    'Öffne dein Panel unter <strong>Panels</strong>. Füge die gewünschten Vorlagen über <strong>Seite hinzufügen / Template</strong> hinzu.',
-    'Ziehe im <strong>Seitenplan</strong> einen Pfeil von einer Taste zu der Seite, die sie öffnen soll.',
-    'Klicke auf <strong>Übertragen</strong> und bestätige, um dein Design an das Panel zu senden.',
+    'Öffne <strong>Bibliothek → Seiten</strong>. Wähle <strong>Selbst gestalten</strong> oder <strong>Fertige Module</strong>.',
+    'Wähle <strong>Speichern</strong>. Öffne dein Panel unter <strong>Panels</strong> und wähle <strong>Seite hinzufügen</strong>.',
+    'Verbinde unter <strong>Seiten und Navigation</strong> eine Taste mit der neuen Seite. Bestätige mit <strong>Auf das Panel übertragen</strong>.',
    ]],
    haInstallLink:'Button+ Studio in Home Assistant öffnen',
    haInstall:'Ab Home Assistant 2026.11. Verbinde bei Bedarf dein eigenes GitHub-Konto und wähle <strong>Erneut versuchen</strong>. Wähle <strong>Hinzufügen → Installieren → Einrichten</strong>.',
@@ -137,11 +131,9 @@ globalThis.StudioQuickStart=(()=>{
     ha:'Mantén abierta la barra lateral de Button+ Studio. Button+ Studio crea y aplica automáticamente un diseño inicial en un panel nuevo y vacío con las entidades y fuentes disponibles.',
    },
    design:['Crea tu primer diseño',[
-    'Abre la <strong>Biblioteca</strong>. Crea un diseño en <strong>Pantallas grandes</strong> y las barras de botones en <strong>Módulos de botones</strong>.',
-    'En <strong>Páginas / Plantillas</strong>, crea una <strong>Página fija</strong> y combina tu pantalla principal con las barras de botones.',
-    'Abre tu panel en <strong>Paneles</strong>. Elige <strong>Agregar página / Plantilla</strong> para añadir las plantillas que quieras.',
-    'En <strong>Página</strong>, arrastra una flecha desde un botón hasta la página que debe abrir.',
-    'Haz clic en <strong>Enviar al panel</strong> y confirma para enviar el diseño.',
+    'Abre <strong>Biblioteca → Páginas</strong>. Elige <strong>Crear a medida</strong> o <strong>Módulos prediseñados</strong>.',
+    'Elige <strong>Guardar</strong>. Abre tu panel en <strong>Paneles</strong> y selecciona <strong>Añadir página</strong>.',
+    'Vincula un botón a la nueva página en <strong>Páginas y navegación</strong>. Confirma con <strong>Enviar al panel</strong>.',
    ]],
    haInstallLink:'Abrir Button+ Studio en Home Assistant',
    haInstall:'Requiere Home Assistant 2026.11 o posterior. Si se solicita, conecta tu propia cuenta de GitHub y elige <strong>Reintentar</strong>. Elige <strong>Añadir → Instalar → Configurar</strong>.',
@@ -235,7 +227,7 @@ globalThis.StudioQuickStart=(()=>{
     ${step(d.wifi)}
     ${step([d.starterTitle,d.starter[edition]],panelArt)}
     ${ha?step(d.haLink):''}
-    ${step(d.design)}
+    ${step(d.design,'',typeof libraryRoutes==='function'?libraryRoutes(label=>StudioLanguage.text(label,lang)):'')}
     ${edition==='homey'?step(d.homeyUpdate,'',homeyTestLink):''}
     ${step(d.ready)}
    </ol>

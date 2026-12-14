@@ -75,9 +75,11 @@ function api(method,path,body){
  })
   .finally(()=>{studioRequests--;checkStudioRelease();});
 }
+/** Mark the draft immediately, before the delayed save starts. */
 function persist({immediate=false}={}) {
  if(!homeyReady)return;
  designRevision++;
+ if(view==='config')updateDraftNotice();
  clearTimeout(saveTimer);
  if(immediate) queueSave().catch(()=>{});
  else saveTimer=setTimeout(()=>queueSave(),350);
@@ -134,7 +136,7 @@ async function boot(){try{const [data]=await Promise.all([api('GET','/studio/edi
 function startStudio(homey){homey.ready();homeyBridge=homey;studioHostLocale=homey.__?.('studio.language');setStudioLanguage(StudioLanguage.resolve([studioHostLocale,...(navigator.languages||[]),navigator.language]));const loading=$('#studio-loading');if(loading)loading.textContent=studioT("Verbinden met Homey…");syncStudioVisibility()}
 const studioAppTitle=document.title;
 let studioInitialViewPending=true,studioAutoQuickStart=false;
-let view='panels',panelId='kitchen',pageId='p1',tab='screens',editor=null,selected=0;
+let view='panels',panelId='kitchen',pageId='p1',tab='pages',editor=null,selected=0;
 const panel=()=>state.panels.find(p=>p.id===panelId), page=()=>panel().pages.find(p=>p.id===pageId)||panel().pages[0];
 const screen=id=>state.screens.find(s=>s.id===id), moduleBy=id=>state.modules.find(m=>m.id===id);
 
@@ -636,8 +638,8 @@ function render(){
   data-action="open-quick-start" aria-label="${guideLabel}" title="${guideLabel}" ${quickStartActive?'aria-current="page"':''}>
   ${svg('guide')}<span class="nav-text">${guideLabel}</span></button>`:'';
 
- const viewTitle=view==='config'?panel().name:studioT({panels:"Panelen",library:"Bibliotheek",configuration:"Configuratie",info:"Informatie"}[view]);
- document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='library'?'active':''}" data-action="nav" data-value="library" aria-label="${esc(studioT("Bibliotheek"))}">${svg('library')}<span class="nav-text">${studioT("Bibliotheek")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" aria-label="${esc(studioT("Configuratie"))}">${svg('settings')}<span class="nav-text">${studioT("Configuratie")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div><header class="topbar"><div class="crumb"><button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>${view==='config'?("<span class=\"tag\">" + studioT("Geselecteerd paneel") + "</span>"):''}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():view==='info'?infoView():libraryView()}</main></div></div>`
+ const viewTitle=view==='config'?panel().name:studioT({panels:"Panelen",library:"Bibliotheek",configuration:"Instellingen",info:"Informatie"}[view]);
+ document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='library'?'active':''}" data-action="nav" data-value="library" aria-label="${esc(studioT("Bibliotheek"))}">${svg('library')}<span class="nav-text">${studioT("Bibliotheek")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" aria-label="${esc(studioT("Instellingen"))}">${svg('settings')}<span class="nav-text">${studioT("Instellingen")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div><header class="topbar"><div class="crumb"><button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>${view==='config'?("<span class=\"tag\">" + studioT("Geselecteerd paneel") + "</span>"):''}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():view==='info'?infoView():libraryView()}</main></div></div>`
  if(view==='config'){
   mountPageMap();
   void mountPanelEthernet();
@@ -747,11 +749,11 @@ async function loadInfoGuide(guide){
   else if(guide==='quick-start'){
    const locales=await window.desktopStudio?.request('GET','/desktop/quick-start-languages').catch(()=>[]);
    quickStartHostLocales=Array.isArray(locales)?locales:[];
-   await loadStudioAsset('quick-start.js?v=button-module-workspace');
+   await loadStudioAsset('quick-start.js?v=library-routes');
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=waste-notification-days-title').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=library-routes-1-title').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
    if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=page-map-separated-lanes'));
@@ -874,35 +876,29 @@ function dismissStudioTip(id){
   else localStorage.setItem(key,'1');
  }catch(error){reportError(error);}
 }
-function panelLibraryIntro(){
+/** Show the two ways to build a reusable page, also in Quick Start. */
+function libraryRoutes(t=studioT,interactive=false){
+ const route=(title,example,description,kind)=>interactive?
+  `<button type="button" data-action="new-page-template" data-value="${kind}">${example}<strong>${t(title)}</strong>${t(description)}</button>`:
+  `<div>${example}<strong>${t(title)}</strong>${t(description)}</div>`;
+ return `<div class="library-routes">
+  ${route('Zelf samenstellen','<span class="library-art" aria-hidden="true"><i></i> + <i class="pair"></i></span>','Hoofdscherm + knopscherm','custom')}
+  ${route('Kant-en-klare modules','<span class="library-art" aria-hidden="true"><i class="complete"></i></span>','Bij Verlichting kies je de lampen wanneer je de pagina toevoegt.','modules')}
+ </div><div class="library-steps">${['Opslaan','Pagina toevoegen','Op paneel plaatsen'].map(label=>t(label)).join(' → ')}</div>`;
+}
+/** Keep the original dismissal preference when moving the tip to the library. */
+function panelLibraryIntro(force=false){
  const tipId='panel-library-intro';
- if(studioTipDismissed(tipId))return '';
- const dismissLabel=esc(studioT("Uitleg over paginasjablonen sluiten"));
- return `<section class="panel-library-intro" data-studio-tip="${tipId}" aria-labelledby="panel-library-intro-title">
-  <button class="panel-library-dismiss" type="button" data-action="dismiss-studio-tip" aria-label="${dismissLabel}" title="${dismissLabel}"><span aria-hidden="true">×</span></button>
-  <header class="panel-library-heading">
-   <h2 id="panel-library-intro-title">${studioT("Stel je paneel samen met paginasjablonen")}</h2>
-   <button class="primary" type="button" data-action="nav" data-value="library">${studioT("Bibliotheek openen")}</button>
-  </header>
-  <div class="panel-library-routes">
-   <div class="panel-library-route">
-    <span class="panel-library-icon" aria-hidden="true">${svg('library')}</span>
-    <div><h3>${studioT("Voorgedefinieerd")}</h3>
-     <p>${studioT("Kies een sjabloontype")} <span aria-hidden="true">→</span> ${studioT("Stel het sjabloon in")}</p></div>
-   </div>
-   <div class="panel-library-route">
-    <span class="panel-library-icon" aria-hidden="true">${svg('settings')}</span>
-    <div><h3>${studioT("Volledig eigen ontwerp")}</h3>
-     <p>${studioT("Hoofdscherm + knopmodules")} <span aria-hidden="true">→</span> ${studioT("Vast paginasjabloon")}</p></div>
-   </div>
-  </div>
-  <p class="panel-library-placement"><span aria-hidden="true">${svg('panels')}</span>
-   <strong>${studioT("Voeg toe bij Panelen")}</strong> <span aria-hidden="true">→</span> <strong>${studioT("Plaats op je Button+")}</strong>
-  </p>
+ if(!force&&studioTipDismissed(tipId))return '';
+ return `<section class="library-help" data-studio-tip="${tipId}">
+  <strong>${studioT('Ontwerp één keer en gebruik je pagina op meerdere panelen.')}</strong>
+  ${libraryRoutes(studioT,true)}
+  <button type="button" class="small" data-action="dismiss-studio-tip">${studioT('Begrepen')}</button>
  </section>`;
 }
 /** Renders every Desktop panel with the same status, preview, details and action order. */
 function panelCard(p,workspace){
+ const count=DevicePages.navigable(state,p).length;
  const live=panelPresence(p.id);
  const shared=!!workspace;
  const removable=!shared||workspace.target.controller==='desktop'||desktopAssistantWorkspace(workspace);
@@ -910,13 +906,16 @@ function panelCard(p,workspace){
   <div class="panelcardhead"><div><h2>${esc(p.name)}${typeof desktopPanelLogos==='function'?desktopPanelLogos(p,workspace?.target.controller):''}</h2><div class="panel-firmware-summary" data-panel-firmware="${esc(p.id)}" role="status">${panelFirmwareLabel(p.id)}</div>${panelPublicationControl(p)}</div><span class="tag ${live.missing||live.available===false?'panel-status-error':''}">${studioT(live.missing?"Paneel niet gevonden":live.available===false?"Paneel niet bereikbaar":"Gekoppeld")}</span></div>
   <div class="panelhero" ${shared?'':`data-overview-panel="${esc(p.id)}"`}>${deviceHTML(p,overviewPreviewPage(p),true,!shared)}</div>
   <div class="panelcardfoot"><p>${studioT("⟦5⟧ · Hoofdscherm⟦6⟧", {5: esc(!p.room||['My home','Mijn huis'].includes(p.room)?studioT('Mijn huis'):p.room), 6: p.count?` ${studioT("+ ⟦0⟧ knopmodules", {0: p.count})}`:''})}</p>
-  <div class="row spread"><span class="muted" style="font-size:13px">${studioT("⟦7⟧ actieve pagina’s", {7: DevicePages.navigable(state,p).length})}</span>
-  <div class="panel-card-actions">${removable?`<button type="button" class="danger panel-card-remove" ${shared?'data-remove-workspace':'data-action="remove-panel"'} data-value="${esc(p.id)}" aria-label="${esc(studioT('Paneel ⟦0⟧ verwijderen',{0:p.name}))}" title="${esc(studioT('Paneel verwijderen'))}">${studioTrashIcon()}</button>`:''}
-  <button type="button" class="primary open-panel" ${shared?`data-open-shared-panel="${workspace.index}"`:'data-action="open-panel"'} data-value="${esc(p.id)}">${studioT("Open")}</button></div></div></div></article>`;
+  <div class="row spread"><span class="muted" style="font-size:13px">${count===1?studioT("1 actieve pagina"):studioT("⟦7⟧ actieve pagina’s", {7: count})}</span>
+  <div class="panel-card-actions">${removable?`<details class="panel-more"><summary>${studioT('Meer opties')}</summary><button type="button" class="danger panel-card-remove" ${shared?'data-remove-workspace':'data-action="remove-panel"'} data-value="${esc(p.id)}" aria-label="${esc(studioT('Paneel ⟦0⟧ verwijderen',{0:p.name}))}" title="${esc(studioT('Paneel verwijderen'))}">${studioTrashIcon()}${studioT('Paneel verwijderen')}</button></details>`:''}
+  <button type="button" class="primary open-panel" ${shared?`data-open-shared-panel="${workspace.index}"`:'data-action="open-panel"'} data-value="${esc(p.id)}">${studioT("Paneel bewerken")}</button></div></div></div></article>`;
 }
 
-function panelsView(){return `${panelLibraryIntro()}<div class="heading panels-heading"><div><div class="eyebrow" style="margin-bottom:10px">${studioT("Jouw huis, jouw bediening")}</div><h1>${studioT("Je panelen")}</h1></div><button class="primary" data-action="new-panel">${studioT("+ Paneel toevoegen")}</button><p>${studioT("Open een paneel om het aan te passen. ⟦0⟧", {0: livePreviewHint()})}</p></div>${panelAvailabilityView()}<div class="footnote"><strong>${studioT("Eén bibliotheek voor je hele huis.")}</strong> ${studioT("Maak hoofdschermen en knopmodules één keer en gebruik ze op meerdere panelen.")}</div><div class="panelgrid">${state.panels.map(p=>panelCard(p)).join('')}${typeof sharedPanelCards==='function'?sharedPanelCards():''}<button class="addcard" data-action="new-panel"><span>＋</span>${studioT("Een plek voor je volgende paneel")}<small>${studioT("Dezelfde ontwerpen, een eigen indeling")}</small></button></div>`}
+/** Show editable panels before any optional guidance. */
+function panelsView(){
+ return `<div class="heading panels-heading"><div><h1>${studioT("Je panelen")}</h1></div><button class="primary" data-action="new-panel">${studioT("+ Paneel toevoegen")}</button></div>${panelAvailabilityView()}${state.panels.length&&(!state.pageTemplates?.length||state.panels.some(p=>p.initialDeployPending))?`<button class="small first-page-help" data-action="library-help">${studioT('Hoe maak ik mijn eerste pagina?')}</button>`:''}<div class="panelgrid">${state.panels.map(p=>panelCard(p)).join('')}${typeof sharedPanelCards==='function'?sharedPanelCards():''}</div>`}
 
+/** Render the panel preview and keep replacement controls in the options menu. */
 function configView(){
  const p=panel(),pg=page();
  const remote=typeof sharedPanelSaveControl==='function'?sharedPanelSaveControl():'';
@@ -926,12 +925,12 @@ function configView(){
    data-action="edit-page-template" data-value="${esc(pg.templateId)}" data-focus-prices>
    ${studioT('Stroomprijzen bewerken')}</button>`:'';
 
- return `<div class="heading panel-heading"><div><div class="eyebrow" style="margin-bottom:8px">${studioT("Paneel inrichten")}</div><div class="panel-title"><h1>${esc(p.name)}</h1>${panelHardwareButton(p)}</div><p>${studioT("Stel je paneel samen met paginasjablonen uit de bibliotheek.")}</p></div>${remote||panelSendControl(p)}</div>
+ return `<div class="heading panel-heading"><div><div class="eyebrow" style="margin-bottom:8px">${studioT("Paneel inrichten")}</div><div class="panel-title"><h1>${esc(p.name)}</h1>${panelHardwareButton(p)}</div></div>${remote||panelSendControl(p)}</div>
   ${panelAvailabilityView()}
   <section class="box previewbox panel-page-preview">
    <div class="boxtitle panel-preview-title"><div><h3>${studioT("Zo ziet ⟦13⟧ eruit", {13: esc(p.name)})}</h3><p>${livePreviewHint()}</p></div>
     <button type="button" class="small" data-action="media-images">${studioT('Media-afbeelding')}</button>
-    ${remote?'':panelReplacementControl(p)}
+    ${remote?'':`<details class="panel-more"><summary>${studioT('Meer opties')}</summary>${panelReplacementControl(p)}</details>`}
    </div>
    <div class="previewwrap">${deviceHTML(p,pg,false,true)}${priceSettings}</div>
   </section>
@@ -961,14 +960,14 @@ function showDesignDeletion(kind,id) {
   return;
  }
  const used=useCount(id,kind);
- const title=isScreen ? studioT("Hoofdscherm verwijderen?") : studioT("Knopmodule verwijderen?");
+ const title=isScreen ? studioT("Hoofdscherm verwijderen?") : studioT("Knopscherm verwijderen?");
  let body='';
  const linked = isScreen && [...state.screens.map(screen=>screen.mainButtons),...state.modules]
   .some(buttons=>ButtonFaces.screenActions(buttons).some(action=>action.target===id));
  if (used.length) {
   body=`<p>${studioT("Gebruikt op")} ${used.map(esc).join(', ')}</p>`;
   if (isScreen && state.panels.some(panel=>panel.pages.some(page=>page.screen===id))) body+=`<p>${studioT("Dit hoofdscherm wordt ook van de gekoppelde paneelpagina’s verwijderd. De knoppenbalken blijven op die pagina’s staan.")}</p>`;
-  if (!isScreen) body+=`<p>${studioT("De plekken voor deze knopmodule worden leeggemaakt.")}</p>`;
+  if (!isScreen) body+=`<p>${studioT("De plekken voor dit knopscherm worden leeggemaakt.")}</p>`;
   body+=`<p>${studioT("De wijziging wordt actief op het paneel zodra je het ontwerp verstuurt.")}</p>`;
  } else {
   body=`<p>${studioT("Dit ontwerp wordt uit de ontwerpbibliotheek verwijderd.")}</p>`;
@@ -1024,14 +1023,18 @@ function libraryScreenUsage() {
 function libraryDesignCard(x,groupId,used=useCount(x.id,tab)) {
  return `<article class="libcard"><div class="libpreview">${groupId!==undefined?`<span class="library-group-grip" draggable="true" data-library-group-drag="${esc(x.id)}" aria-hidden="true" title="${studioT("Versleep naar een groep")}">⠿</span>`:''}${tab==='screens'?screenHTML(x):modulePreview(x)}</div><div class="libbody"><h3>${esc(x.name)}</h3><p>${used.length?(studioT("Gebruikt op") + " ")+used.map(esc).join(', '):studioT("Nog niet aan een paneel gekoppeld")}</p>${libraryGroupControl(tab,x,groupId)}<div class="libactions"><button data-action="edit-design" data-value="${esc(x.id)}">${studioT("Bewerken")}</button><button data-action="duplicate-design" data-value="${esc(x.id)}">${studioT("Dupliceren")}</button><button type="button" class="danger" data-action="delete-design" data-kind="${tab}" data-value="${esc(x.id)}">${studioT("Verwijderen")}</button></div></div></article>`;
 }
-function libraryView(){return `<div class="heading"><div><div class="eyebrow" style="margin-bottom:10px">${studioT("Gedeeld voor alle panelen")}</div><h1>${studioT("Je ontwerpbibliotheek")}</h1><p>${studioT("Geef elk ontwerp een naam. Gebruik het waar je wilt.")}</p></div></div><div class="library-tabs" role="tablist" aria-label="${studioT("Ontwerpbibliotheek")}">${[['screens',studioT("Grote schermen"),studioT("Ontwerpen voor het grote scherm")],['modules',studioT("Knopmodules"),studioT("Ontwerpen voor de twee kleine knopschermen")],['pages',studioT("Pagina’s / sjablonen"),studioT("Complete, herbruikbare paneelpagina’s")]].map(([id,title,description])=>`<button class="library-tab ${tab===id?'active':''}" role="tab" id="library-tab-${id}" aria-selected="${tab===id}" aria-controls="library-panel" tabindex="${tab===id?0:-1}" data-action="tab" data-value="${id}"><span class="library-tab-icon" aria-hidden="true">${id==='screens'?'<svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="26" height="19" rx="3"/><path d="M11 26h10M16 22v4"/></svg>':'<svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="28" height="16" rx="3"/><path d="M16 6v16M6 11h6M20 11h6M6 16h6M20 16h6"/></svg>'}</span><span><strong>${title}</strong><small>${description}</small></span></button>`).join('')}</div><section class="library-panel" id="library-panel" role="tabpanel" aria-labelledby="library-tab-${tab}">${tab==='pages'?pageTemplatesLibrary():libraryDesigns()}</section>`}
+/** Group complete pages and reusable parts in one keyboard-accessible tab list. */
+function libraryView(){return `<div class="heading"><h1>${studioT('Bibliotheek')}</h1>
+ <button type="button" data-action="library-help">${svg('info')}${studioT('Hoe werkt het?')}</button></div>
+ ${tab==='pages'?panelLibraryIntro():''}<div class="library-tabs" role="tablist" aria-label="${studioT('Ontwerpbibliotheek')}">
+ ${[['pages',studioT('Pagina’s'),studioT('Complete pagina’s')],['screens',studioT('Hoofdschermen'),studioT('Losse onderdelen')],['modules',studioT('Knopschermen'),studioT('Losse onderdelen')]].map(([id,title,description])=>`<button class="library-tab ${tab===id?'active':''}" role="tab" id="library-tab-${id}" aria-selected="${tab===id}" aria-controls="library-panel" tabindex="${tab===id?0:-1}" data-action="tab" data-value="${id}"><span class="library-tab-icon" aria-hidden="true">${id==='pages'?'<svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="24" height="24" rx="3"/><path d="M4 17h24M16 17v9"/></svg>':id==='screens'?'<svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="26" height="19" rx="3"/><path d="M11 26h10M16 22v4"/></svg>':'<svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="28" height="16" rx="3"/><path d="M16 6v16M6 11h6M20 11h6M6 16h6M20 16h6"/></svg>'}</span><span><strong>${title}</strong><small>${description}</small></span></button>`).join('')}</div><section class="library-panel" id="library-panel" role="tabpanel" aria-labelledby="library-tab-${tab}">${tab==='pages'?pageTemplatesLibrary():libraryDesigns()}</section>`}
 /** Renders the active design tab and shares the same screen usage across its cards. */
 function libraryDesigns(){
  const isScreen=tab==='screens';
  const screenUsage=isScreen&&state.screens.length?libraryScreenUsage():null;
- const title=studioT(isScreen?"Hoofdschermen":"Knopmodules");
+ const title=studioT(isScreen?"Hoofdschermen":"Knopschermen");
  const description=isScreen?studioT("Stel de inhoud van het hoofdscherm samen."):livePreviewHint();
- const addDesign=studioT("+ ⟦4⟧ toevoegen",{4:studioT(isScreen?"Hoofdscherm":"Knopmodule")});
+ const addDesign=studioT("+ ⟦4⟧ toevoegen",{4:studioT(isScreen?"Hoofdscherm":"Knopscherm")});
  return `<div class="library-section-heading"><div><h2>${title}</h2><p>${description}</p></div>
   <div class="library-section-actions">
    <button type="button" data-library-group-action="add" ${libraryGroups(tab).length>=100?'disabled':''}>${studioT("Groep toevoegen")}</button>
@@ -1067,7 +1070,8 @@ function designPickerPreview(kind, design, interactive = false) {
  return kind==='screens'?screenHTML(design):modulePreview(design,interactive);
 }
 function defaultElements(x){return [{type:'text',text:x.title,x:6,y:8,size:18,color:'#adc5c5'},{type:'value',text:x.value+' '+x.unit,x:6,y:32,size:38,color:'#ffffff',source:x.type==='weather'?studioT("Weerstation · Buitentemperatuur"):studioT("Voorbeeldwaarde")},{type:'text',text:x.note,x:6,y:70,size:14,color:'#7be1b2'}]}
-function editDesign(id,kind,isNew=false,preset=null){const x=isNew?(kind==='screens'?{id:'s'+Date.now(),name:studioT("Nieuw hoofdscherm"),elements:[]}:{id:'m'+Date.now(),name:studioT("Nieuwe knopmodule"),left:studioT("Linker knop"),right:studioT("Rechter knop"),topLabels:['',''],actions:['none','none'],buttonLayouts:[0,1].map(()=>({...ButtonFaces.newLayout(),textFit:DisplayModel.defaultTextFit('fixed')})),...preset}):structuredClone(state[kind].find(x=>x.id===id));if(kind==='screens'){x.elements=DisplayModel.editScreen(state,{...x,elements:x.elements||defaultElements(x)}).elements;}else {x.topLabels=DisplayModel.topLabels(x);delete x.top;}editor={kind,item:x,isNew,original:JSON.stringify(x),ledPreview:'auto'};if(preset&&x.actions[0]==='none'&&!ButtonFaces.isMeasurement(x,0))editor.moduleSide=1;selected=kind==='screens'?-1:0;editorRender()}
+/** Open the selected main or button display in the library. */
+function editDesign(id,kind,isNew=false,preset=null){const x=isNew?(kind==='screens'?{id:'s'+Date.now(),name:studioT("Nieuw hoofdscherm"),elements:[]}:{id:'m'+Date.now(),name:studioT("Nieuw knopscherm"),left:studioT("Linker knop"),right:studioT("Rechter knop"),topLabels:['',''],actions:['none','none'],buttonLayouts:[0,1].map(()=>({...ButtonFaces.newLayout(),textFit:DisplayModel.defaultTextFit('fixed')})),...preset}):structuredClone(state[kind].find(x=>x.id===id));if(kind==='screens'){x.elements=DisplayModel.editScreen(state,{...x,elements:x.elements||defaultElements(x)}).elements;}else {x.topLabels=DisplayModel.topLabels(x);delete x.top;}editor={kind,item:x,isNew,original:JSON.stringify(x),ledPreview:'auto'};if(preset&&x.actions[0]==='none'&&!ButtonFaces.isMeasurement(x,0))editor.moduleSide=1;selected=kind==='screens'?-1:0;editorRender()}
 function redrawEditorAt(focus) {
  const positions = ['#modal', '#modal .modalbody'].map(selector => ({
   selector, top: $(selector)?.scrollTop || 0, left: $(selector)?.scrollLeft || 0,
@@ -1088,13 +1092,13 @@ function redrawEditorAt(focus) {
 function editorRender() {
  let {kind,item:x}=editor,used=useCount(x.id,kind);
  if(kind==='screens'&&!x.elements)x.elements=defaultElements(x);
- const save=`<button class="primary" data-action="save-design">${studioT("Ontwerp bewaren")}</button>`;
+ const save=`<button class="primary" data-action="save-design">${studioT("Opslaan")}</button>`;
  const cancel=`<button data-action="close">${studioT("Annuleren")}</button>`;
  const usage = used.length?`<div class="sim-banner">${studioT("Dit gedeelde ontwerp wordt gebruikt op ⟦0⟧. Aanpassingen blijven concept tot je die per paneel verstuurt.", {0: used.map(esc).join(', ')})}</div>`:'';
  const name = `<label class="field"><span>${studioT("Naam in de bibliotheek")}</span><input id="design-name" value="${esc(x.name)}" maxlength="50"></label>`;
  const screen = kind==='screens';
  const workspace=screen ? screenEditorWorkspace(x) : designEditorWorkspace(moduleEditorPreview(x),moduleEditor(x));
- modal(screen?studioT("Groot scherm ontwerpen"):studioT("Knopmodule ontwerpen"),'',usage+workspace,save+cancel,{nameField:name});
+ modal(screen?studioT("Hoofdscherm ontwerpen"):studioT("Knopscherm ontwerpen"),'',usage+workspace,save+cancel,{nameField:name});
 }
 function screenSelection() {
  return editor?.screenSelection ?? (selected<0 ? [] : [selected]);
@@ -1182,7 +1186,7 @@ function openScreenObjectDuplicate(){
  let dialog=$('#object-duplicate-picker');
  if(!dialog){dialog=document.createElement('dialog');dialog.id='object-duplicate-picker';dialog.setAttribute('aria-labelledby','object-duplicate-title');document.body.append(dialog);}
  const screens=state.screens.filter(s=>s.id!==editor.item.id);
- dialog.innerHTML=`<div class="modalhead"><h2 id="object-duplicate-title">${studioT('Object dupliceren')}</h2><button type="button" class="quiet" data-action="cancel-duplicate-screen-object" aria-label="${studioT('Venster sluiten')}">✕</button></div><div class="modalbody"><label class="field"><span>${studioT('Dupliceren naar')}</span><select id="object-duplicate-target"><option value="${esc(editor.item.id)}">${studioT('Dit scherm')} · ${esc(editor.item.name)}</option>${screens.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><p>${studioT('De kopie is een zelfstandig object op het gekozen scherm. Kopieën worden bewaard met Ontwerp bewaren.')}</p><p id="object-duplicate-error" role="alert" hidden></p></div><div class="modalfoot"><button type="button" data-action="cancel-duplicate-screen-object">${studioT('Annuleren')}</button><button type="button" class="primary" data-action="confirm-duplicate-screen-object">${studioT('Dupliceren')}</button></div>`;
+ dialog.innerHTML=`<div class="modalhead"><h2 id="object-duplicate-title">${studioT('Object dupliceren')}</h2><button type="button" class="quiet" data-action="cancel-duplicate-screen-object" aria-label="${studioT('Venster sluiten')}">✕</button></div><div class="modalbody"><label class="field"><span>${studioT('Dupliceren naar')}</span><select id="object-duplicate-target"><option value="${esc(editor.item.id)}">${studioT('Dit scherm')} · ${esc(editor.item.name)}</option>${screens.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><p>${studioT('De kopie is een zelfstandig object op het gekozen scherm. Kopieën worden bewaard met Opslaan.')}</p><p id="object-duplicate-error" role="alert" hidden></p></div><div class="modalfoot"><button type="button" data-action="cancel-duplicate-screen-object">${studioT('Annuleren')}</button><button type="button" class="primary" data-action="confirm-duplicate-screen-object">${studioT('Dupliceren')}</button></div>`;
  dialog.showModal();$('#object-duplicate-target').focus();
 }
 function screenObjectDuplicateError(error){const node=$('#object-duplicate-error');node.textContent=studioError(error);node.hidden=false;}
@@ -1640,11 +1644,21 @@ async function selectScreenButton(button) {
 
 function options(arr,current){return arr.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled||handleTemplateBackClick(e,b))return;const a=b.dataset.action,v=b.dataset.value;
+ if(a==='library-help'){
+  const current=document.querySelector('[data-studio-tip="panel-library-intro"]');
+  if(current&&view==='library'){current.querySelector('button').focus();return;}
+  if(view!=='library'||tab!=='pages'){infoGuide='';view='library';tab='pages';render();}
+  const trigger=$('[data-action="library-help"]');
+  if(!trigger)return;
+  if(!document.querySelector('[data-studio-tip="panel-library-intro"]'))trigger.closest('.heading').insertAdjacentHTML('afterend',panelLibraryIntro(true));
+  $('[data-action="dismiss-studio-tip"]')?.focus();
+  return;
+ }
  if(a==='dismiss-studio-tip'){
   const tip=b.closest('[data-studio-tip]');
   if(!tip)return;
   dismissStudioTip(tip.dataset.studioTip);
-  const nextButton=tip.nextElementSibling?.querySelector('button');
+  const nextButton=$('[data-action="library-help"]');
   tip.remove();
   nextButton?.focus({preventScroll:true});
   return;
@@ -1678,7 +1692,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  }
  if(a==='new-page-template'||a==='edit-page-template'){
   await ensureVisualExamples().catch(()=>{});
-  if(b.isConnected)await openWithEditorCatalogue(b,()=>openPageTemplate(a==='edit-page-template'?v:undefined,{focusPrices:b.hasAttribute('data-focus-prices')}));
+  if(b.isConnected)await openWithEditorCatalogue(b,()=>openPageTemplate(a==='edit-page-template'?v:undefined,{focusPrices:b.hasAttribute('data-focus-prices'),readyMade:a==='new-page-template'&&v==='modules'}));
   return;
  }
  if(a==='place-page-template'){
@@ -2230,7 +2244,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
    <${screen} class="mini-screen${background?' has-background':''}" ${screenAttrs} style="--layout-label-color:${esc(!ButtonFaces.isMeasurement(module,side) && ColorPalette.fieldColor(state,module?.buttonLayouts?.[side],'labelColor','') || '')}">
      ${backgroundImage(background,'mini-screen-background')}
      ${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
-     <span class="mini-bottom">${shortcut?iconImage(shortcut.icon,ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF'):module ? moduleFace(module, side) : studioT("Selecteer module")}</span>
+     <span class="mini-bottom">${shortcut?iconImage(shortcut.icon,ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF'):module ? moduleFace(module, side) : '—'}</span>
    </${screen}>
  </div>`;
 }

@@ -18,7 +18,12 @@ function templateSourceOptions(items,current,empty){
 function pageTemplateField(name,control){
  return `<label class="field"><span>${esc(studioT(name))}</span>${control}</label>`;
 }
-const pageTemplateTitles={fixed:'Vaste pagina',switch:DevicePages.SWITCH_TITLE,detail:'Apparaatpagina',list:'Apparaatoverzicht',lamp:'Verlichtingsbeheer',cover:'Raambekledingbeheer',media:'Multimediabeheer',heat:'Verwarmingsbeheer',energy:'Energiebeheer',weather:'Weerpagina',charger:'Laadpaal',waste:'Afvalbeheer',incidents:'Storingsmeldingen',pin:'PIN-scherm'};
+/** Split creation choices without filtering existing designs or changing their stored kind. */
+function belongsToPageRoute(kind,readyMade){
+ const custom=kind==='fixed'||kind==='switch';
+ return readyMade?!custom:custom;
+}
+const pageTemplateTitles={fixed:'Zelf samengestelde pagina',switch:'Zelf samengestelde pagina · Onderdelen wisselen',detail:'Apparaatpagina',list:'Apparaatoverzicht',lamp:'Verlichting',cover:'Raambekleding',media:'Media',heat:'Verwarming',energy:'Energie',weather:'Weer',charger:'Laadpaal',waste:'Afvalbeheer',incidents:'Storingsmeldingen',pin:'PIN-scherm'};
 
 /** Renders the shared visual style of the PIN prompt with an example of masked entry. */
 function pinTemplatePreview(template,destination=template.name,instruction,length=4){
@@ -118,6 +123,7 @@ function pageTemplateUsage(id){
  return pending?label+' · '+studioT('Paneelontwerp wacht op plaatsing'):label;
 }
 
+/** Offer both creation routes above the same saved pages. */
 function pageTemplatesLibrary(){
  const cards=(state.pageTemplates||[]).map((item,index)=>{
   const usage=pageTemplateUsage(item.id);
@@ -132,8 +138,10 @@ function pageTemplatesLibrary(){
   <button type="button" class="danger" data-action="delete-design" data-kind="pageTemplates" data-value="${esc(item.id)}">${studioT('Verwijderen')}</button>
   </div></div></article>`;
  }).join('');
- return `<div class="library-section-heading"><h2>${studioT('Pagina’s / sjablonen')}</h2>
-  <button class="primary" data-action="new-page-template">${studioT('+ Paginasjabloon toevoegen')}</button></div>
+ return `<div class="library-section-heading"><h2>${studioT('Pagina’s')}</h2>
+  <div class="library-section-actions">
+   <button type="button" data-action="new-page-template">${studioT('Zelf samenstellen')}</button>
+   <button type="button" class="primary" data-action="new-page-template" data-value="modules">${studioT('Kant-en-klare modules')}</button></div></div>
   <div class="librarygrid">${cards}</div>`;
 }
 
@@ -187,7 +195,7 @@ async function deletePageTemplate(id){
 
 function fixedSlotSummary(kind,value){
  const design=state[kind].find(item=>item.id===value);
- const replaceLabel=kind==='screens'?'Groot scherm vervangen':'Knopmodule vervangen';
+ const replaceLabel=kind==='screens'?'Hoofdscherm vervangen':'Knopscherm vervangen';
  const choose=`<span class="fixed-slot-choose">${studioT(design?replaceLabel:'Kiezen')}</span>`;
  if(kind==='screens')return `<div class="slot-preview" aria-hidden="true">${screenHTML(design)}</div>
   <div class="slotbottom"><div><strong>${design?esc(design.name):studioT('Geen hoofdscherm')}</strong>
@@ -206,7 +214,7 @@ function pageTemplateChoices(kind,value){
 }
 
 function pageTemplateDesignPicker(kind,name,value,slot=0){
- const label=studioT(kind==='screens'?'Hoofdscherm':'Knopmodule');
+ const label=studioT(kind==='screens'?'Hoofdscherm':'Knopscherm');
  const picker=`<details class="slot page-template-picker ${slot?'module-design-slot':''}" data-page-template-picker="${kind}">
   <summary aria-label="${esc(label+(slot?' '+slot:''))}">${fixedSlotSummary(kind,value)}</summary>
   <input type="hidden" name="${name}" value="${esc(value||'')}">
@@ -235,7 +243,7 @@ function fixedPageBuilder(template,count=3,replacement=false){
    <p>${studioT(replacement?DevicePages.SWITCH_HINT:'Kies een hoofdscherm en de modules eronder.')}</p></div>
    <div class="editbody"><div class="sectionlabel">${studioT('Hoofdscherm')}</div>
     ${pageTemplateDesignPicker('screens',screenName,template.screen)}
-    <div class="row spread"><div class="sectionlabel" style="margin:0">${studioT('Knopmodules')}</div>
+    <div class="row spread"><div class="sectionlabel" style="margin:0">${studioT('Knopschermen')}</div>
      <span class="muted" style="font-size:12px">${studioT('Van boven naar beneden')}</span></div>
     ${Array.from({length:count},(_,i)=>pageTemplateDesignPicker('modules',moduleName,template.modules?.[i],i+1)).join('')}
    </div></section>
@@ -1301,8 +1309,8 @@ function energyPagePreview(p,pg,template,compact,interactive,exampleView,mapPort
 }
 
 /** Opens a template from the library for editing. */
-function openPageTemplate(id,{focusPrices=false}={}){
- editPageTemplate(id,{focusPrices});
+function openPageTemplate(id,{focusPrices=false,readyMade=false}={}){
+ editPageTemplate(id,{focusPrices,readyMade});
 }
 
 // Move the existing shortcut and appearance fields as a unit, preserving unsaved choices across type changes.
@@ -1314,7 +1322,7 @@ function bindDeviceTemplateCards(form){
  const original=document.createComment('shortcut position');
  shortcut.before(original);
  const card=document.createElement('div');
- card.innerHTML=configurationCard(IconLibrary.svg('audio-link','#126c58',24),studioT('Sjabloonknop'),
+ card.innerHTML=configurationCard(IconLibrary.svg('audio-link','#126c58',24),studioT('Knop naar deze pagina'),
   studioT('Kies de naam en het icoon van de knop die dit overzicht opent.'),'');
  const details=document.createElement('details');
  details.className='box configuration-card lamp-appearance';
@@ -1348,13 +1356,13 @@ function bindDeviceTemplateCards(form){
 }
 
 /** Edits a library template or the waste source for one placed page. */
-function editPageTemplate(id,{focusPrices=false,wastePage}={}){
+function editPageTemplate(id,{focusPrices=false,readyMade=false,wastePage}={}){
  const previous=DevicePages.resolve(state,id);
  const wastePanel=wastePage?panel():null;
  const copyForPage=wastePage&&state.panels.some(other=>
   other.pages.some(page=>page!==wastePage&&page.templateId===id));
  const existing=copyForPage?undefined:previous;
- const item=existing||{name:'',kind:'fixed',screen:null,modules:[]};
+ const item=existing||{name:'',kind:readyMade?'lamp':'fixed',screen:null,modules:[]};
  if(copyForPage){
   const usedNames=new Set(state.pageTemplates.map(template=>DevicePages.templateNameKey(template.name)));
   Object.assign(item,previous,{id:undefined,name:DevicePages.uniqueTemplateName(previous.name,usedNames)});
@@ -1363,7 +1371,9 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
  const details=(state.pageTemplates||[]).filter(template=>template.kind==='detail');
  const chargers=DevicePages.chargerDevices(catalog);
  const wasteChoices=WasteTemplates.choices(catalog);
- const kinds=Object.entries(pageTemplateTitles).filter(([key])=>!wastePage||key==='waste').filter(([key])=>['fixed','switch','lamp','cover','media','heat','weather','energy','waste','incidents','pin',item.kind].includes(key)||
+ const kinds=Object.entries(pageTemplateTitles)
+  .filter(([key])=>existing||wastePage||belongsToPageRoute(key,readyMade))
+  .filter(([key])=>!wastePage||key==='waste').filter(([key])=>['fixed','switch','lamp','cover','media','heat','weather','energy','waste','incidents','pin',item.kind].includes(key)||
   key==='charger'&&(chargers.length||existing?.kind==='charger')).map(([key,name])=>`<option value="${key}" ${item.kind===key?'selected':''}>${studioT(key==='lamp'&&item.deviceType==='socket'?'Slimme stekkers':key==='lamp'&&item.deviceType==='room'?'Kamers':name)}</option>`).join('');
  const fields={
   fixed:fixedPageBuilder(item),
@@ -1398,16 +1408,16 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
   detail:`<div data-template-device-preview></div><label class="toggleline"><input name="level" type="checkbox" ${item.level!==false?'checked':''}>${studioT('Dimmen als het apparaat dit ondersteunt')}</label>`,
   list:pageTemplateField('Detailsjabloon',`<select name="detail">${pageTemplateOptions(details,item.detail,'Kies een apparaatsjabloon')}</select>`)+'<div data-template-device-preview></div>'
  };
- modal(studioT(existing||wastePage?'Paginasjabloon bewerken':'Paginasjabloon toevoegen'),wastePage?.name||studioT('Ontwerpbibliotheek'),`<form id="page-template-form" novalidate>
+ modal(studioT(existing||wastePage?'Pagina bewerken':readyMade?'Module kiezen':'Pagina samenstellen'),wastePage?.name||studioT('Ontwerpbibliotheek'),`<form id="page-template-form" novalidate>
   ${usage?`<p>${esc(usage)}</p>`:''}
   <div class="template-identity"><div>
    ${pageTemplateField('Naam',`<input name="name" maxlength="${DevicePages.templateNameMax}" required value="${esc(item.name)}">`)}
    <p class="field-error" id="page-template-name-error" hidden>${esc(studioT('Geef je ontwerp een naam.'))}</p>
   </div>
-  ${pageTemplateField('Paginatype',`<select name="kind" ${existing?'disabled':''}>${kinds}</select>`)}
+  ${pageTemplateField(readyMade?'Module kiezen':'Paginatype',`<select name="kind" ${existing?'disabled':''}>${kinds}</select>`)}
   </div>
   <fieldset class="page-appearance" data-template-shortcut ${item.kind==='waste'?'hidden':''}>
-   <legend>${studioT('Sjabloonknop')}</legend>
+   <legend>${studioT('Knop naar deze pagina')}</legend>
    ${pageTemplateField('Knopnaam',`<input name="button-name" maxlength="${DevicePages.shortcutTextLimit}" value="${esc(item.buttonName||'')}">`)}
    <div class="field"><span>${studioT('Knopicoon')}</span><div class="row">
     <button class="icon-value-picker" type="button" data-template-button-icon aria-label="${esc(studioT('Knopicoon'))}" aria-haspopup="dialog"></button>
@@ -1418,7 +1428,7 @@ function editPageTemplate(id,{focusPrices=false,wastePage}={}){
 
   <p role="alert" data-page-template-error tabindex="-1" hidden></p>
   ${Object.entries(fields).map(([key,html])=>`<div data-page-template-kind="${key}" ${key===item.kind?'':'hidden'}>${html}</div>`).join('')}<fieldset class="page-appearance" data-template-appearance="" hidden></fieldset></form>`,
-  `<button data-action="close">${studioT('Annuleren')}</button><button type="submit" class="primary" form="page-template-form">${studioT('Bewaren')}</button>`);
+  `<button data-action="close">${studioT('Annuleren')}</button><button type="submit" class="primary" form="page-template-form">${studioT('Opslaan')}</button>`);
  const form=$('#page-template-form');
  bindPageTemplateDesignPickers(form);
  const kind=form.elements.namedItem('kind');
@@ -1993,7 +2003,7 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
    </button>`:''}
   </div>
   <p class="page-device-error" role="alert" data-page-template-error></p></form>`,
-  `<button data-action="close">${studioT('Annuleren')}</button><button class="primary" type="submit" form="place-page-template">${studioT('Bewaren')}</button>`,{headerActions});
+  `<button data-action="close">${studioT('Annuleren')}</button><button class="primary" type="submit" form="place-page-template">${studioT('Opslaan')}</button>`,{headerActions});
  const form=$('#place-page-template');
  const rows=form.querySelector('[data-device-page-rows]');
  const add=form.querySelector('[data-device-page-add]');

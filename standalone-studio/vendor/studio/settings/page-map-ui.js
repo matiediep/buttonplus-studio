@@ -64,17 +64,18 @@ function pageMapView(p){
  const removeLabel=studioT('Pagina verwijderen');
  const removeTitle=removable?removeLabel:studioT('Er moet een actieve pagina en een geldige terugkeerpagina overblijven.');
  return `<section class="box page-map" aria-labelledby="page-map-title">
-  <div class="boxtitle"><h3 id="page-map-title">${studioT('Paginavlak')}</h3>
+  <div class="boxtitle"><h3 id="page-map-title">${studioT('Pagina’s en navigatie')}</h3>
    <p>${studioT('Sleep de kop om een pagina te verplaatsen. Trek vanaf een knop een pijl naar een andere pagina. Je kunt ook eerst de knop en daarna de paginakop aanklikken.')} ${studioT('Selecteer een pijl om het kliktype te wijzigen of de verbinding te verwijderen.')}</p>
    <p>${studioT('Kies één startpagina per paneel. Zonder keuze opent het paneel de eerste actieve pagina.')}</p>
    <div class="page-map-toolbar">
-    <button type="button" data-action="place-page-template" ${!templates.length||p.pages.length>=15?'disabled':''}>${studioT('Pagina / sjabloon toevoegen')}</button>
+    ${templates.length?`<button type="button" data-action="place-page-template" ${p.pages.length>=15?'disabled':''}>${studioT('Pagina toevoegen')}</button>`:
+     `<button type="button" data-action="library-help">${studioT('Bibliotheek openen')}</button>`}
     <button type="button" data-map-arrange ${p.pages.length<2?'disabled':''}>${studioT('Herschikken')}</button>
     <button type="button" data-map-link-template hidden>${studioT('Sjabloon koppelen')}</button>
     <span role="status" data-map-status></span>
    </div>
   </div>
-  <div class="page-map-scroll" tabindex="0" aria-label="${esc(studioT('Paginavlak'))}">
+  <div class="page-map-scroll" tabindex="0" aria-label="${esc(studioT('Pagina’s en navigatie'))}">
    <div class="page-map-board" data-page-map="${esc(p.id)}" style="width:${width}px;min-height:${minHeight}px">
     <svg class="page-map-wires"><defs><marker id="page-map-arrow" viewBox="0 0 10 10" refX="10" refY="5"
      markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></marker>
@@ -623,7 +624,7 @@ function openPageMapPin(){
  const templates=(state.pageTemplates||[]).filter(template=>template.kind==='pin');
  const title=studioT('PIN-scherm op verbinding');
  if(!templates.length){
-  modal(title,subtitle,`<p>${studioT('Maak eerst een PIN-scherm in Bibliotheek → Pagina’s / sjablonen.')}</p>`,
+  modal(title,subtitle,`<p>${studioT('Maak eerst een PIN-scherm in Bibliotheek → Pagina’s → Kant-en-klare modules.')}</p>`,
    `<button data-action="close">${studioT('Sluiten')}</button>`);
   return;
  }
@@ -635,7 +636,7 @@ function openPageMapPin(){
   </div>
   <p class="field-error" role="alert" hidden></p>
  </form>`,`<button data-action="close">${studioT('Annuleren')}</button>
- <button type="submit" class="primary" form="wire-pin-form">${studioT('Bewaren')}</button>`);
+ <button type="submit" class="primary" form="wire-pin-form">${studioT('Opslaan')}</button>`);
  const form=$('#wire-pin-form');
  const picker=form.elements.namedItem('template');
  const options=form.querySelector('[data-pin-connection-options]');
@@ -824,7 +825,7 @@ function openPageMapTemplatePicker(shortcutSource){
   <strong aria-hidden="true">${esc(template.name)}</strong>
   <button type="button" data-map-template-choice="${esc(template.id)}" aria-label="${esc(template.name)}"></button>
  </div>`).join('');
- modal(studioT(source?'Sjabloon koppelen':'Pagina / sjabloon toevoegen'),target.name,`<div class="page-map-template-choices">${cards}</div>
+ modal(studioT(source?'Sjabloon koppelen':'Pagina toevoegen'),target.name,`<div class="page-map-template-choices">${cards}</div>
   <p role="alert" data-map-template-error></p>`,
   `<button type="button" data-action="close">${studioT('Annuleren')}</button>`);
  const dialog=$('#modal');
@@ -1022,7 +1023,7 @@ function editMediaImages(board,pg){
  modal(studioT('Media-afbeelding'),pg.name,`<form id="media-images"><div data-rows></div>
   <button type="button" data-add>${studioT('Toevoegen')}</button>
   <p role="alert"></p></form>`,`<button data-action="close">${studioT('Annuleren')}</button>
-  <button type="submit" class="primary" form="media-images">${studioT('Bewaren')}</button>`);
+  <button type="submit" class="primary" form="media-images">${studioT('Opslaan')}</button>`);
  const form=$('#media-images'),list=form.querySelector('[data-rows]'),error=form.querySelector('[role=alert]');
  const show=()=>{
   list.replaceChildren();

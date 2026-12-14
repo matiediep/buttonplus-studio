@@ -98,31 +98,49 @@ function placementProgressLabel(progress) {
  if(progress?.stage==='preparing')return studioT("Ontwerp voorbereiden…");
  return studioT("Wordt geplaatst…");
 }
+/** Use the same delivery state on cards and in the editor. */
 function panelPublicationControl(p){
- const live=panelPresence(p.id),sending=publishingPanelId===p.id||live.publishing===true;
- const unavailable=!p.demo&&(live.available!==true||live.transport?.connected===false);
- const pending=unavailable||p.dirty===true||live.needsDeploy!==false||live.designConflict;
- const label=sending?placementProgressLabel(live.progress):studioT(unavailable?'Paneel niet bereikbaar':live.designConflict?'Ander ontwerp op paneel':pending?
-  live.hasApplied?'Concept gewijzigd · geplaatst ontwerp actief':'Nog niet geïnstalleerd op paneel':'Actief op paneel');
+ const {sending,pending,label,unavailable}=panelDelivery(p);
  return `<div class="panel-publication" data-panel-publication="${esc(p.id)}"><span class="publication-status ${sending?'sending':pending?'pending':'current'}" role="status">${label}</span>${pending||sending?`<button class="small ${sending?'':'publish-needed'}" data-action="send-panel" data-value="${esc(p.id)}" ${sending||unavailable?'disabled':''}>${studioT(sending?'Plaatsen…':'Op paneel plaatsen')}</button>`:''}</div>`;
 }
-function panelSendStatus(p) {
+/** Derive delivery from confirmed controller data and any outstanding local edit. */
+function panelDelivery(p){
  const live=panelPresence(p.id);
  const sending=publishingPanelId===p.id||live.publishing===true;
- const changed=live.hasApplied===true&&live.needsDeploy===true&&!live.designConflict;
+ const unavailable=!!live.missing||!p.demo&&(live.available!==true||live.transport?.connected===false);
+ const pending=unavailable||p.dirty===true||live.needsDeploy!==false||!!live.designConflict;
+ const label=sending?placementProgressLabel(live.progress):studioT(unavailable?'Paneel niet bereikbaar':
+  live.designConflict?'Ander ontwerp op paneel':pending?'Nog niet op paneel geplaatst':'Paneel is bijgewerkt');
+ return {sending,pending,label,unavailable};
+}
+/** Derive button availability and keep the preview separate from live panels. */
+function panelSendStatus(p) {
+ const {sending,pending,label,unavailable}=panelDelivery(p);
  return {
-  disabled:!!publishingPanelId||!!preparingPanelId||sending||live.missing===true||!p.demo&&(live.available!==true||live.transport?.connected===false),
-  progress:sending?placementProgressLabel(live.progress):'',
-  changes:changed?studioT(p.demo?'Wijzigingen sinds het laden van het voorbeeld':'Wijzigingen ten opzichte van het paneel'):'',
+  disabled:!!publishingPanelId||!!preparingPanelId||sending||unavailable,
+  progress:sending?label:'',
+  pending,
+  changes:sending?'':!p.demo?label:pending?studioT('Wijzigingen sinds het laden van het voorbeeld'):'',
  };
 }
+/** Describe the active Studio revision independently of panel delivery. */
+function draftNotice(){
+ return studioT(typeof designRevision==='number'&&designRevision!==lastSavedRevision?'Nog niet opgeslagen':'Opgeslagen in Studio');
+}
+/** Update only the visible draft label during edits. */
+function updateDraftNotice(){
+ const label=document.querySelector('[data-studio-draft]');
+ if(label)label.textContent=draftNotice();
+}
+/** Keep saving and delivery separate even when a panel is unreachable. */
 function panelSendControl(p) {
  const status=panelSendStatus(p);
  return `<div class="panel-send" data-panel-send="${esc(p.id)}">
   <button type="button" data-action="save-panel-draft" ${savingPanelDraft?'disabled':''}>${studioT('Opslaan')}</button>
-  <button type="button" class="primary" data-action="prepare-panel-deploy" ${status.disabled?'disabled':''}>${studioT('Plaatsen')}</button>
+  <button type="button" class="primary" data-action="prepare-panel-deploy" ${status.disabled?'disabled':''}>${studioT('Op paneel plaatsen')}</button>
   ${panelHardwareButton(p)}
-  <span class="publication-status pending" role="status">${esc(status.changes)}</span>
+  <span class="draft-notice" data-studio-draft role="status">${draftNotice()}</span>
+  <span data-panel-difference class="publication-status ${status.pending?'pending':'current'}" role="status">${esc(status.changes)}</span>
   <span class="publication-status sending" role="status">${esc(status.progress)}</span>
  </div>`;
 }
@@ -187,11 +205,14 @@ function updatePublicationControls(){
  const selectedPanel=sendControl&&state.panels.find(p=>p.id===sendControl.dataset.panelSend);
  if(selectedPanel){
   const status=panelSendStatus(selectedPanel);
+  updateDraftNotice();
   const replace=document.querySelector('[data-action="replace-panel-layout"]');
   if(replace)replace.disabled=panelReplacementDisabled(selectedPanel);
   sendControl.querySelector('[data-action="save-panel-draft"]').disabled=savingPanelDraft;
   sendControl.querySelector('[data-action="prepare-panel-deploy"]').disabled=status.disabled;
-  for(const [selector,message] of [['.pending',status.changes],['.sending',status.progress]]){
+  const difference=sendControl.querySelector('[data-panel-difference]');
+  difference.className='publication-status '+(status.pending?'pending':'current');
+  for(const [selector,message] of [['[data-panel-difference]',status.changes],['.sending',status.progress]]){
    const notice=sendControl.querySelector(selector);
    if(notice.textContent!==message)notice.textContent=message;
   }
@@ -503,7 +524,7 @@ function loadStudioAsset(file){
  }
  return studioAssetLoads.get(file);
 }
-function configurationView(){if(!configuration)return ("<p>" + studioT("Configuratie wordt geladen…") + "</p>");return `<div class="heading"><div><div class="eyebrow" style="margin-bottom:10px">${studioT("De basis van je bediening")}</div><h1>${studioT("Configuratie")}</h1><p>${studioT("Instellingen voor Studio en alle panelen.")}</p></div></div>${panelAvailabilityView()}<div class="configuration-layout"><div class="configuration-tabs" role="tablist" aria-label="${studioT("Configuratieonderdelen")}">${[['colors',studioT("Kleurenpalet"),studioT("Benoemde kleuren voor je knoppen"),'◉'],['icons',studioT('Eigen iconen'),studioT('SVG toevoegen en terughalen'),'◇'],['backgrounds',studioT('Achtergronden'),studioT('Voor hoofdschermen en knopschermen'),'▧'],['mqtt','MQTT',studioT("Servers en verbindingen"),'⇄'],['firmware','Firmware',studioT("Updates voor het paneel"),'↥'],['manage',studioT("Beheer"),studioT("Diagnostiek en reservekopie"),'⚙'],['connections',studioT('Koppelingen'),studioT('Homey en Home Assistant'),'⇄']].map(([id,title,note,icon])=>`<button role="tab" id="configuration-tab-${id}" aria-controls="configuration-tab-panel" aria-selected="${configurationSection===id}" tabindex="${configurationSection===id?0:-1}" data-action="configuration-section" data-value="${id}" class="${configurationSection===id?'active':''}" title="${esc(note)}"><span aria-hidden="true">${icon}</span><span><strong>${title}</strong><small>${note}</small></span></button>`).join('')}</div><div class="configuration-content" role="tabpanel" id="configuration-tab-panel" aria-labelledby="configuration-tab-${configurationSection}">${configurationSection==='colors'?paletteView():configurationSection==='icons'?customIconConfigurationView():configurationSection==='backgrounds'?backgroundConfigurationView():configurationSection==='mqtt'?mqttConfigurationView():configurationSection==='firmware'?firmwareConfigurationView()+firmwareReleaseView():configurationSection==='connections'?controllerConnectionsView():managementConfigurationView()}</div></div>`}
+function configurationView(){if(!configuration)return ("<p>" + studioT("Configuratie wordt geladen…") + "</p>");return `<div class="heading"><div><div class="eyebrow" style="margin-bottom:10px">${studioT("De basis van je bediening")}</div><h1>${studioT("Instellingen")}</h1><p>${studioT("Instellingen voor Studio en alle panelen.")}</p></div></div>${panelAvailabilityView()}<div class="configuration-layout"><div class="configuration-tabs" role="tablist" aria-label="${studioT("Configuratieonderdelen")}">${[['colors',studioT("Kleurenpalet"),studioT("Benoemde kleuren voor je knoppen"),'◉'],['icons',studioT('Eigen iconen'),studioT('SVG toevoegen en terughalen'),'◇'],['backgrounds',studioT('Achtergronden'),studioT('Voor hoofdschermen en knopschermen'),'▧'],['mqtt','MQTT',studioT("Servers en verbindingen"),'⇄'],['firmware','Firmware',studioT("Updates voor het paneel"),'↥'],['manage',studioT("Beheer"),studioT("Diagnostiek en reservekopie"),'⚙'],['connections',studioT('Koppelingen'),studioT('Homey en Home Assistant'),'⇄']].map(([id,title,note,icon])=>`<button role="tab" id="configuration-tab-${id}" aria-controls="configuration-tab-panel" aria-selected="${configurationSection===id}" tabindex="${configurationSection===id?0:-1}" data-action="configuration-section" data-value="${id}" class="${configurationSection===id?'active':''}" title="${esc(note)}"><span aria-hidden="true">${icon}</span><span><strong>${title}</strong><small>${note}</small></span></button>`).join('')}</div><div class="configuration-content" role="tabpanel" id="configuration-tab-panel" aria-labelledby="configuration-tab-${configurationSection}">${configurationSection==='colors'?paletteView():configurationSection==='icons'?customIconConfigurationView():configurationSection==='backgrounds'?backgroundConfigurationView():configurationSection==='mqtt'?mqttConfigurationView():configurationSection==='firmware'?firmwareConfigurationView()+firmwareReleaseView():configurationSection==='connections'?controllerConnectionsView():managementConfigurationView()}</div></div>`}
 function panelStandbyView(panel){
  const sleep=panelPresence(panel.id).sleepState;
  const {scheduled=false,start='22:00',end='07:00',idle=false}=panel.standby||{};
@@ -792,7 +813,7 @@ function panelPinSettings(p){
    <p class="configuration-hint">${studioT('Bij bewaren vervallen pincodes met een andere lengte. Laat een ingestelde pincode leeg om die bij gelijke lengte te behouden. Plaats het ontwerp opnieuw na een wijziging.')}</p>
    <p role="alert" class="field-error" hidden></p>
    <div class="row"><button type="button" data-pin-add ${config?.credentials.length===8?'disabled':''}>${studioT('Pincode toevoegen')}</button>
-    <button class="primary" type="submit">${studioT('Bewaren')}</button></div>
+    <button class="primary" type="submit">${studioT('Opslaan')}</button></div>
   </form>`);
 }
 
@@ -1271,7 +1292,7 @@ case'confirm-remove-panel':{
   editor=null;
   if(!panelId)view='panels';
   dialog.close();render();toast(studioT('Paneelconfiguratie verwijderd.'));
-  if(view==='panels')document.querySelector('.panelgrid [data-action="open-panel"], .panelgrid .addcard')?.focus();
+  if(view==='panels')document.querySelector('.panelgrid [data-action="open-panel"], [data-action="new-panel"]')?.focus();
  }catch(error){button.disabled=false;status.textContent=studioError(error.message);}
  return true;
 }

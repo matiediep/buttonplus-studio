@@ -227,8 +227,8 @@ function ui(settings="../settings"){
 }
 test('panel controls distinguish pending, sending and verified status',()=>{
  const context=ui(),render=()=>vm.runInContext('panelPublicationControl(state.panels[0])',context);
- assert.match(render(),/Actief op paneel/);assert.doesNotMatch(render(),/data-action="send-panel"/);
- vm.runInContext('state.panels[0].dirty=true',context);assert.match(render(),/Nog niet geïnstalleerd op paneel/);assert.match(render(),/Op paneel plaatsen/);
+ assert.match(render(),/Paneel is bijgewerkt/);assert.doesNotMatch(render(),/data-action="send-panel"/);
+ vm.runInContext('state.panels[0].dirty=true',context);assert.match(render(),/Nog niet op paneel geplaatst/);assert.match(render(),/Op paneel plaatsen/);
  vm.runInContext('configuration.panels[0].publishing=true',context);assert.match(render(),/Wordt geplaatst/);assert.match(render(),/disabled/);
 });
 test('automatic publication status refresh preserves local unsaved changes',async()=>{
@@ -240,15 +240,15 @@ test('automatic publication status refresh preserves local unsaved changes',asyn
 });
 
 for(const [name,settings] of [['Homey','../settings'],['Desktop','../../standalone-studio/vendor/studio/settings']]){
- test(name+' keeps send available and only labels differences from a confirmed deployment',()=>{
+ test(name+' keeps send available and shows pending first placements too',()=>{
   const context=ui(settings);
   const render=()=>vm.runInContext('panelSendControl(state.panels[0])',context);
   const update=patch=>{context.patch=patch;vm.runInContext('Object.assign(configuration.panels[0],patch)',context);};
-  const label='Wijzigingen ten opzichte van het paneel';
+  const label='Nog niet op paneel geplaatst';
   update({needsDeploy:true,hasApplied:false});
   assert.match(render(),/data-action="save-panel-draft"/);
   assert.match(render(),/data-action="prepare-panel-deploy"/);
-  assert.ok(!render().includes(label));
+  assert.ok(render().includes(label));
   update({hasApplied:true});
   assert.ok(render().includes(label));
   update({needsDeploy:false});

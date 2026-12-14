@@ -137,7 +137,7 @@ async function finishDesignConflict(conflict,keepMine,latest){
 function sharedPanelSaveControl(){
  if(!sharedPanelEditor)return '';
  const assistant=desktopAssistantWorkspace(sharedPanelEditor);
- const place=assistant||sharedPanelEditor.target.controller==='desktop'?`<button type="button" class="primary" data-place-desktop-assistant-design>${studioT('Ontwerp plaatsen')}</button>`:
+ const place=assistant||sharedPanelEditor.target.controller==='desktop'?`<button type="button" class="primary" data-place-desktop-assistant-design>${studioT('Op paneel plaatsen')}</button>`:
   typeof sharedPanelPlacementControl==='function'?sharedPanelPlacementControl(sharedPanelEditor):'';
  return `<div class="panel-send"><button type="button" class="primary" data-action="save-panel-draft" ${savingPanelDraft?'disabled':''}>${studioT('Opslaan')}</button>${place}</div>`;
 }
@@ -330,7 +330,7 @@ function sharedPanelPreview(panel,index,environment){
  return `<article class="panelcard" data-loading-panel="${index}" aria-busy="true">
   <div class="panelcardhead"><h2>${esc(panel.name)}</h2></div>
   <div class="panelhero" role="status">${studioT('Controleren…')}</div>
-  <div class="panelcardfoot"><button type="button" class="primary open-panel" data-open-shared-panel="${index}">${studioT('Open')}</button></div></article>`;
+  <div class="panelcardfoot"><button type="button" class="primary open-panel" data-open-shared-panel="${index}">${studioT('Paneel bewerken')}</button></div></article>`;
 }
 
 // Refresh the shared pane list and the screens that use it.
@@ -567,7 +567,7 @@ api=async function(method,route,body){
 /** Saves the current workspace and asks its storage controller to place that draft. */
 function confirmDesktopWorkspacePlacement(context){
  const panelName=panel().name;
- modal(studioT('Ontwerp plaatsen'),panelName,
+ modal(studioT('Op paneel plaatsen'),panelName,
   `<p>${studioT('Plaats het opgeslagen ontwerp op dit paneel.')}</p><p data-assistant-placement-status role="status"></p>`,
   `<button type="button" data-action="close">${studioT('Annuleren')}</button>
    <button type="button" class="primary" data-confirm-assistant-placement>${studioT('Plaatsen')}</button>`);

@@ -21,7 +21,7 @@ const desktopCopy={
  'Stel hier je paneel samen met de items uit je bibliotheek.':'Build your panel from library designs.',
  'Stel de inhoud van het hoofdscherm samen.':'Design the main screen.',
  'Hoofdschermen':'Main screens','Knopmodules':'Button modules','Ontwerp bewaren':'Save design',
- 'Op paneel plaatsen':'Deploy','Opslaan en plaatsen op ⟦10⟧':'Save and deploy to ⟦10⟧',
+ 'Opslaan en plaatsen op ⟦10⟧':'Save and deploy to ⟦10⟧',
  'Opslaan en versturen naar ⟦24⟧':'Save and deploy to ⟦24⟧',
  'Open een paneel om het aan te passen. Test directe apparaatbediening en paginanavigatie met de voorbeeldknoppen. Koppel fysieke knoppen aan Flows in Homey.':'Open a panel to edit or test it.',
  'Dit gedeelde ontwerp wordt gebruikt op ⟦0⟧. Aanpassingen blijven concept tot je die per paneel verstuurt.':'Used on ⟦0⟧. Deploy changes per panel.',

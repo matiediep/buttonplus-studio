@@ -267,7 +267,7 @@ function sharedPanelCards(){
   <article class="panelcard"><div class="panelcardhead"><div><h2>${esc(panel.name)}</h2>
    <div class="panel-firmware-summary">${panel.controller==='homey'?'Homey':'Home Assistant'}</div></div></div>
    ${sharedPanelPreview(panel,index,environment)}
-   <div class="panelcardfoot"><button type="button" class="primary open-panel" data-open-shared-panel="${index}">${studioT('Open')}</button></div>
+   <div class="panelcardfoot"><button type="button" class="primary open-panel" data-open-shared-panel="${index}">${studioT('Paneel bewerken')}</button></div>
   </article>`).join('');
 }
 

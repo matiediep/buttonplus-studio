@@ -222,7 +222,7 @@ test('library deletion clears linked main screens and preserves their pages and 
  `,context);
  const click=(action,kind,value)=>onClick({target:{closest:selector=>selector==='[data-action]'?
   {dataset:{action,kind,value}}:null}});
- assert.match(vm.runInContext('libraryView()',context),/data-action="delete-design" data-kind="screens"/);
+ assert.match(vm.runInContext("tab='screens';libraryView()",context),/data-action="delete-design" data-kind="screens"/);
  assert.match(vm.runInContext("tab='modules';libraryView()",context),/data-action="delete-design" data-kind="modules"/);
 
  await click('delete-design','screens','unused');
@@ -240,7 +240,7 @@ test('library deletion clears linked main screens and preserves their pages and 
  assert.equal(context.fixture.panels[0].pages[1].parkedModules[2],'bar');
 
  await click('delete-design','modules','bar');
- assert.match(node('#modal').innerHTML,/plekken voor deze knopmodule worden leeggemaakt/);
+ assert.match(node('#modal').innerHTML,/plekken voor dit knopscherm worden leeggemaakt/);
  await click('confirm-delete-design','modules','bar');
  await vm.runInContext('queueSave()',context);
  assert.equal(saves.length,1);

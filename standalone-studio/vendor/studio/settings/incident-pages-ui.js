@@ -128,7 +128,7 @@ function openIncidentSources(id){
    <button type="button" data-incident-topic-add>${studioT('Topic toevoegen')}</button>
    <p role="alert"></p>
   </form>`,`<button data-action="close">${studioT('Annuleren')}</button>
-   <button type="submit" class="primary" form="incident-source-form">${studioT('Bewaren')}</button>`);
+   <button type="submit" class="primary" form="incident-source-form">${studioT('Opslaan')}</button>`);
  const form=$('#incident-source-form'),rows=form.querySelector('[data-incident-topics]');
  const alert=form.querySelector('[role=alert]');
  form.addEventListener('change',event=>{
@@ -487,7 +487,7 @@ function openIncidentPlacement(model,existing,target,place){
    ${existing?.incidentCategories?.includes(id)?'checked':''}>${esc(studioT(label))}</label>`).join('')}
   <p role="alert" data-incident-placement-error></p>
  </form>${dismissals}`,`<button data-action="close">${studioT('Annuleren')}</button>
-  <button class="primary" type="submit" form="place-incident-template">${studioT('Bewaren')}</button>`);
+  <button class="primary" type="submit" form="place-incident-template">${studioT('Opslaan')}</button>`);
  const form=$('#place-incident-template');
  form.addEventListener('submit',event=>{
   event.preventDefault();
