@@ -2,7 +2,9 @@
 
 **Design a Button+ panel, connect it to your smart home, and make the screen your own.**
 
-<img src="homey-app/drivers/panel_hardware/assets/images/large.png" alt="Button+ panel with a screen and three rows of physical buttons" width="320">
+<p align="center">
+  <img src="homey-app/drivers/panel_hardware/assets/images/large.png" alt="Button+ panel with a screen and three rows of physical buttons" width="320">
+</p>
 
 Button+ Studio is an independent visual editor and controller for the original Button+ hardware. It includes **ButtonPlus-Studio**, alternative firmware that runs your designs on the panel.
 
