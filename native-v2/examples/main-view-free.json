@@ -1,0 +1,91 @@
+{
+  "pages": {
+    "1": {
+      "background": "#101820",
+      "objects": [
+        {
+          "id": 1,
+          "type": "text",
+          "x": 8,
+          "y": 8,
+          "width": 304,
+          "height": 38,
+          "size": 28,
+          "color": "#FFFFFF",
+          "text": "Woonkamer"
+        },
+        {
+          "id": 2,
+          "type": "icon",
+          "x": 12,
+          "y": 60,
+          "width": 56,
+          "height": 56,
+          "size": 48,
+          "color": "#FFD24A",
+          "icon": "sun"
+        },
+        {
+          "id": 3,
+          "type": "text",
+          "x": 78,
+          "y": 60,
+          "width": 230,
+          "height": 56,
+          "size": 42,
+          "color": "#FFFFFF",
+          "text": "21,5 °C"
+        },
+        {
+          "id": 4,
+          "type": "text",
+          "x": 12,
+          "y": 132,
+          "width": 296,
+          "height": 30,
+          "size": 22,
+          "color": "#9AC6FF",
+          "text": "Verbruik: 428 W"
+        },
+        {
+          "id": 5,
+          "type": "text",
+          "x": 12,
+          "y": 202,
+          "width": 130,
+          "height": 28,
+          "size": 18,
+          "color": "#FFFFFF",
+          "text": "Vorige"
+        },
+        {
+          "id": 6,
+          "type": "text",
+          "x": 178,
+          "y": 202,
+          "width": 130,
+          "height": 28,
+          "size": 18,
+          "color": "#FFFFFF",
+          "text": "Volgende"
+        }
+      ],
+      "buttons": {
+        "left": {
+          "action": "previous",
+          "front": "#FFFFFF",
+          "rear": "#0044AA",
+          "flashFront": true,
+          "flashRear": false
+        },
+        "right": {
+          "action": "next",
+          "front": "#FFFFFF",
+          "rear": "#AA4400",
+          "flashFront": true,
+          "flashRear": false
+        }
+      }
+    }
+  }
+}

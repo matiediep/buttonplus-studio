@@ -1,0 +1,41 @@
+{
+  "title": {
+    "en": "Panel page changed",
+    "nl": "Paneelpagina gewijzigd",
+    "fr": "La page du panneau a changé"
+  },
+  "titleFormatted": {
+    "en": "The panel page changed on [[device]]",
+    "nl": "De paneelpagina is gewijzigd op [[device]]",
+    "fr": "La page du panneau a changé sur [[device]]"
+  },
+  "highlight": true,
+  "tokens": [
+    {
+      "name": "page",
+      "type": "number",
+      "title": {
+        "en": "Page selection",
+        "nl": "Paginakeuze",
+        "fr": "Choix de page"
+      },
+      "example": "1"
+    }
+  ],
+  "args": [
+    {
+      "name": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ],
+  "hint": {
+    "en": "Starts when the selected event arrives from the panel.",
+    "nl": "Start wanneer het gekozen paneel de geselecteerde gebeurtenis meldt.",
+    "fr": "Démarre lorsque le panneau signale l’événement sélectionné."
+  }
+}

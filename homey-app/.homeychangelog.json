@@ -1,0 +1,246 @@
+{
+  "0.1.49": {
+    "en": "Replaced the panel runtime and drivers with a dedicated Studio implementation, with isolated subscriptions, safer reconnects and verified configuration recovery. Requires Homey 12.9 or newer.",
+    "nl": "Paneelruntime en drivers vervangen door een eigen Studio-implementatie, met afzonderlijke subscriptions, veiliger herverbinden en gecontroleerd configuratieherstel. Vereist Homey 12.9 of hoger.",
+    "fr": "Remplacement du moteur et des pilotes par une implémentation Studio dédiée, avec abonnements isolés et restauration vérifiée. Homey 12.9 ou ultérieur requis."
+  },
+  "0.1.50": {
+    "en": "Replaced the vulnerable legacy URI parser while preserving Homey realtime connectivity and existing functionality.",
+    "nl": "Kwetsbare oude URI-parser vervangen met behoud van Homey-realtimeverbindingen en bestaande functies.",
+    "fr": "Remplacement de l’ancien analyseur d’URI vulnérable en conservant les connexions Homey en temps réel."
+  },
+  "0.1.52": {
+    "en": "New Studio artwork and store texts in English, Dutch and French. Neutral first-run designs and localized error messages. Buttons start regular and Advanced Flows through Homey trigger cards without extra sign-in. Existing designs and public Flow card IDs are preserved.",
+    "nl": "Nieuwe Studio-afbeeldingen en winkelteksten in Engels, Nederlands en Frans. Neutrale voorbeeldindelingen en vertaalde foutmeldingen. Knoppen starten gewone en Advanced Flows via Homey-triggerkaarten zonder extra aanmelding. Bestaande ontwerpen en publieke Flow-kaart-ID’s blijven behouden.",
+    "fr": "Nouveaux visuels et textes Studio en anglais, néerlandais et français. Exemples neutres et erreurs traduites. Les boutons déclenchent les Flows classiques et avancés via les cartes Homey sans connexion supplémentaire. Les créations et identifiants des cartes Flow existants sont conservés."
+  },
+  "0.1.53": {
+    "en": "Colored SVG text now gets a visible 16 px default when its size is empty, preserving explicitly chosen sizes and existing automatic rendering. Clarified preview and Flow setup, removed personal navigation placeholders and corrected French module counts. Restores the current button colors after panel restart, even when the source device state has not changed.",
+    "nl": "Gekleurde SVG-tekst krijgt bij een lege grootte een zichtbare standaard van 16 px. Expliciete groottes en bestaande automatische weergave blijven behouden. Voorbeeldbediening en Flow-uitleg verduidelijkt, persoonlijke navigatievoorbeelden verwijderd en Franse moduleaantallen gecorrigeerd. Herstelt de actuele knopkleuren na een paneelherstart, ook als de apparaatstatus niet is gewijzigd.",
+    "fr": "Le texte SVG coloré reçoit une taille visible de 16 px lorsque le champ est vide, tout en conservant les tailles explicites et le rendu automatique existant. Précisions sur les aperçus et les Flows, suppression des exemples personnels et correction du pluriel des modules. Rétablit les couleurs actuelles des boutons après le redémarrage du panneau, même si l’état de l’appareil n’a pas changé."
+  },
+  "0.1.54": {
+    "en": "Restores the physical button LED state after uploading layouts and page redraws, even when the page number has not changed. Reapplies LEDs only; screen text, icons and button actions remain untouched.",
+    "nl": "Herstelt de fysieke knopverlichting na het versturen van indelingen en na paginaverversing, ook als het paginanummer gelijk blijft. Alleen de leds worden opnieuw toegepast; schermtekst, iconen en knopacties blijven ongemoeid.",
+    "fr": "Rétablit les LED physiques des boutons après l’envoi des dispositions et le rafraîchissement des pages, même si le numéro ne change pas. Seules les LED sont réappliquées, sans modifier les textes, icônes ou actions."
+  },
+  "0.1.55": {
+    "en": "Compacts long colored display text using bounded outline simplification, preserving text size, position and color. Fixes missing or truncated charging labels after publishing and restarting.",
+    "nl": "Maakt lange gekleurde schermteksten compacter door lettercontouren beperkt te vereenvoudigen, met behoud van grootte, positie en kleur. Herstelt ontbrekende of afgekorte laadpaallabels na publicatie en herstart.",
+    "fr": "Réduit les longs textes colorés par une simplification limitée des contours, en conservant taille, position et couleur. Corrige les libellés de recharge absents ou tronqués après publication et redémarrage."
+  },
+  "0.1.56": {
+    "en": "Uses a fresh HTTP connection for panel reads and writes to avoid stale keep-alive socket resets on newer Node.js versions. Preserves the compact colored display labels.",
+    "nl": "Gebruikt een nieuwe HTTP-verbinding bij paneellezen en -schrijven om resets door hergebruikte keep-aliveverbindingen op nieuwere Node.js-versies te voorkomen. Behoudt de compacte gekleurde schermlabels.",
+    "fr": "Utilise une nouvelle connexion HTTP pour chaque lecture et écriture afin d’éviter les réinitialisations des connexions persistantes sur les versions récentes de Node.js. Conserve les libellés colorés compacts."
+  },
+  "0.1.57": {
+    "en": "Live button measurements no longer inherit unused static captions. Page refresh restores their values and physical LEDs without executing actions. Packages the safe URI parser as regular files for production validation; retains compact colored labels and reliable panel HTTP connections.",
+    "nl": "Live knopmeetwaarden nemen geen ongebruikte vaste teksten meer over. Paginaverversing herstelt de waarden en fysieke leds zonder acties uit te voeren. Veilige URI-parser verpakt als gewone bestanden voor productievalidatie, met behoud van compacte gekleurde labels en betrouwbare HTTP-verbindingen.",
+    "fr": "Les mesures des boutons n’héritent plus de libellés statiques inutilisés. Le rafraîchissement rétablit valeurs et LED sans lancer d’actions. L’analyseur d’URI sécurisé est installé comme fichiers ordinaires pour la validation de production; les textes colorés compacts et les connexions HTTP fiables sont conservés."
+  },
+  "0.1.58": {
+    "en": "Design reusable screens and button modules for Button+ panels. Text and live measurements use native firmware labels for reliable display. Includes physical button Flow triggers, live device feedback, backup and verified layout publishing.",
+    "nl": "Ontwerp herbruikbare schermen en knopmodules voor Button+-panelen. Tekst en actuele meetwaarden gebruiken native firmwaretekst voor betrouwbare weergave. Met fysieke Flow-triggers, actuele apparaatstatus, reservekopieën en gecontroleerd publiceren van indelingen.",
+    "fr": "Composez des écrans et modules de boutons réutilisables pour les panneaux Button+. Les textes et mesures utilisent les libellés natifs du micrologiciel. Déclencheurs Flow physiques, états en direct, sauvegardes et publication vérifiée des dispositions."
+  },
+  "0.1.59": {
+    "nl": "Herstel bij opnieuw koppelen, standaard paneelnamen en algemene datum- en tijdinstellingen voor alle panelen.",
+    "en": "Restore re-paired panels, use default panel names and share date and time settings across all panels.",
+    "fr": "Restauration après réassociation, noms de panneaux par défaut et réglages de date et heure communs à tous les panneaux."
+  },
+  "0.1.60": {
+    "nl": "Reservekopiedownload hersteld: het downloadvenster laadt de benodigde taalmodule voordat de reservekopie wordt opgehaald.",
+    "en": "Fixed backup downloads by loading the required language module before retrieving the backup.",
+    "fr": "Correction du téléchargement des sauvegardes en chargeant le module de langue requis avant leur récupération."
+  },
+  "0.1.61": {
+    "nl": "Nieuwe panelen verbergen standaard de netwerkstatusbalk. Handmatig verbinden is bij toevoegen standaard niet aangevinkt.",
+    "en": "New panels hide the network status strip by default. Manual connection is unchecked during pairing.",
+    "fr": "Les nouveaux panneaux masquent le bandeau réseau par défaut. La connexion manuelle est décochée lors de l’ajout."
+  },
+  "0.1.62": {
+    "nl": "Nieuwe standaardindeling met kamers, gekleurde iconen, huisicoon en ingebouwde Homey-datum, tijd, tijdzone en paneel-IP. Voorbeeldknoppen hebben geen acties.",
+    "en": "New starter layout with rooms, colored icons, a home icon, and built-in Homey date, time, time zone and panel IP. Example buttons have no actions.",
+    "fr": "Nouvelle disposition initiale avec pièces, icônes colorées, maison, date, heure, fuseau horaire et IP du panneau. Les boutons d’exemple ne déclenchent aucune action."
+  },
+  "0.1.63": {
+    "nl": "Paneelnamen volgen naamswijzigingen in Homey en verversen bij openen. Bevestigde IP-wijzigingen werken de verbinding en paneelinformatie direct bij.",
+    "en": "Panel names follow Homey rename events and refresh when opened. Verified IP changes update the connection and panel information immediately.",
+    "fr": "Les noms des panneaux suivent les renommages Homey et sont actualisés à l’ouverture. Les changements d’IP vérifiés actualisent immédiatement la connexion et les informations."
+  },
+  "0.1.64": {
+    "nl": "Vijf herbruikbare knopmodules toegevoegd: Lamp, Volume, Poort, Shutter en Dimmer. Voorbereide acties bewaren kleuren, stappen en standen zonder apparaatkoppeling.",
+    "en": "Added five reusable button modules: Light, Volume, Gate, Shutter and Dimmer. Prepared actions retain colors, steps and positions without device bindings.",
+    "fr": "Ajout de cinq modules réutilisables : Lampe, Volume, Portail, Volet et Variateur. Les actions préparées conservent couleurs, pas et positions sans appareil associé."
+  },
+  "0.1.65": {
+    "nl": "Configuratie controleert alle panelen. Ontbrekende panelen krijgen een rode melding en kunnen met behoud van bibliotheekontwerpen worden verwijderd.",
+    "en": "Configuration checks all panels. Missing panels show a red notice and can be removed while preserving library designs.",
+    "fr": "La configuration vérifie tous les panneaux. Les panneaux absents affichent une alerte rouge et peuvent être supprimés en conservant la bibliothèque."
+  },
+  "0.1.66": {
+    "nl": "Nieuwe panelen ontvangen hun standaardindeling automatisch na koppelen. Paneelkaarten en configuratie tonen of wijzigingen nog verstuurd moeten worden, met een directe verstuurknop.",
+    "en": "New panels receive their starter layout automatically after pairing. Panel cards and configuration show pending changes and a direct send button.",
+    "fr": "Les nouveaux panneaux reçoivent automatiquement leur disposition initiale après l’association. Les cartes et la configuration indiquent les modifications à envoyer avec un bouton dédié."
+  },
+  "0.1.67": {
+    "nl": "Standaard Homey-apparaatblokjes bij koppelen hersteld. Gevonden panelen zijn geselecteerd en Handmatig verbinden staat uit. Het IP-invulveld verschijnt alleen bij een bewuste handmatige keuze.",
+    "en": "Restored native Homey pairing tiles. Discovered panels are selected and manual connection is unchecked. The IP form appears only after explicitly selecting manual connection.",
+    "fr": "Rétablissement des tuiles Homey natives. Les panneaux détectés sont sélectionnés et la connexion manuelle est décochée. Le formulaire IP apparaît uniquement après un choix manuel explicite."
+  },
+  "0.1.68": {
+    "nl": "Plaatsing start met een kort antwoord en haalt het bevestigde resultaat apart op. Ontbrekende antwoorden veroorzaken geen undefined-fout of verouderde status meer. Duidelijkere teksten: Nog te plaatsen en Op paneel plaatsen.",
+    "en": "Placement starts with a short acknowledgement and retrieves the confirmed result separately. Missing responses no longer cause undefined errors or stale status. Clearer placement labels.",
+    "fr": "La mise en place démarre avec un accusé court et récupère séparément le résultat confirmé. Les réponses manquantes ne provoquent plus d’erreur undefined ni d’état obsolète."
+  },
+  "0.1.69": {
+    "nl": "Paneelstatus verduidelijkt naar Actief op paneel en Nog niet geïnstalleerd op paneel.",
+    "en": "Clarified panel status labels to Active on panel and Not yet installed on panel.",
+    "fr": "Clarification des états : Actif sur le panneau et Pas encore installé sur le panneau."
+  },
+  "0.1.70": {
+    "nl": "Ontbrekende koppelteksten ingevuld voor Nederlands, Engels en Frans. Titels, instructies en selectieteksten tonen geen interne vertaalsleutels meer.",
+    "en": "Added missing pairing text in Dutch, English and French. Headings, instructions and selection controls no longer display internal translation keys.",
+    "fr": "Ajout des textes d’association manquants en néerlandais, anglais et français. Les titres, instructions et commandes de sélection n’affichent plus les clés internes."
+  },
+  "0.1.71": {
+    "nl": "Nieuwe en opnieuw toegevoegde panelen starten met een verborgen statusbalk. Opslaan via Homey past de statusbalk direct toe op het paneel en controleert de firmware. De paneelinstellingen verwerken ook selectiewijzigingen betrouwbaar.",
+    "en": "New and re-added panels start with a hidden status bar. Saving through Homey applies the status bar directly and verifies the firmware. Panel settings also reliably process selection changes.",
+    "fr": "Les nouveaux panneaux et les panneaux ajoutés à nouveau démarrent avec la barre d’état masquée. L’enregistrement dans Homey applique directement ce réglage et vérifie le micrologiciel. Les paramètres traitent également les changements de sélection de manière fiable."
+  },
+  "0.1.83": {
+    "nl": "Volledig IP-adres op het paneel, eenheden direct achter de waarde en lege nieuwe schermen met behoud van gedeelde onderdelen. Ontbrekende of uitgeschakelde MQTT-servers geven een waarschuwing zonder het versturen te blokkeren.",
+    "en": "Full panel IP address, units directly after values and blank new screens retaining shared elements. Missing or disabled MQTT servers show a warning without blocking deployment.",
+    "fr": "Adresse IP complète du panneau, unités directement après les valeurs et nouveaux écrans vides conservant les éléments partagés. Les serveurs MQTT absents ou désactivés affichent un avertissement sans bloquer le déploiement."
+  },
+  "0.1.84": {
+    "nl": "Configuratie opent direct terwijl de paneelstatus op de achtergrond wordt gecontroleerd. MQTT-verbindingsdiagnostiek toegevoegd.",
+    "en": "Configuration opens immediately while panel status is checked in the background. Added MQTT connection diagnostics.",
+    "fr": "La configuration s’ouvre immédiatement pendant la vérification du panneau en arrière-plan. Ajout du diagnostic MQTT."
+  },
+  "0.1.85": {
+    "nl": "Niet afronden wordt als lege firmwarewaarde verstuurd in plaats van -1, voor tekstwaarden en waarden met eenheid.",
+    "en": "Disabled rounding is sent as an empty firmware value instead of -1 for text and inline unit values.",
+    "fr": "L’arrondi désactivé est envoyé comme une valeur vide plutôt que -1 pour les textes et les valeurs avec unités intégrées."
+  },
+  "0.1.86": {
+    "nl": "Vorige en volgende versturen expliciete paginanummers, inclusief doorlopen van de eerste naar de laatste pagina en omgekeerd.",
+    "en": "Previous and next send explicit page numbers, including wrapping between the first and last page.",
+    "fr": "Précédent et suivant envoient des numéros de page explicites, avec passage entre la première et la dernière page."
+  },
+  "0.1.87": {
+    "nl": "Het hoofdscherm en de preview laten lege MQTT-waarden zonder plaatsaanduiding of eenheid zien.",
+    "en": "The main display and preview omit the placeholder and unit when an MQTT value is missing.",
+    "fr": "L’écran principal et l’aperçu masquent la valeur de remplacement et l’unité si la donnée MQTT est absente."
+  },
+  "0.1.88": {
+    "nl": "Een ontbrekende MQTT-waarde verschijnt als een vraagteken zonder eenheid.",
+    "en": "Missing MQTT values appear as a question mark without a unit.",
+    "fr": "Les valeurs MQTT manquantes apparaissent sous forme de point d’interrogation sans unité."
+  },
+  "0.1.89": {
+    "nl": "Bij een ontbrekende MQTT-waarde blijft de ingestelde eenheid zichtbaar naast het vraagteken.",
+    "en": "Missing MQTT values display the configured unit next to the question mark.",
+    "fr": "L’unité configurée reste affichée à côté du point d’interrogation si la valeur MQTT est absente."
+  },
+  "0.1.201": {
+    "en": "Added the Button+ V2 temperature sensor to the panel device and Studio designs with firmware 0.3.127 or later.",
+    "nl": "De temperatuursensor van de Button+ V2 is beschikbaar op het paneelapparaat en in Studio-ontwerpen vanaf firmware 0.3.127.",
+    "fr": "Le capteur de température du Button+ V2 est disponible sur le panneau et dans les designs Studio à partir du firmware 0.3.127."
+  },
+  "0.1.202": {
+    "en": "Added a Button+ group in the value picker with live sensor readings and hardware information for the selected panel.",
+    "nl": "De waardekiezer heeft een Button+-groep met actuele sensorwaarden en hardwaregegevens van het geselecteerde paneel.",
+    "fr": "Le sélecteur de valeurs propose un groupe Button+ avec les mesures et les informations matérielles du panneau sélectionné."
+  },
+  "0.1.204": {
+    "en": "New objects are selected automatically. Delete and Backspace step back through the main screen or free button layout.",
+    "nl": "Nieuwe objecten worden direct geselecteerd. Delete en Backspace gaan na wissen terug naar het vorige object op het hoofd- of vrije knopscherm.",
+    "fr": "Les nouveaux objets sont sélectionnés automatiquement. Suppr et Retour arrière reviennent à l’objet précédent sur l’écran principal ou dans la disposition libre."
+  },
+  "0.1.213": {
+    "en": "Added Buienradar GPS and anonymous KNMI WMS rain forecast sources with three screen templates.",
+    "nl": "Buienradar GPS en anoniem KNMI WMS toegevoegd als bronnen voor drie regensjablonen.",
+    "fr": "Ajout de Buienradar GPS et du WMS anonyme du KNMI comme sources pour trois modèles de pluie."
+  },
+  "0.1.220": {
+    "en": "Adds optional diagnostics with recent events, peak memory and a downloadable report. Removes the MQTT topic scanner and fixes incomplete radar downloads so the display can continue updating.",
+    "nl": "Uitgebreide diagnostiek bewaart recente gebeurtenissen en piekgeheugen en biedt een downloadbaar rapport. De MQTT-topicscanner is verwijderd en onvolledige radardownloads blokkeren schermupdates niet meer.",
+    "fr": "Le diagnostic en option conserve les événements récents et le pic de mémoire et propose un rapport téléchargeable. Le scanner de topics MQTT est supprimé et les téléchargements radar incomplets ne bloquent plus les mises à jour à l’écran."
+  },
+  "0.1.221": {
+    "en": "Adds optional diagnostics with recent events, peak memory and a downloadable report. Removes the MQTT topic scanner and fixes incomplete radar downloads so the display can continue updating. The app also starts if Homey blocks the current resident-memory metric.",
+    "nl": "Uitgebreide diagnostiek bewaart recente gebeurtenissen en piekgeheugen en biedt een downloadbaar rapport. De MQTT-topicscanner is verwijderd en onvolledige radardownloads blokkeren schermupdates niet meer. De app start ook als Homey de actuele werkgeheugenmeting blokkeert.",
+    "fr": "Le diagnostic en option conserve les événements récents et le pic de mémoire et propose un rapport téléchargeable. Le scanner de topics MQTT est supprimé et les téléchargements radar incomplets ne bloquent plus les mises à jour à l’écran. L’application démarre aussi si Homey bloque la mesure de la mémoire résidente actuelle."
+  },
+  "0.1.222": {
+    "en": "Places Diagnostics and Diagnostics report together and moves Migrate from Original Firmware to the bottom of Firmware.",
+    "nl": "Zet Diagnostiek en Diagnostiekrapport onder elkaar en verplaatst Overstappen vanaf originele firmware naar de onderkant van Firmware.",
+    "fr": "Regroupe Diagnostic et Rapport de diagnostic et déplace Migrer depuis le micrologiciel d’origine en bas de Firmware."
+  },
+  "0.1.223": {
+    "en": "Reduces Homey memory overhead from the API and editor catalogue. Releases expired export downloads and abandoned firmware uploads.",
+    "nl": "Vermindert het Homey-geheugenverbruik van de API en editorcatalogus. Ruimt verlopen exports en afgebroken firmware-uploads automatisch op.",
+    "fr": "Réduit la mémoire utilisée par l’API Homey et le catalogue de l’éditeur. Libère automatiquement les exports expirés et les transferts de micrologiciel interrompus."
+  },
+  "0.1.224": {
+    "en": "Writes diagnostics as individual log lines and rotates the file automatically. Existing diagnostics reports are preserved.",
+    "nl": "Schrijft diagnostiek als losse logregels en roteert het bestand automatisch. Bestaande diagnostiekrapporten blijven beschikbaar.",
+    "fr": "Écrit le diagnostic ligne par ligne et effectue automatiquement la rotation du fichier. Les rapports existants sont conservés."
+  },
+  "0.1.225": {
+    "en": "Enables temporary V8 profiling via the Homey developer environment when requested.",
+    "nl": "Maakt tijdelijke V8-profilering op verzoek beschikbaar via de Homey-ontwikkelomgeving.",
+    "fr": "Permet le profilage V8 temporaire sur demande via l’environnement de développement Homey."
+  },
+  "0.1.226": {
+    "en": "Retains the latest 600 diagnostic entries in two rotating log files. Rotation does not read historic entries.",
+    "nl": "Behoudt de laatste 600 diagnostiekregels in twee roterende logbestanden. Rotatie leest geen oude regels in.",
+    "fr": "Conserve les 600 dernières entrées de diagnostic dans deux fichiers tournants. La rotation ne relit pas les anciennes entrées."
+  },
+  "0.1.227": {
+    "en": "Reuses the applied panel design between settings changes and encodes MQTT numbers without a preallocated buffer cache.",
+    "nl": "Hergebruikt het geplaatste paneelontwerp tussen wijzigingen en maakt MQTT-buffers pas aan wanneer de encoder ze nodig heeft.",
+    "fr": "Réutilise la configuration appliquée jusqu’à sa modification et alloue les tampons MQTT à la demande."
+  },
+  "0.1.228": {
+    "en": "Releases the temporary SVG raster worker after design compilation, including failed compilations.",
+    "nl": "Sluit de tijdelijke SVG-rasterworker na het compileren van het ontwerp, ook als de compilatie mislukt.",
+    "fr": "Arrête le processus de rastérisation SVG après la compilation du design, y compris en cas d’échec."
+  },
+  "0.1.230": {
+    "en": "Loads the Studio editor when opened and releases it when closed. Updates only system values used by the applied panel design.",
+    "nl": "Laadt de Studio-editor bij openen en geeft die vrij bij sluiten. Werkt alleen systeemwaarden bij die het geplaatste paneelontwerp gebruikt.",
+    "fr": "Charge l’éditeur Studio à l’ouverture et le libère à la fermeture. Actualise uniquement les valeurs système utilisées par le design appliqué."
+  },
+  "0.1.241": {
+    "en": "Panel pages open at the top with a full-width hit area on the send button. A notice identifies differences from the last verified deployment. Main display previews fit text in the same rectangles as the panel.",
+    "nl": "Paneelpagina's openen bovenaan, waar het hele vlak van de verzendknop klikbaar is. Studio meldt afwijkingen van de laatst bevestigde plaatsing. Hoofdschermpreviews passen tekst in dezelfde vakken als het paneel.",
+    "fr": "Les pages de panneau s’ouvrent en haut, avec un bouton d’envoi cliquable sur toute sa surface. Studio signale les écarts depuis le dernier déploiement confirmé. L’aperçu de l’écran principal ajuste le texte dans les mêmes cadres que le panneau."
+  },
+  "0.1.276": {
+    "en": "Adds 13 editable device layouts for the main display, with a preview and automatic suggestions from Homey readings.",
+    "nl": "Voegt 13 bewerkbare apparaatindelingen voor het hoofdscherm toe, met een voorbeeld en automatische suggesties op basis van Homey-waarden.",
+    "fr": "Ajoute 13 modèles modifiables pour l’écran principal, avec aperçu et suggestions à partir des valeurs Homey."
+  },
+  "0.1.695": {
+    "en": "Protect screen transitions with a PIN and open PIN prompts from flows on the selected panel. Add Ethernet for Button+ V2, MQTT incident groups and more controls for recent and permanently dismissed incidents.",
+    "nl": "Beveilig schermovergangen met een PIN en open PIN-schermen vanuit Flows op het gekozen paneel. Nieuw zijn Ethernet voor Button+ V2, MQTT-storingsgroepen en meer opties voor recente en blijvend afgemelde storingen.",
+    "fr": "Protégez les transitions entre écrans par un code PIN et ouvrez un écran PIN depuis les Flows du panneau choisi. Ajout d’Ethernet pour Button+ V2, des groupes d’incidents MQTT et de nouvelles options de gestion des incidents."
+  },
+  "0.1.696": {
+    "en": "Fixes background library storage and editor actions when using local HTTP.",
+    "nl": "Verhelpt problemen met het opslaan van achtergronden en met de editor via lokaal HTTP."
+  },
+  "0.1.706": {
+    "en": "Media group previews reuse a short-lived list of media players and read the current status of the players in the preview.",
+    "nl": "Mediagroepvoorvertoningen hergebruiken kort een lijst met mediaspelers en lezen de actuele status van de betrokken spelers.",
+    "fr": "Les aperçus des groupes multimédias réutilisent brièvement une liste de lecteurs et consultent l’état actuel des lecteurs concernés."
+  },
+  "0.1.733": {
+    "en": "Audio groups get one tile and group volume. Firmware upgrades automatically refresh older active audio layouts and keep saved drafts.",
+    "nl": "Audiogroepen krijgen één tegel en groepsvolume. De firmware-update werkt oudere actieve audio-ontwerpen automatisch bij en behoudt opgeslagen concepten.",
+    "fr": "Les groupes audio disposent d’une tuile et d’un volume commun. La mise à jour du micrologiciel actualise automatiquement les anciennes compositions audio actives et conserve les brouillons."
+  }
+}

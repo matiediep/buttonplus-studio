@@ -1,0 +1,49 @@
+{
+  "studio": {
+    "language": "fr"
+  },
+  "studioPair": {
+    "checkOwner": "Vérifier à nouveau qui gère le panneau",
+    "desktopTimeout": "Le panneau n’a pas pu être ajouté à temps. Réessayez depuis Button+ Studio Desktop.",
+    "setupCode": "Code d’installation affiché sur le panneau",
+    "title": "Connecter votre panneau",
+    "openPairing": "Appuyez deux fois brièvement sur CONFIG sur le panneau.",
+    "intro": "Saisissez l’adresse IP et le code d’installation à cinq caractères affichés sur le panneau.",
+    "address": "Adresse IP du panneau",
+    "connect": "Connecter",
+    "checking": "Vérification du panneau…",
+    "repair": "Reconnecter votre panneau",
+    "repairIntro": "Suivez ces étapes pour reconnecter ce panneau à Homey. Votre composition et vos Flows sont conservés.",
+    "repairCheckAddress": "Vérifiez l’adresse IP et saisissez le code d’installation affiché sur le panneau.",
+    "repairConfirm": "Cliquez sur Connecter dans les deux minutes. Si l’écran de jumelage s’est fermé, appuyez de nouveau deux fois brièvement sur CONFIG.",
+    "repairStatus": "État :",
+    "repairChecking": "Homey cherche le panneau à l’adresse IP saisie…",
+    "repairWaiting": "En attente de la connexion du panneau…",
+    "repairUpdating": "Le panneau a répondu. Homey actualise l’état de l’appareil…",
+    "repairConnected": "Connexion rétablie. Le panneau est de nouveau disponible dans Homey.",
+    "repairPaused": "La connexion est configurée. L’appareil est toujours en pause dans Homey.",
+    "repairWait": "Cela peut prendre environ une minute. Laissez cette fenêtre ouverte.",
+    "repairDone": "Terminé",
+    "repairBusy": "Une réparation de ce panneau est déjà en cours. Attendez qu’elle se termine.",
+    "repairInterrupted": "Homey n’a pas pu rendre l’appareil disponible. Rouvrez la fenêtre de réparation.",
+    "repairUnreachable": "Homey ne peut pas joindre le panneau en mode jumelage. Vérifiez l’adresse IP, appuyez de nouveau deux fois brièvement sur CONFIG et cliquez sur Connecter dès que le panneau affiche le code d’installation.",
+    "repairNoReply": "Le panneau n’a pas encore répondu via HTTP. Appuyez de nouveau deux fois sur CONFIG si l’écran d’association est fermé.",
+    "found": "Panneaux détectés",
+    "searching": "Recherche de panneaux…",
+    "manual": "Connexion manuelle",
+    "next": "Continuer",
+    "retry": "Rechercher à nouveau",
+    "none": "Aucun nouveau panneau trouvé. Relancez la recherche ou choisissez la connexion manuelle.",
+    "selectionError": "La sélection standard des appareils de ce Homey n’a pas pu être chargée.",
+    "adding": "Ajout du panneau…",
+    "nativeList": {
+      "title": "Ajouter des panneaux",
+      "subtitle": "Sélectionnez les panneaux à ajouter. Choisissez Connexion manuelle pour saisir une adresse IP.",
+      "loading": "Recherche de panneaux…",
+      "subtitle-singular": "Sélectionnez le panneau à ajouter.",
+      "nonew": "Aucun nouveau panneau trouvé.",
+      "select_all": "Tout sélectionner",
+      "deselect_all": "Tout désélectionner"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "title": {
+    "nl": "RGB-achterverlichting instellen",
+    "en": "Set RGB rear lighting",
+    "fr": "Régler l’éclairage arrière RVB"
+  },
+  "titleFormatted": {
+    "en": "Set rear lighting to [[mode]], colour [[color]], brightness [[percent]]% on [[rgb_panel]]",
+    "nl": "Zet achterverlichting op [[mode]], kleur [[color]], helderheid [[percent]]% op [[rgb_panel]]",
+    "fr": "Régler l’éclairage arrière sur [[mode]], couleur [[color]], luminosité [[percent]] % sur [[rgb_panel]]"
+  },
+  "hint": {
+    "nl": "Alleen panelen met gedetecteerde RGB-leds verschijnen. Bij Automatisch is het percentage de bovengrens.",
+    "en": "Only panels with detected RGB LEDs are listed. Automatic mode uses the percentage as a maximum.",
+    "fr": "Seuls les panneaux équipés de LED RVB détectées sont proposés. En mode automatique, le pourcentage fixe le maximum."
+  },
+  "args": [
+    {
+      "name": "rgb_panel",
+      "type": "autocomplete",
+      "title": {
+        "nl": "Paneel met RGB-leds",
+        "en": "Panel with RGB LEDs",
+        "fr": "Panneau avec LED RVB"
+      }
+    },
+    {
+      "name": "mode",
+      "type": "dropdown",
+      "title": {
+        "nl": "Modus",
+        "en": "Mode",
+        "fr": "Mode"
+      },
+      "values": [
+        {
+          "id": "button",
+          "title": {
+            "nl": "Volg knoppen",
+            "en": "Follow buttons",
+            "fr": "Suivre les boutons"
+          }
+        },
+        {
+          "id": "fixed",
+          "title": {
+            "nl": "Vast",
+            "en": "Fixed",
+            "fr": "Fixe"
+          }
+        },
+        {
+          "id": "auto",
+          "title": {
+            "nl": "Automatisch",
+            "en": "Automatic",
+            "fr": "Automatique"
+          }
+        }
+      ]
+    },
+    {
+      "name": "color",
+      "type": "text",
+      "required": false,
+      "title": {
+        "nl": "Kleur (#RRGGBB)",
+        "en": "Colour (#RRGGBB)",
+        "fr": "Couleur (#RRGGBB)"
+      }
+    },
+    {
+      "name": "percent",
+      "type": "number",
+      "required": false,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "title": {
+        "nl": "Helderheid of maximum (%)",
+        "en": "Brightness or maximum (%)",
+        "fr": "Luminosité ou maximum (%)"
+      }
+    }
+  ]
+}

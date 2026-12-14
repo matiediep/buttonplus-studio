@@ -1,0 +1,137 @@
+{
+  "workerSha256": "dfee69372a3ed38037826a7035facd413ca08e8e35a7a6084a0d414eb0e96e41",
+  "components": [
+    {
+      "name": "click 8.5.1",
+      "license": "BSD-3-Clause",
+      "files": [
+        "click-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "esp-pylib 1.2.1",
+      "license": "Apache-2.0",
+      "files": [
+        "esp-pylib-LICENSE"
+      ]
+    },
+    {
+      "name": "esptool 5.7.0",
+      "license": "GPL-2.0-or-later",
+      "files": [
+        "esptool-LICENSE"
+      ]
+    },
+    {
+      "name": "intelhex 2.3.0",
+      "license": "See notice",
+      "files": [
+        "intelhex-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "markdown-it-py 4.3.0",
+      "license": "See notice",
+      "files": [
+        "markdown-it-py-LICENSE",
+        "markdown-it-py-LICENSE.markdown-it"
+      ]
+    },
+    {
+      "name": "mdurl 0.1.2",
+      "license": "See notice",
+      "files": [
+        "mdurl-LICENSE"
+      ]
+    },
+    {
+      "name": "Pygments 2.21.0",
+      "license": "BSD-2-Clause",
+      "files": [
+        "Pygments-AUTHORS",
+        "Pygments-LICENSE"
+      ]
+    },
+    {
+      "name": "pyserial 3.5",
+      "license": "See notice",
+      "files": [
+        "pySerial-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "rich 15.0.0",
+      "license": "See notice",
+      "files": [
+        "rich-LICENSE"
+      ]
+    },
+    {
+      "name": "rich-click 1.9.9",
+      "license": "See notice",
+      "files": [
+        "rich-click-LICENSE"
+      ]
+    },
+    {
+      "name": "websockets 17.4",
+      "license": "BSD-3-Clause",
+      "files": [
+        "websockets-LICENSE"
+      ]
+    },
+    {
+      "name": "Python 3.13.16",
+      "license": "PSF",
+      "files": [
+        "CPython-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "OpenSSL 3.6.5",
+      "license": "Apache-2.0",
+      "files": [
+        "OpenSSL-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "mpdecimal 4.0.1",
+      "license": "BSD-2-Clause",
+      "files": [
+        "mpdecimal-COPYRIGHT.txt"
+      ]
+    },
+    {
+      "name": "XZ Utils 5.8.4",
+      "license": "See notice",
+      "files": [
+        "XZ-COPYING",
+        "XZ-COPYING.0BSD",
+        "XZ-COPYING.LGPLv2.1"
+      ]
+    },
+    {
+      "name": "PyInstaller 6.22.3 bootloader and runtime",
+      "license": "GPL-2.0-or-later with PyInstaller exception",
+      "files": [
+        "PyInstaller-COPYING.txt"
+      ]
+    },
+    {
+      "name": "Espressif legacy flasher stub",
+      "license": "GPL-2.0-or-later",
+      "files": [
+        "legacy-stub-README.md"
+      ]
+    },
+    {
+      "name": "Espressif flasher stub",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "stub-LICENSE-APACHE",
+        "stub-LICENSE-MIT",
+        "stub-README.md"
+      ]
+    }
+  ]
+}

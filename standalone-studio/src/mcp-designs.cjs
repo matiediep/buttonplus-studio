@@ -1,0 +1,254 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const {createHash, randomUUID} = require('node:crypto');
+const {validateState} = require('../vendor/studio/lib/StudioDesignModel');
+const DisplayModel = require('../vendor/studio/settings/display-model');
+const IconLibrary = require('../vendor/studio/settings/icon-library');
+
+const tools = require('./mcp-tools.cjs');
+const ColorPalette = require('../vendor/studio/settings/color-palette');
+const elementFields = tools.find(tool=>tool.name==='edit_screen_draft')
+  .inputSchema.properties.changes.items.oneOf[1].properties;
+
+const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const matches = (value, schema) => {
+  if (schema.oneOf) return schema.oneOf.filter(item=>matches(value,item)).length===1;
+  if (schema.enum) return schema.enum.includes(value);
+  switch (schema.type) {
+    case 'object':
+      return value!==null && typeof value==='object' && !Array.isArray(value) &&
+        schema.required.every(key=>Object.hasOwn(value,key)) &&
+        Object.entries(value).every(([key,item])=>Object.hasOwn(schema.properties,key) && matches(item,schema.properties[key]));
+    case 'array':
+      return Array.isArray(value) && value.length>=schema.minItems && value.length<=schema.maxItems &&
+        value.every(item=>matches(item,schema.items));
+    case 'string': return typeof value==='string' && value.length>=(schema.minLength||0) && value.length<=schema.maxLength;
+    case 'integer':
+    case 'number':
+      return Number.isFinite(value) && (schema.type==='number'||Number.isInteger(value)) &&
+        value>=schema.minimum && value<=schema.maximum;
+    case 'boolean': return typeof value==='boolean';
+    default: return false;
+  }
+};
+const panelFor = (state, id) => {
+  const panel = state.panels.find(panel=>panel.id===id);
+  if (!panel) throw new Error('Studio panel not found.');
+  return panel;
+};
+const pageFor = (panel, id) => {
+  const page = panel.pages.find(page=>page.id===id);
+  if (!page) throw new Error('Studio page not found.');
+  return page;
+};
+const screenFor = (state, page) => state.screens.find(screen=>screen.id===page.screen);
+const baseRevision = (panel, page, screen) => digest(page ? [panel.id,page,screen] : [panel.id,panel.pages.map(item=>item.id)]);
+const controllerId = connection => connection ? 'homey:'+connection.url : 'standalone';
+const dataSources = catalog => (catalog.devices||[]).flatMap(device=>
+  (device.capabilities||[]).filter(DisplayModel.isReadableValue).map(cap=>({
+    id:device.id+'|'+cap.id, device:device.name, capability:cap.title||cap.id,
+    zone:device.zoneName||catalog.zones?.find(zone=>zone.id===device.zone)?.name||'', unit:cap.units, type:cap.type,
+  })));
+const formatElement = (element, index) => ({
+  index, type:element.type, ...Object.fromEntries(Object.keys(elementFields)
+    .filter(key=>!['op','index','source'].includes(key) && Object.hasOwn(element,key)).map(key=>[key,element[key]])),
+  ...(element.type==='value' && {source:element.source?.startsWith('mqtt|') ? 'MQTT (existing binding)' : element.source}),
+});
+function updateObjects(screen, changes, data) {
+  const knownSources = new Set(dataSources(data.catalog).map(source=>source.id));
+  for (const {op, index, side, action, type, ...fields} of changes) {
+    if (op==='navigation') {
+      screen.mainButtons ??= {actions:['none','none']};
+      const button = side==='left' ? 0 : 1;
+      screen.mainButtons.actions[button] = action;
+      if (screen.mainButtons.holdSteps) screen.mainButtons.holdSteps[button] = null;
+      continue;
+    }
+    const current = screen.elements[index];
+    if (op!=='add' && !current) throw new Error('Screen object index not found. Read the current draft first.');
+    if (op==='remove') {
+      screen.elements.splice(index,1);
+      continue;
+    }
+    const kind = type || current.type;
+    if (fields.source!==undefined && (kind!=='value'||!knownSources.has(fields.source)))
+      throw new Error('Choose a readable source returned by find_sources.');
+    if (op==='add' && kind==='value' && !fields.source) throw new Error('A value object needs a source.');
+    if (op==='add' && kind==='icon' && !fields.icon) throw new Error('An icon object needs an icon ID.');
+    if (op==='add' && kind==='text' && !fields.text?.trim()) throw new Error('A text object needs text.');
+    const next = {...(current||{type:kind,width:80,align:1}), ...fields};
+    if (fields.fontSize!==undefined) delete next.fontPixels;
+    if (fields.source!==undefined && fields.source!==current?.source) delete next.valueFormat;
+    if (op==='add') screen.elements.push(next);
+    else screen.elements[index]=next;
+  }
+}
+
+function applyDesign(state, draft) {
+  const panel = panelFor(state,draft.panelId);
+  const page = draft.newPage ? null : pageFor(panel,draft.pageId);
+  const original = page && screenFor(state,page);
+  if (baseRevision(panel,page,original)!==draft.base) throw new Error('This page changed in Studio. Read it again and make a new draft.');
+  const screen = structuredClone(draft.screen);
+  const shared = original && state.panels.some(item=>item.pages.some(other=>
+    (item.id!==panel.id || other.id!==page.id) && other.screen===original.id));
+  if (shared) {
+    screen.id = draft.screenId;
+    screen.name = draft.pageName;
+    for (const element of state.globalElements||[]) {
+      const exceptions = element.hiddenOnScreens;
+      if (exceptions?.includes(original.id)) exceptions.push(screen.id);
+    }
+  }
+  const index = state.screens.findIndex(item=>item.id===screen.id);
+  if (index===-1) state.screens.push(screen);
+  else state.screens[index]=screen;
+  if (page) Object.assign(page,{name:draft.pageName,screen:screen.id});
+  else panel.pages.push({id:draft.pageId,name:draft.pageName,enabled:true,screen:screen.id,modules:Array(panel.count).fill('')});
+  panel.dirty=true;
+  return state;
+}
+
+class McpDesigns {
+  constructor(runtime, openPreview) {
+    this.runtime = runtime;
+    this.openPreview = openPreview;
+    this.file = path.join(runtime.directory,'mcp-drafts.json');
+    this.drafts = fs.existsSync(this.file) ? JSON.parse(fs.readFileSync(this.file,'utf8')) : [];
+    if (!Array.isArray(this.drafts)) throw new Error('Invalid Studio MCP draft file.');
+  }
+
+  async snapshot() {
+    const connection = this.runtime.data.homeyConnection;
+    const controller = controllerId(connection);
+    const data = connection ? await this.runtime.homey.call('GET','/studio') : this.runtime.bootstrap();
+    if (connection!==this.runtime.data.homeyConnection) throw new Error('The Studio controller changed. Try again.');
+    return {controller,data};
+  }
+
+  store(drafts) {
+    const temp = this.file+'.tmp';
+    fs.writeFileSync(temp,JSON.stringify(drafts),{mode:0o600});
+    fs.renameSync(temp,this.file);
+    this.drafts=drafts;
+  }
+
+  find(controller, draftId) {
+    return this.drafts.find(draft=>draft.controller===controller&&draft.id===draftId);
+  }
+
+  checkedState(data, draft) {
+    const next = applyDesign(structuredClone(data.state),draft);
+    IconLibrary.setCustom(data.customIcons||[]);
+    try { return validateState(next); }
+    finally { IconLibrary.setCustom(this.runtime.data.customIcons||[]); }
+  }
+
+  async call(name, args) {
+    const definition = tools.find(tool=>tool.name===name);
+    if (!definition) throw new Error('Unknown Button+ tool.');
+    if (!matches(args,definition.inputSchema)) throw new Error('Invalid arguments for '+name+'.');
+    const {controller,data} = await this.snapshot();
+    const {state,catalog} = data;
+    const drafts = this.drafts.filter(draft=>draft.controller===controller);
+    const mode = controller==='standalone' ? 'standalone' : 'Homey';
+    if (name==='list_panels') return {mode, panels:state.panels.map(panel=>({
+      id:panel.id,name:panel.name,room:panel.room,demo:panel.demo,
+      pages:panel.pages.map(page=>({id:page.id,name:page.name,enabled:page.enabled})),
+      drafts:drafts.filter(draft=>draft.panelId===panel.id).map(draft=>({id:draft.id,pageId:draft.pageId,name:draft.pageName})),
+    }))};
+    if (name==='find_sources') {
+      const query=(args.query||'').toLowerCase(), offset=args.offset||0;
+      const sources=dataSources(catalog).filter(item=>[item.device,item.capability,item.zone,item.id].some(value=>String(value).toLowerCase().includes(query)));
+      return {sources:sources.slice(offset,offset+40),nextOffset:sources.length>offset+40?offset+40:null};
+    }
+    if (name==='find_icons') {
+      const query=(args.query||'').toLowerCase();
+      IconLibrary.setCustom(data.customIcons||[]);
+      try {
+        return {icons:IconLibrary.all().filter(icon=>[icon.id,icon.name,icon.category].some(value=>value?.toLowerCase().includes(query))).slice(0,40).map(({id,name})=>({id,name}))};
+      } finally { IconLibrary.setCustom(this.runtime.data.customIcons||[]); }
+    }
+    if (name==='show_draft_preview') {
+      const draft=this.find(controller,args.draftId);
+      if (!draft) throw new Error('Studio draft not found.');
+      this.openPreview(draft.id);
+      return {draftId:draft.id,panelId:draft.panelId,pageName:draft.pageName,preview:'requested'};
+    }
+    const panel = panelFor(state,args.panelId);
+    const isNew = name==='create_page_draft';
+    const prior = isNew ? null : drafts.find(draft=>draft.panelId===panel.id&&draft.pageId===args.pageId);
+    const page = isNew||prior?.newPage ? null : pageFor(panel,args.pageId);
+    const original = page && screenFor(state,page);
+    const base = baseRevision(panel,page,original);
+    const usable = prior?.base===base;
+    const revision = usable ? prior.revision : base;
+    if (name==='get_screen') {
+      const screen = usable ? prior.screen : original;
+      return {mode,panelId:panel.id,pageId:args.pageId,pageName:usable?prior.pageName:page?.name,
+        revision,draftId:prior?.id,staleDraft:Boolean(prior&&!usable),elements:(screen?.elements||[]).map(formatElement),
+        sharedElements:DisplayModel.elements(state,screen).filter(element=>element.allScreens).map(({type,text})=>({type,text})),
+        palette:ColorPalette.colors(state).map(({id,name,color})=>({id,name,color})),
+        navigation:(screen?.mainButtons?.actions||[]).map(item=>['none','previous','next'].includes(item)?item:'Existing configured action')};
+    }
+    if (!isNew && args.revision!==revision) throw new Error('The page or draft changed. Read get_screen and retry using its revision.');
+    const id = prior?.id || randomUUID(), screenId = prior?.screenId || 'screen-'+id;
+    const pageName = (args.pageName || (usable&&prior.pageName) || page?.name || '').trim();
+    if (!pageName) throw new Error('Give the page a name.');
+    const screen = structuredClone((usable&&prior.screen) || original || {id:screenId,name:pageName,elements:[]});
+    updateObjects(screen,args.changes,data);
+    screen.elements=screen.elements.map(element=>element.align!==undefined&&element.align!==1 ? DisplayModel.normalize(element) : element);
+    const draft = {id,controller,panelId:panel.id,pageId:page?.id||prior?.pageId||'page-'+id,
+      panelName:panel.name,newPage:!page,base,revision:randomUUID(),screenId,pageName,screen};
+    this.checkedState(data,draft);
+    this.store([...this.drafts.filter(item=>item.id!==id),draft]);
+    this.openPreview(id);
+    return {draftId:id,panelId:panel.id,pageId:draft.pageId,pageName,revision:draft.revision,preview:'requested',placed:false};
+  }
+
+  preview(draftId) {
+    const controller = controllerId(this.runtime.data.homeyConnection);
+    const draft = draftId ? this.find(controller,draftId) : this.drafts.findLast(item=>item.controller===controller);
+    if (!draft) return null;
+    const {id,revision,panelId,panelName,pageName,screen} = draft;
+    return {id,revision,panelId,panelName,pageName,screen};
+  }
+
+  async adopt({id,revision}) {
+    const {controller,data} = await this.snapshot();
+    const pendingHomey = this.runtime.data.homeyDraft;
+    const cachedHomey = this.runtime.data.homeySnapshot;
+    const redundant = pendingHomey && cachedHomey &&
+      pendingHomey.expectedRevision===cachedHomey.syncRevision &&
+      digest(pendingHomey.state)===digest(cachedHomey.state);
+    if (controller!=='standalone' && pendingHomey && !redundant)
+      throw new Error('Resolve the locally saved Homey edit in Studio before adopting this draft.');
+    const draft = this.find(controller,id);
+    if (!draft || draft.revision!==revision) throw new Error('Open the latest version of the Studio draft.');
+    if (this.runtime.operationBusy || this.runtime.usbBusy || this.runtime.firmware.busy)
+      throw new Error('Wait for the panel operation to finish.');
+    const state = this.checkedState(data,draft);
+    const result = controller==='standalone'
+      ? await this.runtime.dispatch('POST','/studio/state',{state,expectedRevision:data.syncRevision})
+      : await this.runtime.homey.call('POST','/studio/state',{state,expectedRevision:data.syncRevision});
+    // Keep the file usable if a concurrent chat has already made a new revision.
+    if (this.find(controller,id)?.revision===revision) {
+      try { this.store(this.drafts.filter(item=>item.id!==id)); }
+      catch (error) { this.runtime.log('MCP draft cleanup: '+error.message); }
+    }
+    const configuration = controller==='standalone' ? this.runtime.configuration()
+      : {...data.configuration,homeyConnection:{connected:true,url:this.runtime.data.homeyConnection?.url}};
+    const next = {...data,state,configuration,syncRevision:result.syncRevision};
+    if (controller!=='standalone') {
+      if (redundant && this.runtime.data.homeyDraft===pendingHomey) delete this.runtime.data.homeyDraft;
+      this.runtime.data.homeySnapshot=structuredClone(next);
+      try { this.runtime.persist(); }
+      catch (error) { this.runtime.log('Homey snapshot: '+error.message); }
+    }
+    return {data:next,publication:result.publication,panelId:draft.panelId,pageId:draft.pageId};
+  }
+}
+
+module.exports = {McpDesigns, tools};

@@ -1,0 +1,202 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const {webcrypto} = require('node:crypto');
+const climate = {langCode:'en', timeZone:'Europe/Amsterdam'};
+const capability = (id,type,value,attributes={})=>({id,type,value,getable:true,setable:true,...attributes});
+const motion = capability('windowcoverings_state','enum','up',{values:['up','down','idle'].map(id=>({id}))});
+const position = (value,id='windowcoverings_set')=>capability(id,'number',value,{min:0,max:1});
+function hassState(entity,coverClass,coverCommands){
+ return capability('state.cover.'+entity,'string','open',{title:entity,coverClass,coverCommands,setable:false});
+}
+
+const homey = [
+ {id:'blinds',name:'Blinds',class:'blinds',capabilities:[motion,position(1),position(.35,'windowcoverings_tilt_set')]},
+ {id:'curtain',name:'Curtain',class:'curtains',capabilities:[position(.47)]},
+ {id:'awning',name:'Awning',class:'sunshade',capabilities:[motion]},
+ {id:'binary',name:'Binary',class:'window_coverings',capabilities:[capability('windowcoverings_closed','boolean',true)]},
+ {id:'tilt-only',name:'Tilt',class:'blinds',capabilities:[motion,capability('windowcoverings_tilt_down','boolean',false)]},
+ {id:'inverted',name:'Awning, inverted',class:'sunshade',coverClosedAtZero:false,
+  capabilities:[motion,position(.25)]},
+ {id:'inverted-position-only',name:'Shade, inverted',class:'shade',coverClosedAtZero:false,capabilities:[position(.25)]},
+ {id:'roller-shutter',name:'Roller shutter',class:'blinds',coverClass:'shutter',capabilities:[motion,position(.8),position(.2,'windowcoverings_tilt_set')]},
+ {id:'lamp',name:'Lamp',class:'light',capabilities:[capability('onoff','boolean',true)]},
+];
+const hass = [
+ {id:'ha-device:living',name:'Living',capabilities:[
+  hassState('curtain','curtain',['open','close','stop']),
+  capability('windowcoverings_set.cover.curtain','number',65,{min:0,max:100}),
+  hassState('slats','blind',['close_tilt']),
+  hassState('garage','garage',['open','close']),
+  hassState('roller','shade',['open','close']),
+  hassState('unclassified',null,['open','close']),
+ ]},
+];
+const root = path.resolve(__dirname,'..');
+const roots = [root,path.resolve(root,'../standalone-studio/vendor/studio')];
+const base = {version:1,screens:[],modules:[],panels:[],pageTemplates:[]};
+
+for (const sourceRoot of roots) {
+ const load = relative=>require(path.join(sourceRoot,relative));
+ const Pages=load('settings/device-pages');
+ const Starter=load('settings/starter-design');
+ const {compileDesign}=load('lib/native/CompileDesign');
+ const {validateState}=load('lib/StudioCompiler');
+ const {encodeMain,iconCode}=load('lib/native/encode-views');
+ const title=sourceRoot===root?'Homey':'Desktop and native Home Assistant';
+
+ test(title+' selects cover capabilities per device and preserves real positions',()=>{
+  const devices=Pages.coverDevices([...homey,...hass]);
+  assert.equal(devices.length,12);
+  const select=id=>devices.find(device=>device.id===id);
+  const blinds=select('blinds|windowcoverings_state');
+  assert.deepEqual(Pages.coverArtwork(blinds),['venetian-blind','venetian-blind-closed']);
+  assert.equal(Pages.coverState(['up',1],blinds.level),'open');
+  assert.equal(Pages.coverState(['up',0],blinds.level),'closed');
+  assert.equal(Pages.coverState(['opening',0],blinds.level),'opening');
+  assert.deepEqual(Pages.derivedSources(Pages.coverStateSource(blinds)),[blinds.status,blinds.level]);
+  assert.equal(Pages.derivedReading(Pages.coverStateSource(blinds),
+   source=>({value:source===blinds.level?0:'up'})).value,'closed');
+  assert.equal(Pages.coverPercent(65,'ha-device:living|windowcoverings_set.cover.curtain'),35);
+  const panel={count:3,barSlots:[1,2,3]};
+  assert.deepEqual(Pages.coverButtons(blinds,panel).map(key=>key.id),['open','close','half','stop','tilt']);
+  assert.equal(Pages.coverAction(blinds,panel,1,22),'adjust|blinds|windowcoverings_tilt_set|-5');
+  assert.equal(Pages.coverAction(blinds,panel,2,10),'adjust|blinds|windowcoverings_set|-5');
+  const direct=select('inverted|windowcoverings_state');
+  const directSource=Pages.coverStateSource(direct);
+  assert.deepEqual(Pages.derivedSources(directSource),[direct.status,direct.level]);
+  assert.equal(Pages.derivedReading(directSource,ref=>({value:ref===direct.level?0:'down'})).value,'open');
+  assert.equal(Pages.lampReadingText(Pages.coverPositionReading(direct),.25,direct.level),'25%');
+  assert.equal(Pages.lampReadingText(Pages.coverPositionReading(blinds),.25,blinds.level),'75%');
+  assert.equal(Pages.lampReadingText('cover',.25,blinds.tilt),'25%');
+  assert.equal(Pages.coverAction(direct,panel,2,10),'adjust|inverted|windowcoverings_set|5');
+  assert.deepEqual(direct.actions.slice(0,2),['cover|inverted|windowcoverings_state|up','cover|inverted|windowcoverings_state|down']);
+  const positionOnly=select('inverted-position-only|windowcoverings_set');
+  assert.deepEqual(positionOnly.actions.slice(0,3).map(action=>action.split('|').at(-1)),['0','100','50']);
+  const shutter=select('roller-shutter|windowcoverings_state');
+  assert.deepEqual(Pages.coverButtons(shutter,panel).map(key=>key.id),['open','close','half']);
+  assert.deepEqual(Pages.coverButtons(shutter,{count:1,barSlots:[1]}).map(key=>key.id),['half']);
+  assert.equal(Pages.coverAction(shutter,panel,2,10),null);
+  assert.deepEqual(Pages.coverArtwork(shutter),['shutter-fully-open','shutter-closed']);
+  assert.equal(Pages.coverHalfArtwork(shutter),'shutter-open');
+  const existing={devices:[{...blinds,id:shutter.id,name:'Stored name'}]};
+  Pages.refreshCoverDevices(existing,devices);
+  assert.deepEqual(existing.devices,[{...shutter,name:'Stored name'}]);
+  const binary=select('binary|windowcoverings_closed');
+  assert.deepEqual(binary.actions,['off|binary|windowcoverings_closed','on|binary|windowcoverings_closed',null,null]);
+  const slats=select('ha-device:living|state.cover.slats');
+  assert(slats.adjustTilt);
+  assert.equal(Pages.coverAction(slats,panel,1,11),'cover|ha-device:living|state.cover.slats|close_tilt');
+  assert.equal(Pages.coverAction(slats,panel,1,22),null);
+  assert.equal(Pages.coverAction(slats,panel,2,12),null);
+ });
+
+ test(title+' describes the direction button and allows dismissing its tooltip with Escape',()=>{
+  const button=new EventTarget();
+  button.setAttribute=()=>{};
+  const trigger=new EventTarget();
+  trigger.dataset={};
+  trigger.matches=()=>true;
+  trigger.querySelector=()=>button;
+  const setting={}, status={};
+  const controls={querySelector(selector){
+   return selector==='input'?setting:selector.endsWith('-trigger')?trigger:status;
+  }};
+  const context=vm.createContext({
+   DevicePages:Pages,crypto:{getRandomValues:webcrypto.getRandomValues.bind(webcrypto)},studioT:label=>label,esc:label=>label,svg:()=>'<svg></svg>',
+   document:{addEventListener(){},createElement:()=>controls},
+  });
+  const editor=fs.readFileSync(path.join(sourceRoot,'settings/device-pages-ui.js'),'utf8');
+  vm.runInContext(fs.readFileSync(path.join(sourceRoot,'settings/studio-uuid.js'),'utf8'),context);
+  vm.runInContext(editor,context);
+  const select=new EventTarget();
+  select.value='shade';
+  context.bindCoverDirection({append(){}},select,[{id:'shade',actions:['open','close']}]);
+  const [,tooltipId]=controls.innerHTML.match(/aria-describedby="(cover-direction-[0-9a-f-]+)"/);
+  assert(controls.innerHTML.includes(`id="${tooltipId}" role="tooltip">Keert de richting van deze zonwering op het paneel om`));
+  const escape=new Event('keydown',{cancelable:true});
+  Object.defineProperty(escape,'key',{value:'Escape'});
+  button.dispatchEvent(escape);
+  assert.equal(escape.defaultPrevented,true);
+  assert.equal(trigger.dataset.tooltipDismissed,'true');
+  trigger.dispatchEvent(new Event('focusout'));
+  assert.equal(trigger.dataset.tooltipDismissed,undefined);
+ });
+
+ test(title+' keeps swapped commands through refresh, validation and the panel action mapping',()=>{
+  const options={id:'swap-panel',name:'Panel',slots:[1],firmware:'0.3.211',catalog:{devices:homey},weather:[],clock:climate,t:key=>key};
+  const state=Starter.create(structuredClone(base),options);
+  const panel=state.panels[0];
+  const page=panel.pages.find(item=>Pages.resolve(state,item.templateId)?.kind==='cover');
+  const index=page.devices.findIndex(device=>device.id==='blinds|windowcoverings_state');
+  const opening='cover|blinds|windowcoverings_state|up',closing='cover|blinds|windowcoverings_state|down';
+  const pageNo=panel.pages.indexOf(page)+1;
+  const [,,half,stop]=page.devices[index].actions;
+  page.devices[index].actions=[closing,opening,half,stop];
+  const saved=validateState(JSON.parse(JSON.stringify(state)));
+  const savedPanel=saved.panels[0], savedPage=savedPanel.pages[pageNo-1];
+  Pages.refreshCoverDevices(savedPage,Pages.coverDevices(homey));
+  assert.deepEqual(savedPage.devices[index].actions,[closing,opening,half,stop]);
+  assert.equal(Pages.action(savedPanel,128+index,1,pageNo,17),closing);
+  assert.equal(Pages.action(savedPanel,128+index,2,pageNo,18),opening);
+  assert.equal(Pages.overviewShortcutAction(savedPage.devices[index],Pages.overviewShortcuts.primary),closing);
+ });
+
+ test(title+' compiles Coverings after install and reset for all available button layouts',async()=>{
+  const firmware='0.3.211';
+  const coverShortcut=load('settings/icon-library').get('home-color-cover');
+  for (const slots of [[1],[2],[3],[2,3],[1,2,3]]) {
+   const connectorLayout=[{id:0,type:2},...slots.map(id=>({id,type:1}))];
+   const options={id:'test-panel',name:'Panel',slots,firmware,catalog:{devices:[...homey,...hass]},weather:[],clock:climate,t:key=>key};
+   const initial=validateState(Starter.create(structuredClone(base),options));
+   for (const state of [initial,validateState(Starter.create(Starter.withoutUnused(initial,options.id),options))]) {
+    const panel=state.panels[0],page=panel.pages.find(item=>Pages.resolve(state,item.templateId)?.kind==='cover');
+    assert.equal(page.devices.length,12);
+    assert(Object.values(panel.pages[0].navigation).some(link=>link.page===page.id));
+    const compiled=await compileDesign(state,panel.id,{info:{firmware,connectors:connectorLayout}},undefined,undefined,climate);
+    const records=[];
+    for(let offset=1;offset<compiled.wire.length;){
+     const bytes=compiled.wire.readUInt32LE(offset+3);
+     records.push({kind:compiled.wire[offset],data:compiled.wire.subarray(offset+7,offset+7+bytes)});
+     offset+=7+bytes;
+    }
+    const views=records.find(record=>record.kind===15).data;
+    assert.equal(views[0],12);
+    const style=Pages.templateStyle(Pages.resolve(state,page.templateId),state);
+    const endpoint=(icon,x)=>encodeMain(1,{objects:[
+     {id:1,type:'icon',icon,x,y:148,width:24,height:24,size:24,color:style.accent},
+    ]}).subarray(7);
+    for(const type of ['blind','shutter','curtain']){
+     const [open,closed]=Pages.coverArtwork({coverType:type});
+     assert(views.includes(endpoint(open,13)),'the open icon must be on the left for '+type);
+     assert(views.includes(endpoint(closed,288)),'the closed icon must be on the right for '+type);
+    }
+    assert(!records.some(record=>record.kind===4),'Coverings should fit panels with a full image catalogue');
+    assert(compiled.values.some(binding=>binding.source.startsWith('studio-cover|')));
+    assert(compiled.values.some(binding=>binding.lampReading==='cover'));
+    assert(compiled.values.some(binding=>binding.lampReading==='cover-direct'));
+    assert.deepEqual(compiled.customIconIds,[coverShortcut.legacyId]);
+    assert(records.some(record=>record.kind===6&&record.data.includes(coverShortcut.svg)));
+    assert.equal(iconCode('venetian-blind-closed'),241);
+    assert.equal(iconCode(224),224);
+    assert.equal(iconCode('shutter-fully-open'),247);
+    if(slots.length===3&&state===initial){
+     const fallback=await compileDesign(state,panel.id,{info:{firmware:'0.3.210',connectors:connectorLayout}},
+      undefined,undefined,climate);
+     assert(fallback.wire.includes(endpoint('window-open',13)));
+     assert(!fallback.wire.includes(endpoint('shutter-fully-open',13)));
+    }
+    const blindsIndex=page.devices.findIndex(device=>device.coverType==='blind'&&device.id.startsWith('blinds|'));
+    const pageNo=panel.pages.indexOf(page)+1;
+    assert.equal(Pages.action(panel,128+blindsIndex,2,pageNo,slots.length===1?18:10),
+     slots.length===1?'cover|blinds|windowcoverings_state|down':'adjust|blinds|windowcoverings_set|-5');
+   }
+   await assert.rejects(compileDesign(initial,options.id,{info:{firmware:'0.3.'+(Pages.COVER_BUILD-1),connectors:connectorLayout}},
+    undefined,undefined,climate),/raambekleding/);
+  }
+ });
+}

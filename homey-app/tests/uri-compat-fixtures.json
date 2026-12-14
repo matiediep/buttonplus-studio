@@ -1,0 +1,356 @@
+[
+  {
+    "input": "https://192-168-1-174.homey.homeylocal.com",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "",
+      "path": "",
+      "relative": "",
+      "port": "",
+      "host": "192-168-1-174.homey.homeylocal.com",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "192-168-1-174.homey.homeylocal.com",
+      "protocol": "https",
+      "source": "https://192-168-1-174.homey.homeylocal.com",
+      "pathNames": [],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "http://192.168.1.174:80",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "",
+      "path": "",
+      "relative": "",
+      "port": "80",
+      "host": "192.168.1.174",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "192.168.1.174:80",
+      "protocol": "http",
+      "source": "http://192.168.1.174:80",
+      "pathNames": [],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "https://connect.athom.com/socket.io/?EIO=3&transport=websocket",
+    "expected": {
+      "anchor": "",
+      "query": "EIO=3&transport=websocket",
+      "file": "",
+      "directory": "/socket.io/",
+      "path": "/socket.io/",
+      "relative": "/socket.io/?EIO=3&transport=websocket",
+      "port": "",
+      "host": "connect.athom.com",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "connect.athom.com",
+      "protocol": "https",
+      "source": "https://connect.athom.com/socket.io/?EIO=3&transport=websocket",
+      "pathNames": [
+        "socket.io"
+      ],
+      "queryKey": {
+        "EIO": "3",
+        "transport": "websocket"
+      }
+    }
+  },
+  {
+    "input": "ws://localhost:9002/path?token=a%2Fb&blank=#fragment",
+    "expected": {
+      "anchor": "fragment",
+      "query": "token=a%2Fb&blank=",
+      "file": "",
+      "directory": "/path",
+      "path": "/path",
+      "relative": "/path?token=a%2Fb&blank=#fragment",
+      "port": "9002",
+      "host": "localhost",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "localhost:9002",
+      "protocol": "ws",
+      "source": "ws://localhost:9002/path?token=a%2Fb&blank=#fragment",
+      "pathNames": [
+        "path"
+      ],
+      "queryKey": {
+        "token": "a%2Fb",
+        "blank": ""
+      }
+    }
+  },
+  {
+    "input": "wss://[2001:db8::1]:443/socket.io/?a=b",
+    "expected": {
+      "anchor": "",
+      "query": "a=b",
+      "file": "",
+      "directory": "/socket.io/",
+      "path": "/socket.io/",
+      "relative": "/socket.io/?a=b",
+      "port": "443",
+      "host": "2001:db8::1",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "2001:db8::1:443",
+      "protocol": "wss",
+      "source": "wss://[2001:db8::1]:443/socket.io/?a=b",
+      "ipv6uri": true,
+      "pathNames": [
+        "socket.io"
+      ],
+      "queryKey": {
+        "a": "b"
+      }
+    }
+  },
+  {
+    "input": "192.168.1.174:80",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "",
+      "path": "",
+      "relative": "",
+      "port": "80",
+      "host": "192.168.1.174",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "192.168.1.174:80",
+      "protocol": "",
+      "source": "192.168.1.174:80",
+      "pathNames": [],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "localhost",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "",
+      "path": "",
+      "relative": "",
+      "port": "",
+      "host": "localhost",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "localhost",
+      "protocol": "",
+      "source": "localhost",
+      "pathNames": [],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "//homey.local:8080/a/b",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "//homey.local:8080/a/b",
+      "path": "//homey.local:8080/a/b",
+      "relative": "//homey.local:8080/a/b",
+      "port": "",
+      "host": "",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "",
+      "protocol": "",
+      "source": "//homey.local:8080/a/b",
+      "pathNames": [
+        "homey.local:8080",
+        "a",
+        "b"
+      ],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "https://user:password@homey.local:8443/a/file.json?a=1&a=2&x=a=b",
+    "expected": {
+      "anchor": "",
+      "query": "a=1&a=2&x=a=b",
+      "file": "file.json",
+      "directory": "/a/",
+      "path": "/a/file.json",
+      "relative": "/a/file.json?a=1&a=2&x=a=b",
+      "port": "8443",
+      "host": "homey.local",
+      "password": "password",
+      "user": "user",
+      "userInfo": "user:password",
+      "authority": "user:password@homey.local:8443",
+      "protocol": "https",
+      "source": "https://user:password@homey.local:8443/a/file.json?a=1&a=2&x=a=b",
+      "pathNames": [
+        "a",
+        "file.json"
+      ],
+      "queryKey": {
+        "a": "2",
+        "x": "a=b"
+      }
+    }
+  },
+  {
+    "input": "http://homey.local",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "",
+      "path": "",
+      "relative": "",
+      "port": "",
+      "host": "homey.local",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "homey.local",
+      "protocol": "http",
+      "source": "http://homey.local",
+      "pathNames": [],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "https://homey.local/a//b/",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "/a//b/",
+      "path": "/a//b/",
+      "relative": "/a//b/",
+      "port": "",
+      "host": "homey.local",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "homey.local",
+      "protocol": "https",
+      "source": "https://homey.local/a//b/",
+      "pathNames": [
+        "a",
+        "b"
+      ],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "http://homey.local/a.b/c",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "/a.b/c",
+      "path": "/a.b/c",
+      "relative": "/a.b/c",
+      "port": "",
+      "host": "homey.local",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "homey.local",
+      "protocol": "http",
+      "source": "http://homey.local/a.b/c",
+      "pathNames": [
+        "a.b",
+        "c"
+      ],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "http://homey.local:80/socket.io/",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "/socket.io/",
+      "path": "/socket.io/",
+      "relative": "/socket.io/",
+      "port": "80",
+      "host": "homey.local",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "homey.local:80",
+      "protocol": "http",
+      "source": "http://homey.local:80/socket.io/",
+      "pathNames": [
+        "socket.io"
+      ],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "wss://[::1]/",
+    "expected": {
+      "anchor": "",
+      "query": "",
+      "file": "",
+      "directory": "/",
+      "path": "/",
+      "relative": "/",
+      "port": "",
+      "host": "::1",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "::1",
+      "protocol": "wss",
+      "source": "wss://[::1]/",
+      "ipv6uri": true,
+      "pathNames": [],
+      "queryKey": {}
+    }
+  },
+  {
+    "input": "http://Homey.LOCAL/path?q=%20&raw=a+b",
+    "expected": {
+      "anchor": "",
+      "query": "q=%20&raw=a+b",
+      "file": "",
+      "directory": "/path",
+      "path": "/path",
+      "relative": "/path?q=%20&raw=a+b",
+      "port": "",
+      "host": "Homey.LOCAL",
+      "password": "",
+      "user": "",
+      "userInfo": "",
+      "authority": "Homey.LOCAL",
+      "protocol": "http",
+      "source": "http://Homey.LOCAL/path?q=%20&raw=a+b",
+      "pathNames": [
+        "path"
+      ],
+      "queryKey": {
+        "q": "%20",
+        "raw": "a+b"
+      }
+    }
+  }
+]

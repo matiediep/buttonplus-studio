@@ -1,0 +1,57 @@
+{
+  "title": {
+    "en": "PIN screen finished",
+    "nl": "PIN-scherm afgerond",
+    "fr": "Écran PIN terminé"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "name": "request_id",
+      "type": "string",
+      "title": {
+        "en": "Request ID",
+        "nl": "Aanvraag-ID",
+        "fr": "ID de demande"
+      }
+    },
+    {
+      "name": "outcome",
+      "type": "string",
+      "title": {
+        "en": "Outcome",
+        "nl": "Uitkomst",
+        "fr": "Résultat"
+      }
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "title": {
+        "en": "Name",
+        "nl": "Naam",
+        "fr": "Nom"
+      }
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "title": {
+        "en": "Heading",
+        "nl": "Koptekst",
+        "fr": "En-tête"
+      }
+    }
+  ]
+}

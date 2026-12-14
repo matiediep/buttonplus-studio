@@ -1,0 +1,213 @@
+{
+  "title": {
+    "nl": "Notificatie toevoegen of bijwerken",
+    "en": "Add or update notification",
+    "fr": "Ajouter ou modifier une notification"
+  },
+  "titleFormatted": {
+    "nl": "Notificatie toevoegen of bijwerken [[notification_id]]: [[text]] ([[color]])",
+    "en": "Add or update notification [[notification_id]]: [[text]] ([[color]])",
+    "fr": "Ajouter ou modifier une notification [[notification_id]]: [[text]] ([[color]])"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    },
+    {
+      "name": "notification_id",
+      "title": {
+        "nl": "Notificatie-ID",
+        "en": "Notification ID",
+        "fr": "Identifiant de notification"
+      },
+      "type": "text"
+    },
+    {
+      "name": "text",
+      "title": {
+        "nl": "Tekst",
+        "en": "Text",
+        "fr": "Texte"
+      },
+      "type": "text"
+    },
+    {
+      "name": "color",
+      "title": {
+        "nl": "Kleur",
+        "en": "Color",
+        "fr": "Couleur"
+      },
+      "type": "dropdown",
+      "values": [
+        {
+          "id": "red",
+          "label": {
+            "nl": "Rood",
+            "en": "Red",
+            "fr": "Rouge"
+          }
+        },
+        {
+          "id": "coral",
+          "label": {
+            "nl": "Koraal",
+            "en": "Coral",
+            "fr": "Corail"
+          }
+        },
+        {
+          "id": "orange",
+          "label": {
+            "nl": "Oranje",
+            "en": "Orange",
+            "fr": "Orange"
+          }
+        },
+        {
+          "id": "amber",
+          "label": {
+            "nl": "Amber",
+            "en": "Amber",
+            "fr": "Ambre"
+          }
+        },
+        {
+          "id": "yellow",
+          "label": {
+            "nl": "Geel",
+            "en": "Yellow",
+            "fr": "Jaune"
+          }
+        },
+        {
+          "id": "lime",
+          "label": {
+            "nl": "Limoen",
+            "en": "Lime",
+            "fr": "Citron vert"
+          }
+        },
+        {
+          "id": "green",
+          "label": {
+            "nl": "Groen",
+            "en": "Green",
+            "fr": "Vert"
+          }
+        },
+        {
+          "id": "emerald",
+          "label": {
+            "nl": "Smaragd",
+            "en": "Emerald",
+            "fr": "Émeraude"
+          }
+        },
+        {
+          "id": "mint",
+          "label": {
+            "nl": "Mint",
+            "en": "Mint",
+            "fr": "Menthe"
+          }
+        },
+        {
+          "id": "turquoise",
+          "label": {
+            "nl": "Turkoois",
+            "en": "Turquoise",
+            "fr": "Turquoise"
+          }
+        },
+        {
+          "id": "cyan",
+          "label": {
+            "nl": "Cyaan",
+            "en": "Cyan",
+            "fr": "Cyan"
+          }
+        },
+        {
+          "id": "sky_blue",
+          "label": {
+            "nl": "Hemelsblauw",
+            "en": "Sky blue",
+            "fr": "Bleu ciel"
+          }
+        },
+        {
+          "id": "blue",
+          "label": {
+            "nl": "Blauw",
+            "en": "Blue",
+            "fr": "Bleu"
+          }
+        },
+        {
+          "id": "indigo",
+          "label": {
+            "nl": "Indigo",
+            "en": "Indigo",
+            "fr": "Indigo"
+          }
+        },
+        {
+          "id": "violet",
+          "label": {
+            "nl": "Violet",
+            "en": "Violet",
+            "fr": "Violet"
+          }
+        },
+        {
+          "id": "purple",
+          "label": {
+            "nl": "Paars",
+            "en": "Purple",
+            "fr": "Pourpre"
+          }
+        },
+        {
+          "id": "magenta",
+          "label": {
+            "nl": "Magenta",
+            "en": "Magenta",
+            "fr": "Magenta"
+          }
+        },
+        {
+          "id": "pink",
+          "label": {
+            "nl": "Roze",
+            "en": "Pink",
+            "fr": "Rose"
+          }
+        },
+        {
+          "id": "silver",
+          "label": {
+            "nl": "Zilver",
+            "en": "Silver",
+            "fr": "Argent"
+          }
+        },
+        {
+          "id": "charcoal",
+          "label": {
+            "nl": "Antraciet",
+            "en": "Charcoal",
+            "fr": "Anthracite"
+          }
+        }
+      ]
+    }
+  ]
+}

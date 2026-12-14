@@ -1,0 +1,57 @@
+{
+  "pages": {
+    "1": {
+      "03": {
+        "type": 5,
+        "objects": [
+          {
+            "type": "mediaMap",
+            "valueId": 50,
+            "x": 0,
+            "y": 0,
+            "width": 80,
+            "height": 80,
+            "size": "auto",
+            "color": "#FFFFFF",
+            "fallback": {
+              "icon": "cloud"
+            },
+            "options": [
+              {
+                "value": "zonnig",
+                "icon": "sun"
+              },
+              {
+                "value": "bewolkt",
+                "icon": "partly-cloudy"
+              },
+              {
+                "value": "zwaar_bewolkt",
+                "icon": "cloud"
+              },
+              {
+                "value": "regen",
+                "icon": "rain"
+              },
+              {
+                "value": "zware_regen",
+                "icon": "rain-heavy"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "valueId": 50,
+            "text": "Weer",
+            "x": 80,
+            "y": 0,
+            "width": 80,
+            "height": 80,
+            "size": "auto",
+            "color": "#FFFFFF"
+          }
+        ]
+      }
+    }
+  }
+}

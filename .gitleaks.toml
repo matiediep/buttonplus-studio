@@ -1,0 +1,15 @@
+title = "Controle op geheimen in Git"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "plaintext-credential-assignment"
+description = "Wachtwoord of geheim als letterlijke waarde in code of configuratie"
+regex = '''(?i)\b(?:password|passwd|client[_-]?secret|api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token)\b["']?\s*[:=]\s*["']([^"'\r\n]+)["']'''
+secretGroup = 1
+
+[[rules.allowlists]]
+description = "Expliciete, herkenbare placeholders voor voorbeeldconfiguratie"
+regexTarget = "secret"
+regexes = ['''(?i)^(?:change[-_]?me|replace[-_]?me|<[^<>]+>|\$\{[a-z_][a-z0-9_]*\})$''']

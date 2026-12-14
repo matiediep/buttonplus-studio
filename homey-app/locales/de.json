@@ -1,0 +1,49 @@
+{
+  "studio": {
+    "language": "de"
+  },
+  "studioPair": {
+    "checkOwner": "Zuständigkeit erneut prüfen",
+    "desktopTimeout": "Das Panel konnte nicht rechtzeitig hinzugefügt werden. Versuche es erneut in Button+ Studio Desktop.",
+    "setupCode": "Installationscode auf dem Panel",
+    "title": "Panel koppeln",
+    "openPairing": "Drücke am Panel zweimal kurz CONFIG.",
+    "intro": "Gib die IP-Adresse und den fünfstelligen Installationscode ein, die das Panel anzeigt.",
+    "address": "IP-Adresse des Panels",
+    "connect": "Verbinden",
+    "checking": "Panel-Identität wird geprüft…",
+    "repair": "Panel erneut verbinden",
+    "repairIntro": "Verbinde das Panel so erneut mit Homey. Dein Design und deine Flows bleiben erhalten.",
+    "repairCheckAddress": "Prüfe die IP-Adresse und gib den Installationscode des Panels ein.",
+    "repairConfirm": "Klicke innerhalb von zwei Minuten auf Verbinden. Ist der Kopplungsbildschirm bereits geschlossen, drücke erneut zweimal kurz CONFIG.",
+    "repairStatus": "Status:",
+    "repairChecking": "Homey sucht das Panel unter der eingegebenen IP-Adresse…",
+    "repairWaiting": "Warten auf die Verbindung mit dem Panel…",
+    "repairUpdating": "Das Panel hat geantwortet. Homey aktualisiert den Gerätestatus…",
+    "repairConnected": "Verbindung wiederhergestellt. Das Panel ist in Homey wieder verfügbar.",
+    "repairPaused": "Die Verbindung steht. Das Gerät ist in Homey noch pausiert.",
+    "repairWait": "Dies kann etwa eine Minute dauern. Lass dieses Fenster geöffnet.",
+    "repairDone": "Fertig",
+    "repairBusy": "Die Verbindung für dieses Panel wird bereits repariert. Warte, bis der Vorgang abgeschlossen ist.",
+    "repairInterrupted": "Homey konnte das Gerät nicht verfügbar machen. Öffne das Reparaturfenster erneut.",
+    "repairUnreachable": "Homey erreicht das Panel im Kopplungsmodus nicht. Prüfe die IP-Adresse, drücke erneut zweimal kurz CONFIG und klicke auf Verbinden, sobald der Installationscode angezeigt wird.",
+    "repairNoReply": "Das Panel hat noch nicht über HTTP geantwortet. Drücke erneut zweimal CONFIG, wenn der Kopplungsbildschirm geschlossen ist.",
+    "found": "Gefundene Panels",
+    "searching": "Panels werden gesucht…",
+    "manual": "Manuell verbinden",
+    "next": "Weiter",
+    "retry": "Erneut suchen",
+    "none": "Keine neuen Panels gefunden. Suche erneut oder wähle die manuelle Verbindung.",
+    "selectionError": "Die Standard-Geräteauswahl konnte auf diesem Homey nicht geladen werden.",
+    "adding": "Panel wird hinzugefügt…",
+    "nativeList": {
+      "title": "Panels hinzufügen",
+      "subtitle": "Wähle die Panels aus, die du hinzufügen willst. Unter Manuell verbinden kannst du selbst eine IP-Adresse eingeben.",
+      "loading": "Panels werden gesucht…",
+      "subtitle-singular": "Wähle das Panel aus, das du hinzufügen willst.",
+      "nonew": "Keine neuen Panels gefunden.",
+      "select_all": "Alles auswählen",
+      "deselect_all": "Auswahl aufheben"
+    }
+  }
+}

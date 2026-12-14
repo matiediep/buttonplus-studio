@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+hook_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+sensitive_paths=$(git diff --cached --name-only --diff-filter=ACMR -- \
+    ':(glob,icase)**/.env' ':(glob,icase)**/.env.*' \
+    ':(glob,icase)**/*.key' ':(glob,icase)**/*.p12' \
+    ':(glob,icase)**/*.pfx' ':(glob,icase)**/secrets.yaml' \
+    ':(glob,icase)**/secrets.yml' \
+    ':(exclude,glob,icase)**/.env.example' \
+    ':(exclude,glob,icase)**/.env.*.example')
+if [ -n "$sensitive_paths" ]; then
+    echo "Commit geblokkeerd: de selectie bevat een bestand dat voor lokale geheimen is bedoeld." >&2
+    exit 1
+fi
+
+exec "$hook_dir/scan-secrets" git --staged .

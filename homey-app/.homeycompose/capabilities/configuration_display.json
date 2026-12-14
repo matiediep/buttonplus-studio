@@ -1,0 +1,173 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Selected screen layout",
+    "nl": "Gekozen schermindeling",
+    "fr": "Disposition d’écran sélectionnée"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": null,
+  "values": [
+    {
+      "id": "0",
+      "title": {
+        "en": "Layout 1",
+        "nl": "Indeling 1",
+        "fr": "Disposition 1"
+      }
+    },
+    {
+      "id": "1",
+      "title": {
+        "en": "Layout 2",
+        "nl": "Indeling 2",
+        "fr": "Disposition 2"
+      }
+    },
+    {
+      "id": "2",
+      "title": {
+        "en": "Layout 3",
+        "nl": "Indeling 3",
+        "fr": "Disposition 3"
+      }
+    },
+    {
+      "id": "3",
+      "title": {
+        "en": "Layout 4",
+        "nl": "Indeling 4",
+        "fr": "Disposition 4"
+      }
+    },
+    {
+      "id": "4",
+      "title": {
+        "en": "Layout 5",
+        "nl": "Indeling 5",
+        "fr": "Disposition 5"
+      }
+    },
+    {
+      "id": "5",
+      "title": {
+        "en": "Layout 6",
+        "nl": "Indeling 6",
+        "fr": "Disposition 6"
+      }
+    },
+    {
+      "id": "6",
+      "title": {
+        "en": "Layout 7",
+        "nl": "Indeling 7",
+        "fr": "Disposition 7"
+      }
+    },
+    {
+      "id": "7",
+      "title": {
+        "en": "Layout 8",
+        "nl": "Indeling 8",
+        "fr": "Disposition 8"
+      }
+    },
+    {
+      "id": "8",
+      "title": {
+        "en": "Layout 9",
+        "nl": "Indeling 9",
+        "fr": "Disposition 9"
+      }
+    },
+    {
+      "id": "9",
+      "title": {
+        "en": "Layout 10",
+        "nl": "Indeling 10",
+        "fr": "Disposition 10"
+      }
+    },
+    {
+      "id": "10",
+      "title": {
+        "en": "Layout 11",
+        "nl": "Indeling 11",
+        "fr": "Disposition 11"
+      }
+    },
+    {
+      "id": "11",
+      "title": {
+        "en": "Layout 12",
+        "nl": "Indeling 12",
+        "fr": "Disposition 12"
+      }
+    },
+    {
+      "id": "12",
+      "title": {
+        "en": "Layout 13",
+        "nl": "Indeling 13",
+        "fr": "Disposition 13"
+      }
+    },
+    {
+      "id": "13",
+      "title": {
+        "en": "Layout 14",
+        "nl": "Indeling 14",
+        "fr": "Disposition 14"
+      }
+    },
+    {
+      "id": "14",
+      "title": {
+        "en": "Layout 15",
+        "nl": "Indeling 15",
+        "fr": "Disposition 15"
+      }
+    },
+    {
+      "id": "15",
+      "title": {
+        "en": "Layout 16",
+        "nl": "Indeling 16",
+        "fr": "Disposition 16"
+      }
+    },
+    {
+      "id": "16",
+      "title": {
+        "en": "Layout 17",
+        "nl": "Indeling 17",
+        "fr": "Disposition 17"
+      }
+    },
+    {
+      "id": "17",
+      "title": {
+        "en": "Layout 18",
+        "nl": "Indeling 18",
+        "fr": "Disposition 18"
+      }
+    },
+    {
+      "id": "18",
+      "title": {
+        "en": "Layout 19",
+        "nl": "Indeling 19",
+        "fr": "Disposition 19"
+      }
+    },
+    {
+      "id": "19",
+      "title": {
+        "en": "Layout 20",
+        "nl": "Indeling 20",
+        "fr": "Disposition 20"
+      }
+    }
+  ]
+}

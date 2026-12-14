@@ -1,0 +1,65 @@
+{
+  "title": {
+    "en": "Layout button !{{is|is not}} on",
+    "nl": "Knop in indeling !{{is aan|is uit}}",
+    "fr": "Le bouton de la disposition !{{est activé|est désactivé}}"
+  },
+  "titleFormatted": {
+    "en": "[[left_right]] button in layout [[config]] !{{is|is not}} on",
+    "nl": "[[left_right]] knop in indeling [[config]] !{{is aan|is uit}}",
+    "fr": "Le bouton [[left_right]] de la disposition [[config]] !{{est activé|est désactivé}}"
+  },
+  "args": [
+    {
+      "type": "dropdown",
+      "name": "left_right",
+      "title": {
+        "en": "Button side",
+        "nl": "Knopzijde",
+        "fr": "Côté du bouton"
+      },
+      "values": [
+        {
+          "id": "left",
+          "title": {
+            "en": "Left",
+            "nl": "Links",
+            "fr": "Gauche"
+          }
+        },
+        {
+          "id": "right",
+          "title": {
+            "en": "Right",
+            "nl": "Rechts",
+            "fr": "Droite"
+          }
+        }
+      ]
+    },
+    {
+      "type": "autocomplete",
+      "name": "config",
+      "title": {
+        "en": "Layout selection",
+        "nl": "Indelingskeuze",
+        "fr": "Choix de disposition"
+      }
+    },
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ],
+  "hint": {
+    "en": "Checks the current state of the selected panel.",
+    "nl": "Controleert de actuele status van het gekozen paneel.",
+    "fr": "Vérifie l’état actuel du panneau sélectionné."
+  }
+}

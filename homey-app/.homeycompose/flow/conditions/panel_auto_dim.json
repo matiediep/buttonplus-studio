@@ -1,0 +1,29 @@
+{
+  "title": {
+    "nl": "Schermen !{{dimmen automatisch|hebben vaste helderheid}}",
+    "en": "Screens !{{dim automatically|have fixed brightness}}",
+    "fr": "Les écrans !{{s’ajustent automatiquement|ont une luminosité fixe}}"
+  },
+  "titleFormatted": {
+    "nl": "Schermen !{{dimmen automatisch|hebben vaste helderheid}}",
+    "en": "Screens !{{dim automatically|have fixed brightness}}",
+    "fr": "Les écrans !{{s’ajustent automatiquement|ont une luminosité fixe}}"
+  },
+  "hint": {
+    "nl": "Gebruikt de laatst bevestigde modus van het verbonden paneel.",
+    "en": "Uses the last confirmed mode of the connected panel.",
+    "fr": "Utilise le dernier mode confirmé du panneau connecté."
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1284 @@
+// Refresh identity fields without replacing open designs or unsaved app settings.
+async function refreshPanelMetadata(){
+ try {
+  const revision=typeof designRevision==='number'?designRevision:null;
+  const latest=await api('GET','/studio/configuration');
+  if(!configuration)return;
+  configuration.panels=latest.panels;
+  if(latest.panelBroker)configuration.panelBroker=latest.panelBroker;
+  let hardwareChanged=false;
+  for (const current of state.panels) {
+   const live=latest.panels.find(p=>p.id===current.id);
+   if (live?.name) current.name=live.name;
+   if (publicationCanMerge(revision)) {
+    if (typeof live?.needsDeploy==='boolean') current.dirty=live.needsDeploy;
+    if (live?.deviceSettings) current.deviceSettings={...live.deviceSettings};
+   }
+   if (!live?.available || !Array.isArray(live.barSlots)) continue;
+   const before=JSON.stringify([current.count,current.pages.map(p=>p.modules)]);
+   if (DisplayModel.syncPanelBars(current,live.barSlots,live.previousBarSlots)) {
+    hardwareChanged=true;
+    const changed=before!==JSON.stringify([current.count,current.pages.map(p=>p.modules)]);
+    if (changed) {current.dirty=true;live.needsDeploy=true;}
+   }
+  }
+  if (hardwareChanged) persist();
+ }catch(error){toast(error.message);}
+}
+/* General configuration UI, using the settings supported by the original driver. */
+let configuration=null,configurationSection='colors',configurationSaving=false;
+const configurationEdits=new Set();
+function panelPresence(id){return configuration?.panels.find(p=>p.id===id)||{missing:true,available:false};}
+function panelMainDisplayRgb(panel){
+ return DisplayModel.hasMainDisplayRgb(panelPresence(panel?.id).connectors);
+}
+function displayPreviewRgbAttribute(panel){
+ return panelMainDisplayRgb(panel) ? '' : ' data-main-display-rgb="false"';
+}
+function panelReconnectButton(id) {
+ return `<button type="button" data-action="reconnect-panel" data-value="${esc(id)}">${studioT('Opnieuw verbinden')}</button>`;
+}
+function showPanelReconnectDialog(id) {
+ const p=state.panels.find(p=>p.id===id),live=panelPresence(id);
+ if(!p||p.demo||live.missing)return;
+ modal(studioT('Paneel opnieuw verbinden'),p.name,`
+  <p>${studioT('Druk twee keer kort op CONFIG op het paneel.')}</p>
+  <label class="field"><span>${studioT('IP-adres')}</span><input id="reconnect-panel-ip" value="${esc(live.ip||'')}" inputmode="decimal" maxlength="15" autocomplete="off"></label>
+  <label class="field"><span>${studioT('Installatiecode op het paneel')}</span><input id="reconnect-panel-code" maxlength="5" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
+  <p id="reconnect-panel-status" role="status">${studioT('Je opgeslagen ontwerp blijft beschikbaar om opnieuw te plaatsen.')}</p>`,
+  `<button data-action="close">${studioT('Annuleren')}</button><button type="button" class="primary" data-action="confirm-reconnect-panel" data-value="${esc(id)}">${studioT('Verbinden')}</button>`);
+}
+async function reconnectSavedPanel(id) {
+ const dialog=$('#modal'),button=dialog.querySelector('[data-action="confirm-reconnect-panel"]');
+ if(!button||button.disabled)return;
+ const cancelButtons=dialog.querySelectorAll('[data-action="close"]');
+ const address=$('#reconnect-panel-ip'),code=$('#reconnect-panel-code'),status=$('#reconnect-panel-status');
+ const details={id,action:'pair',address:address.value.trim(),code:code.value.trim()};
+ if(!details.address||details.code.length!==5){
+  status.textContent=studioT('Controleer het IP-adres en vul de installatiecode van vijf tekens in.');
+  (details.address?code:address).focus();
+  return;
+ }
+ const keepOpen=event=>event.preventDefault();
+ dialog.addEventListener('cancel',keepOpen);
+ for(const cancel of cancelButtons)cancel.disabled=true;
+ address.readOnly=code.readOnly=button.disabled=true;
+ try {
+  status.textContent=studioT('Paneel opnieuw verbinden…');
+  await queueSave();
+  const result=await api('POST','/studio/panel-transport',details);
+  code.value='';
+  dialog.close();
+  await refreshPanelMetadata();
+  render();
+  toast(studioT(result.available?'Paneel opnieuw verbonden.':'De koppeling is ingesteld. Het paneel staat nog op pauze.'));
+ }catch(error){
+  status.textContent=studioT(error.message);
+ }finally{
+  dialog.removeEventListener('cancel',keepOpen);
+  for(const cancel of cancelButtons)cancel.disabled=false;
+  address.readOnly=code.readOnly=button.disabled=false;
+ }
+}
+function panelAvailabilityView(){
+ if(!configuration)return '';
+ const absent=state.panels.filter(p=>{const live=panelPresence(p.id);return live.missing||live.available===false;});
+ if(!absent.length)return '';
+ return `<div class="panel-availability">${absent.map(p=>{
+  const live=panelPresence(p.id);
+  return `<section class="panel-not-found" role="alert"><div><strong>${esc(p.name)} · ${studioT(live.missing?'Paneel niet gevonden':'Paneel niet bereikbaar')}</strong><p>${studioT(live.missing?'Dit paneel is niet meer gekoppeld aan Homey. Je kunt de opgeslagen paneelconfiguratie verwijderen.':'Het paneel is nog gekoppeld aan Homey. Controleer de stroomvoorziening en netwerkverbinding.')}</p></div>${live.missing?`<button class="danger" data-action="remove-missing-panel" data-value="${esc(p.id)}">${studioT("Paneel verwijderen")}</button>`:panelReconnectButton(p.id)}</section>`;
+ }).join('')}<button class="small" data-action="check-panels">${studioT("Opnieuw controleren")}</button></div>`;
+}
+let publishingPanelId=null,preparingPanelId=null,savingPanelDraft=false,publicationPollBusy=false,publicationEpoch=0;
+function publicationCanMerge(revision){return typeof designRevision==='undefined'||revision===designRevision&&lastSavedRevision===designRevision;}
+function placementProgressLabel(progress) {
+ if(progress?.stage==='sending' && progress.total>0)
+  return studioT("Ontwerp versturen · ⟦0⟧%",{0:Math.floor(100*progress.sent/progress.total)});
+ if(progress?.stage==='confirming')return studioT("Wachten op paneelbevestiging…");
+ if(progress?.stage==='preparing')return studioT("Ontwerp voorbereiden…");
+ return studioT("Wordt geplaatst…");
+}
+function panelPublicationControl(p){
+ const live=panelPresence(p.id),sending=publishingPanelId===p.id||live.publishing===true;
+ const unavailable=!p.demo&&(live.available!==true||live.transport?.connected===false);
+ const pending=unavailable||p.dirty===true||live.needsDeploy!==false||live.designConflict;
+ const label=sending?placementProgressLabel(live.progress):studioT(unavailable?'Paneel niet bereikbaar':live.designConflict?'Ander ontwerp op paneel':pending?
+  live.hasApplied?'Concept gewijzigd · geplaatst ontwerp actief':'Nog niet geïnstalleerd op paneel':'Actief op paneel');
+ return `<div class="panel-publication" data-panel-publication="${esc(p.id)}"><span class="publication-status ${sending?'sending':pending?'pending':'current'}" role="status">${label}</span>${pending||sending?`<button class="small ${sending?'':'publish-needed'}" data-action="send-panel" data-value="${esc(p.id)}" ${sending||unavailable?'disabled':''}>${studioT(sending?'Plaatsen…':'Op paneel plaatsen')}</button>`:''}</div>`;
+}
+function panelSendStatus(p) {
+ const live=panelPresence(p.id);
+ const sending=publishingPanelId===p.id||live.publishing===true;
+ const changed=live.hasApplied===true&&live.needsDeploy===true&&!live.designConflict;
+ return {
+  disabled:!!publishingPanelId||!!preparingPanelId||sending||live.missing===true||!p.demo&&(live.available!==true||live.transport?.connected===false),
+  progress:sending?placementProgressLabel(live.progress):'',
+  changes:changed?studioT(p.demo?'Wijzigingen sinds het laden van het voorbeeld':'Wijzigingen ten opzichte van het paneel'):'',
+ };
+}
+function panelSendControl(p) {
+ const status=panelSendStatus(p);
+ return `<div class="panel-send" data-panel-send="${esc(p.id)}">
+  <button type="button" data-action="save-panel-draft" ${savingPanelDraft?'disabled':''}>${studioT('Opslaan')}</button>
+  <button type="button" class="primary" data-action="prepare-panel-deploy" ${status.disabled?'disabled':''}>${studioT('Plaatsen')}</button>
+  ${panelHardwareButton(p)}
+  <span class="publication-status pending" role="status">${esc(status.changes)}</span>
+  <span class="publication-status sending" role="status">${esc(status.progress)}</span>
+ </div>`;
+}
+/** Disables layout replacement while the target cannot accept a placement. */
+function panelReplacementDisabled(panel){
+ return panel.demo||panelSendStatus(panel).disabled;
+}
+/** Opens the same layout chooser on each edition. */
+function panelReplacementControl(panel){
+ return `<button type="button" class="primary" data-action="replace-panel-layout" data-value="${esc(panel.id)}" ${panelReplacementDisabled(panel)?'disabled':''}>${studioT('Indeling vervangen')}</button>`;
+}
+/** Returns the other editable designs in this controller's workspace. */
+function panelLayoutSources(targetId){
+ return state.panels.filter(panel=>panel.id!==targetId&&!panel.demo&&!panelPresence(panel.id).missing&&
+  panel.pages.some(page=>page.enabled));
+}
+/** Lets the user select a starter design or the saved design of another panel. */
+function showPanelReplacementDialog(id){
+ const target=state.panels.find(panel=>panel.id===id);
+ if(!target||panelReplacementDisabled(target))return;
+ const sources=panelLayoutSources(id);
+ const options=sources.map(panel=>`<option value="${esc(panel.id)}">${esc(panel.name)}</option>`).join('');
+ modal(studioT('Indeling vervangen'),studioT('Bestemming: ⟦0⟧',{0:target.name}),
+  `<p class="placement-error" data-placement-error role="alert" hidden></p>
+   <label class="field"><span>${studioT('Nieuwe indeling')}</span>
+    <select id="panel-layout-source">
+     <option value="">${studioT('Standaardconfiguratie')}</option>
+     ${options?`<optgroup label="${studioT('Ander paneel')}">${options}</optgroup>`:''}
+    </select>
+   </label>
+   <p>${studioT('Studio overschrijft de pagina’s, paginakoppelingen en ontwerpinstellingen op dit paneel.')}</p>`,
+  `<button type="button" data-action="close">${studioT('Annuleren')}</button>
+   <button type="button" class="primary" data-action="confirm-replace-panel-layout" data-value="${esc(id)}">${studioT('Vervangen en plaatsen')}</button>`);
+}
+/** Copies the design and rewrites page links for the target without changing the source or library. */
+function copyPanelLayout(source,target,slots,operationId){
+ const copied=structuredClone(source);
+ const pageIds=new Map(copied.pages.map((page,index)=>[page.id,`copy-${operationId}-${index+1}`]));
+ const remapLink=link=>typeof link==='string'?pageIds.get(link):{...link,page:pageIds.get(link.page)};
+ for(const page of copied.pages){
+  page.id=pageIds.get(page.id);
+  if(page.returnPage!==undefined)page.returnPage=pageIds.get(page.returnPage);
+  if(page.navigation)page.navigation=Object.fromEntries(Object.entries(page.navigation)
+   .map(([button,link])=>[button,remapLink(link)]));
+  if(page.deviceLinks)page.deviceLinks=page.deviceLinks.map(link=>link&&remapLink(link));
+ }
+ if(copied.startPageId!==undefined)copied.startPageId=pageIds.get(copied.startPageId);
+ for(const field of ['id','name','room','demo','controller','lastSave','dirty','starterBase',
+  'starterVersion','initialDeployPending','initialDesignSignature','backupFirmware']){
+  delete copied[field];
+  if(Object.hasOwn(target,field))copied[field]=target[field];
+ }
+ DisplayModel.syncPanelBars(copied,slots);
+ return copied;
+}
+function mergePanelPublication(items,revision){
+ for(const info of items){const live=configuration?.panels.find(p=>p.id===info.id);if(live)Object.assign(live,info);const p=state.panels.find(p=>p.id===info.id);if(p&&publicationCanMerge(revision))p.dirty=info.needsDeploy;}
+ updatePublicationControls();
+}
+function updatePublicationControls(){
+ const sendControl=document.querySelector('[data-panel-send]');
+ const selectedPanel=sendControl&&state.panels.find(p=>p.id===sendControl.dataset.panelSend);
+ if(selectedPanel){
+  const status=panelSendStatus(selectedPanel);
+  const replace=document.querySelector('[data-action="replace-panel-layout"]');
+  if(replace)replace.disabled=panelReplacementDisabled(selectedPanel);
+  sendControl.querySelector('[data-action="save-panel-draft"]').disabled=savingPanelDraft;
+  sendControl.querySelector('[data-action="prepare-panel-deploy"]').disabled=status.disabled;
+  for(const [selector,message] of [['.pending',status.changes],['.sending',status.progress]]){
+   const notice=sendControl.querySelector(selector);
+   if(notice.textContent!==message)notice.textContent=message;
+  }
+ }
+ for(const element of document.querySelectorAll('[data-panel-publication]')){const p=state.panels.find(p=>p.id===element.dataset.panelPublication);if(p)element.outerHTML=panelPublicationControl(p);}
+}
+async function savePanelDraft(){
+ if(savingPanelDraft)return;
+ savingPanelDraft=true;
+ updatePublicationControls();
+ try{
+  if(!publishingPanelId||designRevision!==lastSavedRevision)await queueSave();
+  toast(studioT('Ontwerp opgeslagen.'));
+ }catch{/* queueSave reports the save error. */}
+ finally{savingPanelDraft=false;updatePublicationControls();}
+}
+
+async function preparePanelDeployment(id){
+ if(!id||preparingPanelId||publishingPanelId)return;
+ const activeView=view;
+ const selectedPanel=panelId;
+ preparingPanelId=id;
+ updatePublicationControls();
+ try{
+  await queueSave({notifyError:false});
+  if(view===activeView&&panelId===selectedPanel)showPanelPublishDialog(id);
+ }catch(error){
+  if(typeof reportDesignRevisionConflict==='function'&&reportDesignRevisionConflict(error))return;
+  const message=studioT('Niet opgeslagen:')+' '+error.message;
+  if(view===activeView&&panelId===selectedPanel)showPanelPublishDialog(id,message);
+  else toast(message);
+ }
+ finally{preparingPanelId=null;updatePublicationControls();}
+}
+function showPanelPublishDialog(id,saveError=''){
+ const p=state.panels.find(p=>p.id===id);if(!p)return;
+ const presence=panelPresence(id);
+ const blocker=presence.missing?studioT("Paneel niet gevonden"):
+  !p.pages.some(pg=>pg.enabled)?studioT("Schakel minimaal één pagina in."):'';
+ panelId=id;if(!p.pages.some(pg=>pg.id===pageId))pageId=p.pages[0]?.id||'';
+ panelPublishModal(studioT("Plaatsen op")+' '+p.name,studioT(presence.designConflict?"Studio kan het actieve ontwerp niet koppelen. Plaats een ontwerp om de koppeling te herstellen.":"De configuratie wordt naar dit fysieke paneel verstuurd."),
+  `<div class="sim-banner"><strong>${studioT("Bestemming: ⟦0⟧", {0:esc(p.name)})}</strong><br>${studioT("⟦1⟧ knopmodules · ⟦2⟧ actieve pagina’s",{1:p.count,2:p.pages.filter(pg=>pg.enabled).length})}</div><p>${studioT("Studio maakt eerst een back-up en leest de configuratie na versturen terug. Je ontwerpen en paneelinstellingen worden samen toegepast.")}</p>`,
+  studioT("Nu plaatsen op ⟦0⟧",{0:esc(p.name)}),saveError,blocker);
+}
+function panelPublishModal(title,subtitle,body,confirmLabel,saveError='',blocker=''){
+ const message=saveError||blocker;
+ const action=saveError?'prepare-panel-deploy':'confirm-save';
+ const label=saveError?studioT("Opnieuw proberen"):confirmLabel;
+ const confirm=blocker&&!saveError?'':`<button class="primary" data-action="${action}">${label}</button>`;
+ modal(title,subtitle,
+  `<p class="placement-error" data-placement-error role="alert" ${message?'':'hidden'}>${esc(message)}</p>${body}`,
+  `<button data-action="close">${studioT("Terug")}</button>${confirm}`);
+}
+function placementPause(){return new Promise(resolve=>setTimeout(resolve,1000));}
+async function waitForPlacement(operationId,onProgress){
+ let deadline=Date.now()+150000,previousProgress;
+ let failedChecks=0;
+ while(Date.now()<deadline){
+  let job;
+  try {
+   job=await api('GET','/studio/deploy/status/'+encodeURIComponent(operationId));
+   if(!['running','succeeded','failed'].includes(job?.status))throw new Error(studioT("De plaatsingsstatus ontbreekt."));
+   failedChecks=0;
+  }catch(error){
+   if(++failedChecks>=3)throw error;
+   await placementPause();
+   continue;
+  }
+  if(job.status==='succeeded'){
+   if(!job.result?.state)throw new Error(studioT("De plaatsing is afgerond, maar de bevestiging ontbreekt. Open de configuratie opnieuw."));
+   return job.result;
+  }
+  if(job.status==='failed')throw new Error(studioError(job.error||studioT("De configuratie kon niet op het paneel worden geplaatst.")));
+  const progress=JSON.stringify(job.progress);
+  if(progress!==previousProgress) {
+   previousProgress=progress;
+   deadline=Date.now()+150000;
+   onProgress?.(job.progress);
+  }
+  await placementPause();
+ }
+ throw new Error(studioT("Het plaatsen duurt langer dan verwacht. Open de configuratie opnieuw om de status te controleren."));
+}
+/** Saves any copy and verifies placement through the normal editor routes. */
+async function publishSelectedPanel(button,{resetDefault=false,copyFrom='',id=panelId}={}){
+ if(publishingPanelId)return;
+ const replacing=resetDefault||Boolean(copyFrom);
+ const targetPanel=replacing&&state.panels.find(item=>item.id===id);
+ if(replacing&&(!targetPanel||panelReplacementDisabled(targetPanel)))return;
+ const operationId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+ button.disabled=true;button.textContent=studioT("Plaatsen en controleren…");publishingPanelId=id;publicationEpoch++;updatePublicationControls();
+ const dialog=$('#modal');
+ const errorBox=dialog.querySelector?.('[data-placement-error]');
+ const chooser=copyFrom?dialog.querySelector?.('#panel-layout-source'):null;
+ const closeButtons=chooser?dialog.querySelectorAll('[data-action="close"]'):[];
+ const preventClosing=event=>event.preventDefault();
+ if(chooser){
+  chooser.disabled=true;
+  dialog.addEventListener('cancel',preventClosing);
+  for(const close of closeButtons)close.disabled=true;
+ }
+ if(errorBox){errorBox.hidden=true;errorBox.textContent='';}
+ let draftSaved=false;
+ try {
+  if(copyFrom&&!button.dataset.copySaved){
+   const source=panelLayoutSources(id).find(item=>item.id===copyFrom);
+   if(!source)throw new Error(studioT('Het bronpaneel is niet meer beschikbaar.'));
+   const replacement=copyPanelLayout(source,targetPanel,panelPresence(id).barSlots||targetPanel.barSlots,operationId);
+   await queueSave({notifyError:false,replacement});
+   button.dataset.copySaved='true';
+  }else if(lastSavedRevision!==designRevision)await queueSave({notifyError:false});
+  const revision=designRevision;
+  draftSaved=true;
+  let acknowledgement;
+  try{acknowledgement=await api('POST','/studio/deploy/start',{panelId:id,operationId,
+   ...(resetDefault?{resetDefault:true}:{}),...(copyFrom?{expectedRevision:controllerRevision}:{})});}
+  catch(error){try{await api('GET','/studio/deploy/status/'+operationId);}catch{throw error;}}
+  const result=await waitForPlacement(acknowledgement?.operationId||operationId,progress=>{
+   const live=configuration?.panels.find(p=>p.id===id);
+   if(live) live.progress=progress;
+   button.textContent=placementProgressLabel(progress);
+   updatePublicationControls();
+  });
+  if(publicationCanMerge(revision)){
+   adoptStudioState(result);
+   if(replacing&&panelId===id){
+    const target=state.panels.find(item=>item.id===id);
+    pageId=DevicePages.startPage(target,state)?.id||target.pages[0]?.id||'';
+    panelPreviewPages.delete(id);
+    resetPreviewHistory(target,false);
+    resetPreviewHistory(target,true);
+   }
+  }
+   const publication=result.status?.publication?.find(p=>p.id===id);
+  if(publication)mergePanelPublication([{...publication,publishing:false,progress:null}],revision);
+  else {
+   const live=configuration?.panels.find(p=>p.id===id);
+   if(live)Object.assign(live,{needsDeploy:state.panels.some(p=>p.id===id&&p.dirty),hasApplied:true,designConflict:false,publishing:false,progress:null});
+  }
+  if(button.isConnected&&dialog.open)dialog.close();
+  const target=state.panels.find(p=>p.id===id);
+  const pending=target?.dirty===true||publication?.needsDeploy===true;
+  render();
+  toast(studioT(pending?'Configuratie op ⟦0⟧ geplaatst en gecontroleerd. Het concept bevat nog wijzigingen.':
+   'Configuratie op ⟦0⟧ geplaatst en gecontroleerd.',{0:target?.name||id}));
+  if(result.warnings?.length&&!dialog.open)modal(studioT("Configuratie geplaatst"),studioT("Waarschuwing"),result.warnings.map(warning=>`<p>${esc(studioError(warning))}</p>`).join(''),`<button data-action="close">${studioT("Sluiten")}</button>`);
+ }catch(error){
+  if(!resetDefault&&typeof reportDesignRevisionConflict==='function'&&reportDesignRevisionConflict(error))return;
+  button.textContent=studioT("Opnieuw proberen");
+  const message=resetDefault?studioT('Standaardconfiguratie herstellen mislukt')+' · '+studioError(error.message):
+   draftSaved?studioT('Ontwerp opgeslagen. Plaatsen mislukt: ⟦0⟧',{0:error.message}):
+   studioT('Niet opgeslagen:')+' '+error.message;
+  if(errorBox?.isConnected&&button.isConnected&&dialog.open){
+   errorBox.hidden=false;
+   errorBox.textContent=message;
+   errorBox.scrollIntoView({block:'nearest'});
+  }else toast(message);
+  try{const status=await api('GET','/studio/status');mergePanelPublication(status?.publication||[],designRevision);}catch{/* The next refresh checks the confirmed state again. */}
+  button.disabled=false;
+ }
+ finally{
+  if(chooser){
+   chooser.disabled=Boolean(button.dataset.copySaved);
+   dialog.removeEventListener('cancel',preventClosing);
+   for(const close of closeButtons)close.disabled=false;
+  }
+  publishingPanelId=null;publicationEpoch++;updatePublicationControls();
+ }
+}
+async function pollPanelPublication(){
+ if(publishingPanelId||publicationPollBusy||typeof homeyReady==='undefined'||!homeyReady||!studioVisible()||!configuration?.panels.some(p=>p.publishing))return;
+ publicationPollBusy=true;const revision=designRevision,epoch=publicationEpoch;
+ try {
+  const result=await api('GET','/studio/status');
+  if(!publishingPanelId&&epoch===publicationEpoch)mergePanelPublication(result.publication||[],revision);
+ }catch{/* Opening the configuration checks the status again. */}
+ finally{publicationPollBusy=false;}
+}
+function configurationPanel(){return configuration?.panels.find(p=>p.id===panelId)}
+
+const rearLightingDrafts=new Map();
+function rearLightingView(){
+ const connected=configurationPanel();
+ if(!DisplayModel.hasPanelRgb(connected?.connectors))return '';
+ if(!connected?.rearLighting) {
+  const build=Number(/^0\.3\.(\d+)$/.exec(connected?.firmware)?.[1]);
+  const needsUpdate=connected?.available===true && build<89;
+  const message=needsUpdate ? 'Beschikbaar vanaf firmware 0.3.89.' : connected?.available===false ?
+   'Maak verbinding met het paneel om de achterverlichting uit te lezen.' :
+   'De instellingen voor de achterverlichting zijn nog niet opgehaald.';
+  return `<section class="rear-lighting"><h3>${studioT('Achterverlichting')}</h3><p class="muted">${studioT(message)}</p>
+   ${needsUpdate?'':`<button type="button" class="small" data-action="check-panels">${studioT('Opnieuw proberen')}</button>`}</section>`;
+ }
+ const current=connected.rearLighting;
+ const draft=rearLightingDrafts.get(connected.id)||current;
+ const fixed=draft.mode!=='button';
+ const automatic=draft.mode==='auto';
+ const brightness=automatic?current.actual??null:draft.percent;
+ const colors=ColorPalette.colors(state);
+ const selected=colors.find(color=>color.color.toLowerCase()===draft.color.toLowerCase());
+ const options=[...(!selected?[{value:'',name:draft.color.toUpperCase()}]:[]),
+  ...colors.map(color=>({value:color.id,name:paletteColorName(color)}))];
+ return `<section class="rear-lighting"><h3>${studioT('Achterverlichting')}</h3>
+  <label class="field"><span>${studioT('Achterleds op alle pagina’s')}</span>
+   <select data-rear-lighting="mode">
+    <option value="button" ${fixed?'':'selected'}>${studioT('Per knop')}</option>
+    <option value="fixed" ${fixed?'selected':''}>${studioT('Vaste kleur')}</option>
+   </select></label>
+  ${fixed?`${palettePickerField(studioT('Wandverlichting'),'data-rear-lighting="color" data-palette-fallback="'+draft.color+'"',selected?.id,options,draft.color)}
+   <label class="field rear-light-level"><span>${studioT('Helderheid')} <output>${brightnessLabel(brightness)}</output></span>
+    <input data-rear-lighting="percent" type="range" min="0" max="100" value="${brightness??0}"
+      aria-valuetext="${brightnessLabel(brightness)}"></label>
+   <label class="configuration-switch"><span><strong>${studioT('Automatisch dimmen')}</strong></span>
+    <input data-rear-lighting="auto" type="checkbox" ${automatic?'checked':''}></label>`:''}
+  <button type="button" class="small" data-action="save-rear-lighting" ${!rearLightingDrafts.has(connected.id)||connected.available===false?'disabled':''}>${studioT('Achterverlichting opslaan')}</button></section>`;
+}
+
+function updateRearBrightness(value){
+ const slider=$('[data-rear-lighting="percent"]');
+ showBrightness(slider,slider.closest('label').querySelector('output'),value);
+}
+function applyRearLighting(input){
+ const key=input.dataset.rearLighting;
+ const connected=configurationPanel();
+ if(!connected?.rearLighting)return;
+ const draft={...connected.rearLighting,...rearLightingDrafts.get(connected.id)};
+ if(key==='mode') draft.mode=input.value;
+ if(key==='color') draft.color=ColorPalette.resolve(state,input.value)||draft.color;
+ if(key==='auto') draft.mode=input.checked?'auto':'fixed';
+ if(key==='percent'){
+  draft.mode='fixed';
+  draft.percent=Number(input.value);
+  $('[data-rear-lighting="auto"]').checked=false;
+ }
+ rearLightingDrafts.set(connected.id,draft);
+ if(key==='mode'){
+  render();
+  $('[data-rear-lighting="mode"]')?.focus({preventScroll:true});
+  return;
+ }
+ $('[data-action="save-rear-lighting"]').disabled=connected.available===false;
+ if(key==='auto'||key==='percent')
+  updateRearBrightness(draft.mode==='auto'?connected.rearLighting.actual??null:draft.percent);
+ if(key==='auto'&&input.checked)refreshAutomaticBrightness();
+}
+document.addEventListener('input',event=>{
+ if(event.target.dataset.rearLighting==='percent')applyRearLighting(event.target);
+});
+document.addEventListener('change',event=>{
+ const key=event.target.dataset.rearLighting;
+ if(key&&key!=='percent')applyRearLighting(event.target);
+});
+function panelSetting(id){
+ const live=configurationPanel();
+ return panel()?.deviceSettings?.[id]??
+  (id==='autoBrightnessEnabled'?live?.autoBrightness?.enabled:undefined)??
+  live?.settings?.[id]??ConfigSchema.find(f=>f.id===id)?.value;
+}
+function panelBrightnessValue(p){
+ const live=configurationPanel();
+ return panelSetting('autoBrightnessEnabled') ? live?.autoBrightness?.main??null :
+  p.brightness??live?.brightness??100;
+}
+function brightnessLabel(value){return value===null?studioT('onbekend'):value+'%';}
+function showBrightness(slider,output,value){
+ const label=brightnessLabel(value);
+ slider.value=value??0;
+ slider.setAttribute('aria-valuetext',label);
+ output.textContent=label;
+}
+function updatePanelBrightness(value){
+ showBrightness($('#configuration-brightness'),$('#brightness-output'),value);
+}
+let brightnessReadPending=false;
+async function refreshAutomaticBrightness(){
+ if(!homeyReady||!studioVisible()||brightnessReadPending||
+     !($('[data-panel-setting="autoBrightnessEnabled"]')?.checked||$('[data-rear-lighting="auto"]')?.checked))return;
+ const live=configurationPanel();
+ if(!live||live.available===false)return;
+ const id=live.id;
+ brightnessReadPending=true;
+ try{
+  const {autoBrightness,rearBrightness}=await api('GET','/studio/panel/'+encodeURIComponent(id)+'/brightness');
+  const current=configurationPanel();
+  if(current?.id!==id)return;
+  current.autoBrightness=autoBrightness;
+  if(current.rearLighting)current.rearLighting.actual=rearBrightness??null;
+  if($('[data-panel-setting="autoBrightnessEnabled"]')?.checked)
+   updatePanelBrightness(autoBrightness?.main??null);
+  if($('[data-rear-lighting="auto"]')?.checked)updateRearBrightness(rearBrightness??null);
+ }catch{/* The next refresh can recover a missed reading. */}
+ finally{brightnessReadPending=false;}
+}
+function settingsField(id,general=false){const f=ConfigSchema.find(f=>f.id===id),value=general?configuration.dateTime[id]:panelSetting(id);if(!f)return '';const attrs=`data-${general?'app':'panel'}-setting="${id}"`;return f.type==='checkbox'?`<label class="configuration-switch"><span><strong>${esc(studioT(f.label))}</strong>${f.hint?`<small>${esc(studioT(f.hint))}</small>`:''}</span><input type="checkbox" ${attrs} ${value?'checked':''}></label>`:`<label class="field"><span>${esc(studioT(f.label))}${id.includes('Luminance')?' (lux)':id.includes('Percent')?' (%)':id==='temperatureCalibration'?' (°C)':''}</span>${f.values?`<select ${attrs}>${f.values.map(v=>`<option value="${esc(v.id)}" ${value===v.id?'selected':''}>${esc(studioT(v.label))}</option>`).join('')}</select>`:`<input ${attrs} type="${f.type==='number'?'number':'text'}" ${f.min!==undefined?`min="${f.min}"`:''} ${f.max!==undefined?`max="${f.max}"`:''} ${f.type==='number'?'step="any"':'maxlength="2"'} value="${esc(value)}">`}</label>`}
+function configurationCard(icon,title,note,body){return `<section class="box configuration-card"><div class="boxtitle"><div class="row"><span class="configuration-card-icon" aria-hidden="true">${icon}</span><div><h3>${title}</h3><p>${note}</p></div></div></div><div class="configuration-card-body">${body}</div></section>`}
+const studioAssetLoads=new Map();
+function loadStudioAsset(file){
+ if(!studioAssetLoads.has(file)){
+  studioAssetLoads.set(file,new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   const hostVersion=new URLSearchParams(location.search).get('ha');
+   const asset=new URL(file,document.baseURI);
+   if(hostVersion)asset.searchParams.set('ha',hostVersion);
+   script.src=asset.href;
+   script.onload=()=>{script.remove();resolve();};
+   script.onerror=()=>{script.remove();reject(new Error(studioT('Studio kon niet laden:')+' '+file));};
+   document.head.append(script);
+  }).finally(()=>studioAssetLoads.delete(file)));
+ }
+ return studioAssetLoads.get(file);
+}
+function configurationView(){if(!configuration)return ("<p>" + studioT("Configuratie wordt geladen…") + "</p>");return `<div class="heading"><div><div class="eyebrow" style="margin-bottom:10px">${studioT("De basis van je bediening")}</div><h1>${studioT("Configuratie")}</h1><p>${studioT("Instellingen voor Studio en alle panelen.")}</p></div></div>${panelAvailabilityView()}<div class="configuration-layout"><div class="configuration-tabs" role="tablist" aria-label="${studioT("Configuratieonderdelen")}">${[['colors',studioT("Kleurenpalet"),studioT("Benoemde kleuren voor je knoppen"),'◉'],['icons',studioT('Eigen iconen'),studioT('SVG toevoegen en terughalen'),'◇'],['backgrounds',studioT('Achtergronden'),studioT('Voor hoofdschermen en knopschermen'),'▧'],['mqtt','MQTT',studioT("Servers en verbindingen"),'⇄'],['firmware','Firmware',studioT("Updates voor het paneel"),'↥'],['manage',studioT("Beheer"),studioT("Diagnostiek en reservekopie"),'⚙'],['connections',studioT('Koppelingen'),studioT('Homey en Home Assistant'),'⇄']].map(([id,title,note,icon])=>`<button role="tab" id="configuration-tab-${id}" aria-controls="configuration-tab-panel" aria-selected="${configurationSection===id}" tabindex="${configurationSection===id?0:-1}" data-action="configuration-section" data-value="${id}" class="${configurationSection===id?'active':''}" title="${esc(note)}"><span aria-hidden="true">${icon}</span><span><strong>${title}</strong><small>${note}</small></span></button>`).join('')}</div><div class="configuration-content" role="tabpanel" id="configuration-tab-panel" aria-labelledby="configuration-tab-${configurationSection}">${configurationSection==='colors'?paletteView():configurationSection==='icons'?customIconConfigurationView():configurationSection==='backgrounds'?backgroundConfigurationView():configurationSection==='mqtt'?mqttConfigurationView():configurationSection==='firmware'?firmwareConfigurationView()+firmwareReleaseView():configurationSection==='connections'?controllerConnectionsView():managementConfigurationView()}</div></div>`}
+function panelStandbyView(panel){
+ const sleep=panelPresence(panel.id).sleepState;
+ const {scheduled=false,start='22:00',end='07:00',idle=false}=panel.standby||{};
+ return `<section class="box configuration-card panel-standby" aria-labelledby="panel-standby-title">
+  <div class="boxtitle"><div class="row"><span class="configuration-card-icon" aria-hidden="true">◷</span>
+   <div><h3 id="panel-standby-title">${studioT("Slaapstand")}</h3>
+   <p>${studioT("Alleen de klok blijft zichtbaar. Druk op een toets om de ingestelde startpagina te tonen.")}</p></div>
+  </div></div>
+  <div class="configuration-card-body">
+   <label class="configuration-switch"><strong>${studioT("Volgens tijdschema")}</strong>
+    <input type="checkbox" data-standby="scheduled" ${scheduled?'checked':''}></label>
+   <div class="configuration-field-grid">
+    <label class="field"><span>${studioT("Begintijd")}</span>
+     <input type="time" required data-standby="start" value="${esc(start)}" ${scheduled?'':'disabled'}></label>
+    <label class="field"><span>${studioT("Eindtijd")}</span>
+     <input type="time" required data-standby="end" value="${esc(end)}" ${scheduled?'':'disabled'}></label>
+   </div>
+   ${sleep?`<p role="status">${studioT('Slaapt nu')}: <strong>${studioT(sleep.asleep?'Ja':'Nee')}</strong> · ${studioT('Automatisch slapen ingeschakeld')}: <strong>${studioT(sleep.automatic?'Ja':'Nee')}</strong></p>`:''}
+   <label class="configuration-switch"><strong>${studioT("Na vijf minuten zonder toetsdruk")}</strong>
+    <input type="checkbox" data-standby="idle" ${idle?'checked':''}></label>
+  </div>
+ </section>`;
+}
+function applyPanelStandby(input){
+ const p=panel(),key=input.dataset.standby;
+ const standby={scheduled:false,start:'22:00',end:'07:00',idle:false,...p.standby};
+ const checkbox=input.type==='checkbox';
+ const next={...standby,[key]:checkbox?input.checked:input.value};
+ const valid=input.validity.valid;
+ if (!valid || (next.scheduled && next.start===next.end)) {
+  if(checkbox)input.checked=standby[key];else input.value=standby[key];
+  toast(studioT(valid ? "Kies een verschillende begin- en eindtijd." : "Ongeldige slaapstandinstellingen."));
+  return;
+ }
+ p.standby=next;
+ if(key==='scheduled')for(const field of ['start','end'])
+  $(`[data-standby="${field}"]`).disabled=!next.scheduled;
+ mark();
+}
+function panelHomeReturnView(p){
+ const seconds=p.homeReturnSeconds??0;
+ return configurationCard('↩',studioT('Startpagina'),studioT('Terug naar de startpagina na inactiviteit.'),`
+  <label class="field"><span>${studioT('Terug na (seconden)')}</span>
+   <input type="number" min="0" max="${DevicePages.MAX_HOME_RETURN_SECONDS}" step="1" required
+    data-home-return-seconds aria-describedby="home-return-hint" value="${esc(seconds)}">
+  </label>
+  <p id="home-return-hint" class="configuration-hint">${studioT('Vul 0 in om automatisch teruggaan uit te schakelen.')}</p>`);
+}
+function applyPanelHomeReturn(input){
+ const p=panel();
+ const seconds=input.valueAsNumber;
+ if(!DevicePages.validHomeReturnSeconds(seconds)){
+  input.value=p.homeReturnSeconds??0;
+  toast(studioT('Vul een heel aantal seconden tussen 0 en 86400 in.'));
+  return;
+ }
+ if(seconds===(p.homeReturnSeconds??0))return;
+ p.homeReturnSeconds=seconds;
+ mark();
+}
+function panelTemperatureSettings(p){
+ const live=panelPresence(p.id);
+ if(p.demo||live.missing)return '';
+ const {min,max,step}=SystemValues.temperatureOffsetLimits;
+ const diagnostics=live.diagnostics;
+ const offset=SystemValues.temperatureOffset(diagnostics?.temperatureOffset);
+ const raw=diagnostics?.temperatureC;
+ const readings=Number.isFinite(raw)?`<p>${studioT('Gemeten: ⟦0⟧ · Gecorrigeerd: ⟦1⟧',{
+  0:esc(SystemValues.panelTemperatureText(raw,studioLanguage)),
+  1:esc(SystemValues.panelTemperatureText(SystemValues.correctTemperature(raw,offset),studioLanguage))
+ })}</p>`:'';
+ return configurationCard('🌡',studioT('Temperatuurcorrectie'),studioT('Studio telt deze correctie op bij de gemeten paneeltemperatuur.'),
+  `<label class="field"><span>${studioT('Correctie (°C)')}</span>
+   <input type="number" min="${min}" max="${max}" step="${step}" value="${offset}" required
+    data-temperature-offset="${esc(p.id)}">
+  </label>${readings}`);
+}
+async function savePanelTemperatureOffset(input){
+ const id=input.dataset.temperatureOffset;
+ const live=panelPresence(id);
+ const previous=SystemValues.temperatureOffset(live.diagnostics?.temperatureOffset);
+ const offset=input.valueAsNumber;
+ if(!SystemValues.validTemperatureOffset(offset)){
+  input.value=previous;
+  toast(studioT('Vul een waarde van −30,0 tot +30,0 °C in met maximaal één decimaal.'));
+  return;
+ }
+ if(offset===previous)return;
+ input.disabled=true;
+ try{
+  const result=await api('POST','/studio/configuration',{section:'panelTemperature',panelId:id,temperatureOffset:offset});
+  const current=panelPresence(id);
+  current.diagnostics={...current.diagnostics,temperatureOffset:result.temperatureOffset};
+  if(typeof result.needsDeploy==='boolean')current.needsDeploy=result.needsDeploy;
+  current.temperaturePlacementPending=result.temperaturePlacementPending===true;
+  if(view==='config'&&panel()?.id===id)render();
+  toast(studioT(result.temperaturePlacementPending?'Plaats het ontwerp opnieuw':'Temperatuurcorrectie opgeslagen.'));
+ }catch(error){
+  input.value=previous;
+  toast(studioError(error.message));
+ }finally{input.disabled=false;}
+}
+function panelWifiSettings(p){
+ const live=panelPresence(p.id);
+ if(p.demo||live.missing)return '';
+ const build=/^0\.3\.(\d+)$/.exec(live.firmware||'');
+ const supported=build&&Number(build[1])>=232;
+ const disabled=!supported||live.available!==true;
+ return configurationCard(IconLibrary.svg('wifi','#126c58',24),studioT('Wifi van het paneel'),studioT(supported
+  ?'Kies een ander 2,4 GHz-netwerk of wijzig het wifi-wachtwoord. De koppeling blijft behouden.'
+  :'Wifi wijzigen vanuit Studio vereist paneelfirmware 0.3.232 of nieuwer.'),
+  `<button type="button" data-action="panel-wifi-open" data-value="${esc(p.id)}" ${disabled?'disabled':''}>${studioT('Wifi wijzigen')}</button>`);
+}
+function showPanelWifi(id){
+ const p=state.panels.find(panel=>panel.id===id);
+ if(!p||panelPresence(id).available!==true)return;
+ modal(studioT('Wifi wijzigen'),p.name,`
+  <button type="button" data-action="panel-wifi-scan" data-value="${esc(id)}">${studioT('Zoek wifi-netwerken')}</button>
+  <div id="panel-wifi-network-field" hidden><label class="field"><span>${studioT('Gevonden wifi-netwerken')}</span><select id="panel-wifi-networks"></select></label></div>
+  <label class="field"><span>${studioT('Wifi-netwerknaam (SSID)')}</span><input id="panel-wifi-ssid" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+  <label class="field"><span>${studioT('Wifi-wachtwoord')}</span><input type="password" id="panel-wifi-password" autocomplete="new-password"></label>
+  <p id="panel-wifi-status" role="status">${studioT('Studio controleert de verbinding met het nieuwe netwerk voordat het paneel de instellingen bewaart.')}</p>`,
+  `<button type="button" data-action="close">${studioT('Sluiten')}</button><button type="button" class="primary" data-action="panel-wifi-change" data-value="${esc(id)}">${studioT('Verbind met wifi')}</button>`);
+ const networks=$('#panel-wifi-networks'), name=$('#panel-wifi-ssid');
+ networks.addEventListener('change',()=>{if(networks.value)name.value=networks.value;});
+ name.addEventListener('input',()=>{
+  networks.value=[...networks.options].some(option=>option.value===name.value)?name.value:'';
+ });
+}
+async function runPanelWifi(id,action){
+ const input=$('#panel-wifi-ssid'), password=$('#panel-wifi-password'), status=$('#panel-wifi-status');
+ const controls=[...$('#modal').querySelectorAll('[data-action^="panel-wifi-"],#panel-wifi-networks,#panel-wifi-ssid,#panel-wifi-password')];
+ if(!input||controls.some(control=>control.disabled))return;
+ const scan=action==='wifi-scan';
+ const request=(data)=>api('POST','/studio/panel-transport',{id,...data});
+ controls.forEach(control=>{control.disabled=true;});
+ try {
+  status.textContent=studioT(scan?'Zoekt wifi-netwerken…':'Het paneel probeert het nieuwe wifi-netwerk…');
+  let job=await request(scan?{action}:{action,ssid:input.value,password:password.value});
+  if(!scan)password.value='';
+  const deadline=Date.now()+115000;
+  while(job.status==='pending'&&status.isConnected&&Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,1000));
+   job=await request({action:'wifi-status'});
+  }
+  if(!status.isConnected)return;
+  if(job.status!=='succeeded')throw new Error(job.error||'Geen bevestiging van het paneel. Controleer het netwerk.');
+  if(scan){
+   const networks=$('#panel-wifi-networks');
+   networks.replaceChildren(new Option(studioT('Kies een gevonden netwerk'),''),...job.networks.map(name=>new Option(name,name)));
+   $('#panel-wifi-network-field').hidden=!job.networks.length;
+   if(!input.value&&typeof job.current==='string')input.value=job.current;
+   networks.value=job.networks.includes(input.value)?input.value:'';
+   status.textContent=studioT(job.networks.length?'Kies een gevonden netwerk of vul zelf de naam in.':'Geen wifi-netwerken gevonden. Vul de naam handmatig in.');
+   return;
+  }
+  status.textContent=studioT('Wifi gewijzigd. Het paneel is bereikbaar op ⟦0⟧.',{0:job.address});
+  await refreshPanelMetadata();
+ }catch(error){if(status.isConnected)status.textContent=studioError(error.message);}
+ finally{controls.forEach(control=>{control.disabled=false;});}
+}
+
+// Shows Ethernet settings only after an authenticated report confirms the module.
+function panelEthernetSettings(p){
+ const live=panelPresence(p.id);
+ if(p.demo||live.available!==true)return '';
+ return `<div data-ethernet-panel="${esc(p.id)}"></div>`;
+}
+const ethernetModes=['Automatisch','100 Mbit/s · full duplex','100 Mbit/s · half duplex',
+ '10 Mbit/s · full duplex','10 Mbit/s · half duplex'];
+let ethernetRead;
+
+// Reads only the selected panel, with one in-flight request across editor renders.
+async function mountPanelEthernet(){
+ const host=$('[data-ethernet-panel]');
+ if(!host)return;
+ const id=host.dataset.ethernetPanel;
+ const request=(action,data={})=>api('POST','/studio/panel-transport',{id,action,...data});
+ if(ethernetRead?.id!==id||Date.now()-ethernetRead.time>15000){
+  ethernetRead={id,time:Date.now(),report:request('ethernet-status').catch(()=>null)};
+ }
+ const report=await ethernetRead.report;
+ if(!host.isConnected||report?.ethernet?.present!==true)return;
+ host.innerHTML=configurationCard('⇄','Ethernet',`<span data-ethernet-link>${esc(ethernetLinkText(report.ethernet))}</span>`,
+  panelEthernetFields(report)+panelEthernetApplyButton(report));
+ bindPanelEthernetSettings(host,id,report);
+}
+
+// Uses the same mode selector and recovery text in both panel screens.
+function panelEthernetFields(report){
+ const ethernet=report.ethernet;
+ const canSave=report.network==='ethernet'&&!ethernet.testing;
+ const disabled=canSave?'':' disabled';
+ return `<label class="field"><span>${studioT('Snelheid en duplex')}</span><select data-ethernet-mode${disabled}>
+   ${ethernetModes.map((label,mode)=>`<option value="${mode}" ${ethernet.mode===mode?'selected':''}>${esc(studioT(label))}</option>`).join('')}
+  </select></label>
+  <p role="status" data-ethernet-status>${studioT(canSave
+   ?'Bij verbindingsverlies herstelt het paneel de vorige Ethernet-instelling.'
+   :'Instellen kan zodra het paneel via Ethernet bereikbaar is.')}</p>`;
+}
+
+// Places the shared apply action in either a settings card or a dialog footer.
+function panelEthernetApplyButton(report){
+ const disabled=report.network!=='ethernet'||report.ethernet.testing;
+ return `<button type="button" class="primary" data-ethernet-save${disabled?' disabled':''}>${studioT('Toepassen')}</button>`;
+}
+
+// Runs the existing trial and updates the link and selected mode after confirmation.
+function bindPanelEthernetSettings(host,id,report){
+ const request=(action,data={})=>api('POST','/studio/panel-transport',{id,action,...data});
+ let savedMode=report.ethernet.mode;
+ const select=host.querySelector('[data-ethernet-mode]'), save=host.querySelector('[data-ethernet-save]');
+ const status=host.querySelector('[data-ethernet-status]');
+ const link=host.querySelector('[data-ethernet-link]');
+ save.addEventListener('click',async()=>{
+  select.disabled=save.disabled=true;
+  const mode=Number(select.value);
+  const token=crypto.getRandomValues(new Uint32Array(1))[0]||1;
+  status.textContent=studioT('Het paneel test de Ethernet-instelling…');
+  try {
+   const started=Date.now();
+   await request('ethernet-set',{mode,token});
+   const deadline=Date.now()+45000;
+   let confirmed=false;
+   while(Date.now()<deadline){
+    await new Promise(resolve=>setTimeout(resolve,900));
+    const diagnostics=await request('ethernet-status').catch(()=>null);
+    if(!diagnostics)continue;
+    const current=diagnostics.ethernet;
+    if(current?.testing&&current.trialToken===token&&diagnostics.network==='ethernet'){
+     await request('ethernet-confirm',{token}).catch(()=>null);
+     confirmed=true;
+    }else if(!current?.testing&&Date.now()-started>2000){
+     if(!confirmed||current?.mode!==mode)throw new Error(studioT('Het paneel heeft de vorige Ethernet-instelling hersteld.'));
+     savedMode=mode;
+     if(link)link.textContent=ethernetLinkText(current);
+     status.textContent=studioT('Ethernet-instelling opgeslagen.');
+     return;
+    }
+   }
+   status.textContent=studioT('Controleer de Ethernet-instelling zodra het paneel weer bereikbaar is.');
+  }catch(error){
+   status.textContent=studioError(error.message);
+  }finally{
+   ethernetRead=null;
+   select.value=String(savedMode);
+   select.disabled=save.disabled=false;
+  }
+ });
+}
+
+function panelWifiAndFirmwareSettings(p){
+ if(p.demo)return '';
+ const firmware=configurationCard('↥',studioT('Firmware'),studioT('Updates voor het paneel'),
+  `<button type="button" data-action="panel-firmware-open" data-value="${esc(p.id)}">${studioT('Firmware updaten')}</button>`);
+ return `<div class="configuration-cards">${panelWifiSettings(p)}${firmware}</div>`;
+}
+
+/** Renders a PIN settings row without returning the stored PIN to the form. */
+function panelPinRow(row,index,length){
+ const name=esc(studioT('Naam')),code=esc(studioT('Pincode'));
+ return `<tr data-pin-row="${index}">
+  <td><input data-pin-name aria-label="${name}" maxlength="48" value="${esc(row?.name||'')}"></td>
+  <td><input data-pin-code aria-label="${code}" type="password" maxlength="${length}" inputmode="numeric"
+    autocomplete="new-password" placeholder="${row?.length===length?esc(studioT('Ingesteld')):''}"></td>
+  <td><output>${row?.length??'–'}</output></td>
+  <td><button type="button" class="small" data-pin-remove>${studioT('Verwijderen')}</button></td>
+ </tr>`;
+}
+
+/** Shows the per-panel PIN table and the optional prompt text override. */
+function panelPinSettings(p){
+ const config=p.pinSettings;
+ const length=DevicePages.panelPinLength(config)??4;
+ const lengths=DevicePages.pinLengths.map(value=>`<option value="${value}" ${value===length?'selected':''}>${value}</option>`).join('');
+ return configurationCard(iconImage('lock'),studioT('PIN-scherm'),studioT('Gebruik dezelfde pincodes voor de beveiligde verbindingen van dit paneel.'),`
+  <form data-panel-pin-form>
+   ${pageTemplateField('Aantal cijfers per pincode',`<select name="pin-length" required>${lengths}</select>`)}
+   ${pageTemplateField('Schermtekst',`<input name="instruction" maxlength="80"
+    value="${esc(config?.instruction||'')}" placeholder="${esc(studioT('Voer je pincode in'))}">`)}
+   <div class="panel-pin-table"><table>
+    <thead><tr><th scope="col">${studioT('Naam')}</th><th scope="col">${studioT('Pincode')}</th>
+      <th scope="col">${studioT('Lengte')}</th><th scope="col"><span class="sr-only">${studioT('Acties')}</span></th></tr></thead>
+    <tbody>${(config?.credentials||[]).map((row,index)=>panelPinRow(row,index,length)).join('')}</tbody>
+   </table></div>
+   <p class="configuration-hint">${studioT('Bij bewaren vervallen pincodes met een andere lengte. Laat een ingestelde pincode leeg om die bij gelijke lengte te behouden. Plaats het ontwerp opnieuw na een wijziging.')}</p>
+   <p role="alert" class="field-error" hidden></p>
+   <div class="row"><button type="button" data-pin-add ${config?.credentials.length===8?'disabled':''}>${studioT('Pincode toevoegen')}</button>
+    <button class="primary" type="submit">${studioT('Bewaren')}</button></div>
+  </form>`);
+}
+
+/** Derives the versioned panel verifier from a numeric PIN and a hexadecimal salt. */
+function panelPinHash(code,salt){
+ const bytes=Uint8Array.from(salt.match(/../g),byte=>Number.parseInt(byte,16));
+ const input=new Uint8Array(bytes.length+code.length);
+ input.set(bytes);
+ input.set(new TextEncoder().encode(code),bytes.length);
+ return globalThis.firmwareBackupHash(input);
+}
+
+/** Applies PIN table edits to the normal panel draft and clears secret inputs. */
+function savePanelPinForm(form){
+ const p=panel(),credentials=[],pending=[];
+ const lengthInput=form.elements.namedItem('pin-length'),length=Number(lengthInput.value);
+ const instruction=form.elements.namedItem('instruction').value.trim(),error=form.querySelector('[role="alert"]');
+ const fail=(message,control)=>{
+  error.textContent=studioT(message);
+  error.hidden=false;
+  control.focus();
+ };
+ if(!DevicePages.pinLengths.includes(length))return fail('Kies het aantal cijfers',lengthInput);
+ if(!DevicePages.pinFieldValid(instruction,80))return fail('Gebruik maximaal 80 UTF-8-bytes voor de schermtekst.',form.elements.namedItem('instruction'));
+ for(const tr of form.querySelectorAll('[data-pin-row]')){
+  const nameInput=tr.querySelector('[data-pin-name]'),input=tr.querySelector('[data-pin-code]');
+  const name=nameInput.value.trim(),code=input.value;
+  const previous=p.pinSettings?.credentials[Number(tr.dataset.pinRow)];
+  if(!code&&previous&&previous.length!==length)continue;
+  if(!name||!DevicePages.pinFieldValid(name,48))return fail('Vul een naam van maximaal 48 UTF-8-bytes in.',nameInput);
+  if(!code&&previous?.length===length){credentials.push({...previous,name});continue;}
+  if(code.length!==length||!/^[0-9]+$/.test(code))return fail('Gebruik precies het gekozen aantal cijfers.',input);
+  const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
+  const row={name,length:code.length,salt,hash:panelPinHash(code,salt)};
+  pending.push({code,input,row});
+  credentials.push(row);
+ }
+ for(const {code,input,row} of pending)
+  if(credentials.some(other=>other!==row&&other.length===code.length&&panelPinHash(code,other.salt)===other.hash))
+   return fail('Elke pincode moet uniek zijn op dit paneel.',input);
+ if(!DevicePages.pinCredentialsValid(credentials,length))return fail('Gebruik maximaal acht pincodes per paneel.',form.querySelector('[data-pin-add]'));
+ const hadPanelCredentials=!!p.pinSettings?.credentials.length;
+ const legacyChanges=[];
+ let invalidates=p.pinSettings?.credentials.some(row=>row.length!==length);
+ for(const page of p.pages)
+  for(const link of Object.values(page.navigation||{})){
+   if(!link?.pin?.codes)continue;
+   const codes=credentials.length||hadPanelCredentials?[]:link.pin.codes.filter(code=>code.length===length);
+   invalidates||=!hadPanelCredentials&&link.pin.codes.some(code=>code.length!==length);
+   if(codes.length!==link.pin.codes.length)legacyChanges.push({pin:link.pin,codes});
+  }
+ const save=()=>{
+  form.querySelectorAll('[data-pin-code]').forEach(input=>{input.value='';});
+  p.pinSettings={instruction,length,credentials};
+  for(const {pin,codes} of legacyChanges){
+   if(codes.length)pin.codes=codes;
+   else delete pin.codes;
+  }
+  mark();
+  render();
+ };
+ if(!invalidates)return save();
+ modal(studioT('PIN-lengte wijzigen?'),p.name,
+  '<p>'+studioT('Pincodes met een andere lengte vervallen. Plaats het ontwerp opnieuw om de wijziging op het paneel toe te passen.')+'</p>',
+  `<button type="button" data-action="close" autofocus>${studioT('Annuleren')}</button>
+   <button type="button" class="danger" data-pin-confirm>${studioT('Lengte wijzigen en bewaren')}</button>`);
+ $('#modal [data-pin-confirm]').addEventListener('click',()=>{
+  closeModal();
+  if(form.isConnected&&panel()===p)save();
+ },{once:true});
+}
+
+document.addEventListener('click',event=>{
+ const action=event.target.closest?.('[data-pin-add],[data-pin-remove]'),form=action?.closest('[data-panel-pin-form]');
+ if(!form)return;
+ const add=form.querySelector('[data-pin-add]');
+ const length=Number(form.elements.namedItem('pin-length').value);
+ if(action===add){
+  const body=form.querySelector('tbody');
+  if(!DevicePages.pinLengths.includes(length)||body.rows.length>=8)return;
+  body.insertAdjacentHTML('beforeend',panelPinRow(null,-1,length));
+  body.lastElementChild.querySelector('[data-pin-name]').focus();
+ }else{
+  action.closest('tr').remove();
+  add.focus();
+ }
+ add.disabled=!DevicePages.pinLengths.includes(length)||form.querySelector('tbody').rows.length>=8;
+});
+// Updates enabled PIN fields and their input limit when the panel length changes.
+document.addEventListener('change',event=>{
+ const form=event.target.closest?.('[data-panel-pin-form]');
+ if(!form||event.target.name!=='pin-length')return;
+ const length=Number(event.target.value);
+ for(const input of form.querySelectorAll('[data-pin-code]')){
+  const row=input.closest('tr'),previous=panel()?.pinSettings?.credentials[Number(row.dataset.pinRow)];
+  const retained=previous?.length===length;
+  input.maxLength=length;
+  if(input.value.length!==length)input.value='';
+  input.placeholder=retained?studioT('Ingesteld'):'';
+  row.querySelector('output').value=input.value.length||previous?.length||'–';
+ }
+ form.querySelector('[role="alert"]').hidden=true;
+});
+document.addEventListener('input',event=>{
+ if(event.target.matches?.('[data-pin-code]')){
+  const input=event.target,tr=input.closest('tr'),previous=panel()?.pinSettings?.credentials[Number(tr.dataset.pinRow)];
+  const digits=input.value.replace(/[^0-9]/g,'').slice(0,input.maxLength);
+  if(digits!==input.value)input.value=digits;
+  tr.querySelector('output').value=digits.length||previous?.length||'–';
+ }
+});
+document.addEventListener('submit',event=>{
+ if(!event.target.matches?.('[data-panel-pin-form]'))return;
+ event.preventDefault();
+ savePanelPinForm(event.target);
+});
+
+function panelSettingsView(p){
+ const brightness=panelBrightnessValue(p);
+ const label=brightnessLabel(brightness);
+ const appearance=`<div class="configuration-color-row">
+  ${designColorField("Hoofdkleur van het paneel",'id="configuration-color"',p,'mainColor','#FFD35F')}
+  <div><strong>${studioT("Hoofdkleur")}</strong><p>${studioT("Voor labels en accenten op het hele paneel. SVG-iconen gebruiken hun eigen kleur.")}</p></div>
+ </div>
+ <label class="field"><span>${studioT("Helderheid van het paneel")} <output id="brightness-output">${label}</output></span>
+  <input type="range" min="0" max="100" step="1" id="configuration-brightness"
+    aria-label="${studioT("Helderheid van het paneel")}" aria-valuetext="${label}" value="${brightness??0}">
+ </label>
+ ${settingsField('autoBrightnessEnabled')}`;
+ return `<section class="panel-settings" aria-labelledby="panel-settings-title">
+  <h2 id="panel-settings-title">${studioT("Paneelinstellingen")}</h2>
+  <div class="configuration-cards">
+   ${configurationCard('◐',studioT("Uiterlijk en helderheid"),studioT("De basiskleur en lichtsterkte van dit paneel."),appearance)}
+   ${rearLightingView()}
+   ${panelStandbyView(p)}
+   ${panelHomeReturnView(p)}
+   ${panelTemperatureSettings(p)}
+  </div>
+  ${panelTimeAndAccessSettings(p)}
+  ${panelWifiAndFirmwareSettings(p)}
+  ${panelEthernetSettings(p)}
+ </section>`;
+}
+function panelTimeAndAccessSettings(p){
+ return `<div class="configuration-cards panel-time-access-settings">
+  ${panelNtpSettingsCard(p)}
+  ${authenticationCard(p)}
+  ${panelPinSettings(p)}
+ </div>`;
+}
+function panelNtpSettingsCard(p){
+ const server=p.ntpServer??configuration?.dateTime?.ntpServer??'';
+ return configurationCard('◷',studioT('Tijdserver voor het paneel'),studioT('Synchroniseert bij een netwerkverbinding en daarna elk uur.'),`
+  <label class="field"><span>${studioT('NTP-server')}</span>
+   <input data-panel-ntp maxlength="253" value="${esc(server)}" placeholder="time.cloudflare.com" spellcheck="false" autocapitalize="none">
+  </label><p class="configuration-hint">${studioT('Laat het veld leeg als Homey de tijd moet leveren.')} ${studioT('Plaats je ontwerp opnieuw om de tijdserver toe te passen. Vereist paneelfirmware 0.3.129 of nieuwer.')}</p>`);
+}
+function mqttConfigurationView(){const external=configuration.brokers.filter(b=>!b.protected&&b.brokerid!=='homey');return `<div class="configuration-section-heading"><h2>${studioT("MQTT-verbindingen")}</h2><p>${studioT("Gebruik hier MQTT voor externe waarden en acties.")}</p></div><div class="row spread configuration-section-heading"><div><h2>${studioT("Extra MQTT-servers")}</h2><p>${studioT("Voor aanvullende MQTT-integraties.")}</p></div><button data-action="add-broker">${studioT("+ Server toevoegen")}</button></div>${external.length?external.map(b=>brokerEditor(b,configuration.brokers.indexOf(b))).join(''):("<div class=\"box configuration-empty\"><strong>" + studioT("Geen extra servers ingesteld") + "</strong><p>" + studioT("Je hebt geen extra servers nodig voor de verbinding met je panelen.") + "</p></div>")}${mqttIncidentGroupsView()}<div class="savebar"><div><strong>${studioT("MQTT-instellingen voor de app")}</strong><small>${studioT("Opslaan werkt de lijst met externe MQTT-servers bij.")}</small></div><button class="primary" data-action="save-configuration" data-value="mqtt" ${configurationSaving?'disabled':''}>${studioT("MQTT-instellingen opslaan")}</button></div>`}
+const mqttConnectionTests=new WeakMap();
+function brokerTestInput(b){return {brokerid:b.brokerid,url:b.url,port:b.port,wsport:b.wsport,username:b.username||'',password:b.password||'',clearPassword:b.clearPassword===true};}
+function brokerEditor(b,index){
+ const test=mqttConnectionTests.get(b);
+ const input=(key,label,type='text')=>`<label class="field"><span>${label}</span><input data-broker-index="${index}" data-broker-field="${key}" type="${type}" value="${esc(key==='password'?b.password||'':b[key])}" ${test?.busy?'disabled':''} ${key==='brokerid'&&!b.isNew?'readonly':''} ${key==='password'?`autocomplete="new-password" placeholder="${b.hasPassword?studioT("Leeg laten om te behouden"):studioT("Wachtwoord van de MQTT-server")}"`:''} ${type==='number'?`min="${key==='wsport'?0:1}" max="65535" step="1"`:''}></label>`;
+ return configurationCard('⇄',esc(b.brokerid||studioT("Nieuwe MQTT-server")),studioT("Vul het serveradres in zonder poortnummer."),`<label class="configuration-switch"><span><strong>${studioT("Server ingeschakeld")}</strong><small>${b.connected?studioT("Verbonden"):b.enabled&&b.active===false?studioT("Verbindt bij gebruik"):studioT("Nog niet verbonden")}</small></span><input type="checkbox" data-broker-index="${index}" data-broker-field="enabled" ${b.enabled?'checked':''} ${test?.busy?'disabled':''}></label>
+  <div class="configuration-field-grid">${input('brokerid',studioT("Servernaam"))}${input('url',studioT("Serveradres (mqtt:// of mqtts://)"))}${input('port',studioT("MQTT-poort"),'number')}${input('wsport',studioT("WebSocket-poort (0 = uit)"),'number')}${input('username',studioT("Gebruikersnaam"))}${input('password',studioT("Wachtwoord"),'password')}</div>
+  <p class="configuration-hint">${studioT(b.hasPassword?"Er is een wachtwoord opgeslagen. Laat het veld leeg om dit te behouden.":"Vul het wachtwoord van je MQTT-server in. Laat dit alleen leeg als de server geen wachtwoord vereist.")}</p>
+  ${b.hasPassword?`<label class="toggleline"><input type="checkbox" data-broker-index="${index}" data-broker-field="clearPassword" ${b.clearPassword?'checked':''} ${test?.busy?'disabled':''}>${studioT("Opgeslagen wachtwoord wissen")}</label>`:''}
+  <div class="row"><button type="button" class="small" data-action="test-broker" data-value="${index}" ${test?.busy||configurationSaving?'disabled':''}>${studioT(test?.busy?"Verbinding testen…":"Verbinding testen")}</button><button class="small danger" data-action="remove-broker" data-value="${index}" ${test?.busy?'disabled':''}>${studioT("Server verwijderen")}</button></div>
+  <p class="configuration-hint" data-broker-test-result="${index}" role="status">${test?.message?esc(test.message):studioT("Test de ingevulde verbinding zonder op te slaan. De test verstuurt geen berichten.")}</p>`);
+}
+async function testBrokerConnection(index){
+ const broker=configuration.brokers[index];if(!broker||mqttConnectionTests.get(broker)?.busy)return;
+ const input=brokerTestInput(broker),test={busy:true};mqttConnectionTests.set(broker,test);render();
+ try{
+  const result=await api('POST','/studio/mqtt/test',{broker:input});
+  if(result.connected!==true)throw new Error(studioT("De MQTT-server is niet bereikbaar. Controleer het adres, de poort en het netwerk."));
+  test.message=studioT("Test geslaagd: de server is bereikbaar en de inloggegevens zijn geaccepteerd. Sla je instellingen op om deze verbinding te gebruiken.");
+ }catch(error){test.message=studioT("Test mislukt: ⟦0⟧",{0:error.message});}
+ finally{test.busy=false;if(configuration.brokers.includes(broker)&&mqttConnectionTests.get(broker)===test)render();}
+}
+
+let sonosAddressState;
+function loadSonosAddressSettings(){
+ const state={controller:configuration.homeyConnection?.url||'',pending:true};
+ sonosAddressState=state;
+ api('GET','/studio/sonos/addresses').then(result=>{
+  state.systems=result.systems;
+ }).catch(error=>{
+  state.error=error.message;
+ }).finally(()=>{
+  state.pending=false;
+  if(sonosAddressState===state)render();
+ });
+}
+
+function sonosAddressSettingsView(){
+ if(!catalog.homey){sonosAddressState=undefined;return '';}
+ const controller=configuration.homeyConnection?.url||'';
+ if(sonosAddressState?.controller!==controller)loadSonosAddressSettings();
+ const {systems,pending,error}=sonosAddressState;
+ const note=studioT('Vul per Sonos-systeem het IP-adres van één speaker in. Laat het veld leeg voor automatische detectie.');
+ const icon=iconImage(DevicePages.MEDIA_GROUP_ICON,'#126c58',24);
+ if(pending)return configurationCard(icon,'Sonos',note,`<p>${studioT('Sonos-systemen worden geladen…')}</p>`);
+ if(error)return configurationCard(icon,'Sonos',note,`
+  <p role="status">${esc(studioT(error))}</p>
+  <button type="button" data-action="reload-sonos-addresses">${studioT('Opnieuw proberen')}</button>`);
+ if(!systems.length)return configurationCard(icon,'Sonos',note,`
+  <p>${studioT('Er zijn geen gekoppelde Sonos-systemen gevonden in Homey.')}</p>`);
+ const systemFields=systems.map((system,index)=>`<div>
+   <strong>${esc(system.rooms.join(', '))}</strong>
+   <label class="field"><span>${studioT('IP-adres van een Sonos-speaker')}</span>
+    <input id="sonos-address-${index}" data-sonos-address="${index}" value="${esc(system.draft??system.address)}" placeholder="192.168.1.20"
+     type="text" inputmode="url" maxlength="15" autocomplete="off" spellcheck="false" ${system.busy?'disabled':''}></label>
+   <div class="row"><button type="button" data-action="test-sonos-address" data-value="${index}" ${system.busy?'disabled':''}>${studioT('Verbinding testen')}</button>
+    <button type="button" data-action="save-sonos-address" data-value="${index}" ${system.busy?'disabled':''}>${studioT('Adres opslaan')}</button></div>
+   <p role="status"${system.message?' class="configuration-hint"':' hidden'}>${esc(system.message||'')}</p>
+  </div>`).join('');
+ return configurationCard(icon,'Sonos',note,`<div class="configuration-cards">${systemFields}</div>`);
+}
+
+async function changeSonosAddress(index,operation){
+ const state=sonosAddressState;
+ const system=state?.systems?.[index];
+ if(!system||system.busy)return;
+ const address=$('#sonos-address-'+index)?.value.trim();
+ if(address===undefined)return;
+ system.draft=address;
+ system.busy=true;
+ system.message='';
+ render();
+ try{
+  const result=await api('POST','/studio/sonos/addresses',{operation,id:system.id,address});
+  if(operation==='save'){
+   system.address=result.address;
+   delete system.draft;
+  }
+  system.message=studioT(operation==='test'?'Homey kan dit Sonos-systeem bereiken.':
+   address?'Sonos-adres opgeslagen.':'Automatische Sonos-detectie is actief.');
+ }catch(error){system.message=studioT(error.message);}
+ finally{
+  system.busy=false;
+  if(sonosAddressState===state)render();
+ }
+}
+document.addEventListener('input',event=>{
+ const index=event.target.dataset?.sonosAddress;
+ if(index!==undefined&&sonosAddressState?.systems?.[index])
+  sonosAddressState.systems[index].draft=event.target.value;
+});
+
+function managementConfigurationView(){return studioManagementView({before:sonosAddressSettingsView()});}
+
+
+function panelFirmwareLabel(id) {
+ const version=panelPresence(id).firmware;
+ return `<span>${studioT("Firmware ⟦0⟧",{0:esc(version||studioT("onbekend"))})}</span>`;
+}
+
+function applyPanelSetting(input){
+ const id=input.dataset.panelSetting;if(!id)return;
+ const p=panel(),value=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value;
+ p.deviceSettings??={};if(p.deviceSettings[id]===value)return;
+ p.deviceSettings[id]=value;mark();
+ if(id==='autoBrightnessEnabled'){
+  updatePanelBrightness(panelBrightnessValue(p));
+  if(value)refreshAutomaticBrightness();
+ }
+}
+function applyManualBrightness(value){
+ const p=panel(),automatic=$('[data-panel-setting="autoBrightnessEnabled"]');
+ p.brightness=value;
+ p.deviceSettings??={};
+ p.deviceSettings.autoBrightnessEnabled=false;
+ automatic.checked=false;
+ updatePanelBrightness(value);
+ mark();
+}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.panelSetting)applyPanelSetting(t);if(t.id==='configuration-color'){panel().mainColorId=t.value;mark()}if(t.id==='configuration-brightness')applyManualBrightness(Number(t.value));if(t.dataset.brokerField){configurationEdits.add('mqtt');const key=t.dataset.brokerField,b=configuration.brokers[+t.dataset.brokerIndex];b[key]=t.type==='checkbox'?t.checked:t.type==='number'?Number(t.value):t.value;mqttConnectionTests.delete(b);const result=$(`[data-broker-test-result="${t.dataset.brokerIndex}"]`);if(result)result.textContent=studioT('Test de ingevulde verbinding zonder op te slaan. De test verstuurt geen berichten.');}if(t.id==='configuration-logging'){configurationEdits.add('manage');configuration.logEnabled=t.checked;}});
+document.addEventListener('change',async e=>{
+ if(e.target.hasAttribute?.('data-panel-ntp')){
+  const p=panel(),value=e.target.value.trim();
+  if(value!==(p.ntpServer??configuration?.dateTime?.ntpServer??'')){p.ntpServer=value;mark();}
+  return;
+ }
+ if(e.target.hasAttribute?.('data-temperature-offset')){await savePanelTemperatureOffset(e.target);return;}
+ if(e.target.hasAttribute?.('data-home-return-seconds')){applyPanelHomeReturn(e.target);return;}
+ if(e.target.dataset.standby){applyPanelStandby(e.target);return;}if(e.target.id==='custom-icon-file'){await uploadCustomIcons(Array.from(e.target.files));return;}if(e.target.dataset.panelSetting){applyPanelSetting(e.target);return;}if(e.target.id==='configuration-panel'){panelId=e.target.value;pageId=panel().pages[0].id;await refreshPanelMetadata();render()}});
+let customIconsBusy=false;
+let customIconReport={message:'',files:[]};
+const customIconTab=()=>view==='configuration'&&configurationSection==='icons';
+
+function customIconConfigurationView(panels=configuration.panels) {
+ const custom=IconLibrary.all().filter(icon=>CustomIcons.idPattern.test(icon.id));
+ const supported=panels.filter(panel=>panel.peerId?panel.iconReadback===true:panel.available!==false &&
+  Number(/^0\.3\.(\d+)$/.exec(panel.firmware||'')?.[1])>=CustomIcons.MIN_BUILD);
+ return `<div class="configuration-section-heading"><h2>${studioT('Eigen iconen')}</h2>
+  <p>${studioT('Gebruik statische SVG Tiny 1.2-iconen tot 16 KiB. Eigen kleuren en verlopen blijven behouden. Tekst wordt Roboto SemiBold-vectoren. Voor plaatsing is firmware 0.3.125 vereist.')}</p></div>
+  <section class="box configuration-card custom-icons">
+   <label class="field"><span>${studioT('Icoonnaam bij één bestand (optioneel)')}</span><input id="custom-icon-name" maxlength="80" ${customIconsBusy?'disabled':''}></label>
+   <input id="custom-icon-file" type="file" accept=".svg,image/svg+xml" multiple hidden>
+   <div class="custom-icon-dropzone" id="custom-icon-dropzone" aria-busy="${customIconsBusy}">
+    <span>${studioT('Sleep één of meer SVG-bestanden hierheen')}</span>
+    <button class="primary" type="button" data-action="custom-icon-choose" ${customIconsBusy?'disabled':''}>${studioT('Bestanden kiezen')}</button>
+   </div>
+   <p role="status" id="custom-icon-status">${esc(customIconReport.message)}</p>
+   ${customIconReport.files.length?`<ul class="custom-icon-results">${customIconReport.files.map(file=>
+     `<li><strong>${esc(file.name)}</strong><span>${esc(file.message)}</span></li>`).join('')}</ul>`:''}
+   <ul class="custom-icon-list">${custom.map(icon=>`<li>${iconImage(icon.id)}<span>${esc(icon.name)}</span>
+    <button type="button" data-action="custom-icon-remove" data-value="${esc(icon.id)}" ${customIconsBusy?'disabled':''}
+     aria-label="${esc(icon.name+' – '+studioT('Verwijderen'))}">${studioT('Verwijderen')}</button></li>`).join('')}</ul>
+  </section>
+  <section class="box configuration-card custom-icons"><h3>${studioT('Iconen terughalen vanaf een paneel')}</h3>
+   ${supported.length?`<label class="field"><span>${studioT('Paneel')}</span><select id="custom-icon-panel">
+   ${supported.map(panel=>`<option value="${esc(panel.id)}"${panel.peerId?` data-peer="${esc(panel.peerId)}"`:""}>${esc(panel.peerId?panel.name+" · Homey":panel.name)}</option>`).join('')}</select></label>
+   <button data-action="custom-icon-sync" ${customIconsBusy?'disabled':''}>${studioT('Iconen terughalen')}</button>`:
+    `<p>${studioT('Verbind een paneel met firmware 0.3.111 of nieuwer.')}</p>`}
+  </section>`;
+}
+
+async function customIconOperation(work) {
+ if(customIconsBusy)return;
+ customIconsBusy=true;
+ customIconReport={message:'',files:[]};
+ $('.custom-icon-results')?.remove();
+ const fields=[...document.querySelectorAll('.custom-icons button,.custom-icons input,.custom-icons select')];
+ const focusPicker=document.activeElement?.dataset.action==='custom-icon-choose';
+ fields.forEach(field=>{field.disabled=true;});
+ $('#custom-icon-dropzone')?.setAttribute('aria-busy','true');
+ try {
+  customIconReport=await work();
+ } catch(error) {
+  customIconReport={message:studioError(error.message),files:[]};
+ } finally {
+  customIconsBusy=false;
+  fields.forEach(field=>{field.disabled=false;});
+  if(customIconTab()) {
+   render();
+   if(focusPicker)$('[data-action="custom-icon-choose"]').focus({preventScroll:true});
+  }
+ }
+}
+
+function uploadCustomIcons(files) {
+ if(!files.length||customIconsBusy)return;
+ const customName=files.length===1?$('#custom-icon-name').value.trim():'';
+ return customIconOperation(async()=>{
+  const results=[];
+  let added=0;
+  for(const [index,file] of files.entries()) {
+   const status=$('#custom-icon-status');
+   if(status&&customIconTab())status.textContent=studioT('Bestand ⟦0⟧ van ⟦1⟧ verwerken…',{0:index+1,1:files.length});
+   let message;
+   try {
+    if(!/\.svg$/i.test(file.name))
+     throw new Error(studioT('Kies een bestand met de extensie .svg.'));
+    if(file.size>CustomIcons.MAX_BYTES)
+     throw new Error(studioT('Kies een SVG-bestand van maximaal 16 KiB.'));
+    const details={};
+    const input=await file.text();
+    if(/<text(?:\s|>)/i.test(input)&&!globalThis.StudioIconFont)await loadStudioAsset('custom-icon-font.js');
+    const svg=CustomIcons.validate(input,details);
+    const name=customName||file.name.replace(/\.svg$/i,'');
+    const result=await api('POST','/studio/icons/upload',{name,svg});
+    IconLibrary.setCustom(result.icons);
+    added+=result.added;
+    message=result.added?studioT('Icoon toegevoegd.'):studioT('Dit icoon staat al in je bibliotheek.');
+    if(details.titleRemoved)message+=' '+studioT('De SVG-titel is weggelaten. Het beeld blijft gelijk.');
+   } catch(error) {
+    message=studioError(error.message);
+   }
+   results.push({name:file.name,message});
+  }
+  return {message:studioT('Toegevoegd ⟦0⟧ van ⟦1⟧',{0:added,1:files.length}),files:results};
+ });
+}
+
+async function customIconAction(action,id) {
+ return customIconOperation(async()=>{
+  if(action==='custom-icon-remove') {
+   await queueSave();
+   const result=await api('POST','/studio/icons/remove',{id});
+   IconLibrary.setCustom(result.icons);
+   return {message:studioT('Icoon verwijderd.'),files:[]};
+  }
+  const option=$('#custom-icon-panel').selectedOptions[0];
+  const result=await api('POST','/studio/icons/sync',{panelId:option.value,...(option.dataset.peer?{peerId:option.dataset.peer}:{})});
+  IconLibrary.setCustom(result.icons);
+  const message=result.added?'Ontbrekende iconen teruggehaald.':result.read===0?'Dit paneel bevat geen eigen iconen.':'Alle iconen van dit paneel staan al in Studio.';
+  return {message:studioT(message),files:[]};
+ });
+}
+
+document.addEventListener('dragover',event=>{
+ if(!customIconTab()||!event.dataTransfer?.types.includes('Files'))return;
+ event.preventDefault();
+ const zone=$('#custom-icon-dropzone');
+ const over=zone?.contains(event.target)&&!customIconsBusy;
+ zone?.classList.toggle('is-dragover',Boolean(over));
+ event.dataTransfer.dropEffect=over?'copy':'none';
+});
+document.addEventListener('dragleave',event=>{
+ const zone=$('#custom-icon-dropzone');
+ if(zone?.contains(event.target)&&!zone.contains(event.relatedTarget))zone.classList.remove('is-dragover');
+});
+document.addEventListener('drop',event=>{
+ if(!customIconTab()||!event.dataTransfer?.files.length)return;
+ event.preventDefault();
+ const zone=$('#custom-icon-dropzone');
+ zone?.classList.remove('is-dragover');
+ if(zone?.contains(event.target))void uploadCustomIcons(Array.from(event.dataTransfer.files));
+});
+
+async function configurationAction(action,value){switch(action){
+case 'custom-icon-choose':if(!customIconsBusy)$('#custom-icon-file').click();return true;
+case 'custom-icon-remove':
+case 'custom-icon-sync': await customIconAction(action,value);return true;
+case 'save-rear-lighting':{
+ const connected=configurationPanel();
+ const draft=rearLightingDrafts.get(connected?.id);
+ if(!draft)return true;
+ const button=$('[data-action="save-rear-lighting"]');
+ button.disabled=true;
+ try{
+  const result=await api('POST','/studio/configuration',{section:'rearLighting',panelId:connected.id,lighting:draft});
+  const panel=configuration?.panels.find(p=>p.id===connected.id);
+  if(panel)panel.rearLighting=result.rearLighting;
+  if(rearLightingDrafts.get(connected.id)===draft)rearLightingDrafts.delete(connected.id);
+  if(view==='config'&&panelId===connected.id)render();
+  toast(studioT('Achterverlichting opgeslagen.'));
+ }catch(error){button.disabled=false;toast(error.message);}
+ return true;
+}
+case 'firmware-update-start':await startFirmwareUpdate(value,document.querySelector('[data-action="firmware-update-start"]'));return true;
+case'panel-firmware-open':{
+ if(!state.panels.some(p=>p.id===value&&!p.demo))return true;
+ panelId=value;
+ infoGuide='';
+ view='configuration';
+ configurationSection='firmware';
+ render();
+ window.scrollTo({top:0,behavior:'instant'});
+ $('#configuration-tab-firmware')?.focus({preventScroll:true});
+ return true;
+}
+case'panel-wifi-open':showPanelWifi(value);return true;
+case'panel-wifi-scan':await runPanelWifi(value,'wifi-scan');return true;
+case'panel-wifi-change':await runPanelWifi(value,'wifi-change');return true;
+case'reconnect-panel':showPanelReconnectDialog(value);return true;
+case'confirm-reconnect-panel':await reconnectSavedPanel(value);return true;
+case'send-panel':await preparePanelDeployment(value);return true;
+case'check-panels':await refreshPanelMetadata();render();return true;
+case'remove-panel':
+case'remove-missing-panel':{
+ const p=state.panels.find(p=>p.id===value);if(!p)return true;
+ const detachHomey=action==='remove-panel'&&catalog.homey===true&&!panelPresence(p.id).missing;
+ const note=detachHomey?studioT('Studio verwijdert ook het apparaat uit Homey. Flows die dit apparaat gebruiken kunnen daardoor niet meer werken.'):'';
+ modal(studioT('Paneel verwijderen?'),p.name,
+  `<p>${studioT('De opgeslagen indeling van dit paneel wordt verwijderd. Hoofdschermen en knopmodules blijven in de bibliotheek.')}</p>${note?`<p>${note}</p>`:''}
+   <p role="alert" data-remove-panel-error></p>`,
+  `<button type="button" data-action="close" autofocus>${studioT('Annuleren')}</button>
+   <button type="button" class="danger" data-action="confirm-remove-panel" data-value="${esc(value)}" data-detach-homey="${detachHomey}">${studioT('Paneel verwijderen')}</button>`);
+ return true;
+}
+case'confirm-remove-panel':{
+ const dialog=$('#modal'),button=dialog.querySelector('[data-action="confirm-remove-panel"]');
+ if(!button||button.disabled||button.dataset.value!==value)return true;
+ button.disabled=true;
+ const status=dialog.querySelector('[data-remove-panel-error]');
+ status.textContent='';
+ try {
+  await queueSave();
+  const result=await api('POST','/studio/panel/remove',{panelId:value,detachHomey:button.dataset.detachHomey==='true'});
+  adoptStudioState(result);configuration=result.configuration;
+  panelPreviewPages.delete(value);
+  if(!state.panels.some(p=>p.id===panelId)){panelId=state.panels[0]?.id||'';pageId=panel()?.pages[0]?.id||'';previewIndex=0;}
+  editor=null;
+  if(!panelId)view='panels';
+  dialog.close();render();toast(studioT('Paneelconfiguratie verwijderd.'));
+  if(view==='panels')document.querySelector('.panelgrid [data-action="open-panel"], .panelgrid .addcard')?.focus();
+ }catch(error){button.disabled=false;status.textContent=studioError(error.message);}
+ return true;
+}
+
+case'reload-sonos-addresses':loadSonosAddressSettings();render();return true;
+case'test-sonos-address':case'save-sonos-address':await changeSonosAddress(+value,action==='test-sonos-address'?'test':'save');return true;
+case'test-broker':await testBrokerConnection(+value);return true;case'controller-connection':navigateControllerConnection(value);return true;case'configuration-section':configurationSection=value;render();return true;case'add-broker':configurationEdits.add('mqtt');configuration.brokers.push({brokerid:'',url:'mqtt://',port:1883,wsport:0,username:'',password:'',enabled:true,isNew:true});render();return true;case'remove-broker':configurationEdits.add('mqtt');configuration.brokers.splice(+value,1);render();return true;case'save-configuration':{if(configurationSaving)return true;configurationSaving=true;render();try{const saved=await api('POST','/studio/configuration',value==='manage'?managementSettingsPayload():{section:'mqtt',brokers:configuration.brokers.filter(b=>!b.protected&&b.brokerid!=='homey').map(b=>({...b,password:b.password||''}))});if(value==='mqtt')configuration.brokers=saved.brokers;else applySavedManagementSettings(saved);configurationEdits.delete(value);toast(studioT("App-instellingen opgeslagen."))}catch(e){toast(e.message)}finally{configurationSaving=false;render()}return true;}default:return false}}
+
+// Arrow keys switch between the configuration tabs while keeping focus visible.
+document.addEventListener('keydown',e=>{const t=e.target.closest('[role="tab"][data-action="configuration-section"]');if(!t||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const ids=Array.from(document.querySelectorAll('[role="tab"][data-action="configuration-section"]'),tab=>tab.dataset.value),index=ids.indexOf(configurationSection);configurationSection=e.key==='Home'?ids[0]:e.key==='End'?ids[ids.length-1]:ids[(index+(e.key==='ArrowRight'?1:-1)+ids.length)%ids.length];render();document.querySelector('#configuration-tab-'+configurationSection).focus()});

@@ -1,0 +1,248 @@
+'use strict';
+
+const {createSocket}=require('node:dgram');
+const {isIPv4}=require('node:net');
+const fetch=require('node-fetch');
+const BluOS=require('./BluOSVolume');
+const Sonos=require('./StudioSonos');
+
+const SONOS='homey:app:com.sonos:cloud';
+const {readTopology,topology,sonosId,changePaired}=require('./SonosFavorites');
+function system(device){
+  if(BluOS.isPlayer(device)){
+    try{BluOS.playerOrigin(device);return 'bluos';}catch{return null;}
+  }
+  const household=device?.data?.householdId||device?.settings?.householdId;
+  return device?.driverId===SONOS&&household?'sonos:'+household:null;
+}
+function discoverSonos(){
+  const socket=createSocket('udp4'),hosts=new Set();
+  return new Promise(resolve=>{
+    const timer=setTimeout(done,1500);
+    let closed=false;
+    function done(){if(closed)return;closed=true;clearTimeout(timer);socket.close();resolve([...hosts]);}
+    socket.once('error',done);
+    socket.on('message',(raw,remote)=>{
+      if(isIPv4(remote.address)&&/^HTTP\/1\.1 200/i.test(raw.toString())&&
+          /urn:schemas-upnp-org:device:ZonePlayer:1/i.test(raw.toString()))hosts.add(remote.address);
+    });
+    socket.send('M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: "ssdp:discover"\r\nMX: 1\r\nST: urn:schemas-upnp-org:device:ZonePlayer:1\r\n\r\n',1900,'239.255.255.250');
+  });
+}
+const groupLabel=device=>device?.capabilitiesObj?.sonos_group?.value;
+
+function cloudGroup(device,household){
+  const label=groupLabel(device);
+  if(typeof label!=='string'||!label)return null;
+  const members=household.filter(peer=>groupLabel(peer)===label);
+  const candidates=members.flatMap(peer=>{
+    if(label===peer.name)return [{coordinator:peer.id,size:1}];
+    const prefix=peer.name+' + ';
+    const suffix=label.startsWith(prefix)?label.slice(prefix.length):'';
+    return /^[1-9]\d*$/.test(suffix)?[{coordinator:peer.id,size:Number(suffix)+1}]:[];
+  });
+  if(candidates.length!==1||candidates[0].size!==members.length)return null;
+  const coordinator=members.find(peer=>peer.id===candidates[0].coordinator);
+  if(household.filter(peer=>peer.name===coordinator.name).length!==1)return null;
+  return {coordinator:coordinator.id,members:new Set(members.map(peer=>peer.id))};
+}
+
+class StudioMediaGroups {
+  constructor(api,{request=fetch,discover=discoverSonos,settings}={}){
+    this.api=api;
+    this.settings=settings;
+    this.request=request;
+    this.discover=discover;
+    this.sonosHosts=new Map();
+    this.sonosPending=new Map();
+    this.writes=new Map();
+  }
+  async devices(){
+    return Object.values(await this.api.devices.getDevices({$cache:false}));
+  }
+  /** Refreshes the compact index of media player IDs and their systems on demand. */
+  #previewIndex(){
+    if(this.previewIndex?.expires>Date.now())return Promise.resolve(this.previewIndex.players);
+    this.previewIndexRead??=this.api.devices.projectDevices((device,id)=>{
+      const driverId=device.driverUri&&!device.driverId?.startsWith('homey:')?
+        `${device.driverUri}:${device.driverId}`:device.driverId;
+      const provider=system(driverId===device.driverId?device:{...device,driverId});
+      return provider?{id,provider}:undefined;
+    }).then(entries=>{
+      const players=Object.values(entries);
+      this.previewIndex={players,expires:Date.now()+60000};
+      return players;
+    }).finally(()=>{this.previewIndexRead=null;});
+    return this.previewIndexRead;
+  }
+  /** Reads current player and peer data only for the systems in the preview. */
+  async previewDevices(ids){
+    const index=await this.#previewIndex();
+    const wanted=new Set(ids);
+    const systems=new Set(index.filter(player=>wanted.has(player.id)).map(player=>player.provider));
+    return this.readPlayers(index.filter(player=>systems.has(player.provider)).map(player=>player.id));
+  }
+  catalogue(devices){
+    const systems=new Map();
+    for(const device of devices){
+      const provider=system(device);
+      if(!provider)continue;
+      if(!systems.has(provider))systems.set(provider,[]);
+      systems.get(provider).push(device);
+    }
+    return Object.fromEntries([...systems.values()].flatMap(items=>items.map(player=>[player.id,
+      items.filter(peer=>peer.id!==player.id).map(peer=>({id:peer.id,name:peer.name}))])));
+  }
+  async readSonos(device,devices){
+    const id=sonosId(device),provider=system(device);
+    if(!id)throw new Error('Het Sonos-speler-ID is niet beschikbaar in Homey.');
+    if(this.sonosPending.has(provider))return this.sonosPending.get(provider);
+    const work=(async()=>{
+      const read=async hosts=>{
+        const results=await Promise.allSettled([...new Set(hosts)].map(async host=>
+          readTopology(host,this.request)));
+        return results.find(result=>result.status==='fulfilled'&&result.value.has(id))?.value;
+      };
+      const inventory=devices??await this.devices();
+      const cached=this.sonosHosts.get(id);
+      const nodes=await Sonos.localTopology(this.settings,device,inventory,this.request)||
+        (cached&&await read([cached]))||await read(await this.discover());
+      if(!nodes)throw new Error('De lokale Sonos-speler is niet gevonden.');
+      if(!Sonos.localAddress(this.settings,device)){
+        for(const [uid,node] of nodes)this.sonosHosts.set(uid,node.host);
+        Sonos.rememberTopology(this.settings,device,nodes);
+      }
+      return nodes;
+    })().finally(()=>this.sonosPending.delete(provider));
+    this.sonosPending.set(provider,work);
+    return work;
+  }
+  async readPlayers(ids){
+    const results=await Promise.allSettled([...ids].map(id=>this.api.devices.getDevice({id,$cache:false,$updateCache:false})));
+    return results.filter(result=>result.status==='fulfilled').map(result=>result.value);
+  }
+  async snapshot(id,orderedIds,playerRead){
+    const devices=await (playerRead??this.devices());
+    const player=devices.find(device=>device.id===id);
+    if(!system(player))throw new Error('Deze speler ondersteunt geen kamergroepen.');
+    const catalog=this.catalogue(devices)[id]||[];
+    const peers=orderedIds?orderedIds.map(peerId=>catalog.find(peer=>peer.id===peerId)||{id:peerId}):catalog;
+    const known=new Map(devices.filter(device=>system(device)===system(player)).map(device=>[device.id,device]));
+    let linked;
+    if(BluOS.isPlayer(player)){
+      const group=await BluOS.readGroup(player,this.request);
+      linked=peer=>group.members.has(BluOS.playerOrigin(peer));
+    }else{
+      const household=[...known.values()];
+      const group=cloudGroup(player,household);
+      const unresolved=peers.some(peer=>known.has(peer.id)&&!cloudGroup(known.get(peer.id),household));
+      const nodes=(!group||unresolved)?await this.readSonos(player,devices).catch(()=>null):null;
+      const current=nodes?.get(sonosId(player));
+      linked=peer=>{
+        const other=nodes?.get(sonosId(peer));
+        if(current&&other)return !other.software||!current.software||other.software===current.software?
+          current.coordinator===other.coordinator:null;
+        return group&&cloudGroup(peer,household)?group.members.has(peer.id):null;
+      };
+    }
+    return peers.map(peer=>({...peer,linked:known.has(peer.id)?linked(known.get(peer.id)):null}));
+  }
+  /** Applies a control to the currently confirmed group and its coordinator. */
+  async control(id,operation,value,execute,allowed) {
+    const devices=await this.devices();
+    const player=devices.find(device=>device.id===id),provider=system(player);
+    if(!provider)throw new Error('Deze speler ondersteunt geen kamergroepen.');
+    const peers=devices.filter(item=>system(item)===provider);
+    const previous=this.writes.get(provider)||Promise.resolve();
+    if(operation==='volume-repeat'&&this.writes.has(provider))return {members:[]};
+    const volume=operation==='volume'||operation==='volume-repeat';
+    const write=previous.catch(()=>{}).then(async()=>{
+      const bluos=BluOS.isPlayer(player);
+      const group=bluos?await BluOS.readGroup(player,this.request):cloudGroup(player,peers);
+      const nodes=bluos?null:(!group||volume?await this.readSonos(player,devices).catch(()=>null):null);
+      const node=nodes?.get(sonosId(player));
+      const coordinator=bluos?group.coordinator:node?.coordinator||group?.coordinator;
+      const nativeMembers=node&&[...nodes].filter(([,item])=>item.coordinator===coordinator);
+      const linked=bluos?peers.filter(item=>group.members.has(BluOS.playerOrigin(item))):
+        node?peers.filter(item=>nodes.get(sonosId(item))?.coordinator===coordinator):
+        peers.filter(item=>group?.members.has(item.id));
+      const count=bluos?group.members.size:nativeMembers?.length||linked.length;
+      const master=peers.find(item=>(bluos?BluOS.playerOrigin(item):node?sonosId(item):item.id)===coordinator);
+      if(count<2||!master)throw new Error('De groep is gewijzigd of de hoofdspeler is niet beschikbaar.');
+      if(allowed&&(count!==linked.length||linked.some(item=>!allowed.includes(item.id))))
+        throw new Error('Een of meer spelers van deze groep zijn niet gedeeld voor het paneel.');
+      if(volume){
+        if(!Number.isInteger(value)||!value||Math.abs(value)>100)throw new Error('Ongeldige volumestap.');
+        if(bluos)await BluOS.adjustGroupVolume(group,value,this.request);
+        else if(node)await require('./SonosFavorites').adjustGroupVolume(coordinator,nodes.get(coordinator),value,this.request);
+        else {
+          if(linked.some(item=>!item.capabilitiesObj?.volume_set?.setable))
+            throw new Error('Het groepsvolume is niet beschikbaar.');
+          const results=await Promise.allSettled(linked.map(item=>execute('adjust|'+item.id+'|volume_set|'+value)));
+          if(results.some(result=>result.status==='rejected'))throw new Error('Een of meer spelers hebben het groepsvolume niet bevestigd.');
+        }
+      }else if(operation==='favorite'&&typeof value==='string'&&value){
+        await require('./StudioMediaFavorites').playGroup(this.api,this.settings,player,master,value);
+      }else{
+        const capabilities={playback:'speaker_playing',previous:'speaker_prev',next:'speaker_next'};
+        if(!Object.hasOwn(capabilities,operation))throw new Error('Ongeldige groepsbediening.');
+        const capability=capabilities[operation];
+        if(bluos)await BluOS.controlPlayback(master,capability,this.request);
+        else await execute((operation==='playback'?'toggle':'on')+'|'+master.id+'|'+capability);
+      }
+      return {members:linked.map(item=>item.id),...(operation==='favorite'?{favoriteStarted:true}:{})};
+    });
+    this.writes.set(provider,write);
+    try{return await write;}finally{if(this.writes.get(provider)===write)this.writes.delete(provider);}
+  }
+  async change(id,peerId,join){
+    const devices=await this.devices();
+    const player=devices.find(device=>device.id===id),peer=devices.find(device=>device.id===peerId);
+    const provider=system(player);
+    if(!provider||provider!==system(peer)||id===peerId)throw new Error('Kies een compatibele kamer.');
+    const previous=this.writes.get(provider)||Promise.resolve();
+    const write=previous.catch(()=>{}).then(async()=>{
+      if(BluOS.isPlayer(player)){
+        const group=await BluOS.readGroup(player,this.request);
+        const removeSelf=!join&&BluOS.playerOrigin(peer)===group.coordinator;
+        if(join&&!group.members.has(BluOS.playerOrigin(peer))){
+          const other=await BluOS.readGroup(peer,this.request);
+          if(other.coordinator===BluOS.playerOrigin(peer)&&other.members.size>1)
+            throw new Error('Deze kamer is de hoofdspeler van een andere groep.');
+        }
+        await BluOS.changeGroup(group,removeSelf?player:peer,join,this.request);
+        return;
+      }
+      const household=devices.filter(item=>system(item)===provider);
+      const group=cloudGroup(player,household),other=cloudGroup(peer,household);
+      let linked,peerLeads,peerHasMembers;
+      if(group&&other){
+        linked=group.members.has(peer.id);
+        peerLeads=other.coordinator===peer.id;
+        peerHasMembers=other.members.size>1;
+      }else{
+        const nodes=await this.readSonos(player,devices);
+        const first=nodes.get(sonosId(player)),second=nodes.get(sonosId(peer));
+        if(!first||!second||first.software&&second.software&&first.software!==second.software)
+          throw new Error('De huidige groep van deze Sonos-kamers is niet beschikbaar.');
+        linked=first.coordinator===second.coordinator;
+        peerLeads=second.coordinator===sonosId(peer);
+        peerHasMembers=[...nodes.values()].filter(node=>node.coordinator===second.coordinator).length>1;
+      }
+      if(linked===join)return;
+      if(join&&peerLeads&&peerHasMembers)throw new Error('Deze kamer is de hoofdspeler van een andere groep.');
+      try{
+        await Sonos.changeGroup(this.api,join||!peerLeads?peer:player,join?player:undefined);
+      }catch(error){
+        if(error.code!==Sonos.flowPermissionDenied)throw error;
+        const members=await this.readSonos(player,devices).catch(()=>null);
+        if(!members)throw error;
+        await Sonos.retryAtNewAddress(this.settings,player,devices,this.request,members,
+          current=>changePaired(player,peer,join,current,this.request));
+      }
+    });
+    this.writes.set(provider,write);
+    try{await write;}finally{if(this.writes.get(provider)===write)this.writes.delete(provider);}
+  }
+}
+module.exports = {StudioMediaGroups,system,topology};

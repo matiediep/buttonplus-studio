@@ -1,0 +1,204 @@
+{
+  "title": {
+    "nl": "Notificatiekleur blokkeren",
+    "en": "Block notification color",
+    "fr": "Masquer une couleur de notification"
+  },
+  "titleFormatted": {
+    "nl": "Notificatiekleur blokkeren [[color]] ([[duration_minutes]] min)",
+    "en": "Block notification color [[color]] ([[duration_minutes]] min)",
+    "fr": "Masquer une couleur de notification [[color]] ([[duration_minutes]] min)"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    },
+    {
+      "name": "color",
+      "title": {
+        "nl": "Kleur",
+        "en": "Color",
+        "fr": "Couleur"
+      },
+      "type": "dropdown",
+      "values": [
+        {
+          "id": "coral",
+          "label": {
+            "nl": "Koraal",
+            "en": "Coral",
+            "fr": "Corail"
+          }
+        },
+        {
+          "id": "orange",
+          "label": {
+            "nl": "Oranje",
+            "en": "Orange",
+            "fr": "Orange"
+          }
+        },
+        {
+          "id": "amber",
+          "label": {
+            "nl": "Amber",
+            "en": "Amber",
+            "fr": "Ambre"
+          }
+        },
+        {
+          "id": "yellow",
+          "label": {
+            "nl": "Geel",
+            "en": "Yellow",
+            "fr": "Jaune"
+          }
+        },
+        {
+          "id": "lime",
+          "label": {
+            "nl": "Limoen",
+            "en": "Lime",
+            "fr": "Citron vert"
+          }
+        },
+        {
+          "id": "green",
+          "label": {
+            "nl": "Groen",
+            "en": "Green",
+            "fr": "Vert"
+          }
+        },
+        {
+          "id": "emerald",
+          "label": {
+            "nl": "Smaragd",
+            "en": "Emerald",
+            "fr": "Émeraude"
+          }
+        },
+        {
+          "id": "mint",
+          "label": {
+            "nl": "Mint",
+            "en": "Mint",
+            "fr": "Menthe"
+          }
+        },
+        {
+          "id": "turquoise",
+          "label": {
+            "nl": "Turkoois",
+            "en": "Turquoise",
+            "fr": "Turquoise"
+          }
+        },
+        {
+          "id": "cyan",
+          "label": {
+            "nl": "Cyaan",
+            "en": "Cyan",
+            "fr": "Cyan"
+          }
+        },
+        {
+          "id": "sky_blue",
+          "label": {
+            "nl": "Hemelsblauw",
+            "en": "Sky blue",
+            "fr": "Bleu ciel"
+          }
+        },
+        {
+          "id": "blue",
+          "label": {
+            "nl": "Blauw",
+            "en": "Blue",
+            "fr": "Bleu"
+          }
+        },
+        {
+          "id": "indigo",
+          "label": {
+            "nl": "Indigo",
+            "en": "Indigo",
+            "fr": "Indigo"
+          }
+        },
+        {
+          "id": "violet",
+          "label": {
+            "nl": "Violet",
+            "en": "Violet",
+            "fr": "Violet"
+          }
+        },
+        {
+          "id": "purple",
+          "label": {
+            "nl": "Paars",
+            "en": "Purple",
+            "fr": "Pourpre"
+          }
+        },
+        {
+          "id": "magenta",
+          "label": {
+            "nl": "Magenta",
+            "en": "Magenta",
+            "fr": "Magenta"
+          }
+        },
+        {
+          "id": "pink",
+          "label": {
+            "nl": "Roze",
+            "en": "Pink",
+            "fr": "Rose"
+          }
+        },
+        {
+          "id": "silver",
+          "label": {
+            "nl": "Zilver",
+            "en": "Silver",
+            "fr": "Argent"
+          }
+        },
+        {
+          "id": "charcoal",
+          "label": {
+            "nl": "Antraciet",
+            "en": "Charcoal",
+            "fr": "Anthracite"
+          }
+        }
+      ]
+    },
+    {
+      "name": "duration_minutes",
+      "title": {
+        "nl": "Duur in minuten",
+        "en": "Duration in minutes",
+        "fr": "Durée en minutes"
+      },
+      "type": "number",
+      "min": 0,
+      "max": 43200,
+      "step": 1
+    }
+  ],
+  "hint": {
+    "nl": "Kies 0 voor permanent of een duur in minuten.",
+    "en": "Choose 0 for permanent or a duration in minutes.",
+    "fr": "Indiquez 0 pour un blocage permanent ou une durée en minutes."
+  }
+}

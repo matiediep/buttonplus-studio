@@ -1,0 +1,146 @@
+{
+  "title": {
+    "en": "Button event received",
+    "nl": "Knopgebeurtenis ontvangen",
+    "fr": "Événement de bouton reçu"
+  },
+  "titleFormatted": {
+    "en": "[[left_right]] button on connection [[connector]]: [[state]] on [[device]]",
+    "nl": "[[left_right]] knop op aansluiting [[connector]]: [[state]] op [[device]]",
+    "fr": "Bouton [[left_right]] sur la connexion [[connector]] : [[state]] sur [[device]]"
+  },
+  "highlight": true,
+  "tokens": [
+    {
+      "name": "value",
+      "type": "string",
+      "title": {
+        "en": "Reported value",
+        "nl": "Gemelde waarde",
+        "fr": "Valeur signalée"
+      },
+      "example": "true"
+    },
+    {
+      "name": "repeatCount",
+      "type": "number",
+      "title": {
+        "en": "Hold repeat count",
+        "nl": "Aantal langdrukherhalingen",
+        "fr": "Nombre de répétitions de l’appui"
+      },
+      "example": "0 = first event, 1 = first repeat, etc."
+    }
+  ],
+  "args": [
+    {
+      "name": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    },
+    {
+      "type": "dropdown",
+      "name": "left_right",
+      "title": {
+        "en": "Button side",
+        "nl": "Knopzijde",
+        "fr": "Côté du bouton"
+      },
+      "values": [
+        {
+          "id": "left",
+          "title": {
+            "en": "Left",
+            "nl": "Links",
+            "fr": "Gauche"
+          }
+        },
+        {
+          "id": "right",
+          "title": {
+            "en": "Right",
+            "nl": "Rechts",
+            "fr": "Droite"
+          }
+        }
+      ]
+    },
+    {
+      "type": "autocomplete",
+      "name": "connector",
+      "title": {
+        "en": "Module connection",
+        "nl": "Moduleaansluiting",
+        "fr": "Connexion du module"
+      }
+    },
+    {
+      "type": "dropdown",
+      "name": "state",
+      "title": {
+        "en": "Button event",
+        "nl": "Knopgebeurtenis",
+        "fr": "Événement du bouton"
+      },
+      "values": [
+        {
+          "id": "pressed",
+          "title": {
+            "en": "Pressed down",
+            "nl": "Neergedrukt",
+            "fr": "Enfoncé"
+          }
+        },
+        {
+          "id": "clicked",
+          "title": {
+            "en": "Clicked",
+            "nl": "Geklikt",
+            "fr": "Clic"
+          }
+        },
+        {
+          "id": "released",
+          "title": {
+            "en": "Released",
+            "nl": "Losgelaten",
+            "fr": "Relâché"
+          }
+        },
+        {
+          "id": "long",
+          "title": {
+            "en": "Held down",
+            "nl": "Lang ingedrukt",
+            "fr": "Appui prolongé"
+          }
+        },
+        {
+          "id": "double",
+          "title": {
+            "en": "Double clicked",
+            "nl": "Dubbel geklikt",
+            "fr": "Double clic"
+          }
+        },
+        {
+          "id": "triple",
+          "title": {
+            "en": "Triple clicked",
+            "nl": "Driedubbel geklikt",
+            "fr": "Triple clic"
+          }
+        }
+      ]
+    }
+  ],
+  "hint": {
+    "en": "Starts when the selected event arrives from the panel.",
+    "nl": "Start wanneer het gekozen paneel de geselecteerde gebeurtenis meldt.",
+    "fr": "Démarre lorsque le panneau signale l’événement sélectionné."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "title": {
+    "en": "Send the saved layout again",
+    "nl": "Opgeslagen indeling opnieuw versturen",
+    "fr": "Renvoyer la disposition enregistrée"
+  },
+  "titleFormatted": {
+    "en": "Send the saved panel layout again on [[device]]",
+    "nl": "Verstuur de opgeslagen paneelindeling opnieuw op [[device]]",
+    "fr": "Renvoyer la disposition enregistrée du panneau sur [[device]]"
+  },
+  "hint": {
+    "en": "Applies to the selected panel. Unsaved Studio designs remain drafts.",
+    "nl": "Werkt op het gekozen paneel. Niet-gepubliceerde Studio-ontwerpen blijven concepten.",
+    "fr": "S’applique au panneau sélectionné. Les compositions Studio non publiées restent des brouillons."
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ]
+}

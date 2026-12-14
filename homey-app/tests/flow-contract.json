@@ -1,0 +1,1835 @@
+{
+  "actions/set_config_button_label.json": {
+    "deprecated": true,
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "config",
+        "min": 1,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "label"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_config_button_top_label.json": {
+    "deprecated": true,
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "config",
+        "min": 1,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "label"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_config_name_button_label.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "label"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_config_name_button_label_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "label"
+      }
+    ]
+  },
+  "actions/set_config_name_button_top_label.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "label"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_config_name_button_top_label_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "label"
+      }
+    ]
+  },
+  "actions/set_config_name_led_rgb.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "color",
+        "name": "rgb"
+      },
+      {
+        "type": "dropdown",
+        "name": "front_wall",
+        "required": false,
+        "values": [
+          {
+            "id": "both"
+          },
+          {
+            "id": "front"
+          },
+          {
+            "id": "wall"
+          }
+        ]
+      },
+      {
+        "type": "checkbox",
+        "name": "update_configuration",
+        "required": false
+      },
+      {
+        "type": "checkbox",
+        "name": "on_off",
+        "required": false
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_connector_button_svg.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "svg"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_connector_button_svg_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "svg"
+      }
+    ]
+  },
+  "actions/set_connector_button_text.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "label"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_connector_button_text_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "label"
+      }
+    ]
+  },
+  "actions/set_connector_button_top_label.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "text",
+        "name": "label"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_connector_led_rgb.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "color",
+        "name": "rgb"
+      },
+      {
+        "type": "dropdown",
+        "name": "front_wall",
+        "required": false,
+        "values": [
+          {
+            "id": "both"
+          },
+          {
+            "id": "front"
+          },
+          {
+            "id": "wall"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": 0,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_dim.json": {
+    "deprecated": true,
+    "args": [
+      {
+        "type": "number",
+        "name": "large",
+        "required": false,
+        "min": 0,
+        "max": 100,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "mini",
+        "required": false,
+        "min": 0,
+        "max": 100,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "led",
+        "required": false,
+        "min": 0,
+        "max": 100,
+        "step": 1
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_display_page.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "pageCommand",
+        "values": [
+          {
+            "id": "index"
+          },
+          {
+            "id": "first"
+          },
+          {
+            "id": "previous"
+          },
+          {
+            "id": "next"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "index",
+        "required": false,
+        "min": 0,
+        "max": 99,
+        "step": 1
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/set_info.json": {
+    "args": [
+      {
+        "type": "text",
+        "name": "info"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/switch_button_configuration.json": {
+    "deprecated": true,
+    "args": [
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "configurationId",
+        "min": 1,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/switch_button_configuration_name.json": {
+    "args": [
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/switch_display_configuration.json": {
+    "deprecated": true,
+    "args": [
+      {
+        "type": "number",
+        "name": "configurationId",
+        "min": 1,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/switch_display_configuration_name.json": {
+    "args": [
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/turn_off_button.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": -1,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/turn_off_button_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": -1,
+        "max": 40,
+        "step": 1
+      }
+    ]
+  },
+  "actions/turn_on_button.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": -1,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/turn_on_button_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": -1,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      }
+    ]
+  },
+  "actions/upload_gonfigurations.json": {
+    "args": [
+      {
+        "type": "device",
+        "name": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "actions/upload_gonfigurations_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      }
+    ]
+  },
+  "conditions/is_button_config.json": {
+    "deprecated": true,
+    "args": [
+      {
+        "type": "number",
+        "name": "config",
+        "min": 1,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "conditions/is_button_config_name.json": {
+    "args": [
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "conditions/is_button_config_name_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      }
+    ]
+  },
+  "conditions/is_button_config_on.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "conditions/is_button_config_on_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      }
+    ]
+  },
+  "conditions/is_button_on.json": {
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "conditions/is_button_on_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 1,
+        "max": 4,
+        "step": 1
+      }
+    ]
+  },
+  "conditions/is_display_config.json": {
+    "deprecated": true,
+    "args": [
+      {
+        "type": "number",
+        "name": "config",
+        "min": 1,
+        "max": 20,
+        "step": 1
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "conditions/is_display_config_name.json": {
+    "args": [
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "conditions/is_display_config_name_app.json": {
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      }
+    ]
+  },
+  "triggers/button_change.json": {
+    "deprecated": true,
+    "tokens": [
+      {
+        "name": "left_right",
+        "type": "boolean",
+        "example": "true"
+      },
+      {
+        "name": "connector",
+        "type": "number",
+        "example": "1"
+      },
+      {
+        "name": "state",
+        "type": "boolean",
+        "example": "true"
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      }
+    ],
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "any"
+          },
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 0,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": -1,
+        "max": 10,
+        "step": 1
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/button_event.json": {
+    "deprecated": true,
+    "tokens": [
+      {
+        "name": "value",
+        "type": "string",
+        "example": "true"
+      },
+      {
+        "name": "repeatCount",
+        "type": "number",
+        "example": "0 = first event, 1 = first repeat, etc."
+      }
+    ],
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 0,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "dropdown",
+        "name": "state",
+        "values": [
+          {
+            "id": "pressed"
+          },
+          {
+            "id": "clicked"
+          },
+          {
+            "id": "released"
+          },
+          {
+            "id": "long"
+          },
+          {
+            "id": "double"
+          }
+        ]
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/button_long_press.json": {
+    "deprecated": true,
+    "tokens": [
+      {
+        "name": "left_right",
+        "type": "boolean",
+        "example": "true"
+      },
+      {
+        "name": "connector",
+        "type": "number",
+        "example": "1"
+      },
+      {
+        "name": "repeatCount",
+        "type": "number",
+        "example": "0 = first press, 1 = second press, etc."
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      }
+    ],
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "any"
+          },
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 0,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": -1,
+        "max": 10,
+        "step": 1
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/button_off.json": {
+    "deprecated": true,
+    "tokens": [
+      {
+        "name": "left_right",
+        "type": "boolean",
+        "example": "true"
+      },
+      {
+        "name": "connector",
+        "type": "number",
+        "example": "1"
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      }
+    ],
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "any"
+          },
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 0,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": -1,
+        "max": 10,
+        "step": 1
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/button_on.json": {
+    "deprecated": true,
+    "tokens": [
+      {
+        "name": "left_right",
+        "type": "boolean",
+        "example": "true"
+      },
+      {
+        "name": "connector",
+        "type": "number",
+        "example": "1"
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      }
+    ],
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "any"
+          },
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 0,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": -1,
+        "max": 10,
+        "step": 1
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/button_release.json": {
+    "deprecated": true,
+    "tokens": [
+      {
+        "name": "left_right",
+        "type": "boolean",
+        "example": "true"
+      },
+      {
+        "name": "connector",
+        "type": "number",
+        "example": "1"
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      }
+    ],
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "any"
+          },
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "connector",
+        "min": 0,
+        "max": 4,
+        "step": 1
+      },
+      {
+        "type": "number",
+        "name": "page",
+        "required": false,
+        "min": -1,
+        "max": 10,
+        "step": 1
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/config_button_change.json": {
+    "tokens": [
+      {
+        "name": "state",
+        "type": "boolean",
+        "example": "true"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "example": "0.1"
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      },
+      {
+        "name": "repeatCount",
+        "type": "number",
+        "example": "0 = first event, 1 = first repeat, etc."
+      }
+    ],
+    "deprecated": true,
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "dropdown",
+        "name": "display_button",
+        "values": [
+          {
+            "id": "display"
+          },
+          {
+            "id": "button"
+          }
+        ]
+      },
+      {
+        "type": "number",
+        "name": "config",
+        "min": 1,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "type": "autocomplete",
+        "name": "page",
+        "required": false
+      },
+      {
+        "type": "dropdown",
+        "name": "state",
+        "values": [
+          {
+            "id": "pressed"
+          },
+          {
+            "id": "clicked"
+          },
+          {
+            "id": "released"
+          },
+          {
+            "id": "long"
+          }
+        ]
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/config_name_button_change.json": {
+    "highlight": true,
+    "tokens": [
+      {
+        "name": "state",
+        "type": "boolean",
+        "example": "true"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "example": "0.1"
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      },
+      {
+        "name": "repeatCount",
+        "type": "number",
+        "example": "0 = first event, 1 = first repeat, etc."
+      }
+    ],
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "dropdown",
+        "name": "display_button",
+        "values": [
+          {
+            "id": "display"
+          },
+          {
+            "id": "button"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "autocomplete",
+        "name": "page",
+        "required": false
+      },
+      {
+        "type": "dropdown",
+        "name": "state",
+        "values": [
+          {
+            "id": "pressed"
+          },
+          {
+            "id": "clicked"
+          },
+          {
+            "id": "released"
+          },
+          {
+            "id": "long"
+          },
+          {
+            "id": "double"
+          }
+        ]
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/config_name_button_change_app.json": {
+    "highlight": true,
+    "tokens": [
+      {
+        "name": "state",
+        "type": "boolean",
+        "example": "true"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "example": "0.1"
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      },
+      {
+        "name": "repeatCount",
+        "type": "number",
+        "example": "0 = first event, 1 = first repeat, etc."
+      }
+    ],
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "dropdown",
+        "name": "display_button",
+        "values": [
+          {
+            "id": "display"
+          },
+          {
+            "id": "button"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "config"
+      },
+      {
+        "type": "autocomplete",
+        "name": "page",
+        "required": false
+      },
+      {
+        "type": "dropdown",
+        "name": "state",
+        "values": [
+          {
+            "id": "pressed"
+          },
+          {
+            "id": "clicked"
+          },
+          {
+            "id": "released"
+          },
+          {
+            "id": "long"
+          },
+          {
+            "id": "double"
+          }
+        ]
+      }
+    ]
+  },
+  "triggers/connector_button_event.json": {
+    "highlight": true,
+    "tokens": [
+      {
+        "name": "value",
+        "type": "string",
+        "example": "true"
+      },
+      {
+        "name": "repeatCount",
+        "type": "number",
+        "example": "0 = first event, 1 = first repeat, etc."
+      }
+    ],
+    "args": [
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "connector"
+      },
+      {
+        "type": "dropdown",
+        "name": "state",
+        "values": [
+          {
+            "id": "pressed"
+          },
+          {
+            "id": "clicked"
+          },
+          {
+            "id": "released"
+          },
+          {
+            "id": "long"
+          },
+          {
+            "id": "double"
+          }
+        ]
+      },
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/connector_button_event_app.json": {
+    "highlight": true,
+    "tokens": [
+      {
+        "name": "value",
+        "type": "string",
+        "example": "true"
+      },
+      {
+        "name": "repeatCount",
+        "type": "number",
+        "example": "0 = first event, 1 = first repeat, etc."
+      }
+    ],
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      },
+      {
+        "type": "dropdown",
+        "name": "left_right",
+        "values": [
+          {
+            "id": "left"
+          },
+          {
+            "id": "right"
+          }
+        ]
+      },
+      {
+        "type": "autocomplete",
+        "name": "connector"
+      },
+      {
+        "type": "dropdown",
+        "name": "state",
+        "values": [
+          {
+            "id": "pressed"
+          },
+          {
+            "id": "clicked"
+          },
+          {
+            "id": "released"
+          },
+          {
+            "id": "long"
+          },
+          {
+            "id": "double"
+          }
+        ]
+      }
+    ]
+  },
+  "triggers/page_change.json": {
+    "highlight": true,
+    "tokens": [
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      }
+    ],
+    "args": [
+      {
+        "name": "device",
+        "type": "device",
+        "filter": "driver_id=panel_hardware"
+      }
+    ]
+  },
+  "triggers/page_change_app.json": {
+    "highlight": true,
+    "tokens": [
+      {
+        "name": "page",
+        "type": "number",
+        "example": "1"
+      }
+    ],
+    "args": [
+      {
+        "name": "device",
+        "type": "autocomplete"
+      }
+    ]
+  }
+}

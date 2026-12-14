@@ -1,0 +1,10 @@
+{
+  "pages": {
+    "1": {
+      "03": { "type": 1, "text": "Licht", "color": "#FFFFFF", "size": "auto" },
+      "04": { "type": 2, "icon": "sun", "color": "#FFD24A", "size": 56 },
+      "05": { "type": 3, "icon": "bolt", "color": "#73E9C3", "size": "auto", "label": "Energie", "labelColor": "#FFFFFF" },
+      "06": { "type": 4, "text": "21,5 °C", "color": "#FFFFFF", "size": 38, "label": "Temperatuur", "labelColor": "#9AC6FF" }
+    }
+  }
+}

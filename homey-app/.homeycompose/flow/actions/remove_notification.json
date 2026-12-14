@@ -1,0 +1,33 @@
+{
+  "title": {
+    "nl": "Notificatie verwijderen",
+    "en": "Remove notification",
+    "fr": "Supprimer une notification"
+  },
+  "titleFormatted": {
+    "nl": "Notificatie verwijderen [[notification_id]]",
+    "en": "Remove notification [[notification_id]]",
+    "fr": "Supprimer une notification [[notification_id]]"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    },
+    {
+      "name": "notification_id",
+      "title": {
+        "nl": "Notificatie-ID",
+        "en": "Notification ID",
+        "fr": "Identifiant de notification"
+      },
+      "type": "text"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "title": {
+    "nl": "Slaapstatus gewijzigd",
+    "en": "Sleep status changed",
+    "fr": "État de veille modifié"
+  },
+  "titleFormatted": {
+    "nl": "Slaapstatus gewijzigd",
+    "en": "Sleep status changed",
+    "fr": "État de veille modifié"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ],
+  "hint": {
+    "nl": "Start bij een bevestigde wijziging van slapen of automatisch slapen.",
+    "en": "Triggers on a confirmed change of sleep or automatic sleep status.",
+    "fr": "Déclenché lors d’un changement confirmé de veille ou de veille automatique."
+  },
+  "tokens": [
+    {
+      "name": "asleep",
+      "type": "boolean",
+      "title": {
+        "nl": "Slaapt nu",
+        "en": "Asleep now",
+        "fr": "En veille"
+      }
+    },
+    {
+      "name": "automatic",
+      "type": "boolean",
+      "title": {
+        "nl": "Automatisch slapen ingeschakeld",
+        "en": "Automatic sleep enabled",
+        "fr": "Veille automatique activée"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+lazy-val 1.0.5
+Author: Vladimir Krivosheev
+Declared license: MIT
+
+The published npm package and its upstream commit declare the MIT license
+in package.json and do not include a separate license text or copyright notice.
+
+https://github.com/develar/lazy-val/blob/b69ad4119f1b19bdab13c61ee2fcc88d46b89071/package.json
+https://spdx.org/licenses/MIT.html

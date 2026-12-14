@@ -1,0 +1,88 @@
+{
+  "title": {
+    "nl": "Achterverlichting instellen",
+    "en": "Set rear lighting",
+    "fr": "Régler l’éclairage arrière"
+  },
+  "titleFormatted": {
+    "en": "Set rear lighting to [[mode]], colour [[color]], brightness [[percent]]%",
+    "nl": "Zet achterverlichting op [[mode]], kleur [[color]], helderheid [[percent]]%",
+    "fr": "Régler l’éclairage arrière sur [[mode]], couleur [[color]], luminosité [[percent]] %"
+  },
+  "hint": {
+    "nl": "Kleur en percentage zijn optioneel. Bij automatisch is het percentage de bovengrens.",
+    "en": "Colour and percentage are optional. Automatic uses the percentage as a maximum.",
+    "fr": "La couleur et le pourcentage sont facultatifs. En mode automatique, le pourcentage fixe le maximum."
+  },
+  "args": [
+    {
+      "name": "mode",
+      "type": "dropdown",
+      "title": {
+        "nl": "Modus",
+        "en": "Mode",
+        "fr": "Mode"
+      },
+      "values": [
+        {
+          "id": "button",
+          "title": {
+            "nl": "Volg knoppen",
+            "en": "Follow buttons",
+            "fr": "Suivre les boutons"
+          }
+        },
+        {
+          "id": "fixed",
+          "title": {
+            "nl": "Vast",
+            "en": "Fixed",
+            "fr": "Fixe"
+          }
+        },
+        {
+          "id": "auto",
+          "title": {
+            "nl": "Automatisch",
+            "en": "Automatic",
+            "fr": "Automatique"
+          }
+        }
+      ]
+    },
+    {
+      "name": "color",
+      "type": "text",
+      "required": false,
+      "title": {
+        "nl": "Kleur (#RRGGBB)",
+        "en": "Colour (#RRGGBB)",
+        "fr": "Couleur (#RRGGBB)"
+      }
+    },
+    {
+      "name": "percent",
+      "type": "number",
+      "required": false,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "title": {
+        "nl": "Helderheid of maximum (%)",
+        "en": "Brightness or maximum (%)",
+        "fr": "Luminosité ou maximum (%)"
+      }
+    },
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ],
+  "deprecated": true
+}

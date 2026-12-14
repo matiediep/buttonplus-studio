@@ -1,0 +1,95 @@
+{
+  "deprecated": true,
+  "title": {
+    "en": "Set button label",
+    "nl": "Knoplabel instellen",
+    "fr": "Définir le libellé du bouton"
+  },
+  "titleFormatted": {
+    "en": "Set the [[left_right]] button label for connection [[connector]], page [[page]], to [[label]] on [[device]]",
+    "nl": "Stel het [[left_right]] label voor aansluiting [[connector]] op pagina [[page]] in op [[label]] op [[device]]",
+    "fr": "Définir le libellé du bouton [[left_right]] de la connexion [[connector]], page [[page]], sur [[label]] sur [[device]]"
+  },
+  "hint": {
+    "en": "Applies to the selected panel. Unsaved Studio designs remain drafts.",
+    "nl": "Werkt op het gekozen paneel. Niet-gepubliceerde Studio-ontwerpen blijven concepten.",
+    "fr": "S’applique au panneau sélectionné. Les compositions Studio non publiées restent des brouillons."
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    },
+    {
+      "type": "dropdown",
+      "name": "left_right",
+      "title": {
+        "en": "Button side",
+        "nl": "Knopzijde",
+        "fr": "Côté du bouton"
+      },
+      "values": [
+        {
+          "id": "left",
+          "title": {
+            "en": "Left",
+            "nl": "Links",
+            "fr": "Gauche"
+          }
+        },
+        {
+          "id": "right",
+          "title": {
+            "en": "Right",
+            "nl": "Rechts",
+            "fr": "Droite"
+          }
+        }
+      ]
+    },
+    {
+      "type": "number",
+      "name": "connector",
+      "title": {
+        "en": "Module connection",
+        "nl": "Moduleaansluiting",
+        "fr": "Connexion du module"
+      },
+      "min": 1,
+      "max": 4,
+      "step": 1
+    },
+    {
+      "type": "number",
+      "name": "page",
+      "title": {
+        "en": "Page selection",
+        "nl": "Paginakeuze",
+        "fr": "Choix de page"
+      },
+      "required": false,
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "hint": {
+        "en": "Use the page selector to choose the scope.",
+        "nl": "Kies met de paginakeuze waarop de kaart werkt.",
+        "fr": "Sélectionnez la page concernée par cette carte."
+      }
+    },
+    {
+      "type": "text",
+      "name": "label",
+      "title": {
+        "en": "Text to show",
+        "nl": "Te tonen tekst",
+        "fr": "Texte à afficher"
+      }
+    }
+  ]
+}

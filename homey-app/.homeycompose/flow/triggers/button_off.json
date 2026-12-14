@@ -1,0 +1,127 @@
+{
+  "title": {
+    "en": "Button switched off",
+    "nl": "Knop uitgeschakeld",
+    "fr": "Bouton désactivé"
+  },
+  "titleFormatted": {
+    "en": "[[left_right]] button on connection [[connector]], page [[page]], switched off",
+    "nl": "[[left_right]] knop op aansluiting [[connector]], pagina [[page]], is uitgeschakeld",
+    "fr": "Le bouton [[left_right]] sur la connexion [[connector]], page [[page]], a été désactivé"
+  },
+  "deprecated": true,
+  "tokens": [
+    {
+      "name": "left_right",
+      "type": "boolean",
+      "title": {
+        "en": "Button side",
+        "nl": "Knopzijde",
+        "fr": "Côté du bouton"
+      },
+      "example": "true"
+    },
+    {
+      "name": "connector",
+      "type": "number",
+      "title": {
+        "en": "Module connection",
+        "nl": "Moduleaansluiting",
+        "fr": "Connexion du module"
+      },
+      "example": "1"
+    },
+    {
+      "name": "page",
+      "type": "number",
+      "title": {
+        "en": "Page selection",
+        "nl": "Paginakeuze",
+        "fr": "Choix de page"
+      },
+      "example": "1"
+    }
+  ],
+  "args": [
+    {
+      "type": "dropdown",
+      "name": "left_right",
+      "title": {
+        "en": "Button side",
+        "nl": "Knopzijde",
+        "fr": "Côté du bouton"
+      },
+      "values": [
+        {
+          "id": "any",
+          "title": {
+            "en": "Either side",
+            "nl": "Beide zijden",
+            "fr": "L’un des côtés"
+          }
+        },
+        {
+          "id": "left",
+          "title": {
+            "en": "Left",
+            "nl": "Links",
+            "fr": "Gauche"
+          }
+        },
+        {
+          "id": "right",
+          "title": {
+            "en": "Right",
+            "nl": "Rechts",
+            "fr": "Droite"
+          }
+        }
+      ]
+    },
+    {
+      "type": "number",
+      "name": "connector",
+      "title": {
+        "en": "Module connection",
+        "nl": "Moduleaansluiting",
+        "fr": "Connexion du module"
+      },
+      "min": 0,
+      "max": 4,
+      "step": 1
+    },
+    {
+      "type": "number",
+      "name": "page",
+      "required": false,
+      "title": {
+        "en": "Page selection",
+        "nl": "Paginakeuze",
+        "fr": "Choix de page"
+      },
+      "min": -1,
+      "max": 10,
+      "step": 1,
+      "hint": {
+        "en": "Use the page selector to choose the scope.",
+        "nl": "Kies met de paginakeuze waarop de kaart werkt.",
+        "fr": "Sélectionnez la page concernée par cette carte."
+      }
+    },
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ],
+  "hint": {
+    "en": "Starts when the selected event arrives from the panel.",
+    "nl": "Start wanneer het gekozen paneel de geselecteerde gebeurtenis meldt.",
+    "fr": "Démarre lorsque le panneau signale l’événement sélectionné."
+  }
+}

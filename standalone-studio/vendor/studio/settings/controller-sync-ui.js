@@ -1,0 +1,131 @@
+'use strict';
+const controllerApi=api;
+api=function(method,path,body){
+ if(method==='POST'&&['/studio/state','/studio/deploy/start','/studio/panel/remove'].includes(path))body={...body,expectedRevision:body?.expectedRevision??controllerRevision};
+ return controllerApi(method,path,body);
+};
+const versionedPanelFirmwareLabel=panelFirmwareLabel;
+panelFirmwareLabel=function(id){const version=configuration?.panels?.find(p=>p.id===id)?.configurationRevision;return versionedPanelFirmwareLabel(id)+(version?' · configuratie '+esc(version):'');};
+// Preserve Homey-specific editor behavior before Desktop supplies its independent adapters.
+const controllerEditor={studioT,render,valueSourceEditor,panelSettingsView,showPanelPublishDialog,panelFirmwareLabel,mqttConfigurationView,configurationView,firmwareConfigurationView,managementConfigurationView,panelPublicationControl,buttonActionModes:[...buttonActionModes]};
+
+let catalogueLoad;
+async function ensureEditorCatalogue(){
+ if(!catalog.selectiveLive||catalog.complete)return true;
+ if(!catalogueLoad){
+  const currentState=state;
+  catalogueLoad=api('GET','/studio/editor/catalogue').then(result=>{
+   if(studioVisible()&&state===currentState)catalog={...catalog,...result,complete:true};
+  }).catch(error=>toast(error.message)).finally(()=>{catalogueLoad=null;});
+ }
+ await catalogueLoad;
+ return catalog.complete===true;
+}
+
+async function openWithEditorCatalogue(button, open) {
+ if (button.dataset.catalogueLoading!==undefined) return;
+ const currentEditor=editor;
+ const currentState=state;
+ if (catalog.selectiveLive && !catalog.complete) {
+  button.dataset.catalogueLoading='';
+  button.setAttribute('aria-busy','true');
+  button.setAttribute('aria-disabled','true');
+  try {
+   if (!await ensureEditorCatalogue()) return;
+  } finally {
+   delete button.dataset.catalogueLoading;
+   button.removeAttribute('aria-busy');
+   button.removeAttribute('aria-disabled');
+  }
+ }
+ if (button.isConnected && editor===currentEditor && state===currentState) open();
+}
+
+function previewSources(){
+ const attributes=[...document.querySelectorAll('[data-preview-source],[data-preview-sources]')]
+  .filter(element=>!element.closest('dialog:not([open]),[hidden]'));
+ return [...new Set(attributes.flatMap(element=>[
+  element.dataset.previewSource,...(element.dataset.previewSources||'').split(' '),
+ ]).filter(source=>source?.includes('|')&&!MqttModel.isMqtt(source)&&!source.startsWith(SystemValues.id+'|')))];
+}
+
+function energyPreviewSources(){
+ return [...new Set([...document.querySelectorAll('[data-energy-live-preview]')]
+  .filter(element=>!element.closest('dialog:not([open]),[hidden]'))
+  .flatMap(element=>element.dataset.previewSources.split(' '))
+  .filter(source=>source.includes('|')&&!MqttModel.isMqtt(source)))];
+}
+
+let energyPreviewBusy=false, previousEnergyPreviewState, previousEnergyPreviewKey;
+async function refreshEnergyPreview(force=false){
+ if(!homeyReady||!studioVisible()||!catalog.selectiveLive)return;
+ const sources=energyPreviewSources();
+ const key=sources.join(' ');
+ if(!sources.length){previousEnergyPreviewKey='';return;}
+ if(energyPreviewBusy||(!force&&previousEnergyPreviewState===state&&previousEnergyPreviewKey===key))return;
+ energyPreviewBusy=true;
+ previousEnergyPreviewState=state;
+ previousEnergyPreviewKey=key;
+ try{await refreshControllerValues(sources);}
+ catch{previousEnergyPreviewKey=undefined;}
+ finally{
+  energyPreviewBusy=false;
+  if(energyPreviewSources().join(' ')!==key)void refreshEnergyPreview();
+ }
+}
+studioPoll(()=>void refreshEnergyPreview(true),1000);
+
+async function refreshControllerValues(onlySources){
+ const currentState=state,selective=catalog.selectiveLive;
+ const fast=onlySources?null:new Set(energyPreviewSources());
+ const sources=selective?(onlySources||previewSources().filter(source=>!fast.has(source))):[];
+ const next=selective?{devices:(await Promise.all(Array.from({length:Math.ceil(sources.length/128)},(_,index)=>
+  api('POST','/studio/live/values',{sources:sources.slice(index*128,(index+1)*128)})))).flatMap(result=>result.devices)}:await api('GET','/studio/live');
+ if(!studioVisible()||currentState!==state)return false;
+ const changed=[];
+ if(selective){
+  for(const update of next.devices){
+   let device=catalog.devices.find(entry=>entry.id===update.id);
+   if(!device){device={id:update.id,name:update.name||update.id,capabilities:[]};catalog.devices.push(device);}
+   for(const capability of update.capabilities){
+    const index=device.capabilities.findIndex(entry=>entry.id===capability.id);
+    const before=device.capabilities[index];
+    if(index<0)device.capabilities.push(capability);
+    else device.capabilities[index]={...before,...capability};
+    if(!before||before.units!==capability.units||JSON.stringify(before.value)!==JSON.stringify(capability.value))
+     changed.push({deviceId:device.id,capabilityId:capability.id,value:capability.value,previousCapability:before});
+   }
+  }
+ }else{
+  for(const d of next.devices)for(const c of d.capabilities){
+   const old=catalog.devices.find(x=>x.id===d.id)?.capabilities.find(x=>x.id===c.id);
+   if(JSON.stringify(old?.value)!==JSON.stringify(c.value))changed.push({deviceId:d.id,capabilityId:c.id,value:c.value,previousCapability:old});
+  }
+  catalog={...catalog,devices:next.devices,flows:next.flows};
+ }
+ for(const item of changed)refreshActionPreviews(item);
+}
+function releaseEditorCatalogue(){
+ if(!catalog.selectiveLive||!catalog.complete)return;
+ const visible=new Set(previewSources());
+ const devices=catalog.devices.flatMap(device=>{
+  const capabilities=device.capabilities.filter(cap=>visible.has(device.id+'|'+cap.id));
+  return capabilities.length?[{id:device.id,name:device.name,capabilities}]:[];
+ });
+ const energyCharger=catalog.homey===true?DevicePages.overviewCharger(catalog.devices):undefined;
+ catalog={homey:catalog.homey,nativeHomeAssistant:catalog.nativeHomeAssistant,selectiveLive:true,revisionOnly:catalog.revisionOnly,devices,flows:[],zones:[],energyCharger};
+}
+let controllerRefreshBusy=false;
+$('#modal').addEventListener('close',()=>{
+ if(!$('#modal').open)releaseEditorCatalogue();
+});
+studioPoll(async()=>{
+ if(!homeyReady||!studioVisible()||studioOpening||controllerRefreshBusy)return;
+ const desktopHomey=typeof desktopStudio!=='undefined'&&Boolean(configuration?.homeyConnection);
+ if(desktopHomey&&!previewSources().some(source=>source.startsWith('studio-media-group|')))return;
+ controllerRefreshBusy=true;
+ try{if(await refreshControllerValues()===false||desktopHomey||catalog.homey===false)return;const result=await api('GET',catalog.revisionOnly?'/studio/revision':'/studio/status');if(!studioVisible())return;if(result.syncRevision&&result.syncRevision!==controllerRevision){
+  if(!editor&&!$('#modal').open&&!$('#design-conflict')?.open&&designRevision===lastSavedRevision)await boot();
+  else toast("Setup changed elsewhere. Your draft is safe. Reload Studio for the latest version.");
+ }}catch{/* Reconnect is checked on the next poll. */}finally{controllerRefreshBusy=false;}
+},5000);

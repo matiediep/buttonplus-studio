@@ -1,0 +1,54 @@
+{
+  "title": {
+    "en": "Button layout !{{is|is not}} selected",
+    "nl": "Knopindeling !{{is|is niet}} geselecteerd",
+    "fr": "La disposition de boutons !{{est|n’est pas}} sélectionnée"
+  },
+  "titleFormatted": {
+    "en": "Layout [[config]] !{{is|is not}} selected for connection [[connector]]",
+    "nl": "Indeling [[config]] !{{is|is niet}} geselecteerd voor aansluiting [[connector]]",
+    "fr": "La disposition [[config]] !{{est|n’est pas}} sélectionnée pour la connexion [[connector]]"
+  },
+  "deprecated": true,
+  "args": [
+    {
+      "type": "number",
+      "name": "config",
+      "title": {
+        "en": "Layout selection",
+        "nl": "Indelingskeuze",
+        "fr": "Choix de disposition"
+      },
+      "min": 1,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "type": "number",
+      "name": "connector",
+      "title": {
+        "en": "Module connection",
+        "nl": "Moduleaansluiting",
+        "fr": "Connexion du module"
+      },
+      "min": 1,
+      "max": 4,
+      "step": 1
+    },
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ],
+  "hint": {
+    "en": "Checks the current state of the selected panel.",
+    "nl": "Controleert de actuele status van het gekozen paneel.",
+    "fr": "Vérifie l’état actuel du panneau sélectionné."
+  }
+}

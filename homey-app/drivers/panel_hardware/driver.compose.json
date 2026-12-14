@@ -1,0 +1,151 @@
+{
+  "name": {
+    "en": "Button+ panel",
+    "nl": "Button+-paneel",
+    "fr": "Panneau Button+"
+  },
+  "platforms": [
+    "local"
+  ],
+  "connectivity": [
+    "lan"
+  ],
+  "class": "button",
+  "capabilities": [
+    "configuration_display",
+    "configuration_button.connector0",
+    "configuration_button.connector1",
+    "configuration_button.connector2",
+    "configuration_button.connector3",
+    "configuration_button.connector4",
+    "configuration_button.connector5",
+    "configuration_button.connector6",
+    "configuration_button.connector7",
+    "previous_page_button",
+    "next_page_button",
+    "left_button.connector0",
+    "right_button.connector0",
+    "left_button.connector1",
+    "right_button.connector1",
+    "left_button.connector2",
+    "right_button.connector2",
+    "left_button.connector3",
+    "right_button.connector3",
+    "left_button.connector4",
+    "right_button.connector4",
+    "left_button.connector5",
+    "right_button.connector5",
+    "left_button.connector6",
+    "right_button.connector6",
+    "left_button.connector7",
+    "right_button.connector7",
+    "dim",
+    "page",
+    "page.max",
+    "measure_luminance",
+    "date",
+    "time",
+    "info",
+    "panel_sleeping",
+    "panel_sleep_automatic"
+  ],
+  "capabilitiesOptions": {
+    "dim": {
+      "title": {
+        "en": "Screen brightness",
+        "nl": "Schermhelderheid",
+        "fr": "Luminosité des écrans"
+      }
+    },
+    "page.max": {
+      "title": {
+        "en": "Panel page count",
+        "nl": "Aantal paneelpagina’s",
+        "fr": "Nombre de pages du panneau"
+      }
+    }
+  },
+  "pair": [
+    {
+      "id": "list_devices",
+      "navigation": {
+        "next": "my_connect"
+      }
+    },
+    {
+      "id": "my_connect"
+    }
+  ],
+  "repair": [
+    {
+      "id": "set_ip"
+    }
+  ],
+  "settings": [
+    {
+      "id": "disabled",
+      "type": "checkbox",
+      "label": {
+        "en": "Pause this panel",
+        "nl": "Dit paneel pauzeren",
+        "fr": "Mettre ce panneau en pause"
+      },
+      "value": false,
+      "hint": {
+        "en": "Stops this panel’s live updates and button handling until you enable it again.",
+        "nl": "Stopt actuele waarden en knopbediening voor dit paneel totdat je het weer inschakelt.",
+        "fr": "Arrête les mises à jour et la gestion des boutons de ce panneau jusqu’à sa réactivation."
+      }
+    },
+    {
+      "id": "address",
+      "type": "text",
+      "label": {
+        "en": "Local panel address",
+        "nl": "Lokaal paneeladres",
+        "fr": "Adresse locale du panneau"
+      },
+      "value": "",
+      "hint": {
+        "en": "Use the panel’s current IP address on your local network.",
+        "nl": "Gebruik het actuele IP-adres van het paneel in je lokale netwerk.",
+        "fr": "Utilisez l’adresse IP actuelle du panneau sur votre réseau local."
+      }
+    },
+    {
+      "id": "mac",
+      "type": "text",
+      "label": {
+        "en": "Panel hardware address",
+        "nl": "Hardwareadres van het paneel",
+        "fr": "Adresse matérielle du panneau"
+      },
+      "value": "",
+      "hint": {
+        "en": "Hardware identifier reported by the panel.",
+        "nl": "Hardware-identificatie die het paneel doorgeeft.",
+        "fr": "Identifiant matériel signalé par le panneau."
+      }
+    },
+    {
+      "id": "firmware",
+      "type": "label",
+      "label": {
+        "en": "Installed panel firmware",
+        "nl": "Geïnstalleerde paneelfirmware",
+        "fr": "Micrologiciel installé du panneau"
+      },
+      "value": "",
+      "hint": {
+        "en": "Studio reads this version from the panel.",
+        "nl": "Studio leest deze versie uit het paneel.",
+        "fr": "Studio lit cette version sur le panneau."
+      }
+    }
+  ],
+  "images": {
+    "small": "{{driverAssetsPath}}/images/small.png",
+    "large": "{{driverAssetsPath}}/images/large.png",
+    "xlarge": "{{driverAssetsPath}}/images/xlarge.png"
+  }
+}

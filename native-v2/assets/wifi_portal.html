@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Button+ Wi-Fi setup</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#292929;color:#f7f7f7}
+*{box-sizing:border-box}body{margin:0;padding:clamp(20px,6vw,46px) 16px}
+main{max-width:34rem;margin:auto}header svg{display:block;width:164px;height:auto}
+h1{font-size:1.85rem;line-height:1.15;margin:20px 0 8px}
+p{margin:0 0 16px;color:#d4d4d4}form,details{padding:18px;background:#353535;border:1px solid #5a5a5a;border-radius:12px}
+label{display:block;font-weight:650;margin:15px 0 6px}label:first-child{margin-top:0}
+input,select,button{font:inherit;min-height:44px;border:1px solid #777;border-radius:7px;padding:8px 10px}
+input,select{width:100%;background:#262626;color:#fff}button{cursor:pointer}
+button:disabled,select:disabled{opacity:.65;cursor:default}
+button[type=submit]{margin-top:18px;width:100%;background:#90ee90;color:#172617;border-color:#90ee90;font-weight:750}
+:focus-visible{outline:2px solid #90ee90;outline-offset:3px}
+.network{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.network button{background:#474747;color:#fff}
+small{display:block;color:#d4d4d4;margin-top:6px}#status:empty{display:none}#status{margin:12px 0 0}
+details{margin-top:16px}summary{cursor:pointer;font-weight:650}details p{margin:10px 0 0}
+</style>
+</head>
+<body><main><header>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 -70 357 72">
+  <g fill="#fff">
+    <path d="M44.30 -36.80Q51.30 -35.40 55.60 -31.70Q59.90 -28.00 59.90 -20.40Q59.90 -9.10 51.70 -4.55Q43.50 0.00 28.80 0.00L5.40 0.00L5.40 -69.50L26.10 -69.50Q41.10 -69.50 49.05 -65.35Q57.00 -61.20 57.00 -51.60Q57.00 -45.50 53.35 -41.85Q49.70 -38.20 44.30 -36.80ZM23.90 -56.60L23.90 -42.10L28.70 -42.10Q33.60 -42.10 35.90 -43.90Q38.20 -45.70 38.20 -49.70Q38.20 -53.40 35.75 -55.00Q33.30 -56.60 27.80 -56.60ZM28.90 -13.20Q34.80 -13.20 37.80 -14.95Q40.80 -16.70 40.80 -21.50Q40.80 -26.10 38.00 -28.15Q35.20 -30.20 29.90 -30.20L23.90 -30.20L23.90 -13.20L28.90 -13.20Z"/>
+    <path d="M113.60 0.00L98.10 0.00L97.40 -6.30Q91.80 1.80 81.50 1.80Q74.10 1.80 70.35 -2.65Q66.60 -7.10 66.60 -15.00L66.60 -53.30L84.40 -53.30L84.40 -17.30Q84.40 -13.90 85.45 -12.55Q86.50 -11.20 88.60 -11.20Q90.50 -11.20 92.35 -12.55Q94.20 -13.90 95.80 -16.50L95.80 -53.30L113.60 -53.30Z"/>
+    <path d="M159.40 -2.60Q156.30 -0.40 152.20 0.70Q148.10 1.80 144.20 1.80Q125.70 1.80 125.70 -18.60L125.70 -41.10L118.80 -41.10L118.80 -53.30L125.70 -53.30L125.70 -64.60L143.50 -66.70L143.50 -53.30L155.60 -53.30L153.80 -41.10L143.50 -41.10L143.50 -18.80Q143.50 -15.20 144.65 -13.70Q145.80 -12.20 148.10 -12.20Q150.90 -12.20 153.50 -13.70Z"/>
+    <path d="M198.70 -2.60Q195.60 -0.40 191.50 0.70Q187.40 1.80 183.50 1.80Q165.00 1.80 165.00 -18.60L165.00 -41.10L158.10 -41.10L158.10 -53.30L165.00 -53.30L165.00 -64.60L182.80 -66.70L182.80 -53.30L194.90 -53.30L193.10 -41.10L182.80 -41.10L182.80 -18.80Q182.80 -15.20 183.95 -13.70Q185.10 -12.20 187.40 -12.20Q190.20 -12.20 192.80 -13.70Z"/>
+    <path d="M224.70 -55.10Q237.20 -55.10 244.30 -47.60Q251.40 -40.10 251.40 -26.60Q251.40 -18.00 248.20 -11.60Q245.00 -5.20 238.95 -1.70Q232.90 1.80 224.70 1.80Q212.20 1.80 205.10 -5.70Q198.00 -13.20 198.00 -26.70Q198.00 -35.30 201.20 -41.70Q204.40 -48.10 210.45 -51.60Q216.50 -55.10 224.70 -55.10ZM224.70 -42.20Q220.40 -42.20 218.35 -38.45Q216.30 -34.70 216.30 -26.70Q216.30 -18.40 218.35 -14.75Q220.40 -11.10 224.70 -11.10Q229.00 -11.10 231.05 -14.85Q233.10 -18.60 233.10 -26.60Q233.10 -34.80 231.05 -38.50Q229.00 -42.20 224.70 -42.20Z"/>
+    <path d="M292.10 -55.10Q298.90 -55.10 302.80 -50.90Q306.70 -46.70 306.70 -39.10L306.70 0.00L288.90 0.00L288.90 -35.90Q288.90 -39.40 287.90 -40.75Q286.90 -42.10 284.90 -42.10Q280.70 -42.10 276.90 -36.00L276.90 0.00L259.10 0.00L259.10 -53.30L274.60 -53.30L275.90 -47.30Q279.50 -51.30 283.40 -53.20Q287.30 -55.10 292.10 -55.10Z"/>
+  </g>
+  <path fill="#90ee90" d="M331-57h15v15h15v15h-15v15h-15v-15h-15v-15h15z"/>
+</svg>
+<h1>Connect to Wi-Fi</h1>
+<p>Choose a 2.4 GHz network or enter its name manually. Button+ saves the network once it connects and then closes the setup hotspot.</p>
+</header>
+<form id="setup" method="post" novalidate>
+<label for="nearby">Nearby networks</label>
+<div class="network"><select id="nearby" disabled><option value="">Scanning for networks…</option></select>
+<button id="scan" type="button">Scan again</button></div>
+<label for="ssid">Network name</label>
+<input id="ssid" name="ssid" type="text" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="password">Wi-Fi password</label>
+<input id="password" name="password" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="password-note">
+<small id="password-note">The password is visible and case-sensitive. Leave it blank for an open network.</small>
+<button type="submit">Connect</button><p id="status" role="status"></p>
+</form>
+<details>
+<summary>Studio pairing, connection help and factory reset</summary>
+<p>Reconnect your phone or computer to your normal Wi-Fi. If the panel is already paired, the Wi-Fi change keeps that pairing. For a new panel, open Button+ Studio, choose Add panel and use the panel IP address and five-character code.</p>
+<p>To open Studio pairing, press CONFIG twice. A short press shows the panel's IP address and firmware version.</p>
+<p>If the connection fails, check the network name and password and try again. The setup hotspot stays available so you can correct them.</p>
+<p>To open Wi-Fi setup again, hold the physical CONFIG button until the Wi-Fi confirmation appears after 5 seconds. Then release it and choose Yes on the panel.</p>
+<p><strong>Factory reset:</strong> Keep holding CONFIG for 10 seconds total, until Factory reset? appears. Then release and choose Yes. This clears the Wi-Fi settings, Studio pairing and saved Studio settings and designs from the panel. Button+ restarts in Wi-Fi setup.</p>
+</details>
+</main>
+<script>
+const form = document.getElementById('setup');
+const statusText = document.getElementById('status');
+const nearby = document.getElementById('nearby');
+const scan = document.getElementById('scan');
+const connect = form.querySelector('button[type=submit]');
+let progress;
+function networkPrompt(text) { nearby.replaceChildren(new Option(text, '')); }
+async function scanNetworks() {
+  if (scan.disabled || connect.disabled) return;
+  scan.disabled = nearby.disabled = true;
+  networkPrompt('Scanning for networks…');
+  try {
+    for (let attempt = 0; attempt < 5; ++attempt) {
+      if (attempt) await new Promise(resolve => setTimeout(resolve, 1200));
+      if (connect.disabled) {
+        networkPrompt('Scan again or enter the network name');
+        return;
+      }
+      try {
+        const response = await fetch('/networks', {cache: 'no-store'});
+        if (!response.ok) throw new Error();
+        const names = await response.json();
+        networkPrompt(names.length ? 'Select a network' : 'No networks found');
+        for (const name of names) nearby.add(new Option(name, name));
+        nearby.disabled = !names.length;
+        return;
+      } catch { /* The radio or the captive connection may still be starting. */ }
+    }
+    networkPrompt('Scan unavailable — enter the name manually');
+  } finally { scan.disabled = false; }
+}
+nearby.onchange = () => { if (nearby.value) form.elements.ssid.value = nearby.value; };
+scan.onclick = scanNetworks;
+async function checkConnection() {
+  try {
+    const response = await fetch('/result', {cache: 'no-store'});
+    if (response.status === 202) return;
+    clearInterval(progress);
+    if (response.headers.get('X-ButtonPlus-Connected') === '1') {
+      form.elements.password.value = '';
+      statusText.textContent = await response.text();
+      return;
+    }
+    statusText.textContent = await response.text();
+    connect.disabled = false;
+  } catch { /* The hotspot may disappear as the panel joins the network. */ }
+}
+form.onsubmit = async event => {
+  event.preventDefault();
+  const ssid = form.elements.ssid;
+  if (!ssid.value) {
+    statusText.textContent = 'Enter the network name.';
+    ssid.focus();
+    return;
+  }
+  const encoder = new TextEncoder();
+  const bytes = encoder.encode(ssid.value).length;
+  if (bytes > 32) {
+    statusText.textContent = `The network name is ${bytes} bytes. Wi-Fi allows up to 32 bytes. Emoji and accented letters can use several bytes.`;
+    ssid.focus();
+    return;
+  }
+  const password = form.elements.password;
+  const passwordBytes = encoder.encode(password.value).length;
+  if (passwordBytes && (passwordBytes < 8 || passwordBytes > 64 ||
+      (passwordBytes === 64 && !/^[0-9a-f]{64}$/i.test(password.value)))) {
+    statusText.textContent = 'Enter a password of 8 to 63 UTF-8 bytes or a 64-digit hexadecimal key. Leave it blank for an open network.';
+    password.focus();
+    return;
+  }
+  connect.disabled = true;
+  try {
+    const response = await fetch('/setup', {method: 'POST', headers: {
+      'Content-Type': 'application/json', 'X-ButtonPlus-Setup': '1'
+    }, body: JSON.stringify({ssid: ssid.value, password: password.value})});
+    statusText.textContent = await response.text();
+    if (response.status === 202) {
+      clearInterval(progress);
+      progress = setInterval(checkConnection, 1000);
+      return;
+    }
+  } catch { statusText.textContent = 'Could not send the settings. Please try again.'; }
+  connect.disabled = false;
+};
+window.addEventListener('pageshow', event => { if (event.persisted) scanNetworks(); });
+scanNetworks();
+</script>
+</body></html>

@@ -1,0 +1,270 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {StudioMediaGroups}=require('../lib/StudioMediaGroups');
+const BluOS=require('../lib/BluOSVolume');
+
+const api=players=>({devices:{getDevices:async()=>Object.fromEntries(players.map(player=>[player.id,player]))}});
+const reply=body=>({ok:true,text:async()=>body});
+const blu=(id,address)=>({id,name:id,driverId:BluOS.DRIVER_ID,settings:{address,port:11000}});
+
+test('BluOS changes membership through the current coordinator without sending addresses to the editor',async()=>{
+ const lead=blu('Living','192.168.1.10'),member=blu('Kitchen','192.168.1.11'),separate=blu('Study','192.168.1.12');
+ const writes=[];
+ const service=new StudioMediaGroups(api([lead,member,separate]),{request:async input=>{
+  const url=new URL(input);
+  if(url.pathname!=='/SyncStatus'){writes.push([url.hostname,url.pathname,url.searchParams.get('slave')]);return reply('<ok/>');}
+  if(url.hostname===member.settings.address)return reply('<SyncStatus><master port="11000">192.168.1.10</master></SyncStatus>');
+  return reply(url.hostname===lead.settings.address?'<SyncStatus><slave id="192.168.1.11" port="11000"/></SyncStatus>':'<SyncStatus/>');
+ }});
+ assert.deepEqual(await service.snapshot(member.id),[{id:lead.id,name:lead.name,linked:true},{id:separate.id,name:separate.name,linked:false}]);
+ await service.change(member.id,lead.id,false);
+ await service.change(member.id,separate.id,true);
+ await service.change(lead.id,member.id,true);
+ assert.deepEqual(writes,[['192.168.1.10','/RemoveSlave','192.168.1.11'],['192.168.1.10','/AddSlave','192.168.1.12']]);
+});
+
+test('Sonos uses local topology only to choose the official group action and the room that leaves',async()=>{
+ const sonos=(id,playerId)=>({id,name:id,driverId:'homey:app:com.sonos:cloud',data:{playerId,householdId:'test'}});
+ const root=sonos('Living','RINCON_00000000100001400'),secondary=sonos('Kitchen','RINCON_00000000110001400');
+ const other=sonos('Study','RINCON_00000000120001400');
+ const member=(id,n)=>`<ZoneGroupMember UUID="${id.data.playerId}" SWGen="2" Location="http://192.168.1.${n}:1400/xml/device_description.xml"/>`;
+ const xml=`<ZoneGroups><ZoneGroup Coordinator="${root.data.playerId}">${member(root,10)}${member(secondary,11)}</ZoneGroup><ZoneGroup Coordinator="${other.data.playerId}">${member(other,12)}</ZoneGroup></ZoneGroups>`;
+ const escaped=xml.replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const writes=[];
+ const homey=api([root,secondary,other]);
+ homey.flow={
+  getFlowCardAutocomplete:async({id,name})=>{
+   assert.equal(id,'homey:device:Study:cloud_join_household_player');
+   assert.equal(name,'player');
+   return [{id:secondary.id,name:'Sonos kitchen'}];
+  },
+  runFlowCardAction:async action=>{writes.push(action);},
+ };
+ const service=new StudioMediaGroups(homey,{discover:async()=>['192.168.1.10'],request:async url=>{
+  assert.match(url,/ZoneGroupTopology\/Control$/);
+  return reply(`<root><ZoneGroupState>${escaped}</ZoneGroupState></root>`);
+ }});
+ assert.equal((await service.snapshot(secondary.id))[0].linked,true);
+ await service.change(secondary.id,root.id,false);
+ await service.change(secondary.id,other.id,true);
+ assert.deepEqual(writes,[
+  {id:'homey:device:Kitchen:cloud_leave_current_group',args:{}},
+  {id:'homey:device:Study:cloud_join_household_player',args:{player:{id:secondary.id,name:'Sonos kitchen'}}},
+ ]);
+});
+
+test('complete Sonos groups from Homey work without reaching the local speakers',async()=>{
+ const sonos=(id,name,label)=>({id,name,driverId:'homey:app:com.sonos:cloud',data:{householdId:'test'},
+  capabilitiesObj:{sonos_group:{value:label}}});
+ const root=sonos('living','Living','Living + 1');
+ const member=sonos('kitchen','Kitchen','Living + 1');
+ const other=sonos('study','Study','Study');
+ const homey=api([root,member,other]);
+ const writes=[];
+ homey.flow={
+  getFlowCardAutocomplete:async()=>[{id:root.id,name:root.name}],
+  runFlowCardAction:async action=>{writes.push(action);},
+ };
+ const service=new StudioMediaGroups(homey,{discover:async()=>assert.fail('complete Homey groups require no discovery')});
+ assert.deepEqual((await service.snapshot(root.id)).map(row=>row.linked),[true,false]);
+ await service.change(root.id,other.id,true);
+ assert.deepEqual(writes,[{id:'homey:device:study:cloud_join_household_player',
+  args:{player:{id:root.id,name:root.name}}}]);
+});
+
+test('placed group bindings follow external grouping and prioritize live readings during replay',{timeout:5000},async()=>{
+ const Bindings=require('../lib/StudioBindings');
+ const {mediaGroupSource}=require('../settings/device-pages');
+ const living=blu('Living','192.168.1.10'),kitchen=blu('Kitchen','192.168.1.11');
+ let grouped=false,groupReadGate;
+ const lookedUp=[],feeds=new Map(),delivered=[],prioritized=[];
+ const {promise:firstWrite,resolve:started}=Promise.withResolvers();
+ const {promise:paused,resolve:resume}=Promise.withResolvers();
+ let pauseNext=false;
+ const homey={
+  devices:{getDevice:async({id})=>{lookedUp.push(id);return id===living.id?living:kitchen;}},
+  async subscribeDeviceEvents(uri,events){
+   feeds.set(uri,events);
+   return {unsubscribe(){feeds.delete(uri);}};
+  },
+ };
+ const groups=new StudioMediaGroups(homey,{request:async input=>{
+  const url=new URL(input);
+  assert.equal(url.pathname,'/SyncStatus');
+  if(groupReadGate)await groupReadGate.promise;
+  return reply(grouped?'<SyncStatus><slave id="192.168.1.11" port="11000"/></SyncStatus>':'<SyncStatus/>');
+ }});
+ const item={status:'Living|speaker_playing',actions:Array(7).fill(null),groups:[{id:kitchen.id,name:kitchen.name}]};
+ const source=mediaGroupSource(item.status);
+ const snapshot={pageCount:1,active:true,verified:true,
+  state:{panels:[{id:'panel',pages:[{enabled:true,devices:[item]}]}],screens:[]},
+  native:{token:'1234abcd',switches:[],values:[{id:7,source,raw:true},{id:8,source,raw:true}]}};
+ const panel={nativeDesignReady:true,firmwareVersion:'0.3.194',page:2,nativeId:'a63fe4',
+  getData:()=>({id:'panel'}),error:assert.fail,homey:{
+   settings:{get:name=>name==='studioApplied'?{panel:snapshot}:undefined},
+   app:{api:homey,studio:{mediaGroups:groups,canUpload:()=>true},
+    runtime:{native:{valueQueue:{prioritize:id=>prioritized.push(id)},async value(_panel,id,value){
+     delivered.push([id,value]);
+     if(!pauseNext)return;
+     pauseNext=false;
+     started();
+     await paused;
+    }}}},
+  }};
+ const bindings=new Bindings(panel);
+ const enteredWasteRead=Promise.withResolvers(), releaseWasteRead=Promise.withResolvers();
+ bindings.refreshWaste=async()=>{
+  enteredWasteRead.resolve();
+  await releaseWasteRead.promise;
+ };
+ const starting=bindings.start(true);
+ await enteredWasteRead.promise;
+ await bindings.media.groupRefresh;
+ assert.deepEqual(lookedUp,['Living','Kitchen']);
+ releaseWasteRead.resolve();
+ await starting;
+ await new Promise(resolve=>setImmediate(resolve));
+ await bindings.queue;
+ delivered.length=0;
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ feeds.get('homey:device:Kitchen').onEvent('capability',{capabilityId:'speaker_volume'});
+ await flush();
+ assert.equal(lookedUp.length,2);
+ pauseNext=true;
+ const replay=bindings.replay();
+ await firstWrite;
+ grouped=true;
+ feeds.get('homey:device:Kitchen').onEvent('capability',{capabilityId:'sonos_group'});
+ feeds.get('homey:device:Living').onEvent('capability',{capabilityId:'sonos_group'});
+ await flush();
+ assert.deepEqual(prioritized,[panel.nativeId]);
+ resume();
+ await replay;
+ await bindings.queue;
+ await bindings.refreshMediaGroups();
+ await bindings.queue;
+ assert.deepEqual(delivered,[[7,'0'],[8,'1:1'],[7,'1:1']]);
+ assert.deepEqual(lookedUp,['Living','Kitchen','Living','Kitchen','Living','Kitchen']);
+ panel.nativeDesignReady=false;
+ await bindings.refreshMediaGroups();
+ assert.equal(lookedUp.length,6);
+ panel.nativeDesignReady=true;
+ grouped=false;
+ groupReadGate=Promise.withResolvers();
+ feeds.get('homey:device:Kitchen').onReconnect();
+ await flush();
+ assert.equal(lookedUp.length,8);
+ await bindings.stop();
+ groupReadGate.resolve();
+ await flush();
+ assert.deepEqual(delivered,[[7,'0'],[8,'1:1'],[7,'1:1']]);
+ assert.equal(feeds.size,0);
+});
+
+test('media badges are shared across three players and separate groups',()=>{
+ const {mediaGroupNumbers}=require('../settings/device-pages');
+ const players=new Map([
+  ['living',['coordinator']],['office',['kitchen']],['solo',[]],
+  ['garden',['coordinator']],['kitchen',['office']],['bedroom',['garden']],
+ ]);
+ assert.deepEqual([...mediaGroupNumbers(players)],
+  [['living',1],['office',2],['garden',1],['kitchen',2],['bedroom',1]]);
+});
+
+test('preview reuses only the player index and reads current group state for the requested system',async()=>{
+ const make=(id,name,householdId,group)=>({id,name,driverId:'homey:app:com.sonos:cloud',data:{householdId},
+  capabilitiesObj:{sonos_group:{value:group}}});
+ const player=make('a','Living','first','Living + 1');
+ const peer=make('b','Kitchen','first','Living + 1');
+ const other=make('c','Study','second','Study');
+ const list=[player,peer,other,{id:'light',driverId:'homey:app:some:light'}];
+ const seen=[];
+ let scans=0;
+ const api={devices:{
+  projectDevices:async project=>{
+   scans++;
+   await new Promise(resolve=>setImmediate(resolve));
+   return Object.fromEntries(list.flatMap(item=>{
+    const projected=project(item,item.id);
+    return projected?[[item.id,projected]]:[];
+   }));
+  },
+  getDevice:async({id})=>{seen.push(id);return list.find(item=>item.id===id);},
+ }};
+ const groups=new StudioMediaGroups(api,{discover:async()=>assert.fail('complete Sonos groups require no discovery')});
+ const requests=await Promise.all([groups.previewDevices(['a']),groups.previewDevices(['a','b'])]);
+ assert.equal(scans,1);
+ assert.deepEqual(requests.map(devices=>devices.map(device=>device.id)),[['a','b'],['a','b']]);
+ assert.deepEqual(groups.previewIndex.players,[{id:'a',provider:'sonos:first'},{id:'b',provider:'sonos:first'},{id:'c',provider:'sonos:second'}]);
+ assert.deepEqual(await groups.snapshot('a',undefined,requests[0]),[{id:'b',name:'Kitchen',linked:true}]);
+ player.capabilitiesObj.sonos_group.value='Living';
+ peer.capabilitiesObj.sonos_group.value='Kitchen';
+ assert.deepEqual(await groups.snapshot('a',undefined,groups.previewDevices(['a'])),[{id:'b',name:'Kitchen',linked:false}]);
+ assert.deepEqual(seen,['a','b','a','b','a','b']);
+ assert.equal(scans,1);
+ groups.previewIndex.expires=0;
+ await groups.previewDevices(['c']);
+ assert.equal(scans,2);
+ assert.equal(seen.at(-1),'c');
+});
+
+test('BluOS volume is sent to the live group coordinator',async()=>{
+ const leader=blu('living','192.168.1.10'),member=blu('kitchen','192.168.1.11');
+ const commands=[];
+ let masterVolume=' volume="31"';
+ const groups=new StudioMediaGroups(api([leader,member]),{request:async input=>{
+  const url=new URL(input);
+  if(url.pathname==='/SyncStatus')return reply(url.hostname===leader.settings.address?
+   '<SyncStatus'+masterVolume+'><slave id="192.168.1.11" port="11000"/></SyncStatus>':
+   '<SyncStatus volume="70"><master port="11000">192.168.1.10</master></SyncStatus>');
+  if(url.pathname==='/Volume'){
+   commands.push([url.hostname,url.searchParams.get('level'),url.searchParams.get('tell_slaves')]);
+   return reply('<volume>31</volume>');
+  }
+  throw new Error('Unexpected request');
+ }});
+ const execute=()=>assert.fail('provider group command replaces separate player commands');
+ await assert.rejects(groups.control(member.id,'volume',5,execute,[member.id]),/niet gedeeld/);
+ const confirmed=await groups.control(member.id,'volume',5,execute);
+ assert.deepEqual(confirmed.members,['living','kitchen']);
+ assert.deepEqual(commands,[['192.168.1.10','36','1']]);
+
+ masterVolume='';
+ commands.length=0;
+ await groups.control(member.id,'volume',-5,execute);
+ assert.deepEqual(commands,[['192.168.1.10',null,null],['192.168.1.10','26','1']]);
+});
+
+test('Sonos group volume uses the current coordinator rather than each player',async()=>{
+ const sonos=(id,playerId)=>({id,name:id,driverId:'homey:app:com.sonos:cloud',data:{playerId,householdId:'test'}});
+ const root=sonos('Living','RINCON_00000000100001400'),secondary=sonos('Kitchen','RINCON_00000000110001400');
+ const node=(item,n)=>`<ZoneGroupMember UUID="${item.data.playerId}" SWGen="2" Location="http://192.168.1.${n}:1400/xml/device_description.xml"/>`;
+ const xml=`<ZoneGroups><ZoneGroup Coordinator="${root.data.playerId}">${node(root,10)}${node(secondary,11)}</ZoneGroup></ZoneGroups>`;
+ const escaped=xml.replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const commands=[];
+ const groups=new StudioMediaGroups(api([root,secondary]),{discover:async()=>['192.168.1.10'],request:async(input,options)=>{
+  const url=new URL(input);
+  if(url.pathname.endsWith('ZoneGroupTopology/Control'))return reply(`<root><ZoneGroupState>${escaped}</ZoneGroupState></root>`);
+  if(url.pathname.endsWith('device_description.xml'))return reply(`<root><device><UDN>uuid:${root.data.playerId}</UDN></device></root>`);
+  commands.push([url.hostname,url.pathname,options.body]);
+  return reply('<Envelope><Body><SetRelativeGroupVolumeResponse/></Body></Envelope>');
+ }});
+ const confirmed=await groups.control(secondary.id,'volume',-5,()=>assert.fail('provider group command'));
+ assert.deepEqual(confirmed.members,['Living','Kitchen']);
+ assert.equal(commands.length,1);
+ assert.deepEqual(commands[0].slice(0,2),['192.168.1.10','/MediaRenderer/GroupRenderingControl/Control']);
+ assert.match(commands[0][2],/<Adjustment>-5<\/Adjustment>/);
+});
+
+test('a BluOS favorite from a member uses the matching preset ID on the coordinator',async t=>{
+ const member=blu('kitchen','192.168.1.11'),leader=blu('living','192.168.1.10');
+ const source='TuneIn:station/2';
+ t.mock.method(BluOS,'listPresets',async player=>player===member?
+  [{id:'7',name:'Radio Twee',source}]:[{id:'12',name:'Radio Twee',source}]);
+ const writes=[];
+ t.mock.method(BluOS,'playPreset',async (player,id)=>writes.push([player.id,id]));
+ await require('../lib/StudioMediaFavorites').playGroup({},null,member,leader,'7');
+ assert.deepEqual(writes,[['living','12']]);
+});

@@ -1,0 +1,38 @@
+{
+  "title": {
+    "en": "Set panel information",
+    "nl": "Paneelinformatie instellen",
+    "fr": "Définir les informations du panneau"
+  },
+  "titleFormatted": {
+    "en": "Set panel information to [[info]]",
+    "nl": "Stel de paneelinformatie in op [[info]]",
+    "fr": "Définir les informations du panneau sur [[info]]"
+  },
+  "hint": {
+    "en": "Applies to the selected panel. Unsaved Studio designs remain drafts.",
+    "nl": "Werkt op het gekozen paneel. Niet-gepubliceerde Studio-ontwerpen blijven concepten.",
+    "fr": "S’applique au panneau sélectionné. Les compositions Studio non publiées restent des brouillons."
+  },
+  "args": [
+    {
+      "type": "text",
+      "name": "info",
+      "title": {
+        "en": "Panel information",
+        "nl": "Paneelinformatie",
+        "fr": "Informations du panneau"
+      }
+    },
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ]
+}

@@ -1,0 +1,282 @@
+{
+  "id": "nl.tielemanbeheer.buttonplus.studio",
+  "version": "0.1.733",
+  "compatibility": ">=12.9.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "brandColor": "#505050",
+  "name": {
+    "en": "Button+ Studio",
+    "nl": "Button+ Studio",
+    "fr": "Button+ Studio"
+  },
+  "description": {
+    "en": "Your everyday controls, arranged your way",
+    "nl": "Je dagelijkse bediening, precies zoals jij wilt",
+    "fr": "Vos commandes quotidiennes, à votre façon"
+  },
+  "category": [
+    "appliances"
+  ],
+  "permissions": [
+    "homey:manager:api",
+    "homey:manager:geolocation",
+    "homey:app:com.cyclone-software.buienalarm"
+  ],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "contributors": {
+    "developers": [
+      {
+        "name": "Raimond Kollman"
+      }
+    ]
+  },
+  "author": {
+    "name": "Mathijs Tieleman",
+    "email": "info@tielemanbeheer.nl"
+  },
+  "api": {
+    "studioPreviewMqtt": {
+      "method": "post",
+      "path": "/studio/mqtt/preview",
+      "public": false
+    },
+    "studioIconUpload": {
+      "method": "post",
+      "path": "/studio/icons/upload",
+      "public": false
+    },
+    "studioIconRemove": {
+      "method": "post",
+      "path": "/studio/icons/remove",
+      "public": false
+    },
+    "studioIconSync": {
+      "method": "post",
+      "path": "/studio/icons/sync",
+      "public": false
+    },
+    "studioBootstrap": {
+      "method": "get",
+      "path": "/studio",
+      "public": false
+    },
+    "studioSave": {
+      "method": "post",
+      "path": "/studio/state",
+      "public": false
+    },
+    "studioDeploy": {
+      "method": "post",
+      "path": "/studio/deploy",
+      "public": false
+    },
+    "studioRestore": {
+      "method": "post",
+      "path": "/studio/restore",
+      "public": false
+    },
+    "studioTestButton": {
+      "method": "post",
+      "path": "/studio/preview/action",
+      "public": false
+    },
+    "studioFirmwareReleases": {
+      "method": "post",
+      "path": "/studio/firmware/releases",
+      "public": false
+    },
+    "studioFirmwareUpload": {
+      "method": "post",
+      "path": "/studio/firmware/upload",
+      "public": false
+    },
+    "studioFirmwareStart": {
+      "method": "post",
+      "path": "/studio/firmware/start",
+      "public": false
+    },
+    "studioFirmwareStatus": {
+      "method": "get",
+      "path": "/studio/firmware/status/:operationId",
+      "public": false
+    },
+    "studioStatus": {
+      "method": "get",
+      "path": "/studio/status",
+      "public": false
+    },
+    "studioRevision": {
+      "method": "get",
+      "path": "/studio/revision",
+      "public": false
+    },
+    "studioPanelBrightness": {
+      "method": "get",
+      "path": "/studio/panel/:panelId/brightness",
+      "public": false
+    },
+    "studioConfiguration": {
+      "method": "get",
+      "path": "/studio/configuration",
+      "public": false
+    },
+    "studioSaveConfiguration": {
+      "method": "post",
+      "path": "/studio/configuration",
+      "public": false
+    },
+    "studioDiagnostics": {
+      "method": "post",
+      "path": "/studio/diagnostics",
+      "public": false
+    },
+    "studioBackupExport": {
+      "method": "post",
+      "path": "/studio/backup/export",
+      "public": false
+    },
+    "studioBackupDownload": {
+      "method": "get",
+      "path": "/studio/backup/download/:token",
+      "public": true
+    },
+    "studioBackupPreview": {
+      "method": "post",
+      "path": "/studio/backup/preview",
+      "public": false
+    },
+    "studioBackupImport": {
+      "method": "post",
+      "path": "/studio/backup/import",
+      "public": false
+    },
+    "studioRemovePanel": {
+      "method": "post",
+      "path": "/studio/panel/remove",
+      "public": false
+    },
+    "studioStartDeployment": {
+      "method": "post",
+      "path": "/studio/deploy/start",
+      "public": false
+    },
+    "studioDeploymentStatus": {
+      "method": "get",
+      "path": "/studio/deploy/status/:operationId",
+      "public": false
+    },
+    "studioGetSonosAddresses": {
+      "method": "get",
+      "path": "/studio/sonos/addresses",
+      "public": false
+    },
+    "studioSetSonosAddress": {
+      "method": "post",
+      "path": "/studio/sonos/addresses",
+      "public": false
+    },
+    "studioTestMqttConnection": {
+      "method": "post",
+      "path": "/studio/mqtt/test",
+      "public": false
+    },
+    "studioDesktopAccess": {
+      "method": "POST",
+      "path": "/studio/desktop/access"
+    },
+    "studioDesktopHello": {
+      "method": "GET",
+      "path": "/studio/desktop/hello",
+      "public": true
+    },
+    "studioDesktopConnect": {
+      "method": "POST",
+      "path": "/studio/desktop/connect",
+      "public": true
+    },
+    "studioDesktopRequest": {
+      "method": "POST",
+      "path": "/studio/desktop/request",
+      "public": true
+    },
+    "studioSyncDraft": {
+      "method": "POST",
+      "path": "/studio/sync/draft"
+    },
+    "studioEditor": {
+      "method": "GET",
+      "path": "/studio/editor"
+    },
+    "studioEditorCatalogue": {
+      "method": "GET",
+      "path": "/studio/editor/catalogue"
+    },
+    "studioPanelHttpChallenge": {
+      "method": "GET",
+      "path": "/studio/panel-http/:id",
+      "public": true
+    },
+    "studioPanelHttpEvent": {
+      "method": "POST",
+      "path": "/studio/panel-http/:id",
+      "public": true
+    },
+    "studioPeerWorkspaces": {
+      "method": "POST",
+      "path": "/studio/controller/peer-workspaces",
+      "public": false
+    },
+    "studioPanelTransport": {
+      "method": "POST",
+      "path": "/studio/panel-transport"
+    },
+    "studioPreviewValues": {
+      "method": "POST",
+      "path": "/studio/live/values"
+    },
+    "studioLive": {
+      "method": "GET",
+      "path": "/studio/live"
+    },
+    "studioWeatherHome": {
+      "method": "GET",
+      "path": "/studio/weather/home",
+      "public": false
+    },
+    "studioWeatherSearch": {
+      "method": "POST",
+      "path": "/studio/weather/search",
+      "public": false
+    },
+    "studioWeatherSelect": {
+      "method": "POST",
+      "path": "/studio/weather/select",
+      "public": false
+    }
+  },
+  "tags": {
+    "en": [
+      "wall panel",
+      "screen editor",
+      "physical buttons"
+    ],
+    "nl": [
+      "wandpaneel",
+      "schermeditor",
+      "fysieke knoppen"
+    ],
+    "fr": [
+      "panneau mural",
+      "éditeur d’écrans",
+      "boutons physiques"
+    ]
+  },
+  "support": "mailto:info@tielemanbeheer.nl"
+}

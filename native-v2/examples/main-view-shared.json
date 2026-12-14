@@ -1,0 +1,18 @@
+{
+  "pages": {
+    "0": {
+      "objects": [
+        {
+          "id": 1, "type": "text", "x": 180, "y": 8, "width": 132, "height": 24,
+          "size": 18, "color": "#FFFFFF", "text": "–:–", "valueId": 42,
+          "showOnPages": [1, 2]
+        },
+        {
+          "id": 2, "type": "icon", "x": 280, "y": 200, "width": 32, "height": 32,
+          "size": "auto", "color": "#FFD24A", "icon": "sun",
+          "showOnPages": [1]
+        }
+      ]
+    }
+  }
+}

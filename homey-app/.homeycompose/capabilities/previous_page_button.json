@@ -1,0 +1,12 @@
+{
+  "type": "boolean",
+  "getable": false,
+  "setable": true,
+  "uiComponent": "button",
+  "title": {
+    "en": "Go to the previous page",
+    "nl": "Naar de vorige pagina",
+    "fr": "Aller à la page précédente"
+  },
+  "icon": "/assets/previous_page.svg"
+}

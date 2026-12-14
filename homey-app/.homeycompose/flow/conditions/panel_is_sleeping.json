@@ -1,0 +1,29 @@
+{
+  "title": {
+    "nl": "Paneel !{{slaapt|is wakker}}",
+    "en": "Panel !{{is asleep|is awake}}",
+    "fr": "Le panneau !{{est en veille|est éveillé}}"
+  },
+  "titleFormatted": {
+    "nl": "Paneel !{{slaapt|is wakker}}",
+    "en": "Panel !{{is asleep|is awake}}",
+    "fr": "Le panneau !{{est en veille|est éveillé}}"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ],
+  "hint": {
+    "nl": "Vereist paneelfirmware 0.3.118 of nieuwer. Gebruikt de beveiligde paneelverbinding.",
+    "en": "Requires panel firmware 0.3.118 or later. Uses the secure panel connection.",
+    "fr": "Nécessite le firmware 0.3.118 ou ultérieur. Utilise la connexion sécurisée du panneau."
+  }
+}

@@ -1,0 +1,520 @@
+// Native knob screen layout controls and previews.
+function iconTile(id,color,target,label='Icoon wijzigen',mark=false) {
+ return `<button type="button" class="button-icon-tile" data-action="pick-icon" data-value="${target}"
+  aria-label="${esc(studioT(label))}" title="${esc(studioT(label))}">${iconImage(id,color)}
+  ${mark?'<span class="button-icon-edit-mark" aria-hidden="true">✎</span>':''}</button>`;
+}
+
+function buttonFontFamilyField(value, attributes) {
+ return `<label class="field"><span>${studioT('Lettertype')}</span><select ${attributes}>${DisplayModel.FONT_FAMILIES.map(f=>`<option value="${f.id}" ${DisplayModel.fontFamily(value).id===f.id?'selected':''}>${esc(studioT(f.name))}</option>`).join('')}</select></label>`;
+}
+function textFontFields(value,max,sizeAttributes,fontAttributes) {
+ return `<div class="text-font-row">${layoutSizeField(value.size,max,sizeAttributes)}${buttonFontFamilyField(value,fontAttributes)}</div>`;
+}
+function layoutSizeField(value, max, attributes) {
+ return `<label class="field"><span>${studioT('Grootte (px)')}</span>
+  <input type="number" min="1" max="${max}" placeholder="${studioT('Automatisch')}" ${attributes}
+   value="${value === 'auto' || value === undefined ? '' : value}"></label>`;
+}
+
+function layoutSample(type) {
+ const icon = iconImage('sun','#FFD24A');
+ const label = `<small>${studioT('Bovenlabel')}</small>`;
+ const value = '<span>21,5</span>';
+ if(type==='value-with-label')return label+value;
+ if(type==='value')return value;
+ if (type === 1) return '<span>Aa</span>';
+ if (type === 2) return icon;
+ if (type === 3) return label + icon;
+ if (type === 4) return label + '<span>Aa</span>';
+ return `<span class="layout-sample-free">${icon}<span>Aa</span><small>21,5</small></span>`;
+}
+
+function buttonLayoutChoice(module, side) {
+ const selected=buttonMeasurementLayout(module,side)??ButtonFaces.layout(module,side).type;
+ const layouts=[
+  ...ButtonFaces.layouts.filter(option=>option.id!==5),
+  {id:'value-with-label',name:'Uitgelezen waarde met vast bovenlabel'},
+  {id:'value',name:'Alleen uitgelezen waarde'},
+  ButtonFaces.layouts.find(option=>option.id===5),
+ ];
+ const housing = side ? 'mini-button mini-button-right' : 'mini-button';
+ return `<fieldset class="button-layout-choice"><legend>${studioT('Indeling knopscherm')}</legend>
+  <div class="button-layout-options">${layouts.map(option =>
+   `<label><input type="radio" name="button-layout" data-button-layout="${side}" value="${option.id}"
+    ${selected===option.id?'checked':''}>
+    <span class="button-layout-name">${studioT(option.name)}</span>
+    <span class="${housing} layout-thumbnail" aria-hidden="true">
+     <span class="button-led-preview is-lit"></span>
+     <span class="mini-screen layout-sample-face">${layoutSample(option.id)}</span>
+    </span></label>`).join('')}</div>
+ </fieldset>`;
+}
+
+function fixedButtonFaceFields(faces,render) {
+ if(faces.length===1)return render(faces[0]);
+ const cards=faces.map(face=>{
+  const fields=render(face);
+  return fields?`<div class="module-face"><h4>${studioT(face.mode==='on'?'Bij aan':'Bij uit')}</h4>${fields}</div>`:'';
+ });
+ return cards.some(Boolean)?`<div class="module-faces">${cards.join('')}</div>`:'';
+}
+
+function fixedButtonLayoutSections(module,side) {
+ const selected=ButtonFaces.layout(module,side);
+ const {type}=selected;
+ const icon=ButtonFaces.isIconLayout(type);
+ const label=ButtonFaces.hasLabel(type);
+ const modes=ButtonFaces.hasStates(module,side)?['off','on']:['off'];
+ const faces=modes.map(mode=>({...ButtonFaces.layoutFace(state,module,side,mode==='on'),mode}));
+ const sections=[];
+ const labelText=label?`<label class="field"><span>${studioT('Bovenlabel')}</span>
+  <input data-top-label="${side}" maxlength="24" value="${esc(module.topLabels[side])}"></label>`:'';
+ const faceText=icon?'':fixedButtonFaceFields(faces,face=>
+  `<label class="field"><span>${studioT('Tekst')}</span>
+   <input data-face-text="${face.mode}" data-side="${side}" maxlength="48" value="${esc(face.text)}"></label>`);
+ if(labelText||faceText)sections.push(['text','Tekst',labelText+faceText]);
+
+ const textStyle=icon?'':textFontFields(selected,ButtonFaces.maxSize(type),'data-layout-field="size"','data-layout-field="fontFamily"');
+ const labelStyle=label?textFontFields({size:selected.labelSize ?? 20,fontFamily:selected.labelFontFamily},
+  50,'data-layout-field="labelSize"','data-layout-field="labelFontFamily"'):'';
+ if(textStyle||labelStyle)sections.push(['text-style','Tekstopmaak',textStyle+(label&&textStyle?`<h4>${studioT('Bovenlabel')}</h4>`:'')+labelStyle]);
+
+ if(icon){
+  const iconFields=fixedButtonFaceFields(faces,face=>iconTile(face.icon||'sun',face.color,
+   `module-${side}-${face.mode}`,'Icoon wijzigen',true));
+  sections.push(['icon','Icoon',iconFields+layoutSizeField(selected.size,ButtonFaces.maxSize(type),'data-layout-field="size"')]);
+ }
+
+ const faceColor=icon?fixedButtonFaceFields(faces,face=>IconLibrary.isMulticolor(face.icon||'sun')?'':paletteColorField(
+  studioT('Icoonkleur'),`data-face-color="${face.mode}" data-side="${side}"`,
+  face.id ?? (face.legacyColor && face.legacyColor.toLowerCase() !== '#ffffff' ? '@legacy' : ''),
+  studioT('Schermstandaard'),face.color)):designColorField('Tekstkleur','data-layout-field="colorId"',selected);
+ const pulseColor=icon&&ButtonFaces.supportsPulse(module,side)&&!IconLibrary.isMulticolor(faces[0].icon)?
+  paletteColorField(studioT('Icoonkleur kort na indrukken'),`data-face-pulse data-side="${side}"`,
+   module.facePulseColors?.[side],studioT('Geen schermhighlight')):'';
+ const labelColor=label?designColorField('Kleur bovenlabel','data-layout-field="labelColorId"',selected,'labelColor','#FFD35F'):'';
+ const colors=faceColor+pulseColor+labelColor;
+ if(colors)sections.push(['color','Kleur',colors]);
+
+ sections.push(['background','Achtergrond',moduleBackgroundFields(module,side)]);
+ return sections;
+}
+
+const freeFieldNames = {text:'Tekst',value:'Waarde',icon:'Icoon',image:'SVG-afbeelding',rectangle:'Rechthoek',circle:'Cirkel'};
+
+function activeFreeButtonLayout(module,side) {
+ const layout=ButtonFaces.layout(module,side);
+ return layout.type===5 && !ButtonFaces.measurement(module,side) ? layout : null;
+}
+
+function freeButtonAddMenu(module, side) {
+ if (!activeFreeButtonLayout(module,side)) return '';
+ const add=(icon,type)=>screenAddButton(icon,freeFieldNames[type],`data-layout-add="${type}"`);
+ const background=module.backgroundIds?.[side];
+ return screenAddMenu(
+  add('text','text')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+
+  (background?'':screenAddButton('background','Achtergrondafbeelding','data-open-button-background'))
+ );
+}
+
+function defaultFreeObject(type, index) {
+ if(type==='circle'||type==='rectangle'){
+  const width=type==='circle'?38:60, height=38;
+  return {type,x:(12+index*12)%(161-width),y:(8+index*10)%(81-height),width,height,color:'#27343C',
+   ...(type==='rectangle'?{radius:6}:{})};
+ }
+ const width = type === 'text' || type === 'value' ? 92 : 46;
+ const height = type === 'text' || type === 'value' ? 28 : 46;
+ return {type,x:(12 + index*12) % (161-width),y:(8 + index*10) % (81-height),width,height,size:'auto',...(type==='image'?{color:'#FFFFFF'}:{colorId:ColorPalette.defaultId(state,'bright-white')}),
+  ...(['text','value'].includes(type)?{fontFamily:ButtonFaces.defaultFontFamily}:{}),
+  ...(type === 'text' ? {text:studioT('Nieuwe tekst')} : type === 'value' ? {source:'',unit:'',decimals:1} : {})};
+}
+
+function selectedFreeField(side,count) {
+ const selected=editor.freeFields?.[side]??-1;
+ return selected>=0&&selected<count?selected:-1;
+}
+
+function moduleEditorScreenPreview(module,side) {
+ const preview=`<div class="libpreview module-editor-preview">${modulePreview(module)}</div>`;
+ const canvas=freeButtonEditorCanvas(module,side);
+ if(!canvas)return preview;
+ return `<div class="module-preview-stack" data-zoom-side="${side}">
+  <div class="module-preview-zoom" role="group" aria-labelledby="module-preview-zoom-label">
+   <div id="module-preview-zoom-label" class="module-preview-zoom-label">
+    <span class="module-preview-zoom-icon" aria-hidden="true"></span>${studioT('Vergrote weergave')}
+   </div>
+   ${canvas}
+  </div>
+  ${preview}
+ </div>`;
+}
+
+function freeButtonEditorCanvas(module,side) {
+ const layout=activeFreeButtonLayout(module,side);
+ if (!layout) return '';
+ const {objects}=layout;
+ const background=BackgroundAssets.get(state,module.backgroundIds?.[side],'button');
+ const selected=selectedFreeField(side,objects.length);
+ const backgroundControl=background?`<button type="button" class="free-canvas-background" data-free-background
+  aria-controls="free-button-background-panel" aria-label="${studioT('Achtergrond')}" aria-expanded="${Boolean(editor.buttonBackgroundOpen?.[side])}">
+  ${backgroundImage(background,'mini-screen-background')}</button>`:'';
+ return `<div data-free-canvas class="free-button-preview free-button-canvas">${backgroundControl}${objects.map((object,index)=>
+  `<div class="free-canvas-field${index===selected?' selected':''}${isFreeShape(object)?' free-field-shape':''}" style="${esc(freeFieldStyle(object))}" data-free-field="${index}"
+    tabindex="0" aria-label="${esc(studioT(freeFieldNames[object.type]))} ${index+1}">
+    <span class="free-field-content">${freeFieldContent(object)}</span>
+    ${resizeHandlesHTML()}
+   </div>`).join('')}${screenDragGuidesHTML()}</div>`;
+}
+
+function textObjectSections(object,field,{target,typography,color}) {
+ return [
+  ['settings','Tekst',`<label class="field"><span>${studioT('Tekst')}</span><input ${field('text')} value="${esc(object.text)}"></label>`],
+  ['text','Tekstopmaak',typography],
+  ['icon','Icoon',objectTextIconFields(object,target,field,{screen:true})],
+  ['color','Kleur',color]
+ ];
+}
+
+function iconObjectSections(object,field,{target,colorKey='iconColor',size=''}) {
+ const color=ColorPalette.fieldColor(state,object,colorKey);
+ return [['icon','Icoon',`<div class="module-face-row">
+  ${iconImage(object.icon,color)}<button type="button" class="primary" data-action="pick-icon" data-value="${target}">${studioT('Icoon wijzigen')}</button>
+ </div>${size}`],...(!IconLibrary.isMulticolor(object.icon)?[
+  ['color','Kleur',designColorField('Icoonkleur',field(colorKey==='iconColor'?'iconColorId':'colorId'),object,colorKey)]
+ ]:[])];
+}
+
+function freeSelectedFields(object,index) {
+ if(!object)return '';
+ const field=key=>`data-layout-object="${index}" data-object-field="${key}"${key==='text'?' maxlength="48"':''}`;
+ const align=readingAlignmentField(object.textAlign||'center',field('textAlign'));
+ const typography=textFontFields(object,160,field('size'),field('fontFamily'));
+ const color=designColorField('Tekstkleur',field('colorId'),object);
+ const shape=object.type==='rectangle'||object.type==='circle';
+ const fields=object.type==='text'?textObjectSections(object,field,{
+  target:`free-text-icon-${index}`,typography:typography+(object.textIcon?align:''),color
+ }):object.type==='value'?[
+  ['settings','Waarde-instellingen',freeMeasurementFields(object,index,field)],
+  ['text','Tekstopmaak',typography+align],
+  ['icon','Icoon',valueIconFields(object,true,{screen:true,target:`free-value-icon-${index}`,field})],
+  ['color','Kleur',color+colorScaleFields(object,capabilityFor(object),{includeIcon:false,selected:true})]
+ ]:object.type==='icon'?iconObjectSections(object,field,{
+  target:`layout-object-${index}`,colorKey:'color',size:layoutSizeField(object.size,160,field('size'))
+ }):shape?[
+  ['shape',freeFieldNames[object.type],designColorField('Vulkleur',field('colorId'),object)+
+   (object.type==='rectangle'?`<label class="field"><span>${studioT('Hoekradius (px)')}</span><input ${field('radius')} type="number" min="0" max="40" required value="${object.radius??0}"></label>`:'')]
+ ]:[
+  ['image','SVG-afbeelding',`<button type="button" class="primary" data-layout-svg="${index}">${studioT('SVG-afbeelding vervangen')}</button>`]
+ ];
+ return `<div data-free-object="${index}">${screenEditorSections(`free-${editor.moduleSide??0}-${object.type}`,fields)}</div>`;
+}
+
+function freeButtonFields(layout,side) {
+ const {objects}=layout;
+ const selected=selectedFreeField(side,objects.length);
+ return `<section class="free-button-properties" aria-label="${studioT('Eigenschappen')}">
+  <h4>${studioT('Eigenschappen')}</h4>
+  <p data-free-prompt ${selected===-1?'':'hidden'}>${studioT('Selecteer een onderdeel.')}</p>
+  <div data-free-selected-object="${selected}">${freeSelectedFields(objects[selected],selected)}</div>
+  <div class="screen-object-tools free-object-tools" data-free-object-tools="${selected}">${freeObjectTools(selected)}</div>
+ </section>`;
+}
+
+function freeObjectTools(index) {
+ if (index<0) return '';
+ return `<button type="button" class="small danger" data-layout-remove="${index}">${studioT('Verwijderen')}</button>`;
+}
+
+function freeMeasurement(index) {
+ return editor?.item.buttonLayouts?.[editor.moduleSide ?? 0]?.objects?.[index];
+}
+
+function freeMeasurementFields(object,index,field) {
+ const capability=capabilityFor(object);
+ const mqtt=MqttModel.isMqtt(object.source);
+ return valueSourceEditor(`free-value-${index}`,object.source)+
+  (!capability||capability.type==='number' ?
+   readingUnitFields(object,`data-free-unit-preset="${index}"`,field('unit')+' maxlength="16"',false)+
+   readingRoundingField(object.decimals,field('decimals')):'')+
+  (mqtt?'':readingValueFormatField(object,field('valueFormat')));
+}
+
+function showFreeObjectProperties() {
+ $('[data-free-selected-object] [data-free-object]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+
+function selectFreeField(index) {
+ const side = editor.moduleSide ?? 0;
+ (editor.freeFields??=[-1,-1])[side]=index;
+ editor.editModuleButtons=false;
+ const panel=$('#module-settings');
+ panel?.setAttribute('data-free-editor-mode','objects');
+ const tools=$('[data-free-object-tools]');
+ if(tools&&Number(tools.dataset.freeObjectTools)!==index){
+  tools.dataset.freeObjectTools=index;
+  tools.innerHTML=freeObjectTools(index);
+ }
+ const prompt=$('[data-free-prompt]');
+ if(prompt)prompt.hidden=index!==-1;
+ const properties=$('[data-free-selected-object]');
+ if(properties&&Number(properties.dataset.freeSelectedObject)!==index){
+  properties.dataset.freeSelectedObject=index;
+  properties.innerHTML=freeSelectedFields(freeMeasurement(index),index);
+ }
+ for (const node of document.querySelectorAll('[data-free-field]')) {
+  node.classList.toggle('selected',Number(node.dataset.freeField)===index);
+ }
+}
+
+function selectFreeCanvasObject(index) {
+ selectFreeField(index);
+ const layout=$('#module-settings > .screen-editor-sections > [data-screen-section="display"][open]');
+ if(layout)layout.open=false;
+}
+
+function removeFreeField(objects,index){
+ if(!objects?.[index])return false;
+ objects.splice(index,1);
+ const next=objects.length?Math.max(0,index-1):-1;
+ selectFreeField(next);
+ redrawEditorAt(next<0?'.screen-add-menu > summary':`[data-free-field="${next}"]`);
+ return true;
+}
+
+function removeSelectedFreeField(){
+ const side=editor.moduleSide ?? 0;
+ const layout=activeFreeButtonLayout(editor.item,side);
+ if (!layout) return false;
+ if (document.activeElement?.closest('[data-button-background-properties],[data-free-background]'))
+  return removeButtonBackground();
+ return removeFreeField(layout.objects,selectedFreeField(side,layout.objects.length));
+}
+
+function addFreeField(type, content = {}) {
+ const side=editor.moduleSide??0;
+ if (!activeFreeButtonLayout(editor.item,side)) return;
+ const {objects}=editableLayout(editor.item,side);
+ const object={...defaultFreeObject(type,objects.length),...content};
+ objects.push(object);
+ selectFreeField(objects.length-1);
+ redrawEditorAt(`[data-free-field="${objects.length-1}"]`);
+ showFreeObjectProperties();
+}
+
+function editableLayout(module, side) {
+ module.buttonLayouts ??= [null,null];
+ module.buttonLayouts[side] ??= {...ButtonFaces.layout(module,side)};
+ return module.buttonLayouts[side];
+}
+
+function refreshButtonLayoutPreview() {
+ const preview = $('#modal .module-editor-preview');
+ if (preview) preview.innerHTML = modulePreview(editor.item);
+ for (const node of document.querySelectorAll('[data-free-field]')) {
+  const object=freeMeasurement(Number(node.dataset.freeField));
+  if (object?.type==='value') refreshFreeField(node,object);
+ }
+}
+
+function refreshFreeField(node,object) {
+ node.setAttribute('style',freeFieldStyle(object));
+ node.querySelector('.free-field-content').innerHTML=freeFieldContent(object);
+}
+
+function applyButtonLayoutInput(input) {
+ const side = editor.moduleSide ?? 0;
+ const measure = ButtonFaces.measurement(editor.item,side);
+ if (!input.checkValidity()) return false;
+ if (input.dataset.measureStyle) {
+  const key = input.dataset.measureStyle;
+  measure[key] = ['size','labelSize'].includes(key) ? (input.value ? Number(input.value) : 'auto') : input.value;
+ } else if (input.dataset.layoutField) {
+  const key = input.dataset.layoutField;
+  editableLayout(editor.item,side)[key] = ['size','labelSize'].includes(key) ? (input.value ? Number(input.value) : 'auto') : input.value;
+ } else if (input.dataset.objectField) {
+  const index = Number(input.dataset.layoutObject);
+  const objects = editableLayout(editor.item,side).objects;
+  const object = objects[index];
+  const key = input.dataset.objectField;
+  object[key] = key==='size' ? (input.value ? Number(input.value) : 'auto') :
+   key==='decimals' ? (input.value==='none'?null:Number(input.value)) : key==='radius' ? Number(input.value) : input.value;
+  const node = $(`[data-free-field="${index}"]`);
+  if (node) refreshFreeField(node,object);
+ } else return false;
+ return true;
+}
+
+document.addEventListener('input',event=>{
+ if (editor?.kind==='modules' && (event.target.dataset.objectField || event.target.dataset.layoutField || event.target.dataset.measureStyle) &&
+     applyButtonLayoutInput(event.target)) refreshButtonLayoutPreview();
+});
+
+document.addEventListener('change',event=>{
+ if (editor?.kind!=='modules') return;
+ const input=event.target;
+ if (input.dataset.freeUnitPreset!==undefined) {
+  const index=Number(input.dataset.freeUnitPreset);
+  applyUnitSelection(input.value,freeMeasurement(index));
+  redrawEditorAt(input.value==='@custom'?`[data-layout-object="${index}"][data-object-field="unit"]`:`[data-free-unit-preset="${index}"]`);
+ } else if (input.dataset.buttonLayout!==undefined) {
+  const side=Number(input.dataset.buttonLayout);
+  if(input.value==='value'||input.value==='value-with-label') {
+   setButtonMeasurementLayout(editor.item,side,input.value==='value-with-label');
+   redrawEditorAt('[data-button-layout]:checked');
+   return;
+  }
+  clearButtonMeasurementLayout(editor.item,side);
+  const previous=ButtonFaces.layout(editor.item,side);
+  const next=editableLayout(editor.item,side);
+  const type=Number(input.value);
+  if (next.type!==type && previous.size!=='auto' && previous.size>ButtonFaces.maxSize(type)) next.size='auto';
+  next.type=type;
+  if (type===5) {
+   editor.editModuleButtons=false;
+   if (!Array.isArray(next.objects)) next.objects=[defaultFreeObject('text',0)];
+   (editor.freeFields??=[-1,-1])[side]=-1;
+  }
+  redrawEditorAt('[data-button-layout]:checked');
+ }
+});
+
+document.addEventListener('click',event=>{
+ if (editor?.kind!=='modules') return;
+ if (event.target.closest('[data-free-background]')) {
+  const side=editor.moduleSide??0;
+  const layout=activeFreeButtonLayout(editor.item,side);
+  if (!layout) return;
+  selectFreeCanvasObject(selectedFreeField(side,layout.objects.length));
+  showButtonBackgroundProperties();
+  return;
+ }
+ if (event.target.matches('[data-free-canvas]')) {
+  selectFreeField(-1);
+  return;
+ }
+ const button=event.target.closest('[data-layout-add],[data-layout-svg],[data-layout-remove]');
+ if (!button || button.disabled) return;
+ const {layoutAdd,layoutSvg,layoutRemove}=button.dataset;
+ if (['text','value','rectangle','circle'].includes(layoutAdd)) return addFreeField(layoutAdd);
+ if (layoutAdd==='icon') return openIconPicker('layout-add-icon');
+ if (layoutAdd==='image') return openBackgroundPicker('image',asset=>{
+  addFreeField('image',{svg:asset.data});
+ });
+ const objects=editableLayout(editor.item,editor.moduleSide ?? 0).objects;
+ if (layoutSvg!==undefined) {
+  const index=Number(layoutSvg);
+  const object=objects[index];
+  return openBackgroundPicker('image',asset=>{
+   object.svg=asset.data;
+   redrawEditorAt(`[data-layout-svg="${index}"]`);
+  });
+ }
+ if (layoutRemove!==undefined) removeFreeField(objects,Number(layoutRemove));
+});
+
+document.addEventListener('focusin',event=>{
+ if (editor?.kind!=='modules') return;
+ const field=event.target.closest('[data-free-field]');
+ if (field) selectFreeCanvasObject(Number(field.dataset.freeField));
+});
+
+document.addEventListener('pointerdown',event=>{
+ const node=event.target.closest('[data-free-field]');
+ if (!node || editor?.kind!=='modules' || event.button!==0 || !event.isPrimary) return;
+ const objects=editableLayout(editor.item,editor.moduleSide ?? 0).objects;
+ const index=Number(node.dataset.freeField);
+ const object=objects[index];
+ const canvas=node.closest('[data-free-canvas]');
+ const viewport=canvas.getBoundingClientRect();
+ const handle=event.target.closest('[data-resize-corner]');
+ const track=DisplayModel.buttonLayoutGesture({...object},objects.filter(other=>other!==object),handle?.dataset.resizeCorner);
+ const [guideX,guideY]=canvas.querySelectorAll('[data-screen-guide]');
+ const {clientX,clientY,pointerId}=event;
+ const selectionChanged=selectedFreeField(editor.moduleSide??0,objects.length)!==index;
+ selectFreeCanvasObject(index);
+ (handle||node).focus({preventScroll:true});
+ event.preventDefault();
+ node.setPointerCapture(pointerId);
+ node.onpointermove=move=>{
+  if (move.pointerId!==pointerId) return;
+  const {geometry,guideX:x,guideY:y}=track(move.clientX-clientX,move.clientY-clientY,viewport);
+  Object.assign(object,geometry);
+  if(handle)refreshFreeField(node,object);
+  else node.setAttribute('style',freeFieldStyle(object));
+  showScreenGuide(guideX,x);
+  showScreenGuide(guideY,y);
+ };
+ const finish=event=>{
+  guideX.hidden=guideY.hidden=true;
+  node.onpointermove=node.onpointerup=node.onpointercancel=node.onlostpointercapture=null;
+  refreshButtonLayoutPreview();
+  const size=$(`[data-layout-object="${index}"][data-object-field="size"]`);
+  if(handle&&size)size.value=object.size==='auto'?'':object.size;
+  if(selectionChanged&&event.type==='pointerup'&&Math.hypot(event.clientX-clientX,event.clientY-clientY)<5)
+   showFreeObjectProperties();
+ };
+ node.onpointerup=node.onpointercancel=node.onlostpointercapture=finish;
+});
+
+document.addEventListener('keydown',event=>{
+ const node=event.target.closest('[data-free-field]');
+ const delta=editorArrowDelta(event);
+ if (!node || !delta || editor?.kind!=='modules') return;
+ event.preventDefault();
+ const index=Number(node.dataset.freeField);
+ const object=editableLayout(editor.item,editor.moduleSide ?? 0).objects[index];
+ const corner=event.target.dataset.resizeCorner;
+ if(corner){
+  const track=DisplayModel.buttonLayoutGesture(object,[],corner,false);
+  Object.assign(object,track(...delta,{width:160,height:80}).geometry);
+  const size=$(`[data-layout-object="${index}"][data-object-field="size"]`);
+  if(size)size.value=object.size==='auto'?'':object.size;
+ }else{
+  object.x=Math.min(160-object.width,Math.max(0,object.x+delta[0]));
+  object.y=Math.min(80-object.height,Math.max(0,object.y+delta[1]));
+ }
+ refreshFreeField(node,object);
+ refreshButtonLayoutPreview();
+});
+
+function freeFieldStyle(object) {
+ const {x,y,width,height,size}=object;
+ const color=ColorPalette.fieldColor(state,object);
+ let px=Math.min(height,width);
+ if(Number.isInteger(size))px=size;
+ else if(object.type==='text'||object.type==='value'){
+  const text=object.type==='text'?object.text:measurementPreview(object).text;
+  const textWidth=object.textIcon?Math.max(1,width-Math.min(height,width)-2):width;
+  px=autoValueFontSize(text,textWidth,height,object);
+ }
+ return `left:${x/1.6}%;top:${y/0.8}%;width:${width/1.6}%;height:${height/0.8}%;--face-size:${px/1.6}cqw;${DisplayModel.fontStyle(object)};color:${color}`;
+}
+
+function isFreeShape(object) {
+ return object.type==='rectangle'||object.type==='circle';
+}
+
+function freeFieldContent(object) {
+ if(isFreeShape(object)){
+  const fill=ColorPalette.fieldColor(state,object,'color','#27343C');
+  return `<svg class="free-shape-content" viewBox="0 0 ${object.width} ${object.height}" aria-hidden="true">${BackgroundAssets.shapeMarkup(object,{...object,x:0,y:0},fill)}</svg>`;
+ }
+
+ if (object.type==='value') {
+  const {text,color}=measurementPreview(object);
+  const alignment = DisplayModel.validTextAlignment(object.textAlign) ? object.textAlign || 'center' : 'center';
+  const reading=`<span class="free-reading-text" style="color:${esc(color||ColorPalette.fieldColor(state,object))};text-align:${alignment}">${esc(text)}</span>`;
+  return object.valueIcon?`<span class="free-reading-with-icon" data-icon-position="${esc(object.valueIconPosition||'before')}">${previewValueIcon(object.valueIcon)}${reading}</span>`:reading;
+ }
+ if (object.type==='text') return `<span class="free-static-text">${textWithIcon(object,object.text,Math.min(object.height,object.width)/1.6)}</span>`;
+ if (object.type==='icon') return iconImage(object.icon,ColorPalette.fieldColor(state,object));
+ return /^\s*<svg[\s>]/i.test(object.svg||'')
+  ? `<img draggable="false" alt="" src="${esc('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(object.svg))}">` : '';
+}
+
+function freeButtonPreview(layout) {
+ return `<div class="free-button-preview">${layout.objects.map(object =>
+  `<div class="${isFreeShape(object)?'free-field-shape':''}" style="${esc(freeFieldStyle(object))}">${freeFieldContent(object)}</div>`).join('')}</div>`;
+}

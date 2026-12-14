@@ -1,0 +1,3 @@
+Réunissez vos commandes quotidiennes sur un panneau mural. Composez des pages claires pour vos panneaux Button+, configurez les boutons physiques et consultez les informations utiles en un regard. Une bibliothèque partagée d’écrans et de modules de boutons permet de retrouver la même organisation dans chaque pièce.
+
+Choisissez les appareils et les Flows de Homey, prévisualisez votre composition et envoyez-la au panneau souhaité lorsqu’elle est prête. Les panneaux et les valeurs en direct fonctionnent sur le réseau local. Nécessite Homey 12.9 ou une version ultérieure et le micrologiciel Studio pour panneau Button+. Disponible en français, anglais et néerlandais.

@@ -1,0 +1,9 @@
+{
+  "brokers": [
+    { "id": "energie", "uri": "mqtt://192.0.2.20:1883" }
+  ],
+  "bindings": [
+    { "broker": "energie", "topic": "huis/energie", "path": "meter.watt", "valueId": 42, "suffix": " W" },
+    { "broker": "energie", "topic": "huis/meter/status", "valueId": 43 }
+  ]
+}

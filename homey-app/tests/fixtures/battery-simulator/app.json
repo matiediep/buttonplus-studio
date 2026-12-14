@@ -1,0 +1,113 @@
+{
+  "id": "nl.tielemanbeheer.studio-battery-simulator",
+  "version": "0.0.2",
+  "compatibility": ">=12.9.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "nl": "Studio Accusimulator",
+    "en": "Studio Battery Simulator"
+  },
+  "description": {
+    "nl": "Gesimuleerde accumeetwaarden voor Button+ Studio.",
+    "en": "Simulated battery readings for Button+ Studio."
+  },
+  "category": [
+    "tools"
+  ],
+  "brandColor": "#176c59",
+  "permissions": [],
+  "author": {
+    "name": "Tieleman Beheer"
+  },
+  "drivers": [
+    {
+      "id": "battery",
+      "name": {
+        "nl": "Testaccu",
+        "en": "Test battery"
+      },
+      "class": "battery",
+      "capabilities": [
+        "measure_power",
+        "measure_battery",
+        "measure_battery_capacity"
+      ],
+      "settings": [
+        {
+          "id": "measure_power",
+          "type": "number",
+          "label": {
+            "nl": "Accuvermogen",
+            "en": "Battery power"
+          },
+          "value": 0,
+          "min": -20000,
+          "max": 20000,
+          "hint": {
+            "nl": "Positief betekent laden. Negatief betekent ontladen.",
+            "en": "Positive means charging. Negative means discharging."
+          }
+        },
+        {
+          "id": "measure_battery",
+          "type": "number",
+          "label": {
+            "nl": "Accuniveau",
+            "en": "Battery level"
+          },
+          "value": 50,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "id": "measure_battery_capacity",
+          "type": "number",
+          "label": {
+            "nl": "Bruikbare accucapaciteit",
+            "en": "Usable battery capacity"
+          },
+          "units": {
+            "nl": "kWh",
+            "en": "kWh"
+          },
+          "value": 0,
+          "min": 0,
+          "max": 1000,
+          "step": 0.01
+        }
+      ],
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "energy": {
+        "homeBattery": true
+      }
+    }
+  ],
+  "capabilities": {
+    "measure_battery_capacity": {
+      "type": "number",
+      "title": {
+        "nl": "Bruikbare accucapaciteit",
+        "en": "Usable battery capacity"
+      },
+      "units": "kWh",
+      "getable": true,
+      "setable": false,
+      "decimals": 2
+    }
+  }
+}

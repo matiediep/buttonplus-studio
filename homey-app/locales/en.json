@@ -1,0 +1,49 @@
+{
+  "studio": {
+    "language": "en"
+  },
+  "studioPair": {
+    "checkOwner": "Check ownership again",
+    "desktopTimeout": "The panel could not be added in time. Try again from Button+ Studio Desktop.",
+    "setupCode": "Installation code on the panel",
+    "title": "Connect your panel",
+    "openPairing": "Press CONFIG twice briefly on the panel.",
+    "intro": "Enter the IP address and five-character installation code shown on the panel.",
+    "address": "Panel IP address",
+    "connect": "Connect",
+    "checking": "Checking panel identity…",
+    "repair": "Reconnect your panel",
+    "repairIntro": "Follow these steps to reconnect this panel to Homey. Your design and Flows are kept.",
+    "repairCheckAddress": "Check the IP address and enter the installation code from the panel.",
+    "repairConfirm": "Click Connect within two minutes. If the pairing screen has closed, press CONFIG twice briefly again.",
+    "repairStatus": "Status:",
+    "repairChecking": "Homey is looking for the panel at the IP address you entered…",
+    "repairWaiting": "Waiting for the panel to connect…",
+    "repairUpdating": "The panel has replied. Homey is updating the device status…",
+    "repairConnected": "Connection restored. The panel is available in Homey again.",
+    "repairPaused": "The connection is set up. The device is still paused in Homey.",
+    "repairWait": "This may take about a minute. Keep this window open.",
+    "repairDone": "Done",
+    "repairBusy": "A repair is already in progress for this panel. Wait for it to finish.",
+    "repairInterrupted": "Homey could not make the device available. Reopen the repair window.",
+    "repairUnreachable": "Homey cannot reach the panel in pairing mode. Check the IP address, press CONFIG twice briefly again, and click Connect when the panel displays the installation code.",
+    "repairNoReply": "The panel has yet to respond over HTTP. Press CONFIG twice again if the pairing screen has closed.",
+    "found": "Discovered panels",
+    "searching": "Searching for panels…",
+    "manual": "Connect manually",
+    "next": "Continue",
+    "retry": "Search again",
+    "none": "No new panels found. Search again or choose to connect manually.",
+    "selectionError": "The standard device selection on this Homey could not be loaded.",
+    "adding": "Adding panel…",
+    "nativeList": {
+      "title": "Add panels",
+      "subtitle": "Select the panels you want to add. Choose Connect manually to enter an IP address yourself.",
+      "loading": "Searching for panels…",
+      "subtitle-singular": "Select the panel you want to add.",
+      "nonew": "No new panels found.",
+      "select_all": "Select all",
+      "deselect_all": "Deselect all"
+    }
+  }
+}

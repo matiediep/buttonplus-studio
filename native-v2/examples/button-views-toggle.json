@@ -1,0 +1,12 @@
+{
+  "pages": {
+    "1": {
+      "03": {
+        "initial": false,
+        "off": {"type": 3, "size": "auto", "icon": "bulb", "color": "#777777", "label": "Verlichting", "labelColor": "#FFFFFF", "leds": {"front": "#000000"}},
+        "on": {"type": 3, "size": "auto", "icon": "bulb-on", "color": "#FFD060", "label": "Verlichting", "labelColor": "#FFFFFF", "leds": {"front": "#FFD060", "rear": "#FF9900"}}
+      },
+      "04": {"type": 1, "size": "auto", "text": "Actie", "color": "#FFFFFF"}
+    }
+  }
+}

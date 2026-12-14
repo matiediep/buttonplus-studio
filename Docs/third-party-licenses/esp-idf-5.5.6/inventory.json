@@ -1,0 +1,112 @@
+{
+  "idfVersion": "v5.5.6",
+  "components": [
+    {
+      "name": "Espressif ESP-IDF 5.5.6",
+      "license": "Apache-2.0 and third-party notices",
+      "files": [
+        "LICENSE",
+        "docs-en-COPYRIGHT.rst"
+      ]
+    },
+    {
+      "name": "Espressif Wi-Fi binary libraries",
+      "license": "Apache-2.0 and upstream notices",
+      "files": [
+        "components-esp_wifi-lib-LICENSE"
+      ]
+    },
+    {
+      "name": "Espressif radio PHY binary libraries",
+      "license": "Apache-2.0",
+      "files": [
+        "components-esp_phy-lib-LICENSE"
+      ]
+    },
+    {
+      "name": "Espressif radio coexistence binary libraries",
+      "license": "Apache-2.0",
+      "files": [
+        "components-esp_coex-lib-LICENSE"
+      ]
+    },
+    {
+      "name": "FreeRTOS kernel",
+      "license": "MIT",
+      "files": [
+        "components-freertos-FreeRTOS-Kernel-LICENSE.md"
+      ]
+    },
+    {
+      "name": "lwIP",
+      "license": "BSD-3-Clause",
+      "files": [
+        "components-lwip-lwip-COPYING"
+      ]
+    },
+    {
+      "name": "Newlib",
+      "license": "See notices",
+      "files": [
+        "components-newlib-COPYING.NEWLIB"
+      ]
+    },
+    {
+      "name": "WPA Supplicant",
+      "license": "BSD-3-Clause",
+      "files": [
+        "components-wpa_supplicant-COPYING"
+      ]
+    },
+    {
+      "name": "HTTP Parser",
+      "license": "MIT and NGINX notice",
+      "files": [
+        "components-http_parser-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "Mbed TLS",
+      "license": "Apache-2.0 OR GPL-2.0-or-later",
+      "files": [
+        "components-mbedtls-mbedtls-LICENSE"
+      ]
+    },
+    {
+      "name": "cJSON",
+      "license": "MIT",
+      "files": [
+        "components-json-cJSON-LICENSE"
+      ]
+    },
+    {
+      "name": "ESP-MQTT",
+      "license": "Apache-2.0",
+      "files": [
+        "components-mqtt-esp-mqtt-LICENSE"
+      ]
+    },
+    {
+      "name": "micro-ecc bootloader library",
+      "license": "BSD-2-Clause",
+      "files": [
+        "components-bootloader-subproject-components-micro-ecc-micro-ecc-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "Espressif Xtensa GCC 14.2.0 runtime libraries",
+      "license": "GPL-3.0-or-later with GCC Runtime Library Exception",
+      "files": [
+        "GCC-COPYING3",
+        "GCC-COPYING.RUNTIME"
+      ]
+    },
+    {
+      "name": "TLSF allocator",
+      "license": "BSD-3-Clause",
+      "files": [
+        "TLSF-LICENSE.txt"
+      ]
+    }
+  ]
+}

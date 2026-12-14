@@ -1,0 +1,12 @@
+{
+  "type": "boolean",
+  "getable": true,
+  "setable": true,
+  "uiComponent": null,
+  "title": {
+    "en": "Right button state",
+    "nl": "Status rechterknop",
+    "fr": "État du bouton droit"
+  },
+  "icon": "/assets/right_arrow.svg"
+}

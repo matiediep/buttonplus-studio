@@ -1,0 +1,115 @@
+'use strict';
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const {encode} = require('../tools/apply-button-views.cjs');
+const out = process.argv[2];
+const types = [
+    {type:1, size:'auto', color:'#FFFFFF', text:'UIT'},
+    {type:2, size:'auto', color:'#FFFFFF', icon:'bulb'},
+    {type:3, size:'auto', color:'#FFFFFF', icon:'bulb', label:'Lamp', labelColor:'#FFFFFF'},
+    {type:4, size:'auto', color:'#FFFFFF', text:'UIT', label:'Poort', labelColor:'#FFFFFF'},
+    {type:5, objects:[{type:'text',x:0,y:0,width:160,height:80,size:'auto',color:'#FFFFFF',text:'UIT'}]},
+];
+const views = Object.fromEntries(types.map((view,i) => [i+3, {
+    initial: i===1,
+    off: {...view, leds:{front:'#000000'}},
+    on: {...view, color:'#00FF00', text: view.text ? 'AAN':undefined,
+        icon: view.icon ? 'bulb-on':undefined,
+        objects: view.type===5 ? [{...view.objects[0],text:'AAN'}]:undefined,
+        leds:{front:'#00FF00',rear:'#0000FF'}},
+}]));
+views[8]={type:2,size:'auto',color:'#FFFFFF',icon:'next'};
+for (const page of [1,2]) fs.writeFileSync(`${out}/p${page}.bin`,encode(page,views));
+const simple = encode(1,{3:types[0]});
+assert.equal(simple[0],1);
+fs.writeFileSync(`${out}/legacy.bin`, simple);
+const manyObjects = Array.from({length:255},(_,index)=>({...types[4].objects[0],text:String(index+1)}));
+fs.writeFileSync(`${out}/many-objects.bin`,encode(1,{3:{type:5,objects:manyObjects}}));
+
+const large = Object.fromEntries(Array.from({length:6},(_,i)=>[i+3,{
+    off:{type:5,objects:Array.from({length:4},()=>({type:'text',x:0,y:0,width:160,height:80,size:'auto',color:'#FFFFFF',text:'a'.repeat(48)})),leds:{front:'#000000'}},
+    on:{type:5,objects:Array.from({length:4},()=>({type:'text',x:0,y:0,width:160,height:80,size:'auto',color:'#FFFFFF',text:'b'.repeat(48)})),leds:{front:'#FFFFFF'}},
+}]));
+const long = encode(1,large);
+assert(long.length > 965 && long.length <=4096);
+fs.writeFileSync(`${out}/large.bin`,long);
+assert.throws(()=>encode(1,{3:{off:views[3].off}}));
+assert.throws(()=>encode(1,{3:{...views[3],initial:2}}));
+assert.throws(()=>encode(1,{3:{off:{...types[0]},on:views[3].on}}));
+fs.writeFileSync(`${out}/example.bin`,encode(1,require('../examples/button-views-toggle.json').pages[1]));
+console.log('Encoder: five layouts, mixed actions, large dual layouts and invalid inputs passed');
+
+fs.writeFileSync(`${out}/fonts.bin`,encode(1,{3:{type:5,objects:[
+ {type:'text',text:'Roboto',fontFamily:'roboto',x:0,y:0,width:160,height:23,size:18,color:'#FFFFFF'},
+ {type:'text',text:'12:34',valueId:42,fontFamily:'roboto-condensed',x:0,y:23,width:160,height:57,size:32,color:'#FFFFFF'}]}}));
+
+const moreFace={type:'mediaMap',valueId:143,fallback:{hidden:true},x:4,width:152,color:'#B7C8D0'};
+fs.writeFileSync(`${out}/conditional-more.bin`,encode(2,{3:{type:5,objects:[
+ {...moreFace,y:0,height:23,size:20,options:[{value:'gft',mode:'text',text:'Meer'}]},
+ {...moreFace,y:23,height:57,size:48,options:[{value:'gft',icon:'next'}]},
+]}}));
+
+const {wireForList}=require('../../homey-app/lib/native/DeviceList');
+const devices=Array.from({length:10},(_,i)=>({id:'d'+i,name:'Lamp '+(i+1),status:`d${i}|onoff`,
+ level:i?`d${i}|dim`:null,actions:['switch',i?'down':null,i?'up':null]}));
+const listPage={name:'Lampen',returnPage:'home',devices};
+let nextValue=30;
+fs.writeFileSync(`${out}/device-list.bin`,wireForList({page:listPage,number:2,pages:[{id:'home'},listPage],
+ bars:[{id:1},{id:2},{id:3}],priorCount:0,binding:()=>nextValue++,language:'nl',template:{kind:'list'}}));
+
+const {wireForList:desktopList}=require('../../standalone-studio/vendor/studio/lib/native/DeviceList');
+const {icons}=require('../../homey-app/lib/native/catalog.json');
+for (const kind of ['lamp','media']) {
+    const media=kind==='media';
+    const page={...listPage,devices:devices.slice(0,5).map(device=>({...device,
+        icon:'speaker',playingStatus:media,temperature:null,hue:null,saturation:null}))};
+    const template={kind,appearance:{on:media?'#2040FF':'#FFB020'}};
+    const compile=(compiler,firmwareBuild)=>{
+        let id=300;
+        return compiler({page,number:2,pages:[{id:'home'},page],bars:[{id:1},{id:2},{id:3}],
+            wide:true,priorCount:0,binding:source=>source?id++:0,language:'fr',template,
+            firmwareBuild,cardImages:[128,129]});
+    };
+    const wire=compile(wireForList,199);
+    assert.deepEqual(wire,compile(desktopList,199));
+    if(media){
+        const back=Buffer.of(5,1,2,4,0,152,80,60,255,195,141,icons.indexOf('back'));
+        let count=0;
+        for(let at=wire.indexOf(back);at!==-1;at=wire.indexOf(back,at+back.length))++count;
+        assert.equal(count,4); // Two overview sheets and both device detail layouts.
+    }
+    fs.writeFileSync(`${out}/${kind}-leds.bin`,wire);
+    fs.writeFileSync(`${out}/${kind}-legacy.bin`,compile(wireForList,198));
+}
+
+const heatDevice={id:'heater',name:'Heating',measured:'heater|measured',target:'heater|target',
+    unit:'°C',min:5,max:30,step:.5,modes:[]};
+const heatPage={name:'Heating',returnPage:'home',devices:[heatDevice]};
+const heatArgs={page:heatPage,number:2,pages:[{id:'home'},heatPage],bars:[{id:1},{id:2},{id:3}],
+    wide:true,priorCount:0,language:'nl',template:{kind:'heat'},firmwareBuild:201,cardImages:[128],
+    heatArc:{options:[{value:'20',imageId:129}],fallback:{imageId:129}}};
+const compileHeat=compiler=>{
+    let valueId=300;
+    return compiler({...heatArgs,binding:()=>valueId++});
+};
+const heating=compileHeat(wireForList);
+assert.deepEqual(heating,compileHeat(desktopList));
+for (const [icon,x,color] of [['minus',19,'378fff'],['plus',267,'ff861f']]) {
+    const object=Buffer.from([2,x&255,x>>8,202,0,34,0,34,0,34,0,...Buffer.from(color,'hex'),icons.indexOf(icon)]);
+    assert(heating.includes(object));
+}
+fs.writeFileSync(`${out}/heat-controls.bin`,heating);
+
+const heatActivityArgs={...heatArgs,firmwareBuild:203,
+    heatActivities:{[heatDevice.target]:{source:'heater|thermostat_activity'}}};
+let activityBinding;
+let heatingValue=300;
+const withStatus=wireForList({...heatActivityArgs,binding:(source,format)=>{
+    if(source==='heater|thermostat_activity')activityBinding=format;
+    return heatingValue++;
+}});
+assert.deepEqual(activityBinding,{raw:true,heatTarget:heatDevice.target,devicePage:true});
+assert(withStatus.includes(Buffer.from('heating')));
+assert(withStatus.includes(Buffer.from('cooling')));
+assert(icons.includes('heat-waves') && icons.includes('snow'));
+assert(!heating.includes(Buffer.from('heating')));

@@ -1,0 +1,110 @@
+<style>
+  #repair-steps { margin: 0 0 1.25rem; padding-inline-start: 1.5rem; list-style: decimal; line-height: 1.45; }
+  #repair-steps li + li { margin-top: 0.5rem; }
+  .panel-pairing-instruction {
+    margin: 0 0 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid #608ac0;
+    border-radius: 8px;
+    background: rgba(80, 140, 215, 0.12);
+    line-height: 1.45;
+  }
+  #repair #connect { margin-top: 1rem; }
+  #repair #connect:disabled { opacity: 0.55; filter: grayscale(1); cursor: not-allowed; }
+  #repair #status { margin-top: 0.75rem; }
+  #repair-wait { margin-top: 0.5rem; }
+</style>
+<form class="homey-form" id="repair">
+  <div id="repair-instructions">
+    <p id="intro"></p>
+    <ol id="repair-steps">
+      <li class="panel-pairing-instruction"><strong id="open-pairing"></strong></li>
+      <li id="check-address"></li>
+      <li id="confirm"></li>
+    </ol>
+    <label class="homey-form-label" for="address" id="address-label"></label>
+    <input class="homey-form-input" id="address" required autocomplete="off" spellcheck="false">
+    <label class="homey-form-label" for="pair-code" id="pair-code-label"></label>
+    <input class="homey-form-input" id="pair-code" required minlength="5" maxlength="5" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters">
+  </div>
+  <button class="homey-button-primary-full" id="connect" type="submit" disabled></button>
+  <p id="status" role="status" hidden><strong id="status-label"></strong><span id="status-message"></span></p>
+  <p id="repair-wait" hidden><strong id="repair-wait-text"></strong></p>
+</form>
+<script>
+const text = key => Homey.__('studioPair.' + key);
+const form = document.getElementById('repair');
+const address = document.getElementById('address');
+const button = document.getElementById('connect');
+const status = document.getElementById('status');
+const statusMessage = document.getElementById('status-message');
+const wait = document.getElementById('repair-wait');
+const stageLabels = {
+  checking:'repairChecking',
+  waiting:'repairWaiting',
+  updating:'repairUpdating',
+  connected:'repairConnected',
+  paused:'repairPaused',
+};
+let finished = false;
+
+Homey.setTitle(text('repair'));
+document.getElementById('intro').textContent = text('repairIntro');
+document.getElementById('open-pairing').textContent = text('openPairing');
+document.getElementById('check-address').textContent = text('repairCheckAddress');
+document.getElementById('confirm').textContent = text('repairConfirm');
+document.getElementById('address-label').textContent = text('address');
+document.getElementById('pair-code-label').textContent = text('setupCode');
+document.getElementById('repair-wait-text').textContent = text('repairWait');
+document.getElementById('status-label').textContent = text('repairStatus') + ' ';
+button.textContent = text('connect');
+
+function showStatus(message) {
+  status.hidden = false;
+  statusMessage.textContent = message;
+}
+
+Homey.emit('set_ip_setup', {}).then(savedAddress => {
+  if (!address.value) address.value = savedAddress || '';
+}).catch(() => {
+  showStatus(text('repairCheckAddress'));
+}).finally(() => {
+  button.disabled = false;
+});
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (button.disabled) return;
+  if (finished) {
+    Homey.done();
+    return;
+  }
+
+  button.disabled = true;
+  const ip = address.value.trim();
+  address.readOnly = true;
+  wait.hidden = false;
+  showStatus(text('repairChecking'));
+  try {
+    let outcome = await Homey.emit('set_ip_connection', {ip, code:document.getElementById('pair-code').value});
+    while (outcome.pending) {
+      showStatus(text(stageLabels[outcome.stage]));
+      await new Promise(resolve => setTimeout(resolve, 500));
+      outcome = await Homey.emit('set_ip_status', {});
+    }
+    if (outcome.errorKey || outcome.error) {
+      showStatus(outcome.errorKey ? text(outcome.errorKey) : outcome.error);
+    } else {
+      showStatus(text(stageLabels[outcome.stage]));
+      finished = true;
+      button.textContent = text('repairDone');
+    }
+  } catch (error) {
+    showStatus(error.message || String(error));
+  } finally {
+    wait.hidden = true;
+    address.readOnly = finished;
+    button.disabled = false;
+  }
+});
+</script>

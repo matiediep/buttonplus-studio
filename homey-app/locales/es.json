@@ -1,0 +1,49 @@
+{
+  "studio": {
+    "language": "es"
+  },
+  "studioPair": {
+    "checkOwner": "Volver a comprobar quién gestiona el panel",
+    "desktopTimeout": "No se pudo añadir el panel a tiempo. Inténtalo de nuevo desde Button+ Studio Desktop.",
+    "setupCode": "Código de instalación en el panel",
+    "title": "Emparejar el panel",
+    "openPairing": "Pulsa CONFIG dos veces brevemente en el panel.",
+    "intro": "Introduce la dirección IP y el código de instalación de cinco caracteres que aparecen en el panel.",
+    "address": "Dirección IP del panel",
+    "connect": "Conectar",
+    "checking": "Comprobando la identidad del panel…",
+    "repair": "Volver a conectar el panel",
+    "repairIntro": "Sigue estos pasos para volver a conectar el panel a Homey. Se conservan el diseño y los Flows.",
+    "repairCheckAddress": "Comprueba la dirección IP e introduce el código de instalación del panel.",
+    "repairConfirm": "Haz clic en Conectar antes de que pasen dos minutos. Si la pantalla de emparejamiento se ha cerrado, vuelve a pulsar CONFIG dos veces brevemente.",
+    "repairStatus": "Estado:",
+    "repairChecking": "Homey está buscando el panel en la dirección IP indicada…",
+    "repairWaiting": "Esperando a que se conecte el panel…",
+    "repairUpdating": "El panel ha respondido. Homey está actualizando el estado del dispositivo…",
+    "repairConnected": "Conexión restablecida. El panel vuelve a estar disponible en Homey.",
+    "repairPaused": "La conexión se ha establecido. El dispositivo sigue en pausa en Homey.",
+    "repairWait": "Puede tardar alrededor de un minuto. Deja esta ventana abierta.",
+    "repairDone": "Listo",
+    "repairBusy": "Ya se está reparando la conexión de este panel. Espera a que termine el proceso.",
+    "repairInterrupted": "Homey no ha podido activar el dispositivo. Vuelve a abrir la ventana de reparación.",
+    "repairUnreachable": "Homey no puede acceder al panel en modo de emparejamiento. Comprueba la dirección IP, vuelve a pulsar CONFIG dos veces brevemente y haz clic en Conectar cuando aparezca el código de instalación.",
+    "repairNoReply": "El panel aún no ha respondido por HTTP. Vuelve a pulsar CONFIG dos veces si se ha cerrado la pantalla de emparejamiento.",
+    "found": "Paneles detectados",
+    "searching": "Buscando paneles…",
+    "manual": "Conectar manualmente",
+    "next": "Continuar",
+    "retry": "Volver a buscar",
+    "none": "No se han encontrado paneles nuevos. Vuelve a buscar o elige la conexión manual.",
+    "selectionError": "No se ha podido cargar el selector de dispositivos de este Homey.",
+    "adding": "Añadiendo el panel…",
+    "nativeList": {
+      "title": "Añadir paneles",
+      "subtitle": "Selecciona los paneles que quieras añadir. Elige Conectar manualmente para introducir la dirección IP.",
+      "loading": "Buscando paneles…",
+      "subtitle-singular": "Selecciona el panel que quieras añadir.",
+      "nonew": "No se han encontrado paneles nuevos.",
+      "select_all": "Seleccionar todo",
+      "deselect_all": "Deseleccionar todo"
+    }
+  }
+}

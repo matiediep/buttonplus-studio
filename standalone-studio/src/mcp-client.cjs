@@ -1,0 +1,55 @@
+'use strict';
+
+const readline = require('node:readline');
+const fs = require('node:fs');
+const tools = require('./mcp-tools.cjs');
+const endpoint = process.argv[2];
+const protocols = ['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
+const send = message=>process.stdout.write(JSON.stringify(message)+'\n');
+
+async function callStudio({name,arguments:args={}}) {
+  let connection;
+  try { connection=JSON.parse(fs.readFileSync(endpoint,'utf8')); }
+  catch { throw new Error('Open Button+ Studio Desktop, then try again.'); }
+  const {port,token} = connection;
+  if (!Number.isInteger(port) || port<1 || port>65535 || typeof token!=='string' || !/^[a-f0-9]{64}$/.test(token))
+    throw new Error('Restart Button+ Studio Desktop to refresh its local MCP connection.');
+  let reply;
+  try {
+    reply=await fetch(`http://127.0.0.1:${port}/call`,{
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(45000),
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({name,args}),
+    });
+  } catch { throw new Error('Open Button+ Studio Desktop, then try again.'); }
+  if (!reply.ok) throw new Error('The Studio connection expired. Try again.');
+  const {value,error}=await reply.json();
+  if (error) throw new Error(error);
+  return {content:[{type:'text',text:JSON.stringify(value)}],structuredContent:value};
+}
+
+readline.createInterface({input:process.stdin,crlfDelay:Infinity}).on('line',async line=>{
+  let request;
+  try { request=JSON.parse(line); }
+  catch { send({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}});return; }
+  if (!request || request.jsonrpc!=='2.0' || typeof request.method!=='string') {
+    send({jsonrpc:'2.0',id:request?.id??null,error:{code:-32600,message:'Invalid request'}});
+    return;
+  }
+  if (!Object.hasOwn(request,'id')) return;
+  const {id,method,params={}}=request;
+  const respond=result=>send({jsonrpc:'2.0',id,result});
+  switch (method) {
+    case 'initialize':
+      return respond({protocolVersion:protocols.includes(params?.protocolVersion)?params.protocolVersion:protocols[0],
+        capabilities:{tools:{}},serverInfo:{name:'buttonplus-studio',version:'1.0.0'},
+        instructions:'Read the target panel and page before editing. Studio shows a saved concept and preview. A person adopts and places it in Studio.'});
+    case 'ping': return respond({});
+    case 'tools/list': return respond({tools});
+    case 'tools/call':
+      try { return respond(await callStudio(params)); }
+      catch (error) { return respond({isError:true,content:[{type:'text',text:error.message}]}); }
+    default:
+      return send({jsonrpc:'2.0',id,error:{code:-32601,message:'Method not found'}});
+  }
+});

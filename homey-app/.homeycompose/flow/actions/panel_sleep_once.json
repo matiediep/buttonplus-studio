@@ -1,0 +1,29 @@
+{
+  "title": {
+    "nl": "Nu eenmalig in slaapstand",
+    "en": "Sleep once now",
+    "fr": "Mettre en veille une seule fois"
+  },
+  "titleFormatted": {
+    "nl": "Nu eenmalig in slaapstand",
+    "en": "Sleep once now",
+    "fr": "Mettre en veille une seule fois"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ],
+  "hint": {
+    "nl": "Slaapt direct. Een druk maakt het paneel wakker; daarna blijft het wakker. Automatisch slapen staat uit. Vereist paneelfirmware 0.3.118 of nieuwer. Gebruikt de beveiligde paneelverbinding.",
+    "en": "Sleeps now. A press wakes the panel and it stays awake. Automatic sleep is off. Requires panel firmware 0.3.118 or later. Uses the secure panel connection.",
+    "fr": "Veille immédiate. Une pression réveille le panneau, qui reste éveillé. La veille automatique est désactivée. Nécessite le firmware 0.3.118 ou ultérieur. Utilise la connexion sécurisée du panneau."
+  }
+}

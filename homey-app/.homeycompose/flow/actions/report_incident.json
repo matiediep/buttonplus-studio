@@ -1,0 +1,129 @@
+{
+  "title": {
+    "en": "Report incident",
+    "nl": "Storingsmelding indienen",
+    "fr": "Signaler un incident"
+  },
+  "titleFormatted": {
+    "en": "Report [[title]] ([[incident_id]]) with details [[detail]] and priority [[severity]], icon [[incident_icon]] in [[category]]",
+    "nl": "Dien [[title]] ([[incident_id]]) in met toelichting [[detail]] en urgentie [[severity]], icoon [[incident_icon]] onder [[category]]",
+    "fr": "Signaler [[title]] ([[incident_id]]) avec les détails [[detail]] et la priorité [[severity]], icône [[incident_icon]] dans [[category]]"
+  },
+  "hint": {
+    "en": "Choose a category enabled on the incident page. Urgent incidents appear in the banner when enabled.",
+    "nl": "Kies een categorie die op de storingspagina aanstaat. Urgente meldingen verschijnen in de meldingsbalk als die aanstaat.",
+    "fr": "Choisissez une catégorie activée sur la page des incidents. Les incidents urgents apparaissent dans le bandeau si celui-ci est activé."
+  },
+  "args": [
+    {
+      "type": "text",
+      "name": "incident_id",
+      "title": {
+        "en": "Incident ID",
+        "nl": "Meldings-ID",
+        "fr": "Identifiant"
+      }
+    },
+    {
+      "type": "text",
+      "name": "title",
+      "title": {
+        "en": "Title",
+        "nl": "Titel",
+        "fr": "Titre"
+      }
+    },
+    {
+      "type": "dropdown",
+      "name": "category",
+      "title": {
+        "en": "Category",
+        "nl": "Categorie",
+        "fr": "Catégorie"
+      },
+      "required": false,
+      "values": [
+        {
+          "id": "custom",
+          "title": {
+            "en": "Custom incidents",
+            "nl": "Eigen meldingen",
+            "fr": "Incidents personnalisés"
+          }
+        },
+        {
+          "id": "unavailable",
+          "title": {
+            "en": "Unavailable",
+            "nl": "Onbeschikbaar",
+            "fr": "Indisponible"
+          }
+        },
+        {
+          "id": "battery",
+          "title": {
+            "en": "Low battery",
+            "nl": "Batterij laag",
+            "fr": "Batterie faible"
+          }
+        },
+        {
+          "id": "alarm",
+          "title": {
+            "en": "Device alarm",
+            "nl": "Apparaatalarm",
+            "fr": "Alarme d’appareil"
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "detail",
+      "title": {
+        "en": "Details",
+        "nl": "Toelichting",
+        "fr": "Détails"
+      },
+      "required": false
+    },
+    {
+      "type": "dropdown",
+      "name": "severity",
+      "title": {
+        "en": "Priority",
+        "nl": "Urgentie",
+        "fr": "Priorité"
+      },
+      "required": false,
+      "values": [
+        {
+          "id": "normal",
+          "title": {
+            "en": "Normal",
+            "nl": "Normaal",
+            "fr": "Normale"
+          }
+        },
+        {
+          "id": "urgent",
+          "title": {
+            "en": "Urgent",
+            "nl": "Urgent",
+            "fr": "Urgente"
+          }
+        }
+      ]
+    },
+    {
+      "type": "autocomplete",
+      "name": "incident_icon",
+      "required": false,
+      "title": {
+        "en": "Built-in icon",
+        "nl": "Ingebouwd icoon",
+        "fr": "Icône intégrée"
+      }
+    }
+  ]
+}

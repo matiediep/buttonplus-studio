@@ -1,0 +1,71 @@
+{
+  "title": {
+    "nl": "Helderheidsmodus gewijzigd",
+    "en": "Brightness mode changed",
+    "fr": "Mode de luminosité modifié"
+  },
+  "titleFormatted": {
+    "nl": "Helderheidsmodus van [[target]] gewijzigd",
+    "en": "Brightness mode of [[target]] changed",
+    "fr": "Le mode de luminosité de [[target]] a changé"
+  },
+  "args": [
+    {
+      "name": "target",
+      "type": "dropdown",
+      "title": {
+        "nl": "Verlichting",
+        "en": "Lighting",
+        "fr": "Éclairage"
+      },
+      "values": [
+        {
+          "id": "screens",
+          "title": {
+            "nl": "schermen",
+            "en": "screens",
+            "fr": "écrans"
+          }
+        },
+        {
+          "id": "rear",
+          "title": {
+            "nl": "achterverlichting",
+            "en": "rear lighting",
+            "fr": "l’éclairage arrière"
+          }
+        }
+      ]
+    },
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "name": "mode",
+      "type": "string",
+      "title": {
+        "nl": "Modus",
+        "en": "Mode",
+        "fr": "Mode"
+      }
+    },
+    {
+      "name": "automatic",
+      "type": "boolean",
+      "title": {
+        "nl": "Automatisch",
+        "en": "Automatic",
+        "fr": "Automatique"
+      }
+    }
+  ]
+}

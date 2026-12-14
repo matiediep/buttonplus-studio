@@ -1,0 +1,347 @@
+'use strict';
+let desktopUsbMode='install',desktopUsbSession=null,desktopUsbTarget='desktop';
+let desktopBundledVersion='';
+const manualUsbUpdateTitle="Manually update Button+ Studio firmware";
+function desktopFirmwareFile(id){
+ return `<label class="field"><span>${studioT("Signed firmware file (.bpf)")}</span><input type="file" id="${id}" accept=".bpf"></label>`;
+}
+function desktopFirmwareSource(id) {
+ const version=desktopBundledVersion;
+ return `<label class="field"><span>${studioT("Firmware source")}</span><select id="${id}-source" data-firmware-file="${id}">
+ <option value="bundled" ${version?'selected':'disabled'}>${version?studioT("Bundled firmware · ⟦0⟧", {0:esc(version)}):studioT("Bundled firmware unavailable")}</option>
+ <option value="file" ${version?'':'selected'}>${studioT("Choose my own signed firmware…")}</option></select></label>
+ <div id="${id}-file" ${version?'hidden':''}>${desktopFirmwareFile(id)}</div>`;
+}
+document.addEventListener('change',event=>{
+ const id=event.target.dataset.firmwareFile;
+ if(id) document.getElementById(id+'-file').hidden=event.target.value!=='file';
+
+});
+// Show the Desktop bundle and indicate when Homey supplies the network update.
+firmwareConfigurationView=function(){
+ const physical=state.panels.filter(panel=>!panel.demo);
+ if(!physical.some(p=>p.id===panelId)&&physical.length)panelId=physical[0].id;
+ const live=physical.length?panelPresence(panelId):null;
+ if(!sharedPanelIndex&&!sharedPanelLoad)void refreshSharedPanelIndex();
+ const assistant=homeAssistantStatus;
+ const shared=sharedPanelIndex?.some(panel=>panel.controller==='home-assistant')
+  ?`<p>${studioT("To update panels managed by Home Assistant, open Button+ Studio in Home Assistant and choose Settings → Firmware.")}</p>`+
+   (assistant?.url?controllerConnectionButton('controller-ha-open','Open in Home Assistant'):'')
+  :'';
+ const homeyBundle=configuration?.homeyConnection
+  ?`<p>${studioT("For bundled network updates, Desktop uses the firmware supplied by the connected Homey.")}</p>`
+  :'';
+ const networkCard=physical.length||!shared
+  ?firmwareNetworkUpdateCard(physical,homeyBundle+shared)
+  :configurationCard('↥',studioT("Bijwerken via netwerk"),'',shared);
+ const update=`<button type="button" data-desktop-usb-mode="update">${studioT(manualUsbUpdateTitle)}</button>`;
+ return `<div class="configuration-section-heading"><h2>${studioT("Firmware")}</h2><p id="bundled-firmware-version">${studioT("Bundled Studio firmware · ⟦0⟧", {0: esc(desktopBundledVersion||studioT("unavailable"))})}</p></div>
+ ${networkCard}
+ ${configurationCard('⇄',studioT("Update via USB"),'',
+  (live?.usbBootWarning?`<p role="alert">${esc(studioError(live.usbBootWarning))}</p>`:'')+update)}
+ ${configurationCard('↥',studioT("Firmware herstellen"),'',
+  `<div class="backup-actions">
+   <button type="button" class="primary" data-desktop-usb-mode="vendor">${studioT("Terug naar de leveranciersversie")}</button>
+   <button type="button" class="primary" data-desktop-usb-mode="restore">${studioT("Oorspronkelijke leveranciersback-up terugzetten")}</button>
+   <button type="button" class="primary" data-desktop-usb-mode="install">${studioT("Button+ Studio installeren via USB")}</button>
+   <button type="button" class="primary" data-desktop-usb-mode="snapshot">${studioT("USB-paneelback-up terugzetten")}</button>
+  </div>`)}`;
+};
+let desktopUsbCandidate,desktopUsbLinkedHomeAssistant=false;
+async function chooseDesktopUsbController(candidate){
+ const assistant=await api('GET','/desktop/ha/link');
+ const choices=[
+  ...(assistant.url&&assistant.connected?[['linked-ha','Home Assistant']]:[]),
+  ...(configuration?.homeyConnection&&configuration.homeyConnection.connected!==false?[['homey','Homey']]:[]),
+ ];
+ if(!choices.length)return desktopUsbDialog(candidate,'install','desktop');
+ desktopUsbCandidate=candidate;
+ choices.push(['desktop','Button+ Studio Desktop']);
+ modal(studioT("Choose a panel controller"),studioT("The chosen controller installs its starter design using its available devices."),
+  `<div class="backup-actions">${choices.map(([id,label],index)=>`<button type="button" class="${index===0?'primary':'quiet'}"
+   data-action="firmware-usb-controller" data-controller="${id}">${label}</button>`).join('')}</div>`,
+  `<button type="button" data-action="close">${studioT("Back")}</button>`);
+}
+desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=false){
+ if(StudioUsb.isBusy()){toast(studioT("Wait for USB to finish."));return;}
+ if(mode==='install'&&!target){
+  void chooseDesktopUsbController(candidate).catch(error=>toast(studioError(error.message)));
+  return;
+ }
+ target??='desktop';
+ desktopUsbMode=mode;desktopUsbSession=null;desktopUsbTarget=target;
+ desktopUsbLinkedHomeAssistant=linkedHomeAssistant;
+ const manualUpdate=mode==='update';
+ const controller=target==='home-assistant'?'Home Assistant':target==='homey'?'Homey':null;
+ const title=studioT(manualUpdate?manualUsbUpdateTitle:controller?"Install a new panel for ⟦0⟧":"Install Button+ Studio via USB", {0:controller});
+ modal(title,candidate?`${candidate.name} · ${candidate.firmware||studioT('unknown')}`:studioT("Connect your Button+ panel with a USB data cable."),
+ `${manualUpdate?desktopFirmwareFile('desktop-usb-package'):`${desktopUsbTransitionSummary()}
+ ${controller?'':`<p><button type="button" class="quiet" data-action="controller-usb-import">${studioT("Paste USB installation link…")}</button></p>`}
+ <p id="desktop-usb-backup-location" hidden></p>
+ <div class="backup-actions"><button type="button" class="primary" data-action="firmware-usb-prepare">${studioT("Connect and back up")}</button>
+ <button type="button" data-action="firmware-usb-cancel" disabled>${studioT("Cancel read")}</button></div>
+ <div id="desktop-usb-firmware-step" hidden>${desktopFirmwareSource('desktop-usb-package')}</div>
+ <fieldset id="desktop-usb-setup" hidden>
+   <legend>${studioT("After the firmware starts")}</legend>
+   <label class="toggleline"><input type="checkbox" id="desktop-usb-wifi"> ${studioT("Set up Wi-Fi over USB")}</label>
+   <div id="desktop-usb-wifi-details" hidden>
+    <label class="field" id="desktop-usb-wifi-choice" hidden><span>${studioT("Nearby Wi-Fi networks")}</span><select id="desktop-usb-wifi-networks"><option value="">${studioT("Choose a Wi-Fi network")}</option></select></label>
+    <button type="button" id="desktop-usb-wifi-rescan">${studioT("Scan again for Wi-Fi networks")}</button>
+    <p id="desktop-usb-wifi-status" class="configuration-hint" role="status" hidden></p>
+    <label class="field"><span>${studioT("2.4 GHz network name (SSID)")}</span><input id="desktop-usb-wifi-ssid" type="text" autocomplete="off" spellcheck="false"></label>
+    <div class="field">
+     <label for="desktop-usb-wifi-password"><span>${studioT("Wi-Fi password")}</span></label>
+     <div class="desktop-password-field">
+      <input id="desktop-usb-wifi-password" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">
+      <button type="button" data-desktop-wifi-password-toggle aria-controls="desktop-usb-wifi-password"
+        aria-label="${esc(studioT("Show Wi-Fi password"))}" title="${esc(studioT("Show Wi-Fi password"))}" aria-pressed="false">
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="desktop-password-slash" d="m3 3 18 18"/>
+       </svg>
+      </button>
+     </div>
+    </div>
+   </div>
+   <label class="toggleline" id="desktop-usb-pair-option"><input type="checkbox" id="desktop-usb-pair"> ${studioT(controller?"Add this panel to ⟦0⟧":"Pair with this Studio Desktop", {0:controller})}</label>
+   ${controller?`<p class="configuration-hint">${studioT("For manual pairing or repair, press CONFIG twice and continue in ⟦0⟧.", {0:controller})}</p>`:''}
+ </fieldset>`}
+ <button type="button" class="primary" data-action="firmware-usb-write" ${manualUpdate?'':'hidden '}disabled>${studioT("Upload firmware to Button+ panel")}</button>`,
+ `<p id="desktop-usb-progress" class="desktop-usb-footer-status" role="status">${manualUpdate?'':studioT("Ready to identify the panel and create a backup.")}</p>
+ <button type="button" data-action="close">${studioT("Close")}</button>${target==='home-assistant'?`<button type="button" class="primary" data-action="firmware-usb-open-ha" hidden>${studioT("Open Home Assistant")}</button>`:''}`);
+
+};
+function setDesktopUsbWifiPasswordVisible(visible){
+ $('#desktop-usb-wifi-password').type=visible?'text':'password';
+ const toggle=$('[data-desktop-wifi-password-toggle]');
+ toggle.setAttribute('aria-pressed',String(visible));
+ toggle.title=studioT(visible?"Hide Wi-Fi password":"Show Wi-Fi password");
+}
+function showDesktopUsbSetup(session){
+ const controls=$('#desktop-usb-setup');
+ if(!controls)return;
+ controls.hidden=!session||session.backupOnly===true;
+ controls.disabled=false;
+ const selected=session?.setupDefault===true;
+ $('#desktop-usb-wifi').checked=selected;
+ const canPair=desktopUsbTarget==='desktop'||session?.firstStudioInstall===true;
+ $('#desktop-usb-pair-option').hidden=!canPair;
+ $('#desktop-usb-pair-option').style.display=canPair?'':'none';
+ $('#desktop-usb-pair').disabled=!canPair;
+ $('#desktop-usb-pair').checked=canPair&&selected;
+ $('#desktop-usb-wifi-details').hidden=!selected;
+ $('#desktop-usb-wifi-password').value='';
+ setDesktopUsbWifiPasswordVisible(false);
+ if(selected)void loadDesktopUsbWifiNetworks();
+}
+async function loadDesktopUsbWifiNetworks(refresh=false){
+ const select=$('#desktop-usb-wifi-networks'),input=$('#desktop-usb-wifi-ssid');
+ const retry=$('#desktop-usb-wifi-rescan');
+ if(!select||retry.disabled||!window.desktopStudio?.usbWifiNetworks)return;
+ const choice=$('#desktop-usb-wifi-choice'),status=$('#desktop-usb-wifi-status');
+ retry.disabled=true;
+ choice.hidden=true;
+ select.replaceChildren(select.options[0]);
+ status.textContent=studioT("Looking for Wi-Fi networks…");
+ status.hidden=false;
+ try{
+  const {networks,connected,locationRequired}=await window.desktopStudio.usbWifiNetworks(refresh);
+  if(!select.isConnected)return;
+  if(networks.length){
+   if(connected&&!input.value&&!input.dataset.edited)input.value=connected;
+   select.append(...networks.map(name=>new Option(name,name)));
+   select.value=networks.includes(input.value)?input.value:'';
+   choice.hidden=false;
+   status.hidden=true;
+  }else{
+   status.textContent=studioT(locationRequired
+    ?"Allow location access in your system settings to scan for Wi-Fi networks, then scan again."
+    :"No Wi-Fi names available. Enter the network name below.");
+  }
+ }catch{
+  status.textContent=studioT("No Wi-Fi names available. Enter the network name below.");
+ }finally{retry.disabled=false;}
+}
+document.addEventListener('change',event=>{
+ const {target}=event;
+ if(target.id==='desktop-usb-package'&&desktopUsbMode==='update'&&!StudioUsb.isBusy()){
+  const write=$('[data-action="firmware-usb-write"]');
+  write.disabled=!target.files.length||desktopUsbSession?.finished===true;
+ }
+ if(target.id==='desktop-usb-wifi'){
+  $('#desktop-usb-wifi-details').hidden=!target.checked;
+  if(target.checked)void loadDesktopUsbWifiNetworks();
+  else setDesktopUsbWifiPasswordVisible(false);
+ }
+ if(target.id==='desktop-usb-wifi-networks'&&target.value){
+  const input=$('#desktop-usb-wifi-ssid');
+  input.value=target.value;
+  input.dataset.edited='true';
+ }
+});
+document.addEventListener('input',event=>{
+ if(event.target.id!=='desktop-usb-wifi-ssid')return;
+ event.target.dataset.edited='true';
+ $('#desktop-usb-wifi-networks').value='';
+});
+async function desktopUsbFirmwarePacket(){
+ if(desktopUsbMode!=='update'&&$('#desktop-usb-package-source')?.value!=='file')return;
+ const file=$('#desktop-usb-package')?.files[0];
+ if(!file)throw new Error("Choose a signed .bpf package first.");
+ if(file.size<333||file.size>0x300000+117)throw new Error("Choose a valid Studio firmware package.");
+ return new Uint8Array(await file.arrayBuffer());
+}
+function setDesktopUsbFirmwareDisabled(disabled){
+ const source=$('#desktop-usb-package-source');
+ const file=$('#desktop-usb-package');
+ if(source)source.disabled=disabled;
+ if(file)file.disabled=disabled;
+}
+// Run the USB wizard actions and render progress or failure in its status area.
+document.addEventListener('click',async event=>{
+ if(event.target.closest('#desktop-usb-wifi-rescan')){
+  void loadDesktopUsbWifiNetworks(true);
+  return;
+ }
+ const passwordToggle=event.target.closest('[data-desktop-wifi-password-toggle]');
+ if(passwordToggle){
+  setDesktopUsbWifiPasswordVisible(passwordToggle.getAttribute('aria-pressed')!=='true');
+  return;
+ }
+ const button=event.target.closest('[data-desktop-usb-mode],[data-action]');if(!button)return;
+ if(button.dataset.desktopUsbMode){event.stopImmediatePropagation();desktopUsbDialog(null,button.dataset.desktopUsbMode);return;}
+ if(button.dataset.action==='firmware-usb-controller'){
+  event.stopImmediatePropagation();
+  const target=button.dataset.controller;
+  desktopUsbDialog(desktopUsbCandidate,'install',target==='linked-ha'?'home-assistant':target,target==='linked-ha');
+  return;
+ }
+ const action=button.dataset.action;if(!['firmware-usb-prepare','firmware-usb-write','firmware-usb-cancel','firmware-usb-open-ha'].includes(action))return;
+ event.stopImmediatePropagation();if(StudioUsb.isBusy()&&action!=='firmware-usb-cancel'){toast(studioT("Wait for USB to finish."));return;}const label=$('#desktop-usb-progress');button.disabled=true;
+ const manualUpdate=desktopUsbMode==='update';
+ label.classList.remove('desktop-usb-error');
+ try{
+  if(action==='firmware-usb-open-ha'){await window.desktopStudio.usbSetupOpenHomeAssistant();return;}
+  if(action==='firmware-usb-cancel'){await StudioUsb.cancel();desktopUsbSession=null;return;}
+  if(action==='firmware-usb-prepare'){
+   const options={mode:desktopUsbMode,deferFirmware:true};
+   const importLink=$('[data-action="controller-usb-import"]');
+   if(importLink)importLink.disabled=true;
+   $('[data-action="firmware-usb-cancel"]').disabled=false;
+   const write=$('[data-action="firmware-usb-write"]');
+   write.disabled=true;
+   write.hidden=true;
+   $('#desktop-usb-backup-location').hidden=true;
+   setDesktopUsbFirmwareDisabled(true);
+   desktopUsbSession=null;
+   showDesktopUsbSetup(null);
+   try{desktopUsbSession=await StudioUsb.connect(options);}
+   finally{
+    if(importLink){
+     importLink.hidden=Boolean(desktopUsbSession);
+     importLink.disabled=false;
+    }
+   }
+   showDesktopUsbSetup(desktopUsbSession);
+   const firmwareStep=$('#desktop-usb-firmware-step');
+   if(firmwareStep)firmwareStep.hidden=false;
+   write.hidden=desktopUsbSession.backupOnly===true;
+   write.disabled=desktopUsbSession.backupOnly===true;
+   const location=$('#desktop-usb-backup-location');
+   location.textContent=studioT("Backup saved to ⟦0⟧", {0:desktopUsbSession.directory});
+   location.hidden=false;
+   setDesktopUsbFirmwareDisabled(false);
+   $('#desktop-usb-package-source')?.focus();
+  }
+  if(action==='firmware-usb-write'){
+   setDesktopUsbFirmwareDisabled(true);
+   let selection={};
+   try{
+    if(manualUpdate||desktopUsbSession?.awaitingFirmware){
+     selection={package:await desktopUsbFirmwarePacket()};
+    }
+   }
+   catch(error){setDesktopUsbFirmwareDisabled(false);label.textContent=studioError(error.message);return;}
+   if(manualUpdate&&!desktopUsbSession){
+    label.textContent=studioT("Creating a backup…");
+    desktopUsbSession=await StudioUsb.connect({mode:'update',deferFirmware:true,requirePackage:true});
+    if(!label.isConnected||!$('#modal').open){
+     await StudioUsb.disconnect();
+     desktopUsbSession=null;
+     return;
+    }
+   }
+   label.textContent=studioT("Preparing firmware upload…");
+   const controls=$('#desktop-usb-setup');
+   if(controls&&!controls.hidden){
+    const pair=$('#desktop-usb-pair').checked;
+    const wifi=$('#desktop-usb-wifi').checked?{ssid:$('#desktop-usb-wifi-ssid').value,password:$('#desktop-usb-wifi-password').value}:undefined;
+    selection.setup={wifi,pair,target:desktopUsbTarget};
+    if(pair&&desktopUsbLinkedHomeAssistant){
+     label.textContent=studioT("Checking Home Assistant…");
+     try{await window.desktopStudio.usbSetupLinkedHomeAssistant();}
+     catch(error){label.textContent=studioError(error.message);setDesktopUsbFirmwareDisabled(false);return;}
+     if(!label.isConnected||!$('#modal').open)return;
+    }
+    if(pair&&desktopUsbTarget==='desktop'){
+     await chooseDesktopStarterHome(desktopUsbTarget);
+     if(!label.isConnected||!$('#modal').open)return;
+    }
+    if(pair&&!configuration?.homeyConnection)await queueSave({notifyError:false});
+    controls.disabled=true;
+   }
+   const result=await StudioUsb.install(selection);
+   if(result?.selectionError)label.textContent=studioError(result.selectionError);
+   else if(result?.status)label.textContent=result.status;
+   if(result?.success){
+    desktopUsbSession={...desktopUsbSession,finished:true};
+    button.hidden=true;
+    if(controls){
+     $('#desktop-usb-wifi-password').value='';
+     setDesktopUsbWifiPasswordVisible(false);
+    }
+    if(result.pairing?.homeAssistant){
+     const openHomeAssistant=$('[data-action="firmware-usb-open-ha"]');
+     if(openHomeAssistant)openHomeAssistant.hidden=false;
+     if(typeof refreshSharedPanelIndex==='function')void refreshSharedPanelIndex('desktop',true);
+    }else if(result.pairing?.homeyConnected){
+     if(result.pairing.editor){
+      view='panels';
+      adoptHomey(result.pairing.editor);
+     }
+    }else if(result.pairing&&!configuration?.homeyConnection){
+     state=result.pairing.state;
+     configuration=result.pairing.configuration;
+     view='panels';
+     render();
+    }else await refreshPanelMetadata();
+   }else{
+    if(controls)controls.disabled=false;
+    if(desktopUsbSession?.awaitingFirmware)setDesktopUsbFirmwareDisabled(false);
+   }
+  }
+ }catch(error){
+  if(label.isConnected){
+   label.classList.add('desktop-usb-error');
+   const detail=studioError(error.message);
+   if(action==='firmware-usb-write'&&desktopUsbSession?.finished)label.textContent+=' '+detail;
+   else label.textContent=detail;
+  }
+  if(action==='firmware-usb-write'&&!desktopUsbSession?.finished){
+   desktopUsbSession=null;
+   showDesktopUsbSetup(null);
+   setDesktopUsbFirmwareDisabled(false);
+   const firmwareStep=$('#desktop-usb-firmware-step');
+   if(firmwareStep)firmwareStep.hidden=true;
+   button.hidden=!manualUpdate;
+   const prepare=$('[data-action="firmware-usb-prepare"]');if(prepare)prepare.disabled=false;
+  }
+ }
+ finally{
+  if(action==='firmware-usb-prepare'&&!desktopUsbSession){
+   setDesktopUsbFirmwareDisabled(false);
+  }
+  const cancel=$('[data-action="firmware-usb-cancel"]');if(cancel)cancel.disabled=!StudioUsb.canCancel();
+  if(action==='firmware-usb-write')button.disabled=(manualUpdate?!$('#desktop-usb-package')?.files.length:!desktopUsbSession)||desktopUsbSession?.finished===true||desktopUsbSession?.backupOnly===true;
+  else button.disabled=action==='firmware-usb-prepare'&&desktopUsbSession?.awaitingFirmware===true;
+ }
+},true);

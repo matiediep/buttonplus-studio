@@ -1,0 +1,12 @@
+{
+  "type": "boolean",
+  "getable": false,
+  "setable": true,
+  "uiComponent": "button",
+  "title": {
+    "en": "Go to the next page",
+    "nl": "Naar de volgende pagina",
+    "fr": "Aller à la page suivante"
+  },
+  "icon": "/assets/next_page.svg"
+}

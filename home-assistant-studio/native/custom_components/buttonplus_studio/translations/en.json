@@ -1,0 +1,416 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Button+ Studio",
+        "description": "Enter the local IPv4 address that physical panels can use to reach Home Assistant on TCP 49880 and 49881.",
+        "data": {
+          "address": "Home Assistant host IPv4 address"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Enter a reachable local IPv4 address."
+    },
+    "abort": {
+      "already_configured": "Button+ Studio is already configured. Add more panels from its sidebar editor."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "page": {
+        "name": "Page"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "illuminance": {
+        "name": "Illuminance"
+      },
+      "main_brightness": {
+        "name": "Main screen brightness"
+      },
+      "mini_brightness": {
+        "name": "Button screen brightness"
+      },
+      "main_actual": {
+        "name": "Actual main screen brightness"
+      },
+      "mini_actual": {
+        "name": "Actual button screen brightness"
+      },
+      "rear_mode": {
+        "name": "Rear lighting mode"
+      }
+    },
+    "binary_sensor": {
+      "asleep": {
+        "name": "Asleep"
+      },
+      "automatic_sleep": {
+        "name": "Automatic sleep"
+      },
+      "auto_dim": {
+        "name": "Automatic screen dimming"
+      }
+    }
+  },
+  "triggers": {
+    "pin_prompt_finished": {
+      "name": "PIN screen finished",
+      "description": "Triggers when the selected panel completes a PIN request."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "press": "Button pressed",
+      "release": "Button released",
+      "click": "Single click",
+      "double": "Double click",
+      "triple": "Triple click",
+      "longpress": "Long press",
+      "repeat": "Held button repeats",
+      "page_changed": "Page changed",
+      "sleep_changed": "Sleep status changed",
+      "button_on": "Button turned on",
+      "button_off": "Button turned off"
+    },
+    "extra_fields": {
+      "page": "Page",
+      "connector": "Connector",
+      "side": "Side",
+      "design_id": "Design ID",
+      "design_name": "Design name"
+    }
+  },
+  "selector": {
+    "side": {
+      "options": {
+        "left": "Left",
+        "right": "Right",
+        "both": "Both"
+      }
+    },
+    "sleep_mode": {
+      "options": {
+        "sleep_once": "Sleep once now",
+        "automatic": "Enable automatic sleep after five minutes",
+        "stay_awake": "Wake up and stay awake",
+        "wake": "Wake up"
+      }
+    },
+    "page_command": {
+      "options": {
+        "index": "Page number",
+        "first": "First page",
+        "next": "Next page",
+        "previous": "Previous page"
+      }
+    },
+    "screen_mode": {
+      "options": {
+        "auto": "Automatic",
+        "fixed": "Fixed"
+      }
+    },
+    "rear_mode": {
+      "options": {
+        "button": "Follow buttons",
+        "auto": "Automatic",
+        "fixed": "Fixed"
+      }
+    },
+    "incident_category": {
+      "options": {
+        "custom": "Custom incidents",
+        "unavailable": "Unavailable",
+        "battery": "Low battery",
+        "alarm": "Device alarm"
+      }
+    },
+    "incident_severity": {
+      "options": {
+        "normal": "Normal",
+        "urgent": "Urgent"
+      }
+    },
+    "notification_color": {
+      "options": {
+        "red": "Red",
+        "coral": "Coral",
+        "orange": "Orange",
+        "amber": "Amber",
+        "yellow": "Yellow",
+        "lime": "Lime",
+        "green": "Green",
+        "emerald": "Emerald",
+        "mint": "Mint",
+        "turquoise": "Turquoise",
+        "cyan": "Cyan",
+        "sky_blue": "Sky blue",
+        "blue": "Blue",
+        "indigo": "Indigo",
+        "violet": "Violet",
+        "purple": "Purple",
+        "magenta": "Magenta",
+        "pink": "Pink",
+        "silver": "Silver",
+        "charcoal": "Charcoal"
+      }
+    }
+  },
+  "services": {
+    "set_sleep": {
+      "name": "Change sleep mode",
+      "description": "Put the panel to sleep, wake it, or enable automatic sleep.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Select the paired Button+ panel."
+        },
+        "mode": {
+          "name": "Sleep mode"
+        }
+      }
+    },
+    "set_page": {
+      "name": "Change page",
+      "description": "Open a page by number or go to the first, next, or previous page.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Select the paired Button+ panel."
+        },
+        "command": {
+          "name": "Command"
+        },
+        "index": {
+          "name": "Page number"
+        }
+      }
+    },
+    "set_button": {
+      "name": "Set button state",
+      "description": "Change the on/off appearance of a configured toggle button on the panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Select the paired Button+ panel."
+        },
+        "connector": {
+          "name": "Connector"
+        },
+        "side": {
+          "name": "Side"
+        },
+        "on": {
+          "name": "On"
+        },
+        "page": {
+          "name": "Page",
+          "description": "Leave empty for all pages with a matching toggle button."
+        }
+      }
+    },
+    "set_brightness": {
+      "name": "Set brightness",
+      "description": "Change at least one brightness level on the active page.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Select the paired Button+ panel."
+        },
+        "main": {
+          "name": "Main screen"
+        },
+        "mini": {
+          "name": "Button screens"
+        },
+        "led": {
+          "name": "LEDs"
+        }
+      }
+    },
+    "set_info": {
+      "name": "Set panel information",
+      "description": "Store text in the page sensor's info attribute.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Select the paired Button+ panel."
+        },
+        "info": {
+          "name": "Information"
+        }
+      }
+    },
+    "get_status": {
+      "name": "Read panel status",
+      "description": "Return the confirmed page, sleep status, toggle states, and known active design.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Select the paired Button+ panel."
+        }
+      }
+    },
+    "set_auto_dim": {
+      "name": "Set screen brightness mode",
+      "description": "Choose automatic dimming based on ambient light or fixed screen brightness.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "mode": {
+          "name": "Mode"
+        }
+      }
+    },
+    "set_rear_lighting": {
+      "name": "Set RGB rear lighting",
+      "description": "Follow button colours, use fixed brightness, or adjust rear lighting to ambient light.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Only panels with detected RGB LEDs and supported panel firmware can be selected."
+        },
+        "mode": {
+          "name": "Mode"
+        },
+        "color": {
+          "name": "Colour (#RRGGBB)"
+        },
+        "percent": {
+          "name": "Brightness or maximum"
+        }
+      }
+    },
+    "deploy_design": {
+      "name": "Deploy design",
+      "description": "Deploy the last saved design to the selected Button+ panel. The Studio editor can stay closed.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Select the paired Button+ panel."
+        },
+        "reapply": {
+          "name": "Place again",
+          "description": "Have Homey place the saved design again if it is already active."
+        }
+      }
+    },
+    "report_incident": {
+      "name": "Report incident",
+      "description": "Add or update an incident in a category on the incident pages for this controller.",
+      "fields": {
+        "device_id": {
+          "name": "Homey panel",
+          "description": "Select a Button+ panel shared by Homey. Leave blank to run the action on Home Assistant panels."
+        },
+        "incident_id": {
+          "name": "Incident ID",
+          "description": "Use the same ID to update or withdraw the incident, for example garage-door."
+        },
+        "title": {
+          "name": "Title",
+          "description": "A short title for the incident page."
+        },
+        "detail": {
+          "name": "Details",
+          "description": "Optional details shown on the panel."
+        },
+        "severity": {
+          "name": "Priority",
+          "description": "Urgent incidents also appear in the banner when enabled on the panel."
+        },
+        "icon": {
+          "name": "Built-in icon ID",
+          "description": "Optional Button+ Studio icon ID, for example alarm, battery or warning."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Choose a category enabled on the incident page. Defaults to Custom incidents."
+        }
+      }
+    },
+    "withdraw_incident": {
+      "name": "Withdraw incident",
+      "description": "Remove your incident using the same ID you used to report it.",
+      "fields": {
+        "device_id": {
+          "name": "Homey panel",
+          "description": "Select a Button+ panel shared by Homey. Leave blank to run the action on Home Assistant panels."
+        },
+        "incident_id": {
+          "name": "Incident ID",
+          "description": "Use the same ID to update or withdraw the incident, for example garage-door."
+        }
+      }
+    },
+    "upsert_notification": {
+      "name": "Add or update notification",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "notification_id": {
+          "name": "Notification ID"
+        },
+        "text": {
+          "name": "Text"
+        },
+        "color": {
+          "name": "Color"
+        }
+      }
+    },
+    "remove_notification": {
+      "name": "Remove notification",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "notification_id": {
+          "name": "Notification ID"
+        }
+      }
+    },
+    "block_notification_color": {
+      "name": "Block notification color",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "color": {
+          "name": "Color"
+        },
+        "duration_minutes": {
+          "name": "Duration in minutes",
+          "description": "Use 0 for permanent."
+        }
+      }
+    },
+    "unblock_notification_color": {
+      "name": "Unblock notification color",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "color": {
+          "name": "Color"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "panel_has_no_rgb": {
+      "message": "The selected panel has no RGB LEDs."
+    },
+    "panel_rgb_unknown": {
+      "message": "The RGB modules of this panel could not be identified."
+    },
+    "shared_rgb_firmware": {
+      "message": "Direct RGB control of a shared Homey panel requires firmware 0.3.251 or later."
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "title": {
+    "nl": "Wakker maken en wakker houden",
+    "en": "Wake up and stay awake",
+    "fr": "Réveiller et maintenir éveillé"
+  },
+  "titleFormatted": {
+    "nl": "Wakker maken en wakker houden",
+    "en": "Wake up and stay awake",
+    "fr": "Réveiller et maintenir éveillé"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ],
+  "hint": {
+    "nl": "Schakelt automatisch slapen uit en negeert het slaapschema totdat je een andere slaapmodus kiest of het paneel herstart. Vereist paneelfirmware 0.3.118 of nieuwer. Gebruikt de beveiligde paneelverbinding.",
+    "en": "Disables automatic sleep and overrides the design schedule until another mode is selected or the panel restarts. Requires panel firmware 0.3.118 or later. Uses the secure panel connection.",
+    "fr": "Désactive la veille automatique et ignore le programme jusqu’au choix d’un autre mode ou au redémarrage. Nécessite le firmware 0.3.118 ou ultérieur. Utilise la connexion sécurisée du panneau."
+  }
+}

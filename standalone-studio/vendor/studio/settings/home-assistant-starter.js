@@ -1,0 +1,42 @@
+'use strict';
+(function(root,factory){
+ if(typeof module==='object'&&module.exports)module.exports=factory();
+ else root.HomeAssistantStarter=factory();
+})(globalThis,()=>{
+ async function starterSources(call,snapshot,{StarterDesign,StudioLanguage}){
+  const t=source=>StudioLanguage.message(source,snapshot.configuration.dateTime.langCode);
+  const [catalog,weather]=await Promise.all([
+   call('GET','/ha/starter/catalogue'),
+   StarterDesign.weatherSources(()=>call('GET','/studio/weather/home'),
+    location=>call('POST','/ha/starter/weather',{location}),t,
+    error=>console.warn('Button+ weather setup',error)),
+  ]);
+  return {catalog:{...catalog,nativeHomeAssistant:true},weather,clock:snapshot.configuration.dateTime,t};
+ }
+ function starterDesign(StarterDesign,state,panel,info,sources){
+  const slots=info.connectors.filter(connector=>connector.type===1).map(connector=>connector.id);
+  return StarterDesign.create(state,{...panel,slots,firmware:info.firmware,...sources});
+ }
+ async function preparePlacement(call,studio,inventory,body,placementRevision,{StarterDesign,DevicePages,DisplayModel,MqttModel,compileDesign,b64}){
+   const build=StarterDesign.firmwareBuild(inventory.info?.firmware);
+   const panel=studio.state.panels.find(item=>item.id===body.panelId);
+   for(const page of panel?.pages||[])if(DevicePages.resolve(studio.state,page.templateId)?.kind==='cover'){
+    page.devices=page.devices.map(DevicePages.simpleShutter);
+   }
+   const includeArtwork=build>=DevicePages.FAVORITE_ART_BUILD&&Boolean(panel&&DevicePages.mediaKeys(panel)[1]);
+   const favoritesResponse=await call('POST','/ha/media/favorites',{panelId:body.panelId,resetPanel:body.resetDesign?.panel,includeArtwork,largeArtwork:build>=DevicePages.FAVORITE_LARGE_ART_BUILD}).catch(()=>({}));
+   const mediaFavorites=(includeArtwork?favoritesResponse.favorites:favoritesResponse)||{};
+   DevicePages.applyMediaFavorites(studio.state,body.panelId,mediaFavorites);
+   const mediaGroups=await call('POST','/ha/media/groups',{panelId:body.panelId}).catch(()=>({}));
+   DevicePages.applyMediaGroups(studio.state,body.panelId,mediaGroups);
+   const compiled=await compileDesign(studio.state,body.panelId,inventory,inventory.previousValues,undefined,studio.configuration.dateTime,favoritesResponse.artwork);
+   if(compiled.values.flatMap(item=>DevicePages.derivedSources(item.source)).some(source=>
+     !/^(?:studio-system|studio-media-group|studio-battery|studio-energy-prices)\|/.test(source)&&
+     DisplayModel.templateSourceController(source)!=='Homey'&&
+     !/^studio-waste-ha:[A-Za-z0-9_.:-]{1,100}\|waste-(?:status|(?:day|label|icon)-(?:[0-9]|1[0-3]))$/.test(source)&&
+     !['ha-api','home-assistant-mqtt'].includes(MqttModel.decode(source)?.broker)&&!/^(?:ha-device|ha-entity|studio-light-room|studio-open-meteo|studio-buienradar-gps):/.test(source)))
+    throw new Error('Kies een paneelwaarde, weerbron, Home Assistant-entiteit of MQTT-topic als schermbron.');
+   return {...body,mediaFavorites,mediaGroups,wire:b64(compiled.wire),designToken:inventory.designToken,values:compiled.values,switches:compiled.switches,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons,expectedRevision:placementRevision};
+ }
+ return {starterSources,starterDesign,preparePlacement};
+});

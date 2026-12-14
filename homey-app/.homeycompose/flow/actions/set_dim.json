@@ -1,0 +1,68 @@
+{
+  "title": {
+    "en": "Set panel lighting",
+    "nl": "Paneelverlichting instellen",
+    "fr": "Régler l’éclairage du panneau"
+  },
+  "titleFormatted": {
+    "en": "Set main screen to [[large]]%, button screens to [[mini]]%, LEDs to [[led]]%",
+    "nl": "Stel het hoofdscherm in op [[large]]%, de knopschermen op [[mini]]% en de leds op [[led]]%",
+    "fr": "Régler l’écran principal à [[large]] %, les écrans des boutons à [[mini]] % et les LED à [[led]] %"
+  },
+  "hint": {
+    "nl": "Stel minstens één percentage in. Schermwaarden zijn bij automatisch dimmen de ingestelde bovengrens. De waarden horen bij de actieve pagina.",
+    "en": "Set at least one percentage. With automatic screen dimming, the configured screen percentages are upper bounds. The values apply to the active page.",
+    "fr": "Indiquez au moins un pourcentage. En mode automatique, les pourcentages des écrans servent de maximum. Les réglages s’appliquent à la page active."
+  },
+  "args": [
+    {
+      "type": "number",
+      "name": "large",
+      "title": {
+        "en": "Main screen brightness",
+        "nl": "Helderheid hoofdscherm",
+        "fr": "Luminosité de l’écran principal"
+      },
+      "required": false,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "type": "number",
+      "name": "mini",
+      "title": {
+        "en": "Button screen brightness",
+        "nl": "Helderheid knopschermen",
+        "fr": "Luminosité des écrans des boutons"
+      },
+      "required": false,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "type": "number",
+      "name": "led",
+      "title": {
+        "en": "LED brightness",
+        "nl": "Helderheid leds",
+        "fr": "Luminosité des LED"
+      },
+      "required": false,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ]
+}

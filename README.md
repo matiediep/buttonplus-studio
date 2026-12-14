@@ -9,22 +9,22 @@ Button+ Studio is an independent visual editor and controller for the original B
 <!-- Homey press kit, Open Home Foundation brand assets, and the Button+ Studio wordmark. -->
 <p align="center">
   <a href="https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/" title="Current Homey beta release"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logos/homey-dark.png">
-    <img src="docs/logos/homey-light.png" alt="Homey beta release" width="76" height="28">
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/logos/homey-dark.png">
+    <img src="Docs/logos/homey-light.png" alt="Homey beta release" width="76" height="28">
   </picture></a>&emsp;
   <a href="https://github.com/matiediep/buttonplus-studio-home-assistant/releases" title="Home Assistant releases"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logos/home-assistant-dark.png">
-    <img src="docs/logos/home-assistant-light.png" alt="Home Assistant releases" width="134" height="28">
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/logos/home-assistant-dark.png">
+    <img src="Docs/logos/home-assistant-light.png" alt="Home Assistant releases" width="134" height="28">
   </picture></a>&emsp;
   <a href="https://button.plus/" title="Official Button+ website"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logos/button-plus-dark.png">
-    <img src="docs/logos/button-plus-light.png" alt="Official Button+ website" width="78" height="28">
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/logos/button-plus-dark.png">
+    <img src="Docs/logos/button-plus-light.png" alt="Official Button+ website" width="78" height="28">
   </picture></a>
 </p>
 
 ## Gallery
 
-![Twelve Button+ panel previews showing the kitchen home screen, NPO Radio 2 with its station logo, the kitchen audio overview, compact waste collection, lighting colour, a thermostat, rain radar, electricity prices, a five-day weather forecast, a kitchen shade, solar energy flows and an EV charging schedule](docs/panel-screen-examples.png)
+![Twelve Button+ panel previews showing the kitchen home screen, NPO Radio 2 with its station logo, the kitchen audio overview, compact waste collection, lighting colour, a thermostat, rain radar, electricity prices, a five-day weather forecast, a kitchen shade, solar energy flows and an EV charging schedule](Docs/public-gallery.png)
 
 *Studio previews with sample data. The layouts are editable, and available controls and readings depend on the devices and sources you connect.*
 
@@ -63,3 +63,7 @@ Thanks also to the Homey, Home Assistant and open-source projects that Studio us
 - **Home Assistant:** In the Marketplace menu for Button+ Studio, choose **Include pre-releases**. Install the update under **Settings → Updates**, then restart Home Assistant.
 
 Each release lists supported versions and tested combinations. Open **Info** in Studio for the built-in guides, or [report a Studio issue on GitHub](https://github.com/matiediep/buttonplus-studio/issues).
+
+## Source and development
+
+This repository contains the source for [Button+ Studio Desktop](standalone-studio/), [Button+ Studio for Homey](homey-app/), [Button+ Studio for Home Assistant](home-assistant-studio/native/) and [ButtonPlus-Studio firmware](native-v2/). See the [installation guide](Docs/INSTALLATIE.md), [user guides](Docs/Guides.md) and [maintainer guide](Docs/MAINTAINING.md). [Licence](homey-app/LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

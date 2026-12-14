@@ -1,0 +1,29 @@
+{
+  "title": {
+    "en": "Send the saved layout again",
+    "nl": "Opgeslagen indeling opnieuw versturen",
+    "fr": "Renvoyer la disposition enregistrée"
+  },
+  "titleFormatted": {
+    "en": "Send the saved panel layout again",
+    "nl": "Verstuur de opgeslagen paneelindeling opnieuw",
+    "fr": "Renvoyer la disposition enregistrée du panneau"
+  },
+  "hint": {
+    "en": "Applies to the selected panel. Unsaved Studio designs remain drafts.",
+    "nl": "Werkt op het gekozen paneel. Niet-gepubliceerde Studio-ontwerpen blijven concepten.",
+    "fr": "S’applique au panneau sélectionné. Les compositions Studio non publiées restent des brouillons."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ]
+}

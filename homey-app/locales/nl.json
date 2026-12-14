@@ -1,0 +1,49 @@
+{
+  "studio": {
+    "language": "nl"
+  },
+  "studioPair": {
+    "checkOwner": "Eigenaarschap opnieuw controleren",
+    "desktopTimeout": "Het paneel kon niet op tijd worden toegevoegd. Probeer het opnieuw vanuit Button+ Studio Desktop.",
+    "setupCode": "Installatiecode op het paneel",
+    "title": "Paneel koppelen",
+    "openPairing": "Druk twee keer kort op CONFIG op het paneel.",
+    "intro": "Vul het IP-adres en de installatiecode van vijf tekens in die op het paneel verschijnen.",
+    "address": "IP-adres van het paneel",
+    "connect": "Verbinden",
+    "checking": "Paneelidentiteit controleren…",
+    "repair": "Paneel opnieuw verbinden",
+    "repairIntro": "Met deze stappen verbind je dit paneel opnieuw met Homey. Je ontwerp en Flows blijven behouden.",
+    "repairCheckAddress": "Controleer het IP-adres en vul de installatiecode van het paneel in.",
+    "repairConfirm": "Klik binnen twee minuten op Verbinden. Is het koppelscherm al verdwenen? Druk dan opnieuw twee keer kort op CONFIG.",
+    "repairStatus": "Status:",
+    "repairChecking": "Homey zoekt het paneel op het opgegeven IP-adres…",
+    "repairWaiting": "Wachten op de verbinding met het paneel…",
+    "repairUpdating": "Het paneel antwoordt. Homey werkt de apparaatstatus bij…",
+    "repairConnected": "Panelverbinding hersteld. Het paneel is weer bereikbaar in Homey.",
+    "repairPaused": "De verbinding is ingesteld. Het apparaat staat nog op pauze in Homey.",
+    "repairWait": "Dit kan ongeveer een minuut duren. Laat dit venster open.",
+    "repairDone": "Gereed",
+    "repairBusy": "Er loopt al een herstelpoging voor dit paneel. Wacht tot die klaar is.",
+    "repairInterrupted": "Homey kon het apparaat niet beschikbaar maken. Open het herstelvenster opnieuw.",
+    "repairUnreachable": "Homey kan het koppelscherm van het paneel niet bereiken. Controleer het IP-adres, druk opnieuw twee keer kort op CONFIG en klik op Verbinden zodra het paneel de installatiecode toont.",
+    "repairNoReply": "Het paneel antwoordt nog niet via HTTP. Druk opnieuw tweemaal op CONFIG als het koppelscherm is gesloten.",
+    "found": "Gevonden panelen",
+    "searching": "Panelen zoeken…",
+    "manual": "Handmatig verbinden",
+    "next": "Verder",
+    "retry": "Opnieuw zoeken",
+    "none": "Geen nieuwe panelen gevonden. Zoek opnieuw of kies handmatig verbinden.",
+    "selectionError": "De standaard apparaatselectie van deze Homey kon niet worden geladen.",
+    "adding": "Paneel toevoegen…",
+    "nativeList": {
+      "title": "Panelen toevoegen",
+      "subtitle": "Selecteer de panelen die je wilt toevoegen. Kies Handmatig verbinden om zelf een IP-adres in te vullen.",
+      "loading": "Panelen zoeken…",
+      "subtitle-singular": "Selecteer het paneel dat je wilt toevoegen.",
+      "nonew": "Geen nieuwe panelen gevonden.",
+      "select_all": "Alles selecteren",
+      "deselect_all": "Alles deselecteren"
+    }
+  }
+}

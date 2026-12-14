@@ -1,0 +1,451 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Button+ Studio instellen",
+        "description": "Vul het lokale IPv4-adres in waarop je fysieke panelen Home Assistant via TCP 49880 en 49881 kunnen bereiken.",
+        "data": {
+          "address": "Lokaal IPv4-adres van Home Assistant"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Vul een bereikbaar lokaal IPv4-adres in."
+    },
+    "abort": {
+      "already_configured": "Button+ Studio is al ingesteld. Voeg panelen toe vanuit de Studio-editor in de zijbalk."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "page": {
+        "name": "Pagina"
+      },
+      "temperature": {
+        "name": "Temperatuur"
+      },
+      "illuminance": {
+        "name": "Verlichtingssterkte"
+      },
+      "main_brightness": {
+        "name": "Helderheid hoofdscherm"
+      },
+      "mini_brightness": {
+        "name": "Helderheid knopschermen"
+      },
+      "main_actual": {
+        "name": "Werkelijke helderheid hoofdscherm"
+      },
+      "mini_actual": {
+        "name": "Werkelijke helderheid knopschermen"
+      },
+      "rear_mode": {
+        "name": "Modus achterverlichting"
+      }
+    },
+    "binary_sensor": {
+      "asleep": {
+        "name": "Slaapt"
+      },
+      "automatic_sleep": {
+        "name": "Automatisch slapen"
+      },
+      "auto_dim": {
+        "name": "Automatisch scherm dimmen"
+      }
+    }
+  },
+  "triggers": {
+    "pin_prompt_finished": {
+      "name": "PIN-scherm afgerond",
+      "description": "Start wanneer het gekozen paneel een PIN-aanvraag afrondt."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "press": "Knop ingedrukt",
+      "release": "Knop losgelaten",
+      "click": "Enkelklik",
+      "double": "Dubbelklik",
+      "triple": "Driedubbelklik",
+      "longpress": "Lang indrukken",
+      "repeat": "Knop wordt herhaald",
+      "page_changed": "Pagina gewijzigd",
+      "sleep_changed": "Slaapstatus gewijzigd",
+      "button_on": "Knop aan",
+      "button_off": "Knop uit"
+    },
+    "extra_fields": {
+      "page": "Pagina",
+      "connector": "Aansluiting",
+      "side": "Zijde",
+      "design_id": "Ontwerp-ID",
+      "design_name": "Ontwerpnaam"
+    }
+  },
+  "selector": {
+    "side": {
+      "options": {
+        "left": "Links",
+        "right": "Rechts",
+        "both": "Beide"
+      }
+    },
+    "sleep_mode": {
+      "options": {
+        "sleep_once": "Nu eenmalig in slaapstand",
+        "automatic": "Automatisch slapen na vijf minuten",
+        "stay_awake": "Wakker maken en wakker houden",
+        "wake": "Wakker maken"
+      }
+    },
+    "page_command": {
+      "options": {
+        "index": "Paginanummer",
+        "first": "Eerste pagina",
+        "next": "Volgende pagina",
+        "previous": "Vorige pagina"
+      }
+    },
+    "screen_mode": {
+      "options": {
+        "auto": "Automatisch",
+        "fixed": "Vast"
+      }
+    },
+    "rear_mode": {
+      "options": {
+        "button": "Volg knoppen",
+        "auto": "Automatisch",
+        "fixed": "Vast"
+      }
+    },
+    "incident_category": {
+      "options": {
+        "custom": "Eigen meldingen",
+        "unavailable": "Onbeschikbaar",
+        "battery": "Batterij laag",
+        "alarm": "Apparaatalarm"
+      }
+    },
+    "incident_severity": {
+      "options": {
+        "normal": "Normaal",
+        "urgent": "Urgent"
+      }
+    },
+    "notification_color": {
+      "options": {
+        "red": "Rood",
+        "coral": "Koraal",
+        "orange": "Oranje",
+        "amber": "Amber",
+        "yellow": "Geel",
+        "lime": "Limoen",
+        "green": "Groen",
+        "emerald": "Smaragd",
+        "mint": "Mint",
+        "turquoise": "Turkoois",
+        "cyan": "Cyaan",
+        "sky_blue": "Hemelsblauw",
+        "blue": "Blauw",
+        "indigo": "Indigo",
+        "violet": "Violet",
+        "purple": "Paars",
+        "magenta": "Magenta",
+        "pink": "Roze",
+        "silver": "Zilver",
+        "charcoal": "Antraciet"
+      }
+    }
+  },
+  "services": {
+    "open_pin_prompt": {
+      "name": "PIN-scherm openen",
+      "description": "Toon een PIN-scherm op een rechtstreeks gekoppeld paneel. Het paneel controleert de pincode.",
+      "fields": {
+        "request_id": {
+          "name": "Aanvraag-ID"
+        },
+        "title": {
+          "name": "Koptekst"
+        },
+        "codes": {
+          "name": "Pincodes"
+        },
+        "seconds": {
+          "name": "Seconden"
+        },
+        "attempts": {
+          "name": "Foute pogingen vóór blokkade",
+          "description": "Standaard 5 pogingen."
+        },
+        "lockout_minutes": {
+          "name": "Blokkadetijd (minuten)",
+          "description": "Standaard 1 minuut."
+        },
+        "icon": {
+          "name": "Icoon"
+        },
+        "instruction": {
+          "name": "Schermtekst"
+        },
+        "allow_cancel": {
+          "name": "Annuleren toestaan"
+        }
+      }
+    },
+    "set_sleep": {
+      "name": "Slaapstand wijzigen",
+      "description": "Zet het paneel in slaapstand, maak het wakker of schakel automatisch slapen in.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel",
+          "description": "Kies het gekoppelde Button+-paneel."
+        },
+        "mode": {
+          "name": "Slaapmodus"
+        }
+      }
+    },
+    "set_page": {
+      "name": "Pagina wijzigen",
+      "description": "Open een paginanummer of ga naar de eerste, volgende of vorige pagina.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel",
+          "description": "Kies het gekoppelde Button+-paneel."
+        },
+        "command": {
+          "name": "Opdracht"
+        },
+        "index": {
+          "name": "Paginanummer"
+        }
+      }
+    },
+    "set_button": {
+      "name": "Knopstand instellen",
+      "description": "Stel de aan/uit-weergave in van een geconfigureerde aan/uit-knop.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel",
+          "description": "Kies het gekoppelde Button+-paneel."
+        },
+        "connector": {
+          "name": "Aansluiting"
+        },
+        "side": {
+          "name": "Zijde"
+        },
+        "on": {
+          "name": "Aan"
+        },
+        "page": {
+          "name": "Pagina",
+          "description": "Laat leeg voor alle pagina’s met een passende aan/uit-knop."
+        }
+      }
+    },
+    "set_brightness": {
+      "name": "Helderheid instellen",
+      "description": "Pas minstens één helderheidsniveau op de actieve pagina aan.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel",
+          "description": "Kies het gekoppelde Button+-paneel."
+        },
+        "main": {
+          "name": "Hoofdscherm"
+        },
+        "mini": {
+          "name": "Knopschermen"
+        },
+        "led": {
+          "name": "Leds"
+        }
+      }
+    },
+    "set_info": {
+      "name": "Paneelinformatie instellen",
+      "description": "Bewaar tekst in het info-attribuut van de paginasensor.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel",
+          "description": "Kies het gekoppelde Button+-paneel."
+        },
+        "info": {
+          "name": "Informatie"
+        }
+      }
+    },
+    "get_status": {
+      "name": "Paneelstatus uitlezen",
+      "description": "Lees de bevestigde pagina, slaapstatus, knopstanden en het bekende actieve ontwerp uit.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel",
+          "description": "Kies het gekoppelde Button+-paneel."
+        }
+      }
+    },
+    "set_auto_dim": {
+      "name": "Helderheidsmodus schermen instellen",
+      "description": "Kies automatisch dimmen op basis van omgevingslicht of vaste schermhelderheid.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel"
+        },
+        "mode": {
+          "name": "Modus"
+        }
+      }
+    },
+    "set_rear_lighting": {
+      "name": "RGB-achterverlichting instellen",
+      "description": "Laat de achterleds de knoppen volgen, gebruik een vaste helderheid of dim automatisch op omgevingslicht.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel",
+          "description": "Alleen panelen met gedetecteerde RGB-leds en ondersteunde paneelfirmware zijn selecteerbaar."
+        },
+        "mode": {
+          "name": "Modus"
+        },
+        "color": {
+          "name": "Kleur (#RRGGBB)"
+        },
+        "percent": {
+          "name": "Helderheid of maximum"
+        }
+      }
+    },
+    "deploy_design": {
+      "name": "Ontwerp plaatsen",
+      "description": "Plaats het laatst opgeslagen ontwerp op het gekozen Button+-paneel. De Studio-editor kan gesloten blijven.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel",
+          "description": "Kies het gekoppelde Button+-paneel."
+        },
+        "reapply": {
+          "name": "Opnieuw plaatsen",
+          "description": "Laat Homey het opgeslagen ontwerp opnieuw plaatsen als het al actief is."
+        }
+      }
+    },
+    "report_incident": {
+      "name": "Storingsmelding indienen",
+      "description": "Voeg een melding toe of werk die bij in een categorie op de storingspagina’s van deze controller.",
+      "fields": {
+        "device_id": {
+          "name": "Homey-paneel",
+          "description": "Kies een via Homey gedeeld Button+-paneel. Laat leeg om de actie op Home Assistant-panelen uit te voeren."
+        },
+        "incident_id": {
+          "name": "Meldings-ID",
+          "description": "Gebruik hetzelfde ID om de melding bij te werken of in te trekken, bijvoorbeeld garagedeur."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Een korte titel voor de storingspagina."
+        },
+        "detail": {
+          "name": "Toelichting",
+          "description": "Optionele toelichting voor het paneel."
+        },
+        "severity": {
+          "name": "Urgentie",
+          "description": "Urgente meldingen verschijnen ook in de meldingsbalk als die aanstaat."
+        },
+        "icon": {
+          "name": "Ingebouwd icoon-ID",
+          "description": "Optioneel ID uit Button+ Studio, bijvoorbeeld alarm, battery of warning."
+        },
+        "category": {
+          "name": "Categorie",
+          "description": "Kies een categorie die aanstaat op de storingspagina. Standaard is Eigen meldingen."
+        }
+      }
+    },
+    "withdraw_incident": {
+      "name": "Storingsmelding intrekken",
+      "description": "Verwijder je eigen melding met hetzelfde ID waarmee je haar hebt ingediend.",
+      "fields": {
+        "device_id": {
+          "name": "Homey-paneel",
+          "description": "Kies een via Homey gedeeld Button+-paneel. Laat leeg om de actie op Home Assistant-panelen uit te voeren."
+        },
+        "incident_id": {
+          "name": "Meldings-ID",
+          "description": "Gebruik hetzelfde ID om de melding bij te werken of in te trekken, bijvoorbeeld garagedeur."
+        }
+      }
+    },
+    "upsert_notification": {
+      "name": "Notificatie toevoegen of bijwerken",
+      "fields": {
+        "device_id": {
+          "name": "Paneel"
+        },
+        "notification_id": {
+          "name": "Notificatie-ID"
+        },
+        "text": {
+          "name": "Tekst"
+        },
+        "color": {
+          "name": "Kleur"
+        }
+      }
+    },
+    "remove_notification": {
+      "name": "Notificatie verwijderen",
+      "fields": {
+        "device_id": {
+          "name": "Paneel"
+        },
+        "notification_id": {
+          "name": "Notificatie-ID"
+        }
+      }
+    },
+    "block_notification_color": {
+      "name": "Notificatiekleur blokkeren",
+      "fields": {
+        "device_id": {
+          "name": "Paneel"
+        },
+        "color": {
+          "name": "Kleur"
+        },
+        "duration_minutes": {
+          "name": "Duur in minuten",
+          "description": "Gebruik 0 voor permanent."
+        }
+      }
+    },
+    "unblock_notification_color": {
+      "name": "Notificatiekleur vrijgeven",
+      "fields": {
+        "device_id": {
+          "name": "Paneel"
+        },
+        "color": {
+          "name": "Kleur"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "panel_has_no_rgb": {
+      "message": "Het gekozen paneel heeft geen RGB-leds."
+    },
+    "panel_rgb_unknown": {
+      "message": "De RGB-modules van dit paneel konden niet worden vastgesteld."
+    },
+    "shared_rgb_firmware": {
+      "message": "Rechtstreekse RGB-bediening van een gedeeld Homey-paneel vereist paneelfirmware 0.3.251 of nieuwer."
+    }
+  }
+}

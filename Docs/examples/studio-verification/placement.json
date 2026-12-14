@@ -1,0 +1,34 @@
+{
+  "state": {
+    "version": 1,
+    "palette": [{"id": "bright-white", "name": "White", "color": "#FFFFFF"}],
+    "screens": [
+      {
+        "id": "status",
+        "name": "Status",
+        "elements": [
+          {"type": "text", "text": "Shared status", "x": 8, "y": 12, "width": 84, "fontSize": 2, "fontFamily": "roboto"}
+        ]
+      }
+    ],
+    "modules": [],
+    "panels": [
+      {
+        "id": "abcdef",
+        "name": "Verification panel",
+        "count": 0,
+        "dirty": true,
+        "pages": [{"id": "home", "name": "Home", "enabled": true, "screen": "status", "modules": []}]
+      }
+    ]
+  },
+  "hardware": {
+    "info": {"firmware": "0.3.263", "connectors": [{"id": 0, "type": 2}]},
+    "designToken": "01234567",
+    "previousValues": []
+  },
+  "wireSha256": "088c3dd92b0f3c688b07102e8142b8141a73d337e8e77fb8fe6c63ba98f3fc41",
+  "unsupportedFirmware": "0.3.122",
+  "requiredFirmware": "0.3.123",
+  "laterText": "Later draft"
+}

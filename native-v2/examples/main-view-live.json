@@ -1,0 +1,10 @@
+{
+  "pages": {
+    "1": {
+      "objects": [
+        {"id": 3, "type": "text", "x": 78, "y": 60, "width": 230,
+         "height": 56, "size": 42, "color": "#73E9C3", "text": "22,3 °C"}
+      ]
+    }
+  }
+}

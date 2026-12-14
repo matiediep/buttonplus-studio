@@ -1,0 +1,18 @@
+services:
+  studio:
+    image: buttonplus-studio-home-assistant:0.1.0
+    build: ./buttonplus_studio
+    restart: unless-stopped
+    environment:
+      BUTTONPLUS_WEB_PASSWORD: ${BUTTONPLUS_WEB_PASSWORD:?Generate a unique password for the Studio web UI}
+      BUTTONPLUS_PANEL_ADDRESS: ${BUTTONPLUS_PANEL_ADDRESS:-}
+      BUTTONPLUS_PANEL_NETMASK: ${BUTTONPLUS_PANEL_NETMASK:-255.255.255.0}
+    ports:
+      - "127.0.0.1:8099:8099"
+      - "${BUTTONPLUS_PANEL_ADDRESS:-127.0.0.1}:49879:49879"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - studio-data:/data
+volumes:
+  studio-data:

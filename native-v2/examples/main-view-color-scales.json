@@ -1,0 +1,221 @@
+{
+  "pages": {
+    "1": {
+      "background": "#000000",
+      "objects": [
+        {
+          "id": 1,
+          "type": "text",
+          "text": "—",
+          "valueId": 42,
+          "x": 72,
+          "y": 26,
+          "width": 230,
+          "height": 48,
+          "size": "auto",
+          "color": "#FFFFFF",
+          "colorScale": {
+            "valueId": 42,
+            "stops": [
+              {
+                "value": 5,
+                "color": "#0000FF"
+              },
+              {
+                "value": 16,
+                "color": "#00FF00"
+              },
+              {
+                "value": 21,
+                "color": "#FFA000"
+              },
+              {
+                "value": 23,
+                "color": "#FF0000"
+              }
+            ]
+          }
+        },
+        {
+          "id": 2,
+          "type": "icon",
+          "icon": "sun",
+          "x": 12,
+          "y": 12,
+          "width": 48,
+          "height": 48,
+          "size": 40,
+          "color": "#FFFFFF",
+          "colorScale": {
+            "valueId": 42,
+            "stops": [
+              {
+                "value": 5,
+                "color": "#0000FF"
+              },
+              {
+                "value": 16,
+                "color": "#00FF00"
+              },
+              {
+                "value": 21,
+                "color": "#FFA000"
+              },
+              {
+                "value": 23,
+                "color": "#FF0000"
+              }
+            ]
+          }
+        },
+        {
+          "id": 3,
+          "type": "text",
+          "text": "Temperatuur",
+          "x": 72,
+          "y": 4,
+          "width": 230,
+          "height": 22,
+          "size": 16,
+          "color": "#FFFFFF"
+        },
+        {
+          "id": 4,
+          "type": "text",
+          "text": "—",
+          "valueId": 43,
+          "x": 72,
+          "y": 106,
+          "width": 230,
+          "height": 48,
+          "size": "auto",
+          "color": "#FFFFFF",
+          "colorScale": {
+            "valueId": 43,
+            "stops": [
+              {
+                "value": 30,
+                "color": "#FF0000"
+              },
+              {
+                "value": 50,
+                "color": "#00FF00"
+              },
+              {
+                "value": 70,
+                "color": "#0000FF"
+              }
+            ]
+          }
+        },
+        {
+          "id": 5,
+          "type": "icon",
+          "icon": "humidity",
+          "x": 12,
+          "y": 92,
+          "width": 48,
+          "height": 48,
+          "size": 40,
+          "color": "#FFFFFF",
+          "colorScale": {
+            "valueId": 43,
+            "stops": [
+              {
+                "value": 30,
+                "color": "#FF0000"
+              },
+              {
+                "value": 50,
+                "color": "#00FF00"
+              },
+              {
+                "value": 70,
+                "color": "#0000FF"
+              }
+            ]
+          }
+        },
+        {
+          "id": 6,
+          "type": "text",
+          "text": "Luchtvochtigheid",
+          "x": 72,
+          "y": 84,
+          "width": 230,
+          "height": 22,
+          "size": 16,
+          "color": "#FFFFFF"
+        },
+        {
+          "id": 7,
+          "type": "text",
+          "text": "—",
+          "valueId": 44,
+          "x": 72,
+          "y": 186,
+          "width": 230,
+          "height": 48,
+          "size": "auto",
+          "color": "#FFFFFF",
+          "colorScale": {
+            "valueId": 44,
+            "stops": [
+              {
+                "value": 0,
+                "color": "#00FF00"
+              },
+              {
+                "value": 1000,
+                "color": "#FFA000"
+              },
+              {
+                "value": 2000,
+                "color": "#FF0000"
+              }
+            ]
+          }
+        },
+        {
+          "id": 8,
+          "type": "icon",
+          "icon": "bolt",
+          "x": 12,
+          "y": 172,
+          "width": 48,
+          "height": 48,
+          "size": 40,
+          "color": "#FFFFFF",
+          "colorScale": {
+            "valueId": 44,
+            "stops": [
+              {
+                "value": 0,
+                "color": "#00FF00"
+              },
+              {
+                "value": 1000,
+                "color": "#FFA000"
+              },
+              {
+                "value": 2000,
+                "color": "#FF0000"
+              }
+            ]
+          }
+        },
+        {
+          "id": 9,
+          "type": "text",
+          "text": "Vermogen",
+          "x": 72,
+          "y": 164,
+          "width": 230,
+          "height": 22,
+          "size": 16,
+          "color": "#FFFFFF"
+        }
+      ]
+    }
+  }
+}

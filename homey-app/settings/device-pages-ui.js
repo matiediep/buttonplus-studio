@@ -1,0 +1,3165 @@
+/* Reusable pages use the same library designs, catalogue and panel placement flow as ordinary pages. */
+function pageTemplateOptions(items,current,empty='Geen'){
+ return `<option value="">${esc(studioT(empty))}</option>`+items.map(item=>
+  `<option value="${esc(item.id)}" ${item.id===current?'selected':''}>${esc(item.name)}</option>`).join('');
+}
+function templateSourceOptions(items,current,empty){
+ const names=new Map();
+ for(const item of items)names.set(item.name,(names.get(item.name)||0)+1);
+ const showOrigin=showStudioSourceIcons();
+ return pageTemplateOptions(items.map(item=>{
+  const controller=controllerConnections[studioSourceController(item.id)];
+  const capability=item.id.split('|')[1];
+  const entity=names.get(item.name)>1&&capability?.split('.').slice(1).join('.');
+  return {...item,name:[item.name,showOrigin&&controller?.title,entity].filter(Boolean).join(' · ')};
+ }),current,empty);
+}
+
+function pageTemplateField(name,control){
+ return `<label class="field"><span>${esc(studioT(name))}</span>${control}</label>`;
+}
+const pageTemplateTitles={fixed:'Vaste pagina',switch:DevicePages.SWITCH_TITLE,detail:'Apparaatpagina',list:'Apparaatoverzicht',lamp:'Verlichtingsbeheer',cover:'Raambekledingbeheer',media:'Multimediabeheer',heat:'Verwarmingsbeheer',energy:'Energiebeheer',weather:'Weerpagina',charger:'Laadpaal',waste:'Afvalbeheer',incidents:'Storingsmeldingen',pin:'PIN-scherm'};
+
+/** Renders the shared visual style of the PIN prompt with an example of masked entry. */
+function pinTemplatePreview(template,destination=template.name,instruction,length=4){
+ const style=DevicePages.templateStyle(template,state);
+ const slots=Array.from({length},(_,i)=>`<span data-pin-slot="${i===0?'filled':i===1?'next':'empty'}"></span>`).join('');
+ return `<div class="pin-screen-preview" style="background:${esc(style.background)};color:${esc(style.text)}">
+  <div class="pin-screen-destination">${iconImage(template.buttonIcon||'lock','#FFD28B',16)} ${esc(destination)}</div>
+  <div class="pin-screen-instruction">${esc(instruction||template.pinInstruction||studioT('Voer je pincode in'))}</div>
+  <div class="pin-screen-slots" aria-hidden="true">${slots}</div>
+  <div class="pin-screen-actions">${studioT('Annuleren')}</div>
+ </div>`;
+}
+
+function pageTemplatePreview(template){
+ if(template.kind==='pin')return pinTemplatePreview(template);
+ if(!Object.hasOwn(pageTemplateTitles,template.kind))return '';
+ if(DevicePages.designTemplate(template.kind)){
+  const count=template.kind==='switch'?template.modules.length:template.modules.reduce((last,module,index)=>module?index+1:last,0);
+  return pageTemplateLayoutPreview(template.screen,template.modules.slice(0,count),template.kind==='switch',true);
+ }
+ const previewPanel=panel()?.count?panel():{count:3};
+ if(template.kind==='incidents')return incidentPagePreview(previewPanel,null,template,true,false);
+ if(template.kind==='waste')return wastePagePreview(previewPanel,{id:template.id},template,true,false);
+ if(template.kind==='charger')return chargerPagePreview(previewPanel,{id:template.id},template,true,false);
+ if(template.kind==='energy')return energyPagePreview(previewPanel,{id:template.id},template,true,false);
+ if(template.kind==='weather'){
+  return weatherPagePreview(previewPanel,{id:template.id},template,true,false);
+ }
+ const layout=DevicePages.layout(previewPanel);
+ if(template.kind==='cover'){
+  const demo=coverPreviewExample(template.id,template.name);
+  return '<div class="page-template-preview-screens">'+coverPagePreview(previewPanel,demo,{sheet:0},true,false,template)+
+   coverPagePreview(previewPanel,demo,{sheet:0,selected:'cover-demo-0'},true,false,template)+'</div>';
+ }
+ if(template.kind==='heat'){
+  const demo=heatPreviewExample(template.id,template.name);
+  demo.devices=demo.devices.slice(0,layout.select.length);
+  return '<div class="page-template-preview-screens">'+heatPagePreview(previewPanel,demo,{sheet:0},true,false,template)+
+   heatPagePreview(previewPanel,demo,{sheet:0,selected:'heat-demo-living'},true,false,template)+'</div>';
+ }
+ if(template.kind==='media'){
+  const overview=mediaTemplateOverview(template.name,previewPanel,template);
+  const detail=mediaTemplateDetail(previewPanel,template);
+  return `<div class="page-template-preview-screens">${overview}${detail}</div>`;
+ }
+ const samplePanel=(screen,options,lamp=false,style)=>`<div class="device compact">${screen}${devicePagePreviewBars(previewPanel,options,false,lamp,style)}</div>`;
+ if(template.kind==='lamp'){
+  const style=DevicePages.templateStyle(template,state);
+  const rooms=layout.select.map((key,index)=>({
+   name:studioT(template.deviceType==='socket'?'Stekker ⟦0⟧':template.deviceType==='room'?'Kamer ⟦0⟧':'Lamp ⟦0⟧',{0:index+1}),icon:'room-living',on:index%2===0,
+   reading:template.overview==='status'?studioT(index%2===0?'Aan':'Uit'):lampOverviewField(null,template.overview),
+  }));
+  const options=Object.fromEntries(layout.select.map((key,index)=>{
+   const room=rooms[index];
+   const face=DevicePages.lampOverviewIcon(room.on,style);
+   return [key,['',room.name,face.icon,face.color,'lamp-overview']];
+  }));
+  setLampNavigation(options,layout,1,0,style);
+  const content=lampOverviewMarkup(template.name,'1 / 1',rooms,false,'tiles',style);
+  const overview=samplePanel(screenHTML({id:template.id,elements:[]},undefined,{content}),options,true,style);
+  if(template.lampPress==='toggle')return overview;
+  const example=visualExamplesReady();
+  if(!example){
+   const detail=screenHTML({id:template.id,elements:lampDetailElements(template.fields||DevicePages.defaultLampFields)});
+   return `<div class="page-template-preview-screens">${overview}${detail}</div>`;
+  }
+  const count=previewPanel.count;
+  const lamp=example.colorLamp({name:studioT('Voorbeeldlamp'),icon:'room-living'},{on:true});
+  const detail=`<div class="device visual-device lamp-template-device-preview" inert>${example.lampDetail(lamp,'dim',count,example.lampModes.slice(0,count*2-1),undefined,style)}</div>`;
+  return `<div class="page-template-preview-screens">${overview}${detail}</div>`;
+ }
+ for(const panel of state.panels){
+  const page=panel.pages.find(page=>page.templateId===template.id&&page.devices?.length);
+  if(page)return deviceHTML(panel,page,true);
+ }
+ const sample={name:studioT('Voorbeeldapparaat')};
+ const detail=template.kind==='detail';
+ const look=DevicePages.templateStyle(template,state);
+ const elements=detail?
+  [devicePageText(sample.name,4,8,92,24,look.accent),devicePageText(studioT('Aan'),4,35,92,30,look.text)]:
+  lampOverviewElements(template.name,0,1,[sample],()=>studioT('Aan'),look);
+ const options={[layout.back]:['back',studioT('Terug'),'back']};
+ if(detail){
+  options[layout.actions[0]]=['',studioT('Aan / uit'),'power'];
+  if(template.level!==false&&layout.actions.length>=3){
+   options[layout.actions[1]]=['',studioT('Minder'),'minus'];
+   options[layout.actions[2]]=['',studioT('Meer'),'plus'];
+  }
+ }else options[layout.select[0]]=['',sample.name,'power'];
+ return samplePanel(screenHTML({id:template.id,elements},undefined,{background:look.background}),options);
+}
+
+function pageTemplateUsage(id){
+ const {panels}=DevicePages.references(state,id,configuration?.panels);
+ const label=panels.length?`${studioT('Gebruikt op')} ${panels.map(panel=>panel.name).join(', ')}`:
+  studioT('Nog niet aan een paneel gekoppeld');
+ const pending=panels.some(panel=>!panel.demo&&(panel.dirty===true||panelPresence(panel.id).needsDeploy===true));
+ return pending?label+' · '+studioT('Paneelontwerp wacht op plaatsing'):label;
+}
+
+function pageTemplatesLibrary(){
+ const cards=(state.pageTemplates||[]).map((item,index)=>{
+  const usage=pageTemplateUsage(item.id);
+  const usageId=`page-template-usage-${index}`;
+  return `<article class="libcard">
+  <div class="libpreview page-template-preview" aria-hidden="true" ${['lamp','media','weather'].includes(item.kind)?`data-lamp-template-preview="${esc(item.id)}"`:''}>${pageTemplatePreview(item)}</div>
+  <div class="libbody">
+  <h3>${esc(item.name)}</h3><p>${esc(studioT(item.deviceType==='socket'?'Slimme stekkers':item.deviceType==='room'?'Kamers':Object.hasOwn(pageTemplateTitles,item.kind)?pageTemplateTitles[item.kind]:'Paginasjabloon'))}${
+   item.kind==='lamp'?' · '+esc(studioT(item.lampPress==='toggle'?'Direct aan/uit schakelen':'Subscherm met lampbediening')):''}</p>
+  <p id="${usageId}">${esc(usage)}</p>
+  <div class="libactions"><button type="button" data-action="edit-page-template" data-value="${esc(item.id)}" aria-describedby="${usageId}">${studioT('Bewerken')}</button>
+  <button type="button" class="danger" data-action="delete-design" data-kind="pageTemplates" data-value="${esc(item.id)}">${studioT('Verwijderen')}</button>
+  </div></div></article>`;
+ }).join('');
+ return `<div class="library-section-heading"><h2>${studioT('Pagina’s / sjablonen')}</h2>
+  <button class="primary" data-action="new-page-template">${studioT('+ Paginasjabloon toevoegen')}</button></div>
+  <div class="librarygrid">${cards}</div>`;
+}
+
+function showPageTemplateDeletion(id){
+ const design=DevicePages.resolve(state,id);
+ if(!design)return;
+ const {panels,templates}=DevicePages.references(state,id,configuration?.panels);
+ const inUse=panels.length||templates.length;
+ const body=inUse?`<p>${studioT('Wijzig eerst de pagina’s of sjablonen die dit paginasjabloon gebruiken.')}</p>
+  ${panels.length?`<p>${studioT('Gebruikt op')} ${panels.map(panel=>esc(panel.name)).join(', ')}</p>`:''}
+  ${templates.length?`<p>${studioT('Gebruikt in paginasjablonen')} ${templates.map(template=>esc(template.name)).join(', ')}</p>`:''}`:
+  `<p>${studioT('Dit ontwerp wordt uit de ontwerpbibliotheek verwijderd.')}</p>
+   <p id="page-template-delete-error" role="alert" hidden></p>`;
+ const footer=inUse?`<button type="button" data-action="close">${studioT('Sluiten')}</button>`:
+  `<button type="button" data-action="close">${studioT('Annuleren')}</button>
+   <button type="button" class="danger" data-action="confirm-delete-design" data-kind="pageTemplates" data-value="${esc(id)}">${studioT('Verwijderen')}</button>`;
+ modal(studioT(inUse?'Paginasjabloon in gebruik':'Paginasjabloon verwijderen?'),design.name,body,footer);
+}
+
+async function deletePageTemplate(id){
+ const design=DevicePages.resolve(state,id);
+ if(!design)return;
+ const {panels,templates}=DevicePages.references(state,id,configuration?.panels);
+ if(panels.length||templates.length){showPageTemplateDeletion(id);return;}
+ const confirm=$('#modal [data-action="confirm-delete-design"]');
+ const errorBox=$('#page-template-delete-error');
+ if(!confirm||confirm.disabled)return;
+ confirm.disabled=true;
+ errorBox.hidden=true;
+ const previous=state.pageTemplates;
+ const remaining=previous.filter(template=>template.id!==id);
+ const previousRevision=designRevision;
+ state.pageTemplates=remaining;
+ persist();
+ const deletionRevision=designRevision;
+ try{
+  await queueSave({notifyError:false});
+ }catch(error){
+  if(state.pageTemplates===remaining)state.pageTemplates=previous;
+  if(designRevision===deletionRevision)designRevision=previousRevision;
+  const message=studioT('Niet opgeslagen:')+' '+error.message;
+  if(errorBox.isConnected&&$('#modal').open){
+   errorBox.textContent=message;
+   errorBox.hidden=false;
+  }else toast(message);
+  return;
+ }finally{confirm.disabled=false;}
+ if(confirm.isConnected&&$('#modal').open)closeModal();
+ render();
+}
+
+function fixedSlotSummary(kind,value){
+ const design=state[kind].find(item=>item.id===value);
+ const replaceLabel=kind==='screens'?'Groot scherm vervangen':'Knopmodule vervangen';
+ const choose=`<span class="fixed-slot-choose">${studioT(design?replaceLabel:'Kiezen')}</span>`;
+ if(kind==='screens')return `<div class="slot-preview" aria-hidden="true">${screenHTML(design)}</div>
+  <div class="slotbottom"><div><strong>${design?esc(design.name):studioT('Geen hoofdscherm')}</strong>
+   <small>${studioT(design?'Uit je gedeelde bibliotheek':'Het hoofdscherm blijft leeg op deze pagina.')}</small></div>${choose}</div>`;
+ return `<div class="slot-preview module-slot-preview" aria-hidden="true">${barHTML(design)}</div>
+  <div class="module-slot"><div class="details"><strong>${design?esc(design.name):studioT('Lege module')}</strong>
+   ${design?'':`<small>${studioT('Kies uit je bibliotheek')}</small>`}</div>${choose}</div>`;
+}
+
+function pageTemplateChoices(kind,value){
+ const cards=state[kind].map(design=>`<button type="button" class="choice" data-page-template-choice="${esc(design.id)}"
+  aria-pressed="${design.id===value}"><span class="libpreview" aria-hidden="true">${designPickerPreview(kind,design)}</span>
+  <strong>${esc(design.name)}</strong></button>`).join('');
+ const empty=kind==='screens'?`<button type="button" data-page-template-choice="" aria-pressed="${!value}">${studioT('Geen')}</button>`:'';
+ return empty+`<div class="choices">${cards}</div>`;
+}
+
+function pageTemplateDesignPicker(kind,name,value,slot=0){
+ const label=studioT(kind==='screens'?'Hoofdscherm':'Knopmodule');
+ const picker=`<details class="slot page-template-picker ${slot?'module-design-slot':''}" data-page-template-picker="${kind}">
+  <summary aria-label="${esc(label+(slot?' '+slot:''))}">${fixedSlotSummary(kind,value)}</summary>
+  <input type="hidden" name="${name}" value="${esc(value||'')}">
+  <div class="page-template-picker-choices"></div></details>`;
+ if(!slot)return picker;
+ const clear=esc(studioT('Module leegmaken')+' '+slot);
+ return `<div class="fixed-module-picker">${picker}
+  <button type="button" class="danger fixed-slot-clear" data-template-clear title="${clear}" aria-label="${clear}" ${value?'':'hidden'}>${studioTrashIcon()}</button>
+ </div>`;
+}
+
+function pageTemplateLayoutPreview(screenId,modules,replacement,compact=false){
+ if(!replacement)return deviceHTML({count:modules.length},{screen:screenId,modules},compact);
+ const retained=`<span class="page-template-retained">${esc(studioT('Blijft staan'))}</span>`;
+ const main=screenHTML(screen(screenId),undefined,{content:screenId?'':retained});
+ const bars=modules.map(id=>id?barHTML(moduleBy(id)):`<div class="bar">${retained}</div>`).join('');
+ return `<div class="device ${compact?'compact':''}">${main}${bars}</div>`;
+}
+
+function fixedPageBuilder(template,count=3,replacement=false){
+ const screenName=replacement?'switch-screen':'screen';
+ const moduleName=replacement?'switch-module':'module';
+ return `<div class="fixed-page-builder">
+  <section class="box fixed-page-preview"><div class="boxtitle"><h3>${studioT('Paginavoorbeeld')}</h3></div><div class="previewwrap" data-fixed-page-preview="${screenName}" data-preview-module-field="${moduleName}" ${replacement?'data-swap-preview':''}></div></section>
+  <section class="box"><div class="boxtitle"><h3>${studioT('Stel je pagina samen')}</h3>
+   <p>${studioT(replacement?DevicePages.SWITCH_HINT:'Kies een hoofdscherm en de modules eronder.')}</p></div>
+   <div class="editbody"><div class="sectionlabel">${studioT('Hoofdscherm')}</div>
+    ${pageTemplateDesignPicker('screens',screenName,template.screen)}
+    <div class="row spread"><div class="sectionlabel" style="margin:0">${studioT('Knopmodules')}</div>
+     <span class="muted" style="font-size:12px">${studioT('Van boven naar beneden')}</span></div>
+    ${Array.from({length:count},(_,i)=>pageTemplateDesignPicker('modules',moduleName,template.modules?.[i],i+1)).join('')}
+   </div></section>
+ </div>`;
+}
+
+function bindPageTemplateDesignPickers(form){
+ const pickers=[...form.querySelectorAll('[data-page-template-picker]')];
+ const previews=form.querySelectorAll('[data-fixed-page-preview]');
+ const refresh=()=>{
+  const fields=new FormData(form);
+  for(const preview of previews){
+   const modules=fields.getAll(preview.dataset.previewModuleField);
+   preview.innerHTML=pageTemplateLayoutPreview(fields.get(preview.dataset.fixedPagePreview),modules,preview.hasAttribute('data-swap-preview'));
+  }
+ };
+ refresh();
+ for(const picker of pickers){
+  const choices=picker.querySelector('.page-template-picker-choices');
+  const input=picker.querySelector('input');
+  const kind=picker.dataset.pageTemplatePicker;
+  picker.addEventListener('toggle',()=>{
+   if(picker.open){
+    for(const other of pickers)if(other!==picker)other.open=false;
+    choices.innerHTML=pageTemplateChoices(kind,input.value);
+    choices.scrollTop=0;
+   }else choices.replaceChildren();
+  });
+  const clear=picker.closest('.fixed-module-picker')?.querySelector('[data-template-clear]');
+  const select=value=>{
+   input.value=value;
+   const summary=picker.querySelector('summary');
+   summary.innerHTML=fixedSlotSummary(kind,value);
+   if(clear)clear.hidden=!value;
+   picker.open=false;
+   summary.focus();
+   refresh();
+  };
+  picker.addEventListener('click',event=>{
+   const choice=event.target.closest('button[data-page-template-choice]');
+   if(choice)select(choice.dataset.pageTemplateChoice);
+  });
+  clear?.addEventListener('click',()=>select(''));
+  picker.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||!picker.open)return;
+   event.preventDefault();
+   event.stopPropagation();
+   picker.open=false;
+   picker.querySelector('summary').focus();
+  });
+ }
+}
+
+// Smart plugs use the existing overview without lighting controls or a detail tab.
+function lampTemplateEditor(item){
+ if(item.deviceType==='socket')return `<p>${studioT('Slimme stekkers')} · ${studioT('Direct aan/uit schakelen')}</p>
+  <div class="lamp-template-preview" data-lamp-overview-preview></div>`;
+ return `<div class="lamp-template-tabs" role="tablist" aria-label="${studioT('Verlichtingsbeheer')}">
+  <button type="button" id="lamp-overview-tab" role="tab" aria-selected="true" aria-controls="lamp-overview" data-lamp-tab="overview">${studioT('Overzicht')}</button>
+  <button type="button" id="lamp-detail-tab" role="tab" aria-selected="false" aria-controls="lamp-detail" tabindex="-1" data-lamp-tab="detail">${studioT('Detail')}</button></div>
+  <section id="lamp-overview" role="tabpanel" aria-labelledby="lamp-overview-tab">
+   ${pageTemplateField('Apparaattype',`<select name="device-type"><option value="lamp">${studioT(item.deviceType==='room'?'Ruimte':'Lamp')}</option></select>`)}
+   ${pageTemplateField('Verlichtingswaarde op de tegel',`<select name="lamp-overview">
+    ${Object.entries(DevicePages.lampOverviewReadings).map(([id,reading])=>actionOption(id,studioT(reading.label),item.overview||'status')).join('')}</select>`)}
+   ${pageTemplateField('Actie van de lampknop',`<select name="lamp-press">
+    ${actionOption('detail',studioT('Subscherm met lampbediening'),item.lampPress||'detail')}
+    ${actionOption('toggle',studioT('Direct aan/uit schakelen'),item.lampPress)}</select>`)}
+   <div class="lamp-template-preview" data-lamp-overview-preview></div>
+   ${item.deviceType==='room'?'':`<p>${studioT('Je kiest de lampen wanneer je dit sjabloon op een paneelpagina gebruikt.')}</p>`}
+  </section>
+  <section id="lamp-detail" role="tabpanel" aria-labelledby="lamp-detail-tab" hidden>
+   <div data-lamp-preview-options></div>
+   <div class="device visual-device lamp-template-device-preview" data-lamp-preview></div>
+  </section>`;
+}
+
+function lampFieldText(device,kind){
+ if(!device)return ({name:studioT('Voorbeeldlamp'),status:studioT('Aan'),level:'70%',color:'#FFB84D',temperature:'3500 K'})[kind]||'—';
+ if(kind==='name')return device.name;
+ const source=device[kind];
+ if(!source)return null;
+ const value=capabilityFor({source})?.value;
+ if(kind==='status')return DevicePages.lampIsOn(value)?studioT('Aan'):
+  value===false||value==='off'||value==='false'?studioT('Uit'):'—';
+ if(kind==='color'){
+  if(source.includes('|onoff')){
+   const capabilities=ButtonFaces.lampSources(source);
+   return ButtonFaces.lampColor(value,Object.fromEntries(Object.entries(capabilities).map(([key,binding])=>[key,capabilityFor({source:binding})?.value])));
+  }
+  return value||'—';
+ }
+ if(!Number.isFinite(value))return '—';
+ return source.includes('|light_temperature.light.')?Math.round(value)+' K':Math.round(value*100)+'%';
+}
+
+const devicePageText=(text,x,y,width,fontPixels,color='#F3F7F8')=>({type:'text',text,x,y,width,fontPixels,fontFamily:'roboto-condensed',color});
+
+/** Builds the compact overview using the selected template's colors. */
+function lampOverviewElements(name,sheet,sheets,devices,status,look){
+ const elements=[devicePageText(name,4,5,69,19,look.accent),devicePageText((sheet+1)+'/'+sheets,76,5,20,15,look.muted)];
+ devices.forEach((device,index)=>{
+  const y=23+index*18;
+  elements.push(devicePageText(device.name,4,y,68,17,look.text),devicePageText(status(device)||'—',74,y,22,17,look.accent));
+ });
+ return elements;
+}
+
+// Renders the overview for panels with more than four selection keys.
+function extendedOverviewMarkup(name,sheet,rooms,slots,style,media){
+ return `<div class="visual-light-display visual-light-overview" style="background:${style.background};color:${style.text}">
+  <div class="visual-light-title">${esc(name)}<span class="visual-light-page">${esc(sheet)}</span></div>
+  ${rooms.map((room,index)=>{
+   const {x,y,width,height}=DevicePages.extendedOverviewCard(index,slots);
+   const color=media&&mediaGroupColor(room.group);
+   return `<div class="visual-extended-overview-card" style="left:${x/3.2}%;top:${y/2.4}%;width:${width/3.2}%;height:${height/2.4}%;background:${color||(room.on?style.cardOn:style.card)}">
+    <span title="${esc(room.name)}">${esc(room.name)}</span><span>${iconImage(style.icon||room.icon,style.accent)}<span style="color:${room.statusColor||style.text}">${esc(room.reading||'—')}</span></span></div>`;
+  }).join('')}</div>`;
+}
+
+// Renders the compact overview and delegates expanded layouts to the extended renderer.
+function lampOverviewMarkup(name,sheet,rooms,nextHint=false,layout='tiles',style=DevicePages.templateStyle({kind:'lamp'},state),slots=4){
+ const media=layout==='media';
+ if(slots>4)return extendedOverviewMarkup(name,sheet,rooms,slots,style,media);
+ const {background,on,off,card,cardOn,text}=style;
+ return `<div class="visual-light-display visual-light-overview${media?' visual-overview-media':''}" style="background:${background};color:${text};--lamp-tile:${card};--lamp-tile-on:${cardOn}">
+  <div class="visual-light-title">${esc(name)}<span class="visual-light-page">${esc(sheet)}</span></div>
+  <div class="visual-light-rooms">${rooms.map(room=>{
+   const active=room.on||media&&room.status==='Aan';
+   const color=active?on:off;
+   const title=esc(media?room.name:DevicePages.lampOverviewName(room.name));
+   const reading=esc(room.reading===null?'':room.reading||'—');
+   const group=media?mediaGroupBadgeMarkup(room.group,style.accent):'';
+   const groupColor=media&&mediaGroupColor(room.group);
+   const deviceIcon=iconImage(style.icon||room.icon,style.muted);
+   const playbackIcon=media&&DevicePages.mediaPlaybackIcon(room.status);
+   const status=room.statusColor?`<span class="visual-light-room-status" style="color:${room.statusColor}">${reading}</span>`:media?`<span class="visual-media-room-status"${playbackIcon?` role="img" aria-label="${reading}"`:''}>${
+    playbackIcon?iconImage(active?style.iconOn||playbackIcon:style.iconOff||playbackIcon,color):reading}</span>`:
+    `<span class="visual-light-room-status${room.compactStatus?' is-compact':''}">${iconImage(room.statusIcon||DevicePages.lampOverviewIcon(room.on,style).icon,color)}<span>${reading}</span></span>`;
+   const label=`<span title="${title}">${title}</span>`;
+   const mediaName=media?mediaOverviewCardName(room.name,style.nameSize):'';
+   return `<div class="visual-light-room${room.on?' is-on':''}" style="--lamp-status:${color}${groupColor?`;background:${groupColor}`:''}">
+    <span class="visual-light-room-title">${deviceIcon}${group}${media?status:label}</span>
+    ${media?mediaName:status}</div>`;
+  }).join('')}</div>
+  ${nextHint?`<span class="visual-light-next" aria-hidden="true">${iconImage('next',style.next)}</span>`:''}</div>`;
+}
+
+const overviewNameFont=()=>DisplayModel.fontFamily({fontFamily:'roboto-condensed'}).em;
+
+function mediaOverviewCardName(name,size){
+ const {label,lines}=DevicePages.mediaOverviewCardLabel(name,size);
+ const top=label.y/DevicePages.lampCard(0).height*100;
+ return `<span class="visual-media-room-name" title="${esc(name)}"
+  style="top:${top}%;font-size:${label.size*overviewNameFont()/3.2}cqw;line-height:${label.height/3.2}cqw">${lines.map(line=>`<span>${esc(line)}</span>`).join('')}</span>`;
+}
+
+function lampOverviewField(device,kind){
+ const reading=DevicePages.lampOverviewReadings[kind];
+ if(!reading?.mode)return lampFieldText(device,'status');
+ if(!device)return {dim:'70%',hue:'35°',tint:'3500 K',saturation:'60%'}[reading.mode];
+ const source=device[reading.source];
+ return source?DevicePages.lampReadingText(reading.mode,capabilityFor({source})?.value,source):'—';
+}
+
+function lampOverviewRoom(device,kind){
+ return {name:device.name,icon:'room-living',on:DevicePages.lampIsOn(capabilityFor({source:device.status})?.value),
+  reading:lampOverviewField(device,kind)};
+}
+
+function lampDetailElements(fields,device){
+ return fields.flatMap(field=>{
+  const label=field.kind==='text'?field.text:lampFieldText(device,field.kind);
+  return label===null?[]:[{type:'text',text:String(label||'—'),x:field.x,y:field.y,width:field.width,
+   height:Math.min(100-field.y,field.size*1.3/2.4),fontPixels:field.size,fontFamily:'roboto-condensed',color:field.color}];
+ });
+}
+
+function bindLampTemplateEditor(form,item,readAppearance){
+ const editor=form.querySelector('[data-page-template-kind="lamp"]');
+ if(item.deviceType==='socket'){
+  const refresh=()=>{editor.querySelector('[data-lamp-overview-preview]').innerHTML=pageTemplatePreview({
+   ...item,name:form.elements.namedItem('name').value.trim()||item.name,appearance:readAppearance('lamp')});};
+  form.elements.namedItem('name').addEventListener('change',refresh);
+  form.addEventListener('template-look-change',refresh);
+  refresh();
+  return ()=>({deviceType:item.deviceType,overview:item.overview,lampPress:item.lampPress,fields:item.fields,controls:item.controls});
+ }
+ const roomTemplate=item.deviceType==='room';
+ const exampleLabel=roomTemplate?'Voorbeeldkamer':'Voorbeeldlamp';
+ const lamps=(roomTemplate?DevicePages.availablePageDevices({devices:catalog.devices.filter(device=>
+  device.class==='hue-room')},true,true):availablePageDevices(true)).sort((a,b)=>a.name.localeCompare(b.name));
+ const value=(row,name)=>row.querySelector(`[name="${name}"]`).value;
+ const example=visualExamplesReady();
+ const preview=editor.querySelector('[data-lamp-preview]');
+ const panelOptions=state.panels.filter(p=>p.count>0);
+ const selectedPanel=panel()?.count?panel():panelOptions[0];
+ const previewOptions=editor.querySelector('[data-lamp-preview-options]');
+ const samplePicker=lamps.length?pageTemplateField(exampleLabel,
+  `<select name="lamp-sample">${pageTemplateOptions(lamps,'','Voorbeeld met alle functies')}</select>`):'';
+ const panelPicker=panelOptions.length>1?pageTemplateField('Voorbeeldpaneel',
+  `<select name="lamp-panel">${panelOptions.map(p=>
+   `<option value="${esc(p.id)}" ${p===selectedPanel?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`):'';
+ previewOptions.innerHTML=panelPicker+samplePicker;
+ let samplePanel=selectedPanel;
+ let count=samplePanel?.count||0;
+ let lamp,modes,mode,showDetail=true;
+ const appearance=()=>DevicePages.templateStyle({kind:'lamp',appearance:readAppearance('lamp')},state);
+ const renderDetail=sample=>{preview.innerHTML=example?(showDetail?
+  example.lampDetail(lamp,mode,count,modes,undefined,appearance()):example.templateLampOverview(lamp,count,appearance())):
+  screenHTML({id:'lamp-detail-preview',elements:lampDetailElements(item.fields||DevicePages.defaultLampFields,sample)});};
+ const selectLamp=sample=>{
+  if(!example)return;
+  const room={name:sample?.name||studioT(exampleLabel),icon:'room-living'};
+  lamp=example.colorLamp(room,{on:true});
+  if(sample)lamp=liveLamp(example,sample);
+  modes=sample&&samplePanel?DevicePages.lampSupportedModes(sample,samplePanel):
+   example.lampModes.slice(0,Math.max(0,count*2-1));
+  mode=modes.find(Boolean)||'on';
+  showDetail=true;
+ };
+ selectLamp();
+ preview.addEventListener('click',event=>{
+  const key=event.target.closest('button[data-visual-action]');
+  if(!key||!example)return;
+  const action=key.dataset.visualAction;
+  let focus=action;
+  if(action==='lamps-back'){
+   showDetail=false;
+   focus='lamp-open';
+  }else if(action==='lamp-open'){
+   showDetail=true;
+   focus=`lamp-setting-${mode}`;
+  }else if(action.startsWith('lamp-setting-')){
+   mode=action.slice('lamp-setting-'.length);
+   if(mode==='on')lamp.on=!lamp.on;
+  }else example.changeLamp(lamp,mode,action==='lamp-down'?-1:1);
+  renderDetail();
+  preview.querySelector(`[data-visual-action="${focus}"]`)?.focus({preventScroll:true});
+ });
+ const refresh=()=>{
+  const direct=value(editor,'lamp-press')==='toggle';
+  const detailTab=editor.querySelector('#lamp-detail-tab');
+  detailTab.hidden=direct;
+  const sampleId=editor.querySelector('[name="lamp-sample"]')?.value;
+  const sample=lamps.find(lamp=>lamp.id===sampleId);
+  renderDetail(sample);
+  const overview=value(editor,'lamp-overview');
+  if(direct&&detailTab.getAttribute('aria-selected')==='true')show(tabs[0]);
+  const name=form.elements.namedItem('name').value.trim()||studioT('Lampen');
+  const rooms=sample?[lampOverviewRoom(sample,overview)]:[{name:studioT(exampleLabel),icon:'room-living',on:true,reading:lampOverviewField(undefined,overview)}];
+  const content=lampOverviewMarkup(name,'1 / 1',rooms,false,'tiles',appearance());
+  editor.querySelector('[data-lamp-overview-preview]').innerHTML=screenHTML({id:'lamp-overview-preview',elements:[]},undefined,{content});
+ };
+ form.elements.namedItem('name').addEventListener('change',refresh);
+ form.addEventListener('template-look-change',refresh);
+ editor.addEventListener('change',event=>{
+  const control=event.target;
+  if(control.name==='lamp-panel'){ samplePanel=panelOptions.find(p=>p.id===control.value); count=samplePanel.count; }
+  if(control.name==='lamp-panel'||control.name==='lamp-sample'){
+   const sampleId=editor.querySelector('[name="lamp-sample"]')?.value;
+   selectLamp(lamps.find(lamp=>lamp.id===sampleId));
+  }
+  refresh();
+ });
+ const tabs=[...editor.querySelectorAll('[data-lamp-tab]')];
+ const show=tab=>{
+  for(const node of tabs){
+   const selected=node===tab;
+   node.setAttribute('aria-selected',String(selected));node.tabIndex=selected?0:-1;
+   editor.querySelector('#lamp-'+node.dataset.lampTab).hidden=!selected;
+  }
+  tab.focus();
+ };
+ tabs.forEach((tab,index)=>{
+  tab.addEventListener('click',()=>show(tab));
+  tab.addEventListener('keydown',event=>{
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+   const target=tabs[event.key==='Home'?0:event.key==='End'?1:1-index];
+   event.preventDefault();if(!target.hidden)show(target);
+  });
+ });
+ refresh();
+ return ()=>({...(item.deviceType==='room'?{deviceType:'room'}:{}),fields:item.fields||DevicePages.defaultLampFields,overview:value(editor,'lamp-overview'),lampPress:value(editor,'lamp-press'),controls:item.controls||DevicePages.defaultLampControls});
+
+}
+
+function mediaTemplateOverview(name,p,template){
+ const style=DevicePages.templateStyle(template||{kind:'media'},state);
+ const layout=DevicePages.layout(p);
+ const samples=['Bluesound NODE','Sonos woonkamer','Bluesound PULSE','Sonos keuken'].slice(0,layout.select.length);
+ const rooms=samples.map((name,index)=>{
+  const status=index%2===0?'Speelt':'Gepauzeerd';
+  return {name:studioT(name),icon:'speaker',on:status==='Speelt',status,reading:studioT(status)};
+ });
+ const options=Object.fromEntries(rooms.map((room,index)=>{
+  const {icon,color}=DevicePages.mediaOverviewButtonFace(room.icon,room.on,style);
+  return [layout.select[index],['',room.name,icon,color,'device-overview']];
+ }));
+ setLampNavigation(options,layout,1,0,undefined,'icon-only');
+ const content=lampOverviewMarkup(name,'1 / 1',rooms,false,'media',style);
+ return `<div class="device compact">${screenHTML({id:'media-template-preview',elements:[]},undefined,{content})}${devicePagePreviewBars(p,options,false,true,style)}</div>`;
+}
+function mediaTemplateDetail(p,template){
+ const demo={name:'Bluesound NODE',icon:'speaker',status:'Speelt',caption:'Ochtendlicht',meta:'Studio Sessions',volume:35};
+ const actions=[true,false,true,true,false,true,true];
+ const example=visualExamplesReady();
+ return example?`<div class="device compact visual-device" inert>${renderMediaDetail(example,demo,p,actions,true,()=> '',DevicePages.templateStyle(template||{kind:'media'},state))}</div>`:'';
+}
+/** Shows a percentage input for both volume directions. */
+function mediaVolumeStepField(label,name,step){
+ return pageTemplateField(label,`<input type="number" name="${name}" min="1" max="100" step="1" value="${esc(step)}">`);
+}
+
+/** Shows the multimedia previews and the default for newly selected devices. */
+function mediaTemplateEditor(item){
+ const p=panel()?.count?panel():{count:3};
+ return `<div class="lamp-template-tabs" role="tablist" aria-label="${esc(studioT('Multimediabeheer'))}">
+  <button type="button" role="tab" id="media-overview-tab" aria-controls="media-overview" aria-selected="true" data-media-tab>${studioT('Overzicht')}</button>
+  <button type="button" role="tab" id="media-detail-tab" aria-controls="media-detail" aria-selected="false" tabindex="-1" data-media-tab>${studioT('Detail')}</button></div>
+  ${mediaVolumeStepField('Standaard volumestap (%)','media-default-volume-step',item.volumeStep??DevicePages.defaultMediaVolumeStep)}
+  <section id="media-overview" role="tabpanel" aria-labelledby="media-overview-tab">
+   <p>${studioT('Kies spelers en tv’s wanneer je dit sjabloon op een paneelpagina gebruikt.')}</p>
+   <div data-template-media-overview>${mediaTemplateOverview(item.name||studioT('Multimedia'),p,item.kind==='media'?item:undefined)}</div></section>
+  <section id="media-detail" role="tabpanel" aria-labelledby="media-detail-tab" hidden><div data-template-media-detail>${mediaTemplateDetail(p,item.kind==='media'?item:undefined)}</div></section>`;
+}
+function bindMediaTemplateEditor(form){
+ const tabs=[...form.querySelectorAll('[data-media-tab]')];
+ function selectTab(tab){
+  for(const item of tabs){
+   const active=item===tab;
+   item.setAttribute('aria-selected',String(active));
+   item.tabIndex=active?0:-1;
+   form.querySelector('#'+item.getAttribute('aria-controls')).hidden=!active;
+  }
+  tab.focus();
+ }
+ tabs.forEach((tab,index)=>{
+  tab.addEventListener('click',()=>selectTab(tab));
+  tab.addEventListener('keydown',event=>{
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+   event.preventDefault();selectTab(tabs[event.key==='Home'?0:event.key==='End'?1:1-index]);
+  });
+ });
+}
+
+function bindTemplateSourceSelect(select,currentSource=select.value) {
+ const label=select.closest('label');
+ const note=document.createElement('span');
+ const clear=document.createElement('button');
+ clear.type='button';
+ clear.className='small';
+ clear.textContent=studioT('Bron wissen');
+ const update=()=>{
+  select.disabled=studioSourceLocked(currentSource);
+  note.innerHTML=studioSourceBadges(currentSource);
+  note.hidden=!note.innerHTML;
+  clear.hidden=!select.disabled;
+ };
+ select.addEventListener('change',()=>{currentSource=select.value;update();});
+ clear.addEventListener('click',()=>{
+  select.value='';
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  select.focus();
+ });
+ label.append(note);
+ label.after(clear);
+ update();
+}
+
+function weatherTemplateEditor(){
+ return `${pageTemplateField('Indeling voor Vandaag',`<select name="weather-today">${WeatherTemplates.pageToday.map(layout=>
+  `<option value="${layout.id}">${esc(studioT(layout.name))}</option>`).join('')}</select>`)}
+ <div class="row">
+  <button type="button" data-weather-home>${esc(studioT('Gebruik thuislocatie'))}</button>
+  <span role="status" data-weather-home-status></span>
+ </div>
+ <p data-weather-horizon-note hidden>${studioT('Voor de horizonindeling heeft de weerbron de actuele temperatuur en weersituatie nodig.')}</p>
+ <div class="page-device-settings">${[['forecast','Weerapp of weerstation'],['radar','Radarbron']].map(([key,name])=>
+  `<div><strong>${esc(studioT(name))}</strong><p data-weather-page-source-name="${key}"></p><div data-weather-page-source-origin="${key}"></div>
+  <button type="button" data-weather-page-source="${key}">${esc(studioT('Kies een weerbron'))}</button>
+  <button type="button" data-clear-weather-page-source="${key}">${esc(studioT('Bron wissen'))}</button></div>`).join('')}</div>
+ <div class="page-template-preview" data-weather-template-preview aria-hidden="true"></div>`;
+}
+
+function bindWeatherTemplateEditor(form,item,readAppearance){
+ const container=form.querySelector('[data-page-template-kind="weather"]');
+ const today=form.elements.namedItem('weather-today');
+ const kind=form.elements.namedItem('kind');
+ const useHome=container.querySelector('[data-weather-home]');
+ const homeStatus=container.querySelector('[data-weather-home-status]');
+ let attempt=0,pending=false,started=false;
+ today.value=item.today||'weather-adaptive';
+ const forecast=WeatherTemplates.pageSources(catalog,false);
+ const radars=WeatherTemplates.pageSources(catalog,true);
+ const homeyDefault=forecast.find(source=>source.id===WeatherTemplates.homeyDefaultId);
+ const defaultForecast=homeyDefault||forecast.find(source=>source.provider==='Open-Meteo');
+ const defaultRadar=!homeyDefault&&(radars.find(source=>source.provider==='Buienradar GPS'&&source.name===defaultForecast?.name)||
+  radars.find(source=>source.provider==='Buienradar GPS'));
+ const taggedSource=source=>{
+  const saved=WeatherTemplates.pageSource(source);
+  const controller=studioSourceController(saved.id)||studioEditingController();
+  return controller==='desktop'?saved:{...saved,studioController:controller};
+ };
+ const weatherOrigin=source=>controllerConnections[source?.studioController]?source.studioController:studioSourceController(source?.id);
+ const weatherLocked=source=>Boolean(weatherOrigin(source)&&weatherOrigin(source)!==studioEditingController());
+ const sources={
+  forecast:item.id?item.forecast||null:defaultForecast?taggedSource(defaultForecast):null,
+  radar:item.id?item.radar||null:defaultRadar?taggedSource(defaultRadar):null,
+ };
+ const read=()=>({today:today.value,...sources});
+ const nameIfBlank=()=>{
+  const field=form.elements.namedItem('name');
+  if(!field.value.trim())field.value=studioT('Weer');
+ };
+ const update=()=>{
+  const forecastSource=WeatherTemplates.storedPageSource(sources.forecast,false);
+  const horizon=today.querySelector('[value="today-horizon"]');
+  horizon.disabled=!WeatherTemplates.pageTodayAvailable(forecastSource,'today-horizon');
+  container.querySelector('[data-weather-horizon-note]').hidden=!horizon.disabled;
+  for(const [key,source] of Object.entries(sources)){
+   const saved=WeatherTemplates.storedPageSource(source,key==='radar');
+   container.querySelector(`[data-weather-page-source-name="${key}"]`).textContent=
+    source?`${studioT(saved?.provider||'')} · ${source.name}`:studioT('Kies een weerbron');
+   container.querySelector(`[data-clear-weather-page-source="${key}"]`).hidden=!source;
+   const locked=weatherLocked(source);
+   container.querySelector(`[data-weather-page-source="${key}"]`).disabled=locked;
+   container.querySelector(`[data-weather-page-source-origin="${key}"]`).innerHTML=studioSourceBadge(weatherOrigin(source),locked);
+  }
+  useHome.disabled=pending||Object.values(sources).some(weatherLocked);
+  container.querySelector('[data-weather-template-preview]').innerHTML=pageTemplatePreview({
+   id:'weather-preview',kind:'weather',appearance:readAppearance('weather'),...read()
+  });
+ };
+ const setPending=value=>{
+  pending=value;
+  useHome.disabled=value||Object.values(sources).some(weatherLocked);
+ };
+ const callWeather=async(method,route,body)=>{
+  let timer;
+  try{
+   const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(new Error('Weather request timed out.')),12000);
+   });
+   return await Promise.race([api(method,route,body),deadline]);
+  }finally{
+   clearTimeout(timer);
+  }
+ };
+ const startHome=async()=>{
+  if(Object.values(sources).some(weatherLocked))return;
+  const current=++attempt;
+  const active=()=>attempt===current&&kind.value==='weather'&&form.closest('dialog')?.open;
+  setPending(true);
+  homeStatus.textContent=studioT('Weer voor thuislocatie ophalen…');
+  try{
+   if(homeyDefault){
+    sources.forecast=taggedSource(homeyDefault);
+    if(!WeatherTemplates.pageTodayAvailable(homeyDefault,today.value))today.value='weather-adaptive';
+    nameIfBlank();update();
+    homeStatus.textContent=studioT('Standaardweer van Homey');
+    return;
+   }
+   const place=await callWeather('GET','/studio/weather/home');
+   if(!active())return;
+   if(!place){
+    homeStatus.textContent=studioT('Geen thuislocatie beschikbaar. Kies zelf een plaats.');
+    return;
+   }
+   const name=typeof place.name==='string'?place.name.trim():'';
+   const location={...place,name:name&&name.length<=100&&!/[\x00-\x1f|]/.test(name)?name:studioT('Thuis')};
+   const forecast=await callWeather('POST','/studio/weather/select',{location});
+   if(!active())return;
+   const source=WeatherTemplates.pageSources({devices:[forecast.device]},false)[0];
+   if(!source)throw new Error('No forecast available for this place.');
+   catalog.devices=[...catalog.devices.filter(device=>device.id!==forecast.device.id),forecast.device];
+   sources.forecast=taggedSource(source);
+   sources.radar=null;
+   if(!WeatherTemplates.pageTodayAvailable(source,today.value))today.value='weather-adaptive';
+   nameIfBlank();
+   update();
+   if(place.radar){
+    try{
+     const radar=await callWeather('POST','/studio/weather/select',{location:{...location,provider:'buienradar-gps'}});
+     if(!active())return;
+     const source=WeatherTemplates.pageSources({devices:[radar.device]},true)[0];
+     if(source){
+      catalog.devices=[...catalog.devices.filter(device=>device.id!==radar.device.id),radar.device];
+      sources.radar=taggedSource(source);
+      update();
+     }
+    }catch{}
+   }
+   if(active())homeStatus.textContent=studioT('Thuislocatie geselecteerd.');
+  }catch{
+   if(active())homeStatus.textContent=studioT('Weer voor de thuislocatie ophalen lukt niet. Probeer opnieuw of kies zelf een plaats.');
+  }finally{
+   if(attempt===current)setPending(false);
+  }
+ };
+ useHome.addEventListener('click',startHome);
+ kind.addEventListener('change',()=>{
+  if(kind.value==='weather'&&!item.id&&!started){
+   started=true;
+   nameIfBlank();
+   if(!homeyDefault)void startHome();
+  }else if(kind.value!=='weather'&&pending){
+   ++attempt;
+   setPending(false);
+   homeStatus.textContent='';
+  }
+ });
+ container.addEventListener('click',event=>{
+  const clear=event.target.closest('[data-clear-weather-page-source]');
+  const button=event.target.closest('[data-weather-page-source]');
+  if(!button&&!clear)return;
+  if(pending){++attempt;setPending(false);homeStatus.textContent='';}
+  if(clear){
+   sources[clear.dataset.clearWeatherPageSource]=null;
+   update();
+   return;
+  }
+  const key=button.dataset.weatherPageSource;
+  if(weatherLocked(sources[key]))return;
+  openWeatherTemplates({radar:key==='radar',id:sources[key]?.id,select:source=>{
+   sources[key]=taggedSource(source);
+   nameIfBlank();
+   if(key==='forecast'&&!WeatherTemplates.pageTodayAvailable(source,today.value))today.value='weather-adaptive';
+   update();
+  }});
+ });
+ today.addEventListener('change',update);
+ form.addEventListener('template-look-change',()=>{if(form.elements.namedItem('kind').value==='weather')update();});
+ update();
+ return {read,problem:()=>pending?'Wacht tot het weer voor de thuislocatie is opgehaald.':
+  !sources.forecast&&!sources.radar?'Kies een weerbron.':null};
+}
+
+/** Edits and previews the named palette colors supported by each template. */
+function bindPageTemplateAppearance(form,item){
+ const group=form.querySelector('[data-template-appearance]');
+ const kind=form.elements.namedItem('kind');
+ const stored=new Map([[item.kind,{...item.appearance}]]);
+ const labels={
+  background:'Schermachtergrond',text:'Tekstkleur',card:'Kaartachtergrond',cardOn:'Kaartachtergrond actief',
+  banner:'Urgente meldingsbalk',buttonBackground:'Knopachtergrond',
+  buttonText:'Tekstkleur knoplabels',buttonIcon:'Kleur knopiconen',
+  on:'Kleur actief',off:'Kleur inactief',icon:'Apparaaticoontje',iconOn:'Icoon actief',iconOff:'Icoon inactief',
+  batteryLow:'Accukleur laag',batteryMiddle:'Accukleur midden',batteryHigh:'Accukleur hoog',
+  title:'Energie',gridImport:'Netafname',gridExport:'Teruglevering',solar:'Zonnepanelen',prices:'Kleur €-teken',battery:'Accu laden',batteryDischarge:'Accu ontladen',back:'Terug',
+ };
+ const defaultIcons={
+  lamp:['room-living','bulb-on','bulb'],media:['speaker','play','pause'],heat:['temperature','sun','power'],
+ };
+ const change=()=>form.dispatchEvent(new Event('template-look-change'));
+ const read=type=>stored.get(type)||{};
+ const draw=()=>{
+  const type=kind.value;
+  group.hidden=!DevicePages.templateAppearance(type);
+  if(group.hidden){group.innerHTML='';return;}
+  const current=read(type);
+  const defaults=ColorPalette.templateColors[type];
+  const named=ColorPalette.colors(state);
+  const options=named.map(color=>({value:color.id,name:paletteColorName(color)}));
+  const colorField=key=>{
+   const fallback=ColorPalette.templateColor(state,defaults[key]);
+   const defaultEntry=named.find(color=>color.id===ColorPalette.templateColorId(state,defaults[key]));
+   const legacy=current[key]&&named.find(color=>color.color.toUpperCase()===current[key].toUpperCase());
+   const selected=current[key+'Id']||legacy?.id||(current[key]?'@legacy':'');
+   const choices=[{value:'',name:defaultEntry?`${studioT('Standaard')} · ${paletteColorName(defaultEntry)}`:studioT('Standaard')}];
+   if(selected==='@legacy')choices.push({value:'@legacy',name:studioT('Bestaande kleur')});
+   const label=key==='off'&&['waste','charger','list','detail'].includes(type)?'Secundaire tekstkleur':
+    key==='on'&&['list','detail'].includes(type)?'Accentkleur':labels[key];
+   return palettePickerField(studioT(label),
+    `data-appearance-color="${key}" data-palette-fallback="${esc(fallback)}"`,selected,[...choices,...options],
+    ColorPalette.fieldColor(state,current,key,fallback));
+  };
+  const batteryColors=new Set(type==='energy'?DevicePages.batteryLevelStops.map(([key])=>key):[]);
+  const fields=DevicePages.appearanceColors[type].filter(key=>!batteryColors.has(key)).map(colorField);
+  const style=DevicePages.templateStyle({kind:type,appearance:current},state);
+  const weatherControls=type==='weather'?WeatherTemplates.pageControls:null;
+  const choices=DevicePages.appearanceIconFields(type).map((key,index)=>{
+   const control=weatherControls?.[index];
+   const face=style.energyFaces?.[key];
+   const icon=face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
+   const color=face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
+   const name=control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
+   return `<div class="field"><span>${name}</span><div class="row">
+    <button type="button" class="icon-value-picker" data-appearance-icon="${key}" aria-label="${esc(name)}" aria-haspopup="dialog">
+    ${iconImage(icon,color)} ${studioT('Icoon wijzigen')}</button>
+    ${current[key]?`<button type="button" data-reset-appearance-icon="${key}">${studioT('Standaardicoon herstellen')}</button>`:''}</div></div>`;
+  });
+  const batteryThresholds=type==='energy'?DevicePages.batteryLevelStops.map(([key],index)=>
+   pageTemplateField(['Laag accupeil (%)','Midden accupeil (%)','Hoog accupeil (%)'][index],
+    `<input type="number" min="0" max="100" step="1" data-battery-threshold="${key}At" value="${DevicePages.batteryThresholds(current)[index]}">`)+colorField(key)).join(''):'';
+  group.innerHTML=`<legend>${studioT('Vormgeving')}</legend>
+   <section class="page-appearance-section" aria-labelledby="appearance-colors">
+    <h3 id="appearance-colors">${studioT('Kleuren')}</h3>
+    <div class="page-appearance-grid">${fields.join('')}</div>
+    <p class="configuration-hint">${studioT('Voeg kleuren toe via Configuratie → Kleurenpalet.')}</p>
+   </section>
+   ${batteryThresholds?`<section class="page-appearance-section" aria-labelledby="appearance-battery">
+    <h3 id="appearance-battery">${studioT('Accuniveau')}</h3><div class="page-appearance-grid">${batteryThresholds}</div>
+   </section>`:''}
+   ${choices.length?`<section class="page-appearance-section" aria-labelledby="appearance-icons">
+    <h3 id="appearance-icons">${studioT('Iconen')}</h3>
+    <div class="page-appearance-grid">${choices.join('')}</div>
+   </section>`:''}
+   <button type="button" data-reset-appearance>${studioT('Standaardvormgeving herstellen')}</button>`;
+ };
+ group.addEventListener('change',event=>{
+  const field=event.target,key=field.dataset.appearanceColor,threshold=field.dataset.batteryThreshold;
+  if(threshold){
+   const current={...read(kind.value)};
+   if(field.value==='')delete current[threshold];
+   else current[threshold]=field.valueAsNumber;
+   stored.set(kind.value,current);
+   change();
+   return;
+  }
+  if(!key)return;
+  const current={...read(kind.value)};
+  delete current[key];
+  delete current[key+'Id'];
+  if(field.value&&field.value!=='@legacy')current[key+'Id']=field.value;
+  stored.set(kind.value,current);
+  draw();
+  change();
+  group.querySelector(`[data-appearance-color="${key}"]`)?.closest('.palette-select').querySelector('[data-palette-open]')?.focus();
+ });
+ group.addEventListener('click',event=>{
+  const pick=event.target.closest('[data-appearance-icon]');
+  const reset=event.target.closest('[data-reset-appearance-icon]');
+  const type=kind.value;
+  if(pick){
+   const key=pick.dataset.appearanceIcon;
+   openIconPicker('template-appearance',icon=>{
+    if(!group.isConnected||kind.value!==type)return;
+    stored.set(type,{...read(type),[key]:icon});
+    draw();
+    change();
+    group.querySelector(`[data-appearance-icon="${key}"]`)?.focus();
+   });
+  }else if(reset){
+   const key=reset.dataset.resetAppearanceIcon;
+   const current={...read(type)};
+   delete current[key];
+   stored.set(type,current);
+   draw();
+   change();
+   group.querySelector(`[data-appearance-icon="${key}"]`)?.focus();
+  }else if(event.target.closest('[data-reset-appearance]')){
+   stored.set(type,{});
+   draw();
+   change();
+   group.querySelector('[data-reset-appearance]')?.focus();
+  }
+ });
+ kind.addEventListener('change',()=>{draw();change();});
+ draw();
+ return read;
+}
+
+function energyTemplateEditor(item){
+ const manual=(catalog.devices||[]).filter(device=>device.id!==DevicePages.solarId).flatMap(device=>device.capabilities.filter(cap=>
+  cap.getable&&cap.type==='number'&&/^(w|kw|mw)$/i.test(cap.units||'')&&device.id+'|'+cap.id!==DevicePages.gridPowerSource)
+  .map(cap=>({id:device.id+'|'+cap.id,name:device.name+' · '+cap.title})));
+ if(item.gridSource&&!item.automaticGrid&&!manual.some(source=>source.id===item.gridSource))
+  manual.push({id:item.gridSource,name:item.gridSource});
+ const current=item.kind==='energy'&&!item.automaticGrid?item.gridSource:(catalog.gridPower||item.automaticGrid)?'automatic':'';
+ const choices=[...((catalog.gridPower||item.automaticGrid)?[{id:'automatic',name:studioT('Automatisch via Energie')}]:[]),...manual];
+ const options=templateSourceOptions(choices,current,'Kies een vermogenssensor');
+ return `${pageTemplateField('Netvermogensbron',`<select name="grid-source">${options}</select>`)}
+  <div data-grid-reverse-control hidden>
+   <label class="toggleline"><input type="checkbox" name="grid-reverse" disabled ${item.reverseGrid&&!item.automaticGrid?'checked':''}>
+    ${studioT('Negatief vermogen is netafname')}</label>
+  </div>
+  <fieldset><legend>${studioT('Zonnepanelen')}</legend>
+   <div data-energy-solar-rows></div>
+   <button type="button" data-energy-solar-add>${studioT('Zonne-installatie toevoegen')}</button>
+  </fieldset>
+  ${batteryTemplateFields(item)}
+  ${pageTemplateField('Laadpaalvermogen',`<select name="energy-charger-power">${templateSourceOptions(
+   energySourceChoices(energySourceOptions(cap=>DevicePages.solarUnit('power',cap.units)),item.chargerPower),
+   item.chargerPower,catalog.homey===true?'Automatisch via Energie':'Geen')}</select>`)}
+  <fieldset><legend>${studioT('Stroomprijzen')}</legend>
+   ${DevicePages.energyPriceFields.map(([name,label])=>{
+    const amount=String(item[name]??'');
+    const value=studioLanguage==='en'?amount:amount.replace('.',',');
+    const placeholder=name==='energyVatPercent'?` placeholder="${DevicePages.defaultEnergyVatPercent}"`:'';
+    const input=pageTemplateField(label,`<input type="text" inputmode="decimal" name="${name}" value="${esc(value)}"${placeholder}>`);
+    if(name!=='energyTaxCtPerKwh')return input;
+    const excludesVat=item[DevicePages.energyTaxBasis]??(item.energyTaxCtPerKwh===undefined);
+    return input+pageTemplateField('Btw op energiebelasting',`<select name="${DevicePages.energyTaxBasis}">
+     <option value="yes" ${excludesVat?'selected':''}>${studioT('Bedrag exclusief btw')}</option>
+     <option value="no" ${excludesVat?'':'selected'}>${studioT('Bedrag inclusief btw')}</option>
+    </select>`);
+   }).join('')}
+   <p>${studioT('Laat alle bedragen en het btw-percentage leeg voor de kale marktprijs. Bij ingevulde kosten gebruikt Studio standaard 21% btw. De btw geldt voor de marktprijs en voor energiebelasting die je exclusief btw invoert.')}</p>
+   <button type="submit" class="primary" data-template-price-save>${studioT('Sjabloon bewaren')}</button>
+   <div data-template-price-preview></div>
+  </fieldset>
+  <div data-template-energy-preview></div>
+  <div data-template-battery-preview></div>`;
+}
+
+function energySourceOptions(accept){
+ return (catalog.devices||[]).flatMap(device=>device.capabilities.filter(cap=>
+  cap.getable&&cap.type==='number'&&DevicePages.energySensor(device.id+'|'+cap.id)&&accept(cap))
+  .map(cap=>({id:device.id+'|'+cap.id,name:device.name+' · '+cap.title,device:device.name,daily:cap.id==='meter_power.daily'})));
+}
+function energySourceChoices(choices,current){
+ return current&&!choices.some(option=>option.id===current)?[...choices,{id:current,name:current}]:choices;
+}
+function bindSolarTemplate(form,item,refresh){
+ const rows=form.querySelector('[data-energy-solar-rows]');
+ const add=form.querySelector('[data-energy-solar-add]');
+ const options=kind=>energySourceOptions(cap=>DevicePages.solarUnit(kind,cap.units));
+ const power=options('power'),today=options('today');
+ const updateAdd=()=>{add.disabled=rows.children.length>=DevicePages.MAX_SOLAR;};
+ const row=(installation={})=>{
+  const node=document.createElement('div');
+  node.className='row energy-solar-source';
+  node.dataset.solarPower=installation.power||'';
+  node.innerHTML=`
+   ${pageTemplateField('Naam',`<input data-solar-name maxlength="60" value="${esc(installation.name||'')}">`)}
+   ${pageTemplateField('Opwek nu',`<select data-solar-power>${templateSourceOptions(energySourceChoices(power,installation.power),installation.power,'Kies een vermogenssensor')}</select>`)}
+   ${pageTemplateField('Opwek vandaag',`<select data-solar-today>${templateSourceOptions(energySourceChoices(today,installation.today),installation.today)}</select>`)}
+   <button type="button" class="danger" data-solar-remove aria-label="${esc(studioT('Verwijderen'))}">${studioTrashIcon()}</button>`;
+  rows.append(node);
+  for(const select of node.querySelectorAll('select'))bindTemplateSourceSelect(select);
+  updateAdd();
+ };
+ for(const installation of item.solar||[])row(installation);
+ add.addEventListener('click',()=>{
+  row();
+  rows.lastElementChild.querySelector('[data-solar-power]').focus();
+ });
+ rows.addEventListener('click',event=>{
+  const button=event.target.closest('[data-solar-remove]');
+  if(!button)return;
+  button.closest('.energy-solar-source').remove();
+  updateAdd();
+  add.focus();
+  refresh();
+ });
+ rows.addEventListener('change',event=>{
+  if(event.target.matches('[data-solar-power]')){
+   const source=power.find(option=>option.id===event.target.value);
+   const current=event.target.closest('.energy-solar-source');
+   const name=current.querySelector('[data-solar-name]');
+   if(!name.value.trim())name.value=source?.device?.slice(0,60)||'';
+   const energy=current.querySelector('[data-solar-today]');
+   const previousDevice=current.dataset.solarPower.split('|')[0];
+   const previouslySuggested=today.find(option=>option.daily&&option.id.startsWith(previousDevice+'|'))?.id;
+   if(!energy.disabled&&(!energy.value||energy.value===previouslySuggested)){
+    const nextDevice=source?.id.split('|')[0];
+    energy.value=today.find(option=>option.daily&&option.id.startsWith(nextDevice+'|'))?.id||'';
+   }
+   current.dataset.solarPower=event.target.value;
+  }
+  refresh();
+ });
+ return ()=>Array.from(rows.children,node=>({
+  name:node.querySelector('[data-solar-name]').value.trim(),
+  power:node.querySelector('[data-solar-power]').value,
+  today:node.querySelector('[data-solar-today]').value||null,
+ })).filter(item=>item.power);
+}
+
+function batteryTemplateFields(item){
+ const current=item.battery||{};
+ const supportsEnergy=catalog.homey!==false||catalog.nativeHomeAssistant===true||current.mode==='auto';
+ const modes=[{id:'',name:studioT('Geen')},
+  ...(supportsEnergy?[{id:'auto',name:studioT('Automatisch via Energie')}]:[]),
+  {id:'manual',name:studioT('Kies een totaalsensor')}];
+ const power=energySourceOptions(cap=>DevicePages.solarUnit('power',cap.units));
+ const level=energySourceOptions(cap=>String(cap.units||'').trim()==='%');
+ const choices=(options,value,placeholder)=>templateSourceOptions(energySourceChoices(options,value),value,placeholder);
+ return `<fieldset data-energy-battery><legend>${studioT('Accu’s')}</legend>
+  ${pageTemplateField('Accubron',`<select data-battery-field="mode">${modes.map(mode=>
+   `<option value="${mode.id}" ${mode.id===(current.mode||'')?'selected':''}>${esc(mode.name)}</option>`).join('')}</select>`)}
+  <div class="energy-battery-fields" data-battery-manual hidden>
+   ${pageTemplateField('Totaal accuvermogen',`<select data-battery-field="power">${choices(power,current.power,'Kies een vermogenssensor')}</select>`)}
+   ${pageTemplateField('Aparte bron voor ontladen',`<select data-battery-field="dischargePower">${choices(power,current.dischargePower)}</select>`)}
+   <label class="toggleline"><input type="checkbox" data-battery-field="reverse" ${current.reverse?'checked':''}>
+    ${studioT('Negatief vermogen is laden')}</label>
+  </div>
+  <div data-battery-level hidden>
+   ${pageTemplateField('Totaal laadpercentage',`<select data-battery-field="level">${choices(level,current.level)}</select>`)}
+  </div>
+ </fieldset>`;
+}
+
+function bindBatteryTemplate(form,refresh){
+ const fields=form.querySelector('[data-energy-battery]');
+ const control=key=>fields.querySelector(`[data-battery-field="${key}"]`);
+ const value=key=>control(key).value;
+ for(const key of ['power','dischargePower','level'])bindTemplateSourceSelect(control(key));
+ const update=()=>{
+  const mode=value('mode'),separate=Boolean(value('dischargePower'));
+  control('mode').disabled=['power','dischargePower','level'].some(key=>control(key).disabled);
+  fields.querySelector('[data-battery-manual]').hidden=mode!=='manual';
+  fields.querySelector('[data-battery-level]').hidden=!mode;
+  control('level').options[0].textContent=studioT(mode==='auto'?'Automatisch via Energie':'Geen');
+  control('reverse').disabled=separate;
+  control('reverse').closest('label').hidden=separate;
+  control('power').closest('label').firstElementChild.textContent=studioT(separate?'Totaal laadvermogen':'Totaal accuvermogen');
+ };
+ fields.addEventListener('change',()=>{update();refresh();});
+ update();
+ return ()=>{
+  const mode=value('mode'),level=value('level')||null;
+  if(mode==='auto')return {mode,level};
+  if(mode!=='manual')return null;
+  const dischargePower=value('dischargePower')||null;
+  return {mode,level,power:value('power'),dischargePower,reverse:!dischargePower&&control('reverse').checked};
+ };
+}
+
+/** Renders the waste page using the same elements the panel compiler receives. */
+function wastePagePreview(p,pg,template,compact,interactive,mapPort){
+ const look=DevicePages.templateStyle(template,state);
+ const moreSource=WasteTemplates.overflowSource(template);
+ const hasMore=Boolean(capabilityFor({source:moreSource})?.value);
+ const showingMore=hasMore&&interactive&&activePreviewSubview(p,pg)==='waste:more';
+ const elements=WasteTemplates.elements(template,studioT,showingMore?1:0,look);
+ const sources=new Set([moreSource,...elements.map(element=>element.source).filter(Boolean)]);
+ const back=DevicePages.layout(p).back||2;
+ const entries={[back]:[interactive?(showingMore?'waste:overview':'back'):'',studioT('Terug'),'back','#FFC38D','icon-only']};
+ if(hasMore&&!showingMore)entries[back-1]=[interactive?'waste:more':'',studioT('Meer'),'next',look.off];
+ return `<div class="device ${compact?'compact':''}" data-device-page-preview
+   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}"
+   data-device-preview-interactive="${interactive?'true':'false'}" data-waste-more-source="${esc(moreSource)}" data-waste-more="${hasMore}" data-preview-sources="${esc([...sources].join(' '))}">
+  ${screenHTML({id:pg.id,elements},undefined,{navigation:interactive,background:look.background})}
+  ${templateShortcutBars(p,pg,entries,interactive,false,{historyBack:true,leds:false},mapPort)}
+ </div>`;
+}
+
+/** Previews the charging schedule with the same palette as the panel. */
+function chargerPagePreview(p,pg,template,compact,interactive,mapPort){
+ const look=DevicePages.templateStyle(template,state);
+ const active=interactive&&catalog.homey===true;
+ const keys=DevicePages.chargerKeys(p,template);
+ const clicks=keys.filter(key=>key.gesture==='click');
+ const entries=Object.fromEntries(clicks.map(key=>[key.button,
+  [active?key.action||'back':'',DevicePages.fitChargerLabel(studioT(key.name)),key.icon,key.color,key.back?'icon-only':undefined]]));
+ const elements=DevicePages.chargerElements(template,studioT,keys,look);
+ const forcedSource=template.device+'|'+DevicePages.chargerForcedCapability;
+ const forced=capabilityFor({source:forcedSource})?.value===true;
+ const buttonHTML=(key,body,cls)=>active&&key?
+  `<button class="${cls}" type="button" data-action="simulate-button" data-value="${esc(key.action||'back')}"
+    ${key.cancel?`data-charger-cancel="${esc(forcedSource)}"${forced?'':' hidden'}`:''}
+    aria-label="${esc(studioT(key.name))}">${body}</button>`:
+  `<span class="${cls}" aria-hidden="true">${body}</span>`;
+ const mapKey=(side,ring,cls)=>{
+  const key=clicks.find(key=>key.button===side+1);
+  const liveLED=key?.cancel&&panelMainDisplayRgb(p)&&previewFirmwareSupports(p,DevicePages.LIVE_SCREEN_LED_BUILD);
+  const face=liveLED?`<span class="button-led-preview${forced?' is-lit':''}" data-charger-cancel-led
+   style="--button-led-color:${key.ledColor}" aria-hidden="true"></span>`:ring;
+  return mapPort?mapPort(side+1,face,cls):buttonHTML(key,face,cls);
+ };
+ const sources=elements.map(element=>element.source).filter(Boolean);
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview
+   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}"
+   data-preview-sources="${esc(sources.join(' '))}">
+  ${screenHTML({id:pg.id,elements},undefined,{navigation:active,mapKey,background:look.background})}
+  ${templateShortcutBars(p,pg,entries,interactive,false,{historyBack:true,simulate:true,customText:'#F3F7F8',leds:false},mapPort)}
+  ${active?keys.filter(key=>key.gesture!=='click').map(key=>buttonHTML(key,
+   `${iconImage(key.icon,key.color)} ${esc(studioT(key.name))}`,'')).join(''):''}</div>`;
+}
+
+function energyPagePreview(p,pg,template,compact,interactive,exampleView,mapPort){
+ const details=DevicePages.energyDetailViews(template,(catalog.homey!==false||catalog.nativeHomeAssistant)&&previewFirmwareSupports(p,DevicePages.PRICE_CHART_BUILD)?Infinity:0);
+ const subview=activePreviewSubview(p,pg)?.split(':')[1];
+ const active=exampleView||(interactive&&details.includes(subview)?subview:'overview');
+ const look=DevicePages.templateStyle(template,state);
+ const chargerLink=DevicePages.energyChargerLink(state,p,pg);
+ const keys=DevicePages.energyKeys(p,pg,look,details,previewHasViewHistory(p),previewHasTemplateHome(p),chargerLink,state);
+ if(chargerLink)keys.push(DevicePages.energyChargerKey(chargerLink));
+ const charger=catalog.homey===true?
+  (catalog.complete||!catalog.selectiveLive?DevicePages.overviewCharger(catalog.devices):catalog.energyCharger):undefined;
+ const firmwareBuild=DevicePages.isPriceView(active)&&!previewFirmwareSupports(p,DevicePages.PRICE_MARKER_BUILD)?
+  DevicePages.PRICE_CHART_BUILD:Infinity;
+ const elements=DevicePages.energyElements(template,studioT,active,look,p,pg,keys,firmwareBuild,charger);
+ const sources=[...new Set(elements.map(element=>element.source).filter(Boolean))];
+ const readCapability=exampleView==='battery'?element=>{
+  if(element.meter?.style==='level-fill'||element.valueFormat==='battery-percent')return {type:'number',value:32,units:'%'};
+  if(element.energyArrow)return {type:'string',value:element.batteryFlowRole==='charge'?'in':'idle'};
+  if(element.batteryFlowRole)return {type:'number',units:'W',value:element.batteryFlowRole==='charge'?
+   (element.valueFormat==='battery-negative'?-1240:1240):0};
+  return {type:'string',value:'in'};
+ }:undefined;
+ const actions=Object.fromEntries(keys.filter(key=>key.button>2&&key.gesture==='click')
+  .map(key=>[key.button,[key.back?'back':key.target?'page|'+key.target:'energy:'+key.view,studioT(key.name),key.icon,key.color,key.glyph?'price-glyph':'icon-only']]));
+ const screenLeds=previewFirmwareSupports(p,DevicePages.SCREEN_LED_BUILD);
+ const selected=button=>{
+  const views=keys.filter(key=>key.button===button&&key.view&&!DevicePages.navigationTarget(pg,button,key.gesture));
+  return views.length?views.some(key=>key.view===active):undefined;
+ };
+ const ledColor=look.energyFaces.titleIcon.color;
+ const mapKey=mapPort||keys.some(key=>key.button<=2)?(side,ring,cls)=>{
+  const button=side+1, lit=screenLeds?selected(button):undefined;
+  if(lit!==undefined)ring=`<span class="button-led-preview${lit?' is-lit':''}" style="--button-led-color:${ledColor}" aria-hidden="true"></span>`;
+  if(mapPort)return mapPort(button,ring,cls);
+  const entry=keys.find(key=>key.button===button&&key.gesture==='click'&&(!key.chartTab||DevicePages.isPriceView(active)));
+  const route=DevicePages.navigationTarget(pg,button);
+  if(!interactive||!entry&&!route)return `<span class="${cls}" aria-hidden="true">${ring}</span>`;
+  const action=entry?.view?'device-page-preview':'simulate-button';
+  const value=entry?.back?'back':entry?.view?'energy:'+entry.view:'page|'+(entry?.target||route);
+  const name=entry?studioT(entry.name):actionLabel(value);
+  return `<button type="button" class="${cls}" data-action="${action}" data-value="${esc(value)}" aria-label="${esc(name)}"${lit!==undefined&&entry?.view?` aria-pressed="${lit}"`:''}>${ring}</button>`;
+ }:undefined;
+ const bars=keys.length||mapPort||Object.values(pg.navigation||{}).some(link=>link.templateButton)?templateShortcutBars(p,pg,actions,interactive,false,{
+  historyBack:true,leds:!screenLeds,selectedLed:screenLeds?selected:undefined,selectedLedColor:ledColor,
+ },mapPort):
+  interactive?Array.from({length:p.count},(_,i)=>barHTML(null,true,pg.id,
+   DevicePages.navigationKeys(p).slice(2+i*2,4+i*2).map(key=>DevicePages.navigationTarget(pg,key)))).join(''):devicePagePreviewBars(p,{});
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview
+  data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id||'')}"
+  data-preview-sources="${esc(sources.join(' '))}"${interactive||DevicePages.isPriceView(active)?' data-energy-live-preview':''}>
+  ${screenHTML({id:pg.id,elements},undefined,{navigation:interactive,mapPage:pg,mapKey,background:look.background,readCapability})}
+  ${bars}
+  ${interactive?keys.filter(key=>key.gesture!=='click'&&key.view!==active&&
+   (key.view!=='overview'||active!=='overview')).map(key=>
+    `<button type="button" data-action="${key.target?'simulate-button':'device-page-preview'}" data-value="${esc(key.target?'page|'+key.target:'energy:'+key.view)}">${studioT(key.name)}</button>`).join(''):''}</div>`;
+}
+
+/** Opens a template from the library for editing. */
+function openPageTemplate(id,{focusPrices=false}={}){
+ editPageTemplate(id,{focusPrices});
+}
+
+/** Edits a library template or the waste source for one placed page. */
+function editPageTemplate(id,{focusPrices=false,wastePage}={}){
+ const previous=DevicePages.resolve(state,id);
+ const wastePanel=wastePage?panel():null;
+ const copyForPage=wastePage&&state.panels.some(other=>
+  other.pages.some(page=>page!==wastePage&&page.templateId===id));
+ const existing=copyForPage?undefined:previous;
+ const item=existing||{name:'',kind:'fixed',screen:null,modules:[]};
+ if(copyForPage){
+  const usedNames=new Set(state.pageTemplates.map(template=>DevicePages.templateNameKey(template.name)));
+  Object.assign(item,previous,{id:undefined,name:DevicePages.uniqueTemplateName(previous.name,usedNames)});
+ }
+ const usage=existing?pageTemplateUsage(existing.id):null;
+ const details=(state.pageTemplates||[]).filter(template=>template.kind==='detail');
+ const chargers=DevicePages.chargerDevices(catalog);
+ const wasteChoices=WasteTemplates.choices(catalog);
+ const kinds=Object.entries(pageTemplateTitles).filter(([key])=>!wastePage||key==='waste').filter(([key])=>['fixed','switch','lamp','cover','media','heat','weather','energy','waste','incidents','pin',item.kind].includes(key)||
+  key==='charger'&&(chargers.length||existing?.kind==='charger')).map(([key,name])=>`<option value="${key}" ${item.kind===key?'selected':''}>${studioT(key==='lamp'&&item.deviceType==='socket'?'Slimme stekkers':key==='lamp'&&item.deviceType==='room'?'Kamers':name)}</option>`).join('');
+ const fields={
+  fixed:fixedPageBuilder(item),
+  switch:fixedPageBuilder(existing?.kind==='switch'?existing:{},existing?.kind==='switch'?existing.modules.length:panel()?.count??3,true),
+  pin:pageTemplateField('Schermtekst',`<input name="pin-instruction" maxlength="80"
+   value="${esc(item.pinInstruction||'')}" placeholder="${esc(studioT('Voer je pincode in'))}">`)+
+   pageTemplateField('Foute pogingen vóór blokkade',`<input type="number" min="1" max="255" step="1" name="pin-attempts"
+    value="${esc(item.pinAttempts??DevicePages.pinLockoutDefaults.attempts)}">`)+
+   pageTemplateField('Blokkadetijd (minuten)',`<input type="number" min="1" max="255" step="1" name="pin-lockout-minutes"
+    value="${esc(item.pinLockoutMinutes??DevicePages.pinLockoutDefaults.minutes)}">`)+
+   '<div data-pin-template-preview></div>',
+  incidents:'<div data-incident-template-preview></div>'+pageTemplateField('Automatisch afmelden na (dagen)',`<input type="number" min="1" max="3650" step="1"
+    name="incident-dismiss-days" value="${item.autoDismissDays===null?'':item.autoDismissDays??DevicePages.incidentDefaultDays}">`)+
+   `<p class="configuration-hint">${studioT('Laat het veld leeg om automatisch afmelden uit te schakelen.')}</p>`,
+  lamp:lampTemplateEditor(item),
+  media:mediaTemplateEditor(item),
+  cover:`<p>${esc(studioT('Kies bij het plaatsen welke raambekleding je wilt bedienen.'))}</p><div data-template-cover-preview></div>`,
+  heat:`<p>${esc(studioT('Kies bij het plaatsen een thermostaat per kamer.'))}</p><div data-template-heat-preview></div>`,
+  weather:weatherTemplateEditor(),
+  energy:energyTemplateEditor(item),
+  waste:pageTemplateField('Afvalapp',`<select name="waste-device" ${wasteChoices.length?'':'disabled'}>
+   ${pageTemplateOptions(wasteChoices,item.device,'Kies een beschikbare afvalapp.')}</select>`)+
+   (wasteChoices.length?'':`<p>${esc(studioT('Installeer en configureer eerst een afvalapp.'))}</p><ul>
+    ${WasteTemplates.installationLinks(catalog.homey===true).map(([name,url])=>
+     `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a></li>`).join('')}</ul>`)+
+   `<label class="toggleline"><input type="checkbox" name="waste-large-text" ${item.largeText===true?'checked':''}>
+    ${studioT('Dubbele tekstgrootte en grotere iconen')}</label><div data-template-waste-preview></div>`,
+  charger:pageTemplateField('PowerWizard',`<select name="charger-device">
+   ${templateSourceOptions(energySourceChoices(chargers,item.device),item.device||chargers[0]?.id,'Kies een beschikbare PowerWizard.')}</select>`)+
+   '<div data-template-charger-preview></div>',
+  detail:`<div data-template-device-preview></div><label class="toggleline"><input name="level" type="checkbox" ${item.level!==false?'checked':''}>${studioT('Dimmen als het apparaat dit ondersteunt')}</label>`,
+  list:pageTemplateField('Detailsjabloon',`<select name="detail">${pageTemplateOptions(details,item.detail,'Kies een apparaatsjabloon')}</select>`)+'<div data-template-device-preview></div>'
+ };
+ modal(studioT(existing||wastePage?'Paginasjabloon bewerken':'Paginasjabloon toevoegen'),wastePage?.name||studioT('Ontwerpbibliotheek'),`<form id="page-template-form" novalidate>
+  ${usage?`<p>${esc(usage)}</p>`:''}
+  <div>
+   ${pageTemplateField('Naam',`<input name="name" maxlength="${DevicePages.templateNameMax}" required value="${esc(item.name)}">`)}
+   <p class="field-error" id="page-template-name-error" hidden>${esc(studioT('Geef je ontwerp een naam.'))}</p>
+  </div>
+  ${pageTemplateField('Paginatype',`<select name="kind" ${existing?'disabled':''}>${kinds}</select>`)}
+  <fieldset class="page-appearance" data-template-shortcut ${item.kind==='waste'?'hidden':''}>
+   <legend>${studioT('Sjabloonknop')}</legend>
+   ${pageTemplateField('Knopnaam',`<input name="button-name" maxlength="${DevicePages.shortcutTextLimit}" value="${esc(item.buttonName||'')}">`)}
+   <div class="field"><span>${studioT('Knopicoon')}</span><div class="row">
+    <button class="icon-value-picker" type="button" data-template-button-icon aria-label="${esc(studioT('Knopicoon'))}" aria-haspopup="dialog"></button>
+    <button type="button" data-template-button-reset>${studioT('Standaardicoon herstellen')}</button>
+   </div></div>
+   <p class="configuration-hint">${studioT('Studio gebruikt deze naam en dit icoon bij een koppeling vanaf een vrije knop. Laat de knopnaam leeg om de sjabloonnaam te gebruiken.')}</p>
+  </fieldset>
+
+  <p role="alert" data-page-template-error tabindex="-1" hidden></p>
+  ${Object.entries(fields).map(([key,html])=>`<div data-page-template-kind="${key}" ${key===item.kind?'':'hidden'}>${html}</div>`).join('')}<fieldset class="page-appearance" data-template-appearance="" hidden></fieldset></form>`,
+  `<button data-action="close">${studioT('Annuleren')}</button><button type="submit" class="primary" form="page-template-form">${studioT('Bewaren')}</button>`);
+ const form=$('#page-template-form');
+ bindPageTemplateDesignPickers(form);
+ bindMediaTemplateEditor(form);
+ const kind=form.elements.namedItem('kind');
+ const buttonName=form.elements.namedItem('button-name');
+ const nameInput=form.elements.namedItem('name');
+ const iconPicker=form.querySelector('[data-template-button-icon]');
+ const resetIcon=form.querySelector('[data-template-button-reset]');
+ let buttonIcon=item.buttonIcon;
+ const drawButtonDefaults=()=>{
+  buttonName.placeholder=DevicePages.shortcutLabel(nameInput.value)||studioT(pageTemplateTitles[kind.value]);
+  iconPicker.innerHTML=iconImage(buttonIcon||DevicePages.shortcutIcons[kind.value])+' '+esc(studioT('Icoon wijzigen'));
+  resetIcon.hidden=!buttonIcon;
+ };
+ iconPicker.addEventListener('click',()=>openIconPicker('template-button',icon=>{
+  if(!form.isConnected)return;
+  buttonIcon=icon;
+  drawButtonDefaults();
+  iconPicker.focus();
+ }));
+ resetIcon.addEventListener('click',()=>{
+  buttonIcon=undefined;
+  drawButtonDefaults();
+  iconPicker.focus();
+ });
+ const nameError=form.querySelector('#page-template-name-error');
+ nameInput.addEventListener('input',()=>{
+  if(nameInput.value.trim()&&!DevicePages.templateNameConflict(state.pageTemplates||[],nameInput.value,existing?.id)){
+   nameInput.removeAttribute('aria-invalid');
+   nameInput.removeAttribute('aria-describedby');
+   nameError.hidden=true;
+  }
+  drawButtonDefaults();
+ });
+ kind.addEventListener('change',drawButtonDefaults);
+ drawButtonDefaults();
+ const readAppearance=bindPageTemplateAppearance(form,item);
+ const readLamp=bindLampTemplateEditor(form,item.kind==='lamp'?item:{},readAppearance);
+ const currentGrid=item.automaticGrid?{gridSource:item.gridSource,
+  ...(item.exportSource?{exportSource:item.exportSource}:{}),reverseGrid:Boolean(item.reverseGrid)}:null;
+ const gridSelect=form.elements.namedItem('grid-source');
+ const gridReverse=form.elements.namedItem('grid-reverse');
+ const chargerPower=form.elements.namedItem('energy-charger-power');
+ bindTemplateSourceSelect(gridSelect,gridSelect.value==='automatic'?item.gridSource:gridSelect.value);
+ bindTemplateSourceSelect(chargerPower);
+ const manualGrid=()=>({gridSource:gridSelect.value,reverseGrid:gridReverse.checked});
+ const readSolar=bindSolarTemplate(form,item,()=>previewLook());
+ const readBattery=bindBatteryTemplate(form,()=>previewLook());
+ const wasteSelect=form.elements.namedItem('waste-device');
+ const wasteLargeText=form.elements.namedItem('waste-large-text');
+ const chargerSelect=form.elements.namedItem('charger-device');
+ bindTemplateSourceSelect(chargerSelect);
+ const priceInputs=DevicePages.energyPriceFields.map(([name])=>form.elements.namedItem(name));
+ const taxBasis=form.elements.namedItem(DevicePages.energyTaxBasis);
+ const readPrices=()=>{
+  const prices=Object.fromEntries(priceInputs.map(input=>[input.name,DevicePages.parseEnergyPriceAmount(input.value)])
+   .filter(([,amount])=>amount!==undefined));
+  if(prices.energyTaxCtPerKwh!==undefined)prices[DevicePages.energyTaxBasis]=taxBasis.value==='yes';
+  return prices;
+ };
+ const previewPrices=()=>{
+  if(kind.value!=='energy'||!(catalog.homey||catalog.nativeHomeAssistant))return;
+  const prices=readPrices();
+  const design={...item,kind:'energy',appearance:readAppearance('energy')};
+  for(const name of DevicePages.energyPriceSettings){
+   if(DevicePages.validEnergyPriceField(name,prices[name]))design[name]=prices[name];
+   else delete design[name];
+  }
+  const target=form.querySelector('[data-template-price-preview]');
+  target.innerHTML=energyPagePreview(panel()||{count:3},{id:'price-template-preview'},design,true,false,'today');
+  void refreshEnergyPreview();
+ };
+ priceInputs.forEach(input=>input.addEventListener('input',previewPrices));
+ taxBasis.addEventListener('change',previewPrices);
+ const previewLook=()=>{
+  const type=kind.value;
+  const template={kind:type,appearance:readAppearance(type),name:form.elements.namedItem('name').value.trim()||studioT(pageTemplateTitles[type])};
+  const p=panel()?.count?panel():{count:3};
+  if(type==='pin'){
+   template.pinInstruction=form.elements.namedItem('pin-instruction').value.trim();
+   form.querySelector('[data-pin-template-preview]').innerHTML=pageTemplatePreview(template);
+  }
+  if(type==='incidents')form.querySelector('[data-incident-template-preview]').innerHTML=pageTemplatePreview(template);
+  if(type==='media'){
+   form.querySelector('[data-template-media-overview]').innerHTML=mediaTemplateOverview(template.name,p,template);
+   form.querySelector('[data-template-media-detail]').innerHTML=mediaTemplateDetail(p,template);
+  }
+  if(type==='energy'){
+   const selected=gridSelect.value;
+   const automatic=selected==='automatic';
+   const grid=automatic?(gridSelect.disabled?currentGrid:catalog.gridPower||currentGrid):manualGrid();
+   gridReverse.disabled=!selected||automatic;
+   form.querySelector('[data-grid-reverse-control]').hidden=gridReverse.disabled;
+   const design={...template,...grid,solar:readSolar(),battery:readBattery(),chargerPower:chargerPower.value};
+   form.querySelector('[data-template-energy-preview]').innerHTML=pageTemplatePreview(design);
+   previewPrices();
+   form.querySelector('[data-template-battery-preview]').innerHTML=design.battery?
+    energyPagePreview(p,{id:'battery-template-preview'},design,true,false,'battery'):'';
+  }
+  if(type==='waste')form.querySelector('[data-template-waste-preview]').innerHTML=wasteSelect.value?
+   pageTemplatePreview({...template,id:item.id||'waste-preview',device:wasteSelect.value,largeText:wasteLargeText.checked}):'';
+  if(type==='charger'){
+   const target=form.querySelector('[data-template-charger-preview]');
+   target.innerHTML=chargerSelect.value?pageTemplatePreview({...template,id:item.id||'charger-preview',device:chargerSelect.value}):'';
+  }
+  if(type==='heat')form.querySelector('[data-template-heat-preview]').innerHTML=pageTemplatePreview(template);
+  if(type==='cover')form.querySelector('[data-template-cover-preview]').innerHTML=pageTemplatePreview(template);
+  if(type==='detail'||type==='list')form.querySelector(`[data-page-template-kind="${type}"] [data-template-device-preview]`).innerHTML=
+   pageTemplatePreview({...template,level:form.elements.namedItem('level').checked});
+ };
+ form.addEventListener('template-look-change',previewLook);
+ form.elements.namedItem('name').addEventListener('change',previewLook);
+ form.elements.namedItem('pin-instruction').addEventListener('input',previewLook);
+ form.elements.namedItem('level').addEventListener('change',previewLook);
+ wasteSelect.addEventListener('change',previewLook);
+ wasteLargeText.addEventListener('change',previewLook);
+ chargerSelect.addEventListener('change',previewLook);
+ gridSelect.addEventListener('change',previewLook);
+ gridReverse.addEventListener('change',previewLook);
+ chargerPower.addEventListener('change',previewLook);
+ previewLook();
+ const readWeather=bindWeatherTemplateEditor(form,item.kind==='weather'?item:{},readAppearance);
+ const mediaDefaultVolume=form.elements.namedItem('media-default-volume-step');
+ const showKindFields=()=>{
+  form.querySelectorAll('[data-page-template-kind]').forEach(node=>{node.hidden=node.dataset.pageTemplateKind!==kind.value;});
+  mediaDefaultVolume.disabled=kind.value!=='media';
+  form.querySelector('[data-template-shortcut]').hidden=kind.value==='waste';
+ };
+ kind.addEventListener('change',showKindFields);
+ showKindFields();
+ const errorBox=form.querySelector('[data-page-template-error]');
+ const showError=message=>{
+  errorBox.hidden=false;
+  errorBox.textContent=studioError(message);
+  errorBox.focus();
+ };
+ const saveButton=$('[form="page-template-form"]');
+ const saveButtons=[saveButton,form.querySelector('[data-template-price-save]')];
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(saveButton.disabled)return;
+  errorBox.hidden=true;
+  const name=nameInput.value.trim();
+  const duplicate=DevicePages.templateNameConflict(state.pageTemplates||[],name,existing?.id);
+  if(!name||duplicate){
+   nameError.textContent=studioT(duplicate?DevicePages.templateNameConflictMessage:'Geef je ontwerp een naam.');
+   nameError.hidden=false;
+   nameInput.setAttribute('aria-invalid','true');
+   nameInput.setAttribute('aria-describedby',nameError.id);
+   nameInput.focus({preventScroll:true});
+   nameError.parentElement.scrollIntoView({block:'nearest'});
+   return;
+  }
+  const fields=new FormData(form);
+  const template={id:existing?.id||newStudioUuid(),name,kind:kind.value};
+  const label=fields.get('button-name').trim().normalize('NFC');
+  if(template.kind!=='waste'&&label&&DevicePages.shortcutLabel(label)!==label){showError('Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder emoji of regeleinden.');return;}
+  if(template.kind!=='waste'&&label)template.buttonName=label;
+  if(template.kind!=='waste'&&buttonIcon)template.buttonIcon=buttonIcon;
+  if(template.kind==='pin'){
+   const instruction=fields.get('pin-instruction').trim();
+   if(!DevicePages.pinFieldValid(instruction,80)){showError('Gebruik maximaal 80 UTF-8-bytes voor de schermtekst.');return;}
+   if(instruction)template.pinInstruction=instruction;
+   template.pinAttempts=Number(fields.get('pin-attempts'));
+   template.pinLockoutMinutes=Number(fields.get('pin-lockout-minutes'));
+   if(![template.pinAttempts,template.pinLockoutMinutes].every(DevicePages.pinLockoutValueValid)){
+    showError('Vul voor de PIN-blokkade een geheel getal van 1 tot 255 in.');return;
+   }
+  }
+  if(template.kind==='fixed')Object.assign(template,{screen:fields.get('screen')||null,modules:fields.getAll('module').map(value=>value||null)});
+  if(template.kind==='switch'){
+   template.screen=fields.get('switch-screen')||null;
+   template.modules=fields.getAll('switch-module').map(value=>value||null);
+   const error=DevicePages.switchError(template);
+   if(error){showError(error);return;}
+  }
+  if(template.kind==='waste'){
+   if(!wasteChoices.some(source=>source.id===wasteSelect.value)){showError('Kies een beschikbare afvalapp.');return;}
+   template.device=wasteSelect.value;
+   if(wasteLargeText.checked)template.largeText=true;
+  }
+  if(template.kind==='charger'){
+   const device=chargerSelect.value;
+   if(!(chargerSelect.disabled&&device===item.device)&&!DevicePages.chargerDevices(catalog).some(item=>item.id===device)){showError('Kies een beschikbare PowerWizard.');return;}
+   template.device=device;
+  }
+  if(template.kind==='incidents'){
+   const input=form.elements.namedItem('incident-dismiss-days');
+   template.autoDismissDays=input.value===''?null:input.valueAsNumber;
+   if(!DevicePages.incidentDays(template.autoDismissDays)){
+    showError('Kies een afmeldtermijn tussen 1 en 3650 dagen, of schakel automatisch afmelden uit.');
+    return;
+   }
+  }
+  if(template.kind==='media'){
+   template.volumeStep=mediaDefaultVolume.valueAsNumber;
+   if(!DevicePages.validMediaVolumeStep(template.volumeStep)){showError(DevicePages.mediaVolumeStepError);return;}
+  }
+  if(template.kind==='detail')template.level=fields.get('level')==='on';
+  if(template.kind==='list')template.detail=fields.get('detail');
+  if(template.kind==='energy'){
+   const selection=gridSelect.value;
+   const grid=selection==='automatic'?(gridSelect.disabled?currentGrid:catalog.gridPower||currentGrid):manualGrid();
+   if(!grid?.gridSource){showError('Kies een geldige netvermogensbron.');return;}
+   const solar=readSolar();
+   if(solar.some(item=>!item.name)){showError('Geef iedere zonne-installatie een naam.');return;}
+   const battery=readBattery();
+   if(battery?.mode==='manual'&&!battery.power){showError('Kies geldige bronnen voor het accutotaal.');return;}
+   const prices=readPrices();
+   if(Object.entries(prices).some(([name,value])=>!DevicePages.validEnergyPriceField(name,value))||
+     !DevicePages.validEnergyPriceAmount(DevicePages.energyPriceTariff(prices).offset)){
+    showError('Vul geldige bedragen en een btw-percentage van 0 tot 100 in.');return;
+   }
+   Object.assign(template,prices);
+   Object.assign(template,grid,{automaticGrid:selection==='automatic',...(solar.length?{solar}:{}),
+    ...(battery?{battery}:{}),...(chargerPower.value?{chargerPower:chargerPower.value}:{})});
+  }
+  if(template.kind==='weather'){
+   const problem=readWeather.problem();
+   if(problem){showError(problem);return;}
+   Object.assign(template,readWeather.read());
+  }
+  if(template.kind==='lamp'){
+   Object.assign(template,readLamp());
+   if(existing?.devices)template.devices=existing.devices;
+  }
+  const appearance=readAppearance(template.kind);
+  if(Object.keys(appearance).length)template.appearance=appearance;
+  if(wastePage&&(panel()!==wastePanel||!wastePanel.pages.includes(wastePage))){
+   showError('Ongeldige afvalbeheerpagina.');return;
+  }
+  const templates=existing?state.pageTemplates.map(value=>value.id===template.id?template:value):[...(state.pageTemplates||[]),template];
+  const original=state;
+  const linkedPanels=state.panels.filter(panel=>DevicePages.templateIdsForPanel(state,panel.id).has(template.id));
+  const candidate={...state,pageTemplates:templates};
+  candidate.panels=state.panels.map(panel=>linkedPanels.includes(panel)?
+   {...DevicePages.applyFixed(candidate,panel),dirty:true}:panel);
+  if(copyForPage){
+   const pages=wastePanel.pages.map(page=>page===wastePage?{...page,templateId:template.id}:page);
+   candidate.panels=candidate.panels.map(item=>item===wastePanel?{...item,pages,dirty:true}:item);
+  }
+  const error=DevicePages.check(candidate);
+  if(error){showError(error);return;}
+  saveButtons.forEach(button=>{button.disabled=true;});
+  state=candidate;
+  try{
+   persist();
+   await queueSave();
+  }catch(error){
+   if(state===candidate)state=original;
+   if(form.isConnected)showError(error.message);
+   return;
+  }finally{saveButtons.forEach(button=>{button.disabled=false;});}
+  if(form.isConnected)closeModal();
+  render();
+ });
+ if(!existing)nameInput.focus();
+ else if(focusPrices&&existing.kind==='energy')priceInputs[0].focus();
+}
+
+function availablePageDevices(lampsOnly=false, rooms=false){
+ return DevicePages.availablePageDevices(catalog,lampsOnly,rooms);
+}
+
+function mqttPageDevice(row){
+ const read=name=>row.querySelector(`[name="${name}"]`).value.trim();
+ const broker=read('broker'),name=read('device-name');
+ const input=(topic,type)=>({broker,topic,type,format:'plain',path:''});
+ const message=(topic,payload)=>({broker,topic,payload,event:'click'});
+ const status=input(read('status'),'text'),toggle=message(read('command'),read('toggle'));
+ const level=read('level')?input(read('level'),'number'):null;
+ const adjust=read('adjust')?[message(read('adjust'),read('down')),message(read('adjust'),read('up'))]:[];
+ for(const [config,isAction] of [[status,false],[toggle,true],...(level?[[level,false]]:[]),...adjust.map(config=>[config,true])]){
+  const error=MqttModel.check(config,isAction);
+  if(error)throw Error(error);
+ }
+ return {id:row.dataset.entry||newStudioUuid(),name,status:MqttModel.encode(status),
+  ...(level?{level:MqttModel.encode(level)}:{}),actions:[MqttModel.encode(toggle),...([0,1].map(i=>adjust[i]?MqttModel.encode(adjust[i]):null))]};
+}
+
+function placeTemplatePage(target,template,{existing,position,name,devices,deviceGroups,returnPage,shortcutSource,incidentCategories,incidentRecentHours,incidentBannerHours,incidentBannerMode}={}){
+ const next={...existing,id:existing?.id||newStudioUuid(),name:name||template.name,
+  enabled:existing?.enabled??true,screen:null,modules:[],templateId:template.id};
+ if(position)next.canvasPosition=position;
+ if(DevicePages.designTemplate(template.kind)){
+  if(template.kind==='switch'&&!DevicePages.switchFits(template,target))throw Error(DevicePages.SWITCH_COUNT);
+  next.screen=template.screen;
+  next.modules=template.modules.slice(0,target.count);
+ }else if(template.kind==='incidents'){
+  next.incidentCategories=incidentCategories;
+  next.incidentRecentHours=incidentRecentHours;
+  next.incidentBannerHours=incidentBannerHours;
+ }else if(template.kind==='waste'){
+  if(!WasteTemplates.choices(catalog).some(source=>source.id===template.device))
+   throw Error('Kies een beschikbare afvalapp.');
+ }else if(template.kind==='charger'){
+  if(!DevicePages.chargerDevices(catalog).some(device=>device.id===template.device))
+   throw Error('Kies een beschikbare PowerWizard.');
+  if(!previewFirmwareSupports(target,DevicePages.CHARGER_BUILD))
+   throw Error('Voor de laadpaalpagina is paneelfirmware 0.3.197 of nieuwer nodig.');
+ }else if(!['weather','energy'].includes(template.kind)){
+  if(template.kind==='cover'&&!previewFirmwareSupports(target,DevicePages.COVER_BUILD))
+   throw Error('Voor raambekleding is nieuwere paneelfirmware nodig.');
+  next.returnPage=returnPage;
+  next.devices=template.kind==='lamp'?DevicePages.lampDevices(template,devices):devices;
+  if(deviceGroups?.length)next.deviceGroups=deviceGroups;
+  else delete next.deviceGroups;
+ }
+ let pages=existing?target.pages.map(pg=>pg===existing?next:pg):[...target.pages,next];
+ const sourcePage=shortcutSource&&target.pages.find(pg=>pg.id===shortcutSource.page);
+ const directChargerLink=sourcePage&&template.kind==='charger'&&DevicePages.pageKind(state,sourcePage)==='energy';
+ if(next.enabled&&!directChargerLink&&catalog.homey===true&&['charger','energy'].includes(template.kind)){
+  const byKind=kind=>pages.filter(pg=>pg.enabled&&DevicePages.resolve(state,pg.templateId)?.kind===kind);
+  const energies=byKind('energy');
+  const energy=template.kind==='energy'?next:energies.find(pg=>pg.id===page()?.id)||energies[0];
+  const charger=template.kind==='charger'?next:byKind('charger')[0];
+  const layout={...target,pages};
+  if(energy&&charger&&DevicePages.chargerDevices(catalog).some(device=>device.id===DevicePages.resolve(state,charger.templateId)?.device)&&
+     !DevicePages.energyChargerLink(state,layout,energy)){
+   const build=Number(/^0\.3\.(\d+)$/.exec(panelPresence(target.id).firmware||'')?.[1])||Infinity;
+   const energyTemplate=DevicePages.resolve(state,energy.templateId);
+   const key=DevicePages.energyChargerPosition(layout,energy,energyTemplate,build);
+   if(key)pages=pages.map(pg=>pg===energy?{...pg,navigation:{...pg.navigation,
+    [key.button]:{page:charger.id,gesture:key.gesture}}}:pg);
+  }
+ }
+ if(shortcutSource){
+  const from=pages.find(pg=>pg.id===shortcutSource.page);
+  if(!from?.enabled||!DevicePages.shortcutSlot(state,target,from,shortcutSource.button)||!DevicePages.canConnect(state,from,next))
+   throw Error('Kies een vrije knop voor de sjabloonkoppeling.');
+  pages=pages.map(pg=>pg===from?{...pg,navigation:{...pg.navigation,
+   [shortcutSource.button]:{page:next.id,gesture:'click',templateButton:true}}}:pg);
+ }
+ const updatedPanel={...target,pages};
+ if(incidentBannerMode!==undefined)updatedPanel.incidentBannerMode=incidentBannerMode;
+ // Shared snapshots contain the selected categories but keep private MQTT sources on the owner.
+ const sharedIncidentCategories=new Map((typeof sharedPanelEditor!=='undefined'?
+  sharedPanelEditor?.snapshot.state.panels.find(panel=>panel.id===target.id)?.pages||[]:[])
+  .filter(page=>page.incidentCategories).map(page=>[page.id,page.incidentCategories]));
+ const error=pages.length>15?'Gebruik één tot vijftien pagina’s per paneel.':
+  DevicePages.check({...state,panels:state.panels.map(item=>item===target?updatedPanel:item)},{sharedIncidentCategories});
+ if(error)throw Error(error);
+ Object.assign(target,updatedPanel);
+ if(shortcutSource)pageMapSource=null;
+ mark();
+ closeModal();
+ selectPage(next.id);
+ if(position){
+  const card=document.querySelector(`[data-map-page="${CSS.escape(next.id)}"]`);
+  card?.scrollIntoView({block:'nearest',inline:'nearest'});
+  card?.querySelector('[data-map-heading]').focus({preventScroll:true});
+ }
+}
+
+/** Finds the insertion edge or group under the pointer without changing the layout. */
+function templateDeviceDropTarget(rows,row,hit,y,grouping){
+ if(!hit||!rows.contains(hit))return null;
+ const card=hit.closest('.page-device-card');
+ const group=hit.closest('.page-device-group');
+ const ownGroup=row.closest('.page-device-group');
+ const sameGroup=group&&group===ownGroup;
+ const canGroup=grouping&&row.matches('.page-device-card');
+ let target=sameGroup&&canGroup&&card?card:group||card;
+ if(!target){
+  target=Array.from(rows.children).find(item=>y<item.getBoundingClientRect().top);
+  return target?(target===row?null:{target,edge:'before'}):
+   (rows.lastElementChild===row?null:{target:rows.lastElementChild,edge:'after'});
+ }
+ if(target===row)return null;
+ const bounds=target.getBoundingClientRect();
+ const edgeSize=canGroup&&(!sameGroup||target===group)?Math.min(24,bounds.height/4):bounds.height/2;
+ const edge=y<bounds.top+edgeSize?'before':y>=bounds.bottom-edgeSize?'after':'inside';
+ if(sameGroup&&edge==='inside'){
+  const members=hit.closest('.page-device-group-members');
+  const next=members&&Array.from(members.children).find(item=>y<item.getBoundingClientRect().top);
+  return next&&next!==row?{target:next,edge:'before'}:null;
+ }
+ return {target,edge};
+}
+
+/** Lets non-interactive card space lift a device or group using the primary pointer. */
+function bindTemplateDeviceDrag(rows,dropRow,grouping,canMove){
+ const dialog=rows.closest('dialog'),scrollBody=rows.closest('.modalbody');
+ const ignored='button,input,select,textarea,label,a,[role=button],[tabindex],[contenteditable]';
+ let active=false;
+ rows.addEventListener('pointerdown',event=>{
+  const target=event.target;
+  const row=target.closest('.page-device-card,.page-device-group');
+  if(active||!row||event.button!==0||!event.isPrimary||target.closest(ignored)||!canMove(row))return;
+  active=true;
+  const pointer=event.pointerId;
+  let x=event.clientX,y=event.clientY,frame=0,destination=null,preview,width,height;
+  const listeners=new AbortController(),options={signal:listeners.signal};
+
+  /** Moves the lifted label and marks the prospective destination. */
+  function showDestination(){
+   const left=x+14+width>innerWidth?Math.max(0,x-width-14):x+14;
+   preview.style.transform=`translate(${left}px,${Math.min(y+14,innerHeight-height)}px)`;
+   const next=templateDeviceDropTarget(rows,row,document.elementFromPoint(x,y),y,grouping);
+   if(destination?.target===next?.target&&destination?.edge===next?.edge)return;
+   if(destination)delete destination.target.dataset.dropEdge;
+   destination=next;
+   if(destination)destination.target.dataset.dropEdge=destination.edge;
+   preview.toggleAttribute('data-grouping',destination?.edge==='inside');
+  }
+
+  /** Scrolls the modal while the pointer is held near the visible list edge. */
+  function scrollAtEdge(){
+   if(!rows.isConnected||!dialog.open){finish();return;}
+   const {top,bottom}=scrollBody.getBoundingClientRect();
+   const edge=36;
+   const distance=y<top+edge ? y-top-edge : Math.max(0,y-bottom+edge);
+   if(distance){
+    const previous=scrollBody.scrollTop;
+    scrollBody.scrollTop+=Math.max(-14,Math.min(14,distance/3));
+    if(previous!==scrollBody.scrollTop)showDestination();
+   }
+   frame=requestAnimationFrame(scrollAtEdge);
+  }
+
+  /** Clears the drag affordances and applies only a completed pointer drop. */
+  function finish(next){
+   if(next?.pointerId!==undefined&&next.pointerId!==pointer)return;
+   const drop=next?.type==='pointerup'&&preview&&rows.contains(row);
+   if(drop){x=next.clientX;y=next.clientY;showDestination();}
+   active=false;
+   cancelAnimationFrame(frame);
+   listeners.abort();
+   if(row.hasPointerCapture(pointer))row.releasePointerCapture(pointer);
+   delete row.dataset.dragging;
+   preview?.remove();
+   if(destination)delete destination.target.dataset.dropEdge;
+   if(drop&&destination)dropRow(row,destination.target,destination.edge);
+  }
+
+  document.addEventListener('pointermove',next=>{
+   if(next.pointerId!==pointer)return;
+   x=next.clientX;y=next.clientY;
+   if(!preview&&Math.hypot(x-event.clientX,y-event.clientY)<5)return;
+   if(!preview){
+    preview=document.createElement('div');
+    preview.className='page-device-drag-preview';
+    preview.setAttribute('aria-hidden','true');
+    const name=row.querySelector(row.matches('.page-device-group')?'[name="group-name"]':'[name="device-name"]');
+    const source=row.querySelector('select[name="device"]');
+    preview.textContent=name?.value.trim()||source?.selectedOptions[0]?.textContent||studioT('Apparaat');
+    dialog.append(preview);
+    width=preview.offsetWidth;
+    height=preview.offsetHeight;
+    row.dataset.dragging='true';
+    frame=requestAnimationFrame(scrollAtEdge);
+   }
+   showDestination();
+  },options);
+  row.setPointerCapture(pointer);
+  for(const name of ['pointerup','pointercancel'])document.addEventListener(name,finish,options);
+  row.addEventListener('lostpointercapture',finish,options);
+  window.addEventListener('blur',finish,options);
+  dialog.addEventListener('close',finish,options);
+  dialog.addEventListener('keydown',next=>{
+   if(next.key!=='Escape'||!preview)return;
+   next.preventDefault();
+   next.stopPropagation();
+   finish();
+  },{...options,capture:true});
+ });
+}
+
+/** Adds a reversible Open and Close control to the selected covering's device row. */
+function bindCoverDirection(fields,select,choices,saved){
+ const controls=document.createElement('div');
+ controls.className='page-device-cover-direction';
+ const tooltipId='cover-direction-'+newStudioUuid();
+ controls.innerHTML=`<span class="page-device-cover-direction-trigger">
+  <button type="button" aria-pressed="false" aria-describedby="${tooltipId}">
+   <span aria-hidden="true">${svg('swapDirection')}</span>${esc(studioT('Open en Dicht omwisselen'))}</button>
+  <span class="page-device-cover-direction-tooltip" id="${tooltipId}" role="tooltip">${esc(studioT('Keert de richting van deze zonwering op het paneel om.'))}</span>
+ </span>
+  <input type="checkbox" name="cover-direction" hidden>
+  <span class="page-device-cover-direction-status" aria-hidden="true">${esc(studioT('Omgewisseld'))}</span>`;
+ fields.append(controls);
+ const trigger=controls.querySelector('.page-device-cover-direction-trigger');
+ const button=trigger.querySelector('button');
+ const setting=controls.querySelector('input');
+ /** Allows the tooltip to reappear after leaving its trigger. */
+ const resetTooltip=()=>{delete trigger.dataset.tooltipDismissed;};
+ trigger.addEventListener('pointerleave',resetTooltip);
+ trigger.addEventListener('focusout',resetTooltip);
+ button.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||trigger.dataset.tooltipDismissed||!trigger.matches(':hover,:has(button:focus-visible)'))return;
+  event.preventDefault();
+  event.stopPropagation();
+  trigger.dataset.tooltipDismissed='true';
+ });
+ const status=controls.querySelector('.page-device-cover-direction-status');
+ const showDirection=()=>{
+  button.setAttribute('aria-pressed',String(setting.checked));
+  status.hidden=!setting.checked;
+ };
+ const selectCover=()=>{
+  const device=choices.find(device=>device.id===select.value);
+  const [open,close]=device?.actions||[];
+  controls.hidden=!open||!close||open===close;
+  setting.checked=!controls.hidden&&saved?.id===device.id&&saved.actions[0]===close;
+  showDirection();
+ };
+ select.addEventListener('change',selectCover);
+ button.addEventListener('click',()=>{
+  setting.checked=!setting.checked;
+  showDirection();
+ });
+ selectCover();
+}
+
+/** Opens device and instance settings for a panel page template. */
+function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
+ const target=panel(),origin=page();
+ const model=DevicePages.resolve(state,templateId);
+ if(!model||model.kind==='fixed')return;
+ if(model.kind==='waste'&&existing)return editPageTemplate(templateId,{wastePage:existing});
+ if(model.kind==='incidents')return openIncidentPlacement(model,existing,target,incidentSettings=>
+  placeTemplatePage(target,model,{existing,position,shortcutSource,name:existing?.name,...incidentSettings}));
+ const destinations=DevicePages.navigable(state,target);
+ const defaultReturnId=existing?.returnPage||destinations.find(pg=>pg.id===shortcutSource?.page)?.id||
+  (destinations.includes(origin)?origin.id:destinations[0]?.id);
+ const lamp=model.kind==='lamp',media=model.kind==='media',heat=model.kind==='heat',cover=model.kind==='cover';
+ const defaultVolumeStep=model.volumeStep??DevicePages.defaultMediaVolumeStep;
+ const grouping=DevicePages.groupKinds.includes(model.kind);
+ const manual=!catalog.homey&&!catalog.nativeHomeAssistant;
+ const usesCatalogue=!manual||lamp||media||heat||cover;
+ const byName=(a,b)=>a.name.localeCompare(b.name);
+ const plugs=lamp&&model.deviceType==='socket';
+ const hueRooms=lamp&&model.deviceType==='room';
+ const localHue=(plugs||hueRooms)&&manual&&catalog.homey===false&&studioEditingController()==='desktop';
+ const hueChoices=localHue?DevicePages.availablePageDevices({devices:catalog.devices.filter(device=>
+  device.class===(plugs?'socket':'hue-room')&&device.id.startsWith('studio-light-room:hue-'))},hueRooms,true):[];
+ const selectable=(plugs||hueRooms?hueChoices:cover?DevicePages.coverDevices(catalog.devices):heat?DevicePages.heatDevices(catalog.devices):media?DevicePages.mediaDevices(catalog.devices,catalog.nativeHomeAssistant):manual?[]:availablePageDevices(lamp)).sort(byName);
+ const savedCovers={devices:cover?existing?.devices||model.devices||[]:[]};
+ if(cover)DevicePages.refreshCoverDevices(savedCovers,selectable);
+ const savedCoverById=new Map(savedCovers.devices.map(device=>[device.id,device]));
+ const rooms=lamp&&!plugs&&!hueRooms&&!manual?availablePageDevices(true,true).sort(byName):[];
+ const brokerOptions=(configuration.brokers||[]).filter(item=>item.enabled&&!item.protected).map(item=>({id:item.brokerid,name:item.name||item.brokerid}));
+ const field=(title,name,value,required=false)=>pageTemplateField(title,`<input name="${name}" value="${esc(value||'')}" ${required?'required':''}>`);
+ const headerActions=existing?`<button type="button" class="small" data-device-page-template>${studioT('Sjablooninstellingen bewerken')}</button>`:'';
+ modal(studioT('Apparaten kiezen'),model.name,`<form id="place-page-template">
+  <p class="page-device-intro">${studioT('Voeg hier jouw apparaten toe aan het sjabloon.')}</p>
+  <div class="page-device-settings">
+   ${pageTemplateField('Paginanaam',`<input name="name" maxlength="80" value="${esc(existing?.name||'')}">`)}
+   ${pageTemplateField('Terugkeerpagina zonder herkomst',`<select name="return-page">${pageTemplateOptions(destinations.filter(pg=>pg!==existing),defaultReturnId)}</select>`)}
+  </div>
+  <p class="page-device-intro">${studioT(grouping?'Sleep tussen de blokken om te ordenen. Sleep op een blok om te groeperen.':'Sleep om de volgorde te wijzigen')}</p>
+  <div class="page-device-rows" data-device-page-rows></div>
+  <div class="page-device-group-status" role="status"></div>
+  <div class="page-device-add-actions">
+   <button type="button" class="page-device-add" data-device-page-add ${['list','lamp','cover','media','heat'].includes(model.kind)?'':'hidden'}>
+    <span aria-hidden="true">+</span> ${studioT(plugs?'Stekker toevoegen':hueRooms?'Ruimte toevoegen':heat?'Kamer toevoegen':lamp?'Lamp toevoegen':cover?'Raambekleding toevoegen':'Apparaat toevoegen')}
+   </button>
+   ${lamp&&!plugs&&!hueRooms&&!manual?`<button type="button" class="page-device-add" data-device-page-add-room ${rooms.length?'':'disabled'}>
+    <span aria-hidden="true">+</span> ${studioT('Ruimte toevoegen')}
+   </button>`:''}
+  </div>
+  <p class="page-device-error" role="alert" data-page-template-error></p></form>`,
+  `<button data-action="close">${studioT('Annuleren')}</button><button class="primary" type="submit" form="place-page-template">${studioT('Bewaren')}</button>`,{headerActions});
+ const form=$('#place-page-template');
+ const rows=form.querySelector('[data-device-page-rows]');
+ const add=form.querySelector('[data-device-page-add]');
+ const addRoom=form.querySelector('[data-device-page-add-room]');
+ const deviceChoices=new WeakMap();
+ const retainedDevices=new WeakMap();
+ const editingController=studioEditingController();
+ const groupStatus=form.querySelector('.page-device-group-status');
+ const deviceRows=()=>Array.from(rows.querySelectorAll('.page-device-card'));
+ const groupRows=()=>Array.from(rows.children).filter(row=>row.matches('.page-device-group'));
+
+ /** Updates source availability and the actions available in the current arrangement. */
+ const refreshRows=()=>{
+  const selections=Array.from(rows.querySelectorAll('select[name="device"]'),select=>[select,select.value]);
+  const used=new Set(selections.map(([,id])=>id));
+  for(const [select,id] of selections){
+   const {choices,placeholder}=deviceChoices.get(select);
+   select.innerHTML=templateSourceOptions(choices.filter(device=>device.id===id||!used.has(device.id)),id,placeholder);
+  }
+  add.disabled=usesCatalogue&&!selectable.some(device=>!used.has(device.id));
+  if(addRoom)addRoom.disabled=!rooms.some(room=>!used.has(room.id));
+  refreshArrangement();
+ };
+
+ /** Updates controls according to the current block arrangement. */
+ function refreshArrangement(){
+  const allRows=deviceRows();
+  for(const row of allRows){
+   const locked=!grouping&&retainedDevices.has(row);
+   row.querySelector('[data-device-page-up]').disabled=locked||!row.previousElementSibling;
+   row.querySelector('[data-device-page-down]').disabled=locked||!row.nextElementSibling;
+   row.toggleAttribute('data-movable',!locked&&allRows.length>1);
+   const extract=row.querySelector('[data-group-extract]');
+   if(extract)extract.hidden=row.parentElement===rows;
+  }
+  for(const group of groupRows()){
+   group.querySelector('[data-group-up]').disabled=!group.previousElementSibling;
+   group.querySelector('[data-group-down]').disabled=!group.nextElementSibling;
+  }
+ }
+
+ /** Finds the first editable field or focusable source on a device card. */
+ const firstField=card=>card.querySelector('select:not(:disabled),input:not(:disabled),.template-source-badge[tabindex]');
+
+ /** Removes group containers whose last two members have been separated. */
+ function flattenSmallGroups(){
+  for(const group of groupRows()){
+   const members=group.querySelector('.page-device-group-members');
+   if(members.childElementCount<2)group.replaceWith(...members.children);
+  }
+ }
+
+ /** Creates the group controls and keeps all member inputs in the existing form. */
+ function addGroup(id,name,firstRow){
+  const group=document.createElement('section');
+  group.className='page-device-group';
+  group.dataset.deviceGroup=id;
+  group.innerHTML=`<div class="page-device-group-title">
+   ${field('Groepsnaam','group-name',name)}
+   <div class="page-device-actions">
+    <button type="button" data-group-up aria-label="${esc(studioT('Omhoog verplaatsen'))}">↑</button>
+    <button type="button" data-group-down aria-label="${esc(studioT('Omlaag verplaatsen'))}">↓</button>
+    <button type="button" data-group-dissolve>${esc(studioT('Ontbinden'))}</button>
+   </div></div><div class="page-device-group-members"></div>`;
+  const input=group.querySelector('input');
+  input.placeholder=studioT('Groep');
+  input.maxLength=80;
+  const members=group.lastElementChild;
+  rows.insertBefore(group,firstRow);
+  group.querySelector('[data-group-dissolve]').addEventListener('click',()=>{
+   const first=members.firstElementChild;
+   group.replaceWith(...members.children);
+   refreshRows();
+   if(first)firstField(first)?.focus();
+  });
+  group.querySelector('[data-group-up]').addEventListener('click',()=>moveRow(group,group.previousElementSibling));
+  group.querySelector('[data-group-down]').addEventListener('click',()=>moveRow(group,group.nextElementSibling?.nextElementSibling||null));
+  return group;
+ }
+
+ /** Moves a device or group within its current list using the existing arrows. */
+ function moveRow(row,before){
+  if(!grouping&&retainedDevices.has(row)||before===row||before===row.nextElementSibling)return false;
+  row.parentElement.insertBefore(row,before);
+  refreshArrangement();
+  return true;
+ }
+
+ /** Applies a drop or extracts a device from its group. */
+ function dropRow(row,destination,edge){
+  if(edge==='inside'){
+   let group=destination.closest('.page-device-group');
+   if(group?.contains(row))return;
+   if(group?.lastElementChild.childElementCount>=DevicePages.maxDeviceGroupMembers){
+    groupStatus.textContent=studioT('Deze groep heeft het maximale aantal apparaten.');
+    return;
+   }
+   if(!group){
+    const select=destination.querySelector('select[name="device"]');
+    const name=destination.querySelector('[name="device-name"]')?.value.trim()||
+     deviceChoices.get(select)?.choices.find(device=>device.id===select.value)?.name||
+     retainedDevices.get(destination)?.name||studioT('Groep');
+    group=addGroup(newStudioUuid(),name.slice(0,80),destination);
+    group.lastElementChild.append(destination);
+   }
+   group.lastElementChild.append(row);
+  }else{
+   const container=destination.parentElement;
+   container.insertBefore(row,edge==='before'?destination:destination.nextElementSibling);
+  }
+  groupStatus.textContent='';
+  flattenSmallGroups();
+  refreshArrangement();
+ }
+ bindTemplateDeviceDrag(rows,dropRow,grouping,row=>row.matches('[data-movable],.page-device-group'));
+ function addDevice(initial,room=!plugs&&!hueRooms&&DevicePages.isLightRoom(initial?.id)){
+  const row=document.createElement('fieldset');
+  row.className='page-device-card';
+  row.dataset.entry=initial?.id||'';
+  const savedController=studioSourceController(initial?.status)||studioSourceController(initial?.id);
+  const locked=Boolean(savedController&&editingController&&savedController!==editingController);
+  if(locked){
+   retainedDevices.set(row,initial);
+   row.dataset.foreignSource='true';
+   row.title=studioT('Bewerken in ⟦0⟧',{0:controllerConnections[savedController].title});
+  }
+  const fields=document.createElement('div');
+  fields.className='page-device-fields';
+  if(usesCatalogue){
+   const options=room?rooms:selectable;
+   const choices=initial&&!options.some(device=>device.id===initial.id)?[...options,initial]:options;
+   const label=plugs?'Stekker':hueRooms||room?'Ruimte':lamp?'Lamp':heat?'Thermostaat':cover?'Raambekleding':'Apparaat';
+   const placeholder=plugs?'Kies een stekker':hueRooms||room?'Kies een ruimte':lamp?'Kies een lamp':heat?'Kies een thermostaat':cover?'Kies een raambekleding':'Kies een apparaat';
+   fields.innerHTML=`<div class="page-device-source" data-template-source></div>`+
+    pageTemplateField(label,`<select name="device" required>${templateSourceOptions(choices,initial?.id,placeholder)}</select>`)+
+    field('Weergavenaam','device-name',initial?.name);
+   const select=fields.querySelector('select[name="device"]');
+   const displayName=fields.querySelector('[name="device-name"]');
+   deviceChoices.set(select,{choices,placeholder});
+   if(cover&&!locked)bindCoverDirection(fields,select,options,savedCoverById.get(initial?.id));
+   const badge=fields.querySelector('[data-template-source]');
+   const updateBadge=()=>{badge.innerHTML=studioSourceBadge(studioSourceController(select.value),locked);};
+   updateBadge();
+   const heatFields=document.createElement('div');
+   if(heat)fields.append(heatFields);
+   const updateHeatFields=device=>{
+    if(!heat)return;
+    if(!device){heatFields.replaceChildren();return;}
+    const slots=DevicePages.heatKeys(target).length;
+    const defaults=(device.controls||device.modes).slice(0,slots);
+    const checked=mode=>defaults.some(choice=>choice.source===mode.source&&choice.value===mode.value);
+    const measuredOptions=catalog.devices.flatMap(item=>(item.capabilities||[])
+     .filter(cap=>cap.id.split('.')[0]==='measure_temperature'&&cap.type==='number'&&cap.getable&&(!cap.units||cap.units===device.unit))
+     .map(cap=>({id:item.id+'|'+cap.id,name:item.name+' · '+(cap.title||studioT('Gemeten temperatuur'))})));
+    if(!measuredOptions.some(choice=>choice.id===device.measured))
+     measuredOptions.unshift({id:device.measured,name:studioT('Gemeten temperatuur')});
+    heatFields.innerHTML=pageTemplateField('Gemeten temperatuur',`<select name="heat-measured">${pageTemplateOptions(measuredOptions,device.measured,'Kies een temperatuurbron')}</select>`)+
+     (device.modes.length?`<p>${esc(studioT('Standen (maximaal ⟦0⟧)',{0:slots}))}</p>`+
+      device.modes.map((mode,index)=>`<label class="toggleline"><input type="checkbox" name="heat-control" value="${index}" ${checked(mode)?'checked':''}> ${esc(studioT(mode.label))}</label>`).join(''):'');
+    const controls=[...heatFields.querySelectorAll('[name=heat-control]')];
+    const limitControls=()=>{
+     const full=controls.filter(control=>control.checked).length>=slots;
+     controls.forEach(control=>{control.disabled=full&&!control.checked;});
+    };
+    heatFields.onchange=limitControls;
+    limitControls();
+   };
+   const volumeFields=media?document.createElement('div'):null;
+   if(volumeFields)fields.append(volumeFields);
+   /** Shows the saved step or copies the current template default for a new selection. */
+   const updateVolumeFields=device=>{
+    const adjustable=DevicePages.mediaVolumeStep(device)!==undefined;
+    const savedStep=device?.id===initial?.id?DevicePages.mediaVolumeStep(initial):undefined;
+    const step=savedStep??defaultVolumeStep;
+    volumeFields.innerHTML=adjustable?mediaVolumeStepField('Volumestap (%)','media-volume-step',step):'';
+    volumeFields.hidden=!adjustable;
+   };
+   if(media)updateVolumeFields(choices.find(device=>device.id===initial?.id));
+   updateHeatFields(initial);
+   if(locked)for(const control of fields.querySelectorAll('input,select'))control.disabled=true;
+   select.addEventListener('change',()=>{
+    const device=choices.find(device=>device.id===select.value);
+    displayName.value=device?.name||'';
+    updateHeatFields(device);
+    if(media)updateVolumeFields(device);
+    updateBadge();
+    refreshRows();
+   });
+  }else{
+   const status=MqttModel.decode(initial?.status),toggle=MqttModel.decode(initial?.actions?.[0]);
+   const down=MqttModel.decode(initial?.actions?.[1]),up=MqttModel.decode(initial?.actions?.[2]);
+   fields.innerHTML=field('Weergavenaam','device-name',initial?.name,true)+
+    pageTemplateField('MQTT-server',`<select name="broker" required>${pageTemplateOptions(brokerOptions,status?.broker)}</select>`)+
+    field('Status-topic','status',status?.topic,true)+field('Knopactie-topic','command',toggle?.topic,true)+
+    field('Bericht voor aan / uit','toggle',toggle?.payload??'TOGGLE')+
+    field('Niveau-topic (optioneel)','level',MqttModel.decode(initial?.level)?.topic)+
+    field('Aanpassen-topic (optioneel)','adjust',down?.topic)+field('Bericht voor minder','down',down?.payload??'-5')+
+    field('Bericht voor meer','up',up?.payload??'5');
+  }
+  const actions=document.createElement('div');
+  actions.className='page-device-actions';
+  const upName=esc(studioT('Omhoog verplaatsen')), downName=esc(studioT('Omlaag verplaatsen'));
+  const removeName=esc(studioT('Verwijderen'));
+  actions.innerHTML=`${grouping?`<button type="button" data-group-extract hidden>${esc(studioT('Uit groep halen'))}</button>`:''}
+   <button type="button" data-device-page-up aria-label="${upName}" title="${upName}">
+    <span aria-hidden="true">↑</span></button>
+   <button type="button" data-device-page-down aria-label="${downName}" title="${downName}">
+    <span aria-hidden="true">↓</span></button>
+   <button type="button" class="danger" data-device-page-remove aria-label="${removeName}" title="${removeName}">
+    <span aria-hidden="true">${svg('trash')}</span></button>`;
+  actions.querySelector('[data-group-extract]')?.addEventListener('click',()=>{
+   const group=row.closest('.page-device-group');
+   if(group)dropRow(row,group,'after');
+  });
+  const up=actions.querySelector('[data-device-page-up]'),down=actions.querySelector('[data-device-page-down]');
+  up.addEventListener('click',()=>{
+   if(!up.disabled&&moveRow(row,row.previousElementSibling))(up.disabled?down:up).focus();
+  });
+  down.addEventListener('click',()=>{
+   if(!down.disabled&&moveRow(row,row.nextElementSibling.nextElementSibling))(down.disabled?up:down).focus();
+  });
+  actions.querySelector('[data-device-page-remove]').addEventListener('click',()=>{
+   const next=row.nextElementSibling||row.previousElementSibling;
+   row.remove();
+   flattenSmallGroups();
+   const focusRow=next?.matches('.page-device-card')?next:deviceRows()[0]||addDevice(undefined,room);
+   refreshRows();
+   firstField(focusRow)?.focus();
+  });
+  row.append(fields,actions);
+  rows.append(row);
+  return row;
+ }
+ const initialRows=new Map((existing?.devices||model.devices||[]).map(item=>[item.id,addDevice(item)]));
+ for(const saved of existing?.deviceGroups||[]){
+  const members=saved.members.map(id=>initialRows.get(id));
+  const first=[...rows.children].find(row=>members.includes(row));
+  addGroup(saved.id,saved.name,first).lastElementChild.append(...members);
+ }
+ if(!rows.childElementCount)addDevice();
+ refreshRows();
+ function addAndFocus(room){
+  const row=addDevice(undefined,room);
+  refreshRows();
+  row.querySelector('select,input').focus();
+ }
+ add.addEventListener('click',()=>addAndFocus(false));
+ addRoom?.addEventListener('click',()=>addAndFocus(true));
+ const templateButton=form.closest('dialog').querySelector('[data-device-page-template]');
+ if(templateButton){
+  const deviceDraft=()=>JSON.stringify([deviceRows().map(row=>row.closest('.page-device-group')?.dataset.deviceGroup||''),...new FormData(form)]);
+  const originalDraft=deviceDraft();
+  const openSettings=()=>{
+   if(!form.closest('dialog')?.open||!DevicePages.resolve(state,templateId))return;
+   if(deviceDraft()!==originalDraft){
+    const error=form.querySelector('[data-page-template-error]');
+    error.textContent=studioT('Bewaar eerst je wijzigingen aan deze pagina.');
+    error.scrollIntoView({block:'nearest'});
+    return;
+   }
+   openPageTemplate(templateId);
+  };
+  templateButton.addEventListener('click',async ()=>{
+   templateButton.disabled=true;
+   try{
+    await ensureVisualExamples().catch(()=>{});
+    if(form.isConnected)await openWithEditorCatalogue(templateButton,openSettings);
+   }finally{templateButton.disabled=false;}
+  });
+ }
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const fields=new FormData(form);
+  const submit=event.submitter;
+  if(panel()!==target||submit?.disabled)return;
+  if(submit)submit.disabled=true;
+  try{
+   const orderedRows=deviceRows();
+   const devices=orderedRows.map(row=>{
+    if(retainedDevices.has(row))return retainedDevices.get(row);
+    if(!usesCatalogue)return mqttPageDevice(row);
+    const id=row.querySelector('[name=device]').value;
+    const source=(!plugs&&!hueRooms&&DevicePages.isLightRoom(id)?rooms:selectable).find(device=>device.id===id)||existing?.devices?.find(device=>device.id===id)||model.devices?.find(device=>device.id===id);
+    if(!source)throw Error(model.kind==='lamp'?'Kies een lamp.':'Kies een apparaat.');
+    const name=row.querySelector('[name=device-name]').value.trim();
+    if(heat){
+     const measured=row.querySelector('[name=heat-measured]').value;
+     const selected=Array.from(row.querySelectorAll('[name=heat-control]:checked'),key=>source.modes[Number(key.value)]);
+     return {...source,name:name||source.name,measured,controls:selected};
+    }
+    const volumeStep=row.querySelector('[name=media-volume-step]');
+    if(volumeStep)return DevicePages.withMediaVolumeStep({...source,name:name||source.name},volumeStep.valueAsNumber);
+    if(cover&&row.querySelector('[name=cover-direction]')?.checked){
+     const [open,close,...rest]=source.actions;
+     return {...source,name:name||source.name,actions:[close,open,...rest]};
+    }
+    return {...source,name:name||source.name};
+   });
+   const ids=new Map(orderedRows.map((row,index)=>[row,devices[index].id]));
+   const deviceGroups=groupRows().map(group=>({id:group.dataset.deviceGroup,
+    name:group.querySelector('[name=group-name]').value.trim()||studioT('Groep'),members:[...group.lastElementChild.children].map(row=>ids.get(row))}));
+   if(typeof authorizeTemplateDevices==='function'){
+    await authorizeTemplateDevices(devices);
+    if(!form.isConnected||panel()!==target)return;
+   }
+   placeTemplatePage(target,model,{existing,position,name:fields.get('name').trim(),
+    returnPage:fields.get('return-page'),devices,deviceGroups,shortcutSource});
+  }catch(error){
+   form.querySelector('[data-page-template-error]').textContent=studioError(error.message);
+  }finally{if(submit)submit.disabled=false;}
+ });
+}
+
+function askRemovePanelPage(id){
+ const p=panel(),pg=p.pages.find(item=>item.id===id);
+ const pages=DevicePages.removePage(p,id,state);
+ if(!pg||!pages)return;
+ const connected=Object.keys(pg.navigation||{}).length||pg.deviceLinks?.some(Boolean)||
+  p.pages.some(item=>item.id!==id&&(Object.keys(item.navigation||{}).some(key=>DevicePages.navigationEntry(item,key)?.page===id)||
+   item.deviceLinks?.some(link=>link?.page===id)));
+ const body=connected?[studioT('De geplaatste pagina ‘⟦0⟧’ en de verbindingen van en naar die pagina worden verwijderd.',{0:pg.name}),
+  studioT('De ontwerpen blijven in de bibliotheek.')]:[];
+ for(const next of pages){
+  const previous=p.pages.find(item=>item.id===next.id);
+  if(previous.returnPage!==next.returnPage)
+   body.push(studioT('Zonder herkomst gaat Terug op ⟦0⟧ voortaan naar ⟦1⟧.',{0:next.name,1:pages.find(item=>item.id===next.returnPage).name}));
+ }
+ modal(studioT('Pagina verwijderen?'),
+  connected?p.name:studioT('⟦0⟧ wordt uit ⟦1⟧ verwijderd. De ontwerpen blijven in de bibliotheek.',{0:pg.name,1:p.name}),
+  body.map(line=>`<p>${esc(line)}</p>`).join(''),
+  `<button type="button" data-action="close" autofocus>${studioT('Annuleren')}</button>
+   <button type="button" class="danger" data-action="confirm-remove" data-value="${esc(id)}">${studioT('Verwijderen')}</button>`);
+}
+
+function confirmRemovePanelPage(id){
+ const p=panel(),pages=DevicePages.removePage(p,id,state);
+ if(!pages||page().id!==id)return;
+ if(DevicePages.isSwitch(state,page())){
+  const removed='switch|'+id;
+  const clear=(face,main=false)=>{
+   if(!face)return;
+   for(const gesture of DevicePages.navigationGestures)for(const side of [0,1]){
+    if(ButtonFaces.action(face,side,gesture)!==removed)continue;
+    ButtonFaces.setAction(face,side,'none',gesture);
+    if(main)delete face.actionTemplates;
+   }
+  };
+  for(const module of state.modules)clear(module);
+  for(const screen of state.screens)clear(screen.mainButtons,true);
+ }
+ p.pages=pages;
+ if(p.startPageId===id)delete p.startPageId;
+ mark();
+ closeModal();
+ selectPage(DevicePages.startPage(p,state).id);
+ $('.page-map-node.selected [data-map-heading]')?.focus({preventScroll:true});
+}
+
+function previewMediaFavorites(item,panel){
+ const [id,status]=item.status.split('|');
+ const source=catalog.devices.find(device=>device.id===id)?.mediaFavorites;
+ const live=status.startsWith('state.media_player.')?source?.[status.slice('state.'.length)]:source;
+ const items=live==null?item.favorites||[]:DevicePages.mediaFavorites(live);
+ const all=previewFirmwareSupports(panel,DevicePages.MEDIA_FAVORITES_ALL_BUILD);
+ const categorized=DevicePages.showMediaFavoriteCategories(items,
+  previewFirmwareSupports(panel,DevicePages.MEDIA_FAVORITE_CATEGORIES_BUILD)&&
+  (live==null?item.favoriteCategories===true:DevicePages.categorizedMediaFavorites(live)),all);
+ return {items,categorized,all:categorized&&all&&items.some(item=>!item.category)};
+}
+const mediaGroupColors=['#A6422F','#287045','#794078','#8B6419','#97345C'];
+
+// Returns the group color for the supported palette.
+const mediaGroupColor=number=>mediaGroupColors[number-1];
+
+// Labels grouped players with the existing link icon and group number.
+function mediaGroupBadgeMarkup(number,color){
+ return number?`<small class="visual-room-group" style="color:${color}" role="img" aria-label="${esc(studioT('Groep ⟦0⟧',{0:number}))}"><span aria-hidden="true">${iconImage(DevicePages.MEDIA_GROUP_ICON,color)}</span>${esc(number)}</small>`:'';
+}
+function previewMediaGroups(item){
+ if(!catalog.homey&&!catalog.nativeHomeAssistant)return [];
+ const [id,status]=item.status.split('|');
+ const source=catalog.devices.find(device=>device.id===id)?.mediaGroups;
+ const peers=status.startsWith('state.media_player.')?source?.[status.slice('state.'.length)]:source;
+ return peers??item.groups??[];
+}
+
+let devicePagePreviewState={id:null,sheet:0,selected:null,mode:null};
+function previewMediaPlaying(cursor,item,reported){
+ const pending=cursor.playbackPending;
+ if(pending?.source!==item.status)return reported==='Speelt';
+ if(pending.playing===(reported==='Speelt')){
+  cursor.playbackPending=null;
+  return pending.playing;
+ }
+ return pending.playing;
+}
+async function previewMediaPlayback(cursor,item,favorite,button){
+ if(cursor.playbackBusy)return;
+ const reported=DevicePages.mediaStatus(capabilityFor({source:item.status})?.value,item.playingStatus);
+ const current=cursor.playingFavorite;
+ const known=favorite&&current?.source===item.status&&current.id===favorite.id;
+ const action=favorite&&!known?DevicePages.favoriteAction(item.status,favorite.id):item.actions[0];
+ if(!action)return;
+ const playing=favorite&&!known||!previewMediaPlaying(cursor,item,reported);
+ const pending={source:item.status,playing};
+ cursor.playbackBusy=true;
+ cursor.playbackPending=pending;
+ if(favorite&&!known)cursor.playingFavorite={source:item.status,id:favorite.id};
+ const key=button.dataset.value;
+ render();
+ const control=[...document.querySelectorAll('[data-device-page-preview] [data-value]')].find(item=>item.dataset.value===key)||button;
+ const applied=await testPreviewButton(control,action);
+ cursor.playbackBusy=false;
+ if(!applied){
+  cursor.playbackPending=null;
+  cursor.playingFavorite=current;
+ }else{
+  setTimeout(()=>{
+   if(cursor.playbackPending!==pending)return;
+   cursor.playbackPending=null;
+   if(cursor===devicePagePreviewState)render();
+  },15000);
+  await refreshControllerValues([item.status]).catch(()=>{});
+ }
+ if(cursor===devicePagePreviewState)render();
+}
+/** Sends the preview command for each group member through its existing controller route. */
+async function testTemplateDeviceCommand(button,device,command){
+ if(!device?.groupMembers)return testPreviewButton(button,command);
+ if(button.getAttribute('aria-busy')==='true')return;
+ button.setAttribute('aria-busy','true');
+ try{
+  let on;
+  if(DevicePages.groupLampToggle(device,command)){
+   const sources=device.groupMembers.map(member=>member.status);
+   await refreshControllerValues(sources);
+   const readings=sources.map(source=>capabilityFor({source})?.value);
+   if(readings.every(value=>[true,false,'true','false','on','off'].includes(value)))on=readings.some(DevicePages.lampIsOn);
+  }
+  const commands=DevicePages.groupCommands(device,command,on);
+  const result=await Promise.allSettled(commands.map(({device,action})=>{
+   const locallyManaged=catalog.nativeHomeAssistant&&DisplayModel.templateSourceController(device.id)==='Home Assistant';
+   return locallyManaged&&typeof localStudioRequest==='function'?
+    localStudioRequest('POST','/studio/preview/action',{action}):api('POST','/studio/preview/action',{action});
+  }));
+  const failed=result.filter(item=>item.status==='rejected').length;
+  showPreviewFeedback(button,failed?studioT('Een of meer apparaten hebben de groepsactie niet bevestigd.'):
+   studioT('Groepsactie uitgevoerd.'));
+ }catch(error){showPreviewFeedback(button,studioT('Actie mislukt. ⟦0⟧',{0:error.message}));}
+ finally{button.removeAttribute('aria-busy');}
+}
+
+// Projects the live audio membership from the same fulfilled values used in the editor.
+function liveAudioOverview(panel,page){
+ const sources=[],players=new Map();
+ if(catalog.homey||catalog.nativeHomeAssistant){
+  for(const device of DevicePages.entries(panel).filter(device=>device.actions?.length===7)){
+   const source=DevicePages.mediaGroupSource(device.status);
+   const peers=capabilityFor({source})?.value;
+   sources.push(source);
+   players.set(DevicePages.mediaPlayerId(device.status),Array.isArray(peers)?peers:[]);
+  }
+ }
+ const numbers=DevicePages.mediaGroupNumbers(players);
+ const entries=DevicePages.mediaOverviewEntries(page.devices,device=>numbers.get(DevicePages.mediaPlayerId(device.status)));
+ return {entries,sources};
+}
+
+// Selects the current group whose overview tile opened the detail, even after its representative changes.
+function audioPreviewGroup(overview,cursor){
+ return cursor.mediaAnchor?overview.entries.find(entry=>entry.members.some(device=>device.id===cursor.mediaAnchor)):null;
+}
+
+// Reserves a button for room linking beside the members, with its own sheet on one bar.
+function mediaMemberLayout(count,slots){
+ const capacity=Math.max(1,slots-1);
+ return {capacity,sheets:slots===1?count+1:Math.ceil(count/capacity)};
+}
+// Merges the placed members' favorites at browse time and remembers each original player.
+function audioPreviewFavorites(item,group,panel){
+ if(!group)return previewMediaFavorites(item,panel);
+ const items=new Map();
+ for(const device of group.members)for(const favorite of previewMediaFavorites(device,panel).items){
+  const key=DevicePages.mediaFavoriteName(favorite.name);
+  if(!items.has(key))items.set(key,{...favorite,device});
+ }
+ return {items:[...items.values()].slice(0,128)};
+}
+
+/** Routes an editor preview action to the active page type. */
+async function navigateDevicePagePreview(action,button,shortcut){
+ const preview=button?.closest('[data-device-page-preview]');
+ const p=state.panels.find(item=>item.id===preview?.dataset.devicePreviewPanel)||panel();
+ const savedPage=p?.pages.find(item=>item.id===preview?.dataset.devicePreviewPage)||page();
+ const pg=DevicePages.overviewPage(DevicePages.resolve(state,savedPage?.templateId)?.kind==='cover'?
+  coverPreviewPage(savedPage):savedPage);
+ if(action.startsWith('incident:'))return navigateIncidentPagePreview(action,p,pg,button);
+ if(action.startsWith('waste:')){
+  if(!p||!pg)return;
+  navigatePreviewSubview(p,pg,action==='waste:more'?action:undefined,Boolean(button?.closest('[data-overview-panel]')));
+  if(catalog.selectiveLive)await refreshControllerValues().catch(()=>{});
+  return;
+ }
+ if(action.startsWith('energy:')){
+  if(!p||!pg)return;
+  navigatePreviewSubview(p,pg,action==='energy:overview'?undefined:action,Boolean(button?.closest('[data-overview-panel]')));
+  return;
+ }
+ if(action.startsWith('weather:')){
+  if(!p||!pg)return;
+  const overview=Boolean(button?.closest('[data-overview-panel]'));
+  if(action==='weather:back'&&returnFromPreviewPage(p,overview))return;
+  navigatePreviewSubview(p,pg,['weather:back','weather:today'].includes(action)?undefined:action,overview);
+  if(catalog.selectiveLive&&(action==='weather:history'||action==='weather:radar')){
+   const template=DevicePages.resolve(state,pg.templateId);
+   const readings=WeatherTemplates.pageElements(template,action.split(':')[1]).flatMap(element=>element.source?[element.source]:[]);
+   if(readings.length)void refreshControllerValues(readings).catch(()=>{});
+  }
+  return;
+ }
+ if(!pg?.devices?.length)return;
+ const cursor=devicePagePreviewState;
+ const template=DevicePages.resolve(state,pg.templateId);
+ if(shortcut!==undefined){
+  const device=pg.devices.find(item=>item.id===action);
+  if(!button?.isConnected||!device||cursor.selected)return;
+  if(template?.kind==='media'&&liveAudioOverview(p,pg).entries.some(entry=>entry.device===device&&entry.number)){
+   const grouped=DevicePages.mediaGroupDeviceAction(device,p,DevicePages.layout(p).select[0],shortcut);
+   if(grouped)await testPreviewButton(button,grouped);
+  }else{
+   const command=DevicePages.overviewShortcutAction(device,shortcut);
+   if(command)await testTemplateDeviceCommand(button,device,command);
+  }
+  return;
+ }
+ const audio=template?.kind==='media'?liveAudioOverview(p,pg):null;
+ const group=audio&&audioPreviewGroup(audio,cursor);
+ const selectedAudio=audio&&pg.devices.find(device=>device.id===cursor.selected);
+ const groupedDetail=Boolean(group&&!cursor.mediaIndividual);
+ const favoriteDevice=groupedDetail?group.device:selectedAudio;
+ const favorites=favoriteDevice?audioPreviewFavorites(favoriteDevice,groupedDetail&&group,p):{items:[]};
+ const categories=favorites.all?[...DevicePages.mediaFavoriteCategories,DevicePages.allMediaFavorites]:
+  DevicePages.mediaFavoriteCategories;
+ let focusAction=action,command;
+ if(groupedDetail&&action.startsWith('media-live-control:')){
+  const index=Number(action.slice('media-live-control:'.length));
+  const command=favoriteDevice.actions[index];
+  if(!command)return;
+  const operation=({0:'playback',2:'previous',3:'next',5:'volume',6:'volume'})[index];
+  if(operation)await testPreviewButton(button,DevicePages.mediaGroupControl(favoriteDevice.status,operation,
+   index>=5?Number(command.split('|').at(-1)):''));
+  return;
+ }
+ if(favoriteDevice&&(action==='media-playback'||action==='media-favorite-play')){
+  if(favoriteDevice.groupMembers){
+   await testTemplateDeviceCommand(button,favoriteDevice,favoriteDevice.actions[0]);
+   return;
+  }
+  const items=DevicePages.favoritesInCategory(favorites.items,cursor.favoriteCategory);
+  const favorite=action==='media-favorite-play'&&items.length?items[cursor.favorite%items.length]:null;
+  if(groupedDetail){
+   if(favorite)await testPreviewButton(button,DevicePages.mediaGroupControl(favorite.device.status,'favorite',favorite.id));
+   else if(action==='media-playback')await testPreviewButton(button,DevicePages.mediaGroupControl(favoriteDevice.status,'playback'));
+  }else if(favorite&&!favoriteDevice.playback)await testPreviewButton(button,DevicePages.favoriteAction(favoriteDevice.status,favorite.id));
+  else if(action==='media-playback'||favorite)await previewMediaPlayback(cursor,favoriteDevice,favorite,button);
+  return;
+ }
+ if(favoriteDevice&&(action==='media-groups'||action.startsWith('media-group-row:'))){
+  if(cursor.groupBusy)return;
+  const peer=action==='media-groups'?null:cursor.groups?.find(row=>row.id===action.slice('media-group-row:'.length));
+  if(action!=='media-groups'&&(!peer||peer.linked==null))return;
+  cursor.groupBusy=true;
+  cursor.groupError='';
+  cursor.groups??=previewMediaGroups(favoriteDevice);
+  render();
+  try{
+   const groupAction=peer?DevicePages.mediaGroupAction(favoriteDevice.status,peer.id,!peer.linked):
+    'media-group-read|'+encodeURIComponent(favoriteDevice.status);
+   cursor.groups=await api('POST','/studio/preview/action',{action:groupAction});
+  }catch(error){cursor.groupError=error.message;}
+  finally{
+   cursor.groupBusy=false;
+   if(cursor===devicePagePreviewState){render();if(peer)[...document.querySelectorAll('[data-value]')].find(key=>key.dataset.value===action)?.focus({preventScroll:true});}
+  }
+  return;
+ }
+ // The preview browses the placed choices locally. Only an authenticated panel recalls a Hue scene.
+ if(template?.kind==='lamp'&&action.startsWith('lamp-scene-')){
+  const room=pg.devices.find(device=>device.id===cursor.selected);
+  if(!room)return;
+  const scenes=DevicePages.lampScenes(room);
+  const sheets=DevicePages.lampSceneSheets(room,p,scenes);
+  if(!sheets.length)return;
+  const role=action.slice('lamp-scene-'.length);
+  if(cursor.scene!=null){
+   const count=scenes.length;
+   if(role==='apply'){cursor.scene=null;focusAction='lamp-scene-scenes';}
+   else if(role==='left'||role==='right')cursor.scene=(cursor.scene+count+(role==='left'?-1:1))%count;
+   else return;
+  }else if(role==='scenes'){
+   cursor.scene=0;
+   focusAction='lamp-scene-apply';
+  }else if(sheets.length===2&&(role==='more'||role==='previous')){
+   cursor.roomSheet=role==='more'?1:0;
+   focusAction=cursor.roomSheet?'lamp-scene-previous':'lamp-scene-more';
+  }else return;
+ }else if(group&&action==='media-more'){
+  cursor.mediaMemberSheet=0;
+  cursor.mediaMembersOpen=true;
+ }else if(group&&action==='media-member-next'){
+  const {sheets}=mediaMemberLayout(group.members.length,DevicePages.layout(p).select.length);
+  cursor.mediaMemberSheet=(cursor.mediaMemberSheet+1)%sheets;
+ }else if(group&&action.startsWith('media-member:')){
+  const id=action.slice('media-member:'.length);
+  if(!group.members.some(device=>device.id===id))return;
+  cursor.mediaIndividual=true;
+  cursor.selected=id;
+  cursor.favorite=null;
+ }else if(action==='next'&&group&&cursor.mediaMembersOpen&&!cursor.mediaIndividual){
+  const sheets=Number(preview?.dataset.mediaSheets);
+  if(sheets)cursor.mediaMemberSheet=(Number(preview.dataset.mediaSheet)+1)%sheets;
+ }else if(action==='next'){
+  const sheets=Number(preview?.dataset.mediaSheets);
+  cursor.sheet=sheets?(Number(preview.dataset.mediaSheet)+1)%sheets:
+   (cursor.sheet+1)%Math.ceil(pg.devices.length/DevicePages.layout(p).select.length);
+ }
+ else if(action==='media-favorites'&&(favorites.categorized||favorites.items.length)){
+  cursor.favorite=0;
+  cursor.favoriteCategory=favorites.categorized?categories[0].id:null;
+  focusAction=favorites.categorized?'media-favorite-category:'+cursor.favoriteCategory:'media-favorite-next';
+ }else if(action.startsWith('media-favorite-category:')){
+  const category=action.split(':')[1];
+  if(cursor.favorite==null||!favorites.categorized||!categories.some(item=>item.id===category))return;
+  if(cursor.favoriteCategory!==category)cursor.favorite=0;
+  cursor.favoriteCategory=category;
+ }else if(action==='media-favorite-next'||action==='media-favorite-prev'){
+  const items=DevicePages.favoritesInCategory(favorites.items,cursor.favoriteCategory);
+  if(cursor.favorite==null||items.length<2)return;
+  cursor.favorite=(cursor.favorite+items.length+(action==='media-favorite-prev'?-1:1))%items.length;
+ }else if(action==='back'){
+  if(cursor.scene!=null){
+   cursor.scene=null;
+   focusAction='lamp-scene-scenes';
+  }else if(cursor.groups){
+   cursor.groups=null;
+   cursor.groupError='';
+   focusAction='media-groups';
+  }else if(cursor.favorite!=null){
+   cursor.favorite=null;
+   focusAction='media-favorites';
+  }else if(cursor.mediaIndividual&&group){
+   focusAction='media-member:'+cursor.selected;
+   cursor.selected=group.device.id;
+   cursor.mediaIndividual=false;
+  }else if(cursor.mediaMembersOpen&&group){
+   cursor.mediaMembersOpen=false;
+   focusAction='media-more';
+  }else if(cursor.selected&&template?.kind!=='detail'){
+   focusAction=cursor.selected;
+   cursor.selected=cursor.mode=cursor.mediaAnchor=null;
+   cursor.mediaMembersOpen=cursor.mediaIndividual=false;
+  }else{
+   cursor.id=null;
+   const overview=Boolean(button?.closest('[data-overview-panel]'));
+   if(!returnFromPreviewPage(p,overview))navigatePreviewTo(p,pg.returnPage,overview,true);
+   return;
+  }
+ }else if(template?.kind==='cover'&&action.startsWith('cover-')){
+  const item=pg.devices.find(device=>device.id===cursor.selected);
+  if(!item)return;
+  if(action.startsWith('cover-side:')){
+   const button=Number(action.slice('cover-side:'.length))+1;
+   const tilt=cursor.mode==='tilt';
+   const code=(tilt?10:DevicePages.coverKeys(p).length===1?16:8)+button;
+   command=DevicePages.coverAction(item,p,button,code);
+  }else{
+   const button=Number(action.slice('cover-control:'.length));
+   const control=DevicePages.coverButtons(item,p).find(control=>control.key===button);
+   if(control?.id==='tilt')cursor.mode=cursor.mode==='tilt'?null:'tilt';
+   else command=control?.command;
+  }
+ }else if(template?.kind==='heat'&&action.startsWith('heat-control:')){
+  const item=pg.devices.find(device=>device.id===cursor.selected);
+  command=item&&DevicePages.heatActions(item,p)[Number(action.slice('heat-control:'.length))];
+  if(!command)return;
+ }else if(action==='lamp-down'||action==='lamp-up'){
+  const item=pg.devices.find(device=>device.id===cursor.selected);
+  const mode=item&&(cursor.mode||DevicePages.lampSupportedModes(item,p).find(Boolean));
+  if(mode)await testTemplateDeviceCommand(button,item,DevicePages.lampModeAction(item,mode,action==='lamp-down'?-1:1));
+  return;
+ }else if(favoriteDevice?.groupMembers&&action.startsWith('media-control:')){
+  const index=Number(action.slice('media-control:'.length));
+  if(Number.isInteger(index)&&favoriteDevice.actions[index])
+   await testTemplateDeviceCommand(button,favoriteDevice,favoriteDevice.actions[index]);
+  return;
+ }else if(action.startsWith('lamp-setting-')){
+  const item=pg.devices.find(device=>device.id===cursor.selected);
+  const mode=action.slice('lamp-setting-'.length);
+  if(!item||!DevicePages.lampSupportedModes(item,p).includes(mode))return;
+  cursor.mode=mode;
+  if(mode==='on')command=DevicePages.lampModeAction(item,mode,0);
+ }else if(pg.devices.some(device=>device.id===action)){
+  if(template?.kind==='lamp'&&template.lampPress==='toggle'){
+   const device=pg.devices.find(device=>device.id===action);
+   const command=DevicePages.overviewShortcutAction(device,DevicePages.overviewShortcuts.primary);
+   if(command&&button)await testTemplateDeviceCommand(button,device,command);
+   return;
+  }
+  if(['lamp','media'].includes(template?.kind)&&!visualExamplesReady()){
+   try{await ensureVisualExamples();}catch(error){toast(error.message);return;}
+   if(cursor!==devicePagePreviewState||cursor.id!==p.id+':'+pg.id)return;
+  }
+  if(template?.kind==='media'&&!catalog.complete&&(catalog.homey||catalog.nativeHomeAssistant)){
+   await ensureEditorCatalogue();
+   if(cursor!==devicePagePreviewState||cursor.id!==p.id+':'+pg.id)return;
+  }
+  cursor.selected=action;
+  cursor.mediaAnchor=audio?.entries.find(entry=>entry.device.id===action&&entry.number)?.device.id;
+  cursor.mediaMembersOpen=cursor.mediaIndividual=false;
+  cursor.roomSheet=0;
+  cursor.scene=null;
+  cursor.mode=cursor.favorite=null;
+  cursor.groups=null;
+ }else return;
+ render();
+ const candidates=document.querySelectorAll('[data-device-page-preview] [data-action="device-page-preview"]');
+ const focus=[...candidates].find(key=>key.dataset.value===focusAction)||candidates[0];
+ focus?.focus({preventScroll:true});
+ if(focus&&command)await testTemplateDeviceCommand(focus,pg.devices.find(device=>device.id===cursor.selected),command);
+ if(['lamp','cover','media','heat'].includes(template?.kind))void refreshControllerValues().catch(()=>{});
+}
+
+// The browser preview uses the same timing and commands as the panel overview.
+const overviewPreviewSelector='[data-overview-shortcut] button[data-action="device-page-preview"]';
+let overviewPreviewTap,overviewPreviewHold,overviewPreviewRelease;
+function overviewPreviewTarget(event){
+ const button=event.target.closest(overviewPreviewSelector);
+ if(!button)return;
+ const preview=button.closest('[data-device-page-preview]');
+ const p=state.panels.find(panel=>panel.id===preview?.dataset.devicePreviewPanel)||panel();
+ const pg=p?.pages.find(page=>page.id===preview?.dataset.devicePreviewPage)||page();
+ const template=DevicePages.resolve(state,pg?.templateId);
+ const device=pg&&DevicePages.overviewDevices(pg).find(item=>item.id===button.dataset.value);
+ if(!device||!['lamp','media','cover'].includes(template?.kind)||template.lampPress==='toggle')return;
+ const overview=Boolean(button.closest('[data-overview-panel]'));
+ return {button,device,key:JSON.stringify([p.id,pg.id,device.id,overview])};
+}
+async function previewOverviewCommand(target,code){
+ if(target.pending)return;
+ // Value refreshes replace the preview while a hold is still active.
+ const button=target.button.isConnected?target.button:[...document.querySelectorAll(overviewPreviewSelector)].find(
+  candidate=>overviewPreviewTarget({target:candidate})?.key===target.key);
+ if(!button)return;
+ target.pending=true;
+ try{await navigateDevicePagePreview(target.device.id,button,code);}
+ finally{target.pending=false;}
+}
+function cancelOverviewPreviewTap(){
+ if(overviewPreviewTap)clearTimeout(overviewPreviewTap.timer);
+ overviewPreviewTap=null;
+}
+let skipOverviewPreviewClick;
+document.addEventListener('pointerdown',event=>{
+ if(event.button!==0||overviewPreviewHold)return;
+ const target=overviewPreviewTarget(event);
+ skipOverviewPreviewClick=null;
+ const codes=DevicePages.overviewShortcuts;
+ if(!target||!DevicePages.overviewShortcutAction(target.device,codes.lower)||
+    !DevicePages.overviewShortcutAction(target.device,codes.raise))return;
+ const reverse=overviewPreviewRelease?.key===target.key&&performance.now()-overviewPreviewRelease.time<=1000?
+  !overviewPreviewRelease.reverse:false;
+ const hold={...target,reverse,pointer:event.pointerId,active:false};
+ overviewPreviewHold=hold;
+ hold.timer=setTimeout(()=>{
+  if(!hold.button.isConnected)return;
+  hold.active=true;
+  cancelOverviewPreviewTap();
+  const code=reverse?codes.raise:codes.lower;
+  previewOverviewCommand(hold,code);
+  hold.repeat=setInterval(()=>previewOverviewCommand(hold,code),500);
+ },1000);
+},true);
+function endOverviewPreviewHold(event){
+ const hold=overviewPreviewHold;
+ if(!hold||hold.pointer!==event.pointerId)return;
+ clearTimeout(hold.timer);
+ clearInterval(hold.repeat);
+ overviewPreviewHold=null;
+ if(hold.active){
+  skipOverviewPreviewClick=hold.key;
+  overviewPreviewRelease={key:hold.key,time:performance.now(),reverse:hold.reverse};
+ }
+}
+document.addEventListener('pointerup',endOverviewPreviewHold,true);
+document.addEventListener('pointercancel',endOverviewPreviewHold,true);
+document.addEventListener('click',event=>{
+ const target=overviewPreviewTarget(event);
+ if(!target||event.detail===0)return;
+ event.stopImmediatePropagation();
+ if(skipOverviewPreviewClick===target.key){skipOverviewPreviewClick=null;return;}
+ const second=overviewPreviewTap?.key===target.key;
+ cancelOverviewPreviewTap();
+ if(second){
+  const device=target.device;
+  const codes=DevicePages.overviewShortcuts;
+  let code=codes.primary;
+  if(device.coverType){
+   const values=[device.status,device.level,device.closed].map(source=>source?capabilityFor({source})?.value:undefined);
+   const reading=DevicePages.coverState(values,device.level,device.coverClosedAtZero);
+   if(['open','opening','partial'].includes(reading))code=codes.close;
+   else if(!['closed','closing'].includes(reading))return;
+  }
+  previewOverviewCommand(target,code);
+ }else{
+  overviewPreviewTap={...target,timer:setTimeout(()=>{
+   overviewPreviewTap=null;
+   if(target.button.isConnected)void navigateDevicePagePreview(target.device.id,target.button);
+  },350)};
+ }
+},true);
+
+function liveLamp(example,item){
+ const read=source=>source?capabilityFor({source})?.value:null;
+ const status=read(item.status);
+ return example.colorLamp({name:item.name,icon:'room-living'},{
+  on:status==null?null:DevicePages.lampIsOn(status),
+  dim:DevicePages.lampReading('dim',read(item.level),item.level),
+  hue:DevicePages.lampReading('hue',read(item.hue),item.hue),
+  tint:DevicePages.lampReading('tint',read(item.temperature),item.temperature),
+  saturation:DevicePages.lampReading('saturation',read(item.saturation),item.saturation),
+ });
+}
+function liveLampPreview(item,panel,cursor,interactive,style){
+ const example=visualExamplesReady();
+ if(!example)return '';
+ const modes=DevicePages.lampSupportedModes(item,panel);
+ const mode=cursor.mode&&modes.includes(cursor.mode)?cursor.mode:modes.find(Boolean)||'on';
+ const lamp=liveLamp(example,item);
+ const scenes=DevicePages.lampScenes(item);
+ const sheets=DevicePages.lampSceneSheets(item,panel,scenes);
+ if(sheets.length&&previewFirmwareSupports(panel,DevicePages.LAMP_SCENE_KEYS_BUILD)){
+  lamp.roles=sheets[cursor.roomSheet]||sheets[0];
+  if(cursor.scene!=null&&scenes[cursor.scene])
+   lamp.choice={name:scenes[cursor.scene].name,position:(cursor.scene+1)+'/'+scenes.length};
+ }else if(mode==='on'&&scenes.length&&previewFirmwareSupports(panel,DevicePages.LAMP_SCENES_BUILD))
+  lamp.sceneHint=DevicePages.lampSceneHint(studioLanguage);
+ const attributes=action=>{
+  if(!interactive)return '';
+  if(action==='lamp-down'||action==='lamp-up'){
+   const command=DevicePages.lampModeAction(item,mode,action==='lamp-down'?-1:1);
+   if(!command)return 'disabled';
+   return item.groupMembers?`data-action="device-page-preview" data-value="${action}"`:
+    `data-action="simulate-button" data-value="${esc(command)}"`;
+  }
+  return `data-action="device-page-preview" data-value="${action==='lamps-back'?'back':esc(action)}"`;
+ };
+ return example.lampDetail(lamp,mode,panel.count,modes,attributes,style);
+}
+
+// Uses the standard audio detail and adds the room chooser to a live group.
+function renderMediaDetail(example,member,p,actions,playback,attributes,style,grouped){
+ const barKeys=DevicePages.navigationKeys(p).slice(2);
+ const mediaKeys=DevicePages.mediaKeys(p);
+ const definitions=[
+  ['media-action-0',playback?member.status==='Speelt'?'Pauze':'Afspelen':member.status==='Uit'?'Aanzetten':'Uitzetten',
+   playback?member.status==='Speelt'?'pause':'play':'power'],
+  ['media-action-1','Favorieten','heart'],['media-action-2','Vorig nummer','skip-back'],
+  ['media-action-3','Volgend nummer','skip-next'],['media-action-4','Kamers koppelen',DevicePages.MEDIA_GROUP_ICON],
+ ];
+ const buttons=barKeys.map(key=>key===barKeys.at(-1)?['back','Terug','back']:null);
+ definitions.forEach((definition,index)=>{
+  const button=barKeys.indexOf(mediaKeys[index]);
+  if(button>=0&&actions[index])buttons[button]=definition;
+ });
+ const originalMore=barKeys.indexOf(mediaKeys[3]||mediaKeys[2]);
+ const link=barKeys.indexOf(mediaKeys[4]);
+ if(grouped&&originalMore>=0){
+  const more=link>=0?link:originalMore;
+  buttons[more]=['media-more','Meer',DevicePages.moreArrow.icon];
+ }
+ return example.mediaDeviceView({...member,grouped},buttons,p.count,Boolean(actions[5]||actions[6]),attributes,style);
+}
+// Renders the current audio overview sheet or selected player's controls and live values.
+function mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
+ const style=DevicePages.templateStyle(template,state);
+ const layout=DevicePages.layout(p),slots=layout.select.length;
+ if(!slots)return '';
+ const overview=liveAudioOverview(p,pg);
+ const group=audioPreviewGroup(overview,cursor);
+ const groupedDetail=Boolean(group&&!cursor.mediaIndividual);
+ const membersOpen=groupedDetail&&cursor.mediaMembersOpen;
+ const item=groupedDetail?group.device:cursor.mediaAnchor&&!cursor.mediaIndividual&&!cursor.groups?null:
+  pg.devices.find(device=>device.id===cursor.selected);
+ const read=source=>source?capabilityFor({source})?.value:null;
+ const status=device=>DevicePages.mediaStatus(read(device.status),device.playingStatus);
+ const sources=[...overview.sources,...(item?[item.status,item.level,item.title,item.artist,item.input]:[])].filter(Boolean);
+ if(groupedDetail)sources.push(...group.members.flatMap(device=>device.level?[device.level]:[]));
+ const example=visualExamplesReady();
+ let content,paging='';
+ if(item&&example&&(!membersOpen||cursor.groups)){
+  const levels=groupedDetail?group.members.map(device=>read(device.level)).filter(Number.isFinite):[];
+  const rawVolume=groupedDetail?(levels.length?levels.reduce((sum,value)=>sum+value,0)/levels.length:null):read(item.level);
+  const track=read(item.title),input=read(item.input);
+  const reported=status(item);
+  const playing=previewMediaPlaying(cursor,item,reported);
+  const member={name:item.name,icon:item.icon,status:cursor.playbackPending?.source===item.status?
+   (playing?'Speelt':'Gepauzeerd'):reported,caption:track||input,meta:read(item.artist),
+   volume:Number.isFinite(rawVolume)?Math.round(rawVolume*100):null,group:groupedDetail?group.number:overview.entries.find(entry=>entry.members.includes(item))?.number};
+  const favoriteCatalogue=groupedDetail||DevicePages.mediaKeys(p)[1]?audioPreviewFavorites(item,groupedDetail&&group,p):{items:[]};
+  const categories=favoriteCatalogue.all?[...DevicePages.mediaFavoriteCategories,DevicePages.allMediaFavorites]:
+   DevicePages.mediaFavoriteCategories;
+  const category=favoriteCatalogue.categorized?(categories.find(item=>item.id===cursor.favoriteCategory)||categories[0]):null;
+  const favorites=DevicePages.favoritesInCategory(favoriteCatalogue.items,category?.id);
+  const favoriteLabels=entry=>entry.labels[document.documentElement.lang?.split('-')[0]]||entry.labels.en;
+  const groups=previewMediaGroups(item);
+  const attributes=action=>{
+   if(!interactive)return '';
+   if(action==='media-more')return 'data-action="device-page-preview" data-value="media-more"';
+   if(action==='media-action-0'&&item.playback)return 'data-action="device-page-preview" data-value="media-playback"';
+   if(action==='media-action-1')return 'data-action="device-page-preview" data-value="media-favorites"';
+   if(action==='media-action-4')return 'data-action="device-page-preview" data-value="media-groups"';
+   if(action==='back')return 'data-action="device-page-preview" data-value="back"';
+   const index=action==='media-volume-down'?5:action==='media-volume-up'?6:Number(action.slice('media-action-'.length));
+   if(!item.actions[index])return 'disabled';
+   if(groupedDetail)return `data-action="device-page-preview" data-value="media-live-control:${index}"`;
+   return item.groupMembers?`data-action="device-page-preview" data-value="media-control:${index}"`:
+    `data-action="simulate-button" data-value="${esc(item.actions[index])}"`;
+  };
+  if(cursor.groups){
+   content=`<section class="media-group-list" style="--media-card:${style.card};--media-card-on:${style.cardOn};--media-accent:${style.accent}" aria-label="${esc(studioT('Kamers koppelen'))}">
+    <h3>${esc(studioT('Kamers koppelen'))} · ${esc(item.name)}</h3>
+    ${cursor.groupError?`<p role="alert">${esc(studioError(cursor.groupError))}</p>`:''}
+    <div class="media-group-rooms">${cursor.groups.map(peer=>{
+     const state=peer.linked==null?'Status onbekend':peer.linked?'Gekoppeld':'Los';
+     const control=peer.linked?'Ontkoppelen':'Koppelen';
+     return `<button type="button" class="media-group-room" data-linked="${peer.linked===true}" data-action="device-page-preview" data-value="media-group-row:${esc(peer.id)}"
+      ${cursor.groupBusy||peer.linked==null?'disabled':''} aria-label="${esc(peer.name+' · '+studioT(state)+' · '+studioT(control))}">
+      <strong>${esc(peer.name)}</strong><span>${esc(studioT(state))}</span><span>${peer.linked==null?'':`<span aria-hidden="true">${iconImage(DevicePages.mediaGroupActionIcon(peer.linked),style.accent)}</span>`} ${esc(studioT(control))}</span></button>`;
+    }).join('')}</div>
+    ${cursor.groupBusy?`<p role="status">${esc(studioT('Status ophalen…'))}</p>`:''}
+    <div class="row"><button type="button" data-action="device-page-preview" data-value="back" ${cursor.groupBusy?'disabled':''}>${esc(studioT('Terug'))}</button>
+    <button type="button" data-action="device-page-preview" data-value="media-groups" ${cursor.groupBusy?'disabled':''}>${esc(studioT('Vernieuwen'))}</button></div></section>`;
+  }else if(cursor.favorite!=null&&(category||favorites.length)){
+   const index=favorites.length?cursor.favorite%favorites.length:0;
+   const favorite=favorites[index];
+   const keys=Array(p.count*2).fill(null);
+   const favoritePlaying=item.playback&&favorite&&cursor.playingFavorite?.source===item.status&&
+    cursor.playingFavorite.id===favorite.id&&playing;
+   if(favorite)keys[0]=['media-favorite-play',favoritePlaying?'Pauze':'Afspelen',favoritePlaying?'pause':'play',style.accent];
+   keys[keys.length-1]=['back','Terug','back','#FFC38D'];
+   if(category)categories.forEach((entry,index)=>{
+    const label=favoriteLabels(entry)[0];
+    keys[index+1]=['media-favorite-category:'+entry.id,label,entry.icon,
+     entry===category?style.accent:style.muted,entry===category];
+   });
+   const favoriteAttributes=action=>`data-action="device-page-preview" data-value="${esc(action)}"${action.startsWith('media-favorite-category:')?
+     ` aria-pressed="${action==='media-favorite-category:'+category?.id}"`:''}`;
+   const [heading,empty]=category?favoriteLabels(category):[];
+   content=example.mediaFavoritesView(item.name,favorite?.name||empty,favorite?`${index+1}/${favorites.length}`:'',
+    keys,p.count,favoriteAttributes,favoritePlaying,style,{heading,icon:category?.icon,browsable:Boolean(favorite)});
+  }else{
+   const actions=[...item.actions];
+   actions[1]=favoriteCatalogue.categorized||favoriteCatalogue.items.length>0;
+   actions[4]=groups.length>0;
+   content=renderMediaDetail(example,member,p,actions,item.playback,attributes,style,groupedDetail);
+   if(interactive&&groupedDetail&&!DevicePages.mediaKeys(p)[3]&&!DevicePages.mediaKeys(p)[2])
+    content+=`<button type="button" class="media-group-open" data-action="device-page-preview" data-value="media-more">${studioT('Meer audio-opties')}</button>`;
+   if(interactive&&groupedDetail&&!DevicePages.mediaKeys(p)[1]&&favoriteCatalogue.items.length)
+    content+=`<button type="button" class="media-group-open" data-action="device-page-preview" data-value="media-favorites">${studioT('Favorieten')}</button>`;
+   if(interactive&&!groupedDetail&&groups.length&&!DevicePages.mediaKeys(p)[4])
+    content+=`<button type="button" class="media-group-open" data-action="device-page-preview" data-value="media-groups" aria-label="${esc(studioT('Kamers koppelen'))}" title="${esc(studioT('Kamers koppelen'))}"><span aria-hidden="true">${iconImage(DevicePages.MEDIA_GROUP_ICON,style.accent)}</span></button>`;
+  }
+ }else{
+  const entries=membersOpen?group.members.map(device=>({device})):overview.entries;
+  const {capacity,sheets}=membersOpen?mediaMemberLayout(entries.length,slots):
+   {capacity:slots,sheets:Math.max(1,Math.ceil(entries.length/slots))};
+  const sheet=Math.min(membersOpen?cursor.mediaMemberSheet:cursor.sheet,sheets-1);
+  const current=entries.slice(sheet*capacity,(sheet+1)*capacity);
+  sources.push(...current.map(({device})=>device.status).filter(Boolean));
+  paging=` data-media-sheets="${sheets}" data-media-sheet="${sheet}"`;
+  const rooms=current.map(({device,number})=>{
+   const state=status(device);
+   return {name:device.name,icon:device.icon,on:state==='Speelt'||(style.customCardOn&&state==='Aan'),
+    status:state,reading:studioT(state),group:number};
+  });
+  const options=Object.fromEntries(current.map(({device},index)=>{
+   const {icon,color}=DevicePages.mediaOverviewButtonFace(device.icon,rooms[index].on||rooms[index].status==='Aan',style);
+   return [layout.select[index],[membersOpen?'media-member:'+device.id:device.id,device.name,icon,color,'device-overview']];
+  }));
+  setLampNavigation(options,layout,sheets,sheet,slots>4?style:undefined,'icon-only');
+  if(membersOpen){
+   if(options[layout.next])options[layout.next][0]='media-member-next';
+   if(slots>1||sheet===sheets-1)options[layout.select.at(-1)]=
+    ['media-groups','Kamers koppelen',DevicePages.MEDIA_GROUP_ICON,style.accent,'lamp'];
+  }
+  const markup=lampOverviewMarkup(membersOpen?group.device.name:pg.name,`${sheet+1} / ${sheets}`,rooms,layout.next===2&&sheets>1,'media',style,slots);
+  content=screenHTML({id:'media-preview',elements:[]},undefined,{content:markup,deviceNext:interactive&&sheets>1&&layout.next===2})+
+   templateShortcutBars(p,membersOpen?null:pg,options,interactive,true,style,mapPort);
+ }
+ return `<div class="device ${compact?'compact':''}${item?' visual-device device-lamp-detail':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''}${paging}
+  data-preview-sources="${esc(sources.join(' '))}" data-device-preview-panel="${esc(p.id)}"
+  data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">${content}</div>`;
+}
+
+/** Renders live overview and detail views with their respective template colors. */
+function devicePagePreview(p,pg,compact,interactive,mapPort){
+ const kind=DevicePages.resolve(state,pg.templateId)?.kind;
+ pg=DevicePages.overviewPage(kind==='cover'?coverPreviewPage(pg):pg);
+ const id=p.id+':'+pg.id,template=DevicePages.resolve(state,pg.templateId);
+ if(interactive&&devicePagePreviewState.id!==id)devicePagePreviewState={id,sheet:0,selected:null,mode:null};
+ const cursor=interactive?devicePagePreviewState:{sheet:0,selected:null};
+ if(template?.kind==='media')return mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
+ if(template?.kind==='cover')return coverPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
+ if(template?.kind==='heat')return heatPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
+ const layout=DevicePages.layout(p),slots=layout.select.length;
+ if(!slots)return '';
+ const sheets=Math.ceil(pg.devices.length/slots),sheet=Math.min(cursor.sheet,sheets-1);
+ const options={};
+ const isLamp=template?.kind==='lamp';
+ const style=DevicePages.templateStyle(template,state);
+ const item=template?.kind==='detail'?pg.devices[0]:pg.devices.find(device=>device.id===cursor.selected);
+ const detail=template?.kind==='detail'?template:DevicePages.resolve(state,template?.detail);
+ const draw=devicePageText;
+ const status=device=>{
+  const current=capabilityFor({source:device.status})?.value;
+  if(current===true||String(current).toLowerCase()==='on'||current==='true')return studioT('Aan');
+  if(current===false||String(current).toLowerCase()==='off'||current==='false')return studioT('Uit');
+  return '—';
+ };
+ const currentDevices=pg.devices.slice(sheet*slots,(sheet+1)*slots);
+ const look=item&&!isLamp?DevicePages.templateStyle(detail||{kind:'detail'},state):style;
+ const elements=item?[draw(item.name,4,8,92,24,look.accent),draw(status(item),4,35,92,30,look.text)]:
+  slots>4?[]:lampOverviewElements(pg.name,sheet,sheets,currentDevices,status,look);
+ const dim=layout.actions.length>=3&&detail?.level!==false;
+ if(item&&!isLamp){
+  const controls=[['',studioT('Aan / uit'),'power'],['',studioT('Minder'),'minus'],['',studioT('Meer'),'plus']];
+  layout.actions.forEach((key,index)=>{if(item.actions[index]&&(index===0||dim))options[key]=controls[index];});
+  if(item.level&&dim)elements.push({type:'value',source:item.level,x:4,y:63,width:90,
+   fontPixels:25,fontFamily:'roboto-condensed',unit:'%',rounding:0,color:look.text});
+ }else if(!item){
+  currentDevices.forEach((device,index)=>{
+   const face=DevicePages.lampOverviewIcon(isLamp&&lampOverviewRoom(device,'status').on,style);
+   options[layout.select[index]]=[device.id,device.name,face.icon,isLamp?face.color:undefined,isLamp?'lamp-overview':undefined];
+  });
+  if(!isLamp&&sheets>1&&layout.next!==2)options[layout.next]=['next',studioT('Volgende'),'next',slots>4?style.next:undefined];
+  if(sheets>1&&layout.next===2&&!isLamp)elements.push({type:'icon',icon:'next',x:6,y:82,width:7,iconColor:look.accent});
+ }
+ if(isLamp)setLampNavigation(options,layout,item?1:sheets,sheet,style);
+ else options[layout.back]=['back',studioT('Terug'),'back'];
+ const deviceNext=interactive&&!item&&sheets>1&&layout.next===2;
+ const content=isLamp&&!item?
+  lampOverviewMarkup(pg.name,`${sheet+1} / ${sheets}`,currentDevices.map(device=>lampOverviewRoom(device,template.overview)),layout.next===2&&sheets>1,'tiles',style,slots):!item&&slots>4?
+  extendedOverviewMarkup(pg.name,`${sheet+1} / ${sheets}`,currentDevices.map(device=>({name:device.name,icon:'bulb',reading:status(device)})),slots,style):'';
+ const sources=isLamp?(item?[item.status,item.level,item.temperature,item.color,item.hue,item.saturation,
+  ...(item.color?.includes('|onoff')?Object.values(ButtonFaces.lampSources(item.color)):[])]:
+  currentDevices.flatMap(device=>[device.status,device[DevicePages.lampOverviewReadings[template.overview]?.source]])):[];
+ const lampDetail=item&&isLamp&&liveLampPreview(item,p,cursor,interactive,style);
+ const bindings=isLamp?` data-preview-sources="${esc(sources.filter(Boolean).join(' '))}"
+  data-device-preview-panel="${esc(p.id)}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}"`:'';
+ return `<div class="device ${compact?'compact':''}${lampDetail?' visual-device device-lamp-detail':''}${isLamp?' device-panel-typography':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview${bindings} ${interactive&&isLamp&&!item?'data-overview-shortcut':''}>${
+  lampDetail||screenHTML({id:'device-page-preview',elements},undefined,{deviceNext,content,background:look.background})+templateShortcutBars(p,item?null:pg,options,interactive,isLamp,style,mapPort)}</div>`;
+}
+
+function coverPreviewExample(id,name){
+ const types=['curtain','blind','shutter','awning'];
+ const names=['Woonkamer','Werkkamer','Slaapkamer','Terras'];
+ return {id,name,devices:types.map((coverType,index)=>({
+  id:'cover-demo-'+index,name:studioT(names[index]),coverType,status:'demo|state',level:index===3?undefined:'demo|position',
+  adjustPosition:index!==2&&index!==3,tilt:index===1?'demo|windowcoverings_tilt_set':undefined,adjustTilt:index===1,tiltSet:index===1,tiltDirections:[null,null],
+  actions:['demo-open','demo-close',index!==3?'demo-half':null,index===2?null:'demo-stop'],example:[index===3?'open':'idle',[.65,.5,0][index],undefined,.3],
+ }))};
+}
+function coverPreviewPage(page){
+ const preview={...page};
+ DevicePages.refreshCoverDevices(preview,DevicePages.coverDevices(catalog.devices));
+ return preview;
+}
+function coverPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
+ const layout=DevicePages.layout(p),slots=layout.select.length;
+ if(!slots||!pg.devices.length)return '';
+ const total=Math.ceil(pg.devices.length/slots),sheet=Math.min(cursor.sheet,total-1);
+ const item=pg.devices.find(device=>device.id===cursor.selected);
+ const current=pg.devices.slice(sheet*slots,(sheet+1)*slots);
+ const style=DevicePages.templateStyle(template,state),options={};
+ const lang=DevicePages.coverLabels[studioLanguage]||DevicePages.coverLabels.en;
+ const refs=device=>[device.status,device.level,device.closed,device.tilt];
+ const readings=device=>device.example||refs(device).map(source=>source?capabilityFor({source})?.value:undefined);
+ const status=device=>DevicePages.coverState(readings(device),device.level,device.coverClosedAtZero);
+ const face=device=>status(device)==='partial'&&device.coverType==='shutter'?DevicePages.coverHalfArtwork(device):
+  DevicePages.coverArtwork(device)[status(device)==='closed'?1:0];
+ const percent=(device,tilt=false)=>DevicePages.coverPercent(readings(device)[tilt?3:1],tilt?device.tilt:device.level,device.coverClosedAtZero);
+ const label=(device,tilt=false)=>percent(device,tilt)==null?lang[status(device)]||'—':percent(device,tilt)+'%';
+ let content,mapKey;
+ if(item){
+  const tilt=cursor.mode==='tilt';
+  const isCompact=slots===1;
+  const [open,closed]=DevicePages.coverArtwork(item);
+  const icons={open,close:closed,half:DevicePages.coverHalfArtwork(item),stop:'stop',tilt:'venetian-blind'};
+  for(const {key,id} of DevicePages.coverButtons(item,p)){
+   options[key]=['cover-control:'+key,lang[id],icons[id],id==='stop'||id==='tilt'&&tilt?style.back:style.accent,true,id==='tilt'?tilt:undefined];
+  }
+  const value=percent(item,tilt),hasPosition=Boolean(tilt?item.tilt:item.level);
+  const sideActive=side=>tilt?item.tiltSet||Boolean(item.tiltDirections[side]):isCompact?Boolean(item.actions[side]):item.adjustPosition;
+  const sideLabel=side=>tilt?studioT(side?'Meer kantelen':'Minder kantelen'):isCompact?lang[side?'close':'open']:
+   (side?lang.close:lang.open);
+  mapKey=(side,ring,cls)=>{
+   if(!sideActive(side))return `<span class="${cls}">${ring}</span>`;
+   const color=side?'#FF9B51':'#79B9FF';
+   return interactive?`<button type="button" class="${cls}" aria-label="${esc(sideLabel(side))}" data-action="device-page-preview"
+    data-value="cover-side:${side}"><span class="button-led-preview is-lit" style="--button-led-color:${color}"></span></button>`:
+    `<span class="${cls}"><span class="button-led-preview is-lit" style="--button-led-color:${color}"></span></span>`;
+  };
+  const sideHints=[0,1].map(side=>sideActive(side)?isCompact&&!tilt?lang[side?'close':'open']:side?'+':'−':'');
+  const scale=value==null?'':`<div class="visual-light-scale" data-lamp-scale="dim" style="--position:${value}%"><span></span></div>`;
+  content=`<div class="visual-light-display visual-light-detail visual-cover-detail" style="background:${style.background};color:${style.text};--appearance-secondary:${style.muted};--lamp-color:${style.accent};--lamp-status:${DevicePages.coverStateInk(status(item),style)}">
+   <div class="visual-light-title">${iconImage(face(item),style.accent)}<span>${esc(item.name)}</span>
+    ${hasPosition?`<span class="visual-light-state">${esc(lang[status(item)]||'—')}</span>`:''}</div>
+   <div class="visual-light-reading"><span>${esc(tilt?lang.tilt:hasPosition?lang.position:lang.status)}</span>
+    <div><strong>${esc(tilt&&value==null?'—':label(item,tilt))}</strong></div>
+    ${tilt||!hasPosition?scale:`<div class="visual-cover-scale">${iconImage(open,style.accent)}
+     <span>0%</span>${scale||'<div></div>'}<span>100%</span>${iconImage(closed,style.accent)}</div>`}
+   </div><div class="visual-light-hints visual-cover-hints${isCompact&&!tilt?' visual-cover-endpoints':''}" aria-hidden="true">
+    ${sideHints.map(hint=>`<span>${esc(hint)}</span>`).join('')}</div></div>`;
+ }else{
+  current.forEach((device,index)=>{options[layout.select[index]]=[device.id,device.name,face(device),DevicePages.coverStateInk(status(device),style),'lamp-overview'];});
+  content=slots>4?extendedOverviewMarkup(pg.name,`${sheet+1} / ${total}`,current.map(device=>({
+   name:device.name,icon:face(device),reading:label(device)})),slots,style):
+   `<div class="visual-light-display visual-light-overview" style="background:${style.background};color:${style.text}">
+   <div class="visual-light-title">${esc(pg.name)}<span class="visual-light-page">${sheet+1} / ${total}</span></div>
+   <div class="visual-light-rooms">${current.map(device=>{
+    const stand=status(device),ink=DevicePages.coverStateInk(stand,style);
+    return `<div class="visual-light-room" style="--lamp-tile:${DevicePages.coverStateColor(stand,style)};--lamp-status:${ink}">
+     <span class="visual-light-room-title"><span title="${esc(device.name)}">${esc(DevicePages.lampOverviewName(device.name))}</span></span>
+     <span class="visual-light-room-status is-compact">${iconImage(face(device),ink)}<span>${esc(label(device))}</span></span></div>`;
+   }).join('')}</div>${total>1&&layout.next===2?`<span class="visual-light-next" aria-hidden="true">${iconImage('next',style.next)}</span>`:''}</div>`;
+ }
+ setLampNavigation(options,layout,item?1:total,sheet,style);
+ const bindings=(item?[item]:current).flatMap(refs).filter(Boolean);
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''} data-preview-sources="${esc(bindings.join(' '))}"
+  data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">
+  ${screenHTML({id:pg.id,elements:[]},undefined,{content,mapKey,deviceNext:interactive&&!item&&total>1&&layout.next===2})}
+  ${templateShortcutBars(p,item?null:pg,options,interactive,false,style,mapPort)}</div>`;
+}
+
+function heatPreviewExample(id,name){
+ return {id,name,devices:['Woonkamer','Keuken','Slaapkamer','Garage','Bijkeuken'].map((label,index)=>({
+  id:index?'heat-demo-'+index:'heat-demo-living',name:studioT(label),unit:'°C',step:.5,
+  example:[19.5-index*.5,20.5-index*.5], activityExample:['heating','cooling','idle'][index%3], measured:'demo|measured',target:'demo|target',
+  modes:[['eco','Eco'],['off','Uit'],['schedule','Schema'],['defrost','Vorstbeveiliging']].map(([value,label])=>({value,label,source:'demo|mode'})),
+ }))};
+}
+
+function heatDetailElements(device,measured,target,style,mode){
+ const layout=DevicePages.heatDetailLayout;
+ const position=({x,y,width,height})=>({x:x*100/320,y:y*100/240,width:width*100/320,boxHeight:height});
+ const label=(box,text,color)=>({...position(box),type:'text',text,color,fontFamily:'roboto-condensed',fontPixels:box.size,textAlign:box.textAlign});
+ const reading=value=>Number.isFinite(value)?new Intl.NumberFormat(studioLanguage,{
+  minimumFractionDigits:1,maximumFractionDigits:1,
+ }).format(value)+' '+device.unit:'—';
+ const meter=DevicePages.heatMeter(device.unit);
+ const level=ValueLayouts.meterPreviewLevel({meter},{value:target});
+ const {width,height}=layout.arc;
+ const svg=ValueLayouts.meterSvg(level,width,height,style.accent,meter,DevicePages.heatMeterColors);
+ return [
+  {type:'rectangle',...position({x:0,y:0,width:320,height:240}),color:style.background},
+  {type:'icon',...position({x:19,y:19,width:18,height:18}),icon:style.icon||device.icon||'temperature',iconColor:style.accent},
+  label({x:44,y:13,width:mode?170:254,height:31,size:22},device.name,style.text),
+  ...(mode?[label({x:216,y:13,width:85,height:31,size:14,textAlign:'right'},mode.label,mode.color)]:[]),
+  {type:'image',...position(layout.arc),svg},
+  label(layout.targetLabel,studioT('Doel'),style.off),
+  label(layout.target,reading(target),style.text),
+  label(layout.measuredLabel,studioT('Gemeten'),style.off),
+  label(layout.measured,reading(measured),style.text),
+  ...DevicePages.heatAdjustments.map(({icon,color,...box})=>({type:'icon',...position(box),icon,iconColor:color})),
+ ];
+}
+
+function heatCardReadingsMarkup(values,style){
+ return `<div class="visual-heat-readings">${DevicePages.heatCardReadings.map((reading,index)=>{
+  const label=esc(studioT(reading.label));
+  const svg=DevicePages.heatCardIcon(reading,style[reading.color]);
+  return `<span><img class="builtin-icon" alt="${label}" title="${label}"
+   src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"><strong>${esc(values[index])}</strong></span>`;
+ }).join('')}</div>`;
+}
+function heatPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
+ const layout=DevicePages.layout(p),slots=layout.select.length;
+ if(!slots)return '';
+ const total=Math.ceil(pg.devices.length/slots),sheet=Math.min(cursor.sheet,total-1);
+ const item=pg.devices.find(device=>device.id===cursor.selected);
+ const current=pg.devices.slice(sheet*slots,(sheet+1)*slots);
+ const style=DevicePages.templateStyle(template||{kind:'heat'},state),accent=style.accent,options={};
+ const values=device=>[device.measured,device.target].map((source,index)=>device.example?.[index]??capabilityFor({source})?.value);
+ const captions=device=>values(device).map(value=>Number.isFinite(value)?new Intl.NumberFormat(studioLanguage,{
+  minimumFractionDigits:1,maximumFractionDigits:1,
+ }).format(value)+' '+device.unit:'—');
+ const activities=new Map(current.map(device=>{
+  const [id]=device.target.split('|');
+  const caps=catalog.devices.find(item=>item.id===id)?.capabilities||[];
+  const activity=DevicePages.heatActivity(device.target,caps)||panelPresence(p.id).heatActivities?.[device.target]||
+   DevicePages.homeAssistantHeatActivity(device.target);
+  return [device.id,activity];
+ }));
+ const card=device=>{
+  const activity=activities.get(device.id);
+  const value=device.example?device.activityExample:activity&&capabilityFor({source:activity.source})?.value;
+  const face=DevicePages.heatActivityChoices(activity||{}).find(choice=>choice.value===String(value));
+  return `<span class="visual-light-room-title">${iconImage(style.icon||'room-living',style.off)}<span>${esc(device.name)}</span>
+   ${activity||device.example?`<i class="visual-heat-activity"${face?` role="img" aria-label="${esc(studioT(face.label))}"`:' aria-hidden="true"'}>${face?iconImage(face.icon,face.color):''}</i>`:''}</span>`;
+ };
+ const activeCard=device=>{
+  const reading=style.customCardOn&&DevicePages.heatAppearanceState(device);
+  return reading&&reading.active.includes(String(device.example?'schedule':capabilityFor({source:reading.source})?.value));
+ };
+ let content,mapKey,elements=[];
+ if(item){
+  const modes=(item.controls||item.modes).slice(0,DevicePages.heatKeys(p).length);
+  modes.forEach((mode,index)=>{
+   const current=item.example?'schedule':capabilityFor({source:mode.source})?.value;
+   const active=mode.power?current===false:current===mode.value;
+   const {icon,color}=DevicePages.heatModeFace(mode.value,active,style);
+   options[DevicePages.heatKeys(p)[index]]=['heat-control:'+index,studioT(mode.label),icon,color,true];
+  });
+  const [measured,target]=values(item);
+  elements=heatDetailElements(item,measured,target,style);
+  mapKey=(side,ring,cls)=>{
+   const {label,color}=DevicePages.heatAdjustments[side];
+   const name=esc(studioT(label));
+   return interactive?`<button type="button" class="${cls}" aria-label="${name}" data-action="device-page-preview"
+    data-value="heat-control:${5+side}"><span class="button-led-preview is-lit" style="--button-led-color:${color}"></span></button>`:
+    `<span class="${cls}">${ring}</span>`;
+  };
+ }else{
+  const {icon,color}=DevicePages.heatOverviewButtonFace(style);
+  current.forEach((device,index)=>{options[layout.select[index]]=[device.id,device.name,icon,color,'device-overview'];});
+  content=slots>4?extendedOverviewMarkup(pg.name,`${sheet+1} / ${total}`,current.map(device=>({
+   name:device.name,icon:'temperature',reading:captions(device)[0]})),slots,style):
+   `<div class="visual-light-display visual-light-overview visual-heat-overview" style="background:${style.background};color:${style.text};--lamp-tile:${style.card};--lamp-tile-on:${style.cardOn};--heat-accent:${accent};--heat-muted:${style.customOff||'#B6C9D4'};--heat-text:${style.text}">
+   <div class="visual-light-title">${esc(pg.name)}<span class="visual-light-page">${sheet+1} / ${total}</span></div>
+   <div class="visual-light-rooms">${current.map(device=>`<div class="visual-light-room${activeCard(device)?' is-on':''}">${card(device)}${heatCardReadingsMarkup(captions(device),style)}</div>`).join('')}</div>
+   ${total>1&&layout.next===2?`<span class="visual-light-next" aria-hidden="true">${iconImage('next',style.next)}</span>`:''}</div>`;
+ }
+ setLampNavigation(options,layout,item?1:total,sheet,slots>4?style:undefined,'icon-only');
+ const bindings=(item?[item]:current).flatMap(device=>[device.measured,device.target,...(item?(device.controls||device.modes).map(mode=>mode.source):[DevicePages.heatAppearanceState(device)?.source,activities.get(device.id)?.source].filter(Boolean))]);
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview data-preview-sources="${esc(bindings.join(' '))}"
+  data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">
+  ${screenHTML({id:pg.id,elements},undefined,{content,mapKey,deviceNext:interactive&&!item&&total>1&&layout.next===2})}
+  ${templateShortcutBars(p,item?null:pg,options,interactive,true,style,mapPort)}</div>`;
+}
+
+function setLampNavigation(options,layout,sheets,sheet,lampStyle,backFace=lampStyle?'arrow':undefined){
+ const {next,back}=lampStyle||DevicePages.lampOverviewStyle;
+ const face=lampStyle?'arrow':undefined;
+ if(sheets>1&&layout.next!==2){
+  const previous=sheets===2&&sheet===1;
+  options[layout.next]=['next',studioT(previous?'Vorige':'Volgende'),previous?'previous':'next',next,face];
+ }
+ options[layout.back]=['back',studioT('Terug'),'back',back,backFace];
+}
+
+function refreshDevicePagePreviews(source){
+ for(const preview of document.querySelectorAll('[data-device-preview-panel]')){
+  if(!(preview.dataset.previewSources||'').split(' ').includes(source))continue;
+  const p=state.panels.find(item=>item.id===preview.dataset.devicePreviewPanel);
+  const pg=p?.pages.find(item=>item.id===preview.dataset.devicePreviewPage);
+  const wasteTemplate=DevicePages.resolve(state,pg?.templateId);
+  const wasteChanged=wasteTemplate?.kind==='waste'&&preview.dataset.wasteMoreSource===source&&
+   preview.dataset.wasteMore!==String(Boolean(capabilityFor({source})?.value))&&!preview.closest('.page-map-device');
+  if(!wasteChanged&&!pg?.devices?.length)continue;
+  const focused=preview.contains(document.activeElement)?document.activeElement.dataset.value:null;
+  const next=document.createElement('template');
+  const compact=preview.classList.contains('compact');
+  const interactive=preview.dataset.devicePreviewInteractive==='true';
+  next.innerHTML=wasteChanged?wastePagePreview(p,pg,wasteTemplate,compact,interactive):
+   devicePagePreview(p,pg,compact,interactive);
+  const replacement=next.content.firstElementChild;
+  preview.replaceWith(replacement);
+  if(focused)[...replacement.querySelectorAll('[data-value]')].find(button=>button.dataset.value===focused)?.focus({preventScroll:true});
+ }
+}
+
+function weatherPagePreview(p,pg,template,compact,interactive,mapPort){
+ const active=interactive?activePreviewSubview(p,pg)?.split(':')[1]||'today':'today';
+ const look=DevicePages.templateStyle(template,state);
+ const elements=WeatherTemplates.pageElements(template,active,{...configuration?.dateTime,langCode:studioLanguage},look);
+ const keys=WeatherTemplates.pageKeys(p,template);
+ const labels=tab=>studioT(tab.name);
+ const keyHTML=(side,ring,cls)=>{
+  const tabs=keys.filter(tab=>tab.button===side+1);
+  const selected=tabs.some(tab=>tab.id===active);
+  const led=`<span class="button-led-preview${selected?' is-lit':''}" style="--button-led-color:${WeatherTemplates.pageLedColor}" aria-hidden="true"></span>`;
+  if(mapPort)return mapPort(side+1,tabs.length?led:ring,cls);
+  if(!tabs.length)return `<span class="${cls}" aria-hidden="true">${ring}</span>`;
+  const tab=tabs.find(tab=>tab.gesture==='click');
+  if(!interactive||!tab)return `<span class="${cls}" aria-hidden="true">${led}</span>`;
+  return `<button type="button" class="${cls}" data-action="device-page-preview" data-value="weather:${tab.id}" aria-label="${esc(labels(tab))}">${led}</button>`;
+ };
+ const buttons=Object.fromEntries(keys.filter(tab=>tab.gesture==='click').map(tab=>[tab.button,['weather:'+tab.id,labels(tab),tab.icon,
+  tab.id==='back'?look.back:look.buttonIcon,tab.id==='back'?'media-control':null,tab.id===active]]));
+ const demo=!mapPort&&!elements.length&&!interactive&&visualExamplesReady()?.templateWeather(template.today,look);
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}">${demo||
+  screenHTML({id:pg.id,elements},undefined,{mapKey:keyHTML,background:look.background})}
+  ${templateShortcutBars(p,pg,buttons,interactive,false,{customText:look.buttonText},mapPort)}
+  ${interactive&&keys.some(tab=>tab.gesture!=='click')?`<div class="weather-template-fields">${keys.filter(tab=>tab.gesture!=='click').map(tab=>
+   `<button type="button" data-action="device-page-preview" data-value="weather:${tab.id}">${esc(labels(tab))}</button>`).join('')}</div>`:''}</div>`;
+}
+
+function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false){
+ if(layout==='device-overview'||layout==='lamp-overview'||layout==='incident'||layout==='incident-dismiss'){
+  const face=DevicePages.deviceOverviewButtonLayout(label,layout==='lamp-overview'?'lamp':layout);
+  const bounds=({x,y,width,height})=>`left:${x/1.6}cqw;top:${y/1.6}cqw;width:${width/1.6}cqw;height:${height/1.6}cqw`;
+  return `<span class="mini-device-overview">
+   <span class="mini-device-overview-icon" style="${bounds(face.icon)}">${iconImage(icon,color)}</span>
+   <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${labelColor};
+    font-size:${face.label.size*overviewNameFont()/1.6}cqw;line-height:${face.label.height/1.6}cqw">${face.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</span>
+  </span>`;
+ }
+ const arrow=layout==='arrow';
+ const fullHeight=layout==='icon-only'||layout==='media-control';
+ const fit=fullHeight?DevicePages.mediaControlLayout:arrow?DevicePages.sheetArrowLayout(icon):
+  layout?DevicePages.lampButtonLabel(label,layout==='lamp'):null;
+ const heading=arrow||fullHeight||iconOnly?'':fit?`<em class="mini-top mini-lamp-label" style="--layout-label-color:${labelColor};
+  --lamp-label-height:${fit.iconY/1.6}cqw;--lamp-line-height:${fit.lineHeight/1.6}cqw;
+  --lamp-label-size:${fit.size/1.6}cqw" title="${esc(label)}">${fit.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</em>`:
+  `<em class="mini-top" style="--layout-label-color:${labelColor}">${esc(label)}</em>`;
+ const iconStyle=fit?` style="--lamp-icon-size:${fit.iconSize/1.6}cqw;--lamp-icon-height:${fit.iconHeight/1.6}cqw;
+  ${arrow?`margin-top:${fit.iconY/1.6}cqw`:''}"`:'';
+ return `${heading}<span class="mini-bottom${fit?' mini-lamp-icon':''}"${iconStyle}>${iconImage(icon,color)}</span>`;
+}
+
+function templateShortcutBars(p,pg,options,interactive,lamp,style,mapPort){
+ for(const button of pg?DevicePages.navigationKeys(p).slice(2):[]){
+  const face=DevicePages.shortcutOptions(state,p,pg,button);
+  if(!face)continue;
+  const target=p.pages.find(page=>page.id===face.page);
+  const action=DevicePages.switchConnection(state,pg,target)?'switch|':'page|';
+  options[button]=[action+face.page,face.label,face.icon,face.color,null,undefined,face.labelColor];
+ }
+ return devicePagePreviewBars(p,options,interactive,lamp,{...style,mapPort});
+}
+
+function devicePagePreviewBars(p,options,interactive=false,lamp=false,style){
+ const face=(button,side)=>{
+  const cls='mini-button'+(side?' mini-button-right':'');
+  const entry=options[button];
+  const decorate=body=>style?.mapPort?style.mapPort(button,body,cls):`<span class="${cls}">${body}</span>`;
+  const background=style?.buttonBackground?` style="background:${esc(style.buttonBackground)}"`:'';
+  if(!entry)return decorate(`<span class="button-led-preview"></span><span class="mini-screen"${background}></span>`);
+  const [action,label,icon,tone,fitLabel,selectedTab,entryLabelColor]=entry,color=tone||(action==='back'?'#FFC38D':'#9DE8C9');
+  const labelColor=entryLabelColor||style?.buttonText||style?.customText||(lamp?DevicePages.lampOverviewStyle.text:color);
+  const selected=style?.selectedLed?.(button)??selectedTab;
+  const lit=entryLabelColor?false:selected??(style?.leds!==false&&!lamp);
+  const ledColor=selected===undefined?color:style?.selectedLedColor||WeatherTemplates.pageLedColor;
+  const body=`<span class="button-led-preview${lit?' is-lit':''}" style="--button-led-color:${ledColor}" aria-hidden="true"></span>
+   <span class="mini-screen"${background}>${fitLabel==='price-glyph'?`<span class="energy-price-glyph" style="color:${esc(labelColor)}">€</span>`:devicePageButtonFace(label,icon,color,labelColor,fitLabel,action==='next')}</span>`;
+  return interactive&&action?`<button type="button" class="${cls}${(fitLabel==='incident'||fitLabel==='incident-dismiss')?' hy-nostyle':''}" data-action="${style?.simulate||/^(?:page|switch)\|/.test(action)||action==='back'&&style?.historyBack?'simulate-button':'device-page-preview'}" data-value="${esc(action)}" ${action.startsWith('switch|')?'data-preview-switch-return="true"':''} aria-label="${esc(label)}"${selected!==undefined&&fitLabel!=='media-control'&&(!style?.selectedLed||action.startsWith('energy:'))?` aria-pressed="${selected}"`:''}>${body}</button>`:
+   decorate(body);
+ };
+ const barSlots=p.barSlots?.length===p.count?p.barSlots:Array.from({length:p.count},(_,i)=>i+1);
+ return barSlots.map(slot=>`<div class="bar">${face(slot*2+1,0)}${face(slot*2+2,1)}</div>`).join('');
+}

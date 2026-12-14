@@ -1,0 +1,130 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const renderer = fs.readFileSync(path.join(__dirname, '../vendor/studio/settings/desktop-homey-ui.js'), 'utf8');
+
+/** Mounts the Desktop click handler with a design revision and observable save and link actions. */
+function homeAssistantDialog({pendingEdits = false, save, linkError} = {}) {
+ const output = {textContent: '', isConnected: true};
+ const button = {dataset: {action: 'controller-ha-connect'}};
+ const elements = {
+  '#modal': {open: true, querySelectorAll: () => [button]},
+  '#controller-ha-result': output,
+  '#controller-ha-url': {value: 'https://localhost:8443'},
+  '#controller-ha-token': {value: 'fixture'},
+ };
+ const handlers = [];
+ const actions = [];
+ const context = vm.createContext({
+  controllerConnections: {homey: {}, 'home-assistant': {}},
+  controllerEditor: {}, configuration: {}, buttonActionModes: [],
+  document: {addEventListener: (event, handler) => handlers.push(handler)},
+  $: selector => elements[selector],
+  designRevision: pendingEdits ? 1 : 0, lastSavedRevision: 0,
+  studioPoll() {}, render() {}, modal() {}, updateControllerConnection() {},
+  controllerConnectionButton: () => '',
+  homeAssistantAddressField: () => '', bindHomeAssistantSearch() {},
+  controllerConnectionStatus: () => '', esc: value => value,
+  studioT: message => message, studioError: message => message,
+  normalizeHomeAssistantAddress: value => value,
+  toast: message => assert.fail(message),
+  async queueSave() {
+   actions.push('save');
+   await save?.();
+  },
+  async api(method, route) {
+   actions.push(`${method} ${route}`);
+   if(method === 'POST' && linkError) throw linkError;
+   return {connected: true, url: 'https://localhost:8443'};
+  },
+ });
+ vm.runInContext(renderer, context);
+ const click = action => {
+  button.dataset.action = action;
+  return handlers[0]({target: {closest: () => button}, preventDefault() {}, stopImmediatePropagation() {}});
+ };
+ return {actions, output, button, click};
+}
+
+test('a clean design can link and refresh Home Assistant without saving', async () => {
+ const dialog = homeAssistantDialog();
+ await dialog.click('controller-ha-connect');
+ await dialog.click('controller-ha-refresh');
+ assert.deepEqual(dialog.actions, [
+  'POST /desktop/ha/link', 'GET /desktop/ha/link',
+  'POST /desktop/ha/refresh', 'GET /desktop/ha/link',
+ ]);
+ assert.equal(dialog.output.textContent, 'Connected to Home Assistant');
+});
+
+test('Home Assistant links only after a pending design save completes', async () => {
+ const pending = Promise.withResolvers();
+ const dialog = homeAssistantDialog({pendingEdits: true, save: () => pending.promise});
+ const linking = dialog.click('controller-ha-connect');
+ assert.deepEqual(dialog.actions, ['save']);
+ pending.resolve();
+ await linking;
+ assert.deepEqual(dialog.actions, ['save', 'POST /desktop/ha/link', 'GET /desktop/ha/link']);
+});
+
+test('a conflicting design save is reported separately and preserves the connection form', async () => {
+ const conflict = 'De configuratie is elders gewijzigd. Bewaar je concept en laad eerst de nieuwste configuratie.';
+ const dialog = homeAssistantDialog({pendingEdits: true, save() { throw new Error(conflict); }});
+ await dialog.click('controller-ha-connect');
+ assert.deepEqual(dialog.actions, ['save']);
+ assert.equal(dialog.output.textContent, 'Niet opgeslagen: ' + conflict);
+ assert.equal(dialog.output.isConnected, true);
+ assert.equal(dialog.button.disabled, false);
+});
+
+test('a Home Assistant authentication error keeps its connection context', async () => {
+ const dialog = homeAssistantDialog({linkError: new Error('Home Assistant refused the access token.')});
+ await dialog.click('controller-ha-connect');
+ assert.deepEqual(dialog.actions, ['POST /desktop/ha/link']);
+ assert.equal(dialog.output.textContent, 'Home Assistant connection failed. Home Assistant refused the access token.');
+});
+
+test('a proxy address is applied only after selection and successful verification',async()=>{
+ const url='https://ha.example.test:8123';
+ const handlers={};
+ const button={addEventListener:(event,handler)=>handlers.search=handler};
+ const options={value:'',addEventListener:(event,handler)=>handlers.select=handler,replaceChildren(){}};
+ const status={};
+ const field={isConnected:true,closest:()=>({open:true}),querySelector:selector=>selector==='[data-ha-search]'?button:options};
+ const input={value:'',closest:()=>field};
+ const calls=[];
+ let reachable=false;
+ const context=vm.createContext({
+  document:{getElementById:id=>id==='url'?input:status},
+  studioT:message=>message,
+  Option:function(label,value){Object.assign(this,{label,value});},
+  async api(method,route,body){
+   calls.push({route,url:body?.url});
+   return route==='/ha/discover'?[{name:'Thuis',url,requiresConfirmation:true}]:reachable;
+  },
+ });
+ const source=fs.readFileSync(path.join(__dirname,'../vendor/studio/settings/home-assistant-address.js'),'utf8');
+ vm.runInContext(source+'\nbindHomeAssistantSearch("url")',context);
+ await handlers.search();
+ assert.equal(options.hidden,false);
+ assert.equal(input.value,'');
+ assert.deepEqual(calls,[{route:'/ha/discover',url:undefined}]);
+ options.value=url;
+ await handlers.select();
+ assert.equal(input.value,'');
+ assert.equal(options.value,'');
+ assert.match(status.textContent,/Could not verify/);
+ reachable=true;
+ options.value=url;
+ await handlers.select();
+ assert.equal(input.value,url);
+ assert.deepEqual(calls.slice(1),[
+  {route:'/ha/discover/verify',url},
+  {route:'/ha/discover/verify',url},
+ ]);
+});

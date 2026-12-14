@@ -1,0 +1,12 @@
+{
+  "type": "boolean",
+  "getable": true,
+  "setable": true,
+  "uiComponent": null,
+  "title": {
+    "en": "Left button state",
+    "nl": "Status linkerknop",
+    "fr": "État du bouton gauche"
+  },
+  "icon": "/assets/left_arrow.svg"
+}

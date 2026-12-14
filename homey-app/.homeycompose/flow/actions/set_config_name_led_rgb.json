@@ -1,0 +1,149 @@
+{
+  "deprecated": true,
+  "title": {
+    "en": "Set button LED color",
+    "nl": "Ledkleur van knop instellen",
+    "fr": "Définir la couleur des LED du bouton"
+  },
+  "titleFormatted": {
+    "en": "Set [[left_right]] [[front_wall]] LEDs for layout [[config]], page [[page]], to [[rgb]]; remember [[update_configuration]], on color [[on_off]]",
+    "nl": "Stel de [[left_right]] [[front_wall]]-leds voor indeling [[config]] op pagina [[page]] in op [[rgb]]; bewaren [[update_configuration]], aan-kleur [[on_off]]",
+    "fr": "Définir les LED [[left_right]] [[front_wall]] de la disposition [[config]], page [[page]], sur [[rgb]] ; mémoriser [[update_configuration]], couleur activée [[on_off]]"
+  },
+  "hint": {
+    "en": "Applies to the selected panel. Unsaved Studio designs remain drafts.",
+    "nl": "Werkt op het gekozen paneel. Niet-gepubliceerde Studio-ontwerpen blijven concepten.",
+    "fr": "S’applique au panneau sélectionné. Les compositions Studio non publiées restent des brouillons."
+  },
+  "args": [
+    {
+      "type": "dropdown",
+      "name": "left_right",
+      "title": {
+        "en": "Button side",
+        "nl": "Knopzijde",
+        "fr": "Côté du bouton"
+      },
+      "values": [
+        {
+          "id": "left",
+          "title": {
+            "en": "Left",
+            "nl": "Links",
+            "fr": "Gauche"
+          }
+        },
+        {
+          "id": "right",
+          "title": {
+            "en": "Right",
+            "nl": "Rechts",
+            "fr": "Droite"
+          }
+        }
+      ]
+    },
+    {
+      "type": "autocomplete",
+      "name": "config",
+      "title": {
+        "en": "Layout selection",
+        "nl": "Indelingskeuze",
+        "fr": "Choix de disposition"
+      }
+    },
+    {
+      "type": "number",
+      "name": "page",
+      "title": {
+        "en": "Page selection",
+        "nl": "Paginakeuze",
+        "fr": "Choix de page"
+      },
+      "required": false,
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "hint": {
+        "en": "Use the page selector to choose the scope.",
+        "nl": "Kies met de paginakeuze waarop de kaart werkt.",
+        "fr": "Sélectionnez la page concernée par cette carte."
+      }
+    },
+    {
+      "type": "color",
+      "name": "rgb",
+      "title": {
+        "en": "LED color",
+        "nl": "Ledkleur",
+        "fr": "Couleur des LED"
+      }
+    },
+    {
+      "type": "dropdown",
+      "name": "front_wall",
+      "title": {
+        "en": "LED position",
+        "nl": "Plaats van de led",
+        "fr": "Emplacement des LED"
+      },
+      "required": false,
+      "values": [
+        {
+          "id": "both",
+          "title": {
+            "en": "Front and wall",
+            "nl": "Voorkant en muur",
+            "fr": "Façade et mur"
+          }
+        },
+        {
+          "id": "front",
+          "title": {
+            "en": "Front",
+            "nl": "Voorkant",
+            "fr": "Façade"
+          }
+        },
+        {
+          "id": "wall",
+          "title": {
+            "en": "Wall",
+            "nl": "Muur",
+            "fr": "Mur"
+          }
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "name": "update_configuration",
+      "title": {
+        "en": "Remember this color",
+        "nl": "Deze kleur bewaren",
+        "fr": "Mémoriser cette couleur"
+      },
+      "required": false
+    },
+    {
+      "type": "checkbox",
+      "name": "on_off",
+      "title": {
+        "en": "Use for the on state",
+        "nl": "Gebruiken bij aan",
+        "fr": "Utiliser pour l’état activé"
+      },
+      "required": false
+    },
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# The transition firmware may change the partition table through its guarded command.
+# Never use this overlay for a regular release.
+CONFIG_SPI_FLASH_DANGEROUS_WRITE_ALLOWED=y

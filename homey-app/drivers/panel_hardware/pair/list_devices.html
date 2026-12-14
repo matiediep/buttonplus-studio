@@ -1,0 +1,17 @@
+<div id="homey-standard-device-list"></div>
+<script>
+(async()=>{
+ try {
+  // Use this Homey's own tiles, styles, navigation and selection handling.
+  // Only the initial selection of the manual connection entry is changed.
+  const id='homey-device-list-'+Date.now();
+  const native=await Homey.constructor.getFile('/pair/templates/list_devices.html');
+  const selection=/if\s*\(\s*!singular\s*\|\|\s*\(singular\s*&&\s*devices\.length\s*===\s*1\)\s*\)\s*\{/;
+  if(!selection.test(native))throw new Error(Homey.__('studioPair.selectionError'));
+  const html=native.replace(selection,"if (device.data.id !== 'manual_connection' && !device.data.id.startsWith('desktop-') && (!singular || (singular && devices.length === 1))) {")
+   .replace(/__tmpl\.list_devices\./g,'studioPair.nativeList.')
+   .replace(/\$HY_TMPL_ID/g,id);
+  $('#homey-standard-device-list').html(html);
+ }catch(error){Homey.error(error);}
+})();
+</script>

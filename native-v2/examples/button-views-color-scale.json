@@ -1,0 +1,28 @@
+{
+  "pages": {
+    "1": {
+      "03": {
+        "type": 5,
+        "objects": [
+          {
+            "type": "icon", "icon": "sun", "x": 0, "y": 0, "width": 48, "height": 80,
+            "size": 36, "color": "#FFFFFF",
+            "colorScale": {
+              "valueId": 42,
+              "stops": [
+                {"value": 5, "color": "#0000FF"},
+                {"value": 16, "color": "#00FF00"},
+                {"value": 21, "color": "#FFA000"},
+                {"value": 23, "color": "#FF0000"}
+              ]
+            }
+          },
+          {
+            "type": "text", "text": "—", "valueId": 42,
+            "x": 48, "y": 0, "width": 112, "height": 80, "size": "auto", "color": "#FFFFFF"
+          }
+        ]
+      }
+    }
+  }
+}

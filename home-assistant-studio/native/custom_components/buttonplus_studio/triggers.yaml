@@ -1,0 +1,5 @@
+pin_prompt_finished:
+  target:
+    entity:
+      integration: buttonplus_studio
+      domain: sensor

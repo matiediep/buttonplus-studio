@@ -1,0 +1,710 @@
+'use strict';
+const {encodeMain,encodeButtons}=require('./encode-views');
+const OVERVIEW_STATUS_LEDS_BUILD = 199;
+const LIVE_MEDIA_OVERVIEW_BUILD = 329;
+const MEDIA_VOLUME_FEEDBACK_BUILD = 349;
+const MEDIA_VOLUME_STEP_FLAG = 0x20;
+const Pages=require('../../settings/device-pages');
+const Faces=require('../../settings/button-faces');
+const Display=require('../../settings/display-model');
+const ValueLayouts=require('../../settings/value-layouts');
+const {glyphs}=require('../../settings/custom-icon-font');
+
+const MEDIA_PLAYBACK_BUTTON_BUILD=181;
+const FAVORITE_COUNTER_BUILD=181;
+const CONTEXT_FEEDBACK_BUILD=226;
+const CONTEXT_SELECTION_VALUE=3;
+const VOLUME_WAVES_BUILD=182;
+const BLACK_DISPLAY_BACKGROUND_BUILD=184;
+const labels={
+ nl:['Apparaten','Aan','Uit','Aan / uit','Minder','Meer','Terug','Niveau'],
+ en:['Devices','On','Off','On / off','Decrease','Increase','Back','Level'],
+ fr:['Appareils','Marche','Arrêt','Marche / arrêt','Diminuer','Augmenter','Retour','Niveau'],
+};
+const white='#FFFFFF',accent='#9DE8C9',backColor='#FFC38D';
+const text=(x,y,width,height,copy,color=white,valueId)=>({type:'text',x,y,width,height,size:'auto',
+  fontFamily:'roboto-condensed',color,text:copy,valueId});
+const positionedText=({x,y,width,height,...style},copy,color,valueId)=>({...text(x,y,width,height,copy,color,valueId),...style});
+const key=(icon,label,color=accent)=>({type:2,size:'auto',icon,label,labelColor:color,color});
+function labelWithin(value,fallback,limit){
+ // eslint-disable-next-line no-control-regex -- Panel labels cannot contain control characters.
+ const safe=value.normalize('NFC').replace(/[\u0000-\u001f\u007f\uD800-\uDFFF]/gu,'').trim();
+ let label='';
+ for(const char of safe){
+  if(char.codePointAt(0)>0xffff)continue;
+  if(Buffer.byteLength(label+char)>limit)break;
+  label+=char;
+ }
+ return label||fallback;
+}
+function cardTitle(title,width,size=Pages.lampOverviewStyle.nameSize){
+ // Roboto SemiBold has a 2400-unit ascender-to-descender height.
+ const budget=(width-6)*2400/size;
+ const advance=char=>(glyphs[char]||glyphs['?'])[0];
+ let remaining=budget;
+ for(const char of title)remaining-=advance(char);
+ if(remaining>=0)return title;
+ remaining=budget-advance('…');
+ let clipped='';
+ for(const char of title){
+  remaining-=advance(char);
+  if(remaining<0)break;
+  clipped+=char;
+ }
+ return clipped.trimEnd()+'…';
+}
+function section(main,buttons){
+ const lengths=Buffer.alloc(4);
+ lengths.writeUInt16LE(main.length);
+ lengths.writeUInt16LE(buttons.length,2);
+ return Buffer.concat([lengths,main,buttons]);
+}
+function lampCardImage(on,template,state){
+ const {width,height}=Pages.lampCard(0);
+ const style=Pages.templateStyle(template,state);
+ const {background,card,cardOn}=style;
+ const readings=template?.kind==='heat'?Pages.heatCardReadings.map(reading=>
+  Pages.heatCardIcon(reading,style[reading.color]).replace('<svg ',
+   `<svg x="${reading.x}" y="${reading.y}" height="${Pages.heatCardIconSize}" `)).join(''):'';
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+  <rect width="${width}" height="${height}" fill="${background}"/>
+  <rect width="${width}" height="${height}" rx="5" fill="${on?cardOn:card}"/>${readings}</svg>`;
+ return {svg,width,height};
+}
+// Compiles placed device entries and their main and button views for the target firmware.
+function wireForList({page,pages,number,bars,priorCount,wide,binding,language,template,detailTemplate,firmwareBuild,cardImages=[],heatArc,heatActivities={},overviewShortcut,favoriteArt=()=>0,state,wireIcon=icon=>icon}){
+ const lang=language?.split('-')[0];
+ const [title,on,off,toggle,less,more,back,level]=labels[lang]||labels.en;
+ const panel={count:bars.length,barSlots:bars.map(connector=>connector.id)};
+ const layout=Pages.layout(panel);
+ const lamp=template.kind==='lamp',media=template.kind==='media',heat=template.kind==='heat',cover=template.kind==='cover';
+ const localHeat=heat&&firmwareBuild>=Pages.HEAT_LOCAL_BUILD;
+ const shortcuts=wide&&firmwareBuild>=Pages.OVERVIEW_SHORTCUTS_BUILD&&(lamp||media||cover);
+ const direct=shortcuts&&lamp&&template.lampPress==='toggle';
+ const overviewReading=lamp&&Pages.lampOverviewReadings[template.overview];
+ const mediaKeys=media?Pages.mediaKeys(panel):[];
+ const allFavorites=firmwareBuild>=Pages.MEDIA_FAVORITES_ALL_BUILD;
+ const categorized=device=>mediaKeys[1]&&Pages.showMediaFavoriteCategories(device.favorites,
+  firmwareBuild>=Pages.MEDIA_FAVORITE_CATEGORIES_BUILD&&device.favoriteCategories===true,allFavorites);
+ const favoriteCategories=page.devices.some(categorized);
+ const showAll=device=>allFavorites&&categorized(device)&&device.favorites?.some(item=>!item.category);
+ const showAllView=page.devices.some(showAll);
+ const hasFavorites=device=>categorized(device)||device.favorites?.length;
+ const mediaGroups=media&&firmwareBuild>=Pages.MEDIA_GROUP_BUILD&&page.devices.some(device=>device.groups?.length);
+ const liveOverview=mediaGroups&&wide&&firmwareBuild>=LIVE_MEDIA_OVERVIEW_BUILD;
+ const groupDetails=liveOverview&&firmwareBuild>=Pages.MEDIA_GROUP_DETAIL_BUILD;
+ const mediaFavorites=media&&(mediaKeys[1]||groupDetails)&&firmwareBuild>=Pages.MEDIA_FAVORITES_BUILD&&page.devices.some(hasFavorites);
+ const moreKey=mediaKeys[3]||mediaKeys[2];
+ const groupBadges=mediaGroups&&firmwareBuild>=Pages.MEDIA_GROUP_BADGE_BUILD;
+ const groupIcon=firmwareBuild>=Pages.MEDIA_GROUP_BADGE_BUILD?Pages.MEDIA_GROUP_ICON:'sync';
+ const groupValue=device=>device.groups?.length?mediaRaw(Pages.mediaGroupSource(device.status)):0;
+ const groupBadge=(x,y,valueId)=>({type:'mediaGroupBadge',x,y,width:40,height:22,size:15,color:style.accent,
+  valueId,textIcon:{icon:groupIcon,position:'before',color:style.accent}});
+ const favoriteImages=mediaFavorites&&firmwareBuild>=Pages.FAVORITE_ART_BUILD?
+  page.devices.map(device=>Pages.mediaFavorites(device.favorites).map(item=>favoriteArt(device,item))):[];
+ const artwork=favoriteImages.some(images=>images.some(Boolean));
+ const contextualFeedback=firmwareBuild>=CONTEXT_FEEDBACK_BUILD;
+ const favoritePlayback=device=>contextualFeedback&&Boolean(device.playback&&device.actions[0]&&device.favorites?.length);
+ const extendedFavorites=favoriteCategories||Boolean(mediaFavorites&&mediaKeys[1]&&page.devices.some(favoritePlayback));
+ const scenes=lamp&&!direct&&firmwareBuild>=Pages.LAMP_SCENES_BUILD?page.devices.map(Pages.lampScenes):[];
+ const withScenes=scenes.some(items=>items.length);
+ const sceneButtons=withScenes&&panel.count>1&&firmwareBuild>=Pages.LAMP_SCENE_KEYS_BUILD;
+ const roomKeys=[];
+ const groupLayout=mediaGroups||artwork||extendedFavorites;
+ const keys=lamp?Pages.lampKeys(panel):layout.actions;
+ const pairedColours=lamp&&keys.length===5&&firmwareBuild>=Pages.LAMP_PAIRED_COLOURS_BUILD;
+ const actionKeys=pairedColours?Pages.lampDetailButtonOrder(keys):keys;
+ const slots=layout.select.length;
+ const extended=bars.some(connector=>connector.id>3);
+ const extraKeys=extended?Buffer.from([...layout.select.slice(4),...Array(4).fill(0)].slice(0,4)):Buffer.alloc(0);
+ const buttonCount=extended?Pages.MAX_BUTTONS:8;
+ const dim=layout.actions.length>=3&&detailTemplate?.level!==false;
+ const positions=[...layout.select.slice(0,4),...Array(Math.max(0,4-slots)).fill(0),layout.next,layout.back];
+ const bind=(source,format)=>binding(source,{...format,devicePage:true});
+ const status=source=>bind(source,{raw:true,valueMedia:{text:{choices:[['true',on],['false',off],['on',on],['off',off]],fallback:'—'}}});
+ const numeric=(source,unit)=>{
+  if(!source)return 0;
+  const [device,capability]=source.split('|');
+  return bind(source,{item:{device,capability,unit,rounding:'0',hideUnit:false}});
+ };
+ const color=source=>source?bind(source,source.includes('|onoff')?{lampColor:Faces.lampSources(source)}:{raw:true}):0;
+ const reading=(source,mode)=>source?bind(source,{lampReading:mode}):0;
+ const overviewValue=device=>reading(device[overviewReading.source],overviewReading.mode);
+ const [playing,paused]=({nl:['Speelt','Gepauzeerd'],fr:['En cours','En pause']})[lang]||['Playing','Paused'];
+ const mediaStatus=device=>bind(device.status,{raw:true,valueMedia:{text:{
+  choices:[['playing',playing],['paused',paused],['idle',paused],['on',on],['off',off],['standby',off],
+   ['true',device.playingStatus?playing:on],['false',device.playingStatus?paused:off]],fallback:'—'}}});
+ const mediaRaw=source=>source?bind(source,{raw:true}):0;
+ const style=Pages.templateStyle(template,state);
+ for(const field of Pages.appearanceIcons)if(style[field])style[field]=wireIcon(style[field]);
+ const mediaAccent=style.accent;
+ const playbackIcons=[{value:playing,icon:style.iconOn||Pages.mediaPlaybackIcon('Speelt'),color:style.on},
+  {value:paused,icon:style.iconOff||Pages.mediaPlaybackIcon('Gepauzeerd'),color:style.off}];
+ const nonPlaybackStatus=[...playbackIcons.map(({value})=>({value,hidden:true})),
+  ...[on,off].map(value=>({value,mode:'text',text:value}))];
+ const playbackStatusIcon=(valueId,right,y)=>({
+  type:'mediaMap',x:right-22,y,width:22,height:22,size:22,color:mediaAccent,valueId,
+  fallback:{hidden:true},options:playbackIcons,
+ });
+ const playbackStatusText=(valueId,right,y)=>({
+  type:'mediaMap',x:right-39,y:y-1,width:39,height:24,size:13,color:style.customOff||mediaAccent,valueId,
+  fallback:{mode:'text',text:'—'},options:nonPlaybackStatus,
+ });
+ const coverLabels=Pages.coverLabels[lang]||Pages.coverLabels.en;
+ // A full-width level fill lets firmware colour each card without consuming an image slot.
+ const fullCoverCard=cover?bind(Pages.coverStateSource(page.devices[0]),{
+  valueMedia:{text:{choices:[],fallback:'100%'}},
+ }):0;
+ const coverFace=(device,valueId)=>{
+  const [open,closed]=Pages.coverArtwork(device).map(wireIcon);
+  return {type:'mediaMap',valueId,color:style.off,fallback:{icon:closed},
+   options:Pages.coverStates.map(value=>({value,icon:value==='closed'?closed:
+    value==='partial'&&device.coverType==='shutter'?wireIcon(Pages.coverHalfArtwork(device)):open,color:Pages.coverStateInk(value,style)}))};
+ };
+ const heatKeys=heat?Pages.heatKeys(panel):[];
+ const heatReading=(source,unit,precision=1)=>{
+  const [device,capability]=source.split('|');
+  return bind(source,{item:{device,capability,unit,rounding:String(precision),hideUnit:false}});
+ };
+ const heatSources=heat?page.devices.map(device=>{
+  const milliStep=Math.round(device.step*1000);
+  const precision=milliStep%10?3:milliStep%100?2:1;
+  return [heatReading(device.measured,device.unit),heatReading(device.target,device.unit,localHeat?precision:1)];
+ }):[];
+ const heatLabels=({nl:['Gemeten','Doel'],fr:['Mesurée','Consigne']})[lang]||['Measured','Target'];
+ const entry=(event,status,level,mask,references=[],options=[])=>{
+  if(!wide)return Buffer.of(event,status,level,mask,...references,...options);
+  // Keep the normal fields in order while extending only the value IDs.
+  const header=Buffer.alloc(6+references.length*2+options.length);
+  header[0]=event;
+  header.writeUInt16LE(status,1);
+  header.writeUInt16LE(level,3);
+  header[5]=mask;
+  references.forEach((id,index)=>header.writeUInt16LE(id,6+index*2));
+  options.forEach((option,index)=>header[6+references.length*2+index]=option);
+  return header;
+ };
+ const devices=page.devices.map((device,index)=>{
+  const event=wide?0:Pages.contextFor(priorCount+index);
+  // Peers authorize ordinary device commands against the active value bindings.
+  for(const member of device.groupMembers?.slice(1)||[]){
+   const source=member.status||member.target;
+   if(Display.templateSourceController(source)==='Home Assistant')bind(source,{raw:true});
+  }
+  if(cover){
+   const keys=Pages.coverButtons(device,panel);
+   const aside=slots===1?Number(Boolean(device.actions[0]))|Number(Boolean(device.actions[1]))<<1:
+    device.adjustPosition?3:0;
+   const mask=keys.reduce((value,{slot})=>value|1<<slot,aside<<5);
+   const tilt=keys.find(key=>key.id==='tilt')?.key||0;
+   const slats=device.tiltSet?3:Number(Boolean(device.tiltDirections[0]))|Number(Boolean(device.tiltDirections[1]))<<1;
+   return entry(event,bind(Pages.coverStateSource(device),{raw:true}),
+    reading(device.level,Pages.coverPositionReading(device)),mask,[reading(device.tilt,'cover')],[tilt|(device.adjustPosition?16:0)|(device.tiltSet?32:0)|(slats<<6)]);
+  }
+  if(heat){
+   const mask=Pages.heatActions(device,panel).reduce((value,action,slot)=>action?value|1<<slot:value,0);
+   const header=entry(event,...heatSources[index],mask);
+   if(!localHeat)return header;
+   const adjustment=Buffer.alloc(10);
+   const bound=(value,otherwise)=>Number.isFinite(value)&&Math.abs(value)<2147483?Math.round(value*1000):otherwise;
+   adjustment.writeUInt16LE(Math.round(device.step*1000),0);
+   adjustment.writeInt32LE(bound(device.min,-2147483648),2);
+   adjustment.writeInt32LE(bound(device.max,2147483647),6);
+   return Buffer.concat([header,adjustment]);
+  }
+  if(media){
+   const mask=device.actions.reduce((value,action,slot)=>action&&mediaKeys[slot]?value|1<<slot:value,0)|
+    (mediaFavorites&&mediaKeys[1]&&hasFavorites(device)?2:0)|(mediaGroups&&mediaKeys[4]&&device.groups?.length?16:0);
+   const volumeStep=(mask&0x60)&&firmwareBuild>=MEDIA_VOLUME_FEEDBACK_BUILD?Pages.mediaVolumeStep(device):undefined;
+   const flags=(device.icon==='tv'?1:0)|(firmwareBuild>=Pages.MEDIA_VOLUME_HOLD_BUILD&&(mask&0x60)?2:0)|
+    (categorized(device)?4:0)|(showAll(device)?16:0)|(favoritePlayback(device)&&mediaFavorites&&mediaKeys[1]?8:0);
+   return entry(event,mediaStatus(device),reading(device.level,'dim'),mask,
+    [mediaRaw(device.title),mediaRaw(device.artist),mediaRaw(device.input)],
+    volumeStep?[flags|MEDIA_VOLUME_STEP_FLAG,volumeStep]:[flags]);
+  }
+  if(lamp){
+   const mask=Pages.lampSupportedModes(device,panel).reduce((value,mode,slot)=>mode?value|1<<slot:value,0);
+   return entry(event,status(device.status),reading(device.level,'dim'),mask,
+    [color(device.color||device.status),reading(device.temperature,'tint'),reading(device.hue,'hue'),reading(device.saturation,'saturation')]);
+  }
+  const actionMask=device.actions.reduce((mask,action,slot)=>action&&actionKeys[slot]&&(slot===0||dim)?mask|1<<slot:mask,0);
+  return entry(event,status(device.status),numeric(device.level,'%'),actionMask);
+ });
+ const deviceValue=(index,field)=>wide?devices[index].readUInt16LE(field*2-1):devices[index][field];
+ const name=labelWithin(page.name,title,96);
+ const deviceNames=page.devices.map(device=>labelWithin(device.name,title,96));
+ const geometry=objects=>objects.map((object,index)=>({...object,id:index+1}));
+ const sheets=[];
+ const statusChoices=(on,off)=>[{value:on.text,...on.choice},{value:off.text,...off.choice}];
+ const lit=Pages.lampOverviewIcon(true,style),unlit=Pages.lampOverviewIcon(false,style);
+ const bulbOptions=statusChoices({text:on,choice:lit},{text:off,choice:unlit});
+ const icon=(name,x,y,color)=>({type:'icon',icon:name,x,y,width:18,height:18,size:18,color});
+ const lampKey=(label,face)=>({type:5,objects:[
+  {...text(4,1,152,22,label,style.text),size:20},
+  {x:4,y:25,width:152,height:50,size:48,...face},
+ ]});
+ const lampNav=(label,icon,color)=>lampKey(label,{type:'icon',icon,color});
+ const selectionLed=(view,index,color)=>contextualFeedback?
+  {...view,liveFront:{valueId:CONTEXT_SELECTION_VALUE,value:String(index+1),color}}:view;
+ const iconKey=(face,{iconY,iconHeight,iconSize})=>({type:5,objects:[
+  {x:4,y:iconY,width:152,height:iconHeight,size:iconSize,...face},
+ ]});
+ const sheetArrow=(icon,color)=>iconKey({type:'icon',icon,color},Pages.sheetArrowLayout(icon));
+ const backButton=media||heat?iconKey({type:'icon',icon:'back',color:style.back},Pages.mediaControlLayout):
+  lamp||cover?sheetArrow('back',style.back):key('back',back,backColor);
+ const lampDeviceKey=(label,face)=>{
+  const layout=Pages.lampButtonLabel(label,lamp);
+  return {type:5,objects:[
+   ...layout.lines.map((line,index)=>({...text(4,1+index*layout.lineHeight,152,layout.lineHeight,line,style.text),size:layout.size})),
+   {x:4,y:layout.iconY,width:152,height:layout.iconHeight,size:layout.iconSize,...face},
+  ]};
+ };
+ const overviewDeviceKey=(name,face)=>{
+  const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,template.kind);
+  return {type:5,objects:[
+   {...icon,...face},
+   ...lines.map((line,index)=>positionedText({...label,y:label.y+index*label.height},line,style.text)),
+  ]};
+ };
+ const mediaDeviceIcon=(device,valueId)=>{
+  const fallback=Pages.mediaOverviewButtonFace(device.icon,false,style);
+  if(!style.customOn&&!style.customOff)return {type:'icon',...fallback};
+  const active=Pages.mediaOverviewButtonFace(device.icon,true,style);
+  return {type:'mediaMap',valueId,color:fallback.color,fallback:{icon:fallback.icon},
+   options:[{value:playing,...active},{value:on,...active}]};
+ };
+ // Encodes the fixed heading and navigation independently of the live card placement.
+ const overviewShell=(index,total)=>{
+  const main=lamp||media||heat||cover?[
+   {...text(19,16,215,25,name||title,style.text),size:21},
+   {...text(247,17,54,20,`${index} / ${total}`,style.muted),size:14,textAlign:'right'},
+  ]:[text(12,12,210,29,name||title,accent),text(245,14,62,22,`${index}/${total}`,style.muted)];
+  const buttons={};
+  const hint=total>1&&layout.next===2?{...icon('next',19,197,lamp||heat||cover?style.next:accent),size:22,width:22,height:22}:null;
+  if(total>1&&layout.next!==2)
+   buttons[layout.next]=sheetArrow(total===2&&index===2?'previous':'next',lamp||media||heat||cover||slots>4?style.next:accent);
+  if(overviewShortcut){
+   const {label,icon,color,labelColor}=overviewShortcut;
+   buttons[layout.next]={type:3,size:'auto',icon:wireIcon(icon),color,label,labelColor};
+  }
+  buttons[layout.back]=backButton;
+  return {main,buttons,hint};
+ };
+ // Uses the same encoders for complete sheets, the fixed shells and movable cards.
+ const overviewSection=({main,buttons,hint})=>section(
+  encodeMain(1,{background:lamp||media||heat||cover?style.background:undefined,objects:geometry(hint?[...main,hint]:main)}),
+  encodeButtons(number,buttons,buttonCount));
+ const stride=liveOverview?1:slots;
+ if(liveOverview)sheets.push(...[[1,1],[1,2],[2,2]].map(([index,total])=>overviewSection(overviewShell(index,total))));
+ for(let offset=0;offset<devices.length;offset+=stride){
+  const count=Math.min(stride,devices.length-offset);
+  const {main,buttons,hint}=liveOverview?{main:[],buttons:{}}:overviewShell(offset/slots+1,Math.ceil(devices.length/slots));
+  for(let slot=0;slot<count;slot++){
+   const i=offset+slot,y=56+slot*43;
+   if(slots>4){
+    const card=Pages.extendedOverviewCard(slot,slots),device=page.devices[i];
+    const valueId=heat?heatSources[i][0]:cover?deviceValue(i,2):overviewReading?.mode?overviewValue(device):deviceValue(i,1);
+    const statusId=deviceValue(i,1);
+    if(lamp||media)main.push({...card,type:'mediaMap',valueId:statusId,color:white,size:'auto',
+     fallback:{imageId:cardImages[0]},options:[{value:lamp?on:playing,imageId:cardImages[1]}]});
+    else if(heat)main.push({...card,type:'image',imageId:cardImages[0],color:white,size:'auto'});
+    else if(cover)main.push({...card,type:'rainChart',chartStyle:'level-fill',size:'auto',color:style.card,valueId:fullCoverCard,
+     colorScale:{valueId:statusId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}});
+    main.push({...text(card.x+7,card.y+3,124,18,cardTitle(deviceNames[i],124,14),style.text),size:14},
+     {...icon(style.icon||(heat?'temperature':cover?wireIcon(Pages.coverArtwork(device)[0]):media?device.icon:'bulb'),
+      card.x+7,card.y+22,style.accent),size:15,width:15,height:15});
+    const reading={...text(card.x+27,card.y+21,105,19,'—',style.text,valueId||undefined),size:14};
+    main.push(cover&&!valueId?{...reading,type:'mediaMap',valueId:statusId,fallback:{mode:'text',text:'—'},
+     options:Pages.coverStates.map(value=>({value,mode:'text',text:coverLabels[value]}))}:reading);
+   }else if(heat){
+    const card=Pages.lampCard(slot);
+    const [measured,target]=heatSources[i];
+    const background={...card,size:'auto',color:white};
+    const device=page.devices[i];
+    const activity=heatActivities[device.target]||Pages.homeAssistantHeatActivity(device.target);
+    const status=style.customCardOn&&Pages.heatAppearanceState(device);
+    const titleWidth=card.width-(activity?63:37);
+    main.push(status?{...background,type:'mediaMap',valueId:bind(status.source,{raw:true}),
+     fallback:{imageId:cardImages[0]},options:status.active.map(value=>({value,imageId:cardImages[1]}))}:
+     {...background,type:'image',imageId:cardImages[0]},
+     icon(style.icon||'room-living',card.x+8,card.y+8,style.off),
+     {...text(card.x+30,card.y+7,titleWidth,22,cardTitle(deviceNames[i],titleWidth),style.text),size:17},
+     ...(activity?[{type:'mediaMap',valueId:bind(activity.source,{raw:true,heatTarget:device.target,
+       ...(activity.kind?{heatActivityKind:activity.kind}:{})}),
+      x:card.x+card.width-27,y:card.y+8,width:19,height:19,size:19,color:white,fallback:{hidden:true},
+      options:Pages.heatActivityChoices(activity).map(({value,icon,color})=>({value,color,
+       icon:icon==='heat-waves'&&!(firmwareBuild>=Pages.HEAT_ACTIVITY_WAVES_BUILD)?'heat':icon}))}]:[]),
+     ...Pages.heatCardReadings.map((reading,index)=>({
+      ...text(card.x+31,card.y+reading.y-3,card.width-39,24,'—',style[reading.color],[measured,target][index]),size:19,
+     })));
+   }else if(media){
+    const card=Pages.lampCard(slot),device=page.devices[i],valueId=deviceValue(i,1);
+    const {label,lines}=Pages.mediaOverviewCardLabel(device.name,style.nameSize);
+    main.push({type:'mediaMap',...card,size:'auto',color:white,valueId,
+     fallback:{imageId:cardImages[0]},options:[{value:playing,imageId:cardImages[1]},
+      ...(style.customCardOn?[{value:on,imageId:cardImages[1]}]:[])]},
+     icon(style.icon||device.icon,card.x+8,card.y+18,style.muted),
+     playbackStatusIcon(valueId,card.x+card.width-8,card.y+16),
+     playbackStatusText(valueId,card.x+card.width-8,card.y+16),
+     ...lines.map((line,index)=>positionedText({...label,x:card.x+label.x,y:card.y+label.y+index*label.height},line,style.text)));
+    if(groupBadges&&device.groups?.length)main.push(groupBadge(card.x+29,card.y+16,groupValue(device)));
+   }else if(cover){
+    const card=Pages.lampCard(slot),device=page.devices[i],valueId=deviceValue(i,1),position=deviceValue(i,2);
+    const [open]=Pages.coverArtwork(device).map(wireIcon);
+    const width=card.width-16;
+    const readingBox={...text(card.x+33,card.y+40,card.width-40,29,'—',style.text),size:19};
+    main.push({type:'rainChart',chartStyle:'level-fill',...card,size:'auto',color:style.card,valueId:fullCoverCard,
+     colorScale:{valueId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}},
+     {...text(card.x+8,card.y+12,width,23,cardTitle(deviceNames[i],width,18),style.text),size:18},
+     {...icon(open,card.x+8,card.y+44,style.off),...coverFace(device,valueId)},
+     position?{...readingBox,valueId:position}:{...readingBox,type:'mediaMap',valueId,fallback:{mode:'text',text:'—'},
+      options:Pages.coverStates.map(value=>({value,mode:'text',text:coverLabels[value],color:Pages.coverStateInk(value,style)}))});
+   }else if(lamp){
+    const card=Pages.lampCard(slot);
+    const statusId=deviceValue(i,1);
+    main.push({type:'mediaMap',...card,size:'auto',color:white,valueId:statusId,
+     fallback:{imageId:cardImages[0]},options:[{value:on,imageId:cardImages[1]}]},
+     icon(style.icon||'room-living',card.x+8,card.y+15,style.off),
+     {...text(card.x+33,card.y+13,card.width-42,23,cardTitle(Pages.lampOverviewName(deviceNames[i]),card.width-42),style.text),
+      size:style.nameSize,fontFamily:'roboto'},
+     {...icon('bulb',card.x+8,card.y+41,style.off),type:'mediaMap',width:27,height:27,size:27,
+      valueId:statusId,fallback:unlit,options:bulbOptions});
+    const reading={...text(card.x+39,card.y+39,card.width-48,31,'—',style.off),size:21};
+    if(overviewReading?.mode){
+     const valueId=overviewValue(page.devices[i]);
+     if(valueId)main.push({...reading,valueId});
+    }else{
+     const hidden={hidden:true};
+     const asText=copy=>({mode:'text',text:copy});
+     for(const [value,color] of [[on,style.on],[off,style.off]]){
+      const fallback=value===off?asText('—'):hidden;
+      main.push({...reading,type:'mediaMap',valueId:statusId,color,fallback,
+       options:statusChoices({text:on,choice:value===on?asText(on):hidden},{text:off,choice:value===off?asText(off):hidden})});
+     }
+    }
+   }else{
+    main.push(text(13,y,218,33,deviceNames[i]),text(233,y,72,33,'—',accent,deviceValue(i,1)));
+   }
+   buttons[layout.select[slot]]=lamp?overviewDeviceKey(page.devices[i].name,
+    {type:'mediaMap',color:style.off,valueId:deviceValue(i,1),fallback:unlit,options:bulbOptions}):
+    media?overviewDeviceKey(page.devices[i].name,mediaDeviceIcon(page.devices[i],deviceValue(i,1))):
+    heat?overviewDeviceKey(page.devices[i].name,{type:'icon',...Pages.heatOverviewButtonFace(style)}):
+    cover?overviewDeviceKey(page.devices[i].name,coverFace(page.devices[i],deviceValue(i,1))):
+    key('bulb',labelWithin(deviceNames[i],title,24));
+   if(firmwareBuild>=OVERVIEW_STATUS_LEDS_BUILD&&(lamp||media)){
+    buttons[layout.select[slot]].liveFront={valueId:deviceValue(i,1),value:lamp?on:playing,color:lamp?lit.color:style.on};
+   }
+  }
+  sheets.push(overviewSection({main,buttons,hint}));
+ }
+ const detailKeys={[layout.back]:backButton};
+ let detailViews;
+ if(heat){
+  detailViews=page.devices.map((device,index)=>{
+   const [measured,target]=heatSources[index],buttons={...detailKeys};
+   const meter=Pages.heatMeter(device.unit);
+   const meterId=localHeat?target:bind(device.target,{raw:true,valueMedia:ValueLayouts.bindingMedia({meter})});
+   const heatLayout=Pages.heatDetailLayout;
+   const modes=(device.controls||device.modes).slice(0,heatKeys.length);
+   modes.forEach((mode,slot)=>{
+    const label=mode.power?off:labelWithin(mode.label,'—',80);
+    const inactive=Pages.heatModeFace(mode.value,false,style);
+    const active=Pages.heatModeFace(mode.value,true,style);
+    const valueId=bind(mode.source,{raw:true});
+    buttons[heatKeys[slot]]=lampDeviceKey(label,{
+     type:'mediaMap',color:inactive.color,valueId,fallback:{icon:inactive.icon},
+     options:[{value:mode.power?'false':mode.value,...active}],
+    });
+   });
+   const main=geometry([
+    icon(style.icon||'temperature',19,19,style.accent),
+    {...text(44,13,254,31,cardTitle(deviceNames[index],254),style.text),size:22},
+    {type:'mediaMap',...heatLayout.arc,...heatArc,valueId:meterId,size:'auto',color:white},
+    positionedText(heatLayout.targetLabel,heatLabels[1],style.off),
+    positionedText(heatLayout.target,'—',style.text,target),
+    positionedText(heatLayout.measuredLabel,heatLabels[0],style.off),
+    positionedText(heatLayout.measured,'—',style.text,measured),
+    ...Pages.heatAdjustments.map(({icon,x,y,width,height,color})=>
+     ({type:'icon',icon,x,y,width,height,size:width,color})),
+   ]);
+   return section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount));
+  });
+ }else if(cover){
+  detailViews=page.devices.flatMap((device,index)=>{
+   const [open,closed]=Pages.coverArtwork(device).map(wireIcon);
+   const icons={open,close:closed,half:wireIcon(Pages.coverHalfArtwork(device)),stop:'stop',tilt:wireIcon('venetian-blind')};
+   const compact=slots===1;
+   const valueId=deviceValue(index,1);
+   return [false,true].map(tilt=>{
+    const buttons={...detailKeys};
+    for(const {id,key} of Pages.coverButtons(device,panel)){
+     const face=lampKey(coverLabels[id],{type:'icon',icon:icons[id],color:id==='stop'||id==='tilt'&&tilt?style.back:style.accent});
+     buttons[key]=id==='tilt'?selectionLed(face,0,style.back):face;
+    }
+    const source=tilt?device.tilt:device.level;
+    const readId=reading(source,tilt?'cover':Pages.coverPositionReading(device));
+    const labelId=bind(Pages.coverStateSource(device),{valueMedia:{text:{
+     choices:Pages.coverStates.map(value=>[value,coverLabels[value]]),fallback:'—',
+    }}});
+    const status=box=>({...box,valueId:labelId,color:style.muted});
+    const main=[
+     {...icon(open,19,18,style.accent),...coverFace(device,valueId)},
+     {...text(43,10,171,33,cardTitle(deviceNames[index],171,22),style.text),size:22},
+     {...text(21,65,278,25,tilt?coverLabels.tilt:source?coverLabels.position:coverLabels.status,style.muted),size:17,textAlign:'center'},
+    ];
+    if(source){
+     main.push(status({...text(215,12,87,28,'—'),size:13,textAlign:'right'}),
+      {...text(16,90,288,52,'—',style.text,readId),size:43,textAlign:'center'},
+      {type:'rainChart',chartStyle:'lamp-dim',valueId:readId,x:tilt?70:79,y:153,width:tilt?180:162,
+       height:14,size:'auto',color:style.accent});
+     if(!tilt)main.push(
+      {...icon(open,13,148,style.accent),width:24,height:24,size:24},
+      {...text(40,150,29,20,'0%',style.muted),size:14,textAlign:'center'},
+      {...text(250,150,36,20,'100%',style.muted),size:14,textAlign:'center'},
+      {...icon(closed,288,148,style.accent),width:24,height:24,size:24});
+    }else main.push(status({...text(15,93,290,55,'—'),size:32,textAlign:'center'}));
+    if(tilt?device.adjustTilt:!compact&&device.adjustPosition){
+     if(!tilt||device.tiltSet||device.tiltDirections[0])main.push({...icon('minus',17,200,'#79B9FF'),width:26,height:26,size:26});
+     if(!tilt||device.tiltSet||device.tiltDirections[1])main.push({...icon('plus',277,200,'#FF9B51'),width:26,height:26,size:26});
+    }else if(compact&&!tilt){
+     for(const [side,action] of device.actions.slice(0,2).entries())if(action){
+      const id=side?'close':'open',color=side?'#FF9B51':'#79B9FF';
+      main.push({...text(side?244:18,204,58,24,coverLabels[id],color),size:15,textAlign:side?'right':'left'});
+     }
+    }
+    return section(encodeMain(1,{background:style.background,objects:geometry(main)}),encodeButtons(number,buttons,buttonCount));
+   });
+  });
+ }else if(media){
+  const names=Pages.mediaControlLabels[lang]||Pages.mediaControlLabels.en;
+  const mediaKey=face=>iconKey({color:mediaAccent,...face},Pages.mediaControlLayout);
+  const mediaNav=icon=>mediaKey({type:'icon',icon,color:Pages.mediaControlColor(icon,style)});
+  const playbackKey=icon=>mediaKey({type:'mediaMap',valueId:2,fallback:{icon},
+   options:[{value:playing,icon:'pause',color:style.on},{value:paused,icon:'play',color:style.off},
+    ...(contextualFeedback&&playing!=='Playing'?[{value:'Playing',icon:'pause',color:style.on}]:[])],
+  });
+  const volumeWaves=firmwareBuild>=VOLUME_WAVES_BUILD;
+  const detail=[
+   {...text(groupBadges?84:43,16,groupBadges?147:188,27,'—',style.text,1),size:22},
+   playbackStatusIcon(2,302,18),
+   {...text(24,92,272,41,'—',style.text,4),size:30,textAlign:'center'},
+   {...text(28,74,264,22,'—',style.muted,5),size:16,textAlign:'center'},
+   {...text(volumeWaves?167:94,196,volumeWaves?69:132,37,'—',style.text,3),size:24,textAlign:volumeWaves?'left':'center'},
+   volumeWaves?{type:'rainChart',chartStyle:'volume-waves',valueId:3,x:96,y:193,width:64,height:42,size:'auto',color:mediaAccent}:
+    {...icon('volume-up',101,205,mediaAccent),width:15,height:15},
+   {...icon('minus',17,194,Pages.mediaVolumeDownColor),width:35,height:35,size:35},
+   {...icon('plus',268,194,'#FFB979'),width:35,height:35,size:35},
+   {...text(28,94,264,37,'—',style.text,6),size:30,textAlign:'center'},
+  ];
+  ['play','heart','skip-back','skip-next',groupIcon].forEach((symbol,slot)=>{
+   const key=mediaKeys[slot];
+   if(key)detailKeys[key]=mediaNav(symbol);
+  });
+  const mediaDetailView=(symbol,group)=>{
+   const buttons={...detailKeys};
+   if(mediaKeys[0]&&symbol==='tv')buttons[mediaKeys[0]]=mediaNav('power');
+   if(mediaKeys[0]&&firmwareBuild>=MEDIA_PLAYBACK_BUTTON_BUILD)
+    buttons[mediaKeys[0]]=playbackKey(symbol==='tv'?'power':'play');
+   const main=geometry([...detail,icon(style.icon||symbol,19,18,mediaAccent),playbackStatusText(2,302,18),
+    ...(groupBadges?[groupBadge(42,16,7)]:[]),
+    ...(group&&firmwareBuild>=337?[{...text(36,162,248,22,({nl:'Groepsvolume',fr:'Volume du groupe',de:'Gruppenlautstärke',es:'Volumen del grupo'})[lang]||'Group volume',style.text),size:16,textAlign:'center'}]:[])]);
+   if(group&&moreKey){
+    if(firmwareBuild>=338)buttons[mediaKeys[4]||moreKey]={...Pages.moreArrow};
+    else buttons[moreKey]=firmwareBuild>=337?
+     lampNav(({nl:'Meer',fr:'Plus',de:'Mehr',es:'Más'})[lang]||'More','menu',mediaAccent):mediaNav('menu');
+   }
+   return section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount));
+  };
+  detailViews=['speaker','tv'].map(symbol=>mediaDetailView(symbol,false));
+  const favoriteView=(category,selected,withAll=false)=>{
+   const copy={
+    nl:['‹ Vorige','Volgende ›'],
+    en:['‹ Previous','Next ›'],
+    fr:['‹ Précédent','Suivant ›'],
+   }[lang]||['‹ Previous','Next ›'];
+   const [heading,empty]=category?.labels[lang]||category?.labels.en||[names[1],'—'];
+   const main=geometry([
+    icon(category?.icon||'heart',19,18,mediaAccent),{...text(47,14,firmwareBuild>=FAVORITE_COUNTER_BUILD?168:247,32,heading,style.text),size:23},
+    {...text(22,77,276,86,empty,style.text,1),size:27,textAlign:'center'},
+    {...text(16,197,138,31,copy[0],Pages.mediaVolumeDownColor,category?3:undefined),size:16},
+    {...text(166,197,138,31,copy[1],'#FFB979',category?3:undefined),size:16,textAlign:'right'},
+    ...(firmwareBuild>=FAVORITE_COUNTER_BUILD?[{...text(219,17,83,26,'—',style.muted,2),size:16,textAlign:'right'}]:[]),
+   ]);
+   const buttons={[mediaKeys[0]]:contextualFeedback?playbackKey('play'):mediaNav('play'),
+    [layout.back]:detailKeys[layout.back]};
+   if(category)Pages.mediaFavoriteCategories.forEach(({icon},index)=>{
+    buttons[mediaKeys[index+1]]=selectionLed(mediaKey({type:'icon',icon,
+     color:index===selected?style.accent:style.muted}),index,style.accent);
+   });
+   if(withAll)buttons[mediaKeys[4]]=selectionLed(mediaKey({type:'icon',icon:Pages.allMediaFavorites.icon,
+    color:category===Pages.allMediaFavorites?style.accent:style.muted}),3,style.accent);
+   return section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount));
+  };
+  if(mediaFavorites||groupLayout)detailViews.push(favoriteView(
+   showAllView?Pages.allMediaFavorites:undefined,-1,showAllView));
+  if(groupLayout){
+   const [linked,unlinked,pending,previous,next]=({
+    nl:['Gekoppeld','Los','Status ophalen…','‹ Vorige','Volgende ›'],
+    en:['Grouped','Unlinked','Reading status…','‹ Previous','Next ›'],
+    fr:['Groupée','Séparée','Lecture de l’état…','‹ Précédente','Suivante ›'],
+   })[lang]||['Grouped','Unlinked','Reading status…','‹ Previous','Next ›'];
+   const main=geometry([
+    icon(groupIcon,19,18,mediaAccent),{...text(47,14,247,32,names[4],style.text),size:23},
+    {...text(22,65,276,65,'—',style.text,1),size:26,textAlign:'center'},
+    {type:'mediaMap',x:48,y:135,width:224,height:36,size:22,valueId:2,color:mediaAccent,
+     fallback:{mode:'text',text:pending},options:[{value:'1',mode:'text',text:linked,color:'#9DE8C9'},{value:'0',mode:'text',text:unlinked}]},
+    {...text(16,197,138,31,previous,Pages.mediaVolumeDownColor),size:16},
+    {...text(166,197,138,31,next,'#FFB979'),size:16,textAlign:'right'},
+   ]);
+   const buttons={[mediaKeys[0]]:mediaNav(groupIcon),[layout.back]:detailKeys[layout.back]};
+   detailViews.push(section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount)));
+  }
+  if(extendedFavorites)detailViews.push(...Pages.mediaFavoriteCategories.map((category,index)=>
+   favoriteView(category,index,showAllView)));
+  if(groupDetails)detailViews.push(mediaDetailView('speaker',true),favoriteView());
+ }else if(lamp){
+  const names=Pages.lampModeLabels[lang]||Pages.lampModeLabels.en;
+  const valueIds={dim:3,hue:6,tint:5,saturation:7};
+  const mediaBulb=(x,y,width)=>({type:'mediaMap',valueId:2,x,y,width,height:width,size:width,
+   color:style.off,fallback:unlit,options:bulbOptions});
+  const stateText=(x,y,width,height,size)=>[on,off].map(value=>{
+   const active=value===on, hidden={hidden:true}, shown={mode:'text',text:value};
+   return {...text(x,y,width,height,'—',active?style.on:style.off),type:'mediaMap',valueId:2,size,
+    fallback:active?hidden:{mode:'text',text:'—'},options:[{value:on,...(active?shown:hidden)},{value:off,...(active?hidden:shown)}]};
+  });
+  const chart=(chartStyle,valueId,x,y,width,height)=>({type:'rainChart',chartStyle,valueId,x,y,width,height,size:'auto',color:style.on});
+  // Keep the normal power view available for rooms without scenes on the same page.
+  const lampView=(mode,index,sceneHint=false)=>{
+   const buttons={...detailKeys};
+   const selected=style.on, hint=style.customOff||'#B6C9D4';
+   for(const [slot,button] of actionKeys.entries()){
+    const id=Pages.lampModeIds[slot];
+    buttons[button]=selectionLed(lampNav(names[slot],Pages.lampModeIcon(id,firmwareBuild),
+     slot===index?selected:style.customOff||style.next),slot,selected);
+   }
+   const active=mode==='on';
+   const hints=Pages.adjustmentHints.map(({text:label,color,...layout},side)=>{
+    if(!active)return positionedText(layout,label,color);
+    // Give translated words more width while keeping the side and size of the symbols.
+    const width=125;
+    const x=side?layout.x+layout.width-width:layout.x;
+    return positionedText({...layout,x,width},side?on:off,color);
+   });
+   const main=[
+    ...(firmwareBuild<BLACK_DISPLAY_BACKGROUND_BUILD&&style.background.toUpperCase()==='#000000'?[chart('lamp-background',4,0,0,320,240)]:[]),
+    icon(style.icon||'room-living',19,18,style.off),
+    {...text(44,14,179,27,'—',style.text,1),size:21},
+    mediaBulb(228,18,19),...stateText(252,16,49,24,16),
+    {...text(28,64,264,24,names[index],hint),size:17,textAlign:'center'},
+    ...hints,
+   ];
+   if(active){
+    if(sceneHint)main.push({...text(8,157,304,29,Pages.lampSceneHint(lang),hint),size:16,textAlign:'center'});
+    main.push(mediaBulb(111,104,32),...stateText(150,98,135,45,37));
+   }else{
+    main.push(mode==='dim'?{...icon('sun',83,102,selected),width:32,height:32,size:32}:
+     chart('lamp-swatch',mode==='tint'?5:4,83,102,32,32),
+     {...text(128,93,172,51,'—',style.text,valueIds[mode]),size:42},
+     chart('lamp-'+mode,valueIds[mode],70,153,180,14));
+   }
+   return section(encodeMain(1,{background:style.background,objects:geometry(main)}),encodeButtons(number,buttons,buttonCount));
+  };
+  detailViews=Pages.lampModeIds.map((mode,index)=>lampView(mode,index));
+  if(withScenes){
+   const [heading,previous,next,apply]=({nl:['Scènes','‹ Vorige','Volgende ›','Activeren'],
+    fr:['Scènes','‹ Précédent','Suivant ›','Activer']})[lang]||['Scenes','‹ Previous','Next ›','Activate'];
+   const main=geometry([
+    icon('room-living',19,18,style.on),{...text(47,14,168,32,heading,style.text),size:23},
+    {...text(219,17,83,26,'—',style.muted,2),size:16,textAlign:'right'},
+    {...text(22,77,276,86,'—',style.text,1),size:27,textAlign:'center'},
+    {...text(16,197,138,31,previous,'#79B9FF'),size:16},
+    {...text(166,197,138,31,next,'#FF9B51'),size:16,textAlign:'right'},
+   ]);
+   const buttons={[keys[0]]:lampNav(apply,'play',style.on),[layout.back]:detailKeys[layout.back]};
+   if(!sceneButtons)detailViews.push(lampView('on',0,true));
+   detailViews.push(section(encodeMain(1,{background:style.background,objects:main}),
+    encodeButtons(number,buttons,buttonCount)));
+   if(sceneButtons){
+    // Share button views between rooms with the same capabilities. The main view stays on the current mode.
+    const layouts=new Map(),navigation=Pages.lampSceneKeys(lang);
+    const physical=[...layout.select,layout.next];
+    const empty=encodeMain(1,{background:style.background,objects:[]});
+    for(const [index,device] of page.devices.entries()){
+     const sheets=Pages.lampSceneSheets(device,panel,scenes[index]);
+     if(!sheets.length){roomKeys.push(Buffer.alloc(6));continue;}
+     const signature=JSON.stringify(sheets);
+     if(!layouts.has(signature)){
+      const map=Buffer.alloc(6);
+      map[0]=detailViews.length;
+      for(const [sheet,roles] of sheets.entries()){
+       const controls={...detailKeys};
+       for(const [i,role] of roles.entries()){
+        if(!role)continue;
+        const button=physical[i],mode=Pages.lampModeIds.indexOf(role);
+        if(mode<0)controls[button]=lampNav(...navigation[role],style.next);
+        else{
+         map[mode+1]=button|(sheet<<7);
+         controls[button]=selectionLed(lampNav(names[mode],Pages.lampModeIcon(role,firmwareBuild),style.next),mode,style.on);
+        }
+       }
+       detailViews.push(section(empty,encodeButtons(number,controls,buttonCount)));
+      }
+      layouts.set(signature,map);
+     }
+     roomKeys.push(layouts.get(signature));
+    }
+   }
+  }
+ }else{
+  const detail=[text(14,17,288,42,'—',accent,1),text(14,84,292,48,'—',white,2),
+   ...(!dim?[]:[text(14,149,124,28,level,style.muted),text(14,180,292,34,'—',white,3)])];
+  detailKeys[positions[0]]=key('power',toggle);
+  if(dim){
+   detailKeys[layout.actions[1]]=key('minus',less);
+   detailKeys[layout.actions[2]]=key('plus',more);
+  }
+  detailViews=[section(encodeMain(1,{objects:geometry(detail)}),encodeButtons(number,detailKeys,buttonCount))];
+ }
+ const returnNumber=pages.findIndex(item=>item.id===page.returnPage)+1;
+ const wireName=name=>{const bytes=Buffer.from(name);return Buffer.concat([Buffer.of(bytes.length),bytes,Buffer.of(0)]);};
+ const names=deviceNames.map(wireName);
+ const favoriteNames=new Map();
+ // Gives equal favorite labels an identical key across players on the same page.
+ const groupFavoriteKey=name=>{
+  const normalized=Pages.mediaFavoriteName(name);
+  if(!favoriteNames.has(normalized))favoriteNames.set(normalized,favoriteNames.size+1);
+  const bytes=Buffer.alloc(2);
+  bytes.writeUInt16LE(favoriteNames.get(normalized));
+  return bytes;
+ };
+ const favorites=withScenes||mediaFavorites||groupLayout?page.devices.map((device,index)=>{
+  const items=withScenes?scenes[index]:mediaFavorites?Pages.mediaFavorites(device.favorites):[];
+  return Buffer.concat([...(sceneButtons?[roomKeys[index]]:[]),Buffer.of(items.length),...items.flatMap((item,choice)=>[
+   wireName(labelWithin(item.name,'—',96)),
+   ...(artwork||extendedFavorites?[Buffer.of(favoriteImages[index]?.[choice]||0)]:[]),
+   ...(extendedFavorites?[Buffer.of(Pages.mediaFavoriteCategories.findIndex(category=>category.id===item.category)+1)]:[]),
+   ...(groupDetails?[groupFavoriteKey(item.name)]:[]),
+  ])]);
+ }):[];
+ const groups=groupLayout?page.devices.map(device=>{
+  const peers=mediaGroups?device.groups||[]:[];
+  const value=peers.length?groupValue(device):0;
+  const header=wide?Buffer.of(value&0xff,value>>>8,peers.length):Buffer.of(value,peers.length);
+  return Buffer.concat([header,...peers.map(peer=>wireName(labelWithin(peer.name,'—',96)))]);
+ }):[];
+ const kind=sceneButtons?15:withScenes?14:cover?12:heat?(localHeat?11:10):media?(extendedFavorites?13:artwork?9:mediaGroups?8:mediaFavorites?7:6):lamp?(pairedColours?5:4):template.kind==='detail'?2:1;
+ const counts=Buffer.alloc(wide?4:0);
+ if(wide){
+  counts.writeUInt16LE(devices.length,0);
+  counts.writeUInt16LE(sheets.length,2);
+ }
+ return Buffer.concat([
+  Buffer.of(kind,returnNumber,wide?0:devices.length,
+   wide?((extended?0x80:0)|(shortcuts?0x40:0)|(direct?0x20:0)|(liveOverview?0x10:0)|(groupDetails?0x08:0)):sheets.length,...positions),counts,extraKeys,
+  ...devices.map((tuple,index)=>Buffer.concat([tuple,
+   ...(shortcuts?[Buffer.of(Object.values(Pages.overviewShortcuts).reduce((mask,code,bit)=>
+    Pages.overviewShortcutAction(page.devices[index],code)?mask|1<<bit:mask,0))]:[]),names[index],...(favorites[index]?[favorites[index]]:[]),...(groups[index]?[groups[index]]:[])])),
+  ...detailViews,...sheets,
+ ]);
+}
+module.exports={wireForList,lampCardImage};

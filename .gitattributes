@@ -1,0 +1,10 @@
+# Preserve upstream notices and generated pages byte for byte.
+Docs/third-party-licenses/** -text
+homey-app/LICENSE -text
+homey-app/settings/fonts/*-OFL.txt -text
+homey-app/lib/StudioButtonGlyphs-OFL.txt -text
+homey-app/settings/third-party-licenses.html -text
+native-v2/main/third_party/** -text
+standalone-studio/vendor/esptool-native/** -text
+standalone-studio/vendor/studio/settings/third-party-licenses.html -text
+standalone-studio/vendor/studio/lib/StudioButtonGlyphs-OFL.txt -text

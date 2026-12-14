@@ -1,0 +1,12 @@
+{
+  "type": "boolean",
+  "title": {
+    "nl": "Slaapt nu",
+    "en": "Asleep now",
+    "fr": "En veille"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "insights": false
+}

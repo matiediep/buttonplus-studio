@@ -1,0 +1,11 @@
+{
+  "type": "string",
+  "title": {
+    "en": "Panel date",
+    "nl": "Paneeldatum",
+    "fr": "Date du panneau"
+  },
+  "getable": true,
+  "setable": false,
+  "icon": "/assets/calendar.svg"
+}

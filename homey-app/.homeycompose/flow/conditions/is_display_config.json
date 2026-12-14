@@ -1,0 +1,42 @@
+{
+  "title": {
+    "en": "Screen layout !{{is|is not}} selected",
+    "nl": "Schermindeling !{{is|is niet}} geselecteerd",
+    "fr": "La disposition d’écran !{{est|n’est pas}} sélectionnée"
+  },
+  "titleFormatted": {
+    "en": "Screen layout [[config]] !{{is|is not}} selected",
+    "nl": "Schermindeling [[config]] !{{is|is niet}} geselecteerd",
+    "fr": "La disposition d’écran [[config]] !{{est|n’est pas}} sélectionnée"
+  },
+  "deprecated": true,
+  "args": [
+    {
+      "type": "number",
+      "name": "config",
+      "title": {
+        "en": "Layout selection",
+        "nl": "Indelingskeuze",
+        "fr": "Choix de disposition"
+      },
+      "min": 1,
+      "max": 20,
+      "step": 1
+    },
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ],
+  "hint": {
+    "en": "Checks the current state of the selected panel.",
+    "nl": "Controleert de actuele status van het gekozen paneel.",
+    "fr": "Vérifie l’état actuel du panneau sélectionné."
+  }
+}

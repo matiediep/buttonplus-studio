@@ -1,0 +1,286 @@
+function openNewModuleChoice() {
+ modal(studioT('Nieuwe knopmodule'), '',
+  '<div class="choices"><button type="button" data-module-create-manual>' +
+   studioT('Handmatig maken') + '</button><button type="button" data-device-picker="new-module-device">' +
+   studioT('Vanuit een Homey-apparaat') + '</button></div>',
+  '<button type="button" data-action="close">' + studioT('Annuleren') + '</button>');
+}
+
+function configureDeviceModule(deviceId, capabilityId) {
+ const device = catalog.devices.find(item => item.id === deviceId);
+ const capabilities = device?.capabilities.filter(item => ButtonFaces.deviceModuleLayouts(item).length);
+ if (!capabilities?.length) return;
+ const switchCapability = capabilities.find(item => item.id === 'onoff' && item.type === 'boolean' && item.setable);
+ const capability = capabilities.find(item => item.id === capabilityId) ?? switchCapability ?? capabilities[0];
+ const layouts = ButtonFaces.deviceModuleLayouts(capability);
+ const captions = {
+  left:'Wisselen met de linkerknop',
+  right:'Wisselen met de rechterknop',
+  'switch-pair':'Links aan, rechts uit',
+  'adjust-pair':'Twee knoppen voor verlagen en verhogen',
+  'cover-pair':'Links openen, rechts sluiten',
+  'read-left':'Waarde links tonen',
+  'read-right':'Waarde rechts tonen',
+ };
+ const form = '<label class="field"><span>' + studioT('Apparaatfunctie') + '</span>' +
+  '<select data-module-create-capability>' +
+  capabilities.map(item => actionOption(item.id,item.title,capability.id)).join('') + '</select></label>' +
+  '<label class="field"><span>' + studioT('Knopindeling') + '</span>' +
+  '<select data-module-create-layout>' +
+  layouts.map(layout => actionOption(layout,studioT(captions[layout]),layouts[0])).join('') + '</select></label>';
+ const zone = catalog.zones?.find(item => item.id === device.zone)?.name;
+ modal(studioT('Knopmodule vanuit apparaat'), [device.name,zone].filter(Boolean).join(' · '), form,
+  '<button type="button" data-device-picker="new-module-device">' + studioT('Ander apparaat kiezen') + '</button>' +
+  '<button type="button" class="primary" data-module-create-review="' + esc(deviceId) + '">' +
+   studioT('Verder') + '</button>');
+ const choice = $('[data-module-create-capability]');
+ choice.addEventListener('change', () => {
+  configureDeviceModule(deviceId,choice.value);
+ });
+ choice.focus();
+}
+
+document.addEventListener('click', event => {
+ const button = event.target.closest('[data-module-create-manual],[data-module-create-review]');
+ if (!button) return;
+ if (button.hasAttribute('data-module-create-manual')) {
+  editDesign(null,'modules',true);
+  return;
+ }
+ const device = catalog.devices.find(item => item.id === button.dataset.moduleCreateReview);
+ const capability = device?.capabilities.find(item => item.id === $('[data-module-create-capability]')?.value);
+ const layout = $('[data-module-create-layout]')?.value;
+ const zone = catalog.zones?.find(item => item.id === device?.zone)?.name;
+ const draft = capability && ButtonFaces.deviceModuleDraft(device,capability,layout,zone,studioT);
+ if (draft) editDesign(null,'modules',true,draft);
+});
+
+function canSimulateModuleState(module) {
+ const side = editor.moduleSide ?? 0;
+ return !ButtonFaces.isMeasurement(module,side) && ButtonFaces.hasStates(module,side);
+}
+
+function moduleCopyButton() {
+ const toRight = (editor.moduleSide ?? 0) === 0;
+ return `<button type="button" data-copy-module-side>${studioT(toRight ? "Kopieer naar rechts" : "Kopieer naar links")}</button>`;
+}
+
+const moduleSideDefaults = {
+ actions:'none',doubleActions:'none',tripleActions:'none',longpressActions:'none',
+ actionTemplates:null,holdSteps:null,authenticationRequired:false,
+ topLabels:'',textsOn:null,icons:null,iconsOn:null,iconColors:null,iconColorsOn:null,
+ faceColors:null,faceColorsOn:null,facePulseColors:null,ledColors:{on:null,off:null},
+ buttonLayouts:null,measurements:null,nativeViews:null,backgroundIds:null,
+};
+
+function copySelectedModuleSide() {
+ const source = editor.moduleSide ?? 0;
+ const target = 1-source;
+ const module = editor.item;
+ const sideNames = ['left','right'];
+ module[sideNames[target]] = module[sideNames[source]];
+ for (const field of Object.keys(moduleSideDefaults)) {
+  if (module[field]) module[field][target] = structuredClone(module[field][source]);
+ }
+ if (editor.usageDrafts) editor.usageDrafts[target] = structuredClone(editor.usageDrafts[source]);
+ redrawEditorAt('[data-copy-module-side]');
+}
+
+function clearSelectedModuleSide() {
+ const side = editor.moduleSide ?? 0;
+ const module = editor.item;
+ const legacyLabel = module.top ?? '';
+ module.topLabels ??= [legacyLabel,legacyLabel];
+ module.ledColors ??= [null,null];
+ module.buttonLayouts ??= [null,null];
+ module[side ? 'right' : 'left'] = '';
+ for (const [field,value] of Object.entries(moduleSideDefaults)) {
+  if (module[field]) module[field][side] = structuredClone(value);
+ }
+ module.buttonLayouts[side] = ButtonFaces.newLayout();
+ if (editor.usageDrafts) editor.usageDrafts[side] = {};
+ editor.ledPreview = 'auto';
+ redrawEditorAt('[data-clear-module-side]');
+}
+
+function moduleEditorPreview(module) {
+ const side = buttonActionSide();
+ return `${freeButtonAddMenu(module,side)}
+ <div class="module-editor-workspace">
+  ${moduleEditorScreenPreview(module,side)}
+  <div class="screen-side-links" role="group" aria-label="${studioT('Knop kiezen')}">
+   ${[0,1].map(index=>`<button type="button" data-module-side="${index}" aria-controls="module-settings"
+    aria-pressed="${index===side}">${studioT(index?'Rechterknop':'Linkerknop')}</button>`).join('')}
+  </div>
+  <div class="module-side-tools">
+   ${moduleCopyButton()}<button type="button" class="danger" data-clear-module-side>${studioT("Knop leegmaken")}</button>
+  </div>
+ </div>`;
+}
+
+function moduleEditor(module) {
+ const side = buttonActionSide();
+ const measurement = ButtonFaces.measurement(module, side);
+ const free=activeFreeButtonLayout(module,side);
+ const freeMode=free?`data-free-editor-mode="${editor.editModuleButtons?'button':'objects'}"`:'';
+ const appearance=buttonLayoutChoice(module,side);
+ const layoutSettings=measurement?measurementLayoutSections(module,side,measurement):
+  free?[]:fixedButtonLayoutSections(module,side);
+ const lighting = measurement
+  ? `<p class="muted">${studioT("Bij een waarde blijft het statuslampje uit.")}</p>`
+  : buttonStatusEditor(module,side);
+ const actions = buttonGestureSections(module,side);
+ const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
+ return `<section id="module-settings" ${freeMode} class="screen-side-properties" aria-labelledby="module-side-title">
+  <h3 id="module-side-title">${studioT(side?'Rechterknop':'Linkerknop')}</h3>
+  <p id="module-settings-error" class="module-settings-error" role="alert" hidden></p>
+  ${free?freeButtonFields(free,side):''}
+  ${screenEditorSections(`module-${side}`,[
+   ...valueSettings,...layoutSettings,['display','Schermindeling',appearance],...actions,['lighting','Statuslampje',lighting]
+  ],{openFirst:false,initialSection:'display'})}
+  ${free?freeButtonBackgroundProperties(module,side):''}
+ </section>`;
+}
+
+function moduleValueSettings(measure, side) {
+ const capability=capabilityFor(measure);
+ const attr=key=>`data-measure-change="${key}" data-side="${side}"`;
+ const source=valueSourceEditor('module-value',measure.source);
+ const mqtt=MqttModel.isMqtt(measure.source);
+ const numeric=!capability || capability.type==='number';
+ return source + (numeric ?
+  readingUnitFields(measure,attr('unit'),`data-measure-input="unit" data-side="${side}" maxlength="16"`,false) +
+  readingRoundingField(measure.decimals,attr('decimals')) : '') +
+  (mqtt ? '' : readingValueFormatField(measure,attr('valueFormat')));
+}
+
+function buttonMeasurementLayout(module,side) {
+ const value=ButtonFaces.measurement(module,side);
+ if(!value)return null;
+ return value.showTopLabel || ButtonFaces.topLabel(module,side) ? 'value-with-label' : 'value';
+}
+
+function measurementLayoutSections(module,side,value) {
+ const hasLabel=buttonMeasurementLayout(module,side)==='value-with-label';
+ const topLabel=hasLabel?`<label class="field"><span>${studioT('Bovenlabel')}</span>
+  <input data-measure-style="topLabel" maxlength="24" value="${esc(ButtonFaces.topLabel(module,side))}"></label>`:'';
+ const labelStyle=hasLabel?`<h4>${studioT('Bovenlabel')}</h4>`+
+  textFontFields({size:value.labelSize??18,fontFamily:value.labelFontFamily},50,
+   'data-measure-style="labelSize"','data-measure-style="labelFontFamily"'):'';
+ return [
+  ...(hasLabel?[['text','Tekst',topLabel]]:[]),
+  ['text-style','Tekstopmaak',textFontFields(value,160,'data-measure-style="size"','data-measure-style="fontFamily"')+labelStyle],
+  ['icon','Icoon',valueIconFields(value,false)],
+  ['color','Kleur',designColorField('Tekstkleur','data-measure-style="textColorId"',value,'textColor')+
+   colorScaleFields(value,capabilityFor(value),{hasLabel,includeIcon:false})],
+  ['background','Achtergrond',moduleBackgroundFields(module,side)],
+ ];
+}
+
+function setButtonMeasurementLayout(module,side,withLabel) {
+ const current=ButtonFaces.measurement(module,side);
+ const draft=(editor.usageDrafts??=[{},{}])[side];
+ const value=current??draft.measurement??ButtonFaces.measurementDraft('',withLabel?ButtonFaces.topLabel(module,side):'');
+ const label=current?ButtonFaces.topLabel(module,side):value.topLabel;
+ if(withLabel) {
+  value.topLabel=(value.showTopLabel?label:label||draft.topLabel)||'';
+  value.showTopLabel=true;
+ } else {
+  if(label || value.showTopLabel)draft.topLabel=label;
+  value.topLabel='';
+  delete value.showTopLabel;
+ }
+ setSideField(module,'measurements',side,value);
+}
+
+function clearButtonMeasurementLayout(module,side) {
+ const value=ButtonFaces.measurement(module,side);
+ if(!value)return;
+ const draft=(editor.usageDrafts??=[{},{}])[side];
+ draft.measurement=value.topLabel===undefined?{...value,topLabel:ButtonFaces.topLabel(module,side)}:value;
+ setSideField(module,'measurements',side,null);
+}
+
+function setSideField(module, field, side, value) {
+ module[field] ??= [null,null];
+ module[field][side] = value;
+}
+
+function selectModuleSide(side, control) {
+ const free=activeFreeButtonLayout(editor.item,side);
+ if (buttonActionSide()===side && !free) return;
+ editor.moduleSide=side;
+ editor.editModuleButtons=Boolean(free);
+ if (free) {
+  (editor.freeFields??=[-1,-1])[side]=-1;
+  (editor.screenSections??={})[`module-${side}`]='click';
+ }
+ const selector=control.hasAttribute('data-module-side')?'data-module-side':'data-module-preview-select';
+ redrawEditorAt(`[${selector}="${side}"]`);
+}
+
+document.addEventListener('click', event => {
+ if (editor?.kind !== 'modules') return;
+ if (event.target.closest('[data-copy-module-side]')) {
+  copySelectedModuleSide();
+  return;
+ }
+ if (event.target.closest('[data-clear-module-side]')) {
+  clearSelectedModuleSide();
+  return;
+ }
+ const button = event.target.closest('[data-module-preview-select],[data-module-side]');
+ if (button) selectModuleSide(Number(button.dataset.moduleSide ?? button.dataset.modulePreviewSelect),button);
+});
+
+document.addEventListener('keydown', event => {
+ const button = event.target.closest('[data-module-preview-select],[data-module-side]');
+ if (!button || editor?.kind !== 'modules') return;
+ const side = {ArrowLeft:0,Home:0,ArrowRight:1,End:1}[event.key];
+ if (side === undefined) return;
+ event.preventDefault();
+ selectModuleSide(side,button);
+});
+
+document.addEventListener('change', event => {
+ if (editor?.kind !== 'modules') return;
+ const input = event.target;
+ const {side, faceColor, facePulse, measureChange} = input.dataset;
+ if (side === undefined) return;
+ const index = Number(side);
+ const module = editor.item;
+ if (faceColor !== undefined) {
+  editableLayout(module,index);
+  setSideField(module, faceColor === 'on' ? 'faceColorsOn' : 'faceColors', index, input.value);
+  if (ButtonFaces.hasStates(module, index)) editor.ledPreview = faceColor;
+  redrawEditorAt(`[data-face-color="${faceColor}"]`);
+ } else if (facePulse !== undefined) {
+  setSideField(module, 'facePulseColors', index, input.value || null);
+  redrawEditorAt('[data-face-pulse]');
+ } else if (measureChange) {
+  const measure=ButtonFaces.measurement(module,index);
+  if (!measure) return;
+  if (measureChange==='unit') applyUnitSelection(input.value,measure);
+  else if (measureChange==='decimals') measure.decimals=input.value==='none'?null:Number(input.value);
+  else if (measureChange==='valueFormat') measure.valueFormat=input.value;
+  redrawEditorAt(measureChange==='unit'&&input.value==='@custom' ?
+   '[data-measure-input="unit"]' : `[data-measure-change="${measureChange}"]`);
+ }
+});
+
+document.addEventListener('input', event => {
+ if (editor?.kind !== 'modules') return;
+ const input = event.target;
+ const {side, faceText, measureInput} = input.dataset;
+ if (side === undefined) return;
+ const module = editor.item;
+ const buttonSide = Number(side);
+ if (faceText !== undefined) {
+  editableLayout(module,buttonSide);
+  if (faceText === 'on') setSideField(module, 'textsOn', buttonSide, input.value);
+  else module[buttonSide ? 'right' : 'left'] = input.value;
+ } else if (measureInput !== undefined) {
+  ButtonFaces.measurement(module, buttonSide)[measureInput] = input.value;
+ } else return;
+ $('#modal .module-editor-preview').innerHTML = modulePreview(module);
+});

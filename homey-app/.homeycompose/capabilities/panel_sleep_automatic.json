@@ -1,0 +1,12 @@
+{
+  "type": "boolean",
+  "title": {
+    "nl": "Automatisch slapen",
+    "en": "Automatic sleep",
+    "fr": "Veille automatique"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "insights": false
+}

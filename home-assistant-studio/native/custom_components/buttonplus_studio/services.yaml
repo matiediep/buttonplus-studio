@@ -1,0 +1,281 @@
+set_sleep:
+  fields:
+    device_id: &panel
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: buttonplus_studio
+    mode:
+      required: true
+      selector:
+        select:
+          options: [sleep_once, wake, stay_awake, automatic]
+          translation_key: sleep_mode
+
+set_page:
+  fields:
+    device_id: *panel
+    command:
+      default: index
+      selector:
+        select:
+          options: [index, first, next, previous]
+          translation_key: page_command
+    index:
+      selector: &page
+        number:
+          min: 1
+          max: 16
+          mode: box
+
+set_button:
+  fields:
+    device_id: *panel
+    connector:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 5
+          mode: box
+    side:
+      default: both
+      selector:
+        select:
+          options: [left, right, both]
+          translation_key: side
+    "on":
+      required: true
+      selector:
+        boolean:
+    page:
+      selector: *page
+
+set_brightness:
+  fields:
+    device_id: *panel
+    main:
+      selector: &percentage
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+          mode: slider
+    mini:
+      selector: *percentage
+    led:
+      selector: *percentage
+
+set_auto_dim:
+  fields:
+    device_id: *panel
+    mode:
+      required: true
+      selector:
+        select:
+          options: [auto, fixed]
+          translation_key: screen_mode
+
+set_rear_lighting:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: buttonplus_studio
+              model_id: buttonplus-rgb
+    mode:
+      required: true
+      selector:
+        select:
+          options: [button, fixed, auto]
+          translation_key: rear_mode
+    color:
+      selector:
+        text:
+    percent:
+      selector: *percentage
+
+set_info:
+  fields:
+    device_id: *panel
+    info:
+      required: true
+      selector:
+        text:
+
+get_status:
+  fields:
+    device_id: *panel
+
+deploy_design:
+  fields:
+    device_id: *panel
+    reapply:
+      default: false
+      selector:
+        boolean:
+
+report_incident:
+  fields:
+    device_id: &optional_incident_panel
+      selector:
+        device:
+          filter:
+            - integration: buttonplus_studio
+    incident_id: &incident_id
+      required: true
+      selector:
+        text:
+    title:
+      required: true
+      selector:
+        text:
+    detail:
+      selector:
+        text:
+    icon:
+      selector:
+        text:
+    category:
+      default: custom
+      selector:
+        select:
+          options: [custom, unavailable, battery, alarm]
+          translation_key: incident_category
+    severity:
+      default: normal
+      selector:
+        select:
+          options: [normal, urgent]
+          translation_key: incident_severity
+
+withdraw_incident:
+  fields:
+    device_id: *optional_incident_panel
+    incident_id: *incident_id
+
+open_pin_prompt:
+  name: Open PIN screen
+  description: Show a PIN screen on a directly paired panel and validate the PIN locally.
+  target:
+    entity:
+      integration: buttonplus_studio
+      domain: sensor
+  fields:
+    request_id:
+      name: Request ID
+      required: true
+      selector:
+        text:
+    title:
+      name: Heading
+      required: true
+      selector:
+        text:
+    codes:
+      name: PINs
+      description: Enter a single PIN or a list of up to eight strings or objects with code and name. Each code has three to six digits.
+      required: true
+      selector:
+        object:
+    seconds:
+      name: Seconds
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 180
+          mode: box
+    attempts:
+      name: Wrong attempts before lockout
+      description: Defaults to 5.
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 255
+          step: 1
+          mode: box
+    lockout_minutes:
+      name: Lockout duration (minutes)
+      description: Defaults to 1 minute.
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 255
+          step: 1
+          mode: box
+    icon:
+      name: Icon
+      selector:
+        select:
+          mode: dropdown
+          options: []
+    instruction:
+      name: Prompt text
+      selector:
+        text:
+    allow_cancel:
+      name: Allow cancellation
+      default: true
+      selector:
+        boolean:
+
+upsert_notification:
+  fields:
+    device_id: *panel
+    notification_id:
+      required: true
+      selector:
+        text:
+    text:
+      required: true
+      selector:
+        text:
+    color:
+      required: true
+      selector:
+        select:
+          options: [red, coral, orange, amber, yellow, lime, green, emerald, mint, turquoise, cyan, sky_blue, blue, indigo, violet, purple, magenta, pink, silver, charcoal]
+          translation_key: notification_color
+
+remove_notification:
+  fields:
+    device_id: *panel
+    notification_id:
+      required: true
+      selector:
+        text:
+
+block_notification_color:
+  fields:
+    device_id: *panel
+    color:
+      required: true
+      selector:
+        select:
+          options: [coral, orange, amber, yellow, lime, green, emerald, mint, turquoise, cyan, sky_blue, blue, indigo, violet, purple, magenta, pink, silver, charcoal]
+          translation_key: notification_color
+    duration_minutes:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 43200
+          step: 1
+          mode: box
+          unit_of_measurement: min
+
+unblock_notification_color:
+  fields:
+    device_id: *panel
+    color:
+      required: true
+      selector:
+        select:
+          options: [coral, orange, amber, yellow, lime, green, emerald, mint, turquoise, cyan, sky_blue, blue, indigo, violet, purple, magenta, pink, silver, charcoal]
+          translation_key: notification_color

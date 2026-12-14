@@ -1,0 +1,434 @@
+{
+  "entity": {
+    "sensor": {
+      "page": {
+        "name": "Page"
+      },
+      "temperature": {
+        "name": "Température"
+      },
+      "illuminance": {
+        "name": "Éclairement"
+      },
+      "main_brightness": {
+        "name": "Luminosité de l’écran principal"
+      },
+      "mini_brightness": {
+        "name": "Luminosité des écrans de boutons"
+      },
+      "main_actual": {
+        "name": "Luminosité réelle de l’écran principal"
+      },
+      "mini_actual": {
+        "name": "Luminosité réelle des écrans de boutons"
+      },
+      "rear_mode": {
+        "name": "Mode d’éclairage arrière"
+      }
+    },
+    "binary_sensor": {
+      "asleep": {
+        "name": "En veille"
+      },
+      "automatic_sleep": {
+        "name": "Veille automatique"
+      },
+      "auto_dim": {
+        "name": "Luminosité automatique des écrans"
+      }
+    }
+  },
+  "triggers": {
+    "pin_prompt_finished": {
+      "name": "Écran PIN terminé",
+      "description": "Se déclenche lorsque le panneau sélectionné termine une demande de code PIN."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "press": "Bouton enfoncé",
+      "release": "Bouton relâché",
+      "click": "Clic simple",
+      "double": "Double clic",
+      "triple": "Triple clic",
+      "longpress": "Appui long",
+      "repeat": "Appui répété",
+      "page_changed": "Page modifiée",
+      "sleep_changed": "État de veille modifié",
+      "button_on": "Bouton activé",
+      "button_off": "Bouton désactivé"
+    },
+    "extra_fields": {
+      "page": "Page",
+      "connector": "Connecteur",
+      "side": "Côté",
+      "design_id": "Identifiant de la création",
+      "design_name": "Nom de la création"
+    }
+  },
+  "selector": {
+    "side": {
+      "options": {
+        "left": "Gauche",
+        "right": "Droite",
+        "both": "Les deux"
+      }
+    },
+    "sleep_mode": {
+      "options": {
+        "sleep_once": "Mettre en veille une fois",
+        "automatic": "Activer la veille automatique après cinq minutes",
+        "stay_awake": "Réveiller et maintenir éveillé",
+        "wake": "Réveiller"
+      }
+    },
+    "page_command": {
+      "options": {
+        "index": "Numéro de page",
+        "first": "Première page",
+        "next": "Page suivante",
+        "previous": "Page précédente"
+      }
+    },
+    "screen_mode": {
+      "options": {
+        "auto": "Automatique",
+        "fixed": "Fixe"
+      }
+    },
+    "rear_mode": {
+      "options": {
+        "button": "Suivre les boutons",
+        "auto": "Automatique",
+        "fixed": "Fixe"
+      }
+    },
+    "incident_category": {
+      "options": {
+        "custom": "Incidents personnalisés",
+        "unavailable": "Indisponible",
+        "battery": "Batterie faible",
+        "alarm": "Alarme d’appareil"
+      }
+    },
+    "incident_severity": {
+      "options": {
+        "normal": "Normale",
+        "urgent": "Urgente"
+      }
+    },
+    "notification_color": {
+      "options": {
+        "red": "Rouge",
+        "coral": "Corail",
+        "orange": "Orange",
+        "amber": "Ambre",
+        "yellow": "Jaune",
+        "lime": "Citron vert",
+        "green": "Vert",
+        "emerald": "Émeraude",
+        "mint": "Menthe",
+        "turquoise": "Turquoise",
+        "cyan": "Cyan",
+        "sky_blue": "Bleu ciel",
+        "blue": "Bleu",
+        "indigo": "Indigo",
+        "violet": "Violet",
+        "purple": "Pourpre",
+        "magenta": "Magenta",
+        "pink": "Rose",
+        "silver": "Argent",
+        "charcoal": "Anthracite"
+      }
+    }
+  },
+  "services": {
+    "open_pin_prompt": {
+      "name": "Ouvrir l’écran PIN",
+      "description": "Affiche un écran PIN sur un panneau associé directement. Le panneau vérifie le code PIN.",
+      "fields": {
+        "request_id": {
+          "name": "ID de demande"
+        },
+        "title": {
+          "name": "En-tête"
+        },
+        "codes": {
+          "name": "Codes PIN"
+        },
+        "seconds": {
+          "name": "Secondes"
+        },
+        "attempts": {
+          "name": "Essais incorrects avant blocage",
+          "description": "5 essais par défaut."
+        },
+        "lockout_minutes": {
+          "name": "Durée du blocage (minutes)",
+          "description": "1 minute par défaut."
+        },
+        "icon": {
+          "name": "Icône"
+        },
+        "instruction": {
+          "name": "Texte de saisie"
+        },
+        "allow_cancel": {
+          "name": "Autoriser l’annulation"
+        }
+      }
+    },
+    "set_sleep": {
+      "name": "Changer le mode de veille",
+      "description": "Mettez le panneau en veille, réveillez-le ou activez la veille automatique.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau",
+          "description": "Choisissez le panneau Button+ associé."
+        },
+        "mode": {
+          "name": "Mode de veille"
+        }
+      }
+    },
+    "set_page": {
+      "name": "Changer de page",
+      "description": "Ouvrez une page par numéro ou affichez la première page, la suivante ou la précédente.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau",
+          "description": "Choisissez le panneau Button+ associé."
+        },
+        "command": {
+          "name": "Commande"
+        },
+        "index": {
+          "name": "Numéro de page"
+        }
+      }
+    },
+    "set_button": {
+      "name": "Régler l’état d’un bouton",
+      "description": "Changez l’apparence activée ou désactivée d’un bouton configuré.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau",
+          "description": "Choisissez le panneau Button+ associé."
+        },
+        "connector": {
+          "name": "Connecteur"
+        },
+        "side": {
+          "name": "Côté"
+        },
+        "on": {
+          "name": "Activé"
+        },
+        "page": {
+          "name": "Page",
+          "description": "Laissez vide pour toutes les pages contenant un bouton correspondant."
+        }
+      }
+    },
+    "set_brightness": {
+      "name": "Régler la luminosité",
+      "description": "Modifiez au moins un niveau de luminosité de la page active.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau",
+          "description": "Choisissez le panneau Button+ associé."
+        },
+        "main": {
+          "name": "Écran principal"
+        },
+        "mini": {
+          "name": "Écrans des boutons"
+        },
+        "led": {
+          "name": "LED"
+        }
+      }
+    },
+    "set_info": {
+      "name": "Définir les informations du panneau",
+      "description": "Enregistrez du texte dans l’attribut info du capteur de page.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau",
+          "description": "Choisissez le panneau Button+ associé."
+        },
+        "info": {
+          "name": "Informations"
+        }
+      }
+    },
+    "get_status": {
+      "name": "Lire l’état du panneau",
+      "description": "Lisez la page confirmée, la veille, l’état des boutons et la configuration active connue.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau",
+          "description": "Choisissez le panneau Button+ associé."
+        }
+      }
+    },
+    "set_auto_dim": {
+      "name": "Régler le mode de luminosité des écrans",
+      "description": "Choisissez un réglage automatique selon la lumière ambiante ou une luminosité fixe.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau"
+        },
+        "mode": {
+          "name": "Mode"
+        }
+      }
+    },
+    "set_rear_lighting": {
+      "name": "Régler l’éclairage arrière RVB",
+      "description": "Suivez les couleurs des boutons, utilisez une luminosité fixe ou adaptez-la à la lumière ambiante.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau",
+          "description": "Seuls les panneaux équipés de LED RVB détectées et d’un micrologiciel compatible sont sélectionnables."
+        },
+        "mode": {
+          "name": "Mode"
+        },
+        "color": {
+          "name": "Couleur (#RRGGBB)"
+        },
+        "percent": {
+          "name": "Luminosité ou maximum"
+        }
+      }
+    },
+    "deploy_design": {
+      "name": "Déployer la création",
+      "description": "Déployez la dernière création enregistrée sur le panneau Button+ sélectionné. L’éditeur Studio peut rester fermé.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau",
+          "description": "Choisissez le panneau Button+ associé."
+        },
+        "reapply": {
+          "name": "Placer à nouveau",
+          "description": "Demander à Homey de replacer le design enregistré s’il est déjà actif."
+        }
+      }
+    },
+    "report_incident": {
+      "name": "Signaler un incident",
+      "fields": {
+        "device_id": {
+          "name": "Panneau Homey",
+          "description": "Sélectionnez un panneau Button+ partagé par Homey. Laissez vide pour exécuter l’action sur les panneaux Home Assistant."
+        },
+        "incident_id": {
+          "name": "Identifiant",
+          "description": "Réutilisez cet identifiant pour mettre à jour ou retirer l’incident."
+        },
+        "title": {
+          "name": "Titre",
+          "description": "Titre court affiché sur le panneau."
+        },
+        "detail": {
+          "name": "Détails",
+          "description": "Informations facultatives affichées sur le panneau."
+        },
+        "severity": {
+          "name": "Priorité",
+          "description": "Les incidents urgents apparaissent dans le bandeau si celui-ci est activé."
+        },
+        "icon": {
+          "name": "Identifiant d’icône intégrée",
+          "description": "Facultatif, par exemple alarm, battery ou warning."
+        },
+        "category": {
+          "name": "Catégorie",
+          "description": "Choisissez une catégorie activée sur la page. Par défaut : Incidents personnalisés."
+        }
+      },
+      "description": "Ajoutez ou mettez à jour un incident dans une catégorie sur les pages des incidents de ce contrôleur."
+    },
+    "withdraw_incident": {
+      "name": "Retirer un incident",
+      "description": "Retirez le signalement avec le même identifiant.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau Homey",
+          "description": "Sélectionnez un panneau Button+ partagé par Homey. Laissez vide pour exécuter l’action sur les panneaux Home Assistant."
+        },
+        "incident_id": {
+          "name": "Identifiant",
+          "description": "Réutilisez cet identifiant pour mettre à jour ou retirer l’incident."
+        }
+      }
+    },
+    "upsert_notification": {
+      "name": "Ajouter ou modifier une notification",
+      "fields": {
+        "device_id": {
+          "name": "Panneau"
+        },
+        "notification_id": {
+          "name": "Identifiant de notification"
+        },
+        "text": {
+          "name": "Texte"
+        },
+        "color": {
+          "name": "Couleur"
+        }
+      }
+    },
+    "remove_notification": {
+      "name": "Supprimer une notification",
+      "fields": {
+        "device_id": {
+          "name": "Panneau"
+        },
+        "notification_id": {
+          "name": "Identifiant de notification"
+        }
+      }
+    },
+    "block_notification_color": {
+      "name": "Masquer une couleur de notification",
+      "fields": {
+        "device_id": {
+          "name": "Panneau"
+        },
+        "color": {
+          "name": "Couleur"
+        },
+        "duration_minutes": {
+          "name": "Durée en minutes",
+          "description": "Indiquez 0 pour un blocage permanent."
+        }
+      }
+    },
+    "unblock_notification_color": {
+      "name": "Réafficher une couleur de notification",
+      "fields": {
+        "device_id": {
+          "name": "Panneau"
+        },
+        "color": {
+          "name": "Couleur"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "panel_has_no_rgb": {
+      "message": "Le panneau sélectionné ne possède aucune LED RVB."
+    },
+    "panel_rgb_unknown": {
+      "message": "Impossible d’identifier les modules RVB de ce panneau."
+    },
+    "shared_rgb_firmware": {
+      "message": "Le contrôle RVB direct d’un panneau Homey partagé nécessite le micrologiciel 0.3.251 ou ultérieur."
+    }
+  }
+}

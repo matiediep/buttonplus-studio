@@ -1,0 +1,8 @@
+# Name, Type, SubType, Offset, Size
+phy_init,data,phy,0x9000,0x1000
+otadata,data,ota,0xa000,0x2000
+app0,app,ota_0,0x10000,0x200000
+app1,app,ota_1,0x210000,0x200000
+nvs,data,nvs,0x410000,0x4000
+data,data,spiffs,0x414000,0x200000
+app2,app,ota_2,0x810000,0x200000

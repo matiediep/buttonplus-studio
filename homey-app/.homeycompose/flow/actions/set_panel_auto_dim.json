@@ -1,0 +1,56 @@
+{
+  "title": {
+    "nl": "Helderheidsmodus schermen instellen",
+    "en": "Set screen brightness mode",
+    "fr": "Régler le mode de luminosité des écrans"
+  },
+  "titleFormatted": {
+    "nl": "Zet de schermhelderheid op [[mode]]",
+    "en": "Set screen brightness to [[mode]]",
+    "fr": "Régler la luminosité des écrans sur [[mode]]"
+  },
+  "hint": {
+    "nl": "Automatisch dimt hoofdscherm en knopschermen met de lichtsensor. Vast gebruikt de ingestelde percentages.",
+    "en": "Automatic uses the light sensor for the main and button screens. Fixed uses the configured percentages.",
+    "fr": "Le mode automatique utilise le capteur de luminosité. Le mode fixe utilise les pourcentages configurés."
+  },
+  "args": [
+    {
+      "name": "mode",
+      "type": "dropdown",
+      "title": {
+        "nl": "Modus",
+        "en": "Mode",
+        "fr": "Mode"
+      },
+      "values": [
+        {
+          "id": "auto",
+          "title": {
+            "nl": "Automatisch",
+            "en": "Automatic",
+            "fr": "Automatique"
+          }
+        },
+        {
+          "id": "fixed",
+          "title": {
+            "nl": "Vast",
+            "en": "Fixed",
+            "fr": "Fixe"
+          }
+        }
+      ]
+    },
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ]
+}

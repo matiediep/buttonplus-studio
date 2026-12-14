@@ -1,0 +1,29 @@
+{
+  "title": {
+    "nl": "Automatisch slapen na vijf minuten inschakelen",
+    "en": "Enable automatic sleep after five minutes",
+    "fr": "Activer la veille automatique après cinq minutes"
+  },
+  "titleFormatted": {
+    "nl": "Automatisch slapen na vijf minuten inschakelen",
+    "en": "Enable automatic sleep after five minutes",
+    "fr": "Activer la veille automatique après cinq minutes"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ],
+  "hint": {
+    "nl": "Maakt wakker en start steeds vijf minuten zonder bediening af. Iedere bediening start de termijn opnieuw. Vereist paneelfirmware 0.3.118 of nieuwer. Gebruikt de beveiligde paneelverbinding.",
+    "en": "Wakes the panel and enables a recurring five-minute idle timeout. Every interaction restarts it. Requires panel firmware 0.3.118 or later. Uses the secure panel connection.",
+    "fr": "Réveille le panneau et active une veille après cinq minutes sans interaction. Chaque interaction relance le délai. Nécessite le firmware 0.3.118 ou ultérieur. Utilise la connexion sécurisée du panneau."
+  }
+}

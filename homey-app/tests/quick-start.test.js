@@ -1,0 +1,197 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+
+const source=fs.readFileSync(path.join(__dirname,'../settings/quick-start.js'),'utf8');
+const context={};
+vm.runInNewContext(source,context);
+const guide=context.StudioQuickStart;
+
+test('Quick Start takes the first supported host or browser preference and otherwise uses English',()=>{
+ assert.equal(guide.resolveLanguage('de-AT','en-GB'),'de');
+ assert.equal(guide.resolveLanguage('nl_NL','es-MX'),'nl');
+ assert.equal(guide.resolveLanguage('fr-FR','es-419','en'),'es');
+ assert.equal(guide.resolveLanguage('studio.language',undefined,'fr-CA'),'en');
+ assert.equal(guide.resolveLanguage(),'en');
+});
+
+test('the first visible startup opens Quick Start only when its sidebar shortcut is needed',async()=>{
+ const editor=fs.readFileSync(path.join(__dirname,'../settings/studio.js'),'utf8');
+ const adopt=editor.slice(editor.indexOf('function adoptStudioState('),editor.indexOf('function api('));
+ const startup=editor.slice(editor.indexOf('async function boot()'),editor.indexOf('function startStudio('));
+ const sidebar=editor.slice(editor.indexOf('function showQuickStartInSidebar()'),editor.indexOf('function render(){'));
+ for(const [panels,sharedPanels,initialView,expectedView] of [
+  [[], [], 'panels', 'info'],
+  [[{demo:true},{missing:true}], [], 'panels', 'info'],
+  [[{id:'connected-panel',available:false}], [], 'panels', 'panels'],
+  [[], [{id:'shared-panel',controller:'homey'}], 'panels', 'panels'],
+  [[], [{id:'shared-offline-panel',controller:'home-assistant',available:false}], 'panels', 'panels'],
+  [[], [{demo:true},{missing:true}], 'panels', 'info'],
+  [[], [], 'library', 'library'],
+ ]){
+  let visible=false;
+  let indexRequests=0;
+  const rendered=[];
+  const ctx=vm.createContext({
+   studioInitialViewPending:true,studioAutoQuickStart:false,view:initialView,infoGuide:'',panelId:'',
+   sharedPanelIndex:undefined,
+   refreshSharedPanelIndex:async()=>{indexRequests++;ctx.sharedPanelIndex=sharedPanels;},
+   studioVisible:()=>visible,
+   api:async()=>({state:{panels:[]},catalog:{},configuration:{panels}}),
+   restoreStudioTip:async id=>assert.equal(id,'panel-library-intro'),
+   IconLibrary:{setCustom(){}},ColorPalette:{addTemplateColors(){}},
+   homeyBridge:{ready(){}},render:()=>rendered.push(ctx.view),
+  });
+  vm.runInContext(adopt+sidebar+startup,ctx);
+  await ctx.boot();
+  assert.deepEqual(rendered,[]);
+  assert.equal(indexRequests,0);
+  visible=true;
+  await ctx.boot();
+  assert.deepEqual(rendered,[expectedView]);
+  assert.equal(ctx.infoGuide,expectedView==='info'?'quick-start':'');
+  assert.equal(ctx.studioAutoQuickStart,expectedView==='info');
+  assert.equal(indexRequests,Number(initialView==='panels'&&!panels.some(panel=>!panel.demo&&!panel.missing)));
+  ctx.view='panels';
+  ctx.infoGuide='';
+  await ctx.boot();
+  assert.deepEqual(rendered,[expectedView,'panels']);
+ }
+});
+
+test('all editions render the detected language and keep the Desktop guide edition choice',()=>{
+ const titres={nl:'Snelstartgids',en:'Quick Start',de:'Schnellstart',es:'Inicio rápido'};
+ const usbTitles={nl:'Open Button+ Studio Desktop',en:'Open Button+ Studio Desktop',de:'Button+ Studio Desktop öffnen',es:'Abrir Button+ Studio Desktop'};
+
+ for(const [language,title] of Object.entries(titres)){
+  for(const edition of ['homey','desktop','ha']){
+   const html=guide.view(edition,language);
+   assert.match(html,new RegExp(`lang="${language}"`));
+   assert(html.includes(title));
+   assert.doesNotMatch(html,/data-quick-start-language/);
+   assert.equal(html.includes('data-quick-start-edition'),edition==='desktop');
+  }
+  for(const controller of ['homey','ha']){
+   assert.equal(guide.usbDialog(language,controller).title,usbTitles[language]);
+   assert(guide.usbDialog(language,controller).hint);
+  }
+  assert.match(guide.view('desktop',language,'ha'),/Home Assistant<\/h2>/);
+ }
+ assert.match(guide.view('ha','fr-CA'),/lang="en"/);
+});
+
+test('Desktop starts the USB installation in step two with the labels used in the app',()=>{
+ const labels={
+  nl:['Panelen → Paneel toevoegen','Installeren via USB…','Button+ Studio installeren via USB'],
+  en:['Panels → Add panel','Install via USB…','Install Button+ Studio via USB'],
+  de:['Panels → Panel hinzufügen','Über USB installieren…','Button+ Studio über USB installieren'],
+  es:['Paneles → Añadir panel','Instalar por USB…','Instalar Button+ Studio por USB'],
+ };
+ for(const [language,path] of Object.entries(labels)){
+  for(const edition of ['desktop','homey','ha']){
+   const html=guide.view('desktop',language,edition);
+   const secondStep=html.split('<li>')[2];
+   for(const label of path)assert(secondStep.includes('<strong>'+label+'</strong>'));
+   assert.doesNotMatch(html,/class="quick-start-download"/);
+  }
+  for(const [edition,action] of [['homey','controller-usb-access'],['ha','ha-usb-access']]){
+   const html=guide.view(edition,language);
+   assert.match(html,/class="quick-start-download"/);
+   assert(html.includes('data-action="'+action+'"'));
+  }
+ }
+});
+
+test('Quick Start starts Desktop with USB setup and retains installation links for controllers',()=>{
+ const releaseUrl='https://github.com/matiediep/buttonplus-studio/releases';
+ const repositoryUrl='https://github.com/matiediep/buttonplus-studio-home-assistant';
+ const marketplaceUrl='https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&amp;repository=buttonplus-studio-home-assistant&amp;category=integration';
+ const homeyTestUrl='https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/';
+ const desktopLabels={nl:'App-updates',en:'App updates',de:'App-Updates',es:'Actualizaciones de la app'};
+ const addFromLink={nl:'Toevoegen via link',en:'Add from link',de:'Über Link hinzufügen',es:'Añadir mediante enlace'};
+ for(const [language,label] of Object.entries(desktopLabels)){
+  const desktop=guide.view('desktop',language);
+  const homey=guide.view('homey',language);
+  const assistant=guide.view('ha',language);
+  const homeAssistantFromDesktop=guide.view('desktop',language,'ha');
+  const desktopIntro=desktop.split('<ol class="quick-start-steps"')[0];
+  assert.doesNotMatch(desktopIntro,/<p>/);
+  assert(!desktop.includes(label));
+  assert(!desktop.includes(releaseUrl));
+  assert(!desktop.includes('<strong>Pre-release</strong>'));
+  for(const guide of [assistant,homeAssistantFromDesktop]){
+   const installation=guide.split('<ol class="quick-start-steps"')[0];
+   assert(installation.includes(`href="${marketplaceUrl}"`));
+   assert(installation.includes('2026.11'));
+   assert(installation.includes(`<strong>${addFromLink[language]}</strong>`));
+   assert(installation.includes(`href="${repositoryUrl}"`));
+   assert(installation.includes(`>${repositoryUrl}</a>`));
+  }
+  assert(!desktop.includes(repositoryUrl));
+  assert(!homey.includes(repositoryUrl));
+  assert(!desktop.includes(marketplaceUrl));
+  assert(!homey.includes(marketplaceUrl));
+  assert(homey.includes(`href="${homeyTestUrl}"`));
+  for(const controllerGuide of [homey,assistant]){
+   assert(controllerGuide.includes(`href="${releaseUrl}"`));
+   assert.doesNotMatch(controllerGuide,/buttonplus-alternative-firmware-homey-standalone/);
+   assert(!controllerGuide.includes(label));
+  }
+  assert(!assistant.includes(homeyTestUrl));
+ }
+});
+
+test('controller USB handoff offers the same installation link to open and to copy',()=>{
+ const escape=value=>value.replaceAll('&','&amp;').replaceAll('"','&quot;');
+ const links={
+  ha:'buttonplus-studio://home-assistant/setup#example',
+  homey:'buttonplus-studio://192.168.1.50:443/example?api=2&setup=usb',
+ };
+ for(const [controller,link] of Object.entries(links)){
+  for(const language of ['nl','en','de','es']){
+   const copy=guide.usbDialog(language,controller);
+   const {body}=guide.usbHandoff(language,controller,link,escape);
+   assert(body.includes(`href="${escape(link)}"`));
+   assert(body.includes(`readonly value="${escape(link)}"`));
+   assert(body.includes(copy.paste));
+   assert.doesNotMatch(body,/target="_blank"/);
+  }
+ }
+});
+
+test('Desktop USB recovery preserves the linked controller when forwarding an installation',()=>{
+ const filename=path.join(__dirname,'../../standalone-studio/vendor/studio/settings/desktop-usb-recovery-ui.js');
+ const forwarded=[];
+ const runtime={
+  desktopUsbDialog:(...args)=>forwarded.push(args),
+  document:{addEventListener(){}},
+ };
+ vm.runInNewContext(fs.readFileSync(filename,'utf8'),runtime);
+ runtime.desktopUsbDialog();
+ runtime.desktopUsbDialog(null,'install','home-assistant',true);
+ assert.deepEqual(forwarded,[[undefined,'install'],[null,'install','home-assistant',true]]);
+});
+
+test('lazy guides use the Home Assistant editor version in their asset URLs',async()=>{
+ for(const root of ['../settings','../../standalone-studio/vendor/studio/settings']){
+  const source=fs.readFileSync(path.join(__dirname,root,'configuration.js'),'utf8');
+  const loader=source.slice(source.indexOf('const studioAssetLoads='),source.indexOf('function configurationView('));
+  let loaded;
+  const context={
+   URL,URLSearchParams,location:{search:'?ha=0.1.181'},
+   document:{
+    baseURI:'http://127.0.0.1:8123/buttonplus_studio_assets/index.html?ha=0.1.181',
+    createElement:()=>({remove(){}}),
+    head:{append(script){loaded=script.src;script.onload();}},
+   },
+  };
+  vm.createContext(context);
+  vm.runInContext(loader,context);
+  await vm.runInContext("loadStudioAsset('quick-start.js?v=guide')",context);
+  assert.equal(loaded,'http://127.0.0.1:8123/buttonplus_studio_assets/quick-start.js?v=guide&ha=0.1.181');
+ }
+});

@@ -1,0 +1,28 @@
+{
+  "title": {
+    "en": "Withdraw incident",
+    "nl": "Storingsmelding intrekken",
+    "fr": "Retirer un incident"
+  },
+  "titleFormatted": {
+    "en": "Withdraw incident [[incident_id]]",
+    "nl": "Trek storingsmelding [[incident_id]] in",
+    "fr": "Retirer l’incident [[incident_id]]"
+  },
+  "hint": {
+    "en": "Remove your incident using the same ID you used to report it.",
+    "nl": "Verwijder je eigen melding met hetzelfde ID waarmee je haar hebt ingediend.",
+    "fr": "Retirer l’incident en utilisant le même identifiant que lors du signalement."
+  },
+  "args": [
+    {
+      "type": "text",
+      "name": "incident_id",
+      "title": {
+        "en": "Incident ID",
+        "nl": "Meldings-ID",
+        "fr": "Identifiant"
+      }
+    }
+  ]
+}

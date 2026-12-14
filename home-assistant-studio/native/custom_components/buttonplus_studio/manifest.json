@@ -1,0 +1,19 @@
+{
+  "domain": "buttonplus_studio",
+  "name": "Button+ Studio",
+  "version": "0.1.276",
+  "config_flow": true,
+  "dependencies": [
+    "dhcp",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "after_dependencies": ["mqtt"],
+  "documentation": "https://github.com/matiediep/buttonplus-studio/tree/main/home-assistant-studio/native",
+  "iot_class": "local_push",
+  "requirements": [
+    "pycryptodome>=3.24.1,<4",
+    "nodejs-wheel-binaries==24.19.0"
+  ]
+}

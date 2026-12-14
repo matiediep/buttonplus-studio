@@ -1,0 +1,31 @@
+'use strict';
+const {contextBridge,ipcRenderer}=require('electron');
+contextBridge.exposeInMainWorld('desktopStudio',{
+  supportsBackgroundImageImport:true,
+  appUpdate:(action,value)=>ipcRenderer.invoke('studio:app-update',action,value),
+  onAppUpdateStatus:handler=>{ipcRenderer.on('studio:app-update-status',(_event,status)=>handler(status));},
+  request:(method,route,body)=>ipcRenderer.invoke('studio:request',method,route,body),
+  usbSetupTarget:()=>ipcRenderer.invoke('studio:usb-setup-target'),
+  usbSetupImport:link=>ipcRenderer.invoke('studio:usb-setup-import',link),
+  usbSetupLinkedHomeAssistant:()=>ipcRenderer.invoke('studio:usb-setup-linked-ha'),
+  usbSetupConnect:()=>ipcRenderer.invoke('studio:usb-setup-connect'),
+  usbSetupOpenHomeAssistant:()=>ipcRenderer.invoke('studio:usb-setup-open-home-assistant'),
+  onUsbSetup:handler=>{ipcRenderer.on('studio:usb-setup-link',()=>handler());},
+  usbVendorDownload:()=>ipcRenderer.invoke('studio:usb-vendor-download'),
+  usbWifiNetworks:refresh=>ipcRenderer.invoke('studio:usb-wifi-networks',refresh===true),
+  usbConnect:options=>ipcRenderer.invoke('studio:usb-connect',options),
+  usbInstall:selection=>ipcRenderer.invoke('studio:usb-install',selection),
+  usbCancel:()=>ipcRenderer.invoke('studio:usb-cancel'),
+  usbDisconnect:()=>ipcRenderer.invoke('studio:usb-disconnect'),
+  usbStatus:()=>ipcRenderer.invoke('studio:usb-status'),
+  onUsbProgress:handler=>{const receive=(_event,message)=>handler(message);ipcRenderer.on('studio:usb-progress',receive);return ()=>ipcRenderer.removeListener('studio:usb-progress',receive);},
+  usbPickSnapshot:()=>ipcRenderer.invoke('studio:usb-pick-snapshot'),
+  usbPickOriginal:()=>ipcRenderer.invoke('studio:usb-pick-original'),
+  usbExportBackup:(id,current)=>ipcRenderer.invoke('studio:usb-export-backup',id,current),
+  mcpDraft:id=>ipcRenderer.invoke('studio:mcp-draft',id),
+  mcpAdopt:draft=>ipcRenderer.invoke('studio:mcp-adopt',draft),
+  onMcpPreview:handler=>{ipcRenderer.on('studio:mcp-preview',(_event,id)=>handler(id));},
+  saveDiagnostics:()=>ipcRenderer.invoke('studio:save-diagnostics'),
+  shareDiagnostics:()=>ipcRenderer.invoke('studio:share-diagnostics'),
+  saveBackup:previous=>ipcRenderer.invoke('studio:save-backup',previous)
+});

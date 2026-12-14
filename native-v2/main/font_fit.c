@@ -1,0 +1,474 @@
+#include "font_fit.h"
+
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef ESP_PLATFORM
+#include "esp_heap_caps.h"
+#endif
+
+typedef struct {
+    size_t live, peak;
+    bool failed;
+} font_memory;
+
+typedef union {
+    size_t size;
+    max_align_t align;
+} allocation_header;
+
+static void *font_alloc(size_t size, void *context) {
+    font_memory *memory = context;
+    const size_t total = size + sizeof(allocation_header);
+#ifdef ESP_PLATFORM
+    allocation_header *block = heap_caps_malloc(total, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+#else
+    allocation_header *block = malloc(total);
+#endif
+    if (!block) {
+        memory->failed = true;
+        return NULL;
+    }
+    block->size = total;
+    memory->live += total;
+    if (memory->peak < memory->live) memory->peak = memory->live;
+    return block + 1;
+}
+
+static void font_free(void *data, void *context) {
+    if (!data) return;
+    allocation_header *block = (allocation_header *)data - 1;
+    if (context) ((font_memory *)context)->live -= block->size;
+    free(block);
+}
+
+#define STBTT_malloc(size, context) font_alloc(size, context)
+#define STBTT_free(ptr, context) font_free(ptr, context)
+#define STBTT_STATIC
+#define STB_TRUETYPE_IMPLEMENTATION
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#include "third_party/stb_truetype.h"
+#pragma GCC diagnostic pop
+
+enum { MAX_TEXT_GLYPHS = 192, MAX_BOX_WIDTH = 320, MAX_BOX_HEIGHT = 240 };
+typedef struct {
+    int index, pen;
+} glyph;
+
+typedef struct {
+    int left, top, right, bottom;
+} bounds;
+
+static struct {
+    const unsigned char *ttf;
+    const uint8_t *data;
+    size_t bytes, index_end;
+    unsigned first_size, last_size, glyph_count;
+} hints;
+
+void font_fit_use_hints(const unsigned char *ttf, const uint8_t *data, size_t bytes) {
+    hints.ttf = NULL;
+    if (!data || bytes < 8 || memcmp(data, "BPH1", 4) != 0 || !data[4] || data[4] > data[5]) return;
+    const unsigned glyph_count = data[6] | data[7] << 8;
+    const size_t index_end = 8 + (size_t)(data[5] - data[4] + 1) * glyph_count * 4;
+    if (!glyph_count || index_end > bytes) return;
+    hints.ttf = ttf;
+    hints.data = data;
+    hints.bytes = bytes;
+    hints.index_end = index_end;
+    hints.first_size = data[4];
+    hints.last_size = data[5];
+    hints.glyph_count = glyph_count;
+}
+
+static const uint8_t *hinted_glyph(const unsigned char *ttf, unsigned size, unsigned index) {
+    if (ttf != hints.ttf || size < hints.first_size || size > hints.last_size || index >= hints.glyph_count)
+        return NULL;
+    const size_t start = 8 + 4 * ((size_t)(size - hints.first_size) * hints.glyph_count + index);
+    const uint8_t *entry = hints.data + start;
+    const uint32_t offset = entry[0] | (uint32_t)entry[1] << 8 | (uint32_t)entry[2] << 16 | (uint32_t)entry[3] << 24;
+    const size_t data_bytes = hints.bytes - hints.index_end;
+    if (offset > data_bytes || data_bytes - offset < 4) return NULL;
+    const uint8_t *glyph = hints.data + hints.index_end + offset;
+    if (((unsigned)glyph[2] * glyph[3] + 1) / 2 > data_bytes - offset - 4) return NULL;
+    return glyph;
+}
+
+// The bundled European subset uses codepoints representable in three UTF-8 bytes.
+static int next_codepoint(const unsigned char **text) {
+    const unsigned char *p = *text;
+    int ch = *p++;
+    if (ch >= 0xc2 && ch <= 0xdf && (*p & 0xc0) == 0x80)
+        ch = ((ch & 0x1f) << 6) | (*p++ & 0x3f);
+    else if (ch >= 0xe0 && ch <= 0xef && (p[0] & 0xc0) == 0x80 && (p[1] & 0xc0) == 0x80) {
+        ch = ((ch & 0xf) << 12) | ((p[0] & 0x3f) << 6) | (p[1] & 0x3f);
+        p += 2;
+    } else if (ch >= 0x80)
+        ch = '?';
+    *text = p;
+    return ch;
+}
+
+static int glyph_origin(const stbtt_fontinfo *font, const glyph *glyph, float scale,
+                        const uint8_t *record, float *previous_error) {
+    const float pen = glyph->pen * scale;
+    int left, right;
+    if (!record || !record[2] || !stbtt_GetGlyphBox(font, glyph->index, &left, NULL, &right, NULL)) {
+        *previous_error = 0;
+        return STBTT_ifloor(pen + 0.5f);
+    }
+    // Hinting can move the ink independently of the font's kerning and advance.
+    const float outline_center = (left + right) * scale * 0.5f;
+    const float hinted_center = (int8_t)record[0] + record[2] * 0.5f;
+    const float x = pen + outline_center - hinted_center;
+    // Balance the error in absolute placement with the change in spacing to the preceding glyph.
+    const int pixel = STBTT_ifloor(x + *previous_error * 0.5f + 0.5f);
+    *previous_error = pixel - x;
+    return pixel;
+}
+
+static bounds measure(const stbtt_fontinfo *font, const glyph *glyphs, unsigned count, float scale,
+                      unsigned size, bool use_hints) {
+    bounds result = {0};
+    float previous_error = 0;
+    for (unsigned i = 0; i < count; ++i) {
+        bounds b;
+        const uint8_t *record = use_hints ? hinted_glyph(font->data, size, glyphs[i].index) : NULL;
+        const int x = glyph_origin(font, &glyphs[i], scale, record, &previous_error);
+        if (record) {
+            b.left = (int8_t)record[0];
+            b.top = (int8_t)record[1];
+            b.right = b.left + record[2];
+            b.bottom = b.top + record[3];
+        } else {
+            stbtt_GetGlyphBitmapBox(font, glyphs[i].index, scale, scale, &b.left, &b.top, &b.right, &b.bottom);
+        }
+        if (b.left == b.right || b.top == b.bottom) continue;
+        if (x + b.left < result.left) result.left = x + b.left;
+        if (x + b.right > result.right) result.right = x + b.right;
+        if (b.top < result.top) result.top = b.top;
+        if (b.bottom > result.bottom) result.bottom = b.bottom;
+    }
+    return result;
+}
+
+static unsigned hinted_coverage(const uint8_t *record, unsigned pixel) {
+    return (record[4 + pixel / 2] >> (pixel % 2 ? 0 : 4)) & 15;
+}
+
+font_rect font_rect_union(font_rect a, font_rect b) {
+    if (a.left == a.right || a.top == a.bottom) return b;
+    if (b.left == b.right || b.top == b.bottom) return a;
+    return (font_rect){
+        a.left < b.left ? a.left : b.left,
+        a.top < b.top ? a.top : b.top,
+        a.right > b.right ? a.right : b.right,
+        a.bottom > b.bottom ? a.bottom : b.bottom,
+    };
+}
+
+static int collect_glyphs(const stbtt_fontinfo *font,const char *text,glyph glyphs[MAX_TEXT_GLYPHS]) {
+    unsigned count = 0;
+    int pen = 0;
+    const unsigned char *p = (const unsigned char *)text;
+    while (*p && count < MAX_TEXT_GLYPHS) {
+        int index = stbtt_FindGlyphIndex(font, next_codepoint(&p));
+        if (!index) index = stbtt_FindGlyphIndex(font, '?');
+        if (count) pen += stbtt_GetGlyphKernAdvance(font, glyphs[count - 1].index, index);
+        glyphs[count++] = (glyph){index, pen};
+        int advance;
+        stbtt_GetGlyphHMetrics(font, index, &advance, NULL);
+        pen += advance;
+    }
+    return *p ? -1 : (int)count;
+
+}
+
+static int render(font_mask *mask, const unsigned char *ttf, const char *text,
+                  unsigned width, unsigned height, unsigned max_size, font_alignment alignment, bool exact, uint16_t hidden_glyphs, bool scroll, bool fixed_baseline) {
+    *mask = (font_mask){0};
+    if (!width || !height || width > MAX_BOX_WIDTH || height > MAX_BOX_HEIGHT) return -1;
+    font_memory memory = {0};
+    stbtt_fontinfo font = {.userdata = &memory};
+    if (!stbtt_InitFont(&font, ttf, 0)) return -1;
+
+    glyph glyphs[MAX_TEXT_GLYPHS];
+    const int count=collect_glyphs(&font,text,glyphs);
+    if(count<0)return -1;
+
+    // Measure ink extents at each candidate size, including ascenders,
+    // descenders and negative bearings.
+    int fit_width = width > 4 ? width - 4 : width;
+    const int fit_height = height > 4 ? height - 4 : height;
+    int low = 1, high = fit_height * 3;
+    if (max_size && max_size < (unsigned)high) high = max_size;
+    if (exact) low = high = max_size;
+    bounds fit = {0};
+    unsigned size = 0;
+    while (low <= high) {
+        const int candidate = low + (high - low) / 2;
+        const float scale = stbtt_ScaleForPixelHeight(&font, candidate);
+        const bounds b = measure(&font, glyphs, count, scale, candidate, false);
+        if (exact || ((scroll || b.right - b.left <= fit_width) && b.bottom - b.top <= fit_height)) {
+            fit = b;
+            size = candidate;
+            low = candidate + 1;
+        } else {
+            high = candidate - 1;
+        }
+    }
+    if (!size) return -1;
+
+    if (!fixed_baseline && ttf == hints.ttf && size >= hints.first_size && size <= hints.last_size) {
+        for (;;) {
+            fit = measure(&font, glyphs, count, stbtt_ScaleForPixelHeight(&font, size), size, true);
+            if (exact || size == 1 || ((scroll || fit.right - fit.left <= fit_width) && fit.bottom - fit.top <= fit_height))
+                break;
+            --size;
+        }
+    }
+
+    if (scroll && fit.right - fit.left > fit_width) {
+        if (fit.right - fit.left > 8192) return -1;
+        fit_width = fit.right - fit.left;
+        width = fit_width + 4;
+        alignment = FONT_ALIGN_LEFT;
+    }
+    uint8_t *alpha = font_alloc(width * height, &memory);
+    if (!alpha) return -1;
+    memset(alpha, 0, width * height);
+    const float scale = stbtt_ScaleForPixelHeight(&font, size);
+    const int inset = (width - fit_width) / 2;
+    const int ink_width = fit.right - fit.left;
+    int left = ((int)width - ink_width) / 2;
+    if (alignment == FONT_ALIGN_LEFT) left = inset;
+    if (alignment == FONT_ALIGN_RIGHT) left = (int)width - inset - ink_width;
+    left -= fit.left;
+    int top = ((int)height - (fit.bottom - fit.top)) / 2 - fit.top;
+    if(fixed_baseline) {
+        int ascent;
+        stbtt_GetFontVMetrics(&font,&ascent,NULL,NULL);
+        top=((int)height-(int)size)/2+(int)(ascent*scale+0.5f);
+    }
+    font_rect ink = {0};
+    float previous_error = 0;
+    for (unsigned i = 0; i < (unsigned)count; ++i) {
+        const uint8_t *record = fixed_baseline ? NULL : hinted_glyph(ttf, size, glyphs[i].index);
+        const int origin = glyph_origin(&font, &glyphs[i], scale, record, &previous_error);
+        if ((i < 16 && ((hidden_glyphs >> i) & 1u)) || stbtt_IsGlyphEmpty(&font, glyphs[i].index)) continue;
+        int w = 0, h = 0, x = 0, y = 0;
+        uint8_t *bitmap = NULL;
+        if (record) {
+            x = (int8_t)record[0];
+            y = (int8_t)record[1];
+            w = record[2];
+            h = record[3];
+        } else {
+            bitmap = stbtt_GetGlyphBitmap(&font, scale, scale, glyphs[i].index, &w, &h, &x, &y);
+        }
+        if (memory.failed) {
+            font_free(bitmap, &memory);
+            font_free(alpha, &memory);
+            return -1;
+        }
+        if (!bitmap && !record) continue;
+        x += left + origin;
+        y += top;
+        const int x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y;
+        const int right = x + w;
+        const int x1 = right < (int)width ? right : (int)width;
+        const int y1 = y + h < (int)height ? y + h : (int)height;
+        if (x0 < x1 && y0 < y1) {
+            ink = font_rect_union(ink, (font_rect){x0, y0, x1, y1});
+            for (int row = y0; row < y1; ++row) {
+                uint8_t *dst = alpha + row * width + x0;
+                for (int col = 0; col < x1 - x0; ++col) {
+                    const int column = x0 - x + col;
+                    const unsigned pixel = (row - y) * w + column;
+                    const uint8_t coverage = record ? hinted_coverage(record, pixel) * 17 : bitmap[pixel];
+                    if (coverage > dst[col]) dst[col] = coverage;
+                }
+            }
+        }
+        font_free(bitmap, &memory);
+    }
+    *mask = (font_mask){width, height, size, alpha, memory.peak, ink};
+    return 0;
+}
+
+int font_fit_render(font_mask *mask, const unsigned char *ttf, const char *text,
+                    unsigned width, unsigned height) {
+    return render(mask, ttf, text, width, height, 0, FONT_ALIGN_CENTER, false, 0, false, false);
+}
+
+int font_fit_render_left(font_mask *mask, const unsigned char *ttf, const char *text,
+                         unsigned width, unsigned height, unsigned max_size) {
+    return render(mask, ttf, text, width, height, max_size, FONT_ALIGN_LEFT, false, 0, false, false);
+}
+
+int font_fit_render_size(font_mask *mask, const unsigned char *ttf, const char *text,
+                         unsigned width, unsigned height, unsigned size) {
+    return render(mask, ttf, text, width, height, size, FONT_ALIGN_CENTER, size != 0, 0, false, false);
+}
+
+int font_fit_render_size_left(font_mask *mask, const unsigned char *ttf, const char *text,
+                              unsigned width, unsigned height, unsigned size) {
+    return render(mask, ttf, text, width, height, size, FONT_ALIGN_LEFT, size != 0, 0, false, false);
+}
+
+int font_fit_render_size_aligned(font_mask *mask, const unsigned char *ttf, const char *text,
+                                 unsigned width, unsigned height, unsigned size, font_alignment alignment) {
+    return render(mask, ttf, text, width, height, size, alignment, size != 0, 0, false, false);
+}
+
+int font_fit_render_clock(font_mask *mask, const unsigned char *ttf, const char *text,
+                          unsigned width, unsigned height, unsigned size, font_alignment alignment,
+                          uint16_t hidden_glyphs) {
+    return render(mask, ttf, text, width, height, size, alignment, size != 0, hidden_glyphs, false, false);
+}
+
+void font_mask_release(font_mask *mask) {
+    font_free(mask->alpha, NULL);
+    mask->alpha = NULL;
+}
+
+int font_fit_render_scroll(font_mask *mask, const unsigned char *ttf, const char *text,
+                           unsigned width, unsigned height, unsigned size, font_alignment alignment) {
+    return render(mask, ttf, text, width, height, size, alignment, size != 0, 0, true, false);
+}
+
+
+static bool line_fits(const stbtt_fontinfo *font,const char *text,unsigned width,unsigned size) {
+    glyph glyphs[MAX_TEXT_GLYPHS];
+    const int count=collect_glyphs(font,text,glyphs);
+    if(count<0)return false;
+    const bounds ink=measure(font,glyphs,(unsigned)count,stbtt_ScaleForPixelHeight(font,size),size,false);
+    return ink.right-ink.left<=(int)width;
+}
+
+static int render_one_label(font_mask *mask,const unsigned char *ttf,const char *text,unsigned width,
+                            unsigned height,unsigned size,font_alignment alignment,unsigned single_line_height,bool fixed) {
+    if(!single_line_height || single_line_height>=height)
+        return render(mask,ttf,text,width,height,size,alignment,fixed,0,false,fixed);
+    font_mask line={0};
+    if(render(&line,ttf,text,width,single_line_height,size,alignment,fixed,0,false,fixed)!=0)return -1;
+    font_memory memory={0};
+    uint8_t *alpha=font_alloc(width*height,&memory);
+    if(alpha) {
+        memcpy(alpha,line.alpha,width*line.height);
+        memset(alpha+width*line.height,0,width*(height-line.height));
+        *mask=(font_mask){width,height,line.pixel_height,alpha,memory.peak+line.peak_bytes,line.ink};
+    }
+    font_mask_release(&line);
+    return alpha ? 0 : -1;
+}
+
+static void truncate_label(char out[MAX_TEXT_GLYPHS+sizeof("…")],const stbtt_fontinfo *font,
+                           const char *text,unsigned width,unsigned size) {
+    size_t end=strlen(text);
+    while(end) {
+        size_t word=end;
+        while(word && text[word-1]!=' ')--word;
+        if(!word)break;
+        end=word-1;
+        while(end && text[end-1]==' ')--end;
+        memcpy(out,text,end);
+        memcpy(out+end,"…",sizeof("…"));
+        if(line_fits(font,out,width,size))return;
+    }
+    end=strlen(text);
+    while(end) {
+        do {--end;} while(end && ((unsigned char)text[end]&0xc0)==0x80);
+        memcpy(out,text,end);
+        memcpy(out+end,"…",sizeof("…"));
+        if(line_fits(font,out,width,size))return;
+    }
+    strcpy(out,"…");
+}
+
+static int render_two_lines(font_mask *mask,const unsigned char *ttf,const char *text,
+                           unsigned width,unsigned height,unsigned size,font_alignment alignment,unsigned single_line_height,bool truncate,bool fixed) {
+    *mask=(font_mask){0};
+    if(width<8 || width>MAX_BOX_WIDTH || height<16 || height>MAX_BOX_HEIGHT || !size)return -1;
+    stbtt_fontinfo font={0};
+    if(!stbtt_InitFont(&font,ttf,0))return -1;
+    const unsigned available=width-5;
+    const size_t length=strlen(text);
+    char first[MAX_TEXT_GLYPHS+1];
+    // Keep a label intact if a small reduction is enough to fit it on one line.
+    const unsigned single_line_size=!fixed&&size>3?size-3:size;
+    if(length>=sizeof(first) || line_fits(&font,text,available,single_line_size))
+        return render_one_label(mask,ttf,text,width,height,size,alignment,single_line_height,fixed);
+    size_t split=0;
+    const char *second=NULL;
+    const unsigned minimum=!fixed&&size>4?size-4:size;
+    for(;size>=minimum;--size) {
+        size_t fitting=0,boundary=0;
+        for(size_t end=1;end<length;++end) {
+            if(((unsigned char)text[end]&0xc0)==0x80)continue;
+            memcpy(first,text,end);
+            first[end]=0;
+            if(!line_fits(&font,first,available,size))break;
+            fitting=end;
+            if(text[end]==' ' || text[end-1]=='-')boundary=end;
+        }
+        split=boundary?boundary:fitting;
+        if(!split)continue;
+        second=text+split;
+        while(*second==' ')++second;
+        if(line_fits(&font,second,available,size) || size==minimum)break;
+    }
+    if(!second || !split)return render_one_label(mask,ttf,text,width,height,minimum,alignment,single_line_height,fixed);
+    memcpy(first,text,split);
+    first[split]=0;
+    font_mask top={0},bottom={0};
+    char shortened[MAX_TEXT_GLYPHS+sizeof("…")];
+    if(truncate && !line_fits(&font,second,available,size)) {
+        truncate_label(shortened,&font,second,available,size);
+        second=shortened;
+    }
+    const unsigned row=height/2;
+    if(render(&top,ttf,first,width,row,size,alignment,fixed,0,false,fixed)!=0)return -1;
+    if(render(&bottom,ttf,second,width,height-row,size,alignment,fixed,0,false,fixed)!=0) {
+        font_mask_release(&top);
+        return -1;
+    }
+    font_memory memory={0};
+    uint8_t *alpha=font_alloc(width*height,&memory);
+    if(alpha) {
+        memcpy(alpha,top.alpha,width*row);
+        memcpy(alpha+width*row,bottom.alpha,width*(height-row));
+        font_rect ink=bottom.ink;
+        if(ink.top!=ink.bottom) { ink.top+=row; ink.bottom+=row; }
+        *mask=(font_mask){width,height,top.pixel_height,alpha,
+                          memory.peak+top.peak_bytes+bottom.peak_bytes,font_rect_union(top.ink,ink)};
+    }
+    font_mask_release(&top);
+    font_mask_release(&bottom);
+    return alpha ? 0 : -1;
+}
+
+int font_fit_render_two_lines(font_mask *mask,const unsigned char *ttf,const char *text,
+                              unsigned width,unsigned height,unsigned size,font_alignment alignment) {
+    return render_two_lines(mask,ttf,text,width,height,size,alignment,0,false,false);
+}
+
+int font_fit_render_button_label(font_mask *mask,const unsigned char *ttf,const char *text,
+                                 unsigned width,unsigned height,unsigned size,unsigned single_line_height,bool truncate) {
+    return render_two_lines(mask,ttf,text,width,height,size,FONT_ALIGN_CENTER,
+                            single_line_height?single_line_height:height/2,truncate,false);
+}
+
+// Fits a left-aligned overview label and marks any omitted text with an ellipsis.
+int font_fit_render_overview_label(font_mask *mask,const unsigned char *ttf,const char *text,
+                                   unsigned width,unsigned height,unsigned size) {
+    return render_two_lines(mask,ttf,text,width,height,size,FONT_ALIGN_LEFT,height/2,true,false);
+}
+
+// Fits an incident label in two fixed rows without reducing its size or moving its baseline.
+int font_fit_render_incident_label(font_mask *mask,const unsigned char *ttf,const char *text,
+                                   unsigned width,unsigned height,unsigned size,font_alignment alignment) {
+    return render_two_lines(mask,ttf,text,width,height,size,alignment,height/2,true,true);
+}

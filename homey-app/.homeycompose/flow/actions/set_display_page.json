@@ -1,0 +1,85 @@
+{
+  "title": {
+    "en": "Choose panel page",
+    "nl": "Paneelpagina kiezen",
+    "fr": "Choisir la page du panneau"
+  },
+  "titleFormatted": {
+    "en": "Choose [[pageCommand]], page number [[index]]",
+    "nl": "Kies [[pageCommand]], paginanummer [[index]]",
+    "fr": "Choisir [[pageCommand]], numéro de page [[index]]"
+  },
+  "hint": {
+    "en": "Applies to the selected panel. Unsaved Studio designs remain drafts.",
+    "nl": "Werkt op het gekozen paneel. Niet-gepubliceerde Studio-ontwerpen blijven concepten.",
+    "fr": "S’applique au panneau sélectionné. Les compositions Studio non publiées restent des brouillons."
+  },
+  "args": [
+    {
+      "type": "dropdown",
+      "name": "pageCommand",
+      "title": {
+        "en": "Page command",
+        "nl": "Paginabediening",
+        "fr": "Commande de page"
+      },
+      "values": [
+        {
+          "id": "index",
+          "title": {
+            "en": "Choose a page",
+            "nl": "Kies een pagina",
+            "fr": "Choisir une page"
+          }
+        },
+        {
+          "id": "first",
+          "title": {
+            "en": "First page",
+            "nl": "Eerste pagina",
+            "fr": "Première page"
+          }
+        },
+        {
+          "id": "previous",
+          "title": {
+            "en": "Previous page",
+            "nl": "Vorige pagina",
+            "fr": "Page précédente"
+          }
+        },
+        {
+          "id": "next",
+          "title": {
+            "en": "Next page",
+            "nl": "Volgende pagina",
+            "fr": "Page suivante"
+          }
+        }
+      ]
+    },
+    {
+      "type": "number",
+      "name": "index",
+      "title": {
+        "en": "Page number",
+        "nl": "Paginanummer",
+        "fr": "Numéro de page"
+      },
+      "required": false,
+      "min": 0,
+      "max": 99,
+      "step": 1
+    },
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ]
+}

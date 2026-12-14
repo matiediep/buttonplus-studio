@@ -1,0 +1,12 @@
+{
+  "type": "number",
+  "title": {
+    "en": "Available panel memory",
+    "nl": "Beschikbaar paneelgeheugen",
+    "fr": "Mémoire disponible du panneau"
+  },
+  "units": "kB",
+  "getable": true,
+  "setable": false,
+  "icon": "/assets/ram.svg"
+}

@@ -1,0 +1,81 @@
+Geldt voor het oude Studio-profiel met behoud van leverancierspartities.
+Voor de nieuwe Studio-indeling is een geverifieerde externe leveranciersback-up
+de USB-herstelbron. Zie STUDIO-FLASH-MIGRATION.md.
+
+Vaste eis: leveranciersfirmware op het apparaat behouden
+======================================================
+Vastgelegd op 21 november 2026 op verzoek van de gebruiker.
+
+De huidige leveranciersbootloader is de voorkeursbootloader zolang die
+bruikbaar is. Laat de bootloader en de partitietabel bij ontwikkeling,
+installatie en updates staan. Bespreek een eventuele vervanging vooraf.
+App0 en de opgeslagen leveranciersinstellingen blijven beschermd. De
+geteste handmatige terugkeer naar app0 gebruikt de bestaande bootloader en
+herstelt de opstartselectie via USB.
+
+Hardwareproef daarna uitgevoerd. De eigen app draait aantoonbaar uit app1 en
+de oorspronkelijke firmware draait weer uit app0. Alleen app1 en de tweede
+OTA-sector zijn beschreven. Na herstel kwamen beide OTA-sectoren, bootloader,
+partitietabel, app0, NVS en SPIFFS overeen met de actuele voor-uitlezing.
+Het originele Wi-Fi en de configuratie zijn na de herstart gecontroleerd.
+Zie backups/buttonplus-app1-test.pW6UieaX/resultaat.txt.
+
+De originele firmware die NU op het fysieke Button+ apparaat staat blijft
+permanent behouden. Een losse .bin uit een download is niet hetzelfde.
+Geen firmwareplaats met die originele image mag door onze installatie of
+latere update worden overschreven. Een externe backup is aanvullend, geen
+vervanging voor deze eis.
+
+Huidige toestand
+- Alleen de eigen app1 en de tweede sector van de opstartselectie zijn voor
+  bovenstaande proef beschreven.
+- De eerdere generieke updater wisselde ota_0 en ota_1 af. Dat behoudt alleen
+  de vorige versie en beschermt GEEN vaste leveranciersversie. Daarom is
+  is er geen firmware-uploadroute in de wifi-instelpagina.
+- native-v2/partitions.csv komt overeen met de uitgelezen partitietabel.
+  De tabel in de build dient voor verificatie. De tabel op het paneel blijft staan.
+- De USB-uitlezing van het paneel bevestigt: phy 0x9000, otadata 0xa000,
+  app0 0x10000/2MiB, app1 0x210000/2MiB, nvs 0x410000/16KiB en SPIFFS
+  0x414000/2MiB. Bootloader en partitietabel komen overeen met het pakket.
+- App0 bevat de originele leveranciersfirmware en is permanent gereserveerd.
+  In de eerste USB-uitlezing selecteerde de metadata app0 en was app1 leeg.
+  Inmiddels draait de native proef in app1, de enige plek voor eigen firmware A.
+- De volledige dump en SHA-256 staan in backups/buttonplus-usb.xyjcH4ma/.
+  Secure Boot en flashversleuteling zijn uit. USB-downloadmodus en uitlezen
+  zijn aangetoond. Wisselen van firmware en werkelijk terugstarten vanaf app0
+  zijn inmiddels handmatig via USB getest. Automatische terugval is niet getest.
+
+Benodigd voordat installeren of OTA weer wordt uitgewerkt
+1. De huidige bootloadercapaciteiten en herstelroute verifiëren. Een bewaarde
+   image alleen garandeert nog niet dat automatische terugval ermee werkt.
+2. De RAM-instellingen van de testapp op hardware verifiëren. De app gebruikt
+   geen leveranciers-NVS of SPIFFS voor instellingen. De wifi-driver gebruikt
+   RAM. Vanaf 0.3.12 wordt alleen onze geïsoleerde bp_wifi-opslag op 0x614000
+   gebruikt voor permanente wifi-gegevens. De partitietabel blijft staan.
+   Het bewaren van PHY-kalibratie is uitgeschakeld.
+3. Voor de eerste test een gecontroleerde procedure uitwerken die alleen
+   app1 en de noodzakelijke opstartselectie aanpast, en terugschakelen naar
+   app0 mogelijk maakt met behoud van bootloader en partitietabel.
+   De procedure staat in USB-TERUGSCHAKELEN.txt. Handmatige terugkeer naar
+   app0 is op dit paneel getest.
+
+Keuze voor het uiteindelijke ontwerp
+- Gebruik precies één eigen firmwareplaats (A) naast de permanent behouden
+  leveranciersfirmware. Er komt geen eigen firmwareplaats B.
+- Een latere versie vervangt uitsluitend onze eigen firmwareplaats A via
+  een gecontroleerde USB-procedure, terwijl onze applicatie niet draait.
+  Houd de generieke OTA-updater geblokkeerd.
+- Behoud van de image is een softwarematige schrijfbeperking, geen fysieke
+  write-protect. Terugval, opstartselectie en versie-compatibele instellingen
+  moeten met het echte apparaat worden getest.
+
+
+Voorbereide USB-migratie met Homey-updates
+-----------------------------------------
+Het aparte ota-buildprofiel houdt app0 en leveranciersdata beschermd.
+De eenmalige USB-migratie met een nieuwe bootloader en extra app2 is
+uitgewerkt in USB-HOMEY-OTA.md. Het gewone buildprofiel houdt de
+leverancierstabel en blijft geschikt voor alleen app1. Gebruik voor
+de migratie uitsluitend de gerichte USB-procedure. Het OTA-profiel
+en de automatische terugval zijn op het testpaneel geverifieerd.
+Zie USB-HOMEY-OTA.md voor de uitgevoerde proef.

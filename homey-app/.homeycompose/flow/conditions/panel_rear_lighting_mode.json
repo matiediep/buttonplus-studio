@@ -1,0 +1,64 @@
+{
+  "title": {
+    "nl": "Achterverlichting !{{staat|staat niet}} op [[mode]]",
+    "en": "Rear lighting !{{is|is not}} in [[mode]] mode",
+    "fr": "L’éclairage arrière !{{est|n’est pas}} en mode [[mode]]"
+  },
+  "titleFormatted": {
+    "nl": "Achterverlichting !{{staat|staat niet}} op [[mode]]",
+    "en": "Rear lighting !{{is|is not}} in [[mode]] mode",
+    "fr": "L’éclairage arrière !{{est|n’est pas}} en mode [[mode]]"
+  },
+  "hint": {
+    "nl": "Leest de modus van het paneel uit.",
+    "en": "Reads the mode from the panel.",
+    "fr": "Lit le mode sur le panneau."
+  },
+  "args": [
+    {
+      "name": "mode",
+      "type": "dropdown",
+      "title": {
+        "nl": "Modus",
+        "en": "Mode",
+        "fr": "Mode"
+      },
+      "values": [
+        {
+          "id": "button",
+          "title": {
+            "nl": "Volg knoppen",
+            "en": "Follow buttons",
+            "fr": "Suivre les boutons"
+          }
+        },
+        {
+          "id": "fixed",
+          "title": {
+            "nl": "Vast",
+            "en": "Fixed",
+            "fr": "Fixe"
+          }
+        },
+        {
+          "id": "auto",
+          "title": {
+            "nl": "Automatisch",
+            "en": "Automatic",
+            "fr": "Automatique"
+          }
+        }
+      ]
+    },
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ]
+}

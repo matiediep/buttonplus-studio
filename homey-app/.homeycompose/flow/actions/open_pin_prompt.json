@@ -1,0 +1,147 @@
+{
+  "title": {
+    "en": "Open PIN screen",
+    "nl": "PIN-scherm openen",
+    "fr": "Ouvrir l’écran PIN"
+  },
+  "hint": {
+    "en": "Use comma-separated PINs or a JSON array with name and code fields.",
+    "nl": "Gebruik pincodes met komma’s of een JSON-lijst met name en code.",
+    "fr": "Utilisez des codes séparés par des virgules ou une liste JSON avec name et code."
+  },
+  "args": [
+    {
+      "type": "text",
+      "name": "request_id",
+      "title": {
+        "en": "Request ID",
+        "nl": "Aanvraag-ID",
+        "fr": "ID de demande"
+      }
+    },
+    {
+      "type": "text",
+      "name": "title",
+      "title": {
+        "en": "Heading",
+        "nl": "Koptekst",
+        "fr": "En-tête"
+      }
+    },
+    {
+      "type": "text",
+      "name": "codes",
+      "title": {
+        "en": "PINs",
+        "nl": "Pincodes",
+        "fr": "Codes PIN"
+      }
+    },
+    {
+      "type": "number",
+      "name": "seconds",
+      "title": {
+        "en": "Seconds",
+        "nl": "Seconden",
+        "fr": "Secondes"
+      },
+      "min": 1,
+      "max": 180,
+      "step": 1
+    },
+    {
+      "type": "autocomplete",
+      "name": "icon",
+      "title": {
+        "en": "Icon",
+        "nl": "Icoon",
+        "fr": "Icône"
+      },
+      "required": false
+    },
+    {
+      "type": "text",
+      "name": "instruction",
+      "required": false,
+      "title": {
+        "en": "Prompt text",
+        "nl": "Schermtekst",
+        "fr": "Texte de saisie"
+      }
+    },
+    {
+      "type": "dropdown",
+      "name": "allow_cancel",
+      "required": false,
+      "title": {
+        "en": "Allow cancellation",
+        "nl": "Annuleren toestaan",
+        "fr": "Autoriser l’annulation"
+      },
+      "values": [
+        {
+          "id": "yes",
+          "title": {
+            "en": "Yes",
+            "nl": "Ja",
+            "fr": "Oui"
+          }
+        },
+        {
+          "id": "no",
+          "title": {
+            "en": "No",
+            "nl": "Nee",
+            "fr": "Non"
+          }
+        }
+      ]
+    },
+    {
+      "type": "number",
+      "name": "attempts",
+      "required": false,
+      "title": {
+        "en": "Wrong attempts before lockout",
+        "nl": "Foute pogingen vóór blokkade",
+        "fr": "Essais incorrects avant blocage"
+      },
+      "min": 1,
+      "max": 255,
+      "step": 1,
+      "placeholder": {
+        "en": "5",
+        "nl": "5",
+        "fr": "5"
+      }
+    },
+    {
+      "type": "number",
+      "name": "lockout_minutes",
+      "required": false,
+      "title": {
+        "en": "Lockout duration (minutes)",
+        "nl": "Blokkadetijd (minuten)",
+        "fr": "Durée du blocage (minutes)"
+      },
+      "min": 1,
+      "max": 255,
+      "step": 1,
+      "placeholder": {
+        "en": "1",
+        "nl": "1",
+        "fr": "1"
+      }
+    },
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "en": "Panel to use",
+        "nl": "Te gebruiken paneel",
+        "fr": "Panneau à utiliser"
+      }
+    }
+  ]
+}

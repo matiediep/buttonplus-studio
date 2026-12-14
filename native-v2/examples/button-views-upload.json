@@ -1,0 +1,77 @@
+{
+  "pages": {
+    "2": {
+      "05": {
+        "type": 5,
+        "objects": [
+          {
+            "type": "image",
+            "x": 0,
+            "y": 0,
+            "width": 160,
+            "height": 80,
+            "size": "auto",
+            "color": "#FFFFFF",
+            "imageId": 128,
+            "imageFile": "lighthouse.png"
+          },
+          {
+            "type": "icon",
+            "icon": "sun",
+            "x": 107,
+            "y": 1,
+            "width": 49,
+            "height": 31,
+            "size": 24,
+            "color": "#FFD24A"
+          },
+          {
+            "type": "text",
+            "text": "BUITEN",
+            "x": 35,
+            "y": 4,
+            "width": 86,
+            "height": 24,
+            "size": 19,
+            "color": "#FFFFFF"
+          },
+          {
+            "type": "text",
+            "text": "23,1 °C",
+            "x": 32,
+            "y": 30,
+            "width": 96,
+            "height": 42,
+            "size": "auto",
+            "color": "#FFF3AA"
+          }
+        ]
+      },
+      "06": {
+        "type": 5,
+        "objects": [
+          {
+            "type": "text",
+            "text": "Licht",
+            "x": 38,
+            "y": 8,
+            "width": 118,
+            "height": 64,
+            "size": "auto",
+            "color": "#EDF6FF"
+          },
+          {
+            "type": "icon",
+            "icon": "bolt",
+            "x": 4,
+            "y": 18,
+            "width": 32,
+            "height": 44,
+            "size": "auto",
+            "color": "#73E9C3"
+          }
+        ]
+      }
+    }
+  }
+}

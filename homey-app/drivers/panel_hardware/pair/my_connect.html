@@ -1,0 +1,102 @@
+<style>
+  .panel-pairing-instruction {
+    margin: 0 0 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid #608ac0;
+    border-radius: 8px;
+    background: rgba(80, 140, 215, 0.12);
+    line-height: 1.45;
+  }
+  #connection #connect { margin-top: 1rem; }
+  #check-owner[hidden] { display: none; }
+</style>
+<form class="homey-form" id="connection" hidden>
+  <p class="panel-pairing-instruction"><strong id="open-pairing"></strong></p>
+  <p id="intro"></p>
+  <div id="address-field">
+    <label class="homey-form-label" for="address" id="address-label"></label>
+    <input class="homey-form-input" id="address" required autocomplete="off" spellcheck="false">
+  </div>
+  <label class="homey-form-label" for="pair-code" id="pair-code-label"></label>
+  <input class="homey-form-input" id="pair-code" required minlength="5" maxlength="5" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters">
+  <button class="homey-button-primary-full" id="connect" type="submit"></button>
+</form>
+<p id="status" role="status"></p>
+<button class="homey-button-secondary" id="check-owner" type="submit" form="connection" hidden></button>
+<script>
+(()=>{
+const text=key=>Homey.__('studioPair.'+key);
+Homey.setTitle(text('title'));
+document.getElementById('open-pairing').textContent=text('openPairing');
+document.getElementById('intro').textContent=text('intro');
+document.getElementById('address-label').textContent=text('address');
+document.getElementById('pair-code-label').textContent = text('setupCode');
+document.getElementById('connect').textContent=text('connect');
+const checkOwner=document.getElementById('check-owner');
+checkOwner.textContent=text('checkOwner');
+const showError=error=>{if(typeof Homey.hideLoadingOverlay==='function')Homey.hideLoadingOverlay();document.getElementById('status').textContent=error.message||String(error);document.getElementById('connect').disabled=false;};
+const discoveredPanels=[];
+let manual=false;
+function showCodeEntry() {
+  const panel=discoveredPanels[0];
+  document.getElementById('address-field').hidden=!!panel;
+  document.getElementById('address').required=!panel;
+  document.getElementById('intro').textContent=panel?.name||text('intro');
+  document.getElementById('connection').hidden=false;
+}
+async function desktopDevice(id) {
+  await Homey.emit('desktop_connection',{id});
+  const deadline=Date.now()+45000;
+  while(Date.now()<deadline) {
+    const status=await Homey.emit('desktop_connection_status',{id});
+    if(status.error)throw new Error(status.error);
+    if(status.device)return status.device;
+    await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  throw new Error(text('desktopTimeout'));
+}
+Homey.emit('manual_connection_setup',{}).then(async selected=>{
+  if(!selected?.length){Homey.showView('list_devices');return;}
+  if(selected.some(device=>device.data.id!=='manual_connection')&&typeof Homey.showLoadingOverlay==='function')Homey.showLoadingOverlay(text('adding'));
+  for(const device of selected||[]) {
+    if(device.data.id==='manual_connection')manual=true;
+    else if(device.data.id.startsWith('discovered-'))discoveredPanels.push(device);
+    else if(device.data.id.startsWith('desktop-'))
+      await Homey.createDevice(await desktopDevice(device.data.id));
+    else await Homey.createDevice(device);
+  }
+  if(typeof Homey.hideLoadingOverlay==='function')Homey.hideLoadingOverlay();
+  if(manual||discoveredPanels.length)showCodeEntry();
+  else Homey.done();
+}).catch(showError);
+document.getElementById('connection').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=document.getElementById('connect');
+  if(button.disabled)return;
+  button.disabled=true;
+  checkOwner.hidden=true;
+  document.getElementById('status').textContent=text('checking');
+  try {
+    const code=document.getElementById('pair-code').value;
+    const discoveredPanel=discoveredPanels[0];
+    const device=await (discoveredPanel
+      ?Homey.emit('discovered_connection',{id:discoveredPanel.data.id,code})
+      :Homey.emit('manual_connection',{ip:document.getElementById('address').value.trim(),code}));
+    if(device.ownershipConflict===true) {
+      showError(device);
+      checkOwner.hidden=false;
+      return;
+    }
+    await Homey.createDevice(device);
+    if(discoveredPanel)discoveredPanels.shift();
+    else manual=false;
+    if(manual||discoveredPanels.length){
+      document.getElementById('pair-code').value='';
+      document.getElementById('status').textContent='';
+      button.disabled=false;
+      showCodeEntry();
+    }else Homey.done();
+  }catch(error){showError(error);}
+});
+})();
+</script>

@@ -1,0 +1,11 @@
+{
+  "type": "string",
+  "title": {
+    "en": "Panel time",
+    "nl": "Paneeltijd",
+    "fr": "Heure du panneau"
+  },
+  "getable": true,
+  "setable": false,
+  "icon": "/assets/clock.svg"
+}

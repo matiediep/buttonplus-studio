@@ -1,0 +1,52 @@
+USB-terugkeer naar de originele Button+ firmware
+================================================
+
+Voorbereid op basis van de volledige USB-backup van dit paneel.
+De onderstaande schrijfopdracht is voor een later herstelmoment.
+Er is tijdens deze voorbereiding geen USB- of flashopdracht uitgevoerd.
+
+Gecontroleerde indeling
+-----------------------
+app0       0x010000 t/m 0x20ffff   originele leveranciersfirmware
+app1       0x210000 t/m 0x40ffff   enige plek voor onze applicatie
+otadata    0x00a000 t/m 0x00bfff   metadata voor de opstartkeuze
+nvs        0x410000 t/m 0x413fff   instellingen van de leverancier
+data       vanaf 0x414000         leveranciersdata (SPIFFS)
+
+De originele bootloader en partitietabel blijven in gebruik. Laat app0,
+NVS en SPIFFS buiten alle schrijfopdrachten. Gebruik geen volledige
+installatie-image, idf.py flash, build/flash_args of volledige flash-erase.
+
+Voordat je terugschakelt
+-----------------------
+- Controleer via USB dat de chip en MAC overeenkomen met read.log in de
+  backupmap. Controleer de actuele partitietabel tegen de backup.
+- Controleer dat het volledige app0-gebied nog byte voor byte overeenkomt
+  met app0 uit de backup. De SHA-256 van het voorbereide herstelbestand
+  staat in native-v2/output/build-info.json.
+- Het herstelbestand is precies 8192 bytes en bevat de originele twee
+  OTA-sectoren uit de backup. Record 0 heeft geldige CRC, volgnummer 1
+  en status VALID. Record 1 is leeg. Het selecteert daarmee ota_0 (app0).
+
+Texturecache bij installatie van onze app1
+------------------------------------------
+Vanaf 0.3.38 staat de texturecache in PSRAM en begint zij bij elke
+herstart leeg. De installatie van onze app1 heeft geen cachestap.
+
+Terugschakelen na een mislukte proef
+-----------------------------------
+1. Gebruik de ESP32-S3 USB-downloadmodus en controleer de actuele USB-poort.
+2. Schrijf uitsluitend het gecontroleerde herstelbestand op 0xA000.
+   Voorbeeld vanaf de projectmap, met PORT vervangen door de actuele poort:
+
+   esphome-v2/.venv/bin/esptool --chip esp32s3 --port PORT write-flash 0xA000 native-v2/output/restore-app0-otadata.bin
+
+3. esptool controleert de geschreven gegevens en geeft daarna een reset.
+   Controleer na het opstarten dat het paneel de leveranciersfirmware draait
+   en dat de schermen, netwerkverbinding en instellingen terug zijn.
+   Controleer bij twijfel de selectie met een nieuwe USB-uitlezing.
+
+Het terugschakelen wijzigt alleen de opstartmetadata. Het werkt ook als de
+eigen applicatie zelf niet meer reageert, mits USB-downloadmodus bereikbaar
+blijft. Het bootgedrag is nog niet getest. De procedure veronderstelt geen
+automatische terugval door de leveranciersbootloader.

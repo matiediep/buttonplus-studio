@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="960" viewBox="0 0 96 96">
+  <title>Button+ panel, front view</title>
+  <g fill="none" stroke="#000" stroke-width="2.2" stroke-linejoin="round">
+    <rect x="16" y="4" width="64" height="43" rx="3"/>
+    <rect x="16" y="49" width="64" height="13" rx="2"/>
+    <rect x="16" y="64" width="64" height="13" rx="2"/>
+    <rect x="16" y="79" width="64" height="13" rx="2"/>
+  </g>
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linejoin="round">
+    <rect x="24" y="7.5" width="48" height="36" rx="1.4"/>
+    <rect x="27" y="51.5" width="16" height="8" rx="1"/>
+    <rect x="53" y="51.5" width="16" height="8" rx="1"/>
+    <rect x="27" y="66.5" width="16" height="8" rx="1"/>
+    <rect x="53" y="66.5" width="16" height="8" rx="1"/>
+    <rect x="27" y="81.5" width="16" height="8" rx="1"/>
+    <rect x="53" y="81.5" width="16" height="8" rx="1"/>
+  </g>
+  <path fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"
+        d="M20.5 37v4m55-4v4M20.5 54v3m55-3v3M20.5 69v3m55-3v3M20.5 84v3m55-3v3"/>
+</svg>
