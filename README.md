@@ -6,21 +6,17 @@ Button+ Studio is an independent visual editor and controller for the original B
 
 [Desktop downloads](https://github.com/matiediep/buttonplus-studio/releases) · [Current Homey beta release](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) · [Home Assistant releases](https://github.com/matiediep/buttonplus-studio-home-assistant/releases) · [Official Button+ website](https://button.plus/)
 
-<!-- Homey press kit, Open Home Foundation brand assets, and the Button+ Studio wordmark. -->
-<p align="center">
-  <a href="https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/" title="Current Homey beta release"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Docs/logos/homey-dark.png">
-    <img src="Docs/logos/homey-light.png" alt="Homey beta release" width="76" height="28">
-  </picture></a>&emsp;
-  <a href="https://github.com/matiediep/buttonplus-studio-home-assistant/releases" title="Home Assistant releases"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Docs/logos/home-assistant-dark.png">
-    <img src="Docs/logos/home-assistant-light.png" alt="Home Assistant releases" width="134" height="28">
-  </picture></a>&emsp;
-  <a href="https://button.plus/" title="Official Button+ website"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Docs/logos/button-plus-dark.png">
-    <img src="Docs/logos/button-plus-light.png" alt="Official Button+ website" width="78" height="28">
-  </picture></a>
-</p>
+## How to use your Button+ panel
+
+Set up your panel in Button+ Studio and choose how it connects to your smart home. The panel runs the design on its own. Keep the hub, bridge or MQTT server for your setup online so the panel can reach it.
+
+<!-- Homey press kit and Open Home Foundation brand assets. -->
+| Integration | How it works |
+| --- | --- |
+| <a href="https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/"><picture><source media="(prefers-color-scheme: dark)" srcset="Docs/logos/homey-dark.png"><img src="Docs/logos/homey-light.png" alt="Homey" width="76" height="28"></picture></a> | Use your Homey to control devices, show live values and trigger Flows. |
+| <a href="https://github.com/matiediep/buttonplus-studio-home-assistant/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="Docs/logos/home-assistant-dark.png"><img src="Docs/logos/home-assistant-light.png" alt="Home Assistant" width="134" height="28"></picture></a> | Use your Home Assistant instance to display entity values and control devices. |
+| 💡 **Philips Hue** | Control lights directly through a Hue Bridge, without Homey or Home Assistant. Direct control is in development and requires Studio Desktop 0.3.410 or later for setup and panel firmware 0.3.347 or later. Once set up, the computer can be off. [Hue setup](standalone-studio/README.md#philips-hue-bridge-in-desktop) |
+| 📡 **MQTT** | Display live values from a separate MQTT server (broker), even without a smart-home hub. The panel subscribes directly to the configured MQTT topics. |
 
 ## Gallery
 
