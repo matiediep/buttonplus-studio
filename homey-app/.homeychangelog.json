@@ -242,5 +242,10 @@
     "en": "Audio groups get one tile and group volume. Firmware upgrades automatically refresh older active audio layouts and keep saved drafts.",
     "nl": "Audiogroepen krijgen één tegel en groepsvolume. De firmware-update werkt oudere actieve audio-ontwerpen automatisch bij en behoudt opgeslagen concepten.",
     "fr": "Les groupes audio disposent d’une tuile et d’un volume commun. La mise à jour du micrologiciel actualise automatiquement les anciennes compositions audio actives et conserve les brouillons."
+  },
+  "0.1.734": {
+    "en": "Add Waste collection pages using the saved waste source. Choose whether the reminder appears the day before collection, on collection day, or both.",
+    "nl": "Voeg Afvalbeheer-pagina’s toe met de opgeslagen afvalbron. Kies of de melding de dag vóór de ophaling, op de ophaaldag of op beide dagen verschijnt.",
+    "fr": "Ajoutez des pages de collecte avec la source enregistrée. Choisissez si le rappel apparaît la veille, le jour de la collecte ou les deux jours."
   }
 }

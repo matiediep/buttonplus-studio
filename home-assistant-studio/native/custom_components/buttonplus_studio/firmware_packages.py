@@ -28,7 +28,7 @@ STARTER_MIGRATION_BUILD = 195
 BUNDLED_BUILD = 235
 ORIGINAL_TRANSITION_BUILD = 240
 CURRENT_TRANSITION_BUILD = 280
-UPGRADE_BUILD = 342
+UPGRADE_BUILD = 349
 UPGRADE_DIRECTORY = Path(__file__).with_name("upgrade-firmware")
 # Same firmware signing key as the panel and Desktop USB verifier.
 SIGNING_KEY = b"""-----BEGIN PUBLIC KEY-----
