@@ -2325,3 +2325,20 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
  #app .controller-connection-cards .controller-shortcut{display:flex;align-items:center;gap:10px;justify-content:flex-start}
  .controller-connection-cards .controller-shortcut small{color:#486255;margin-inline-start:auto}
 }
+/* Available updates sit directly below the shared Studio header. */
+.studio-update-banner {
+  display:grid;
+  gap:4px;
+  padding:10px clamp(16px,3vw,36px);
+  background:#ffedd5;
+  border-bottom:1px solid #e8a467;
+  border-left:5px solid #c75c0c;
+  color:#612b0b;
+  font-size:14px;
+  line-height:1.45;
+}
+.studio-update-banner[hidden]{display:none}
+.studio-update-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px}
+.studio-update-instruction{font-weight:600}
+.studio-update-banner button.quiet{min-height:28px;padding:3px 8px;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.studio-update-banner button:focus-visible{outline:2px solid currentColor;outline-offset:2px}

@@ -8,7 +8,7 @@ const REPOSITORY = 'matiediep/buttonplus-firmware-test';
 const REPOSITORY_PATH = '/repos/' + REPOSITORY;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const LIMIT = 0x300000 + 117;
-const CHECK_INTERVAL = 30 * 60 * 1000;
+const CHECK_INTERVAL = 24 * 60 * 60 * 1000;
 const RETRY_INTERVAL = 60 * 1000;
 const DOWNLOAD_HOSTS = new Set(['release-assets.githubusercontent.com', 'objects.githubusercontent.com']);
 
@@ -267,7 +267,7 @@ class FirmwareReleases {
       throw new Error('Onbekende firmwarebewerking.');
     }
     const panel = this.panels().find(item => item.id === panelId);
-    const result = {configured:!!config.token, installed:panel?.firmware || null,
+    const result = {configured:!!config.token, bundled:this.bundled?.() || null, installed:panel?.firmware || null,
       paired:!!panel, automatic:(config.automatic || []).includes(panelId), pending:(config.pending || []).includes(panelId)};
     try {
       if (this.last?.panelId === panelId) {

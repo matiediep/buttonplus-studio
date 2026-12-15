@@ -85,62 +85,66 @@ async function verifyFirmwareVendorBackup(files) {
   return {mac:mac.toLowerCase(),sha256};
 }
 
-// Run the selected controller’s bundled upgrade and report its version decision.
+/** Wait for the existing controller updater to confirm the installed firmware. */
+async function waitForFirmwareUpdate(status, read, report) {
+  const operationId = status.operationId;
+  let failures = 0;
+  while (status.status === 'running') {
+    const message = {
+      sending:"Verstuurd naar paneel · ⟦0⟧%",
+      retrying:"Firmwareblok opnieuw versturen · ⟦0⟧%",
+      flashing:"Firmware controleren en naar flash schrijven…",
+      verifying:"Proefstart controleren…",
+      migrating:"Flashindeling aanpassen · het paneel herstart automatisch…"
+    }[status.phase] || "Proefstart controleren…";
+    report(studioT(message,{0:status.percent}));
+    await new Promise(resolve=>setTimeout(resolve,1500));
+    try { status = await read(operationId); failures = 0; }
+    catch (error) { if (++failures >= 10) throw error; }
+  }
+  if (status.status !== 'succeeded') throw new Error(status.error || studioT("De firmware-update is mislukt."));
+  return studioT("Firmware ⟦0⟧ is actief en bevestigd.",{0:status.result.firmware});
+}
+
+/** Start the bundled update through the existing plan, backup and confirmation routes. */
+async function installBundledFirmware(id, report, files, expectedVersion) {
+  const request = (action, data={}) => api('POST','/studio/firmware/releases',{action,panelId:id,...data});
+  report(studioT("Paneel controleren…"));
+  let plan = await request('upgrade-plan');
+  if (expectedVersion && plan.version !== expectedVersion)
+    throw new Error(studioT('De aangeboden versie is gewijzigd. Controleer opnieuw.'));
+  if (!plan.available) return {message: plan.installed > Number(plan.version?.split('.').at(-1))
+    ? studioT("De actieve paneelfirmware is nieuwer dan het meegeleverde pakket (⟦0⟧).",{0:plan.version})
+    : studioT("Dit paneel heeft de meegeleverde firmware al.")};
+  if (plan.requiresBackup && files?.length) {
+    const receipt = await verifyFirmwareVendorBackup(files);
+    plan = await request('upgrade-backup',receipt);
+  }
+  if (plan.requiresBackup) return {requiresBackup:true};
+  const status = await request('upgrade-start');
+  if (!status.started) return {requiresBackup:true};
+  return {installed:true,message:await waitForFirmwareUpdate(status,
+    operationId=>request('upgrade-status',{operationId}),report)};
+}
+
+/** Run the bundled update from the single-panel firmware controls. */
 async function runFirmwareUpgradeControls(root, files) {
   const button = root.querySelector('[data-action=firmware-update-start]');
   const progress = root.querySelector('[data-firmware-upgrade-progress]');
   const backup = root.querySelector('[data-firmware-upgrade-backup]');
   const input = backup.querySelector('input');
-  const id = root.dataset.panel;
-  const request = (action, data={}) => api('POST','/studio/firmware/releases',{action,panelId:id,...data});
   button.disabled = true;
   input.disabled = true;
-  progress.textContent = studioT("Paneel controleren…");
+  backup.hidden = true;
   try {
-    let plan = await request('upgrade-plan');
-    if (!plan.available) {
-      backup.hidden = true;
-      progress.textContent = plan.installed > Number(plan.version?.split('.').at(-1))
-        ? studioT("De actieve paneelfirmware is nieuwer dan het meegeleverde pakket (⟦0⟧).",{0:plan.version})
-        : studioT("Dit paneel heeft de meegeleverde firmware al.");
-      return;
+    const result = await installBundledFirmware(root.dataset.panel,
+      message=>{progress.textContent=message;},files);
+    backup.hidden = !result.requiresBackup;
+    progress.textContent = result.message || '';
+    if (result.installed) {
+      await refreshPanelMetadata();
+      toast(result.message);
     }
-    if (plan.requiresBackup && files?.length) {
-      const receipt = await verifyFirmwareVendorBackup(files);
-      plan = await request('upgrade-backup',receipt);
-    }
-    if (plan.requiresBackup) {
-      backup.hidden = false;
-      progress.textContent = '';
-      return;
-    }
-    backup.hidden = true;
-    let status = await request('upgrade-start');
-    if (!status.started) {
-      backup.hidden = false;
-      progress.textContent = '';
-      return;
-    }
-    const operationId = status.operationId;
-    let failures = 0;
-    while (status.status === 'running') {
-      const message = {
-        sending:"Verstuurd naar paneel · ⟦0⟧%",
-        retrying:"Firmwareblok opnieuw versturen · ⟦0⟧%",
-        flashing:"Firmware controleren en naar flash schrijven…",
-        verifying:"Proefstart controleren…",
-        migrating:"Flashindeling aanpassen · het paneel herstart automatisch…"
-      }[status.phase] || "Proefstart controleren…";
-      progress.textContent = studioT(message,{0:status.percent});
-      await new Promise(resolve=>setTimeout(resolve,1500));
-      try { status = await request('upgrade-status',{operationId}); failures = 0; }
-      catch (error) { if (++failures >= 10) throw error; }
-    }
-    if (status.status !== 'succeeded') throw new Error(status.error || studioT("De firmware-update is mislukt."));
-    const confirmed = studioT("Firmware ⟦0⟧ is actief en bevestigd.",{0:status.result.firmware});
-    progress.textContent = confirmed;
-    await refreshPanelMetadata();
-    toast(confirmed);
   } catch (error) {
     progress.textContent = error.message || studioT("De firmware-update is mislukt.");
   } finally {

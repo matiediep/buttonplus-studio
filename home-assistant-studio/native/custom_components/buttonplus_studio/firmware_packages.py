@@ -155,7 +155,7 @@ class FirmwarePackages:
             except ValueError as error:
                 self.cache = (key, time.monotonic() + 60, ValueError(str(error)))
                 raise
-            self.cache = (key, time.monotonic() + 1800, result)
+            self.cache = (key, time.monotonic() + 24 * 60 * 60, result)
             return result
 
     async def release(self, token):

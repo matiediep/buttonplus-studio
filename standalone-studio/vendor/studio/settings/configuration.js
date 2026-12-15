@@ -5,6 +5,7 @@ async function refreshPanelMetadata(){
   const latest=await api('GET','/studio/configuration');
   if(!configuration)return;
   configuration.panels=latest.panels;
+  if(typeof renderStudioUpdateBanner==='function')renderStudioUpdateBanner();
   if(latest.panelBroker)configuration.panelBroker=latest.panelBroker;
   let hardwareChanged=false;
   for (const current of state.panels) {

@@ -86,6 +86,8 @@ async function refreshFirmwareRelease(action = 'state', extra = {}) {
     if (action === 'configure' || action === 'disconnect') form.elements.token.value = '';
     if (action === 'check' && !result.configured) form.closest('details').open = true;
     if (action !== 'state' || card.dataset.writing !== 'true') showFirmwareRelease(card, result);
+    if (['check','configure','disconnect'].includes(action) && typeof adoptFirmwareNoticeCatalogue==='function')
+      adoptFirmwareNoticeCatalogue(result);
     return true;
   } catch (error) {
     if (card.isConnected && (action !== 'state' || card.dataset.writing !== 'true')) message.textContent = studioT(error.message);

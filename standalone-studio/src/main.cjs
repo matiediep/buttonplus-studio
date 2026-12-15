@@ -8,6 +8,7 @@ const temporaryFile=require('../vendor/studio/lib/StudioTemporaryFile');
 const {isStudioEditorUrl,isStudioEditorSender}=require('./editor-window.cjs');
 const {Runtime}=require('./runtime.cjs');
 const {DesktopAppUpdates,canInstallDesktopUpdates}=require('./features/app-updates/DesktopAppUpdates.cjs');
+const {ControllerAppUpdates}=require('./features/app-updates/ControllerAppUpdates.cjs');
 const {openDesktopProfile}=require('./profile-credentials.cjs');
 const {UsbInstaller}=require('./usb.cjs');
 const {McpDesigns}=require('./mcp-designs.cjs');
@@ -109,6 +110,12 @@ else {
     runtime=new Runtime(directory,{secrets,profile});
     await runtime.start();
     await appUpdates.loadPreference();
+    const controllerAppUpdates=new ControllerAppUpdates({
+      homey:{connection:()=>runtime.data.homeyConnection,
+        version:()=>runtime.homey.readAppVersion()},
+      'home-assistant':{connection:()=>runtime.data.homeAssistantConnection,
+        version:()=>runtime.homeAssistant.request('GET','/desktop/version',{})},
+    });
     const {VendorFirmware}=require('./vendor-firmware.cjs');const vendorFirmware=new VendorFirmware();
     usb=new UsbInstaller(runtime.directory,{vendorRelease:id=>vendorFirmware.get(id)});
     /** Rejects requests that did not come from the bundled editor in this window. */
@@ -120,6 +127,7 @@ else {
       trusted(event);
       switch(action){
         case 'status':return appUpdates.status();
+        case 'controller-status':return controllerAppUpdates.status(appUpdates.status().channel);
         case 'check':return appUpdates.checkAndStage();
         case 'startup':return appUpdates.setAutomaticAtStartup(value);
         case 'channel':return appUpdates.setChannel(value);

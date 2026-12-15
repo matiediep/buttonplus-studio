@@ -1,5 +1,30 @@
 'use strict';
 
+let studioControllerUpdates = [];
+let controllerUpdateRequest;
+
+/** Expose controller updates to the shared header without putting actions in Desktop. */
+function controllerUpdateRows() {
+  return studioControllerUpdates.map(({platform,installed,available})=>{
+    const homey = platform === 'homey';
+    return {
+      text:studioT(homey ? 'Button+ Studio op Homey kan worden bijgewerkt van ⟦0⟧ naar ⟦1⟧.' :
+        'Button+ Studio in Home Assistant kan worden bijgewerkt van ⟦0⟧ naar ⟦1⟧.',{0:installed,1:available}),
+      instruction:studioT(homey ? 'Werk bij in Homey.' : 'Werk bij via Instellingen → Updates in Home Assistant.'),
+    };
+  });
+}
+
+/** Read the Desktop controller cache after startup and independently of navigation. */
+function refreshControllerUpdates() {
+  if (!window.desktopStudio?.appUpdate || controllerUpdateRequest) return;
+  controllerUpdateRequest = window.desktopStudio.appUpdate('controller-status')
+    .then(status=>{
+      studioControllerUpdates=Array.isArray(status) ? status : [];
+      if(typeof renderStudioUpdateBanner==='function')renderStudioUpdateBanner();
+    }).catch(()=>{}).finally(()=>{controllerUpdateRequest=null;});
+}
+
 if (window.desktopStudio?.appUpdate) {
   let appUpdateStatus;
   let appUpdateActionPending = false;
@@ -102,7 +127,9 @@ if (window.desktopStudio?.appUpdate) {
 
   /** Refreshes only the visible app update controls and restores their keyboard focus. */
   function renderAppUpdateStatus(status) {
+    const channelChanged=status?.channel && status.channel!==appUpdateStatus?.channel;
     if (status) appUpdateStatus = status;
+    if(channelChanged)refreshControllerUpdates();
     renderUpdateShortcut();
     const panel = document.getElementById('configuration-tab-panel');
     if (!panel || configurationSection !== 'appUpdates') return;
@@ -139,6 +166,7 @@ if (window.desktopStudio?.appUpdate) {
     if (event.target.id === 'desktop-app-update-channel') void runAppUpdateAction('channel', event.target.value);
     if (event.target.id === 'desktop-app-update-startup') void runAppUpdateAction('startup', event.target.checked);
   });
+  studioPoll(refreshControllerUpdates,60*1000);
   window.desktopStudio.onAppUpdateStatus(renderAppUpdateStatus);
   void window.desktopStudio.appUpdate('status').then(status => {
     if (!appUpdateStatus) renderAppUpdateStatus(status);

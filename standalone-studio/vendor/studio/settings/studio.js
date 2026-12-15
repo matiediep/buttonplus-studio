@@ -111,7 +111,7 @@ function queueSave({notifyError=true,replacement}={}){
  });
  return savePromise;
 }
-async function boot(){try{const [data]=await Promise.all([api('GET','/studio/editor'),restoreStudioTip('panel-library-intro')]);if(!studioVisible()){homeyBridge.ready();return;}studioCatalogReleased=false;adoptStudioState(data);IconLibrary.setCustom(data.customIcons||[]);designRevision=0;lastSavedRevision=0;ColorPalette.addTemplateColors(state);catalog=data.catalog;configuration=data.configuration||{schema:ConfigSchema,brokers:[],panels:[],logEnabled:false,defaultBroker:'homey'};homeyReady=true;if(!state.panels.some(p=>p.id===panelId))panelId=state.panels[0]?.id||'';if(panelId&&!panel().pages.some(p=>p.id===pageId))pageId=DevicePages.startPage(panel(),state)?.id||panel().pages[0].id;
+async function boot(){try{const [data]=await Promise.all([api('GET','/studio/editor'),restoreStudioTip('panel-library-intro'),typeof restoreSkippedFirmware==='function'&&restoreSkippedFirmware()]);if(!studioVisible()){homeyBridge.ready();return;}studioCatalogReleased=false;adoptStudioState(data);IconLibrary.setCustom(data.customIcons||[]);designRevision=0;lastSavedRevision=0;ColorPalette.addTemplateColors(state);catalog=data.catalog;configuration=data.configuration||{schema:ConfigSchema,brokers:[],panels:[],logEnabled:false,defaultBroker:'homey'};homeyReady=true;if(!state.panels.some(p=>p.id===panelId))panelId=state.panels[0]?.id||'';if(panelId&&!panel().pages.some(p=>p.id===pageId))pageId=DevicePages.startPage(panel(),state)?.id||panel().pages[0].id;
  if(studioInitialViewPending){
   if(view==='panels'&&showQuickStartInSidebar()&&!sharedPanelIndex){
    await refreshSharedPanelIndex();
@@ -124,7 +124,9 @@ async function boot(){try{const [data]=await Promise.all([api('GET','/studio/edi
    studioAutoQuickStart=true;
   }
  }
- render();homeyBridge.ready();if(catalog.selectiveLive)void refreshControllerValues().catch(()=>{});}catch(e){
+ render();homeyBridge.ready();
+ if(typeof refreshFirmwareNoticeCatalogue==='function')refreshFirmwareNoticeCatalogue();
+ if(catalog.selectiveLive)void refreshControllerValues().catch(()=>{});}catch(e){
  homeyReady=false;
  $('#app').innerHTML=`<div style="padding:30px" role="status"><p>${studioT('Studio kon niet laden:')} ${esc(e.message)}</p><button id="studio-retry" type="button">${studioT('Opnieuw proberen')}</button></div>`;
  $('#studio-retry').addEventListener('click',()=>{
@@ -658,7 +660,7 @@ function render(){
   ${svg('guide')}<span class="nav-text">${guideLabel}</span></button>`:'';
 
  const viewTitle=view==='config'?panel().name:studioT({panels:"Panelen",library:"Bibliotheek",configuration:"Instellingen",info:"Informatie"}[view]);
- document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" ${['panels','config'].includes(view)?'aria-current="page"':''} aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='library'?'active':''}" data-action="nav" data-value="library" ${view==='library'?'aria-current="page"':''} aria-label="${esc(studioT("Bibliotheek"))}">${svg('library')}<span class="nav-text">${studioT("Bibliotheek")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" ${view==='configuration'?'aria-current="page"':''} aria-label="${esc(studioT("Instellingen"))}">${svg('settings')}<span class="nav-text">${studioT("Instellingen")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div><header class="topbar"><div class="crumb">${view==='configuration'&&configuration?settingsTrail(viewTitle):`<button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>${view==='config'?("<span class=\"tag\">" + studioT("Geselecteerd paneel") + "</span>"):''}`}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():view==='info'?infoView():libraryView()}</main></div></div>`
+ document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" ${['panels','config'].includes(view)?'aria-current="page"':''} aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='library'?'active':''}" data-action="nav" data-value="library" ${view==='library'?'aria-current="page"':''} aria-label="${esc(studioT("Bibliotheek"))}">${svg('library')}<span class="nav-text">${studioT("Bibliotheek")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" ${view==='configuration'?'aria-current="page"':''} aria-label="${esc(studioT("Instellingen"))}">${svg('settings')}<span class="nav-text">${studioT("Instellingen")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div><header class="topbar"><div class="crumb">${view==='configuration'&&configuration?settingsTrail(viewTitle):`<button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>${view==='config'?("<span class=\"tag\">" + studioT("Geselecteerd paneel") + "</span>"):''}`}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header><div id="studio-update-banner" class="studio-update-banner" role="status" hidden></div><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():view==='info'?infoView():libraryView()}</main></div></div>`
  if(view==='config'){
   mountPageMap();
   void mountPanelEthernet();
@@ -668,6 +670,8 @@ function render(){
  if(view==='info'&&infoGuide&&!infoGuideReady(infoGuide))void loadInfoGuide(infoGuide);
  loadVisiblePreviewExamples();
  if(typeof refreshEnergyPreview==='function')void refreshEnergyPreview();
+ if(typeof renderStudioUpdateBanner==='function')renderStudioUpdateBanner();
+ if(typeof showFirmwareNotice==='function')showFirmwareNotice();
 }
 
 let infoGuide='', infoLanguage, desktopQuickStartEdition='desktop';

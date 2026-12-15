@@ -170,6 +170,7 @@ class StudioDesktopBridge {
    throw new Error('Ongeldig Studio-verzoek.');
    // Explicit allowlist: never expose arbitrary Homey APIs or publish arbitrary panel input.
    const handlers={
+    'GET /desktop/version':()=>this.studio.homey.manifest?.version||require('../package.json').version,
     'GET /studio/controller/identity':()=>({kind:'homey',id:this.studio.sync.profile().id}),
     'POST /studio/controller/allow-template-devices':()=>peers.allowTemplateDevices(this.studio,payload),
     'POST /studio/controller/peer':()=>peers.install(settings,payload),
