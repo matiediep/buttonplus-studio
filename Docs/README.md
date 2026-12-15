@@ -28,9 +28,9 @@ De [Git-werkwijze](git-workflow.md#commits) bevat het Button+-format voor commit
 
 ## Bronnen
 
-Open **Info → Snelstartgids** in Button+ Studio voor Homey, Button+ Studio Desktop of de Home Assistant-zijbalk voor de eerste USB-installatie en koppeling. Button+ Studio opent bij het starten meteen de **Snelstartgids** als er geen rechtstreeks gekoppeld of gedeeld paneel bekend is. Zodra er een paneel bekend is, opent Studio bij **Panelen** en blijft de gids beschikbaar onder **Info**. In Button+ Studio Desktop kies je bij **Gids voor** tussen Button+ Studio Desktop, Homey en Home Assistant. Onder **Info** staan ook de gebruikershandleiding en de Engelstalige ontwikkelaarsreferentie.
+Open **Info → Snelstartgids** in Button+ Studio voor Homey, Button+ Studio Desktop of de Home Assistant-zijbalk voor de eerste USB-installatie en koppeling. Button+ Studio opent bij het starten meteen de **Snelstartgids** als er geen rechtstreeks gekoppeld of gedeeld paneel bekend is. Zodra er een paneel bekend is, opent Studio bij **Panelen** en blijft de gids beschikbaar onder **Info**. In Button+ Studio Desktop kies je bij **Gids voor** tussen Button+ Studio Desktop, Homey, Home Assistant en Philips Hue. Onder **Info** staan ook de gebruikershandleiding en de Engelstalige ontwikkelaarsreferentie.
 
-- `../homey-app/settings/quick-start.js`: snelstart voor de drie edities in Nederlands, Engels, Duits en Spaans. De gids verwijst naar de openbare Desktop-releases en beschrijft de updatebediening per editie.
+- `../homey-app/settings/quick-start.js`: korte installatiegids in Nederlands, Engels, Duits en Spaans. Desktop heeft ook een Philips Hue-route. Op [Installatie](INSTALLATIE.md) staan de volledige installatie-, update- en herstelprocedures.
 - `../homey-app/settings/documentation.js`: gebruikershandleiding in Nederlands, Engels, Duits, Spaans en Frans.
 - `../homey-app/settings/documentation.css`: gedeelde vormgeving van de ingebouwde handleidingen en visuele voorbeelden.
 - `../homey-app/settings/visual-examples.js`: interactieve voorbeeldschermen onder Info.

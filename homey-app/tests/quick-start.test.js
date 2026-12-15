@@ -80,6 +80,7 @@ test('all editions render the detected language and keep the Desktop guide editi
    assert(guide.usbDialog(language,controller).hint);
   }
   assert.match(guide.view('desktop',language,'ha'),/Home Assistant<\/h2>/);
+  assert.match(guide.view('desktop',language,'hue'),/Philips Hue<\/h2>/);
  }
  assert.match(guide.view('ha','fr-CA'),/lang="en"/);
 });
@@ -92,10 +93,11 @@ test('Desktop starts the USB installation in step two with the labels used in th
   es:['Paneles → Añadir panel','Instalar por USB…','Instalar Button+ Studio por USB'],
  };
  for(const [language,path] of Object.entries(labels)){
-  for(const edition of ['desktop','homey','ha']){
+  for(const edition of ['desktop','homey','ha','hue']){
    const html=guide.view('desktop',language,edition);
    const secondStep=html.split('<li>')[2];
-   for(const label of path)assert(secondStep.includes('<strong>'+label+'</strong>'));
+   assert(secondStep.includes('<strong>'+path.slice(0,2).join(' → ')+'</strong>'));
+   assert(secondStep.includes('<strong>'+path[2]+'</strong>'));
    assert.doesNotMatch(html,/class="quick-start-download"/);
   }
   for(const [edition,action] of [['homey','controller-usb-access'],['ha','ha-usb-access']]){
@@ -106,42 +108,41 @@ test('Desktop starts the USB installation in step two with the labels used in th
  }
 });
 
-test('Quick Start starts Desktop with USB setup and retains installation links for controllers',()=>{
+test('Quick Start keeps the four installation steps and the links for the current host',()=>{
  const releaseUrl='https://github.com/matiediep/buttonplus-studio/releases';
  const repositoryUrl='https://github.com/matiediep/buttonplus-studio-home-assistant';
  const marketplaceUrl='https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&amp;repository=buttonplus-studio-home-assistant&amp;category=integration';
- const homeyTestUrl='https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/';
- const desktopLabels={nl:'App-updates',en:'App updates',de:'App-Updates',es:'Actualizaciones de la app'};
- const addFromLink={nl:'Toevoegen via link',en:'Add from link',de:'Über Link hinzufügen',es:'Añadir mediante enlace'};
- for(const [language,label] of Object.entries(desktopLabels)){
+ const labels={
+  nl:['Verbinden en reservekopie maken','gebundelde firmware','Firmware uploaden naar Button+-paneel','Nieuw apparaat','Bridge-knop','Toevoegen via link'],
+  en:['Connect and back up','bundled firmware','Upload firmware to Button+ panel','New device','press its button','Add from link'],
+  de:['Verbinden und sichern','mitgelieferte Firmware','Firmware auf das Button+-Panel laden','Neues Gerät','ihre Taste','Über Link hinzufügen'],
+  es:['Conectar y crear una copia','firmware incluido','Cargar firmware en el panel Button+','Nuevo dispositivo','pulsa su botón','Añadir mediante enlace'],
+ };
+ for(const [language,[backup,bundled,upload,device,bridgeButton,addFromLink]] of Object.entries(labels)){
   const desktop=guide.view('desktop',language);
   const homey=guide.view('homey',language);
   const assistant=guide.view('ha',language);
-  const homeAssistantFromDesktop=guide.view('desktop',language,'ha');
-  const desktopIntro=desktop.split('<ol class="quick-start-steps"')[0];
-  assert.doesNotMatch(desktopIntro,/<p>/);
-  assert(!desktop.includes(label));
+  const assistantFromDesktop=guide.view('desktop',language,'ha');
+  const hue=guide.view('desktop',language,'hue');
+  for(const html of [desktop,homey,assistant,assistantFromDesktop,hue]){
+   const steps=html.split('<li>').slice(1);
+   assert.equal(steps.length,4);
+   const order=[backup,bundled,upload].map(label=>steps[2].indexOf(label));
+   assert(order[0]>=0&&order[0]<order[1]&&order[1]<order[2]);
+  }
+  assert(homey.split('<li>')[4].includes(device));
+  assert(hue.split('<li>')[4].includes(bridgeButton));
+  for(const native of [homey,assistant]){
+   assert(native.includes(`href="${releaseUrl}"`));
+   assert(!native.includes(repositoryUrl));
+   assert(!native.includes(marketplaceUrl));
+  }
   assert(!desktop.includes(releaseUrl));
-  assert(!desktop.includes('<strong>Pre-release</strong>'));
-  for(const guide of [assistant,homeAssistantFromDesktop]){
-   const installation=guide.split('<ol class="quick-start-steps"')[0];
-   assert(installation.includes(`href="${marketplaceUrl}"`));
-   assert(installation.includes('2026.11'));
-   assert(installation.includes(`<strong>${addFromLink[language]}</strong>`));
-   assert(installation.includes(`href="${repositoryUrl}"`));
-   assert(installation.includes(`>${repositoryUrl}</a>`));
-  }
-  assert(!desktop.includes(repositoryUrl));
-  assert(!homey.includes(repositoryUrl));
-  assert(!desktop.includes(marketplaceUrl));
-  assert(!homey.includes(marketplaceUrl));
-  assert(homey.includes(`href="${homeyTestUrl}"`));
-  for(const controllerGuide of [homey,assistant]){
-   assert(controllerGuide.includes(`href="${releaseUrl}"`));
-   assert.doesNotMatch(controllerGuide,/buttonplus-alternative-firmware-homey-standalone/);
-   assert(!controllerGuide.includes(label));
-  }
-  assert(!assistant.includes(homeyTestUrl));
+  assert(!hue.includes(releaseUrl));
+  assert(assistantFromDesktop.includes(`href="${marketplaceUrl}"`));
+  assert(assistantFromDesktop.includes('2026.11'));
+  assert(assistantFromDesktop.includes(`<summary>${addFromLink}</summary>`));
+  assert(assistantFromDesktop.includes(`href="${repositoryUrl}"`));
  }
 });
 
