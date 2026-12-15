@@ -12,6 +12,18 @@ function isHueSource(source){
   /^(?:room-)?[0-9a-f]{16}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\|(onoff|dim|lamp_color|light_temperature|light_hue|light_saturation)$/.test(source.slice(prefix.length));
 }
 
+/** Identifies Hue device pages, optionally restricted to the registered Bridge. */
+function usesHue(panel,bridgeId){
+ return panel?.pages?.some(page=>page.devices?.some(({id})=>isHueSource(id)&&
+  (!bridgeId||id.startsWith(prefix+bridgeId+'-')||id.startsWith(prefix+'room-'+bridgeId+'-'))))===true;
+}
+
+/** Applies the last verified Bridge time zone only to panels using that Bridge. */
+function hueClock(data,panel){
+ const clock=data.hueConnection?.clock;
+ return clock&&usesHue(panel,clock.bridgeId)?{...data.dateTime,timeZone:clock.timeZone}:data.dateTime;
+}
+
 // Room bindings have a separate namespace and remain tied to the paired Bridge.
 function isHueRoom(source){
  return isHueSource(source)&&source.startsWith(prefix+'room-');
@@ -156,4 +168,4 @@ function lightingWrites(snapshot,action){
  return members.map(light=>({...update,id:light.id}));
 }
 
-module.exports={isHueSource,isHueRoom,lightCatalogue,lightUpdate,withRooms,lightingWrites};
+module.exports={isHueSource,isHueRoom,usesHue,hueClock,lightCatalogue,lightUpdate,withRooms,lightingWrites};

@@ -647,7 +647,7 @@ test('Hue pairing uses the verified panel, actual bar slots and lamp template wi
   starter:'hue',expectedController:'unknown',code:'7K3PX'};
  const [roomId,lampOwner,groupId]=Array.from({length:3},()=>require('node:crypto').randomUUID());
  const plugId=require('node:crypto').randomUUID(),ownerId=require('node:crypto').randomUUID();
- let paired=0,uploaded,lights=[],writes=[];
+ let paired=0,uploaded,lights=[],writes=[],bridgeReads=0;
  runtime.data.homeyConnection={controllerId:'unchanged'};
  await runtime.dispatch('POST','/desktop/pair',{weather:{controller:'desktop',action:'select',location:{
   name:'Diepenveen',latitude:52.29,longitude:6.15,timeZone:'Europe/Amsterdam'}}});
@@ -657,6 +657,10 @@ test('Hue pairing uses the verified panel, actual bar slots and lamp template wi
   if(read==='room')return {id:bridge,result:{data:[{id:roomId,type:'room',metadata:{name:'Beneden'},
    children:[{rtype:'device',rid:lampOwner}],services:[{rtype:'grouped_light',rid:groupId}]}]}};
   if(read==='device')return {id:bridge,result:{data:[{id:ownerId,type:'device',product_data:{product_archetype:'plug'}}]}};
+  if(read===undefined){
+   bridgeReads++;
+   return {id:bridge,result:{data:[{bridge_id:bridge,time_zone:{time_zone:'America/New_York'}}]}};
+  }
   assert.equal(read,true);
   if(update){writes.push(update);return {id:bridge,result:{data:[{rid:update.id}]}};}
   return {id:bridge,result:{data:lights}};
@@ -684,6 +688,13 @@ test('Hue pairing uses the verified panel, actual bar slots and lamp template wi
  candidate.firmware=info.firmware;
  const result=await pair();
  assert.equal(paired,1);assert.equal(result.starterPlaced,true);assert.ok(uploaded.length);
+ assert.equal(bridgeReads,1);
+ let offset=1;
+ while(offset+7<=uploaded.length&&uploaded[offset]!==11)offset+=7+uploaded.readUInt32LE(offset+3);
+ assert.equal(uploaded[offset],11);
+ const clock=uploaded.subarray(offset+7);
+ assert.equal(clock.readInt16LE(6),-300);
+ assert.equal(clock.readInt16LE(11+clock[1]+4),-240);
  const applied=runtime.data.nativeApplied[id],panel=applied.state.panels.find(panel=>panel.id===id);
  assert.deepEqual(panel.barSlots,[1,3]);
  const home=panel.pages[0],lighting=panel.pages.find(page=>page.devices?.[0]?.name==='Keuken');
@@ -734,6 +745,16 @@ test('Hue pairing uses the verified panel, actual bar slots and lamp template wi
  await panels.handleInput(id,input);
  assert.deepEqual(writes[3],{id:groupId,grouped:true,body:{on:{on:false}}});
  assert.equal(writes.length,4);
+ const standbyZones=[];
+ panels.native.syncStandbyClock=async(target,_firmware,_date,timeZone)=>{
+  assert.equal(target,id);
+  standbyZones.push(timeZone);
+ };
+ await panels.liveValues.refreshStandbyClocks(id);
+ assert.deepEqual(standbyZones,[]);
+ applied.ntpClock=false;
+ await panels.liveValues.refreshStandbyClocks(id);
+ assert.deepEqual(standbyZones,['America/New_York']);
 });
 
 /** History alone never makes a transferred or disconnected panel a live scan result. */

@@ -282,6 +282,38 @@ class HueConnection {
    return lightCatalogue(id,result.data);
   }catch{throw new Error('Hue Bridge unavailable');}
  }
+ /** Checks the paired Bridge and retains its last valid time zone across outages. */
+ async #checkBridge(stored){
+  const registration=JSON.parse(await this.secrets.decrypt(stored.secret));
+  if(!privateAddress(stored.address)||registration.address!==stored.address)return false;
+  const {id,result}=await this.request(stored.address,registration);
+  if(stored!==this.runtime.data.hueConnection||id!==registration.id||result.errors?.length)return false;
+  const bridge=result.data?.find(item=>typeof item?.bridge_id==='string'&&item.bridge_id.toLowerCase()===registration.id);
+  if(!bridge)return false;
+  const timeZone=bridge.time_zone?.time_zone;
+  if(typeof timeZone==='string'&&/^[a-zA-Z][a-zA-Z0-9_+/-]{0,99}$/.test(timeZone)&&
+    (stored.clock?.timeZone!==timeZone||stored.clock?.bridgeId!==id)){
+   try{new Intl.DateTimeFormat('en',{timeZone});}
+   catch{return true;}
+   const previous=stored.clock;
+   stored.clock={bridgeId:id,timeZone};
+   try{this.runtime.persist();}
+   catch{
+    if(previous)stored.clock=previous;else delete stored.clock;
+   }
+  }
+  return true;
+ }
+
+ /** Reads the current status for concurrent consumers of the same Bridge check. */
+ async #status(stored){
+  if(!stored)return {linked:false};
+  const status={linked:true,address:stored.address,connected:false};
+  try{status.connected=await this.#checkBridge(stored);}
+  catch{/* Preserve the saved registration while offline. */}
+  return status;
+ }
+
  /** Saves a protected registration atomically, retaining the old state on failure. */
  save(value){
   const data=this.runtime.data,previous=data.hueConnection;
@@ -295,6 +327,8 @@ class HueConnection {
    this.discovery??=discoverBridges(this).finally(()=>{this.discovery=null;});
    return this.discovery;
   }
+  const checking=method==='GET'&&route==='/desktop/hue';
+  if(checking&&this.statusReading)return this.statusReading;
   if(this.busy)throw new Error('Hue Bridge busy');
   this.busy=true;
   try{
@@ -304,16 +338,10 @@ class HueConnection {
     if(stored)this.save(null);
     return {linked:false};
    }
-   if(method==='GET'&&route==='/desktop/hue'){
-    if(!stored)return {linked:false};
-    const status={linked:true,address:stored.address,connected:false};
-    try{
-     const registration=JSON.parse(await this.secrets.decrypt(stored.secret));
-     if(!privateAddress(stored.address)||registration.address!==stored.address)return status;
-     const {result}=await this.request(stored.address,registration);
-     status.connected=result.data?.some(item=>item.bridge_id?.toLowerCase()===registration.id)===true;
-    }catch{/* Preserve the saved registration while offline. */}
-    return status;
+   if(checking){
+    this.statusReading=this.#status(stored);
+    try{return await this.statusReading;}
+    finally{this.statusReading=null;}
    }
    if(method!=='POST'||route!=='/desktop/hue/link'||stored||!this.secrets?.encrypt)throw new Error('Hue Bridge unavailable');
    if(!privateAddress(address))throw new Error('Enter a private IPv4 address.');
