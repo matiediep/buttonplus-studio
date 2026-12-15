@@ -59,6 +59,12 @@ Controleer de gewijzigde inhoud en eventuele schermvoorbeelden in de relevante o
 
 Vermeld bij afronding kort welke documentatie is bijgewerkt. Als er geen documentatiewijziging nodig is, vermeld dan dat de controle is uitgevoerd en geen aanpassingen vereiste. De projectbrede verplichting staat in [AGENTS.md](../AGENTS.md).
 
+### Actuele bronnen kiezen
+
+Bij het openen van de bronkiezer of een apparaatsjabloon vraagt Studio de actuele keuzelijst op bij de controller van het ontwerp. Het zoekveld filtert de opgehaalde lijst lokaal. Open de kiezer opnieuw om wijzigingen op te halen die plaatsvonden terwijl de lijst openstond.
+
+Desktop met directe Hue-koppeling leest hiervoor de gekoppelde Hue Bridge. Voeg een nieuwe lamp eerst toe in Philips Hue, kies haar daarna in Studio en plaats het bijgewerkte ontwerp op het paneel.
+
 ### Open en Dicht omwisselen
 
 De apparatenlijst van een pagina voor raambekleding bewaart de volgorde van de bestaande Open- en Dicht-opdrachten per apparaat. De editor houdt die volgorde bij het opnieuw openen en in de voorvertoning aan zolang het apparaat beide opdrachten nog aanbiedt. De tooltip bij het omwisselicoon verschijnt bij aanwijzen of toetsenbordfocus. De knop gebruikt de bestaande ontwerpvalidatie en plaatsing. Er zijn geen extra apparaatopvragingen of wijzigingen aan firmware of controllerrechten nodig.
