@@ -92,6 +92,16 @@ Een dossierlijst haalt bijvoorbeeld per pagina het dossiernummer, de status en d
 
 Stem bij schermen de projectie, paginagrootte en maximale respons af op het [gegevensbudget van de UI](README-ui-ontwerp.md#welke-gegevens-mag-de-ui-ophalen).
 
+### Verplichte SQL-optimalisatiecheck vóór oplevering
+
+Doe deze check na de eerste werkende implementatie en vóór de definitieve tests. Volg de gewijzigde route via de normale ingang. Neem de geraakte hoofd-, fout- en herstelpaden mee, inclusief SQL uit gedeelde code, een ORM of vervolgverwerking.
+
+1. **Breng het uitgevoerde SQL-werk in kaart.** Bekijk de statements die de route werkelijk uitvoert, inclusief gegenereerde SQL. Tel de lees- en schrijfaanroepen voor één taak en, waar van toepassing, voor een representatieve batch. Kijk welke aanroepen door lussen, vervolgqueries of herhaling oplopen.
+2. **Begrens wat je leest.** Volg de gelezen data tot het punt waar ze nodig is voor een beslissing, uitvoer of herstel. Haal de daarvoor benodigde rijen, kolommen en relaties op. Laat SQL filteren, tellen en pagineren waar dat past. Laad grote of optionele gegevens pas op het pad dat ze nodig heeft.
+3. **Begrens wat je schrijft.** Werk alleen de rijen en velden bij die moeten veranderen. Vermijd identieke herschrijvingen, onnodige tussenopslag en een databaseaanroep per rij als een gerichte batch volstaat. Behoud transacties, controles op gelijktijdige wijzigingen en gegevens die nodig zijn voor audit en herstel.
+4. **Maak de SQL zelf efficiënter.** Bundel herhaalde of opeenvolgende aanroepen die veilig samen kunnen. Vergelijk bij twijfel één query met enkele gerichte queries of batches. Weeg aanroepen, teruggegeven rijen en bytes, SQL-werk en lockduur samen. Bekijk bij trage of zwaar gebruikte queries het uitvoeringsplan en controleer filters, joins en indexgebruik.
+5. **Verifieer en rapporteer.** Voer de concrete verbeteringen binnen de opdracht door. Vergelijk bij een relevante wijziging vóór en na met dezelfde invoer, een representatief volume en dezelfde omstandigheden. Geef waar relevant het aantal aanroepen, de hoeveelheid gelezen en geschreven data en de doorlooptijd. Controleer dat uitkomst, bevoegdheden, consistentie en herstelgedrag kloppen. Vermeld welk bewijs nog ontbreekt als een meting niet mogelijk was.
+
 ### Databasebelasting en cache
 
 - **Hergebruik eerst binnen een taak of batch.** Haal gedeelde instellingen of referentiegegevens één keer gericht op. Overweeg een gedeelde cache als opvragingen tussen taken terugkeren en de gegevens stabiel genoeg zijn of een betrouwbaar geldigheidskenmerk hebben.
