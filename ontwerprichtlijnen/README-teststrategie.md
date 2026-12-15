@@ -75,6 +75,10 @@ Gebruik voor lokale tests tegen Development de bestaande services en database re
 
 Als de test mislukt, stel dan de oorzaak vast, herstel wat binnen de opdracht valt en herhaal de test in dezelfde standaardomgeving. Meld welke verificatie openstaat als Development de test niet ondersteunt of niet bereikbaar is. Volg voor veranderingen aan gegevens de [toestemmingsregels voor databasewerk](README-databaseontwerp.md#gegevens-wijzigen-via-de-applicatie).
 
+### Geïsoleerde lokale SQL-proeven
+
+Voer een [geïsoleerde lokale SQL-proef](README-databaseontwerp.md#gegevens-wijzigen-via-de-applicatie) binnen de opdracht uit zonder afzonderlijk akkoord. Gebruik waar mogelijk het bestaande lokale testharnas met eigen testgegevens. Voor live tests tegen Development geldt de bestaande route hierboven.
+
 ### Windows-releasecontrole in Parallels
 
 Gebruik de Windows-VM van Mathijs in Parallels uitsluitend bij een release om de definitieve Windows-pakketten te controleren. Rond de installatie met het release-installatieprogramma af en start de geïnstalleerde applicatie. Start een meegeleverde portable executable afzonderlijk. Houd de controle bij installatie en basisstart. Gebruik de VM nooit voor reguliere ontwikkeling, feature- of bugfixtests, tussentijdse builds of andere algemene testwerkzaamheden.
