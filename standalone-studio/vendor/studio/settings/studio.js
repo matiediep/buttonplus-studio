@@ -938,6 +938,18 @@ function panelCard(p,workspace){
 function panelsView(){
  return `<div class="heading panels-heading"><div><h1>${studioT("Je panelen")}</h1></div><button class="primary" data-action="new-panel">${studioT("+ Paneel toevoegen")}</button></div>${panelAvailabilityView()}${state.panels.length&&(!state.pageTemplates?.length||state.panels.some(p=>p.initialDeployPending))?`<button class="small first-page-help" data-action="library-help">${studioT('Hoe maak ik mijn eerste pagina?')}</button>`:''}<div class="panelgrid">${state.panels.map(p=>panelCard(p)).join('')}${typeof sharedPanelCards==='function'?sharedPanelCards():''}</div>`}
 
+// Open a local panel from its card or from either design selector.
+async function openLocalDesignPanel(v){
+  panelDesign={mode:'edit',slot:-1};
+  panelId=v;
+  resetPreviewHistory(panel(),false);
+  pageId=(DevicePages.startPage(panel(),state)||panel().pages[0]).id;
+  view='config';
+  render();
+  await refreshPanelMetadata();
+  if(view==='config' && panelId===v)render();
+}
+
 /** Render the panel preview and keep replacement controls in the options menu. */
 function configView(){
  const p=panel(),pg=page();
@@ -1083,7 +1095,8 @@ function modal(title,subtitle,body,foot='',{fullScreen=false,nameField='',header
   ? `<div class="modalhead screen-workspace-header"><div>${heading}${nameField}</div><div class="design-editor-actions">${foot}</div></div>`
   : `<div class="modalhead"><div>${heading}</div>${headerActions?`<div class="modalhead-actions">${headerActions}</div>`:''}${close}</div>`;
  const footer=foot && !workspace ? `<div class="modalfoot">${foot}</div>` : '';
- d.innerHTML=`${header}<div class="modalbody">${body}</div>${footer}`;
+ const toolbar=workspace&&editor?.placement?panelDesignToolbar(panel(),page(),true):'';
+ d.innerHTML=`${toolbar}${header}<div class="modalbody">${body}</div>${footer}`;
  if(!d.open)d.showModal();
  if(scrollTop!==undefined)$('#modal .modalbody').scrollTop=scrollTop;
 }
@@ -1791,17 +1804,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   return;
  }
  if(a.startsWith('compose-'))return panelDesignAction(b,a.slice(8),v);
- if(a==='open-panel'){
-  panelDesign={mode:'edit',slot:-1};
-  panelId=v;
-  resetPreviewHistory(panel(),false);
-  pageId=(DevicePages.startPage(panel(),state)||panel().pages[0]).id;
-  view='config';
-  render();
-  await refreshPanelMetadata();
-  if(view==='config' && panelId===v)render();
-  return;
- }
+ if(a==='open-panel')return openLocalDesignPanel(v);
  if(a==='incident-status-refresh'){void refreshIncidentGroupStatus();return;}
  if(a==='incident-sources'){openIncidentSources(v);return;}
  if(a==='add-artwork'){
@@ -1861,7 +1864,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   return;
  }
  if(a==='open-weather-templates'||(['edit-design','new-design'].includes(a)&&tab==='modules'))await ensureEditorCatalogue();
- if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';if(v==='library')tab='pages';if(v==='configuration')settingsOverview=compactSettings();view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':editor=null;$('#modal').close();break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
+ if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';if(v==='library')tab='pages';if(v==='configuration')settingsOverview=compactSettings();view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':editor=null;$('#modal').close();await b.afterClose?.();break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
  navigateBrowserPreview(b,+v);
  break;
 }case'simulate-button':await testPreviewButton(b);break;case'save-panel-draft':await savePanelDraft();break;case'prepare-panel-deploy':await preparePanelDeployment(panelId);break;
@@ -1905,12 +1908,14 @@ case'remove-text-icon':{
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
 case'remove-background':removeScreenBackground();break;case'save-design':{if(editor.placement&&!placementCurrent(editor.placement)){toast(studioT('De pagina is gewijzigd. Open de pagina opnieuw.'));break;}const invalid=$('#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;const imageError=artworkError(item,kind);if(imageError){toast(studioError(imageError));break}if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
+const savedPanel=panelId,savedPage=pageId;
 if(isNew&&editor.placement)attachPanelPart(editor.placement,item.id);
 state.panels.forEach(p=>{if(globalsChanged||p.pages.some(pg=>panelUsesDesign(pg,kind,item.id)))p.dirty=true});
 editor=null;persist();$('#modal').close();render();
 try{
  await queueSave();
  toast(studioT("Ontwerp bewaard in de gedeelde bibliotheek."));
+ if(b.afterClose&&view==='config'&&!editor&&panelId===savedPanel&&pageId===savedPage)await b.afterClose();
 }catch{break; /* The save reports the error. */}break}case'new-panel':modal(studioT("Een fysiek paneel koppelen"),studioT("Koppel elk paneel één keer aan Button+ Studio."),("<p>" + studioT("Open in Homey") + " <strong>" + studioT("Apparaten → Toevoegen → Button+ Studio → Button+ panel") + "</strong>. Open de MQTT-koppelmodus op het paneel en voer het lokale IP-adres in.</p>"),("<button data-action=\"close\">" + studioT("Sluiten") + "</button><button class=\"primary\" data-action=\"refresh\">" + studioT("Panelen vernieuwen") + "</button>"));break;
 case'refresh':$('#modal').close();await boot();break;}});
 function navigatePanelPage(direction) {
@@ -2016,7 +2021,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-compose-panel],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();

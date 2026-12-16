@@ -316,6 +316,40 @@ function updateSharedPanelMetadata(context,snapshot,offline=false){
  context.configuration.panels=[{...snapshot.panelStatus,id:snapshot.panelId,available:!offline&&snapshot.panelStatus?.available}];
 }
 
+// Match the overview's local and shared panels, including the list behind a shared draft.
+function designPanelChoices(){
+ const local=sharedPanelEditor?.local.state.panels||state.panels;
+ const byId=new Map();
+ for(const target of [...local,...(sharedPanelIndex||[])]){
+  const key=target.id.replace(/^btn_/,'');
+  if(!byId.has(key))byId.set(key,target);
+ }
+ const current=panel();
+ byId.set(current.id.replace(/^btn_/,''),current);
+ return [...byId.values()];
+}
+
+/** Use the same controller, save and conflict handling as opening a panel card. */
+async function switchDesignPanel(id){
+ if(sharedPanelSwitching||panel().id===id||!designPanelChoices().some(p=>p.id===id))return;
+ sharedPanelSwitching=true;
+ try{
+  if(sharedPanelEditor){
+   await closeSharedPanel('panels');
+   if(view!=='panels')return;
+   if(!state.panels.some(p=>p.id===id))await refreshSharedPanelIndex();
+   if(view!=='panels')return;
+  }
+  if(state.panels.some(p=>p.id===id))await openLocalDesignPanel(id);
+  else{
+   const target=sharedPanelIndex?.find(item=>item.id===id);
+   if(target)await openSharedPanel(target,workspaceEnvironment());
+   else toast(studioT('Het ontwerp van dit paneel kon niet worden geopend.'));
+  }
+ }catch(error){toast(studioError(error.message));}
+ finally{sharedPanelSwitching=false;}
+}
+
 async function openSharedPanel(target,environment){
  if(designRevision!==lastSavedRevision)await queueSave();
  const {snapshot,offline,draft}=await readSharedPanel(environment,target);

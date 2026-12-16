@@ -1105,7 +1105,7 @@ function panelInspector(p,pg,editable){
   ${cmd('rename',studioT('Naam wijzigen'))}
   ${pg.enabled&&!DevicePages.isSwitch(state,pg)&&DevicePages.startPage(p,state)!==pg?cmd('start',studioT('Als startpagina instellen')):''}
   <button data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(p,pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
-  ${cmd('edit',studioT('Terug'))}`;
+  `;
  if(panelDesign.mode==='live')return `<h2>${esc(pg.name)}</h2><p>${livePreviewHint()}</p>
   ${cmd('home',studioT('Startpagina'))}`;
  const shared=template?`<div class="eyebrow">${studioT('Sjabloon')}</div><h2>${esc(template.name)}</h2>
@@ -1131,22 +1131,52 @@ function panelInspector(p,pg,editable){
   <hr>${cmd('new-template',studioT('Nieuw sjabloon'),'','quiet')}`;
 }
 
-/** Show the page selector above the panel and only controls relevant to the selection. */
+// Keep panel, page and mode controls available inside both full-screen editors.
+function panelDesignToolbar(p,pg,inside=false){
+ const live=!inside&&panelDesign.mode==='live';
+ const back=inside||!['edit','live'].includes(panelDesign.mode)?
+  panelCommand('back','← '+studioT('Terug')):`<button type="button" data-action="nav" data-value="panels">← ${studioT('Panelen')}</button>`;
+ const options=(items,current)=>items.map(q=>actionOption(q.id,q.name,current.id)).join('');
+ return `<div class="compose-toolbar">
+  <div class="compose-top"><div class="row">${back}<h2>${studioT('Paneel ontwerpen')}</h2></div>
+   <div class="compose-modes">
+   ${panelCommand('edit',studioT('Bewerken'),'','',`aria-pressed="${!live}"`)}
+   ${panelCommand('live',studioT('Live testen'),'','',`aria-pressed="${live}"`)}</div></div>
+  <div class="compose-picker">
+   <label>${studioT('Paneel')}<select data-compose-panel>${options(designPanelChoices(),p)}</select></label>
+   <label>${studioT('Pagina')}<select data-compose-page>${options(p.pages,pg)}</select></label>
+   ${pg===DevicePages.startPage(p,state)?`<small>${studioT('Startpagina')}</small>`:''}
+   ${panelCommand('manage',studioT('Pagina beheren'))}
+  </div></div>`;
+}
+
+/** Navigate after closing the active editor, keeping its draft if the user cancels. */
+function leavePanelEditor(next){
+ const draft=editor;
+ if(!draft?.placement)return next();
+ closeModal();
+ if(!editor)return next();
+ const banner=$('#discard-confirm');
+ if(!banner)return;
+ const discard=banner.querySelector('[data-action="discard-editor"]');
+ discard.afterClose=next;
+ if(!banner.querySelector('[data-action="save-design"]')){
+  discard.insertAdjacentHTML('beforebegin',`<button type="button" class="primary" data-action="save-design">${studioT('Opslaan')}</button>`);
+ }
+ banner.querySelector('[data-action="save-design"]').afterClose=next;
+ banner.querySelector('[data-action="keep-editing"]').focus();
+}
+
+/** Show only controls relevant to the selection below the shared toolbar. */
 function panelDesignView(p,pg,remote,prices){
  const mode=panelDesign.mode,cmd=panelCommand;
- const back=cmd('edit',studioT('Terug'));
- if(mode==='settings'&&!remote)return `${back}${panelBarSettings(p)}${panelSettingsView(p)}`;
- if(mode==='map')return back+pageMapView(p);
+ const toolbar=panelDesignToolbar(p,pg);
+ if(mode==='settings'&&!remote)return toolbar+panelBarSettings(p)+panelSettingsView(p);
+ if(mode==='map')return toolbar+pageMapView(p);
  const live=mode==='live',editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
  const preview=live||!editable?deviceHTML(p,pg,false,live):panelCanvas(p,pg);
- return `<div class="compose-top"><h2>${studioT('Paneel ontwerpen')}</h2><div class="compose-modes">
-  ${cmd('edit',studioT('Bewerken'),'','',`aria-pressed="${!live}"`)}
-  ${cmd('live',studioT('Live testen'),'','',`aria-pressed="${live}"`)}</div></div>
+ return `${toolbar}
   <div class="compose-work"><section class="box previewbox panel-page-preview">
-   <div class="compose-picker"><label>${studioT('Pagina')}<select data-compose-page>
-    ${p.pages.map(q=>actionOption(q.id,q.name,pg.id)).join('')}</select></label>
-    ${pg===DevicePages.startPage(p,state)?`<small>${studioT('Startpagina')}</small>`:''}
-    ${live?'':cmd('manage','•••','','',`aria-label="${esc(studioT('Pagina beheren'))}"`)}</div>
    <div class="previewwrap">${preview}</div>
    ${live?'':`<div class="compose-foot">${cmd('add',studioT('Pagina toevoegen'),'','primary',p.pages.length>=15?'disabled':'')}
     ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}</div>`}
@@ -1266,8 +1296,14 @@ function offerNewTemplate(template){
 async function panelDesignAction(b,command,value){
  if(view!=='config'||!panel())return;
  const p=panel(),pg=page();
+ if(editor?.placement){
+  return leavePanelEditor(()=>{
+   if(command!=='back'&&command!=='edit')showPanelDesign(command);
+  });
+ }
  const part=panelPart(p,pg,Math.max(0,panelDesign.slot));
  switch(command){
+  case 'back':showPanelDesign('edit');break;
   case 'new-template':case 'live':case 'edit':case 'add':case 'manage':case 'settings':case 'map':showPanelDesign(command);break;
   case 'select':showPanelDesign('edit',Number(value));break;
   case 'blank':case 'copy':case 'rename':namePanelPage(p,pg,command);break;
@@ -1300,10 +1336,18 @@ async function panelDesignAction(b,command,value){
 /** Route selection changes through the existing page and wire handlers. */
 function panelDesignChange(input){
  const p=panel(),pg=page(),value=input.value;
+ if(input.hasAttribute('data-compose-panel')){
+  input.value=p.id;
+  return leavePanelEditor(()=>switchDesignPanel(value));
+ }
  if(input.hasAttribute('data-compose-page')){
-  panelDesign.slot=-1;
-  if(panelDesign.mode!=='live')panelDesign.mode='edit';
-  selectPage(value);return;
+  input.value=pg.id;
+  if(!p.pages.some(q=>q.id===value))return;
+  return leavePanelEditor(()=>{
+   panelDesign.slot=-1;
+   if(panelDesign.mode!=='live')panelDesign.mode='edit';
+   selectPage(value);
+  });
  }
  if(input.hasAttribute('data-compose-bars')){
   const count=Number(value);
