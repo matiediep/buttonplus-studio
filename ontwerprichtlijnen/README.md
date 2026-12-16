@@ -1,6 +1,6 @@
 # Software-ontwerprichtlijnen
 
-Projectkopie van de [centrale software-ontwerprichtlijnen](https://github.com/matiediep/software-ontwerprichtlijnen), broncommit `6c6b0c9d5d75c37ec28f6b72eecb5ae4f8b0c83d`.
+Projectkopie van de [centrale software-ontwerprichtlijnen](https://github.com/matiediep/software-ontwerprichtlijnen), broncommit `d80552152d0e84ae0d235b7eab03ea4d782ef01c`.
 
 Dit is de centrale plek om de gedeelde ontwerpafspraken bij te houden.
 

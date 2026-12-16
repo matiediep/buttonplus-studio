@@ -95,6 +95,8 @@ Zolang de applicatie **nog niet live én nog niet in bedrijf** is, mag de Azure-
 
 Gebruik in Test en productie hetzelfde [installatie- of migratieplan](README-codeontwerp.md#rechten-en-afhankelijkheden-bij-installatie-en-migratie) voor de vereiste rechten en afhankelijkheden. Als de test pas slaagt na een extra toekenning, pakketinstallatie of andere handmatige stap, voeg die stap toe aan het plan en verifieer haar vanuit de relevante beginsituatie. Leg per omgeving vast welke identiteit en pakketversie daadwerkelijk zijn gebruikt.
 
+Verifieer een gewijzigde runtime of afhankelijkheid per app of worker die haar gebruikt. Controleer met het eigen pakket en de werkelijke configuratie of het proces de afhankelijkheid kan laden en via een representatieve proef kan gebruiken. Toets daarna de volledige geraakte route in de doelomgeving. Rapporteer welke pakket-, configuratie- en ketenproeven zijn uitgevoerd en welke uitkomsten nog openstaan.
+
 ## Controle na een upgrade
 
 Spreek vóór een risicovolle upgrade af welke kritieke route en operationele signalen je controleert, wat je verwacht te zien, en bij welke uitkomst de uitrol stopt. Leg bij een ingrijpende migratie vooraf vast welk uitvoerbaar herstelpad beschikbaar is volgens de [databaseafspraken over migraties](README-databaseontwerp.md#migraties-en-bestaande-gegevens).
