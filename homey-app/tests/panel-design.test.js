@@ -207,4 +207,17 @@ for(const edition of editions){
   to.buttonLayouts[1].objects[0].x=0;
   assert.equal(from.buttonLayouts[0].objects[0].x,10);
  });
+ test(edition+' retains both the incident function and its eligible navigation editor',()=>{
+  const {ui,p,pg}=fixture();
+  ui.state.pageTemplates.push({id:'alerts',kind:'incidents',name:'Alerts'},{id:'forecast',kind:'weather',name:'Forecast'});
+  pg.templateId='alerts';
+  pg.modules=[];
+  pg.incidentCategories=['battery'];
+  p.pages[1].templateId='forecast';
+  pg.navigation={3:{page:'b',gesture:'click',templateButton:true}};
+  vm.runInContext("panelDesign={mode:'edit',slot:2,face:'Recent'}",ui);
+  const html=ui.panelInspector(p,pg,false);
+  for(const name of ['Recent','Vast in sjabloon','Open pagina','Zolder','Koppeling verwijderen'])assert.ok(html.includes(name),name);
+  assert.doesNotMatch(html,/data-compose-gesture/);
+ });
 }

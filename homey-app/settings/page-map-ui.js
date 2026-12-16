@@ -1098,7 +1098,7 @@ function panelLinkControls(p,pg,part){
   (DevicePages.resolve(state,q.templateId)&&DevicePages.shortcutSlot(state,p,pg,part.button))));
  const create=fixed&&!DevicePages.isSwitch(state,pg)&&p.pages.length<15;
  if(!targets.length&&!link&&!create)return '';
- const face=part.slot<0?part.design?.mainButtons:part.design;
+ const face=fixed&&(part.slot<0?part.design?.mainButtons:part.design);
  const summary=link&&face&&ButtonFaces.action(face,part.side,link.gesture)!=='none'?
   buttonActionSummary(face,part.side,link.gesture):'';
  const pin=link&&!DevicePages.listFor(state,pg)&&!['switch','incidents'].includes(DevicePages.pageKind(state,pg))&&
@@ -1149,11 +1149,16 @@ function panelInspector(p,pg,editable){
   ${pg.devices?.length||pg.incidentCategories?.length||template.kind==='waste'?cmd('placed',studioT('Pagina bewerken'),'','primary'):''}
   <button data-action="edit-page-template" data-value="${esc(template.id)}">${studioT('Sjabloon bewerken')}</button>`:'';
  if(!editable){
-  const occupied=index>=0&&(template?.kind==='incidents'||!DevicePages.shortcutSlot(state,p,pg,part.button)&&!DevicePages.navigationEntry(pg,part.button));
+  // Some modules show a fixed function on a key that also accepts a page shortcut.
+  const linkable=index>=0&&(DevicePages.shortcutSlot(state,p,pg,part.button)||DevicePages.navigationEntry(pg,part.button));
+  const controls=linkable?panelLinkControls(p,pg,part):'';
+  const assigned=panelDesign.face&&panelDesign.face!==studioT('Geen actie');
+  const fixed=assigned&&(!linkable||template?.kind==='incidents');
   const title=part.title+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
   const extra=fixedGestureKeys(p,pg).filter(key=>key.button===part.button&&key.gesture!=='click');
   const selected=index<0?'':`<h3>${esc(title)}</h3>
-   ${occupied?`<strong>${esc(panelDesign.face||studioT('Geen actie'))}</strong><small>${studioT('Vast in sjabloon')}</small>`:panelLinkControls(p,pg,part)}
+   ${fixed||!controls?`<strong>${esc(panelDesign.face||studioT('Geen actie'))}</strong><small>${studioT('Vast in sjabloon')}</small>`:''}
+   ${controls}
    ${extra.map(key=>`<small>${studioT(pageMapGestureLabels[key.gesture])} · ${esc(studioT(key.name))}</small>`).join('')}<hr>`;
   return selected+shared;
  }
@@ -1711,7 +1716,8 @@ function bindLiveDesignKey(node,p,pg,i,gesture,extra){
  const alternate=activePreviewSubview(p,pg);
  const screenOverride=i<2&&ButtonFaces.screenTarget(alternate)&&screen(ButtonFaces.screenTarget(alternate));
  const replaced=screenOverride&&ButtonFaces.usesScreenButtons(alternate,screenOverride);
- if(gesture==='click'&&(!target||!link.pin||replaced))return;
+ // Template keys may have their own click handler even when the page routes the same gesture.
+ if(gesture==='click'&&(!target||replaced||!link.pin&&(fixed||node.dataset.action==='simulate-button')))return;
  const moduleKey=!target&&extra.find(item=>item.button===button&&item.gesture===gesture);
  if(node.tagName==='BUTTON'&&target)node.disabled=false;
  const face=fixed?(i<2?(replaced?screenOverride:screen(source.screen))?.mainButtons:moduleBy(source.modules[Math.floor(i/2)-1])):null;
