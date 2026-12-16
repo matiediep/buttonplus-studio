@@ -40,8 +40,6 @@ function buttonActionSummary(module,side,gesture) {
 // Share gesture rows between main-screen buttons and the smaller button displays.
 function assignedButtonSections(module,side,options) {
  return buttonGestureSections(module,side,options).map(([id,label,body])=>{
-  const route=typeof placedAction==='function'?placedAction(side,id):null;
-  if(route)return placedActionSection(route,module,side,id,label,body);
   const available=id!=='longpress'||ButtonFaces.canAssignLongPress(module,side);
   return [id,label,body,buttonActionSummary(module,side,id),available&&ButtonFaces.action(module,side,id)==='none'];
  });
@@ -57,21 +55,12 @@ function mainButtonRgbAvailable() {
  return !targets.length || targets.some(panelMainDisplayRgb);
 }
 
-function mainButtonFields() {
- const buttons=buttonActionDraft(),side=buttonActionSide();
- const rgbAvailable=mainButtonRgbAvailable();
+/** Render the same light controls in the panel and in the library. */
+function mainKeyLighting(buttons,side,rgbAvailable){
  const light=rgbAvailable ? buttons.lights?.[side] || {} : {};
  const highlight=buttons.highlightColorId ?? ColorPalette.defaultId(state,'warm-white');
  const color=ColorPalette.resolve(state,highlight) || '#FFFFFF';
- const sideName=studioT(side?'Rechterknop':'Linkerknop');
- const testButton=(gesture,label)=>{
-  const action=ButtonFaces.action(buttons,side,gesture);
-  return `<button type="button" class="small" data-main-button-test data-value="${esc(action)}"
-   aria-label="${esc(sideName+' · '+studioT(label)+' · '+studioT('testen'))}"
-    ${studioActionLocked(action)||checkActionInput(action)||action==='none'&&!light.glow? 'disabled':''}>${studioT('Actie testen')}</button>`;
- };
- const sections=assignedButtonSections(buttons,side,editor.placement?{}:{testButton});
- const lighting=`
+ return `
    <div class="module-field-pair">
     ${paletteSelect(studioT('Lampje vooraan'),'data-main-light="frontColorId" data-palette-fallback="#000000"',light.frontColorId)}
     ${paletteSelect(studioT('Wandverlichting'),'data-main-light="rearColorId" data-palette-fallback="#000000"',light.rearColorId)}
@@ -82,6 +71,21 @@ function mainButtonFields() {
     ColorPalette.colors(state).map(c=>({value:c.id,name:paletteColorName(c)})),color)+
     `<p class="configuration-hint">${studioT('De korte highlight duurt 0,6 seconde. Het paneel gebruikt één highlightkleur voor zijn hoofdschermknoppen.')}</p>`:''}
  `;
+}
+
+/** Edit main display keys in the library. */
+function mainButtonFields() {
+ const buttons=buttonActionDraft(),side=buttonActionSide();
+ const rgbAvailable=mainButtonRgbAvailable();
+ const lighting=mainKeyLighting(buttons,side,rgbAvailable);
+ const sideName=studioT(side?'Rechterknop':'Linkerknop');
+ const testButton=(gesture,label)=>{
+  const action=ButtonFaces.action(buttons,side,gesture);
+  return `<button type="button" class="small" data-main-button-test data-value="${esc(action)}"
+   aria-label="${esc(sideName+' · '+studioT(label)+' · '+studioT('testen'))}"
+    ${studioActionLocked(action)||checkActionInput(action)||action==='none'&&!light.glow? 'disabled':''}>${studioT('Actie testen')}</button>`;
+ };
+ const sections=assignedButtonSections(buttons,side,editor.placement?{}:{testButton});
  return `<section class="main-button-editor screen-side-properties" aria-labelledby="main-button-title">
   ${screenObjectsBack()}<h3 id="main-button-title">${sideName}</h3>
   ${screenEditorSections('keys',[...sections,...(rgbAvailable?[['lighting','Knopverlichting',lighting]]:[])],{openFirst:false})}
@@ -139,6 +143,14 @@ function longPressHint() {
  return `<p class="configuration-hint">${studioT("Voert de actie één keer uit na 1 seconde vasthouden.")}</p>`;
 }
 
+/** Offer only actions supported by the selected physical key and gesture. */
+function availableButtonModes(main,gesture){
+ const supportsFlow=main||gesture==='longpress';
+ const clickModes = gesture==='longpress' ? buttonActionModes.filter(([id])=>id!=='adjust') : buttonActionModes;
+ return supportsFlow ? [...clickModes,['choose-flow','Homey Flow starten']] : clickModes;
+}
+
+/** Edit the device, value or other arguments for one gesture. */
 function buttonActionEditor(module,side,gesture='click') {
  const click = gesture==='click';
  const field = click ? String(side) : `${side}-${gesture}`;
@@ -153,8 +165,7 @@ function buttonActionEditor(module,side,gesture='click') {
  const supportsFlow=main || gesture==='longpress';
  const isFlow=supportsFlow && ['choose-flow','flow','advancedflow'].includes(type);
  const mode=isFlow ? 'choose-flow' : buttonActionMode(action);
- const clickModes = gesture==='longpress' ? buttonActionModes.filter(([id])=>id!=='adjust') : buttonActionModes;
- const modes=supportsFlow ? [...clickModes,['choose-flow','Homey Flow starten']] : clickModes;
+ const modes=availableButtonModes(main,gesture);
  const numeric = NumericActions.isType(mode);
  const template=click ? module.actionTemplates?.[side] : null;
  const lockedLongPress=click&&studioActionLocked(ButtonFaces.action(module,side,'longpress'));

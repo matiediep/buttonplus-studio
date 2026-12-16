@@ -18,10 +18,12 @@ for(const edition of editions){
   const p={id:'p',count:2,barSlots:[1,3],pages:[pg,{...pg,id:'b',name:'Zolder',modules:[]}]};
   const state={panels:[p],screens:[],modules:[{id:'m',name:'Keuken'}],pageTemplates:[]};
   const sample={};
-  const ui=vm.createContext({DevicePages,DisplayModel,structuredClone,state,studioT:key=>key,view:'config',editor:null,api(){},
+  const ui=vm.createContext({DevicePages,DisplayModel,structuredClone,state,
+   ButtonFaces:require(file('button-faces')),studioActionLocked:()=>false,studioT:key=>key,view:'config',editor:null,api(){},
    screen:()=>null,moduleBy:id=>state.modules.find(x=>x.id===id),panel:()=>p,page:()=>pg,
    document:{addEventListener(){}},render(){},mark(){},selectPage(){},$:s=>s==='[data-compose-sample]'?sample:null,
    deviceHTML:panel=>String(panel.count),esc:String,actionOption:id=>id,studioError:String,toast:assert.fail});
+  vm.runInContext(readFileSync(file('button-actions-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('device-pages-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(source,ui);
@@ -139,19 +141,78 @@ for(const edition of editions){
  });
  test(edition+' resolves the actual destination for each gesture without touching other assignments',()=>{
   const {ui,p,pg}=fixture();
-  ui.editor={placement:{slot:1}};
+  ui.state.pageTemplates.push({id:'pin',name:'Nacht',kind:'pin'});
+  ui.pinTemplatePreview=()=>'<b>pin-preview</b>';
   for(const gesture of DevicePages.navigationGestures){
    pg.navigation={8:{page:'b',gesture,pin:{templateId:'pin'}}};
-   const route=ui.placedAction(1,gesture);
-   assert.equal(route.name,'Zolder');
-   assert.equal(route.pin,true);
-   assert.equal(ui.placedAction(0,gesture),undefined);
+   ui.inspectDesignKey(5);
+   const html=ui.panelInspector(p,pg,true);
+   assert.match(html,/Open pagina · Zolder/);
+   assert.match(html,/Bestemming wijzigen[\s\S]*Pincode vragen[\s\S]*Nacht[\s\S]*pin-preview[\s\S]*Koppeling verwijderen/);
+   assert.doesNotMatch(html,/Knop kopiëren|Nieuw sjabloon|Sjabloon bewerken|Koppeling bewerken|data-compose-link/);
+   ui.inspectDesignKey(4);
+   assert.doesNotMatch(ui.panelInspector(p,pg,true),/Open pagina · Zolder/);
    const next=ui.linkedPageDraft(p,pg,{id:'c'},8);
    assert.equal(next[0].navigation[8].page,'c');
    assert.equal(next[0].navigation[8].gesture,gesture);
    assert.equal(next[0].navigation[8].pin.templateId,'pin');
    assert.equal(pg.navigation[8].page,'b');
   }
+ });
+ test(edition+' changes a destination with its PIN intact and offers actual actions on other presses',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.state.pageTemplates.push({id:'pin',name:'Klassiek',kind:'pin'});
+  ui.pinTemplatePreview=()=>'';
+  pg.navigation={3:{page:'b',gesture:'click'}};
+  p.pages.push({id:'c',name:'Buiten',enabled:true,modules:[]});
+  ui.inspectDesignKey(2);
+  const input=(key,value,checked)=>ui.panelDesignChange({value,checked,hasAttribute:name=>name==='data-compose-'+key});
+  const html=()=>ui.panelInspector(p,pg,true);
+  input('pin','',true);
+  assert.match(html(),/data-compose-pin-template/);
+  input('pin-template','pin');
+  await ui.panelDesignAction({},'destination');
+  assert.match(html(),/data-compose-link[\s\S]*Buiten/);
+  input('link','c');
+  assert.equal(pg.navigation[3].page,'c');
+  assert.equal(pg.navigation[3].pin.templateId,'pin');
+  assert.match(html(),/Open pagina · Buiten/);
+  await ui.panelDesignAction({},'gesture','double');
+  assert.match(html(),/Actie kiezen[\s\S]*Apparaat aan\/uit[\s\S]*MQTT-bericht versturen/);
+  assert.doesNotMatch(html(),/Knop kopiëren|Nieuw sjabloon|Sjabloon bewerken|Koppeling bewerken|Koppeling verwijderen|compose-part"/);
+  await ui.panelDesignAction({},'gesture','click');
+  input('pin','',false);
+  assert.equal(pg.navigation[3].pin,undefined);
+  await ui.panelDesignAction({},'remove-link');
+  assert.equal(pg.navigation[3].page,'c');
+  await ui.panelDesignAction({},'unlink');
+  assert.equal(pg.navigation,undefined);
+  assert.equal(p.pages[2].id,'c');
+ });
+ test(edition+' edits the chosen gesture in place without calling the workspace dialog',async()=>{
+  const {ui,p,pg}=fixture();
+  const original=ui.state.modules[0];
+  original.actions=['none','none'];
+  ui.openWithEditorCatalogue=(_,open)=>open();
+  ui.prepareDesignDraft=()=>{ui.editor={item:structuredClone(original),kind:'modules'};};
+  ui.editorRender=()=>assert.ok(ui.editor.inlineKey);
+  ui.useCount=()=>[];
+  ui.buttonActionEditor=(_,side,gesture)=>'inline-'+side+'-'+gesture;
+  ui.moduleEditor=()=>ui.editor.moduleGroup;
+  ui.inspectDesignKey(3);
+  await ui.panelDesignAction({},'gesture','double');
+  await ui.panelDesignAction({},'choose-action','mqtt');
+  assert.match(ui.panelInspector(p,pg,true),/inline-1-double/);
+  assert.equal(ui.editor.placement.slot,0);
+  assert.equal(ui.editor.moduleSide,1);
+  for(const tab of ['display','lighting']){
+   await ui.panelDesignAction({},'properties',tab);
+   assert.ok(ui.panelInspector(p,pg,true).includes('hidden></p>'+tab));
+  }
+  await ui.panelDesignAction({},'cancel-key');
+  assert.equal(ui.editor,null);
+  assert.deepEqual(original.actions,['none','none']);
+  assert.match(ui.panelInspector(p,pg,true),/Actie kiezen/);
  });
  test(edition+' uses the real layout for nine lights and does not mutate hardware or page state',()=>{
   const {ui,p,pg}=fixture();

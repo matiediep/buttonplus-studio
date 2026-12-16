@@ -1,5 +1,11 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Pincode vragen": ["Require a PIN","Demander un code PIN","PIN abfragen","Solicitar PIN"],
+  "Bestemming wijzigen": ["Change destination","Changer la destination","Ziel ändern","Cambiar destino"],
+  "Pincodes beheren": ["Manage PINs","Gérer les codes PIN","PINs verwalten","Gestionar PIN"],
+  "Kiezen…": ["Choose…","Choisir…","Auswählen…","Elegir…"],
+  "Bestemming voor alle exemplaren van deze knop": ["Destination for all uses of this button","Destination pour toutes les utilisations de ce bouton","Ziel für alle Instanzen dieser Taste","Destino para todas las instancias de este botón"],
+  "Voeg eerst een PIN-scherm toe in de bibliotheek.": ["Add a PIN screen in the library first.","Ajoutez d’abord un écran PIN à la bibliothèque.","Fügen Sie zuerst einen PIN-Bildschirm in der Bibliothek hinzu.","Añade primero una pantalla de PIN en la biblioteca."],
   "Afspelen / pauzeren": ["Play / pause","Lecture / pause","Wiedergabe / Pause","Reproducir / pausar"],
   "Openen / sluiten": ["Open / close","Ouvrir / fermer","Öffnen / schließen","Abrir / cerrar"],
   "Spelers kiezen": ["Choose players","Choisir les lecteurs","Player auswählen","Elegir reproductores"],

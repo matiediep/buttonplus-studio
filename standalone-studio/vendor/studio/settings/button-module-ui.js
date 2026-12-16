@@ -60,6 +60,10 @@ document.addEventListener('click', event => {
   if(part.slot<0||part.template||part.design)return;
   prepareDesignDraft(null,'modules',true,draft);
   editor.placement={panel:panel().id,page:page().id,slot:part.slot};
+  editor.inlineKey=true;
+  editor.moduleGroup='display';
+  panelDesign.mode='edit';
+  panelDesign.slot=2+part.slot*2+buttonActionSide();
   editorRender();
  }else editDesign(null,'modules',true,draft);
 });
@@ -149,18 +153,26 @@ function selectModuleGroup(group) {
 function moduleEditor(module) {
  const side = buttonActionSide();
  const measurement = ButtonFaces.measurement(module, side);
- const free=activeFreeButtonLayout(module,side);
  const group=editor.moduleGroup??'actions';
+ const lighting=()=>measurement
+  ? `<p class="muted">${studioT("Bij een waarde blijft het statuslampje uit.")}</p>`
+  : buttonStatusEditor(module,side);
+ if(editor.inlineKey&&group==='lighting')return lighting();
+ const free=activeFreeButtonLayout(module,side);
  const appearance=buttonLayoutChoice(module,side);
  const layoutSettings=measurement?measurementLayoutSections(module,side,measurement):
   free?[]:fixedButtonLayoutSections(module,side);
- const lighting = measurement
-  ? `<p class="muted">${studioT("Bij een waarde blijft het statuslampje uit.")}</p>`
-  : buttonStatusEditor(module,side);
- const actions=assignedButtonSections(module,side);
- const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none'||(editor.placement&&placedAction(side,id))).length;
- const groups=[['actions','Acties'],['display','Weergave'],['lighting','Statuslampje']];
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
+ const display=`  ${free?freeButtonFields(free,side):''}
+  ${screenEditorSections(`module-${side}`,[
+   ...valueSettings,...layoutSettings,['display','Schermindeling',appearance]
+  ],{openFirst:false,initialSection:'display'})}
+  ${free?freeButtonBackgroundProperties(module,side):''}
+`;
+ if(editor.inlineKey)return freeButtonAddMenu(module,side)+(free?moduleEditorScreenPreview(module,side):'')+display;
+ const actions=assignedButtonSections(module,side);
+ const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;
+ const groups=[['actions','Acties'],['display','Weergave'],['lighting','Statuslampje']];
  return `<section id="module-settings" class="screen-side-properties" aria-labelledby="module-side-title">
   <div class="module-heading"><h3 id="module-side-title">${studioT(side?'Rechterknop':'Linkerknop')}</h3>
    <small>${studioT('⟦0⟧ van 4 ingesteld',{0:count})}</small></div>
@@ -172,13 +184,9 @@ function moduleEditor(module) {
    ${screenEditorSections(`module-actions-${side}`,actions,{openFirst:false})}
   </div>
   <div data-module-panel="display" id="module-display" ${group==='display'?'':'hidden'}>
-  ${free?freeButtonFields(free,side):''}
-  ${screenEditorSections(`module-${side}`,[
-   ...valueSettings,...layoutSettings,['display','Schermindeling',appearance]
-  ],{openFirst:false,initialSection:'display'})}
-  ${free?freeButtonBackgroundProperties(module,side):''}
+  ${display}
   </div>
-  <div data-module-panel="lighting" id="module-lighting" ${group==='lighting'?'':'hidden'}>${lighting}</div>
+  <div data-module-panel="lighting" id="module-lighting" ${group==='lighting'?'':'hidden'}>${lighting()}</div>
  </section>`;
 }
 
@@ -325,5 +333,6 @@ document.addEventListener('input', event => {
  } else if (measureInput !== undefined) {
   ButtonFaces.measurement(module, buttonSide)[measureInput] = input.value;
  } else return;
- $('#modal .module-editor-preview').innerHTML = modulePreview(module);
+ if(editor.inlineKey)refreshPanelKeyPreview();
+ else $('#modal .module-editor-preview').innerHTML = modulePreview(module);
 });

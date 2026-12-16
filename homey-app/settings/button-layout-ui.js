@@ -212,7 +212,7 @@ function selectedFreeField(side,count) {
 
 function moduleEditorScreenPreview(module,side) {
  const display=`<div class="libpreview module-editor-preview">${modulePreview(module)}</div>`;
- const preview=editor?.placement?panelEditorContext(display):display;
+ const preview=editor?.inlineKey?'':editor?.placement?panelEditorContext(display):display;
  const canvas=freeButtonEditorCanvas(module,side);
  if(!canvas)return preview;
  return `<div class="module-preview-stack" data-zoom-side="${side}">
@@ -390,6 +390,7 @@ function editableLayout(module, side) {
 }
 
 function refreshButtonLayoutPreview() {
+ if(editor.inlineKey)refreshPanelKeyPreview();
  const preview = $('#modal .module-editor-preview');
  if (preview) preview.innerHTML = modulePreview(editor.item);
  for (const node of document.querySelectorAll('[data-free-field]')) {

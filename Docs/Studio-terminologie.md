@@ -59,6 +59,7 @@ Behoud door gebruikers gekozen namen, opgeslagen ontwerpen, technische identifie
 - **Bewerken** toont na een klik op een knop de bijbehorende instellingen per kliktype. Lampen en spelers kies je per pagina. **Sjabloon opslaan** past het gedrag en de weergave aan voor alle pagina’s met dat sjabloon.
 - **Pagina beheren** naast de paginakeuze wijzigt de naam, volgorde en startpagina. De volgorde staat los van de posities op de navigatiekaart.
 - **Uit bibliotheek** toont eerst een voorbeeld. **Toepassen** koppelt het bestaande onderdeel. **Eigen kopie bewerken** maakt een zelfstandig ontwerp. Bij een gedeeld sjabloon blijven gedeelde onderdelen gedeeld.
-- **Zonder koppeling** toont de onderliggende knopactie voor dat kliktype. Een paginakoppeling heeft voorrang en blijft op de pagina bij het kopiëren van een knop.
+- **Actie kiezen** toont de beschikbare acties per kliktype naast het paneel. **Weergave** en **Statuslampje** gebruiken hetzelfde kader. Knop kopiëren en sjabloonbeheer horen bij **Pagina beheren**. Een nieuw sjabloon begin je via **Pagina toevoegen**.
+- **Bestemming wijzigen** wijzigt de paginakoppeling. **Pincode vragen** gebruikt een PIN-scherm uit de bibliotheek en de pincodes van het paneel. **Koppeling verwijderen** behoudt de pagina en maakt de onderliggende knopactie weer actief. Een paginakoppeling blijft op de pagina bij het kopiëren van een knop.
 - **Live testen** kan echte acties uitvoeren. De PIN-tussenstap gebruikt een zichtbare testcode. **Voorbeeld openen** bij de paneelopbouw simuleert alleen de indeling en het bladeren.
 - **Ongedaan maken** herstelt één ontwerpstap binnen dezelfde werkruimte en revisie. Het draait geen apparaatopdrachten of plaatsingen terug.

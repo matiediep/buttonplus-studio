@@ -1116,7 +1116,7 @@ function modal(title,subtitle,body,foot='',{fullScreen=false,nameField='',header
  if(!d.open)d.showModal();
  if(scrollTop!==undefined)$('#modal .modalbody').scrollTop=scrollTop;
 }
-function closeModal(){if(editor && (editor.objectCopies?.length || JSON.stringify(editor.item)!==editor.original)){if(!$('#discard-confirm'))$('#modal .modalbody').insertAdjacentHTML('afterbegin',("<div class=\"sim-banner discard-confirm\" id=\"discard-confirm\" role=\"alert\"><strong>" + studioT("Wijzigingen nog niet bewaard") + "</strong><p>" + studioT("Wil je ze verwerpen en dit venster sluiten?") + "</p><div class=\"row\"><button data-action=\"keep-editing\">" + studioT("Verder bewerken") + "</button><button class=\"danger\" data-action=\"discard-editor\">" + studioT("Verwerpen en sluiten") + "</button></div></div>"));$('#discard-confirm').scrollIntoView({block:'nearest'});return}editor=null;$('#modal').close()}
+function closeModal(){if(editor && (editor.objectCopies?.length || JSON.stringify(editor.item)!==editor.original)){if(!$('#discard-confirm'))$(editor.inlineKey?'.compose-inline':'#modal .modalbody').insertAdjacentHTML('afterbegin',("<div class=\"sim-banner discard-confirm\" id=\"discard-confirm\" role=\"alert\"><strong>" + studioT("Wijzigingen nog niet bewaard") + "</strong><p>" + studioT("Wil je ze verwerpen en dit venster sluiten?") + "</p><div class=\"row\"><button data-action=\"keep-editing\">" + studioT("Verder bewerken") + "</button><button class=\"danger\" data-action=\"discard-editor\">" + studioT("Verwerpen en sluiten") + "</button></div></div>"));$('#discard-confirm').scrollIntoView({block:'nearest'});return}editor=null;$('#modal').close()}
 function designPickerPreview(kind, design, interactive = false) {
  return kind==='screens'?screenHTML(design):modulePreview(design,interactive);
 }
@@ -1146,6 +1146,7 @@ function redrawEditorAt(focus) {
 }
 
 function editorRender() {
+ if(editor.inlineKey){render();return;}
  let {kind,item:x}=editor,used=useCount(x.id,kind);
  if(kind==='screens'&&!x.elements)x.elements=defaultElements(x);
  const save=`<button class="primary" data-action="save-design">${studioT("Opslaan")}</button>`;
@@ -1470,7 +1471,7 @@ function screenEditorSections(group, fields, {openFirst=true,initialSection}={})
 }
 
 function revealEditorSection(target) {
- if(!target?.closest?.('#modal'))return;
+ if(!target?.closest?.('#modal,.compose-inline'))return;
  const objectPanel=target.closest('[data-object-group]');
  if(objectPanel?.hidden)showObjectGroup(objectPanel.dataset.objectGroup);
  const modulePanel=target.closest('[data-module-panel]');
@@ -1795,6 +1796,10 @@ async function selectScreenButton(button) {
 
 function options(arr,current){return arr.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled||handleTemplateBackClick(e,b))return;const a=b.dataset.action,v=b.dataset.value;
+ if(editor?.inlineKey&&a==='save-panel-draft')return $('.compose-inline [data-action="save-design"]').click();
+ if(editor?.inlineKey&&b.closest('#app')&&!b.closest('.compose-inspector')&&!a.startsWith('compose-')){
+  return leavePanelEditor(()=>{if(b.isConnected)b.click();else render();});
+ }
  if(a==='library-help'){
   const current=document.querySelector('[data-studio-tip="panel-library-intro"]');
   if(current&&view==='library'){current.querySelector('button').focus();return;}
@@ -1848,6 +1853,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='device-page-preview'){await navigateDevicePagePreview(v,b);return;}
  if(a==='delete-design'){showDesignDeletion(b.dataset.kind,v);return;}
  if(a==='confirm-delete-design'){deleteLibraryDesign(b.dataset.kind,v);return;}
+ if(a==='screen-button-actions'&&editor?.placement)return leavePanelEditor(()=>inspectDesignKey(Number(v)));
  if(a==='screen-button-actions')return selectScreenButton(b);
  if(a==='object-group'){showObjectGroup(v);return;}
  if(a==='screen-add-first'){
@@ -1880,7 +1886,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   return;
  }
  if(a==='open-weather-templates'||(['edit-design','new-design'].includes(a)&&tab==='modules'))await ensureEditorCatalogue();
- if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';if(v==='library')tab='pages';if(v==='configuration')settingsOverview=compactSettings();view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':editor=null;$('#modal').close();await b.afterClose?.();break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
+ if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';if(v==='library')tab='pages';if(v==='configuration')settingsOverview=compactSettings();view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':{const inline=editor?.inlineKey;editor=null;$('#modal').close();if(inline&&!b.afterClose)render();await b.afterClose?.();}break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
  navigateBrowserPreview(b,+v);
  break;
 }case'simulate-button':await testPreviewButton(b);break;case'save-panel-draft':await savePanelDraft();break;case'prepare-panel-deploy':await preparePanelDeployment(panelId);break;
@@ -1923,7 +1929,7 @@ case'remove-text-icon':{
  break;
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
-case'remove-background':removeScreenBackground();break;case'save-design':{if(editor.placement&&!placementCurrent(editor.placement)){toast(studioT('De pagina is gewijzigd. Open de pagina opnieuw.'));break;}const invalid=$('#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;const imageError=artworkError(item,kind);if(imageError){toast(studioError(imageError));break}if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(editor.placement)rememberPanelChange(kind==='screens'?'screen':'button');if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
+case'remove-background':removeScreenBackground();break;case'save-design':{if(editor.placement&&!placementCurrent(editor.placement)){toast(studioT('De pagina is gewijzigd. Open de pagina opnieuw.'));break;}const invalid=$(editor.inlineKey?'.compose-inline :is(input,textarea):invalid':'#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;const imageError=artworkError(item,kind);if(imageError){toast(studioError(imageError));break}if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(editor.placement)rememberPanelChange(kind==='screens'?'screen':'button');if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
 const savedPanel=panelId,savedPage=pageId;
 if(isNew&&editor.placement)attachPanelPart(editor.placement,item.id);
 state.panels.forEach(p=>{if(globalsChanged||p.pages.some(pg=>panelUsesDesign(pg,kind,item.id)))p.dirty=true});
@@ -2037,7 +2043,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-compose-filter],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-compose-pin],[data-compose-pin-template],[data-compose-filter],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();
