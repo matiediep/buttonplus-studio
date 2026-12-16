@@ -998,6 +998,9 @@ button.publish-needed{color:#8a4b0b;background:#fff0d6;border-color:#d9b16b}
 .palette-trigger{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;text-align:left;background:#fff;border:1px solid #cbd6d9;border-radius:8px;padding:9px 12px;cursor:pointer;font:inherit;color:inherit}
 .palette-trigger:hover{border-color:#126c58;background:#f7faf8}.palette-trigger:focus-visible,.palette-choice:focus-visible{outline:3px solid #126c58;outline-offset:3px}
 .palette-current-name{flex:1;font-size:13px}.palette-chevron{color:#64747c}.palette-select select[hidden],.palette-select input[hidden]{display:none}
+#palette-add{max-width:410px}
+#palette-add .palette-color-preview{height:115px}
+#palette-add [role=alert]:not(:empty){margin-top:12px;color:#a63636}
 #palette-picker{width:min(680px,calc(100vw - 24px));max-height:85vh;border:1px solid #d6e2dd;border-radius:16px;padding:0}
 #palette-picker .modalbody{max-height:65vh;overflow:auto;padding:22px}.palette-choice-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .palette-choice{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;background:#fff;border:2px solid #e2e8e5;border-radius:10px;text-align:left;cursor:pointer;min-width:0;color:#24372e}

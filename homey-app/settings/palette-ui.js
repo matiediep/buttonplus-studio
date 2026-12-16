@@ -31,6 +31,7 @@ function designColorField(label, attributes, object, key='color', fallback='#FFF
  return palettePickerField(studioT(label),attributes,selected,options,color,hideLabel);
 }
 let palettePickerTarget=null,palettePickerOpener=null;
+/** Show named colours and the shortcut to the palette configuration. */
 function openPalettePicker(button){
  const target=button.closest('.palette-select').querySelector('select');
  if(!target)return;
@@ -44,7 +45,10 @@ function openPalettePicker(button){
  const named=new Map(options.filter(option=>option.value).map(option=>[option.value,option]));
  const families=ColorPalette.groups(ColorPalette.colors(state).filter(color=>named.has(color.id)));
  const swatches=families.map(({name,colors})=>`<section class="palette-family"><h3>${studioT(name)}</h3><div class="palette-choice-grid">${colors.map(color=>tile(named.get(color.id))).join('')}</div></section>`).join('');
- dialog.innerHTML=`<div class="modalhead"><div><h2 id="palette-picker-title">${studioT('Kies een kleur')}</h2><p>${esc(button.getAttribute('aria-label'))}</p></div><button type="button" data-palette-close aria-label="${studioT('Venster sluiten')}">✕</button></div><div class="modalbody">${defaults?`<div class="palette-choice-grid palette-default-option">${defaults}</div>`:''}<div class="palette-families">${swatches}</div></div>`;
+ dialog.innerHTML=`<div class="modalhead"><div><h2 id="palette-picker-title">${studioT('Kies een kleur')}</h2><p>${esc(button.getAttribute('aria-label'))}</p></div><button type="button" data-palette-close aria-label="${studioT('Venster sluiten')}">✕</button></div><div class="modalbody">${defaults?`<div class="palette-choice-grid palette-default-option">${defaults}</div>`:''}<div class="palette-families">${swatches}</div></div>
+  <div class="modalfoot">${ColorPalette.colors(state).length>=100?
+   `<small>${studioT('Je kunt maximaal honderd kleuren bewaren.')}</small>`:
+   `<button type="button" class="primary" data-palette-add>${studioT('+ Kleur toevoegen')}</button>`}</div>`;
  dialog.showModal();
  (dialog.querySelector('[aria-pressed="true"]')||dialog.querySelector('.palette-choice'))?.focus({preventScroll:true});
 }
@@ -65,6 +69,7 @@ function choosePaletteColor(value){
 document.addEventListener('click',event=>{
  const open=event.target.closest('[data-palette-open]');
  if(open){openPalettePicker(open);return;}
+ if(event.target.closest('[data-palette-add]')){openPickerColorSettings();return;}
  const choice=event.target.closest('[data-palette-value]');
  if(choice){choosePaletteColor(choice.dataset.paletteValue);return;}
  if(event.target.closest('[data-palette-close]')||event.target.id==='palette-picker')document.querySelector('#palette-picker')?.close();
@@ -74,15 +79,91 @@ document.addEventListener('click',event=>{
 function buttonStatusEditor(module,side){const c=ColorPalette.button(module,side);return `${ButtonFaces.hasStates(module,side)?paletteSelect(studioT("Kleur bij aan"),`data-led-side="${side}" data-led-field="on"`,c.on):''}${paletteSelect(ButtonFaces.hasStates(module,side)?studioT("Kleur bij uit"):studioT("Kleur in rust"),`data-led-side="${side}" data-led-field="off"`,c.off)}<label class="toggleline"><input type="checkbox" data-led-side="${side}" data-led-field="pulse" ${c.pulse?'checked':''}>${studioT("Kort oplichten bij indrukken")}</label>${c.pulse?paletteSelect(studioT("Kleur van de highlight"),`data-led-side="${side}" data-led-field="pulseColor"`,c.pulseColor)+`<label class="toggleline"><input type="checkbox" data-led-side="${side}" data-led-field="pulseScreen" ${c.pulseScreen?'checked':''}>${studioT("Tekst en iconen op het knopscherm laten mee oplichten")}</label>`:''}`}
 function modulePreviewOn(m,i){if(!ButtonFaces.hasStates(m,i))return false;if(editor?.kind==='modules'&&editor.item===m&&buttonActionSide()===i&&canSimulateModuleState(m)&&editor.ledPreview!=='auto')return editor.ledPreview==='on';const [type,id,cap]=String(m?.actions[i]||'none').split('|');return type==='toggle'&&catalog.devices.find(d=>d.id===id)?.capabilities.find(c=>c.id===cap)?.value===true}
 function moduleLedColor(m,i){if(!m||ButtonFaces.isMeasurement(m,i))return '#000000';const c=ColorPalette.button(m,i);if(editor?.item===m&&editor.ledPreview==='pulseColor'&&buttonActionSide()===i)return ColorPalette.resolve(state,c.pulseColor)||'#000000';return ColorPalette.resolve(state,modulePreviewOn(m,i)?c.on:c.off)||'#000000'}
+/** Use the same defaults when adding in Settings or from a design. */
+function newPaletteColor(count){
+ return {id:'color-'+Date.now(),name:studioT("Nieuwe kleur")+' '+(count+1),color:'#8D9BA5'};
+}
+
+/** Append only the new entry. Preserve page, template and editor references across the save. */
+async function appendPickerColor(entry){
+ const design=state,previous=design.palette;
+ const palette=[...ColorPalette.colors(design),entry];
+ ColorPalette.validate({...design,palette});
+ design.palette=palette;
+ try{
+  persist();
+  await queueSave({notifyError:false});
+ }catch(error){
+  if(design.palette===palette){
+   if(previous)design.palette=previous;
+   else delete design.palette;
+  }
+  throw error;
+ }
+ if(state!==design||design.palette!==palette)return false;
+ if(paletteDraft)paletteDraft.push({...entry});
+ return true;
+}
+
+/** Open the palette configuration for one new colour without unmounting the caller. */
+function openPickerColorSettings(){
+ const target=palettePickerTarget,design=state;
+ if(!target?.isConnected)return;
+ const entry=newPaletteColor(ColorPalette.colors(state).length);
+ const dialog=document.createElement('dialog');
+ dialog.id='palette-add';
+ dialog.setAttribute('aria-labelledby','palette-add-title');
+ dialog.innerHTML=`<form>
+  <div class="modalhead"><div><h2 id="palette-add-title">${studioT('Nieuwe kleur')}</h2>
+   <p>${studioT('Instellingen')} → ${studioT('Kleurenpalet')}</p></div></div>
+  <div class="modalbody">${paletteCard(entry)}<div role="alert"></div></div>
+  <div class="modalfoot"><button type="button">${studioT('Annuleren')}</button>
+   <button type="submit" class="primary">${studioT('Kleurenpalet bewaren')}</button></div>
+ </form>`;
+ const form=dialog.querySelector('form'),name=form.elements.namedItem('name');
+ const cancel=form.querySelector('button[type=button]'),save=form.querySelector('button[type=submit]');
+ cancel.onclick=()=>dialog.close();
+ dialog.oncancel=event=>{if(save.disabled)event.preventDefault();};
+ dialog.onclose=()=>dialog.remove();
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(save.disabled)return;
+  if(state!==design||target!==palettePickerTarget||!target.isConnected)return dialog.close();
+  entry.name=name.value.trim();
+  entry.color=form.elements.namedItem('color').value;
+  for(const control of form.elements)control.disabled=true;
+  try{
+   if(!await appendPickerColor(entry))return dialog.close();
+  }catch(error){
+   for(const control of form.elements)control.disabled=false;
+   form.querySelector('[role=alert]').textContent=studioError(error.message);
+   name.select();
+   return;
+  }
+  dialog.close();
+  for(const select of document.querySelectorAll('.palette-select select')){
+   if(![...select.options].some(option=>option.value===entry.id))select.add(new Option(entry.name,entry.id));
+  }
+  if(target===palettePickerTarget&&target.isConnected)choosePaletteColor(entry.id);
+ };
+ document.body.append(dialog);
+ dialog.showModal();
+ name.select();
+}
+
+/** Render a settings card for an existing palette entry or a single new colour. */
+function paletteCard(c,i){
+  const adding=i===undefined;
+  const field=key=>adding?`name="${key}" required`:`data-palette-index="${i}" data-palette-field="${key}"`;
+  const removeLabel=esc(studioT("Kleur ⟦1⟧ verwijderen",{1:paletteColorName(c)}));
+  const removeButton=adding?'':`<button type="button" class="palette-delete" data-action="delete-palette-color" data-value="${esc(c.id)}" aria-label="${removeLabel}" title="${studioT("Kleur verwijderen")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>`;
+  return `<article class="palette-card"><div class="palette-color-preview" style="background:${c.color}"><input type="color" ${field("color")} value="${c.color}" aria-label="${studioT("Kleurwaarde van ⟦3⟧", {3: esc(paletteColorName(c))})}"><span aria-hidden="true">✎</span>${removeButton}</div><div class="palette-card-body"><label class="field"><span>${studioT("Kleurnaam")}</span><input ${field("name")} value="${esc(paletteColorName(c))}" maxlength="40"></label><div class="row spread"><code class="palette-hex">${c.color.toUpperCase()}</code>${adding?'':`<small>${studioT("⟦7⟧ onderdelen", {7: paletteUseCount(c.id)})}</small>`}</div></div></article>`;
+ }
+
+/** Manage all named colours in Settings. */
 function paletteView(){paletteDraft??=ColorPalette.colors(state).map(c=>({...c}));
  const indices=new Map(paletteDraft.map((color,index)=>[color.id,index]));
- const groups=ColorPalette.groups(paletteDraft).map(({name,colors})=>`<section class="palette-family"><h3>${studioT(name)}</h3><div class="palette-grid">${colors.map(paletteCard).join('')}</div></section>`).join('');
- function paletteCard(c){
-  const i=indices.get(c.id);
-  const removeLabel=esc(studioT("Kleur ⟦1⟧ verwijderen",{1:paletteColorName(c)}));
-  const removeButton=`<button type="button" class="palette-delete" data-action="delete-palette-color" data-value="${esc(c.id)}" aria-label="${removeLabel}" title="${studioT("Kleur verwijderen")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>`;
-  return `<article class="palette-card"><div class="palette-color-preview" style="background:${c.color}"><input type="color" data-palette-index="${i}" data-palette-field="color" value="${c.color}" aria-label="${studioT("Kleurwaarde van ⟦3⟧", {3: esc(paletteColorName(c))})}"><span aria-hidden="true">✎</span>${removeButton}</div><div class="palette-card-body"><label class="field"><span>${studioT("Kleurnaam")}</span><input data-palette-index="${i}" data-palette-field="name" value="${esc(paletteColorName(c))}" maxlength="40"></label><div class="row spread"><code class="palette-hex">${c.color.toUpperCase()}</code><small>${studioT("⟦7⟧ onderdelen", {7: paletteUseCount(c.id)})}</small></div></div></article>`;
- }
+ const groups=ColorPalette.groups(paletteDraft).map(({name,colors})=>`<section class="palette-family"><h3>${studioT(name)}</h3><div class="palette-grid">${colors.map(color=>paletteCard(color,indices.get(color.id))).join('')}</div></section>`).join('');
  return `<div class="configuration-section-heading"><h2>${studioT("Kleurenpalet")}</h2><p>${studioT("Geef kleuren een herkenbare naam en gebruik ze voor tekst en knoppen op je panelen.")}</p></div><div class="palette-intro"><div><strong>${studioT("Zachte, heldere en felle kleuren per kleurfamilie")}</strong><p>${studioT("Rustig blauw is standaard de kleur bij aan. Bij uit blijft het lampje standaard donker.")}</p></div><button data-action="add-palette-color">${studioT("+ Kleur toevoegen")}</button></div><div class="palette-manage-families">${groups}</div><div class="savebar"><div><strong>${studioT("Eén kleurenpalet voor je hele huis")}</strong><small>${studioT("Kleuren van gekoppelde sjablonen worden na bewaren op bereikbare panelen bijgewerkt als het ontwerp al up-to-date was.")}</small></div><button class="primary" data-action="save-palette">${studioT("Kleurenpalet bewaren")}</button></div>`}
 function paletteUseCount(id){
  const designUses=[...ColorPalette.designFields(state)].filter(([object,key])=>object[key+'Id']===id).length;
@@ -98,7 +179,7 @@ function paletteUseCount(id){
 async function paletteAction(action,value){
  if(action==='add-palette-color'){
   if(paletteDraft.length>=100){toast(studioT("Je kunt maximaal honderd kleuren bewaren."));return true;}
-  paletteDraft.push({id:'color-'+Date.now(),name:studioT("Nieuwe kleur")+' '+(paletteDraft.length+1),color:'#8D9BA5'});
+  paletteDraft.push(newPaletteColor(paletteDraft.length));
   render();
   document.querySelector(`[data-palette-index="${paletteDraft.length-1}"][data-palette-field="name"]`)?.focus();
   return true;
@@ -152,7 +233,16 @@ async function paletteAction(action,value){
  }
  return false;
 }
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.paletteField){const c=paletteDraft[+t.dataset.paletteIndex];c[t.dataset.paletteField]=t.value;const card=t.closest('.palette-card');if(t.dataset.paletteField==='color'){card.querySelector('.palette-color-preview').style.background=t.value;card.querySelector('.palette-hex').textContent=t.value.toUpperCase()}}if(t.dataset.ledField&&editor)updateStatusLight(t);});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.paletteField)paletteDraft[+t.dataset.paletteIndex][t.dataset.paletteField]=t.value;
+ if(t.type==='color'&&t.closest('.palette-card')){
+  const card=t.closest('.palette-card');
+  card.querySelector('.palette-color-preview').style.background=t.value;
+  card.querySelector('.palette-hex').textContent=t.value.toUpperCase();
+ }
+ if(t.dataset.ledField&&editor)updateStatusLight(t);
+});
 
 /** Preview only the edited side, even if the device currently reports the opposite state. */
 function updateStatusLight(input){

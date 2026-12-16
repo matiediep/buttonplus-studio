@@ -815,7 +815,6 @@ const StudioMessages = {
   "Icoon voor ⟦0⟧": ["Icon for ⟦0⟧", "Icône pour ⟦0⟧", "Icon für ⟦0⟧", "Icono para ⟦0⟧"],
   "IJsgrijs": ["Ice grey", "Gris glacier", "Eisgrau", "Hielo gris"],
   "Hemelsblauw": ["Sky blue", "Bleu ciel", "Himmelblau", "Cielo azul"],
-  "Voeg kleuren toe via Configuratie → Kleurenpalet.": ["Add colors under Settings → Color palette.", "Ajoutez des couleurs dans Paramètres → Palette de couleurs.", "Hinzufügen von Farben unter Einstellungen → Farbpalette.", "Añadir colores bajo Ajustes → Paleta de color."],
   "Terugkeerpagina": ["Return page", "Page de retour", "Rückfahrtseite", "Página de regreso"],
   "Terugkeerpagina zonder herkomst": ["Return page when there is no previous page", "Page de retour sans page précédente", "Rückgabeseite, wenn keine vorherige Seite vorhanden ist", "Página de regreso cuando no hay página anterior"],
   "Terug naar herkomstpagina": ["Back to where you came from", "Retour à la page d’origine", "Zurück zum Ausgangspunkt", "Volver a la página de origen"],

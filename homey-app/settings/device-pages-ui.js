@@ -1029,7 +1029,6 @@ function bindPageTemplateAppearance(form,item){
    <section class="page-appearance-section" aria-labelledby="${prefix}appearance-colors">
     <h3 id="${prefix}appearance-colors">${studioT('Kleuren')}</h3>
     <div class="page-appearance-grid">${fields.join('')}</div>
-    <p class="configuration-hint">${studioT('Voeg kleuren toe via Configuratie → Kleurenpalet.')}</p>
    </section>
    ${batteryThresholds?`<section class="page-appearance-section" aria-labelledby="${prefix}appearance-battery">
     <h3 id="${prefix}appearance-battery">${studioT('Accuniveau')}</h3><div class="page-appearance-grid">${batteryThresholds}</div>
