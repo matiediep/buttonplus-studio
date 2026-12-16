@@ -1,4 +1,7 @@
 #include "wifi_setup.h"
+#include "wifi_maintenance.h"
+#include "panel_design.h"
+#include "firmware_update.h"
 #include "wifi_portal.h"
 #include "panel_http.h"
 #include "panel_ethernet.h"
@@ -253,14 +256,42 @@ esp_err_t wifi_setup_prepare_reset(void) {
     return ESP_OK;
 }
 
-static void set_station(const credentials *value) {
+// Use signal-ranked all-channel selection only for a weak-signal reconnect.
+static void set_station(const credentials *value, bool reselect) {
     wifi_config_t config = {0};
+    if (reselect) {
+        config.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+        config.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
+    }
     memcpy(config.sta.ssid, value->ssid, strlen(value->ssid));
     memcpy(config.sta.password, value->password, strlen(value->password));
     config.sta.threshold.authmode = value->password[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
     esp_err_t error = esp_wifi_set_config(WIFI_IF_STA, &config);
     if (error == ESP_OK) error = esp_wifi_connect();
     if (error != ESP_OK) ESP_LOGW(TAG, "Start station connection: %s", esp_err_to_name(error));
+}
+
+// Sample once per hour on the supervisor, without blocking on a manual scan.
+static void check_station_signal(int64_t now, bool connected) {
+    static int64_t deadline;
+    if (!wifi_check_due(now, &deadline, connected) || forced || trying || switch_pending ||
+        now < remote_result_until || wifi_portal_active() || wifi_portal_has_ap() ||
+        firmware_update_trial() || wifi_transfer_recent() || !atomic_load(&accept_input) ||
+        atomic_exchange(&scanning, true)) return;
+    if (atomic_load(&accept_input)) {
+        deadline = now + WIFI_CHECK_INTERVAL_US;
+        size_t size;
+        const uint8_t *setting = panel_design_record(DESIGN_WIFI_AUTO_RECONNECT, 0, 0, &size);
+        int rssi;
+        if ((!setting || (size == 1 && setting[0])) && esp_wifi_sta_get_rssi(&rssi) == ESP_OK &&
+            wifi_signal_weak(rssi) && esp_wifi_disconnect() == ESP_OK) {
+            ESP_LOGI(TAG, "Weak signal (%d dBm), reselecting access point", rssi);
+            atomic_store(&station_ipv4, 0);
+            set_station(&saved, true);
+            next_retry = now + RETRY_US;
+        }
+    }
+    atomic_store(&scanning, false);
 }
 
 static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
@@ -304,7 +335,7 @@ esp_err_t wifi_setup_init(void) {
     atomic_store(&radio_on, true);
     if (saved.ssid[0]) {
         ESP_LOGI(TAG, "Stored network found; trying station before starting setup");
-        set_station(&saved);
+        set_station(&saved, false);
         offline_since = esp_timer_get_time();
         next_retry = offline_since + RETRY_US;
     } else {
@@ -386,7 +417,7 @@ void wifi_setup_tick(bool requested) {
         if (needs_radio) {
             if (esp_wifi_start() == ESP_OK) {
                 atomic_store(&radio_on, true);
-                if (!switch_pending && saved.ssid[0]) set_station(&saved);
+                if (!switch_pending && saved.ssid[0]) set_station(&saved, false);
             }
         } else {
             if (wifi_portal_active() || wifi_portal_has_ap()) wifi_portal_stop();
@@ -400,7 +431,7 @@ void wifi_setup_tick(bool requested) {
         atomic_store(&station_ipv4, 0);
         if (remote_trial) esp_wifi_disconnect();
         const credentials *target = trying ? &trial : &saved;
-        if (target->ssid[0]) set_station(target);
+        if (target->ssid[0]) set_station(target, false);
         switch_pending = false;
         next_retry = now + RETRY_US;
     }
@@ -481,6 +512,7 @@ void wifi_setup_tick(bool requested) {
         if (panel_http_send("core/wifi/status", message, sizeof(message))) remote_announce_at = now + 3000000;
     }
 
+    check_station_signal(now, online && !wired && saved.ssid[0] && atomic_load(&radio_on));
     if ((online || wired) && !trying) {
         ever_online = true;
         offline_since = 0;

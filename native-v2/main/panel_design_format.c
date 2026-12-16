@@ -23,6 +23,7 @@ static const design_index *checking_design;
 // Maps a supported record identifier to its unique slot.
 record *panel_design_index_record(design_index *design, uint8_t kind, uint8_t page, uint8_t id) {
     if (page > PANEL_MAX_PAGES) return NULL;
+    if (kind == DESIGN_WIFI_AUTO_RECONNECT && !page && !id) return &design->wifi_auto_reconnect;
     if (kind == DESIGN_MEDIA_ART && !page && !id) return &design->media_art;
     if (kind == DESIGN_SOURCE && page == 0 && id == 0) return &design->source;
     if (kind == DESIGN_MAIN_IMAGES && !page && !id) return &design->main_images;
@@ -209,6 +210,8 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
     panel_config decoded;
     const panel_config *core = &decoded;
     if (p != end || !panel_config_decode(&decoded, (const panel_config *)next->core.data, next->core.size)) return false;
+    const record wifi = next->wifi_auto_reconnect;
+    if (wifi.data && (wifi.size != 1 || wifi.data[0] > 1)) return false;
     if (next->media_art.data && !media_art_valid(next->media_art.data,next->media_art.size,core->count)) return false;
     if (!source_valid(next->source) || !main_images_valid(next->main_images)) return false;
     unsigned favorite_edge;

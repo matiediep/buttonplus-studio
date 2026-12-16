@@ -679,6 +679,9 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     wire.writeUInt32LE(panel.homeReturnSeconds);
     records.push(record(19,0,0,wire));
   }
+  // The missing record keeps existing designs enabled without changing their wire format.
+  if (panel.deviceSettings?.wifiAutoReconnect === false && firmwareBuild >= 357)
+    records.push(record(29,0,0,Buffer.of(0)));
   if (panel.deviceSettings?.autoBrightnessEnabled !== undefined)
     records.push(record(5,0,0,Buffer.from([Number(panel.deviceSettings.autoBrightnessEnabled)])));
   const standby = panel.standby;

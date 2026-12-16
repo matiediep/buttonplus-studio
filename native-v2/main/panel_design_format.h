@@ -13,7 +13,7 @@ struct local_services {
 };
 // Indexes records without copying their payloads.
 typedef struct {
-    record media_art, local_sensors, page_parts, main_images, favorite_art, core, settings, start_page, home_return, lamp_hold, standby, clock, authentication, source, highlights[16], main[17], buttons[16], images[17][32], icons[CUSTOM_ICON_COUNT];
+    record wifi_auto_reconnect, media_art, local_sensors, page_parts, main_images, favorite_art, core, settings, start_page, home_return, lamp_hold, standby, clock, authentication, source, highlights[16], main[17], buttons[16], images[17][32], icons[CUSTOM_ICON_COUNT];
     record alternate[DESIGN_ALTERNATE_MAX], context_buttons[DESIGN_ALTERNATE_MAX], screen_actions[PANEL_MAX_PAGES], incidents[PANEL_MAX_PAGES], pin_routes[PANEL_MAX_PAGES], device_lists[PANEL_MAX_PAGES], device_links[PANEL_MAX_PAGES];
     struct local_services *services;
 } design_index;

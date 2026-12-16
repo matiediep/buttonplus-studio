@@ -1,4 +1,5 @@
 #include "panel_design.h"
+#include "wifi_maintenance.h"
 #include "panel_http_design.h"
 #include "panel_core.h"
 #include "panel_media_overview.h"
@@ -103,7 +104,24 @@ int main(void) {
             assert(size < sizeof(data) && sscanf(line + i, "%2x", &n) == 1);
             data[size++] = n;
         }
-        if (line[0] == 'Y') {
+        if (line[0] == 'w') {
+            // Exercise station scheduling and the active design without an ESP radio.
+            int64_t due = 0;
+            const int64_t hour = INT64_C(3600000000);
+            assert(!wifi_check_due(1, &due, true));
+            assert(!wifi_check_due(hour, &due, true));
+            assert(wifi_check_due(hour + 1, &due, true));
+            assert(wifi_check_due(hour + 2, &due, true));
+            assert(!wifi_check_due(hour + 3, &due, false));
+            assert(!wifi_check_due(hour + 4, &due, true));
+            assert(wifi_check_due(2 * hour + 4, &due, true));
+            assert(!wifi_signal_weak(-74) && wifi_signal_weak(-75) && wifi_signal_weak(-90));
+            assert(!wifi_signal_weak(0) && !wifi_signal_weak(-128));
+            size_t bytes;
+            const uint8_t *setting = panel_design_record(DESIGN_WIFI_AUTO_RECONNECT, 0, 0, &bytes);
+            response[0] = setting ? setting[0] : 1;
+            reply(response, 1);
+        } else if (line[0] == 'Y') {
             assert(size==6);
             const uint32_t now=(uint32_t)data[2]|(uint32_t)data[3]<<8|(uint32_t)data[4]<<16|(uint32_t)data[5]<<24;
             response[0]=panel_auth_allow_on_page(data[0],data[1],now,false);reply(response,1);

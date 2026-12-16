@@ -52,6 +52,42 @@ async function run() {
             panels:[{id:'a',name:'Studio',count:1,pages:[1,2].map(n=>({id:`p${n}`,name:`P${n}`,
                 modules:['m'],screen:'s',enabled:true}))}]};
         const hw = {info:{firmware:'0.3.71',connectors:[{id:0,type:2},{id:1,type:1}]}};
+        if(process.argv.includes('--wifi')){
+            const desktop=require('../../standalone-studio/vendor/studio/lib/native/CompileDesign');
+            const draft=structuredClone(cfg);
+            const panel=draft.panels[0];
+            const record=Buffer.of(29,0,0,1,0,0,0,0);
+            for(const root of ['../../homey-app','../../standalone-studio/vendor/studio']){
+                const config=require(root+'/lib/StudioConfiguration');
+                assert.equal(config.schema.find(f=>f.id==='wifiAutoReconnect').value,true);
+                assert.throws(()=>config.validatePanel({deviceSettings:{wifiAutoReconnect:'false'}}));
+                config.validatePanel({deviceSettings:{wifiAutoReconnect:false}});
+            }
+            let sequence=1;
+            // Commit through the same staging route as the controller.
+            async function place(wire,valid=true){
+                const token=Buffer.of(sequence++,2,3,4);
+                assert.deepEqual(await call('S',Buffer.concat([token,wire])),Buffer.of(0));
+                assert.equal((await call('C',token))[4]===0,valid);
+            }
+            for(const [build,value,expected] of [[356,false,1],[357,undefined,1],[357,false,0],[357,true,1]]){
+                hw.info.firmware='0.3.'+build;
+                panel.deviceSettings=value===undefined?{}:{wifiAutoReconnect:value};
+                const {wire}=await compileDesign(draft,'a',hw);
+                assert.deepEqual((await desktop.compileDesign(draft,'a',hw)).wire,wire);
+                assert.equal(wire.includes(record),!expected);
+                await place(wire);
+                assert.equal((await call('w'))[0],expected);
+                if(!expected){
+                    const bad=Buffer.from(wire);
+                    bad[wire.indexOf(record)+7]=2;
+                    await place(bad,false);
+                    assert.equal((await call('w'))[0],0);
+                }
+            }
+            console.log('Hourly Wi-Fi timing, threshold, compatibility and design validation passed');
+            return;
+        }
         if(process.argv.includes('--text-fit')){
             const draft=structuredClone(cfg);
             const [reading,,label]=draft.screens[0].elements;

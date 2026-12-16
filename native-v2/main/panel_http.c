@@ -42,6 +42,7 @@
 #include "nvs.h"
 #include "shared_values.h"
 #include "wifi_setup.h"
+#include "wifi_maintenance.h"
 #include "panel_ethernet.h"
 
 #define COMMAND_BASE "/buttonplus/v1"
@@ -252,6 +253,17 @@ typedef struct {
 } bulk_job;
 
 static _Atomic(bulk_job *) pending_bulk;
+static atomic_uint transfer_until;
+
+// Reserve time for the bounded upload, its acknowledgement and commit.
+static void protect_transfer(void) {
+    atomic_store(&transfer_until, (unsigned)(esp_timer_get_time() / 1000000) + BULK_TOTAL_US / 1000000 + 30);
+}
+
+// Keep optional station maintenance out of authenticated transfers.
+bool wifi_transfer_recent(void) {
+    return esp_timer_get_time() / 1000000 < atomic_load(&transfer_until);
+}
 typedef struct {
     uint8_t bytes[LIVE_GRANT_HEADER + LIVE_GRANT_FIELDS * 2];
     size_t size;
@@ -481,6 +493,7 @@ static esp_err_t receive_bulk(httpd_req_t *req) {
             bound, length, expected) || mbedtls_ct_memcmp(signature, expected, sizeof(signature)))
         return reply(req, "403 Forbidden", "upload_unauthorized");
     renew_nonce(next);
+    protect_transfer();
     bulk_job job = {.size=size, .firmware=firmware};
     job.body = heap_caps_malloc(size + 15, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!job.body) return bulk_error(req, "upload_memory");
@@ -792,6 +805,9 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
         mbedtls_gcm_auth_decrypt(&gcm, payload_size, sealed, HTTP_IV_BYTES, NULL, 0,
             sealed + sealed_size - HTTP_TAG_BYTES, HTTP_TAG_BYTES, sealed + HTTP_IV_BYTES, item->bytes) == 0;
     mbedtls_gcm_free(&gcm);
+    if (decrypted && ((!strcmp(item->path, "firmware/request") && item->size && item->bytes[0] != FW_STATUS) ||
+        !strcmp(item->path, "core/design/commit") ||
+        !strcmp(item->path, "core/design/archive/get"))) protect_transfer();
     if (control) {
         const esp_err_t result = decrypted ? delegated_control_command(req, item, message, key, limited_key) :
             reply(req, "403 Forbidden", "");

@@ -741,6 +741,7 @@ async function savePanelTemperatureOffset(input){
   toast(studioError(error.message));
  }finally{input.disabled=false;}
 }
+// Display the per-design signal check only for compatible station firmware.
 function panelWifiSettings(p){
  const live=panelPresence(p.id);
  if(p.demo||live.missing)return '';
@@ -750,7 +751,9 @@ function panelWifiSettings(p){
  return configurationCard(IconLibrary.svg('wifi','#126c58',24),studioT('Wifi van het paneel'),studioT(supported
   ?'Kies een ander 2,4 GHz-netwerk of wijzig het wifi-wachtwoord. De koppeling blijft behouden.'
   :'Wifi wijzigen vanuit Studio vereist paneelfirmware 0.3.232 of nieuwer.'),
-  `<button type="button" data-action="panel-wifi-open" data-value="${esc(p.id)}" ${disabled?'disabled':''}>${studioT('Wifi wijzigen')}</button>`);
+  `${build&&Number(build[1])>=357?settingsField('wifiAutoReconnect'):
+    `<p>${studioT('Automatisch opnieuw verbinden bij zwakke wifi vereist paneelfirmware 0.3.357 of nieuwer.')}</p>`}
+   <button type="button" data-action="panel-wifi-open" data-value="${esc(p.id)}" ${disabled?'disabled':''}>${studioT('Wifi wijzigen')}</button>`);
 }
 function showPanelWifi(id){
  const p=state.panels.find(panel=>panel.id===id);
