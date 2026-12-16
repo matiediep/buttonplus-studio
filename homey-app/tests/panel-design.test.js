@@ -130,4 +130,81 @@ for(const edition of editions){
   ui.updatePageMapWire(null);
   assert.equal(pg.navigation,undefined);
  });
+ test(edition+' retains start, links and selection on reorder and rejects stale undo',()=>{
+  const {ui,p,pg}=fixture();
+  ui.designRevision=4;
+  ui.mark=()=>ui.designRevision++;
+  ui.resetPreviewHistory=()=>{};
+  pg.navigation={3:{page:'b',gesture:'double'}};
+  ui.moveDesignPage(p,pg,1);
+  assert.equal(p.startPageId,'a');
+  assert.equal(p.pages[1],pg);
+  assert.equal(ui.canUndoPanel(),true);
+  ui.undoPanelChange();
+  assert.equal(ui.state.panels[0].pages[0].navigation[3].page,'b');
+  ui.rememberPanelChange();
+  ui.designRevision+=2;
+  assert.equal(ui.canUndoPanel(),false);
+ });
+ test(edition+' resolves the actual destination for each gesture without touching other assignments',()=>{
+  const {ui,p,pg}=fixture();
+  ui.editor={placement:{slot:1}};
+  for(const gesture of DevicePages.navigationGestures){
+   pg.navigation={8:{page:'b',gesture,pin:{templateId:'pin'}}};
+   const route=ui.placedAction(1,gesture);
+   assert.equal(route.name,'Zolder');
+   assert.equal(route.pin,true);
+   assert.equal(ui.placedAction(0,gesture),undefined);
+   const next=ui.linkedPageDraft(p,pg,{id:'c'},8);
+   assert.equal(next[0].navigation[8].page,'c');
+   assert.equal(next[0].navigation[8].gesture,gesture);
+   assert.equal(next[0].navigation[8].pin.templateId,'pin');
+   assert.equal(pg.navigation[8].page,'b');
+  }
+ });
+ test(edition+' uses the real layout for nine lights and does not mutate hardware or page state',()=>{
+  const {ui,p,pg}=fixture();
+  const saved=structuredClone(p);
+  ui.lampOverviewPreview=(_,sample)=>String(sample.previewSheet);
+  for(let bars=1;bars<=5;bars++){
+   vm.runInContext(`panelDesign={mode:'sample',exercise:true,sheet:100,bars:${bars}}`,ui);
+   const html=ui.panelSample(p,pg);
+   const count=Math.ceil(9/Math.max(1,2*bars-2));
+   assert.ok(html.includes('data-sheets="'+count+'"'));
+   assert.ok(html.includes(count+' / '+count));
+   assert.deepEqual(p,saved);
+  }
+ });
+ test(edition+' simulates a PIN failure then resumes navigation only after the test code',()=>{
+  const {ui,p,pg}=fixture();
+  ui.state.pageTemplates.push({id:'pin',kind:'pin'});
+  p.pinSettings={length:5};
+  const output={},box={querySelectorAll:()=>[],querySelector:()=>output};
+  let resumed;
+  ui.$=()=>box;
+  ui.modal=()=>{};
+  ui.pinTemplatePreview=()=>'';
+  ui.closeModal=()=>{};
+  ui.testPreviewButton=(_,action)=>{resumed=action;};
+  ui.testPanelPin({isConnected:true},p,pg,{page:'b',pin:{templateId:'pin'}},'page|b');
+  const enter=code=>{for(const testDigit of code)box.onclick({target:{closest:()=>({dataset:{testDigit}})}});};
+  enter('00000');
+  assert.equal(output.textContent,'Probeer opnieuw');
+  assert.equal(resumed,undefined);
+  enter('12345');
+  assert.equal(resumed,'page|b');
+ });
+ test(edition+' copies a side including alternate actions and layout without sharing nested objects',()=>{
+  const {ui}=fixture();
+  vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
+  const from={left:'Example',top:'Legacy',doubleActions:['back','none'],buttonLayouts:[{objects:[{x:10}]},null]};
+  const to={left:'Keep',topLabels:['Keep','Clear'],doubleActions:['next','none']};
+  ui.copyButtonFields(from,0,to,1);
+  assert.equal(to.right,'Example');
+  assert.equal(to.topLabels[1],'Legacy');
+  assert.deepEqual(to.doubleActions,['next','back']);
+  assert.equal(to.left,'Keep');
+  to.buttonLayouts[1].objects[0].x=0;
+  assert.equal(from.buttonLayouts[0].objects[0].x,10);
+ });
 }

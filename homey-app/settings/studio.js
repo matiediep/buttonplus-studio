@@ -663,6 +663,7 @@ function render(){
  document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" ${['panels','config'].includes(view)?'aria-current="page"':''} aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='library'?'active':''}" data-action="nav" data-value="library" ${view==='library'?'aria-current="page"':''} aria-label="${esc(studioT("Bibliotheek"))}">${svg('library')}<span class="nav-text">${studioT("Bibliotheek")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" ${view==='configuration'?'aria-current="page"':''} aria-label="${esc(studioT("Instellingen"))}">${svg('settings')}<span class="nav-text">${studioT("Instellingen")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div><header class="topbar"><div class="crumb">${view==='configuration'&&configuration?settingsTrail(viewTitle):`<button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>${view==='config'?("<span class=\"tag\">" + studioT("Geselecteerd paneel") + "</span>"):''}`}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header><div id="studio-update-banner" class="studio-update-banner" role="status" hidden></div><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():view==='info'?infoView():libraryView()}</main></div></div>`
  if(view==='config'){
   mountPageMap();
+  if(typeof mountDesignKeys==='function')mountDesignKeys();
   void mountPanelEthernet();
  }
  if(openingPanel||openingInfo)window.scrollTo({top:0,behavior:'instant'});
@@ -1081,14 +1082,24 @@ function modulePreview(module, interactive = true) {
   previewButtonHTML(module,side,interactive));
  return `<div class="module-preview" data-preview-module="${esc(module.id)}">${sides.join('')}</div>`;
 }
+/** Keep the current panel beside native placement and template controls. */
 function modal(title,subtitle,body,foot='',{fullScreen=false,nameField='',headerActions=''}={}){
  const d=$('#modal');
  const workspace=Boolean(nameField);
  const scrollTop=workspace && d.open ? $('#modal .modalbody')?.scrollTop : undefined;
- d.classList.toggle('design-editor',fullScreen||workspace);
+ const configuring=view==='config'&&/id="(place-page-template|place-incident-template|page-template-form)"/.test(body);
+ d.classList.toggle('compose-module',configuring);
+ if(configuring){
+  const current=panel(),selected=page();
+  body=`<div class="compose-module-grid">
+   <aside class="compose-module-preview"><strong>${esc(current.name)}</strong>
+   <div class="previewwrap" inert>${deviceHTML(current,selected,false,false)}</div></aside>
+   <div class="compose-module-fields">${body}</div></div>`;
+ }
+ d.classList.toggle('design-editor',fullScreen||workspace||configuring);
  d.classList.toggle('design-workspace',workspace);
  const heading=`<h2 id="studio-modal-title">${esc(title)}</h2>${subtitle?`<p>${esc(subtitle)}</p>`:''}`;
- const close=`<button class="quiet" data-action="close" aria-label="${studioT("Venster sluiten")}">✕</button>`;
+ const close=configuring?`<button data-action="close">← ${studioT('Terug')}</button>`:`<button class="quiet" data-action="close" aria-label="${studioT("Venster sluiten")}">✕</button>`;
  const header=workspace
   ? `<div class="modalhead screen-workspace-header"><div>${heading}${nameField}</div><div class="design-editor-actions">${foot}</div></div>`
   : `<div class="modalhead"><div>${heading}</div>${headerActions?`<div class="modalhead-actions">${headerActions}</div>`:''}${close}</div>`;
@@ -1898,7 +1909,7 @@ case'remove-text-icon':{
  break;
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
-case'remove-background':removeScreenBackground();break;case'save-design':{if(editor.placement&&!placementCurrent(editor.placement)){toast(studioT('De pagina is gewijzigd. Open de pagina opnieuw.'));break;}const invalid=$('#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;const imageError=artworkError(item,kind);if(imageError){toast(studioError(imageError));break}if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
+case'remove-background':removeScreenBackground();break;case'save-design':{if(editor.placement&&!placementCurrent(editor.placement)){toast(studioT('De pagina is gewijzigd. Open de pagina opnieuw.'));break;}const invalid=$('#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;const imageError=artworkError(item,kind);if(imageError){toast(studioError(imageError));break}if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(editor.placement)rememberPanelChange(kind==='screens'?'screen':'button');if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
 const savedPanel=panelId,savedPage=pageId;
 if(isNew&&editor.placement)attachPanelPart(editor.placement,item.id);
 state.panels.forEach(p=>{if(globalsChanged||p.pages.some(pg=>panelUsesDesign(pg,kind,item.id)))p.dirty=true});
@@ -2012,7 +2023,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-compose-panel],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-compose-filter],[data-compose-panel],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();
@@ -2410,7 +2421,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
  ].filter(Boolean);
  const valueColor=measure?.colorLabel ? measurementPreview(measure).color : '';
  const lit = color.toLowerCase() !== '#000000';
- const action = editing ? previewActionAttributes(module,side) : '';
+ const action = editing && !editor?.placement ? previewActionAttributes(module,side) : '';
  const led = `<span class="button-led-preview${lit ? ' is-lit' : ''}" style="--button-led-color:${color}" aria-hidden="true"></span>`;
  const key = action ? `<button type="button" class="mini-led-key" ${action}>${led}</button>` : led;
  const background=BackgroundAssets.get(state,module?.backgroundIds?.[side],'button');

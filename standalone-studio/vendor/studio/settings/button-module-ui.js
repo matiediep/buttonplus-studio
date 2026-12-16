@@ -82,15 +82,24 @@ const moduleSideDefaults = {
  buttonLayouts:null,measurements:null,nativeViews:null,backgroundIds:null,
 };
 
+/** Copy every editable side field, including layouts, while retaining the other side. */
+function copyButtonFields(from,source,to,target){
+ const names=['left','right'];
+ to[names[target]]=from[names[source]]||'';
+ for(const [field,empty] of Object.entries(moduleSideDefaults)){
+  if(field!=='topLabels'&&!from[field]&&!to[field])continue;
+  if(field==='topLabels')to.topLabels??=DisplayModel.topLabels(to);
+  to[field]??=[structuredClone(empty),structuredClone(empty)];
+  const value=field==='topLabels'&&!from.topLabels?DisplayModel.topLabels(from)[source]:from[field]?.[source];
+  to[field][target]=structuredClone(value===undefined?empty:value);
+ }
+}
+
 function copySelectedModuleSide() {
  const source = editor.moduleSide ?? 0;
  const target = 1-source;
  const module = editor.item;
- const sideNames = ['left','right'];
- module[sideNames[target]] = module[sideNames[source]];
- for (const field of Object.keys(moduleSideDefaults)) {
-  if (module[field]) module[field][target] = structuredClone(module[field][source]);
- }
+ copyButtonFields(module,source,module,target);
  if (editor.usageDrafts) editor.usageDrafts[target] = structuredClone(editor.usageDrafts[source]);
  redrawEditorAt('[data-copy-module-side]');
 }
@@ -149,7 +158,7 @@ function moduleEditor(module) {
   ? `<p class="muted">${studioT("Bij een waarde blijft het statuslampje uit.")}</p>`
   : buttonStatusEditor(module,side);
  const actions=assignedButtonSections(module,side);
- const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;
+ const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none'||(editor.placement&&placedAction(side,id))).length;
  const groups=[['actions','Acties'],['display','Weergave'],['lighting','Statuslampje']];
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
  return `<section id="module-settings" class="screen-side-properties" aria-labelledby="module-side-title">

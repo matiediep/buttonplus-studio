@@ -286,7 +286,7 @@ function incidentPagePreview(p,pg,template,compact,interactive){
  const stale=new Set((catalog.incidentCategories||[]).filter(item=>item.stale).map(item=>item.id));
  const ids=pg?.incidentCategories||['homey:unavailable','homey:battery','homey:alarm'];
  const label=id=>id===recentIncidentCategory?studioT('Recent'):id===allIncidentCategory?studioT('Alles'):DevicePages.incidentCategoryLabels[id]?studioT(DevicePages.incidentCategoryLabels[id]):categories.get(id)||id;
- const cursor=pg?incidentPreviewCursors.get(pg)||{sheet:0}: {sheet:0};
+ const cursor=p.previewSheet!==undefined?{sheet:p.previewSheet}:pg?incidentPreviewCursors.get(pg)||{sheet:0}: {sheet:0};
  const category=cursor.category;
  const incidents=catalog.incidents||[];
  const recent=category===recentIncidentCategory;
@@ -489,6 +489,11 @@ function openIncidentPlacement(model,existing,target,place){
  </form>${dismissals}`,`<button data-action="close">${studioT('Annuleren')}</button>
   <button class="primary" type="submit" form="place-incident-template">${studioT('Opslaan')}</button>`);
  const form=$('#place-incident-template');
+ if(form.closest?.('.compose-module-grid'))watchPlacementPreview(form,()=>{
+  const values=new FormData(form);
+  return incidentPagePreview(panel(),{...existing,id:'draft',incidentCategories:values.getAll('category'),
+   name:values.get('name')||model.name},model,false,false);
+ });
  form.addEventListener('submit',event=>{
   event.preventDefault();
   const values=new FormData(form);

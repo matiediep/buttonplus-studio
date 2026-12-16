@@ -38,10 +38,16 @@ function pinTemplatePreview(template,destination=template.name,instruction,lengt
 }
 
 // Use the same physical module positions in the library and in both editor previews.
+/** Reuse the template overview for the optional hardware pagination exercise. */
 function lampOverviewPreview(template,previewPanel,style,sample){
  const layout=DevicePages.layout(previewPanel);
  const options={};
- const rooms=layout.select.map((key,index)=>{
+ const total=previewPanel.exampleLights||layout.select.length;
+ const slots=layout.select.length;
+ const sheets=Math.ceil(total/slots),sheet=previewPanel.exampleLights?previewPanel.previewSheet:0;
+ const start=slots*sheet;
+ const rooms=layout.select.slice(0,total-start).map((key,position)=>{
+  const index=start+position;
   const label=template.deviceType==='socket'?'Stekker ⟦0⟧':template.deviceType==='room'?'Kamer ⟦0⟧':'Lamp ⟦0⟧';
   const on=index%2===0;
   const room=index===0&&sample?lampOverviewRoom(sample,template.overview):{
@@ -52,8 +58,8 @@ function lampOverviewPreview(template,previewPanel,style,sample){
   options[key]=['',room.name,face.icon,face.color,'lamp-overview'];
   return room;
  });
- setLampNavigation(options,layout,1,0,style);
- const content=lampOverviewMarkup(template.name,'1 / 1',rooms,false,'tiles',style,rooms.length);
+ setLampNavigation(options,layout,sheets,sheet,style);
+ const content=lampOverviewMarkup(template.name,`${sheet+1} / ${sheets}`,rooms,layout.next===2&&sheets>1,'tiles',style,slots);
  return `<div class="device compact">${screenHTML({id:template.id,elements:[]},undefined,{content})}${devicePagePreviewBars(previewPanel,options,false,true,style)}</div>`;
 }
 
@@ -1273,14 +1279,20 @@ function chargerPagePreview(p,pg,template,compact,interactive,mapPort){
    `${iconImage(key.icon,key.color)} ${esc(studioT(key.name))}`,'')).join(''):''}</div>`;
 }
 
-function energyPagePreview(p,pg,template,compact,interactive,exampleView,mapPort){
+/** Resolve the same firmware-dependent energy controls for editing and simulation. */
+function energyPreviewControls(p,pg,template){
  const details=DevicePages.energyDetailViews(template,(catalog.homey!==false||catalog.nativeHomeAssistant)&&previewFirmwareSupports(p,DevicePages.PRICE_CHART_BUILD)?Infinity:0);
- const subview=activePreviewSubview(p,pg)?.split(':')[1];
- const active=exampleView||(interactive&&details.includes(subview)?subview:'overview');
  const look=DevicePages.templateStyle(template,state);
  const chargerLink=DevicePages.energyChargerLink(state,p,pg);
  const keys=DevicePages.energyKeys(p,pg,look,details,previewHasViewHistory(p),previewHasTemplateHome(p),chargerLink,state);
  if(chargerLink)keys.push(DevicePages.energyChargerKey(chargerLink));
+ return {details,keys,look};
+}
+
+function energyPagePreview(p,pg,template,compact,interactive,exampleView,mapPort){
+ const {details,keys,look}=energyPreviewControls(p,pg,template);
+ const subview=activePreviewSubview(p,pg)?.split(':')[1];
+ const active=exampleView||(interactive&&details.includes(subview)?subview:'overview');
  const charger=catalog.homey===true?
   (catalog.complete||!catalog.selectiveLive?DevicePages.overviewCharger(catalog.devices):catalog.energyCharger):undefined;
  const firmwareBuild=DevicePages.isPriceView(active)&&!previewFirmwareSupports(p,DevicePages.PRICE_MARKER_BUILD)?
@@ -1451,6 +1463,16 @@ function editPageTemplate(id,{focusPrices=false,readyMade=false,wastePage}={}){
   ${Object.entries(fields).map(([key,html])=>`<div data-page-template-kind="${key}" ${key===item.kind?'':'hidden'}>${html}</div>`).join('')}<fieldset class="page-appearance" data-template-appearance="" hidden></fieldset></form>`,
   `<button data-action="close">${studioT('Annuleren')}</button><button type="submit" class="primary" form="page-template-form">${studioT('Opslaan')}</button>`);
  const form=$('#page-template-form');
+ watchPlacementPreview(form,()=>{
+  const active=form.querySelector('[data-page-template-kind]:not([hidden])');
+  const device=active?.querySelector('[data-fixed-page-preview] .device,[data-lamp-overview-preview] .device')||active?.querySelector('.device,.pin-screen-preview');
+  if(!device)return '';
+  const copy=device.cloneNode(true);
+  active.querySelectorAll('[data-mirrored]').forEach(node=>node.removeAttribute('data-mirrored'));
+  if(!device.querySelector('button,input,select,[data-action]'))device.dataset.mirrored='';
+  copy.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+  return copy.outerHTML;
+ });
  bindPageTemplateDesignPickers(form);
  const kind=form.elements.namedItem('kind');
  const buttonName=form.elements.namedItem('button-name');
@@ -1701,6 +1723,7 @@ function editPageTemplate(id,{focusPrices=false,readyMade=false,wastePage}={}){
   const error=DevicePages.check(candidate);
   if(error){showError(error);return;}
   saveButtons.forEach(button=>{button.disabled=true;});
+  if(typeof rememberPanelChange==='function')rememberPanelChange('template');
   state=candidate;
   try{
    persist();
@@ -1714,6 +1737,7 @@ function editPageTemplate(id,{focusPrices=false,readyMade=false,wastePage}={}){
   if(form.isConnected)closeModal();
   render();
   if(place)offerNewTemplate(template);
+  else if(form.isConnected)form.afterPinSave?.(template);
  });
  if(!existing)nameInput.focus();
  else if(focusPrices&&existing.kind==='energy')priceInputs[0].focus();
@@ -1796,6 +1820,7 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
  if(incidentBannerMode!==undefined)updatedPanel.incidentBannerMode=incidentBannerMode;
  const error=panelPagesError(target,updatedPanel);
  if(error)throw Error(error);
+ if(typeof rememberPanelChange==='function')rememberPanelChange();
  Object.assign(target,updatedPanel);
  if(shortcutSource)pageMapSource=null;
  mark();
@@ -1809,13 +1834,14 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
 }
 
 /** Validate either a template or a free layout against the same panel and controller scope. */
-function panelPagesError(target,updatedPanel){
+/** Validate the active panel against the design being applied or restored. */
+function panelPagesError(target,updatedPanel,design=state){
  // Shared snapshots contain the selected categories but keep private MQTT sources on the owner.
  const sharedIncidentCategories=new Map((typeof sharedPanelEditor!=='undefined'?
   sharedPanelEditor?.snapshot.state.panels.find(panel=>panel.id===target.id)?.pages||[]:[])
   .filter(page=>page.incidentCategories).map(page=>[page.id,page.incidentCategories]));
  return updatedPanel.pages.length>15?'Gebruik één tot vijftien pagina’s per paneel.':
-  DevicePages.check({...state,panels:state.panels.map(item=>item===target?updatedPanel:item)},{sharedIncidentCategories});
+  DevicePages.check({...design,panels:design.panels.map(item=>item.id===target.id?updatedPanel:item)},{sharedIncidentCategories});
 }
 
 /** Finds the insertion edge or group under the pointer without changing the layout. */
@@ -2297,13 +2323,8 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
    }finally{templateButton.disabled=false;}
   });
  }
- form.addEventListener('submit',async event=>{
-  event.preventDefault();
-  const fields=new FormData(form);
-  const submit=event.submitter;
-  if(panel()!==target||submit?.disabled)return;
-  if(submit)submit.disabled=true;
-  try{
+ /** Read the same selections for passive preview and validated placement. */
+ const readPlacement=()=>{
    const orderedRows=deviceRows();
    const devices=orderedRows.map(row=>{
     if(retainedDevices.has(row))return retainedDevices.get(row);
@@ -2328,6 +2349,22 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
    const ids=new Map(orderedRows.map((row,index)=>[row,devices[index].id]));
    const deviceGroups=groupRows().map(group=>({id:group.dataset.deviceGroup,
     name:group.querySelector('[name=group-name]').value.trim()||studioT('Groep'),members:[...group.lastElementChild.children].map(row=>ids.get(row))}));
+   return {devices,deviceGroups};
+ };
+ watchPlacementPreview(form,()=>{
+  const {devices,deviceGroups}=readPlacement();
+  if(!devices.length)return pageTemplatePreview(model);
+  return deviceHTML({...target,id:'draft:'+target.id},{...existing,devices,deviceGroups,
+   id:existing?.id||'draft',templateId:model.id,name:form.elements.namedItem('name').value.trim()||model.name},false,false);
+ });
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const fields=new FormData(form);
+  const submit=event.submitter;
+  if(panel()!==target||submit?.disabled)return;
+  if(submit)submit.disabled=true;
+  try{
+   const {devices,deviceGroups}=readPlacement();
    if(typeof authorizeTemplateDevices==='function'){
     await authorizeTemplateDevices(devices);
     if(!form.isConnected||panel()!==target)return;
@@ -2364,6 +2401,7 @@ function askRemovePanelPage(id){
 function confirmRemovePanelPage(id){
  const p=panel(),pages=DevicePages.removePage(p,id,state);
  if(!pages||page().id!==id)return;
+ if(typeof rememberPanelChange==='function')rememberPanelChange(DevicePages.isSwitch(state,page())?'switch':'pages');
  if(DevicePages.isSwitch(state,page())){
   const removed='switch|'+id;
   const clear=(face,main=false)=>{
@@ -3069,7 +3107,7 @@ function devicePagePreview(p,pg,compact,interactive,mapPort){
  pg=DevicePages.overviewPage(kind==='cover'?coverPreviewPage(pg):pg);
  const id=p.id+':'+pg.id,template=DevicePages.resolve(state,pg.templateId);
  if(interactive&&devicePagePreviewState.id!==id)devicePagePreviewState={id,sheet:0,selected:null,mode:null};
- const cursor=interactive?devicePagePreviewState:{sheet:0,selected:null};
+ const cursor=interactive?devicePagePreviewState:{sheet:p.previewSheet||0,selected:null};
  if(template?.kind==='media')return mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
  if(template?.kind==='cover')return coverPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
  if(template?.kind==='heat')return heatPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
@@ -3321,6 +3359,7 @@ function setLampNavigation(options,layout,sheets,sheet,lampStyle,backFace=lampSt
 
 function refreshDevicePagePreviews(source){
  for(const preview of document.querySelectorAll('[data-device-preview-panel]')){
+  if(preview.closest?.('.compose-target,.compose-module-preview,.compose-sample'))continue;
   if(!(preview.dataset.previewSources||'').split(' ').includes(source))continue;
   const p=state.panels.find(item=>item.id===preview.dataset.devicePreviewPanel);
   const pg=p?.pages.find(item=>item.id===preview.dataset.devicePreviewPage);
@@ -3336,6 +3375,7 @@ function refreshDevicePagePreviews(source){
    devicePagePreview(p,pg,compact,interactive);
   const replacement=next.content.firstElementChild;
   preview.replaceWith(replacement);
+  if(replacement.closest?.('[data-compose-canvas]'))mountDesignKeys();
   if(focused)[...replacement.querySelectorAll('[data-value]')].find(button=>button.dataset.value===focused)?.focus({preventScroll:true});
  }
 }
@@ -3404,7 +3444,7 @@ function devicePagePreviewBars(p,options,interactive=false,lamp=false,style){
  const face=(button,side)=>{
   const cls='mini-button'+(side?' mini-button-right':'');
   const entry=options[button];
-  const decorate=body=>style?.mapPort?style.mapPort(button,body,cls):`<span class="${cls}">${body}</span>`;
+  const decorate=body=>style?.mapPort?style.mapPort(button,body,cls):`<span class="${cls}" data-face-label="${esc(entry?.[1]||'')}">${body}</span>`;
   const background=style?.buttonBackground?` style="background:${esc(style.buttonBackground)}"`:'';
   if(!entry)return decorate(`<span class="button-led-preview"></span><span class="mini-screen"${background}></span>`);
   const [action,label,icon,tone,fitLabel,selectedTab,entryLabelColor]=entry,color=tone||(action==='back'?'#FFC38D':'#9DE8C9');
@@ -3419,4 +3459,26 @@ function devicePagePreviewBars(p,options,interactive=false,lamp=false,style){
  };
  const barSlots=p.barSlots?.length===p.count?p.barSlots:Array.from({length:p.count},(_,i)=>i+1);
  return barSlots.map(slot=>`<div class="bar">${face(slot*2+1,0)}${face(slot*2+2,1)}</div>`).join('');
+}
+
+/** Coalesce changes to selections, order and native module previews into one passive redraw. */
+function watchPlacementPreview(form,draw){
+ const wrap=form.closest?.('.compose-module-grid')?.querySelector('.compose-module-preview .previewwrap');
+ if(!wrap)return;
+ const initial=wrap.innerHTML;
+ let frame;
+ const update=()=>{
+  if(frame)return;
+  frame=requestAnimationFrame(()=>{
+   frame=null;
+   if(!form.isConnected)return;
+   let html;
+   try{html=draw();}catch{html='';} // Incomplete rows are validated on submit.
+   wrap.innerHTML=html||initial;
+  });
+ };
+ form.addEventListener('input',update);
+ form.addEventListener('change',update);
+ new MutationObserver(update).observe(form,{childList:true,subtree:true});
+ update();
 }

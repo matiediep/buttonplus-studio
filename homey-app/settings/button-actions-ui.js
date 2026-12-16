@@ -40,6 +40,8 @@ function buttonActionSummary(module,side,gesture) {
 // Share gesture rows between main-screen buttons and the smaller button displays.
 function assignedButtonSections(module,side,options) {
  return buttonGestureSections(module,side,options).map(([id,label,body])=>{
+  const route=typeof placedAction==='function'?placedAction(side,id):null;
+  if(route)return placedActionSection(route,module,side,id,label,body);
   const available=id!=='longpress'||ButtonFaces.canAssignLongPress(module,side);
   return [id,label,body,buttonActionSummary(module,side,id),available&&ButtonFaces.action(module,side,id)==='none'];
  });
@@ -68,7 +70,7 @@ function mainButtonFields() {
    aria-label="${esc(sideName+' · '+studioT(label)+' · '+studioT('testen'))}"
     ${studioActionLocked(action)||checkActionInput(action)||action==='none'&&!light.glow? 'disabled':''}>${studioT('Actie testen')}</button>`;
  };
- const sections=assignedButtonSections(buttons,side,{testButton});
+ const sections=assignedButtonSections(buttons,side,editor.placement?{}:{testButton});
  const lighting=`
    <div class="module-field-pair">
     ${paletteSelect(studioT('Lampje vooraan'),'data-main-light="frontColorId" data-palette-fallback="#000000"',light.frontColorId)}

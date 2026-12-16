@@ -52,3 +52,11 @@ Houd het panelenoverzicht rustig. Toon bij de eerste kennismaking in de biblioth
 Volg beide routes in alle drie de edities. Controleer ook venstertitels, lege toestanden, vervang- en verwijderacties, bevestigingen, foutmeldingen, toegankelijke namen, de snelstartgids en de ingebouwde handleiding. Controleer enkelvoud, meervoud en lidwoorden, zoals *dit knopscherm* en *deze knopmodule*.
 
 Behoud door gebruikers gekozen namen, opgeslagen ontwerpen, technische identifiers en publieke contracten. Beoordeel elk gebruik van *module* in zijn context. Houd in andere talen hetzelfde onderscheid aan tussen ontwerp, functionaliteit en hardware.
+
+### Paneel ontwerpen
+
+- **Pagina beheren** wijzigt de naam, volgorde en startpagina. De volgorde staat los van de posities op de navigatiekaart.
+- **Uit bibliotheek** toont eerst een voorbeeld. **Toepassen** koppelt het bestaande onderdeel. **Eigen kopie bewerken** maakt een zelfstandig ontwerp. Bij een gedeeld sjabloon blijven gedeelde onderdelen gedeeld.
+- **Zonder koppeling** toont de onderliggende knopactie voor dat kliktype. Een paginakoppeling heeft voorrang en blijft op de pagina bij het kopiëren van een knop.
+- **Live testen** kan echte acties uitvoeren. De PIN-tussenstap gebruikt een zichtbare testcode. **Voorbeeld openen** bij de paneelopbouw simuleert alleen de indeling en het bladeren.
+- **Ongedaan maken** herstelt één ontwerpstap binnen dezelfde werkruimte en revisie. Het draait geen apparaatopdrachten of plaatsingen terug.
