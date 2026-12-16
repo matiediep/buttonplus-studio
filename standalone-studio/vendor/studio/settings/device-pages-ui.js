@@ -1243,7 +1243,7 @@ function wastePagePreview(p,pg,template,compact,interactive,mapPort){
  const elements=WasteTemplates.elements(template,studioT,showingMore?1:0,look);
  const sources=new Set([moreSource,...elements.map(element=>element.source).filter(Boolean)]);
  const back=DevicePages.layout(p).back||2;
- const entries={[back]:[interactive?(showingMore?'waste:overview':'back'):'',studioT('Terug'),'back','#FFC38D','icon-only']};
+ const entries={[back]:[showingMore?'waste:overview':'back',studioT('Terug'),'back','#FFC38D','icon-only']};
  if(hasMore&&!showingMore)entries[back-1]=[interactive?'waste:more':'',studioT('Meer'),'next',look.off];
  return `<div class="device ${compact?'compact':''}" data-device-page-preview
    data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}"

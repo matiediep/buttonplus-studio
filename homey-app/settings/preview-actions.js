@@ -137,12 +137,25 @@ function navigatePreviewSubview(panel,pg,subview,overview) {
  showPreviewLocation(panel,{page:pg.id,subview},overview);
 }
 
+/** Restore the origin first, then the template's return page for direct entry in the designer. */
 function returnFromPreviewPage(panel,overview) {
+ const designing=!overview&&view==='config'&&typeof panelDesign!=='undefined';
+ const current=designing?page():null;
  const history=panelPreviewHistory.get(previewHistoryKey(panel,overview));
  while(history?.length){
   const location=history.pop();
+  if(current&&panelDesign.mode!=='live'&&location.page===current.id)continue;
   if(panel.pages.some(page=>page.enabled&&page.id===location.page)){
    showPreviewLocation(panel,location,overview);
+   return true;
+  }
+ }
+ if(current&&DevicePages.resolve(state,current.templateId)&&!DevicePages.designTemplate(DevicePages.pageKind(state,current))&&
+    (panelDesign.mode!=='live'||!activePreviewSubview(panel,current))){
+  const target=panel.pages.find(q=>q.id===current.returnPage&&q.enabled&&q!==current&&!DevicePages.isSwitch(state,q))||
+   DevicePages.startPage(panel,state);
+  if(target&&target!==current){
+   showPreviewLocation(panel,{page:target.id},false);
    return true;
   }
  }

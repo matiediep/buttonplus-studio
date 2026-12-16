@@ -62,6 +62,7 @@ Behoud door gebruikers gekozen namen, opgeslagen ontwerpen, technische identifie
 - **Ander hoofdscherm tonen** wisselt de weergave binnen de pagina. De knoppenbalken blijven staan. De zijknoppen kunnen de acties van het gekozen hoofdscherm overnemen. De actie heeft geen eigen terugkeertimer.
 - **Lampen kiezen** opent de bestaande apparaatkeuze naast het paneel. De lampnamen en tegels zijn in Bewerken alleen een voorbeeld. Lokale keuzes zoals een LED-kleur gebruiken het ontwerp en palet zonder een nieuwe apparatenlijst op te vragen.
 - **Actie kiezen** toont de beschikbare acties per kliktype naast het paneel. **Weergave** en **Statuslampje** gebruiken hetzelfde kader. Bewerk sjablonen in de bibliotheek. Een nieuw sjabloon begin je via **Pagina toevoegen**.
+- **Open pagina** toont bij een gekoppeld paginasjabloon het label **Sjabloon**. Een vaste terugpijl in het voorbeeld volgt de herkomst, vervolgens de ingestelde terugkeerpagina en ten slotte de startpagina.
 - **Bestemming wijzigen** wijzigt de paginakoppeling. **Pincode vragen** gebruikt een PIN-scherm uit de bibliotheek en de pincodes van het paneel. **Koppeling verwijderen** behoudt de pagina en maakt de onderliggende knopactie weer actief. Een paginakoppeling blijft op de pagina bij het kopiëren van een knop.
 - **Live testen** kan echte acties uitvoeren. De PIN-tussenstap gebruikt een zichtbare testcode.
 - **Ongedaan maken** herstelt één ontwerpstap binnen dezelfde werkruimte en revisie. Het draait geen apparaatopdrachten of plaatsingen terug.

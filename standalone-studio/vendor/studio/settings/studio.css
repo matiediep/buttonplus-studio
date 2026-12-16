@@ -2418,6 +2418,9 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-target{display:flex;align-items:center;gap:16px}
 .compose-target>span{width:74px;flex:none;pointer-events:none}
 .compose-target .device.compact{width:100%;margin:0}
+.compose-target strong{display:grid;justify-items:start;gap:6px;min-width:0;white-space:normal}
+#app .compose-target small{background:#e2f2eb;color:#145d4a;border-radius:6px;padding:3px 8px;font-size:13px;font-weight:600;max-width:100%;overflow-wrap:anywhere}
+.compose-target>b{margin-inline-start:auto;font-size:22px}
 .compose-work .device [role=button]:is(:focus-visible,:hover,[aria-pressed=true]){outline:2px solid #ff9736;outline-offset:-2px;border-radius:6px}
 .compose-pin{justify-items:center}
 .compose-digits{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
