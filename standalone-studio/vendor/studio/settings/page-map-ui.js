@@ -1147,7 +1147,7 @@ function panelLinkControls(p,pg,part){
 }
 
 /** Keep template settings separate from choices for one installed page. */
-function panelInspector(p,pg,editable){
+function panelInspector(p,pg,editable,manage=false){
  const index=panelDesign.slot,part=panelPart(p,pg,Math.max(0,index));
  const {title,design,template,kind}=part;
  const cmd=panelCommand;
@@ -1173,8 +1173,10 @@ function panelInspector(p,pg,editable){
    ${state[kind].length?cmd('shelf',studioT('Uit bibliotheek')):''}
    ${kind==='modules'&&!design?'<button type="button" data-device-picker="new-module-device">'+studioT('Vanuit een Homey-apparaat')+'</button>':''}
    ${design?cmd('clear',studioT('Onderdeel losmaken'),'','quiet'):''}`:''}
-  <button data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(p,pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
-  </div>`;
+  <div class="compose-layout-actions">
+   ${manage?panelReplacementControl(p):''}
+   <button data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(p,pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
+  </div></div>`;
  if(panelDesign.mode==='live')return `<h2>${esc(pg.name)}</h2>
   ${designGestures()}
   <p>${livePreviewHint()}</p>
@@ -1387,20 +1389,10 @@ function panelDesignView(p,pg,remote,prices){
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${live?'':`<div class="compose-foot">${cmd('add',studioT('Pagina toevoegen'),'','primary',p.pages.length>=15?'disabled':'')}
     ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}</div>`}
-  </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable)}
-   ${manage?`<div class="compose-panel-options">${panelBarSettings(p)}${panelSettingsView(p)}</div>`:''}
+  </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
+   ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
    ${live||mode==='manage'?'':prices}</section></div>
   ${!live&&canUndoPanel()?`<div class="compose-nav">${cmd('undo','↶ '+studioT('Ongedaan maken'))}</div>`:''}`;
-}
-
-// Physical panels are detected by the controller. Only the demo accepts a manual layout.
-function panelBarSettings(p){
- return `<section class="box compose-hardware"><h3>${studioT('Paneelopbouw')}</h3>
- ${barCountField(p)}
- ${panelCommand('sample',studioT('Voorbeeld openen'))}
- ${p.demo?'':`<small>${studioT('Alleen voorbeeld')} · ${studioT('Paneelhardware')} · ${p.count}</small>`}
- <div data-compose-sample>${deviceHTML(p,page(),true,false)}</div>
- ${panelReplacementControl(p)}</section>`;
 }
 
 /** Validate changes with the same model used for placing a template, including shared incident pages. */
@@ -1679,13 +1671,9 @@ function panelDesignChange(input){
   if(panelDesign.mode==='sample'){
    panelDesign.bars=count;panelDesign.sheet=0;render();return;
   }
+  if(!p.demo)return;
   const sample={...p,pages:p.pages.map(item=>({...item}))};
   DisplayModel.syncPanelBars(sample,Array.from({length:count},(_,i)=>i+1));
-  if(!p.demo){
-   panelDesign.bars=count;
-   $('[data-compose-sample]').innerHTML=deviceHTML(sample,sample.pages[p.pages.indexOf(pg)],true,false);
-   return;
-  }
   if(!commitPanelPages(p,sample.pages,pg.id,{count:sample.count,barSlots:sample.barSlots}))input.value=String(p.count);
   return;
  }

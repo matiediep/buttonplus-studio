@@ -2332,12 +2332,12 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .studio-update-banner button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
 /* Page-first workspace. The panel and the editor share the native hardware proportions. */
-.compose-top,.compose-foot,.compose-nav,.compose-picker,.compose-modes,.compose-picker label,.compose-hardware{
+.compose-top,.compose-foot,.compose-nav,.compose-picker,.compose-modes,.compose-picker label{
  display:flex;align-items:center;gap:12px;flex-wrap:wrap
 }
 .compose-top,.compose-picker{justify-content:space-between}
 .compose-top{margin:18px 0 12px}
-.compose-top h2,.compose-inspector h2,.compose-inspector h3,.compose-hardware h3{margin:0;font-size:18px}
+.compose-top h2,.compose-inspector h2,.compose-inspector h3{margin:0;font-size:18px}
 .compose-inspector h3{font-size:15px}
 .compose-modes{padding:4px;gap:4px;background:#fff;border:1px solid var(--line);border-radius:11px}
 :is(#app,#modal) .compose-modes button{border:0;background:transparent;color:#a74109;font-weight:650}
@@ -2348,7 +2348,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-work .previewbox{position:sticky;top:10px}
 .compose-work .previewwrap{background:radial-gradient(ellipse at center,#fbfcfb,#eaf0ef);padding:24px}
 .compose-work .device{width:min(100%,324px)}
-.compose-picker,.compose-foot,.compose-inspector,.compose-hardware{padding:18px}
+.compose-picker,.compose-foot,.compose-inspector{padding:18px}
 .compose-picker label{flex:1;min-width:0;color:#52666b;font-size:14px}
 .compose-picker select{min-width:120px;flex:1;width:100%;max-width:100%}
 .compose-picker small{color:var(--green);font-weight:600}
@@ -2357,10 +2357,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-inspector hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
 .compose-inspector .field{margin:0}
 .compose-inspector .eyebrow{margin-bottom:-6px}
-.compose-hardware{justify-content:space-between;margin:16px 0}
-.compose-hardware label{display:flex;align-items:center;gap:12px}
-.compose-hardware select{width:auto}
-.compose-hardware [data-compose-sample]{width:116px}
 .compose-empty{display:grid;place-items:center;position:absolute;inset:0;color:#b1ccca;font-size:14px}
 .compose-device .preview-key{position:relative}
 .compose-vacant .mini-bottom{visibility:hidden}
@@ -2380,7 +2376,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 }
 .compose-work>.panel-page-preview{grid-column:1;grid-row:1;min-width:0}
 .compose-work>.compose-inspector{grid-column:2;grid-row:1}
-.compose-picker select,.compose-hardware select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:white;color:inherit}
+.compose-picker select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:white;color:inherit}
 .compose-picker,.compose-foot{padding:10px 16px}
 .compose-work .previewwrap{padding:14px}
 @media(max-width:950px){.compose-work>.compose-inspector{grid-column:1;grid-row:2}}
@@ -2550,23 +2546,15 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 /* Page actions and panel-wide settings share the right column beside the preview. */
 #app .compose-manage[aria-expanded=true]{background:#126957;color:white;border-color:#126957}
 .compose-page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#app .compose-page-actions [data-action="remove-page"]{margin-inline-start:auto}
+.compose-layout-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-inline-start:auto;max-width:100%}
+#app .compose-layout-actions button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;align-self:stretch}
 .compose-panel-options{min-width:0;border-top:1px solid var(--line);padding-top:14px}
-.compose-panel-options .compose-hardware{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px;background:#f3f8f6}
-.compose-panel-options .compose-hardware h3{grid-column:1}
-.compose-panel-options [data-compose-sample]{grid-row:1/5;grid-column:2;width:88px}
-.compose-panel-options .compose-hardware label{flex-wrap:wrap;margin:0}
-.compose-panel-options .compose-hardware [data-action="replace-panel-layout"]{grid-column:1/-1}
-.compose-panel-options .panel-settings{margin-top:20px}
+.compose-panel-options .panel-settings{margin-top:0}
 .compose-panel-options .configuration-cards{grid-template-columns:minmax(0,1fr);gap:14px}
 .compose-panel-options .configuration-card{min-width:0}
 .compose-panel-options .configuration-field-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 .compose-panel-options .configuration-card-body{padding:14px}
 .compose-panel-options .panel-settings h2{margin-bottom:12px}
-@media(max-width:600px){
- .compose-panel-options .compose-hardware{display:flex;flex-direction:column;align-items:stretch}
- .compose-panel-options [data-compose-sample]{align-self:center}
-}
 
 /* Object tools stay within the inspector, including on narrow panels. */
 #app .compose-screen .object-toolbar {width:100%;position:relative;z-index:5}

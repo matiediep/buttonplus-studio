@@ -17,17 +17,16 @@ for(const edition of editions){
   const pg={id:'a',name:'Thuis',enabled:true,modules:['m',null]};
   const p={id:'p',count:2,barSlots:[1,3],pages:[pg,{...pg,id:'b',name:'Zolder',modules:[]}]};
   const state={panels:[p],screens:[],modules:[{id:'m',name:'Keuken'}],pageTemplates:[]};
-  const sample={};
   const ui=vm.createContext({DevicePages,DisplayModel,structuredClone,state,
    ButtonFaces:require(file('button-faces')),studioActionLocked:()=>false,studioT:key=>key,view:'config',editor:null,api(){},
    screen:()=>null,moduleBy:id=>state.modules.find(x=>x.id===id),panel:()=>p,page:()=>pg,
-   document:{addEventListener(){}},render(){},mark(){},selectPage(){},$:s=>s==='[data-compose-sample]'?sample:null,
+   document:{addEventListener(){}},render(){},mark(){},selectPage(){},$:()=>null,
    deviceHTML:panel=>String(panel.count),esc:String,actionOption:id=>id,studioError:String,toast:assert.fail});
   vm.runInContext(readFileSync(file('button-actions-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('device-pages-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(source,ui);
-  return {ui,p,pg,sample};
+  return {ui,p,pg};
  }
  test(edition+' provides the same navigation on the panel and inside its editors',()=>{
   const {ui,p,pg}=fixture();
@@ -98,8 +97,8 @@ for(const edition of editions){
   await ui.panelDesignAction({},'manage');
   const html=view();
   assert.match(html,/aria-expanded="true"/);
-  assert.match(html,/preview[\s\S]*Naam wijzigen[\s\S]*Pagina verwijderen[\s\S]*Paneelopbouw[\s\S]*Indeling vervangen[\s\S]*Paneelinstellingen/);
-  assert.doesNotMatch(html,/Navigatiekaart|Eerder|Later|Sjabloon bewerken|Knop kopiëren|Rechterknop|compose-nav/);
+  assert.match(html,/preview[\s\S]*Naam wijzigen[\s\S]*compose-layout-actions[\s\S]*Indeling vervangen[\s\S]*Pagina verwijderen[\s\S]*Paneelinstellingen/);
+  assert.doesNotMatch(html,/Paneelopbouw|data-compose-bars|Voorbeeld openen|Paneelhardware|data-compose-sample|Navigatiekaart|Eerder|Later|Sjabloon bewerken|Knop kopiëren|Rechterknop|compose-nav/);
   assert.doesNotMatch(view(true),absent);
   assert.equal(settings,1);
   await ui.panelDesignAction({},'sample');
@@ -109,12 +108,11 @@ for(const edition of editions){
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
   assert.equal(ui.page(),pg);
  });
- test(edition+' switching modes preserves the draft and changing the physical preview does not edit the panel',()=>{
-  const {ui,p,sample}=fixture();
+ test(edition+' switching modes preserves the draft and stale bar selections cannot change physical panels',()=>{
+  const {ui,p}=fixture();
   const original=structuredClone(p);
   for(const mode of ['edit','live','add','manage'])ui.showPanelDesign(mode);
   ui.panelDesignChange({value:'5',hasAttribute:name=>name==='data-compose-bars'});
-  assert.equal(sample.innerHTML,'5');
   assert.deepEqual(p,original);
  });
  test(edition+' parks and restores hidden bar designs on a demo panel',()=>{

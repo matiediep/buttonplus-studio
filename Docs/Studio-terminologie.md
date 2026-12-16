@@ -57,11 +57,11 @@ Behoud door gebruikers gekozen namen, opgeslagen ontwerpen, technische identifie
 
 - **Panelen** boven het ontwerp gaat terug naar het overzicht. Kies binnen het ontwerp alleen de pagina.
 - **Bewerken** toont na een klik op een knop de bijbehorende instellingen per kliktype. Lampen en spelers kies je per pagina. **Sjabloon opslaan** past het gedrag en de weergave aan voor alle pagina’s met dat sjabloon.
-- **Pagina beheren** (•••) naast de paginakeuze bevat de naam, de startpagina en **Pagina verwijderen**. Daaronder staan de paneelopbouw, **Indeling vervangen** en de beschikbare paneelinstellingen. Bij een gedeeld paneel beheert de eigenaar de hardware.
+- **Pagina beheren** (•••) naast de paginakeuze bevat de naam en de startpagina. **Indeling vervangen** staat links van **Pagina verwijderen**. De beschikbare paneelinstellingen volgen direct daaronder. Bij een gedeeld paneel beheert de eigenaar de hardware.
 - **Uit bibliotheek** toont eerst een voorbeeld. **Toepassen** koppelt het bestaande onderdeel. **Eigen kopie bewerken** maakt een zelfstandig ontwerp. Bij een gedeeld sjabloon blijven gedeelde onderdelen gedeeld.
 - **Ander hoofdscherm tonen** wisselt de weergave binnen de pagina. De knoppenbalken blijven staan. De zijknoppen kunnen de acties van het gekozen hoofdscherm overnemen. De actie heeft geen eigen terugkeertimer.
 - **Lampen kiezen** opent de bestaande apparaatkeuze naast het paneel. De lampnamen en tegels zijn in Bewerken alleen een voorbeeld. Lokale keuzes zoals een LED-kleur gebruiken het ontwerp en palet zonder een nieuwe apparatenlijst op te vragen.
 - **Actie kiezen** toont de beschikbare acties per kliktype naast het paneel. **Weergave** en **Statuslampje** gebruiken hetzelfde kader. Bewerk sjablonen in de bibliotheek. Een nieuw sjabloon begin je via **Pagina toevoegen**.
 - **Bestemming wijzigen** wijzigt de paginakoppeling. **Pincode vragen** gebruikt een PIN-scherm uit de bibliotheek en de pincodes van het paneel. **Koppeling verwijderen** behoudt de pagina en maakt de onderliggende knopactie weer actief. Een paginakoppeling blijft op de pagina bij het kopiëren van een knop.
-- **Live testen** kan echte acties uitvoeren. De PIN-tussenstap gebruikt een zichtbare testcode. **Voorbeeld openen** bij de paneelopbouw simuleert alleen de indeling en het bladeren.
+- **Live testen** kan echte acties uitvoeren. De PIN-tussenstap gebruikt een zichtbare testcode.
 - **Ongedaan maken** herstelt één ontwerpstap binnen dezelfde werkruimte en revisie. Het draait geen apparaatopdrachten of plaatsingen terug.
