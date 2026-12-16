@@ -1557,9 +1557,9 @@ dialog[open], dialog .modalbody {
 :is(#modal,.compose-screen) :is(.screen-multiselect-toggle,.screen-side-links button) {
  min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;
 }
-:is(#modal,.compose-screen) .screen-multiselect-toggle {display:flex;align-items:center;justify-content:center;gap:7px}
-:is(#modal,.compose-screen) .screen-multiselect-toggle svg {width:17px;height:17px;flex:none;pointer-events:none}
-:is(#modal,.compose-screen) .screen-multiselect-toggle[aria-pressed="true"] {background:#126c58;border-color:#126c58;color:white}
+:is(#modal,.compose-screen,.compose-foot) .screen-multiselect-toggle {display:flex;align-items:center;justify-content:center;gap:7px}
+:is(#modal,.compose-screen,.compose-foot) .screen-multiselect-toggle svg {width:17px;height:17px;flex:none;pointer-events:none}
+:is(#modal,.compose-screen,.compose-foot) .screen-multiselect-toggle[aria-pressed="true"] {background:#126c58;border-color:#126c58;color:white}
 #modal .screen-side-links button[aria-pressed="true"] {background:#126c58;border-color:#126c58;color:white}
 #modal .screen-editor-preview button.display-key[aria-pressed="true"] {background:#78d5aa30}
 #modal .screen-editor-preview button.display-key:hover {background:#78d5aa30}
@@ -2366,7 +2366,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-picker,.compose-foot,.compose-inspector{padding:18px}
 .compose-picker label{flex:1;min-width:0;color:#52666b;font-size:14px}
 .compose-picker select{min-width:120px;flex:1;width:100%;max-width:100%}
-.compose-picker small{color:var(--green);font-weight:600}
 .compose-nav{margin-top:16px}
 .compose-inspector,.compose-links{display:grid;gap:12px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
 .compose-inspector hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
@@ -2468,7 +2467,19 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-picker{display:flex;align-items:center;gap:10px;padding:13px 16px;flex-wrap:wrap}
 #app .compose-picker label{flex:1 1 152px;flex-wrap:nowrap;gap:10px;font-weight:600}
 #app .compose-picker select{flex:1;width:0;min-width:100px;padding-block:8px}
-.compose-picker small{border-radius:20px;background:#e4f4ec;padding:5px 9px;font-size:12px}
+#app .compose-work .compose-picker button:is(.compose-add,.compose-manage),#modal .compose-picker button.compose-add{
+ display:inline-grid;place-items:center;min-height:36px;min-width:36px;padding:6px;border-radius:9px;color:#146453
+}
+#app .compose-work .compose-picker button.compose-add{background:#e8f5ee;border-color:#bddbcb}
+#app .compose-work .compose-picker button.compose-add:hover{background:#d5ecdf}
+#app .compose-work .compose-picker button.compose-manage[aria-expanded=true]{color:white}
+.compose-library-name input{width:100%}
+#app .compose-foot .screen-multiselect-toggle[hidden]{display:none}
+#app .compose-screen .editorprops{padding:0;margin:0;background:none}
+#app .compose-screen .editorprops>.object-heading:has(.objects-back){margin:12px 0 6px}
+#app .compose-screen .object-title{font-size:15px;min-width:0;flex:1}
+#app .compose-screen:has(.editorprops>.compose-tabs)>.object-toolbar{display:none}
+#app .compose-screen .editorprops>.compose-tabs{margin-bottom:10px}
 :is(#app,#modal) button.compose-manage{padding:5px 10px;min-height:36px;color:#146453;letter-spacing:2px}
 #app .compose-foot{justify-content:center;gap:10px;flex-wrap:wrap;padding:14px}
 #app .compose-work button:not(.display-key,.preview-key,.mini-button,.compose-display-hit,.resize-handle){font-size:14px;min-height:36px;padding:8px 12px}

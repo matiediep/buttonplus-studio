@@ -128,6 +128,62 @@ for(const edition of editions){
    }
   }
  });
+ test(edition+' keeps page commands together and preserves the selected object while viewing panel settings',async()=>{
+  const {ui,p,pg}=fixture();
+  const original={id:'main',name:'Shared screen',elements:[{type:'text',text:'Value'}]};
+  pg.screen=original.id;
+  ui.state.screens.push(original);
+  ui.screen=id=>ui.state.screens.find(s=>s.id===id);
+  ui.panelCanvas=()=>'<div>preview</div>';
+  ui.panelReplacementControl=()=>'<button>Indeling vervangen</button>';
+  ui.panelSettingsView=()=>'<section>Paneelinstellingen</section>';
+  ui.inlineScreenFields=()=>'<div>Objectvelden</div>';
+  ui.inlineScreenActions=()=>'<button>Opslaan</button>';
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function screenSelection()'),studio.indexOf('function screenSelectionFrameHTML'))+
+   studio.slice(studio.indexOf('function screenMultiSelectButton()'),studio.indexOf('function screenObjectToolbar')),ui);
+  const html=()=>ui.panelDesignView(p,pg,false);
+  assert.match(html(),/data-compose-page[\s\S]*compose-add[\s\S]*compose-manage/);
+  assert.doesNotMatch(ui.designPagePicker(p,pg),/Startpagina/);
+  assert.doesNotMatch(html(),/screen-multiselect|Naam in de bibliotheek/);
+  ui.editor={kind:'screens',inlineKey:true,inlineScreen:true,item:structuredClone(original),screenSelection:[]};
+  assert.match(html(),/data-action="screen-multiselect"\s+hidden/);
+  ui.editor.screenSelection=[0];
+  ui.editor.item.elements[0].text='Pending';
+  const draft=ui.editor;
+  assert.match(html(),/compose-foot[^]*screen-multiselect"\s+aria-pressed="false"[^]*compose-copy/);
+  assert.doesNotMatch(html(),/Naam in de bibliotheek/);
+  await ui.panelDesignAction({},'manage');
+  assert.match(html(),/Naam in de bibliotheek[^]*design-name[^]*Paneelinstellingen/);
+  assert.doesNotMatch(html(),/screen-multiselect|Objectvelden/);
+  await ui.panelDesignAction({},'back');
+  assert.equal(ui.editor,draft);
+  assert.equal(draft.item.elements[0].text,'Pending');
+  assert.match(html(),/Objectvelden/);
+  assert.equal(original.elements[0].text,'Value');
+  ui.editor=null;
+  await ui.panelDesignAction({},'manage');
+  const change=value=>ui.panelDesignChange({value,dataset:{composeLibraryName:'main'},hasAttribute:k=>k==='data-compose-library-name'});
+  change('New screen name');
+  assert.equal(original.name,'New screen name');
+  assert.equal(pg.name,'Thuis');
+  p.pages.push(...Array(13).fill(pg));
+  assert.match(ui.designPagePicker(p,pg),/compose-add[^>]*disabled/);
+ });
+ test(edition+' renders screen properties in the same tabs as the key inspector',()=>{
+  const {ui}=fixture();
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function screenPropertyTabs('),studio.indexOf('function syncPositionFields(')),ui);
+  ui.screenObjectInfo=()=>({name:'Title'});
+  ui.screenObjectsBack=()=>'Back';
+  ui.screenEditorSections=key=>key;
+  ui.editor={inlineScreen:true,objectGroup:'style'};
+  const groups=[['content','Inhoud',[]],['style','Opmaak',[]],['position','Positie',[]]];
+  const tabs=()=>ui.screenPropertyTabs({},groups);
+  assert.match(tabs(),/^<div class="compose-tabs"[^]*Inhoud[^]*aria-pressed="true"[^]*Opmaak[^]*Positie[^]*Title/);
+  ui.editor.inlineScreen=false;
+  assert.match(tabs(),/^<div class="module-groups"/);
+ });
  test(edition+' keeps panel settings and replacement behind page management only',async()=>{
   const {ui,p,pg}=fixture();
   let settings=0;

@@ -1142,22 +1142,17 @@ function redrawEditorAt(focus) {
  }
 }
 
-/** Warn before editing a shared library design from either workspace. */
-function designUsageNotice(x,kind,used){
- return used.length&&(!editor.placement||used.length>1||state.panels.flatMap(p=>p.pages).filter(pg=>panelUsesDesign(pg,kind,x.id)).length>1||page().templateId)?`<div class="sim-banner">${studioT("Dit gedeelde ontwerp wordt gebruikt op ⟦0⟧. Aanpassingen blijven concept tot je die per paneel verstuurt.", {0: used.map(esc).join(', ')})}</div>`:'';
-}
-
+/** Render the current design in its panel or the library workspace. */
 function editorRender() {
  if(editor.inlineKey){render();return;}
- let {kind,item:x}=editor,used=useCount(x.id,kind);
+ const {kind,item:x}=editor;
  if(kind==='screens'&&!x.elements)x.elements=defaultElements(x);
  const save=`<button class="primary" data-action="save-design">${studioT("Opslaan")}</button>`;
  const cancel=`<button data-action="close">${studioT("Annuleren")}</button>`;
- const usage=designUsageNotice(x,kind,used);
  const name = `<label class="field"><span>${studioT("Naam in de bibliotheek")}</span><input id="design-name" value="${esc(x.name)}" maxlength="50"></label>`;
  const screen = kind==='screens';
  const workspace=screen ? screenEditorWorkspace(x) : designEditorWorkspace(moduleEditorPreview(x),moduleEditor(x));
- modal(screen?studioT("Hoofdscherm ontwerpen"):studioT("Knopscherm ontwerpen"),'',usage+workspace,save+cancel,{nameField:name});
+ modal(screen?studioT("Hoofdscherm ontwerpen"):studioT("Knopscherm ontwerpen"),'',workspace,save+cancel,{nameField:name});
 }
 function screenSelection() {
  return editor?.screenSelection ?? (selected<0 ? [] : [selected]);
@@ -1240,6 +1235,7 @@ function screenSelectionProps(screen) {
   return status+tools+screenObjectList(screen);
  }
  const element=screen.elements[selected];
+ if(editor.inlineScreen)return elementProps(element);
  return screenObjectsBack()+`<h3 class="object-title">${esc(screenObjectInfo(element).name)}</h3>`+elementProps(element);
 }
 function selectInsertedScreenObjects(first) {
@@ -1285,7 +1281,16 @@ function screenObjectRemoveButton(){
  const label=esc(studioT(count===1?'Onderdeel verwijderen':'Geselecteerde onderdelen verwijderen'));
  return `<button type="button" class="remove-screen-object screen-trash" data-action="remove-element" title="${label}" aria-label="${label}">${studioTrashIcon()}</button>`;
 }
+/** Update commands that depend on the selection without replacing the canvas during a drag. */
 function syncScreenObjectTools(){
+ if(editor.inlineScreen){
+  const toggle=$('.compose-foot .screen-multiselect-toggle');
+  if(toggle){
+   toggle.hidden=!screenSelection().length;
+   if(toggle.hidden)editor.selectByTap=false;
+   toggle.setAttribute('aria-pressed',String(!!editor.selectByTap));
+  }
+ }
  const duplicate=$('#screen-object-duplicate-control');
  const remove=$('#screen-object-remove-control');
  if(duplicate)duplicate.innerHTML=screenObjectDuplicateButton()+screenObjectBackButton();
@@ -1420,6 +1425,14 @@ function designEditorWorkspace(preview, properties) {
  </div>`;
 }
 
+/** Keep the same multi-selection mode in the panel footer and the library toolbar. */
+function screenMultiSelectButton(){
+ return `<button type="button" class="screen-multiselect-toggle" data-action="screen-multiselect"
+     ${editor.inlineScreen&&!screenSelection().length?'hidden':''} aria-pressed="${!!editor.selectByTap}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M8 12l3 3 5-6"/>
+    </svg><span>${studioT('Meerdere selecteren')}</span></button>`;
+}
+
 /** Shared object tools for panel and library editing. */
 function screenObjectToolbar(screen) {
  const background=screen.backgroundId||screen.background;
@@ -1436,12 +1449,7 @@ function screenObjectToolbar(screen) {
      ${screenAddButton('image','SVG-afbeelding','data-action="upload-image"')}
      ${background?'':screenAddButton('background','Achtergrondafbeelding','data-action="upload-background"')}
    `)}
-   <div class="screen-editor-controls">
-    <button type="button" class="screen-multiselect-toggle" data-action="screen-multiselect"
-     aria-pressed="${!!editor.selectByTap}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-     <path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M8 12l3 3 5-6"/>
-    </svg><span>${studioT('Meerdere selecteren')}</span></button>
-   </div>
+   ${editor.inlineScreen?'':`<div class="screen-editor-controls">${screenMultiSelectButton()}</div>`}
    </div>`;
 }
 
@@ -1449,12 +1457,15 @@ function screenObjectToolbar(screen) {
 function inlineScreenFields(screen){
  return `<div class="compose-inline compose-screen">
   ${screenObjectToolbar(screen)}
-  ${designUsageNotice(screen,editor.kind,useCount(screen.id,editor.kind))}
   ${screenEditorFields(screen)}
-  <label class="field"><span>${studioT("Naam in de bibliotheek")}</span><input id="design-name" value="${esc(screen.name)}" maxlength="50"></label>
-  <div class="row"><button class="primary" data-action="save-design">${studioT('Opslaan')}</button>
-   ${panelCommand('cancel-key',studioT('Annuleren'))}</div>
+  ${inlineScreenActions()}
  </div>`;
+}
+
+/** Save the same screen draft from the object inspector and page management. */
+function inlineScreenActions(){
+ return `<div class="row"><button class="primary" data-action="save-design">${studioT('Opslaan')}</button>
+  ${panelCommand('cancel-key',studioT('Annuleren'))}</div>`;
 }
 
 /** Arrange the same controls around the standalone library preview. */
@@ -1760,9 +1771,16 @@ function elementProps(e) {
  const groups=[['content','Inhoud',content],['style','Opmaak',style],
   ['position','Positie',[['position','Positie',screenPositionFields(e)],['visibility','Zichtbaarheid',elementPageFields(e)]]]]
   .filter(([, ,items])=>items.length);
+ return screenPropertyTabs(e,groups);
+}
+
+/** Render the available groups directly under the main display heading. */
+function screenPropertyTabs(e,groups){
  const active=groups.some(([id])=>id===editor.objectGroup)?editor.objectGroup:groups[0][0];
- return `<div class="module-groups" role="group" aria-label="${studioT('Eigenschappen')}">${groups.map(([id,label])=>
+ const heading=editor.inlineScreen?`<div class="object-heading"><h3 class="object-title">${esc(screenObjectInfo(e).name)}</h3>${screenObjectsBack()}</div>`:'';
+ return `<div class="${editor.inlineScreen?'compose-tabs':'module-groups'}" role="group" aria-label="${studioT('Eigenschappen')}">${groups.map(([id,label])=>
   `<button type="button" data-action="object-group" data-value="${id}" aria-pressed="${id===active}" aria-controls="object-${id}">${studioT(label)}</button>`).join('')}</div>
+  ${heading}
   ${groups.map(([id,,items])=>`<div id="object-${id}" data-object-group="${id}" ${active===id?'':'hidden'}>${screenEditorSections('object-'+id,items)}</div>`).join('')}`;
 }
 
@@ -1817,7 +1835,8 @@ async function selectScreenButton(button) {
 function options(arr,current){return arr.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled||handleTemplateBackClick(e,b))return;const a=b.dataset.action,v=b.dataset.value;
  if(editor?.inlineKey&&a==='save-panel-draft')return $('.compose-inline [data-action="save-design"]').click();
- if(editor?.inlineKey&&b.closest('#app')&&!b.closest('.compose-inspector')&&!a.startsWith('compose-')){
+ if(editor?.inlineKey&&b.closest('#app')&&(!b.closest('.compose-inspector')||b.closest('.compose-page-actions,.compose-panel-options'))&&
+    !a.startsWith('compose-')&&a!=='screen-multiselect'){
   return leavePanelEditor(()=>{if(b.isConnected)b.click();else render();});
  }
  if(view==='config'&&b.closest?.('#app')&&$('#app [data-compose-devices]')?.hasChanges?.())return;
@@ -1938,7 +1957,7 @@ case'remove-text-icon':{
  editor.item.elements[selected].nativeMedia.options.splice(Number(v),1);
  redrawEditorAt('[data-action="add-icon-value"]');
  break;
-}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'tab':selectLibraryTab(v);break;case'new-design':if(tab==='modules'&&catalog.homey)openNewModuleChoice();else editDesign(null,tab,true);break;case'edit-design':editDesign(v,tab);break;case'duplicate-design':{let x=structuredClone(state[tab].find(x=>x.id===v));x.id='d'+Date.now();x.name+=' '+studioT('(kopie)');state[tab].push(x);duplicateLibraryGroupMember(tab,v,x.id);persist();render();toast(studioT("Kopie toegevoegd aan de bibliotheek."));break}case'screen-multiselect':editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection([]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
+}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'tab':selectLibraryTab(v);break;case'new-design':if(tab==='modules'&&catalog.homey)openNewModuleChoice();else editDesign(null,tab,true);break;case'edit-design':editDesign(v,tab);break;case'duplicate-design':{let x=structuredClone(state[tab].find(x=>x.id===v));x.id='d'+Date.now();x.name+=' '+studioT('(kopie)');state[tab].push(x);duplicateLibraryGroupMember(tab,v,x.id);persist();render();toast(studioT("Kopie toegevoegd aan de bibliotheek."));break}case'screen-multiselect':if(!editor)return;editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection([]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
  const draft=editor;
  const fontFamily='roboto';
  if(document.fonts){
@@ -2064,7 +2083,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-compose-pin],[data-compose-pin-template],[data-compose-filter],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-compose-library-name],[data-compose-pin],[data-compose-pin-template],[data-compose-filter],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();
@@ -2219,8 +2238,8 @@ function syncScreenCanvasSelection(canvas) {
  }
  canvas.querySelector('[data-screen-selection-frame]')?.remove();
  canvas.insertAdjacentHTML('beforeend',screenSelectionFrameHTML(editor.item));
- $('.editorprops').innerHTML=screenSelectionProps(editor.item);
  syncScreenObjectTools();
+ $('.editorprops').innerHTML=screenSelectionProps(editor.item);
 }
 function updateScreenSelectionFrame(canvas, elements) {
  const frame=canvas.querySelector('[data-screen-selection-frame]');

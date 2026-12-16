@@ -3017,12 +3017,6 @@ const StudioMessages = {
     "Dim",
     "Dim"
   ],
-  "Dit gedeelde ontwerp wordt gebruikt op ⟦0⟧. Aanpassingen blijven concept tot je die per paneel verstuurt.": [
-    "Used on ⟦0⟧. Changes stay in draft until you send each panel.",
-    "Utilisé sur ⟦0⟧. Les modifications restent en brouillon jusqu’à l’envoi.",
-    "Verwendet auf ⟦0⟧. Änderungen bleiben im Entwurf, bis Sie jedes Panel senden.",
-    "Utilizado en ⟦0⟧. Los cambios se mantienen en borrador hasta que envías cada panel."
-  ],
   "Dit is de 2 letter taalcode van de taal die je wil gebruiken voor het datum formaat (bijv. en, nl, de, fr, ...)": [
     "Two-letter language code for dates (e.g. en, nl, de, fr).",
     "Code à deux lettres pour les dates (ex. fr, en, nl, de).",

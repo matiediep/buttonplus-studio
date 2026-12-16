@@ -67,10 +67,16 @@ function artworkFields(object,button){
   select('Voorkeur','preference',item.preference,[['auto','Automatisch'],['cover','Albumhoes'],['station','Zenderlogo']])+
   select('Pauze','pause',item.pause,[['true','Behouden'],['false','Verbergen']])+
   select('Geen afbeelding','fallback',item.fallback,[['hide','Verbergen'],['music','Muziekicoon']]);
- return screenEditorSections('artwork',[['image',mqtt?'MQTT-afbeelding':'Media-afbeelding',source+
-  `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${number('X','x',w-8)+number('Y','y',h-8)+number('Breedte','width',w,8)+number('Hoogte','height',h,8)}</div>
-  <label><input type="checkbox" data-art-square ${item.width===item.height?'checked':''}> ${studioT('Vierkant')}</label>`+
-  select('Weergave','fit',item.fit,[['fit','Passend'],['fill','Vullend']])+number('Hoekafronding','radius',h/2)]]);
+ const position=`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${number('X','x',w-8)+number('Y','y',h-8)+number('Breedte','width',w,8)+number('Hoogte','height',h,8)}</div>
+  <label><input type="checkbox" data-art-square ${item.width===item.height?'checked':''}> ${studioT('Vierkant')}</label>`;
+ const style=select('Weergave','fit',item.fit,[['fit','Passend'],['fill','Vullend']])+number('Hoekafronding','radius',h/2);
+ const title=mqtt?'MQTT-afbeelding':'Media-afbeelding';
+ if(!button&&editor.inlineScreen)return screenPropertyTabs(object,[
+  ['content','Inhoud',[['image',title,source]]],
+  ['style','Opmaak',[['appearance','Weergave',style]]],
+  ['position','Positie',[['position','Positie',position]]]
+ ]);
+ return screenEditorSections('artwork',[['image',title,source+position+style]]);
 }
 
 /** Synchronise pixel fields after dragging a selected image. */
@@ -87,7 +93,7 @@ function syncArtworkGeometry(object,button){
 /** Update only the selected object and keep keyboard focus in the property grid. */
 document.addEventListener('input',event=>{
  const input=event.target;
- if(!editor||!input.matches('#modal [data-art],#modal [data-art-square]'))return;
+ if(!editor||!input.matches(':is(#modal,.compose-inline) :is([data-art],[data-art-square])'))return;
  const button=editor.kind==='modules',index=button?editor.freeFields[editor.moduleSide??0]:selected;
  const object=button?freeMeasurement(index):editor.item.elements[index];
  if(object?.type!=='artwork')return;
@@ -121,7 +127,10 @@ document.addEventListener('input',event=>{
  if(button){
   refreshFreeField($('[data-free-field="'+index+'"]'),object);
   refreshButtonLayoutPreview();
- }else updateScreenResizePreview($('#modal [data-element="'+index+'"]'),object,index);
+ }else{
+  const node=$('#canvas [data-element="'+index+'"]');
+  if(node)updateScreenResizePreview(node,object,index);
+ }
 });
 
 /** Check all images, including those outside the current selection. */

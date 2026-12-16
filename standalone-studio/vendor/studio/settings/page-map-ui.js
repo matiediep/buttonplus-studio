@@ -1084,7 +1084,7 @@ function panelCanvas(p,pg){
   const color=light?.frontColorId&&ColorPalette.resolve(state,light.frontColorId);
   return key(i,color?`<span class="button-led-preview is-lit" style="--button-led-color:${esc(color)}" aria-hidden="true"></span>`:body,css);
  };
- const display=screenHTML(displayDesign,undefined,inline?.inlineScreen?{editing:true,mapKey:mainKey}:{mapKey:(i,body,css)=>mainKey(i,body,css)+(i?'':panelCommand('select',studioT('Hoofdscherm'),-1,'compose-display-hit')),content:displayDesign?'':`<span class="compose-empty">＋ ${studioT('Hoofdscherm')}</span>`});
+ const display=screenHTML(displayDesign,undefined,inline?.inlineScreen&&panelDesign.mode==='edit'?{editing:true,mapKey:mainKey}:{mapKey:(i,body,css)=>mainKey(i,body,css)+(i?'':panelCommand('select',studioT('Hoofdscherm'),-1,'compose-display-hit')),content:displayDesign?'':`<span class="compose-empty">＋ ${studioT('Hoofdscherm')}</span>`});
  const bars=Array.from({length:p.count},(_,slot)=>`<div class="bar">${[0,1].map(side=>{
   const i=2+slot*2+side,part=panelPart(p,pg,i);
   const shortcut=DevicePages.shortcutFace(state,p,pg,part.button);
@@ -1146,6 +1146,18 @@ function panelLinkControls(p,pg,part){
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 15l6-6M7 10l-3 3a5 5 0 007 7l3-3M10 7l3-3a5 5 0 017 7l-3 3M3 3l3 3m12 12 3 3"/></svg>${studioT('Koppeling verwijderen')}</button></div>`}</div>`;
 }
 
+/** The library name belongs to the main display, independent of the selected key or object. */
+function panelLibraryName(p,pg){
+ const draft=editor?.inlineScreen;
+ const display=draft?editor.item:panelPart(p,pg,0).design;
+ if(!display)return '';
+ const input=draft?'id="design-name"':`data-compose-library-name="${esc(display.id)}"`;
+ return `<div class="${draft?'compose-inline ':''}compose-library-name">
+  <label class="field"><span>${studioT('Naam in de bibliotheek')}</span>
+  <input ${input} maxlength="50" required value="${esc(display.name)}"></label>
+  ${draft?inlineScreenActions():''}</div>`;
+}
+
 /** Keep template settings separate from choices for one installed page. */
 function panelInspector(p,pg,editable,manage=false){
  const index=panelDesign.slot,part=panelPart(p,pg,Math.max(0,index));
@@ -1166,6 +1178,7 @@ function panelInspector(p,pg,editable,manage=false){
   ${cmd('sources',studioT('Pagina kopiëren'))}<hr>${newTemplate()}`;
  }
  if(panelDesign.mode==='manage')return `<div class="compose-caption"><small>${studioT('Pagina beheren')}</small><h2>${esc(pg.name)}</h2></div>
+  ${editable?panelLibraryName(p,pg):''}
   <div class="compose-page-actions">
   ${cmd('rename',studioT('Naam wijzigen'))}
   ${pg.enabled&&!DevicePages.isSwitch(state,pg)&&DevicePages.startPage(p,state)!==pg?cmd('start',studioT('Als startpagina instellen')):''}
@@ -1198,7 +1211,9 @@ function designPagePicker(p,pg){
  const options=p.pages.map(q=>actionOption(q.id,q.name,pg.id)).join('');
  return `<div class="compose-picker">
   <label>${studioT('Pagina')}<select data-compose-page>${options}</select></label>
-  ${pg===DevicePages.startPage(p,state)?`<small>${studioT('Startpagina')}</small>`:''}
+  ${['live','sample'].includes(panelDesign.mode)?'':`<button type="button" class="compose-add" data-action="compose-add"
+   aria-label="${studioT('Pagina toevoegen')}" title="${studioT('Pagina toevoegen')}" ${p.pages.length>=15?'disabled':''}>
+   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>`}
   <button type="button" class="compose-manage" data-action="compose-manage" aria-expanded="${panelDesign.mode==='manage'}" title="${studioT('Pagina beheren')}" aria-label="${studioT('Pagina beheren')}">•••</button>
  </div>`;
 }
@@ -1411,7 +1426,7 @@ function panelDesignView(p,pg,remote){
   <div class="compose-work"><section class="box previewbox panel-page-preview">${designPagePicker(p,pg)}
    <div class="previewwrap" data-compose-canvas>${preview}</div>
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
-   ${live?'':`<div class="compose-foot">${cmd('add',studioT('Pagina toevoegen'),'','primary',p.pages.length>=15?'disabled':'')}
+   ${live?'':`<div class="compose-foot">${editor?.inlineScreen&&mode==='edit'?screenMultiSelectButton():''}
     ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}</div>`}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
    ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
@@ -1534,6 +1549,13 @@ async function panelDesignAction(b,command,value){
  if(view!=='config'||!panel())return;
  const p=panel(),pg=page();
  if(editor?.inlineKey){
+  // Let the user inspect settings and return to the same selection without closing the draft.
+  if(editor.inlineScreen&&(command==='manage'||panelDesign.mode==='manage'&&
+     (command==='back'||command==='edit'||command==='select'&&Number(value)<0))){
+   showPanelDesign(panelDesign.mode==='manage'?'edit':'manage');
+   focusDesignSettings();
+   return;
+  }
   if(command==='properties'){
    if(value==='actions'&&editor.moduleGroup!=='actions'){
     return leavePanelEditor(()=>render());
@@ -1685,6 +1707,18 @@ async function panelDesignAction(b,command,value){
 /** Route selection changes through the existing page and wire handlers. */
 function panelDesignChange(input){
  const p=panel(),pg=page(),value=input.value;
+ if(input.hasAttribute('data-compose-library-name')){
+  const display=panelPart(p,pg,0).design;
+  if(panelDesign.mode!=='manage'||!display||display.id!==input.dataset.composeLibraryName)return;
+  const name=value.trim();
+  input.value=display.name;
+  if(!name||name.length>50)return toast(studioT('Geef je ontwerp een naam.'));
+  if(name===display.name)return;
+  rememberPanelChange('screen');
+  input.value=display.name=name;
+  mark();
+  return;
+ }
  if(input.hasAttribute('data-compose-filter')){
   panelDesign.filter=value;panelDesign.candidate=null;render();return;
  }
