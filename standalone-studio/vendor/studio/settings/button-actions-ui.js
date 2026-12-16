@@ -68,8 +68,7 @@ function mainKeyLighting(buttons,side,rgbAvailable){
    <label class="toggleline"><input type="checkbox" data-main-light="glow" ${light.glow?'checked':''}>
     ${studioT('Kort oplichten bij indrukken')}</label>
    ${light.glow?palettePickerField(studioT('Highlightkleur van het paneel'),'data-main-light="highlightColorId"',highlight,
-    ColorPalette.colors(state).map(c=>({value:c.id,name:paletteColorName(c)})),color)+
-    `<p class="configuration-hint">${studioT('De korte highlight duurt 0,6 seconde. Het paneel gebruikt één highlightkleur voor zijn hoofdschermknoppen.')}</p>`:''}
+    ColorPalette.colors(state).map(c=>({value:c.id,name:paletteColorName(c)})),color):''}
  `;
 }
 
@@ -109,7 +108,7 @@ const buttonActionModes = [
  ['adjust',"Waarde verhogen of verlagen"],
  ['set',"Vaste waarde instellen"],
  ['mqtt',"MQTT-bericht versturen"],
- ['screen',"Hoofdscherm tijdelijk tonen"],
+ ['screen',"Ander hoofdscherm tonen"],
  ['page',"Naar gekozen paneelpagina"],
  ['switch',"Scherm of knopbalken vervangen"],
  ['back',"Terug naar herkomstpagina"],
@@ -250,6 +249,14 @@ document.addEventListener('change', event=>{
  const [type,id,cap,amount] = savedAction.split('|');
  if (modeSide!==undefined) {
   const mode = input.value;
+  if(mode==='choose-flow'&&editor.inlineKey&&catalog.selectiveLive&&!catalog.complete){
+   input.value=buttonActionMode(savedAction);
+   void openWithEditorCatalogue(input,()=>{
+    input.value=mode;
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+   });
+   return;
+  }
   if(mode==='adjust'&&gesture==='click'&&studioActionLocked(ButtonFaces.action(buttons,side,'longpress')))return;
   if (NumericActions.isType(mode)) {
    const capability = numericTarget(id,cap);

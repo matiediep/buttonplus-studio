@@ -1,5 +1,6 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Ander hoofdscherm tonen": ["Show another main display","Afficher un autre écran principal","Anderen Hauptbildschirm anzeigen","Mostrar otra pantalla principal"],
   "Pincode vragen": ["Require a PIN","Demander un code PIN","PIN abfragen","Solicitar PIN"],
   "Bestemming wijzigen": ["Change destination","Changer la destination","Ziel ändern","Cambiar destino"],
   "Pincodes beheren": ["Manage PINs","Gérer les codes PIN","PINs verwalten","Gestionar PIN"],

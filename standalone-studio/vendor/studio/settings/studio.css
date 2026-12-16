@@ -1802,12 +1802,12 @@ dialog[open], dialog .modalbody {
 .page-device-group-title>.field{flex:1 1 155px;margin:0}
 .page-device-card[data-movable],.page-device-group{cursor:grab;user-select:none;touch-action:none}
 .page-device-card :is(input,textarea),.page-device-group input{cursor:text;user-select:text}
-#modal .page-device-rows .page-device-card [data-group-extract],
-#modal .page-device-group-title [data-group-dissolve]{
+:is(#modal,[data-compose-devices]) .page-device-rows .page-device-card [data-group-extract],
+:is(#modal,[data-compose-devices]) .page-device-group-title [data-group-dissolve]{
  width:auto;min-width:44px;padding-inline:8px
 }
 .page-device-rows .page-device-actions{flex-wrap:wrap}
-#modal .page-device-rows [data-group-extract][hidden]{display:none}
+:is(#modal,[data-compose-devices]) .page-device-rows [data-group-extract][hidden]{display:none}
 .page-device-card:focus-within{border-color:#87b49f}
 .page-device-rows [data-dragging]{opacity:.48;cursor:grabbing}
 .page-device-rows [data-drop-edge=inside]{
@@ -1842,11 +1842,11 @@ dialog[open], dialog .modalbody {
 .page-device-card[data-foreign-source] .field>span{color:var(--muted)}
 .page-device-cover-direction{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .page-device-cover-direction[hidden]{display:none}
-#modal .page-device-cover-direction-trigger>button{
+:is(#modal,[data-compose-devices]) .page-device-cover-direction-trigger>button{
  display:inline-flex;align-items:center;gap:8px;min-height:44px;
  color:var(--green);border-color:#b7d5c4;background:white;text-align:start
 }
-#modal .page-device-cover-direction-trigger>button:is(:hover,[aria-pressed="true"]){background:#dff1e6}
+:is(#modal,[data-compose-devices]) .page-device-cover-direction-trigger>button:is(:hover,[aria-pressed="true"]){background:#dff1e6}
 .page-device-cover-direction-trigger>button svg{display:block;width:20px;height:20px}
 .page-device-cover-direction-trigger{position:relative;max-width:100%}
 .page-device-cover-direction-tooltip{
@@ -1867,19 +1867,19 @@ dialog[open], dialog .modalbody {
 }
 .page-device-cover-direction-status{color:var(--green);font-size:13px}
 .page-device-actions{display:flex;gap:6px}
-#modal .page-device-actions>button{
+:is(#modal,[data-compose-devices]) .page-device-actions>button{
  display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--green);border-color:#d2e5db
 }
-#modal .page-device-actions>button.danger{color:#a43a3a}
+:is(#modal,[data-compose-devices]) .page-device-actions>button.danger{color:#a43a3a}
 .page-device-actions>button span{display:grid;place-items:center;font-size:20px;pointer-events:none}
 .page-device-actions svg{width:18px;height:18px}
 .page-device-add-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-#modal .page-device-add{
+:is(#modal,[data-compose-devices]) .page-device-add{
  display:flex;align-items:center;gap:8px;min-height:44px;
  border-color:#b7d5c4;background:#edf7f1;color:var(--green)
 }
-#modal .page-device-add[hidden]{display:none}
-#modal .page-device-add:not(:disabled):hover{background:#dff1e6}
+:is(#modal,[data-compose-devices]) .page-device-add[hidden]{display:none}
+:is(#modal,[data-compose-devices]) .page-device-add:not(:disabled):hover{background:#dff1e6}
 .page-device-error{color:#a43a3a;margin:8px 0 0}
 .page-device-error:empty{display:none}
 .energy-battery-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
@@ -2459,7 +2459,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 :is(#app,#modal) .compose-modes button:hover{background:#863306;color:white}
 .compose-modes button:first-child:before{content:'✎';font-size:19px;line-height:1}
 .compose-modes button:last-child:before{margin:0}
-.compose-work{margin:auto;grid-template-columns:minmax(0,1.34fr) minmax(355px,1fr);gap:16px}
+.compose-work{margin:auto;grid-template-columns:minmax(356px,.82fr) minmax(355px,1.18fr);gap:16px}
 #app .compose-work>.box{border:1px solid #c6d6d3;border-radius:14px;background:#fff;box-shadow:0 2px 6px #19353509}
 .compose-work .previewbox{top:12px}
 #app .compose-work .previewwrap{border-block:1px solid #d5e0df;background:radial-gradient(ellipse at 50% 34%,#fdfefe,#e1ecea);padding:22px 14px}
@@ -2487,7 +2487,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-members [aria-current=true]{background:#e2f5ee;color:#095a45;border-color:#4f9987}
 #app .compose-inspector :is(input,select){max-width:100%;min-width:0;padding-block:8px}
 #app .compose-inspector [hidden]{display:none}
-#modal .page-device-card.compose-current{outline:2px solid #26795e;outline-offset:-2px}
+:is(#modal,[data-compose-devices]) .page-device-card.compose-current{outline:2px solid #26795e;outline-offset:-2px}
 #app [data-compose-canvas] .visual-light-room[role=button]{pointer-events:auto}
 #app [data-compose-canvas] .mini-button[aria-pressed=true]{outline:3px solid #72dfb7;outline-offset:-3px}
 .compose-nav{max-width:1280px;margin:14px auto 0}
@@ -2532,3 +2532,29 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-inline .row{flex-wrap:wrap}
 .compose-inline .row:last-child{padding-top:12px;border-top:1px solid #d6e2de}
 .compose-inline #module-settings-error{color:#922f1f}
+
+/* Compact placement reuses the full device row and group controls. */
+.compose-members>span{display:inline-flex;align-items:center;font-size:13px;border-radius:6px;padding:5px 8px;background:#eff4f3;color:#34574e}
+[data-compose-devices]{min-width:0;container-type:inline-size}
+.compose-device-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.compose-device-head h3{margin:0}
+#compose-device-form .page-device-settings{gap:8px;margin-bottom:12px}
+#compose-device-form .page-device-rows{max-height:clamp(240px,45vh,560px);overflow:auto;overscroll-behavior:contain;gap:6px;padding:2px 6px 6px 1px}
+#compose-device-form .page-device-card{padding:8px;gap:7px;align-items:center;border-radius:8px}
+#compose-device-form .page-device-fields{gap:6px;min-width:0;align-items:end}
+#compose-device-form .page-device-source:not(:empty){grid-column:auto;align-self:center}
+#compose-device-form .page-device-fields:has(>.page-device-source:not(:empty)){grid-template-columns:auto minmax(0,1.25fr) minmax(0,1fr)}
+#compose-device-form .page-device-fields>div:not(.page-device-source){grid-column:1/-1}
+#compose-device-form .field>span{font-size:12px;margin:0 0 3px}
+#app #compose-device-form :is(select,input:not([type=checkbox])){width:100%;font-size:13px;padding:6px;min-height:32px}
+#app #compose-device-form .page-device-actions{gap:3px;align-self:end}
+#app #compose-device-form .page-device-actions button{min-height:32px;min-width:29px;font-size:12px;padding:4px}
+#compose-device-form .page-device-add-actions{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+#compose-device-form .page-device-group{padding:6px;gap:5px}
+#compose-device-form .page-device-error:empty{display:none}
+@container(max-width:500px){
+ #compose-device-form .page-device-card{grid-template-columns:minmax(0,1fr)}
+ #compose-device-form .page-device-actions{justify-content:flex-end}
+ #compose-device-form .page-device-fields:has(>.page-device-source:not(:empty)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #compose-device-form .page-device-source:not(:empty){grid-column:1/-1}
+}

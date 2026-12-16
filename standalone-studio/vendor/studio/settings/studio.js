@@ -645,6 +645,9 @@ function showQuickStartInSidebar(){
 }
 
 function render(){
+ // Keep the unsaved device rows intact during live controller refreshes.
+ const devices=document.querySelector?.('#app [data-compose-devices]');
+ if(devices&&view==='config'&&devices.sourcePage===page()&&devices.selection===panelDesign)return;
  const showQuickStart=showQuickStartInSidebar();
  if(studioAutoQuickStart&&!showQuickStart){
   studioAutoQuickStart=false;
@@ -1800,6 +1803,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(editor?.inlineKey&&b.closest('#app')&&!b.closest('.compose-inspector')&&!a.startsWith('compose-')){
   return leavePanelEditor(()=>{if(b.isConnected)b.click();else render();});
  }
+ if(view==='config'&&b.closest?.('#app')&&$('#app [data-compose-devices]')?.hasChanges?.())return;
  if(a==='library-help'){
   const current=document.querySelector('[data-studio-tip="panel-library-intro"]');
   if(current&&view==='library'){current.querySelector('button').focus();return;}
@@ -2414,7 +2418,7 @@ $('#modal').addEventListener('cancel',e=>{
 });
 
 
-function actionLabel(value){if(MqttModel.isMqtt(value))return studioT('MQTT-bericht versturen');const [type,id,cap]=value.split('|');const numeric=NumericActions.parse(value);if(numeric){const title=numericTarget(id,cap)?.title||cap;return studioT(type==='set'?'⟦0⟧ instellen':numeric.value>0?'⟦0⟧ verhogen':'⟦0⟧ verlagen',{0:title});}if(type==='none')return studioT("Geen actie");if(type==='screen')return screen(ButtonFaces.screenTarget(value))?.name || studioT("Hoofdscherm tijdelijk tonen");if(type==='switch')return state.panels.flatMap(panel=>panel.pages).find(page=>page.id===id)?.name || studioT('Scherm of knopbalken vervangen');if(type==='page')return state.panels.flatMap(panel=>panel.pages).find(page=>page.id===id)?.name || studioT('Naar gekozen paneelpagina');if(type==='next')return studioT("Volgende pagina");if(type==='previous')return studioT("Vorige pagina");if(type==='back')return studioT('Terug naar herkomstpagina');if(['toggle','on','off'].includes(type)){const device=catalog.devices.find(d=>d.id===id)?.name||id;return studioT({toggle:'⟦0⟧ aan/uit',on:'⟦0⟧ inschakelen',off:'⟦0⟧ uitschakelen'}[type],{0:device});}return (studioT("Start Flow:") + " ")+(catalog.flows.find(f=>f.id===id)?.name||id)}
+function actionLabel(value){if(MqttModel.isMqtt(value))return studioT('MQTT-bericht versturen');const [type,id,cap]=value.split('|');const numeric=NumericActions.parse(value);if(numeric){const title=numericTarget(id,cap)?.title||cap;return studioT(type==='set'?'⟦0⟧ instellen':numeric.value>0?'⟦0⟧ verhogen':'⟦0⟧ verlagen',{0:title});}if(type==='none')return studioT("Geen actie");if(type==='screen')return screen(ButtonFaces.screenTarget(value))?.name || studioT("Ander hoofdscherm tonen");if(type==='switch')return state.panels.flatMap(panel=>panel.pages).find(page=>page.id===id)?.name || studioT('Scherm of knopbalken vervangen');if(type==='page')return state.panels.flatMap(panel=>panel.pages).find(page=>page.id===id)?.name || studioT('Naar gekozen paneelpagina');if(type==='next')return studioT("Volgende pagina");if(type==='previous')return studioT("Vorige pagina");if(type==='back')return studioT('Terug naar herkomstpagina');if(['toggle','on','off'].includes(type)){const device=catalog.devices.find(d=>d.id===id)?.name||id;return studioT({toggle:'⟦0⟧ aan/uit',on:'⟦0⟧ inschakelen',off:'⟦0⟧ uitschakelen'}[type],{0:device});}return (studioT("Start Flow:") + " ")+(catalog.flows.find(f=>f.id===id)?.name||id)}
 function liveValue(e){const[id,cap]=String(e.source||'').split('|');const c=catalog.devices.find(d=>d.id===id)?.capabilities.find(c=>c.id===cap);return c?String(c.value??'—')+' '+(e.unit||c.units||''):studioT("Kies gegevensbron")}
 
 // Icons use the same SVG bytes in the preview and hardware compiler.

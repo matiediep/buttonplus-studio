@@ -6,9 +6,31 @@ for(const variant of ['homey','desktop'])test(variant+': screen-highlight checkb
  const item={actions:['none','none'],ledColors:[{pulse:true,pulseScreen:false},{}]};
  const context={ColorPalette:Palette,ButtonFaces:Faces,state:{palette:Palette.defaults()},editor:{item},studioT:s=>s,esc:s=>String(s??''),editorRender:()=>rendered++,document:{addEventListener:(name,handler)=>handlers[name]=handler}};
  vm.runInNewContext(fs.readFileSync(file,'utf8'),context);
- let html=context.buttonStatusEditor(item,0);assert(html.includes('data-led-field="pulseScreen"'));assert(html.includes('0.3.119'));
+ let html=context.buttonStatusEditor(item,0);assert(html.includes('data-led-field="pulseScreen"'));assert.doesNotMatch(html,/0\.3\.119|0,6 seconde|configuration-hint/);
  handlers.input({target:{dataset:{ledField:'pulseScreen',ledSide:'0'},type:'checkbox',checked:true}});assert.equal(item.ledColors[0].pulseScreen,true);assert.equal(rendered,1);
  item.ledColors[0].pulse=false;html=context.buttonStatusEditor(item,0);assert(!html.includes('data-led-field="pulseScreen"'));assert.equal(item.ledColors[0].pulseScreen,true);
+});
+
+for(const variant of ['homey','desktop'])test(variant+': inline light colour immediately updates the selected panel LED without opening the library',()=>{
+ const file=variant==='homey'?'../settings/palette-ui.js':'../../standalone-studio/vendor/studio/settings/palette-ui.js';
+ const item={actions:['none','toggle|lamp|onoff']};
+ const handlers={},state={palette:Palette.defaults()};
+ const editor={kind:'modules',item,inlineKey:true,moduleSide:1};
+ let color,lit;
+ const led={style:{setProperty:(name,value)=>{assert.equal(name,'--button-led-color');color=value;}},
+  classList:{toggle:(name,on)=>{assert.equal(name,'is-lit');lit=on;}}};
+ const context={editor,state,ColorPalette:Palette,ButtonFaces:Faces,canSimulateModuleState:()=>true,buttonActionSide:()=>1,
+  document:{addEventListener:(name,handler)=>handlers[name]=handler,querySelector:selector=>{
+   assert.match(selector,/data-compose-canvas.*aria-pressed.*button-led-preview/);return led;
+  }}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,file),'utf8'),context);
+ for(const [field,id] of [['off','soft-blue'],['on','warm-white'],['pulseColor','soft-blue'],['off','']]){
+  handlers.input({target:{dataset:{ledSide:'1',ledField:field},value:id}});
+  assert.equal(color,Palette.resolve(state,id||null));
+  assert.equal(lit,!!id);
+  assert.equal(item.ledColors[1][field],id||null);
+  assert.equal(item.ledColors[0].off,null);
+ }
 });
 
 for (const root of ['..','../../standalone-studio/vendor/studio']) {

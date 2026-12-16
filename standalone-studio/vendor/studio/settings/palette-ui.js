@@ -70,9 +70,10 @@ document.addEventListener('click',event=>{
  if(event.target.closest('[data-palette-close]')||event.target.id==='palette-picker')document.querySelector('#palette-picker')?.close();
 });
 
-function buttonStatusEditor(module,side){const c=ColorPalette.button(module,side);return `${ButtonFaces.hasStates(module,side)?paletteSelect(studioT("Kleur bij aan"),`data-led-side="${side}" data-led-field="on"`,c.on):''}${paletteSelect(ButtonFaces.hasStates(module,side)?studioT("Kleur bij uit"):studioT("Kleur in rust"),`data-led-side="${side}" data-led-field="off"`,c.off)}<label class="toggleline"><input type="checkbox" data-led-side="${side}" data-led-field="pulse" ${c.pulse?'checked':''}>${studioT("Kort oplichten bij indrukken")}</label>${c.pulse?paletteSelect(studioT("Kleur van de highlight"),`data-led-side="${side}" data-led-field="pulseColor"`,c.pulseColor)+`<label class="toggleline"><input type="checkbox" data-led-side="${side}" data-led-field="pulseScreen" ${c.pulseScreen?'checked':''}>${studioT("Tekst en iconen op het knopscherm laten mee oplichten")}</label><p class="configuration-hint">${studioT("Ook het bovenlabel en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.")}</p>`:''}<p class="configuration-hint">${studioT("⟦5⟧De kleur geldt voor het lampje aan de voorkant en de wandverlichting achter de knop.", {5: c.pulse?(studioT("Na 0,6 seconde keert het lampje terug naar de actuele statuskleur.") + " "):''})}</p>`}
-function modulePreviewOn(m,i){if(!ButtonFaces.hasStates(m,i))return false;if(editor?.kind==='modules'&&editor.item===m&&canSimulateModuleState(m)&&editor.ledPreview!=='auto')return editor.ledPreview==='on';const [type,id,cap]=String(m?.actions[i]||'none').split('|');return type==='toggle'&&catalog.devices.find(d=>d.id===id)?.capabilities.find(c=>c.id===cap)?.value===true}
-function moduleLedColor(m,i){if(!m||ButtonFaces.isMeasurement(m,i))return '#000000';const c=ColorPalette.button(m,i);return ColorPalette.resolve(state,modulePreviewOn(m,i)?c.on:c.off)||'#000000'}
+/** Edit the status colours and the optional press highlight. */
+function buttonStatusEditor(module,side){const c=ColorPalette.button(module,side);return `${ButtonFaces.hasStates(module,side)?paletteSelect(studioT("Kleur bij aan"),`data-led-side="${side}" data-led-field="on"`,c.on):''}${paletteSelect(ButtonFaces.hasStates(module,side)?studioT("Kleur bij uit"):studioT("Kleur in rust"),`data-led-side="${side}" data-led-field="off"`,c.off)}<label class="toggleline"><input type="checkbox" data-led-side="${side}" data-led-field="pulse" ${c.pulse?'checked':''}>${studioT("Kort oplichten bij indrukken")}</label>${c.pulse?paletteSelect(studioT("Kleur van de highlight"),`data-led-side="${side}" data-led-field="pulseColor"`,c.pulseColor)+`<label class="toggleline"><input type="checkbox" data-led-side="${side}" data-led-field="pulseScreen" ${c.pulseScreen?'checked':''}>${studioT("Tekst en iconen op het knopscherm laten mee oplichten")}</label>`:''}`}
+function modulePreviewOn(m,i){if(!ButtonFaces.hasStates(m,i))return false;if(editor?.kind==='modules'&&editor.item===m&&buttonActionSide()===i&&canSimulateModuleState(m)&&editor.ledPreview!=='auto')return editor.ledPreview==='on';const [type,id,cap]=String(m?.actions[i]||'none').split('|');return type==='toggle'&&catalog.devices.find(d=>d.id===id)?.capabilities.find(c=>c.id===cap)?.value===true}
+function moduleLedColor(m,i){if(!m||ButtonFaces.isMeasurement(m,i))return '#000000';const c=ColorPalette.button(m,i);if(editor?.item===m&&editor.ledPreview==='pulseColor'&&buttonActionSide()===i)return ColorPalette.resolve(state,c.pulseColor)||'#000000';return ColorPalette.resolve(state,modulePreviewOn(m,i)?c.on:c.off)||'#000000'}
 function paletteView(){paletteDraft??=ColorPalette.colors(state).map(c=>({...c}));
  const indices=new Map(paletteDraft.map((color,index)=>[color.id,index]));
  const groups=ColorPalette.groups(paletteDraft).map(({name,colors})=>`<section class="palette-family"><h3>${studioT(name)}</h3><div class="palette-grid">${colors.map(paletteCard).join('')}</div></section>`).join('');
@@ -151,4 +152,26 @@ async function paletteAction(action,value){
  }
  return false;
 }
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.paletteField){const c=paletteDraft[+t.dataset.paletteIndex];c[t.dataset.paletteField]=t.value;const card=t.closest('.palette-card');if(t.dataset.paletteField==='color'){card.querySelector('.palette-color-preview').style.background=t.value;card.querySelector('.palette-hex').textContent=t.value.toUpperCase()}}if(t.dataset.ledField&&editor){const m=editor.item,i=+t.dataset.ledSide;m.ledColors??=[ColorPalette.button(m,0),ColorPalette.button(m,1)];m.ledColors[i]??=ColorPalette.button(m,i);m.ledColors[i][t.dataset.ledField]=t.type==='checkbox'?t.checked:t.value||null;if(['pulse','pulseScreen'].includes(t.dataset.ledField))editorRender();else{t.closest('.palette-select').querySelector('.palette-chip').style.background=ColorPalette.resolve(state,t.value||null);$('#modal .libpreview').innerHTML=modulePreview(m)}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.paletteField){const c=paletteDraft[+t.dataset.paletteIndex];c[t.dataset.paletteField]=t.value;const card=t.closest('.palette-card');if(t.dataset.paletteField==='color'){card.querySelector('.palette-color-preview').style.background=t.value;card.querySelector('.palette-hex').textContent=t.value.toUpperCase()}}if(t.dataset.ledField&&editor)updateStatusLight(t);});
+
+/** Preview only the edited side, even if the device currently reports the opposite state. */
+function updateStatusLight(input){
+ const module=editor.item,side=Number(input.dataset.ledSide),key=input.dataset.ledField;
+ module.ledColors??=[ColorPalette.button(module,0),ColorPalette.button(module,1)];
+ module.ledColors[side]??=ColorPalette.button(module,side);
+ module.ledColors[side][key]=input.type==='checkbox'?input.checked:input.value||null;
+ if(key==='pulse'||key==='pulseScreen'){
+  editor.ledPreview='auto';
+  editorRender();
+  return;
+ }
+ editor.ledPreview=key;
+ if(editor.inlineKey){
+  const led=document.querySelector('[data-compose-canvas] [data-action="compose-select"][aria-pressed="true"] .button-led-preview');
+  if(!led)return;
+  const color=moduleLedColor(module,side);
+  led.style.setProperty('--button-led-color',color);
+  led.classList.toggle('is-lit',color.toLowerCase()!=='#000000');
+ }
+ else $('#modal .libpreview').innerHTML=modulePreview(module);
+}

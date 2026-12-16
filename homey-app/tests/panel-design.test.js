@@ -214,6 +214,17 @@ for(const edition of editions){
   assert.deepEqual(original.actions,['none','none']);
   assert.match(ui.panelInspector(p,pg,true),/Actie kiezen/);
  });
+ test(edition+' keeps local key controls independent of the device catalogue',async()=>{
+  for(const [command,value] of [['properties','lighting'],['properties','display'],['choose-action','mqtt'],['choose-action','toggle'],['choose-action','screen']]){
+   const {ui}=fixture();
+   ui.inspectDesignKey(2);
+   let count=0;
+   ui.openWithEditorCatalogue=assert.fail;
+   ui.editPanelPart=()=>count++;
+   await ui.panelDesignAction({},command,value);
+   assert.equal(count,1);
+  }
+ });
  test(edition+' uses the real layout for nine lights and does not mutate hardware or page state',()=>{
   const {ui,p,pg}=fixture();
   const saved=structuredClone(p);
@@ -286,6 +297,8 @@ for(const edition of editions){
    await ui.panelDesignAction({},'gesture',gesture);
    assert.ok(html().includes(expected),expected);
   }
+  assert.doesNotMatch(html(),/data-action="compose-device"/);
+  assert.match(html(),/data-action="compose-placed"/);
   assert.equal(model.lampPress,'detail');
   model.lampPress='toggle';
   await ui.panelDesignAction({},'gesture','click');
