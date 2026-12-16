@@ -55,7 +55,9 @@ Behoud door gebruikers gekozen namen, opgeslagen ontwerpen, technische identifie
 
 ### Paneel ontwerpen
 
-- **Pagina beheren** wijzigt de naam, volgorde en startpagina. De volgorde staat los van de posities op de navigatiekaart.
+- **Panelen** boven het ontwerp gaat terug naar het overzicht. Kies binnen het ontwerp alleen de pagina.
+- **Bewerken** toont na een klik op een knop de bijbehorende instellingen per kliktype. Lampen en spelers kies je per pagina. **Sjabloon opslaan** past het gedrag en de weergave aan voor alle pagina’s met dat sjabloon.
+- **Pagina beheren** naast de paginakeuze wijzigt de naam, volgorde en startpagina. De volgorde staat los van de posities op de navigatiekaart.
 - **Uit bibliotheek** toont eerst een voorbeeld. **Toepassen** koppelt het bestaande onderdeel. **Eigen kopie bewerken** maakt een zelfstandig ontwerp. Bij een gedeeld sjabloon blijven gedeelde onderdelen gedeeld.
 - **Zonder koppeling** toont de onderliggende knopactie voor dat kliktype. Een paginakoppeling heeft voorrang en blijft op de pagina bij het kopiëren van een knop.
 - **Live testen** kan echte acties uitvoeren. De PIN-tussenstap gebruikt een zichtbare testcode. **Voorbeeld openen** bij de paneelopbouw simuleert alleen de indeling en het bladeren.

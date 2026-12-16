@@ -29,11 +29,12 @@ for(const edition of editions){
  }
  test(edition+' provides the same navigation on the panel and inside its editors',()=>{
   const {ui,p,pg}=fixture();
-  vm.runInContext("sharedPanelIndex=[{id:'btn_p',name:'Duplicate'},{id:'r',name:'Remote'}]",ui);
-  assert.deepEqual(Array.from(ui.designPanelChoices(),item=>item.id),['p','r']);
   for(const inside of [false,true]){
-   const html=ui.panelDesignToolbar(p,pg,inside);
-   for(const text of ['Paneel ontwerpen','Bewerken','Live testen','data-compose-panel','data-compose-page','Pagina beheren'])
+   const toolbar=ui.panelDesignToolbar(p,pg,inside);
+   assert.doesNotMatch(toolbar,/data-compose-panel|← Panelen/);
+   if(!inside)assert.doesNotMatch(toolbar,/data-compose-page/);
+   const html=toolbar+(inside?'':ui.designPagePicker(p,pg));
+   for(const text of ['Paneel ontwerpen','Bewerken','Live testen','data-compose-page','Pagina beheren'])
     assert.ok(html.includes(text),text);
    if(inside)assert.match(html,/← Terug/);
   }
@@ -54,23 +55,13 @@ for(const edition of editions){
   await ui.panelDesignAction({},'live');
   assert.equal(vm.runInContext('panelDesign.mode',ui),'live');
  });
- test(edition+' keeps an unsaved draft pending and rejects unknown panels',async()=>{
+ test(edition+' keeps an unsaved draft pending',async()=>{
   const {ui}=fixture();
   ui.editor={placement:{}};
   ui.closeModal=()=>{};
   await ui.panelDesignAction({},'live');
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
   assert.ok(ui.editor);
-  ui.openLocalDesignPanel=assert.fail;
-  await ui.switchDesignPanel('unknown');
- });
- test(edition+' switches between allowed local panels using the card route',async()=>{
-  const {ui}=fixture();
-  ui.state.panels.push({id:'second'});
-  let selected;
-  ui.openLocalDesignPanel=id=>{selected=id;};
-  await ui.switchDesignPanel('second');
-  assert.equal(selected,'second');
  });
  test(edition+' keeps left and right physical key numbers with one to five bars and gaps',()=>{
   const {ui,p,pg}=fixture();
@@ -220,4 +211,80 @@ for(const edition of editions){
   for(const name of ['Recent','Vast in sjabloon','Open pagina','Zolder','Koppeling verwijderen'])assert.ok(html.includes(name),name);
   assert.doesNotMatch(html,/data-compose-gesture/);
  });
+ test(edition+' shows lamp selection, native overview fields and the actual gesture on a fixed key',async()=>{
+  const {ui,p,pg}=fixture();
+  const lamp={id:'a|onoff',name:'Staande lamp',status:'a|onoff',level:'a|dim',actions:['toggle|a|onoff',null,null,null,null]};
+  const model={id:'lights',kind:'lamp',name:'Lampen',overview:'status',lampPress:'detail'};
+  ui.state.pageTemplates.push(model);
+  Object.assign(pg,{templateId:model.id,modules:[],devices:[lamp]});
+  ui.inspectDesignKey(2,lamp.name,lamp.id);
+  const html=()=>ui.panelInspector(p,pg,false);
+  for(const text of ['Lampen kiezen','Staande lamp','Detailpagina','Vast in sjabloon','Verlichtingswaarde op de tegel','Actie van de lampknop','Kleuren en iconen'])
+   assert.ok(html().includes(text),text);
+  for(const [gesture,expected] of [['double','Aan / uit'],['triple','Geen actie'],['longpress','Dimmen']]){
+   await ui.panelDesignAction({},'gesture',gesture);
+   assert.ok(html().includes(expected),expected);
+  }
+  assert.equal(model.lampPress,'detail');
+  model.lampPress='toggle';
+  await ui.panelDesignAction({},'gesture','click');
+  assert.match(html(),/Direct aan\/uit schakelen/);
+  await ui.panelDesignAction({},'gesture','double');
+  assert.match(html(),/Geen actie/);
+ });
+ test(edition+' stages shared options until save and keeps the original on cancel',async()=>{
+  const {ui,pg}=fixture();
+  const model={id:'music',kind:'media',name:'Audio',volumeStep:3};
+  ui.state.pageTemplates.push(model);
+  pg.templateId=model.id;
+  const actions={querySelector:()=>({})},listeners={},button={};
+  const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   elements:{namedItem:()=>({value:'7',valueAsNumber:7})},
+   querySelector:q=>q==='.compose-look'?null:q==='.compose-apply'?actions:button};
+  ui.document.querySelector=()=>form;
+  let saved;
+  ui.saveTemplateForm=async value=>{saved=value;return true;};
+  ui.bindDesignOptions();
+  assert.ok(actions.hidden);
+  listeners.input();
+  assert.equal(actions.hidden,false);
+  const event={preventDefault(){}};
+  form.onreset(event);
+  ui.bindDesignOptions();
+  assert.ok(actions.hidden);
+  assert.equal(saved,undefined);
+  listeners.change();
+  await form.onsubmit(event);
+  assert.equal(saved.volumeStep,7);
+  assert.equal(model.volumeStep,3);
+ });
+ test(edition+' keeps the player, actual step and gesture-specific actions together',async()=>{
+  const {ui,p,pg}=fixture();
+  const player={id:'room',name:'Keuken',status:'room|speaker_playing',playback:true,level:'room|volume_set',
+   actions:['toggle|room|speaker_playing',null,null,null,null,'adjust|room|volume_set|-5','adjust|room|volume_set|5']};
+  const template={id:'music',kind:'media',name:'Audio',volumeStep:3};
+  ui.state.pageTemplates.push(template);
+  Object.assign(pg,{templateId:template.id,modules:[],devices:[player]});
+  ui.inspectDesignKey(2,player.name,player.id);
+  const html=()=>ui.panelInspector(p,pg,false);
+  for(const text of ['Spelers kiezen','Keuken · 5%','Standaard volumestap','Kleuren en iconen','Detailpagina'])
+   assert.ok(html().includes(text),text);
+  for(const [gesture,expected] of [['double','Afspelen / pauzeren'],['triple','Geen actie'],['longpress','Volume']]){
+   await ui.panelDesignAction({},'gesture',gesture);
+   assert.ok(html().includes(expected),expected);
+  }
+  assert.equal(template.volumeStep,3);
+  assert.equal(DevicePages.mediaVolumeStep(player),5);
+ });
+ test(edition+' starts on the assigned gesture and keeps inspecting separate from moving a link',async()=>{
+  const {ui,pg}=fixture();
+  pg.navigation={3:{page:'b',gesture:'triple'}};
+  ui.inspectDesignKey(2);
+  assert.equal(vm.runInContext('panelDesign.gesture',ui),'triple');
+  await ui.panelDesignAction({},'gesture','double');
+  assert.equal(pg.navigation[3].gesture,'triple');
+  ui.inspectDesignKey(3);
+  assert.equal(vm.runInContext('panelDesign.gesture',ui),'click');
+ });
+
 }

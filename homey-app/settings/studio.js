@@ -660,9 +660,10 @@ function render(){
   ${svg('guide')}<span class="nav-text">${guideLabel}</span></button>`:'';
 
  const viewTitle=view==='config'?panel().name:studioT({panels:"Panelen",library:"Bibliotheek",configuration:"Instellingen",info:"Informatie"}[view]);
- document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" ${['panels','config'].includes(view)?'aria-current="page"':''} aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='library'?'active':''}" data-action="nav" data-value="library" ${view==='library'?'aria-current="page"':''} aria-label="${esc(studioT("Bibliotheek"))}">${svg('library')}<span class="nav-text">${studioT("Bibliotheek")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" ${view==='configuration'?'aria-current="page"':''} aria-label="${esc(studioT("Instellingen"))}">${svg('settings')}<span class="nav-text">${studioT("Instellingen")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div><header class="topbar"><div class="crumb">${view==='configuration'&&configuration?settingsTrail(viewTitle):`<button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>${view==='config'?("<span class=\"tag\">" + studioT("Geselecteerd paneel") + "</span>"):''}`}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header><div id="studio-update-banner" class="studio-update-banner" role="status" hidden></div><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():view==='info'?infoView():libraryView()}</main></div></div>`
+ document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" ${['panels','config'].includes(view)?'aria-current="page"':''} aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='library'?'active':''}" data-action="nav" data-value="library" ${view==='library'?'aria-current="page"':''} aria-label="${esc(studioT("Bibliotheek"))}">${svg('library')}<span class="nav-text">${studioT("Bibliotheek")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" ${view==='configuration'?'aria-current="page"':''} aria-label="${esc(studioT("Instellingen"))}">${svg('settings')}<span class="nav-text">${studioT("Instellingen")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div>${view==='config'?panelPublicationHeader(panel()):`<header class="topbar"><div class="crumb">${view==='configuration' &&configuration?settingsTrail(viewTitle):`<button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>`}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header>`}<div id="studio-update-banner" class="studio-update-banner" role="status" hidden></div><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():view==='info'?infoView():libraryView()}</main></div></div>`
  if(view==='config'){
   mountPageMap();
+  if(typeof bindDesignOptions==='function')bindDesignOptions();
   if(typeof mountDesignKeys==='function')mountDesignKeys();
   void mountPanelEthernet();
  }
@@ -950,17 +951,21 @@ async function openLocalDesignPanel(v){
 }
 
 /** Render the panel preview and keep replacement controls in the options menu. */
+/** Use the existing panel breadcrumb as the return path and keep publishing outside the design frame. */
+function panelPublicationHeader(p){
+ const remote=typeof sharedPanelSaveControl==='function'?sharedPanelSaveControl():'';
+ return `<header class="topbar compose-publication"><div class="crumb"><button class="home-link" data-action="nav" data-value="panels">${studioT("Panelen")}</button><span class="muted">/</span><h1>${esc(p.name)}</h1></div>${remote||panelSendControl(p)}</header>`;
+}
 function configView(){
  const p=panel(),pg=page();
- const remote=typeof sharedPanelSaveControl==='function'?sharedPanelSaveControl():'';
+ const remote=typeof sharedPanelEditor!=='undefined'&&!!sharedPanelEditor;
  const energy=DevicePages.resolve(state,pg.templateId)?.kind==='energy';
  const priceSettings=energy&&(catalog.homey===true||catalog.nativeHomeAssistant)&&
   previewFirmwareSupports(p,DevicePages.PRICE_CHART_BUILD)?`<button type="button" class="small panel-price-settings"
    data-action="edit-page-template" data-value="${esc(pg.templateId)}" data-focus-prices>
    ${studioT('Stroomprijzen bewerken')}</button>`:'';
 
- return `<div class="heading panel-heading"><div><div class="eyebrow" style="margin-bottom:8px">${studioT("Paneel inrichten")}</div><h1>${esc(p.name)}</h1></div>${remote||panelSendControl(p)}</div>
-  ${panelAvailabilityView()}
+ return `${panelAvailabilityView()}
   ${panelDesignView(p,pg,remote,priceSettings)}`;
 }
 function pageUsesDesign(page,kind,id) {
@@ -2023,7 +2028,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-compose-filter],[data-compose-panel],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-compose-filter],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();

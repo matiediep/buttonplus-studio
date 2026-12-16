@@ -1,5 +1,15 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Afspelen / pauzeren": ["Play / pause","Lecture / pause","Wiedergabe / Pause","Reproducir / pausar"],
+  "Openen / sluiten": ["Open / close","Ouvrir / fermer","Öffnen / schließen","Abrir / cerrar"],
+  "Spelers kiezen": ["Choose players","Choisir les lecteurs","Player auswählen","Elegir reproductores"],
+  "Ruimtes kiezen": ["Choose rooms","Choisir les pièces","Räume auswählen","Elegir habitaciones"],
+  "Stekkers kiezen": ["Choose plugs","Choisir les prises","Steckdosen auswählen","Elegir enchufes"],
+  "Lampen kiezen": ["Choose lights","Choisir les lampes","Lampen auswählen","Elegir luces"],
+  "Kleuren en iconen": ["Colours and icons","Couleurs et icônes","Farben und Symbole","Colores e iconos"],
+  "Sjabloon opslaan": ["Save template","Enregistrer le modèle","Vorlage speichern","Guardar plantilla"],
+  "Ruimtes": ["Rooms","Pièces","Räume","Habitaciones"],
+  "Direct schakelen verwijdert de aangepaste indeling van de detailpagina.": ["Direct switching removes the custom detail page layout.","La commande directe supprime la disposition personnalisée de la page de détail.","Direktes Schalten entfernt das eigene Layout der Detailseite.","La conmutación directa elimina el diseño personalizado de la página de detalles."],
   "Nieuwe pagina koppelen": ["Link a new page","Lier une nouvelle page","Neue Seite verknüpfen","Vincular página nueva"],
   "Eerder": ["Earlier","Plus tôt","Früher","Antes"],
   "Vast in sjabloon": ["Fixed in template","Fixé dans le modèle","In der Vorlage festgelegt","Fijo en la plantilla"],

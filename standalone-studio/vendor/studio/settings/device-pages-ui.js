@@ -304,17 +304,22 @@ function bindPageTemplateDesignPickers(form){
  }
 }
 
+/** Reuse the same lamp controls on the panel and in the full template form. */
+function lampOverviewFields(item){
+ return `${pageTemplateField('Verlichtingswaarde op de tegel',`<select name="lamp-overview">
+    ${Object.entries(DevicePages.lampOverviewReadings).map(([id,reading])=>actionOption(id,studioT(reading.label),item.overview||'status')).join('')}</select>`)}
+   ${pageTemplateField('Actie van de lampknop',`<select name="lamp-press">
+    ${actionOption('detail',studioT('Subscherm met lampbediening'),item.lampPress||'detail')}
+    ${actionOption('toggle',studioT('Direct aan/uit schakelen'),item.lampPress)}</select>`)}`;
+}
+
 // The overview and detail remain visible together. Direct switches only need an overview.
 function lampTemplateEditor(item){
  const socket=item.deviceType==='socket';
  const intro=socket?'Direct aan/uit schakelen':'Kies wat je op de tegels ziet en wat er gebeurt als je op een lampknop drukt.';
  const controls=socket?`<p>${studioT('Slimme stekkers')}</p>`:`
    ${pageTemplateField('Apparaattype',`<select name="device-type"><option value="lamp">${studioT(item.deviceType==='room'?'Ruimte':'Lamp')}</option></select>`)}
-   ${pageTemplateField('Verlichtingswaarde op de tegel',`<select name="lamp-overview">
-    ${Object.entries(DevicePages.lampOverviewReadings).map(([id,reading])=>actionOption(id,studioT(reading.label),item.overview||'status')).join('')}</select>`)}
-   ${pageTemplateField('Actie van de lampknop',`<select name="lamp-press">
-    ${actionOption('detail',studioT('Subscherm met lampbediening'),item.lampPress||'detail')}
-    ${actionOption('toggle',studioT('Direct aan/uit schakelen'),item.lampPress)}</select>`)}
+   ${lampOverviewFields(item)}
    <p class="configuration-hint" data-lamp-direct hidden>${studioT('Met één druk op de knop schakel je de lamp aan of uit. Je blijft in het overzicht.')}</p>`;
  const overview=configurationCard(IconLibrary.svg('menu','#126c58',24),studioT('Overzichtspagina'),studioT(intro),`
   <div class="lamp-layout-editor" id="lamp-overview" tabindex="-1">
@@ -1002,17 +1007,18 @@ function bindPageTemplateAppearance(form,item){
   const batteryThresholds=type==='energy'?DevicePages.batteryLevelStops.map(([key],index)=>
    pageTemplateField(['Laag accupeil (%)','Midden accupeil (%)','Hoog accupeil (%)'][index],
     `<input type="number" min="0" max="100" step="1" data-battery-threshold="${key}At" value="${DevicePages.batteryThresholds(current)[index]}">`)+colorField(key)).join(''):'';
+  const prefix=form.hasAttribute('data-compose-options')?'compose-':'';
   group.innerHTML=`<legend>${studioT('Vormgeving')}</legend>
-   <section class="page-appearance-section" aria-labelledby="appearance-colors">
-    <h3 id="appearance-colors">${studioT('Kleuren')}</h3>
+   <section class="page-appearance-section" aria-labelledby="${prefix}appearance-colors">
+    <h3 id="${prefix}appearance-colors">${studioT('Kleuren')}</h3>
     <div class="page-appearance-grid">${fields.join('')}</div>
     <p class="configuration-hint">${studioT('Voeg kleuren toe via Configuratie → Kleurenpalet.')}</p>
    </section>
-   ${batteryThresholds?`<section class="page-appearance-section" aria-labelledby="appearance-battery">
-    <h3 id="appearance-battery">${studioT('Accuniveau')}</h3><div class="page-appearance-grid">${batteryThresholds}</div>
+   ${batteryThresholds?`<section class="page-appearance-section" aria-labelledby="${prefix}appearance-battery">
+    <h3 id="${prefix}appearance-battery">${studioT('Accuniveau')}</h3><div class="page-appearance-grid">${batteryThresholds}</div>
    </section>`:''}
-   ${choices.length?`<section class="page-appearance-section" aria-labelledby="appearance-icons">
-    <h3 id="appearance-icons">${studioT('Iconen')}</h3>
+   ${choices.length?`<section class="page-appearance-section" aria-labelledby="${prefix}appearance-icons">
+    <h3 id="${prefix}appearance-icons">${studioT('Iconen')}</h3>
     <div class="page-appearance-grid">${choices.join('')}</div>
    </section>`:''}
    <button type="button" data-reset-appearance>${studioT('Standaardvormgeving herstellen')}</button>`;
@@ -1710,29 +1716,7 @@ function editPageTemplate(id,{focusPrices=false,readyMade=false,wastePage}={}){
   if(wastePage&&(panel()!==wastePanel||!wastePanel.pages.includes(wastePage))){
    showError('Ongeldige afvalbeheerpagina.');return;
   }
-  const templates=existing?state.pageTemplates.map(value=>value.id===template.id?template:value):[...(state.pageTemplates||[]),template];
-  const original=state;
-  const linkedPanels=state.panels.filter(panel=>DevicePages.templateIdsForPanel(state,panel.id).has(template.id));
-  const candidate={...state,pageTemplates:templates};
-  candidate.panels=state.panels.map(panel=>linkedPanels.includes(panel)?
-   {...DevicePages.applyFixed(candidate,panel),dirty:true}:panel);
-  if(copyForPage){
-   const pages=wastePanel.pages.map(page=>page===wastePage?{...page,templateId:template.id}:page);
-   candidate.panels=candidate.panels.map(item=>item===wastePanel?{...item,pages,dirty:true}:item);
-  }
-  const error=DevicePages.check(candidate);
-  if(error){showError(error);return;}
-  saveButtons.forEach(button=>{button.disabled=true;});
-  if(typeof rememberPanelChange==='function')rememberPanelChange('template');
-  state=candidate;
-  try{
-   persist();
-   await queueSave();
-  }catch(error){
-   if(state===candidate)state=original;
-   if(form.isConnected)showError(error.message);
-   return;
-  }finally{saveButtons.forEach(button=>{button.disabled=false;});}
+  if(!await saveTemplateForm(template,existing,form,saveButtons,showError,wastePage,wastePanel,copyForPage))return;
   const place=form.isConnected&&form.dataset?.composePanel&&form.dataset.composePanel===panelId;
   if(form.isConnected)closeModal();
   render();
@@ -2815,9 +2799,25 @@ async function navigateDevicePagePreview(action,button,shortcut){
 // The browser preview uses the same timing and commands as the panel overview.
 const overviewPreviewSelector='[data-overview-shortcut] button[data-action="device-page-preview"]';
 let overviewPreviewTap,overviewPreviewHold,overviewPreviewRelease;
+/** Resolve the same shortcut for physical double clicks and the explicit gesture selector. */
+function previewOverviewPrimary(target){
+  const device=target.device;
+  const codes=DevicePages.overviewShortcuts;
+  let code=codes.primary;
+  if(device.coverType){
+   const values=[device.status,device.level,device.closed].map(source=>source?capabilityFor({source})?.value:undefined);
+   const reading=DevicePages.coverState(values,device.level,device.coverClosedAtZero);
+   if(['open','opening','partial'].includes(reading))code=codes.close;
+   else if(!['closed','closing'].includes(reading))return;
+  }
+  return previewOverviewCommand(target,code);
+}
+
+/** Leave explicit gesture simulation to the panel, including its non-commanding third click. */
 function overviewPreviewTarget(event){
  const button=event.target.closest(overviewPreviewSelector);
  if(!button)return;
+ if(typeof panelDesign!=='undefined'&&panelDesign.mode==='live'&&panelDesign.gesture&&panelDesign.gesture!=='click'&&button.closest('[data-compose-canvas]'))return;
  const preview=button.closest('[data-device-page-preview]');
  const p=state.panels.find(panel=>panel.id===preview?.dataset.devicePreviewPanel)||panel();
  const pg=p?.pages.find(page=>page.id===preview?.dataset.devicePreviewPage)||page();
@@ -2902,16 +2902,7 @@ document.addEventListener('click',event=>{
  const second=overviewPreviewTap?.key===target.key;
  cancelOverviewPreviewTap();
  if(second){
-  const device=target.device;
-  const codes=DevicePages.overviewShortcuts;
-  let code=codes.primary;
-  if(device.coverType){
-   const values=[device.status,device.level,device.closed].map(source=>source?capabilityFor({source})?.value:undefined);
-   const reading=DevicePages.coverState(values,device.level,device.coverClosedAtZero);
-   if(['open','opening','partial'].includes(reading))code=codes.close;
-   else if(!['closed','closing'].includes(reading))return;
-  }
-  previewOverviewCommand(target,code);
+  previewOverviewPrimary(target);
  }else{
   overviewPreviewTap={...target,timer:setTimeout(()=>{
    overviewPreviewTap=null;
@@ -3449,7 +3440,7 @@ function devicePagePreviewBars(p,options,interactive=false,lamp=false,style){
  const face=(button,side)=>{
   const cls='mini-button'+(side?' mini-button-right':'');
   const entry=options[button];
-  const decorate=body=>style?.mapPort?style.mapPort(button,body,cls):`<span class="${cls}" data-face-label="${esc(entry?.[1]||'')}">${body}</span>`;
+  const decorate=body=>style?.mapPort?style.mapPort(button,body,cls):`<span class="${cls}" data-face-label="${esc(entry?.[1]||'')}" data-face-id="${esc(entry?.[0]||'')}">${body}</span>`;
   const background=style?.buttonBackground?` style="background:${esc(style.buttonBackground)}"`:'';
   if(!entry)return decorate(`<span class="button-led-preview"></span><span class="mini-screen"${background}></span>`);
   const [action,label,icon,tone,fitLabel,selectedTab,entryLabelColor]=entry,color=tone||(action==='back'?'#FFC38D':'#9DE8C9');
@@ -3486,4 +3477,100 @@ function watchPlacementPreview(form,draw){
  form.addEventListener('change',update);
  new MutationObserver(update).observe(form,{childList:true,subtree:true});
  update();
+}
+
+/** Use the full editor's validation, ownership, persistence and rollback for both template forms. */
+async function saveTemplateForm(template,existing,form,saveButtons,showError,wastePage=null,wastePanel=null,copyForPage=false){
+  const templates=existing?state.pageTemplates.map(value=>value.id===template.id?template:value):[...(state.pageTemplates||[]),template];
+  const original=state;
+  const linkedPanels=state.panels.filter(panel=>DevicePages.templateIdsForPanel(state,panel.id).has(template.id));
+  const candidate={...state,pageTemplates:templates};
+  candidate.panels=state.panels.map(panel=>linkedPanels.includes(panel)?
+   {...DevicePages.applyFixed(candidate,panel),dirty:true}:panel);
+  if(copyForPage){
+   const pages=wastePanel.pages.map(page=>page===wastePage?{...page,templateId:template.id}:page);
+   candidate.panels=candidate.panels.map(item=>item===wastePanel?{...item,pages,dirty:true}:item);
+  }
+  const error=DevicePages.check(candidate);
+  if(error){showError(error);return;}
+  saveButtons.forEach(button=>{button.disabled=true;});
+  if(typeof rememberPanelChange==='function')rememberPanelChange('template');
+  state=candidate;
+  try{
+   persist();
+   await queueSave();
+  }catch(error){
+   if(state===candidate)state=original;
+   if(form.isConnected)showError(error.message);
+   return;
+  }finally{saveButtons.forEach(button=>{button.disabled=false;});}
+ return true;
+}
+
+/** Stage just the two overview fields or default volume until the user explicitly saves the shared template. */
+function bindDesignOptions(){
+ const form=document.querySelector?.('[data-compose-options]');
+ if(!form)return;
+ const existing=DevicePages.resolve(state,page().templateId);
+ const button=form.querySelector('button[type=submit]');
+ const actions=form.querySelector('.compose-apply');
+ const look=form.querySelector('.compose-look');
+ let readAppearance;
+ const pending=panelDesign.pending?.original===existing?panelDesign.pending.values:undefined;
+ actions.hidden=!pending;
+ const changed=()=>{
+  const values={...(pending||existing)};
+  if(existing.kind==='media')values.volumeStep=form.elements.namedItem('media-default-volume-step').value;
+  if(existing.kind==='lamp'&&existing.deviceType!=='socket'){
+   values.lampPress=form.elements.namedItem('lamp-press').value;
+   values.overview=form.elements.namedItem('lamp-overview').value;
+  }
+  if(readAppearance)values.appearance=readAppearance(existing.kind);
+  panelDesign.pending={original:existing,values};
+  actions.hidden=false;
+  actions.querySelector('[data-layout-warning]').hidden=!(existing.lampLayout&&values.lampPress==='toggle');
+ };
+ if(look){
+  const reveal=()=>{
+   panelDesign.look=look.open;
+   if(look.open&&!readAppearance)readAppearance=bindPageTemplateAppearance(form,pending||existing);
+  };
+  look.addEventListener('toggle',reveal);
+  if(look.open)reveal();
+ }
+ form.addEventListener('template-look-change',changed);
+ form.addEventListener('input',changed);
+ form.addEventListener('change',changed);
+ form.onreset=event=>{
+  event.preventDefault();
+  delete panelDesign.pending;
+  render();
+ };
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(panelDesign.pending?.original!==existing||actions.hidden||button.disabled||!form.isConnected||DevicePages.resolve(state,page().templateId)!==existing)return;
+  const draft={...panelDesign.pending.values};
+  if(existing.kind==='media'){
+   draft.volumeStep=form.elements.namedItem('media-default-volume-step').valueAsNumber;
+   if(!DevicePages.validMediaVolumeStep(draft.volumeStep))return toast(studioError(DevicePages.mediaVolumeStepError));
+  }
+  if(draft.lampPress==='toggle')delete draft.lampLayout;
+  if(draft.appearance&&!Object.keys(draft.appearance).length)delete draft.appearance;
+  if(await saveTemplateForm(draft,existing,form,[button],message=>toast(studioError(message)))){
+   if(panelDesign.pending?.original===existing)delete panelDesign.pending;
+   render();
+  }
+ };
+}
+
+/** Open the real page device picker at the row corresponding to the selected key. */
+function inspectPageDevice(pg,id){
+ openPlacePageTemplate({templateId:pg.templateId,existing:pg});
+ const form=$('#place-page-template');
+ if(!form||!id)return;
+ const row=[...form.querySelectorAll('select[name=device]')].find(select=>select.value===id);
+ if(!row)return;
+ row.closest('.page-device-card')?.classList.add('compose-current');
+ row.scrollIntoView({block:'center'});
+ if(!row.disabled)row.focus({preventScroll:true});
 }

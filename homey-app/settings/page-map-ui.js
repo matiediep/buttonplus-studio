@@ -710,7 +710,7 @@ function linkPageMap(source,destination){
  const shortcut=DevicePages.resolve(state,to.templateId)&&DevicePages.shortcutSlot(state,p,from,source.button);
  const previous=DevicePages.navigationEntry(from,source.button);
  if(!shortcut&&!DevicePages.designTemplate(DevicePages.pageKind(state,from))&&(!previous||previous.templateButton))return false;
- const gesture=shortcut||previous?.templateButton?'click':previous?.gesture??'click';
+ const gesture=shortcut||previous?.templateButton?'click':previous?.gesture??source.gesture??'click';
  rememberPanelChange();
  (from.navigation??={})[source.button]={page:to.id,gesture,...(shortcut?{templateButton:true}:{})};
  selectedPageMapWire={panel:p.id,page:from.id,button:source.button};
@@ -1104,12 +1104,14 @@ function panelLinkControls(p,pg,part){
  const pin=link&&!DevicePages.listFor(state,pg)&&!['switch','incidents'].includes(DevicePages.pageKind(state,pg))&&
   !DevicePages.isSwitch(state,p.pages.find(q=>q.id===link.page));
  return `<div class="compose-links">${routeCard(p,link)}
+  <details class="compose-destination" ${link?'':'open'}><summary>${studioT(link?'Koppeling bewerken':'Naar pagina')}</summary>
   ${targets.length?`<label class="field"><span>${studioT('Naar pagina')}</span>
   <select data-compose-link><option value="" disabled ${link?'':'selected'}>${studioT('Pagina kiezen')}</option>
   ${targets.map(q=>actionOption(q.id,q.name,link?.page)).join('')}</select></label>`:''}
   ${create?panelCommand('link-new',studioT('Nieuwe pagina koppelen')):''}
   ${link&&!link.templateButton?`<label class="field"><span>${studioT('Kliktype')}</span><select data-compose-gesture>
    ${DevicePages.navigationGestures.map(g=>actionOption(g,studioT(pageMapGestureLabels[g]),link.gesture)).join('')}</select></label>`:''}
+  </details>
   ${pin?panelCommand('pin',studioT('PIN-scherm')+(link.pin?' · '+(DevicePages.resolve(state,link.pin.templateId)?.name||''):'')):''}
   ${summary?`<small>${studioT('Zonder koppeling')} · ${esc(summary)}</small>`:''}
   ${link?panelCommand('unlink',studioT('Koppeling verwijderen'),'','danger quiet'):''}</div>`;
@@ -1142,33 +1144,19 @@ function panelInspector(p,pg,editable){
   <button data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(p,pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
   `;
  if(panelDesign.mode==='live')return `<h2>${esc(pg.name)}</h2>
-  <div class="compose-gestures">${DevicePages.navigationGestures.map((g,i)=>cmd('gesture',i===3?studioT('Lang indrukken'):(i+1)+'×',g,'',`title="${esc(studioT(pageMapGestureLabels[g]))}" aria-pressed="${(panelDesign.gesture||'click')===g}"`)).join('')}</div>
+  ${designGestures()}
   <p>${livePreviewHint()}</p>
   ${cmd('home',studioT('Startpagina'))}`;
- const shared=template?`<div class="eyebrow">${studioT('Sjabloon')}</div><h2>${esc(template.name)}</h2>
-  ${pg.devices?.length||pg.incidentCategories?.length||template.kind==='waste'?cmd('placed',studioT('Pagina bewerken'),'','primary'):''}
-  <button data-action="edit-page-template" data-value="${esc(template.id)}">${studioT('Sjabloon bewerken')}</button>`:'';
- if(!editable){
-  // Some modules show a fixed function on a key that also accepts a page shortcut.
-  const linkable=index>=0&&(DevicePages.shortcutSlot(state,p,pg,part.button)||DevicePages.navigationEntry(pg,part.button));
-  const controls=linkable?panelLinkControls(p,pg,part):'';
-  const assigned=panelDesign.face&&panelDesign.face!==studioT('Geen actie');
-  const fixed=assigned&&(!linkable||template?.kind==='incidents');
-  const title=part.title+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
-  const extra=fixedGestureKeys(p,pg).filter(key=>key.button===part.button&&key.gesture!=='click');
-  const selected=index<0?'':`<h3>${esc(title)}</h3>
-   ${fixed||!controls?`<strong>${esc(panelDesign.face||studioT('Geen actie'))}</strong><small>${studioT('Vast in sjabloon')}</small>`:''}
-   ${controls}
-   ${extra.map(key=>`<small>${studioT(pageMapGestureLabels[key.gesture])} · ${esc(studioT(key.name))}</small>`).join('')}<hr>`;
-  return selected+shared;
- }
+ const shared=template?`<div class="compose-shared">
+  ${!pg.devices?.length&&(pg.incidentCategories?.length||template.kind==='waste')?cmd('placed',studioT('Pagina bewerken')):''}
+  <button data-action="edit-page-template" data-value="${esc(template.id)}">${studioT('Sjabloon bewerken')}</button></div>`:'';
+ if(!editable)return moduleInspector(p,pg,part,shared);
  const labels=index<0?title:title+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
  const reusable=state[kind].length&&!template;
- return `<h2>${esc(labels)}</h2>
-  ${design?`<strong>${esc(design.name)}</strong>`:''}
-  ${design||!template?cmd('part',studioT(index<0?'Hoofdscherm bewerken':'Knop bewerken'),'','primary'):''}
+ return `<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>
+  ${index>=0&&(design||!template)?inspectButton(p,pg,part):index<0&&(design||!template)?cmd('part',studioT('Hoofdscherm bewerken'),'','primary'):''}
   ${!design&&!template&&kind==='modules'?'<button type="button" data-device-picker="new-module-device">'+studioT('Vanuit een Homey-apparaat')+'</button>':''}
-  ${index>=0?panelLinkControls(p,pg,part):''}
+  ${index>=0&&!design&&template?panelLinkControls(p,pg,part):''}
   ${template?(kind==='modules'&&design?cmd('sides',studioT('Knop kopiëren')):'')+shared:`${design?cmd('clone',studioT('Eigen kopie bewerken')):''}
    ${reusable?cmd('shelf',studioT('Uit bibliotheek')):''}
    ${kind==='modules'?cmd('sides',studioT('Knop kopiëren')):''}
@@ -1176,24 +1164,135 @@ function panelInspector(p,pg,editable){
   <hr>${cmd('new-template',studioT('Nieuw sjabloon'),'','quiet')}`;
 }
 
-// Keep panel, page and mode controls available inside both full-screen editors.
+/** Page navigation belongs to the preview, including inside the two detailed editors. */
+function designPagePicker(p,pg){
+ const options=p.pages.map(q=>actionOption(q.id,q.name,pg.id)).join('');
+ return `<div class="compose-picker">
+  <label>${studioT('Pagina')}<select data-compose-page>${options}</select></label>
+  ${pg===DevicePages.startPage(p,state)?`<small>${studioT('Startpagina')}</small>`:''}
+  <button type="button" class="compose-manage" data-action="compose-manage" title="${studioT('Pagina beheren')}" aria-label="${studioT('Pagina beheren')}">•••</button>
+ </div>`;
+}
+
+/** Keep mode switching prominent and leave panel navigation in the breadcrumb. */
 function panelDesignToolbar(p,pg,inside=false){
  const live=!inside&&panelDesign.mode==='live';
- const back=inside||!['edit','live'].includes(panelDesign.mode)?
-  panelCommand('back','← '+studioT('Terug')):`<button type="button" data-action="nav" data-value="panels">← ${studioT('Panelen')}</button>`;
- const options=(items,current)=>items.map(q=>actionOption(q.id,q.name,current.id)).join('');
+ const back=inside||!['edit','live'].includes(panelDesign.mode)?panelCommand('back','← '+studioT('Terug')):'';
  return `<div class="compose-toolbar">
   <div class="compose-top"><div class="row">${back}<h2>${studioT('Paneel ontwerpen')}</h2></div>
-   <div class="compose-modes">
+  <div class="compose-modes">
    ${panelCommand('edit',studioT('Bewerken'),'','',`aria-pressed="${!live}"`)}
-   ${panelCommand('live',studioT('Live testen'),'','',`aria-pressed="${live}"`)}</div></div>
-  <div class="compose-picker">
-   <label>${studioT('Paneel')}<select data-compose-panel>${options(designPanelChoices(),p)}</select></label>
-   <label>${studioT('Pagina')}<select data-compose-page>${options(p.pages,pg)}</select></label>
-   ${pg===DevicePages.startPage(p,state)?`<small>${studioT('Startpagina')}</small>`:''}
-   ${panelCommand('manage',studioT('Pagina beheren'))}
-  </div></div>`;
+   ${panelCommand('live',studioT('Live testen'),'','',`aria-pressed="${live}"`)}
+  </div></div>
+  ${inside?designPagePicker(p,pg):''}</div>`;
 }
+
+/** Switching the inspected gesture never changes the assigned route. */
+function designGestures(){
+ return `<div class="compose-gestures" role="group" aria-label="${studioT('Kliktype')}">${DevicePages.navigationGestures.map((g,i)=>
+  panelCommand('gesture',i===3?studioT('Lang indrukken'):(i+1)+'×',g,'',`title="${esc(studioT(pageMapGestureLabels[g]))}" aria-pressed="${(panelDesign.gesture||'click')===g}"`)).join('')}</div>`;
+}
+
+/** Bring the active settings into view on stacked screens and after selecting a low key. */
+function focusDesignSettings(){
+ const box=document.querySelector?.('.compose-inspector');
+ if(!box)return;
+ box.focus({preventScroll:true});
+ const bounds=box.getBoundingClientRect();
+ if(bounds.top<0||bounds.top+Math.min(260,bounds.height)>window.innerHeight)box.scrollIntoView({block:'start'});
+}
+
+/** Select a key from its face, physical edge or corresponding overview tile. */
+function inspectDesignKey(index,face='',deviceId=''){
+ const part=panelPart(panel(),page(),index);
+ const link=DevicePages.activeNavigationEntry(state,panel(),page(),part.button);
+ panelDesign={mode:'edit',slot:index,face,deviceId,pending:panelDesign.pending,gesture:link?.gesture||'click'};
+ render();
+ focusDesignSettings();
+}
+
+
+/** Use the hardware gesture order in the inspector and in live mode. */
+function moduleKeySummary(p,pg,template,part,device,gesture){
+ const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
+ if(link?.gesture===gesture)return studioT('Naar pagina')+' · '+(p.pages.find(q=>q.id===link.page)?.name||'');
+ const key=fixedGestureKeys(p,pg).find(item=>item.button===part.button&&item.gesture===gesture);
+ if(key?.name)return studioT(key.name);
+ const none=studioT('Geen actie');
+ const direct=template.lampPress==='toggle'||template.deviceType==='socket';
+ if(device&&['lamp','media','cover'].includes(template.kind)){
+  if(gesture==='click')return direct?studioT('Direct aan/uit schakelen'):studioT('Detailpagina');
+  if(direct)return none;
+  const codes=DevicePages.overviewShortcuts;
+  if(gesture==='double'&&DevicePages.overviewShortcutAction(device,codes.primary))
+   return studioT(template.kind==='media'?'Afspelen / pauzeren':template.kind==='cover'?'Openen / sluiten':'Aan / uit');
+  if(gesture==='longpress'&&DevicePages.overviewShortcutAction(device,codes.lower)&&DevicePages.overviewShortcutAction(device,codes.raise))
+   return studioT(template.kind==='media'?'Volume':'Dimmen');
+ }
+ return gesture==='click'?panelDesign.face||none:none;
+}
+
+/** Keep page-bound device choices separate from the shared template's appearance and behaviour. */
+function moduleInspector(p,pg,part,shared){
+ const template=part.template,kind=template.kind,cmd=panelCommand;
+ const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
+ const selected=panelDesign.slot>=0,gesture=panelDesign.gesture||'click';
+ const devices=pg.devices||[];
+ const device=devices.length?DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId):null;
+ const heading=selected?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
+ const linkable=selected&&(DevicePages.shortcutSlot(state,p,pg,part.button)||DevicePages.navigationEntry(pg,part.button));
+ const controls=linkable?panelLinkControls(p,pg,part):'';
+ const summary=selected?moduleKeySummary(p,pg,values,part,device,gesture):'';
+ const fixed=selected&&(!controls||kind==='incidents'||!!device);
+ const family=kind==='lamp'?template.deviceType==='socket'?'Slimme stekkers':template.deviceType==='room'?'Ruimtes':'Verlichting':pageTemplateTitles[kind];
+ const choose=kind==='media'?'Spelers kiezen':kind==='lamp'?template.deviceType==='room'?'Ruimtes kiezen':template.deviceType==='socket'?'Stekkers kiezen':'Lampen kiezen':'Apparaten kiezen';
+ const list=devices.map(item=>{
+  const step=kind==='media'?DevicePages.mediaVolumeStep(item):undefined;
+  const active=item.id===device?.id||device?.groupMembers?.some(member=>member.id===item.id);
+  return cmd('device',item.name+(step?' · '+step+'%':''),item.id,'',active?'aria-current="true"':'');
+ }).join('');
+ const selection=devices.length?`<section class="compose-section">
+  ${cmd('placed',studioT(choose),'','primary')}
+  <div class="compose-members">${list}</div></section>`:'';
+ const settings=kind==='lamp'&&template.deviceType!=='socket'?lampOverviewFields(values):
+  kind==='media'?mediaVolumeStepField('Standaard volumestap (%)','media-default-volume-step',values.volumeStep??DevicePages.defaultMediaVolumeStep):'';
+ const look=DevicePages.templateAppearance(kind);
+ const styling=look?`<details class="compose-look" ${panelDesign.look?'open':''}><summary>${studioT('Weergave')} · ${studioT('Kleuren en iconen')}</summary>
+  <input type="hidden" name="kind" value="${esc(kind)}"><fieldset data-template-appearance></fieldset></details>`:'';
+ return `<div class="compose-caption"><small>${esc([...new Set([studioT(family),template.name])].join(' · '))}</small><h2>${esc(heading)}</h2></div>
+ ${selected?designGestures():''}
+ ${selected?`<div class="compose-result"><strong>${esc(device?.name||panelDesign.face||pg.name)}</strong>
+  ${summary!==panelDesign.face?`<span>${esc(summary)}</span>`:''}
+  ${fixed?`<small>${studioT('Vast in sjabloon')}</small>`:''}</div>`:''}
+ ${controls}${selection}
+ ${settings||look?`<section class="compose-section"><h3>${studioT('Sjabloon')} · ${esc(template.name)}</h3>
+ <form data-compose-options>${settings}${styling}
+ <div class="compose-apply" hidden><small>${studioT('Deze indeling geldt voor alle pagina’s met dit sjabloon.')}</small>
+ <strong data-layout-warning ${template.lampLayout&&values.lampPress==='toggle'?'':'hidden'}>${studioT('Direct schakelen verwijdert de aangepaste indeling van de detailpagina.')}</strong>
+ <button type="submit" class="primary">${studioT('Sjabloon opslaan')}</button>
+ <button type="reset">${studioT('Annuleren')}</button></div></form></section>`:''}
+ ${shared}`;
+}
+
+/** Keep a page-specific shortcut visible only on the matching gesture. */
+function inspectButton(p,pg,part){
+ const gesture=panelDesign.gesture||'click';
+ const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
+ const face=part.slot<0?part.design?.mainButtons:part.design;
+ const action=face&&ButtonFaces.action(face,part.side,gesture);
+ const route=link?.gesture===gesture;
+ const summary=route?studioT('Naar pagina')+' · '+(p.pages.find(q=>q.id===link.page)?.name||''):
+  action&&action!=='none'?buttonActionSummary(face,part.side,gesture):studioT('Geen actie');
+ const tabs=[['actions','Acties']];
+ if(part.slot>=0)tabs.push(['display','Weergave'],['lighting','Statuslampje']);
+ else if(mainButtonRgbAvailable())tabs.push(['lighting','Knopverlichting']);
+ return `<div class="compose-tabs">${tabs.map(([id,label])=>panelCommand('properties',studioT(label),id,'',`aria-pressed="${id==='actions'}"`)).join('')}</div>
+ ${designGestures()}
+ ${route?'':`<div class="compose-result"><strong>${esc(summary)}</strong>
+ ${panelCommand('part',studioT(action&&action!=='none'?'Knop bewerken':'Actie kiezen'),'','primary')}</div>`}
+ ${!link||route?panelLinkControls(p,pg,part):''}`;
+}
+
 
 /** Navigate after closing the active editor, keeping its draft if the user cancels. */
 function leavePanelEditor(next){
@@ -1223,12 +1322,12 @@ function panelDesignView(p,pg,remote,prices){
  const shown=mode==='shelf'&&panelDesign.candidate?withPanelPart(pg,panelPart(p,pg,Math.max(0,panelDesign.slot)).slot,panelDesign.candidate):pg;
  const preview=live||!editable?deviceHTML(p,pg,false,live):panelCanvas(p,shown);
  return `${toolbar}
-  <div class="compose-work"><section class="box previewbox panel-page-preview">
+  <div class="compose-work"><section class="box previewbox panel-page-preview">${designPagePicker(p,pg)}
    <div class="previewwrap" data-compose-canvas>${preview}</div>
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${live?'':`<div class="compose-foot">${cmd('add',studioT('Pagina toevoegen'),'','primary',p.pages.length>=15?'disabled':'')}
     ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}</div>`}
-  </section><section class="box compose-inspector">${panelInspector(p,pg,editable)}${live?'':prices}</section></div>
+  </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable)}${live?'':prices}</section></div>
   <div class="compose-nav">${cmd('map',studioT('Navigatiekaart'))}
    ${remote?'':cmd('settings',studioT('Paneelinstellingen'))}
    ${!live&&canUndoPanel()?cmd('undo','↶ '+studioT('Ongedaan maken')):''}
@@ -1307,6 +1406,11 @@ function editPanelPart(p,pg,part,copy){
  }
  editor.placement={panel:p.id,page:pg.id,slot,previous:design?.id,template:pg.templateId};
  if(kind==='modules')editor.moduleSide=side;
+ if(index>=0){
+  const gesture=panelDesign.gesture||'click';
+  editor.moduleGroup=part.group||'actions';
+  editor.screenSections={...editor.screenSections,['module-actions-'+side]:gesture,keys:part.group==='lighting'?'lighting':gesture};
+ }
  if(kind==='screens'&&index>=0){editor.editMainButtons=true;editor.mainButtonSide=side;}
  editorRender();
 }
@@ -1347,7 +1451,7 @@ async function panelDesignAction(b,command,value){
  const p=panel(),pg=page();
  if(editor?.placement){
   return leavePanelEditor(()=>{
-   if(command==='route')showPanelDesign('edit',Number(value));
+   if(command==='route')inspectDesignKey(Number(value));
    else if(command!=='back'&&command!=='edit')showPanelDesign(command);
   });
  }
@@ -1355,7 +1459,11 @@ async function panelDesignAction(b,command,value){
  switch(command){
   case 'back':showPanelDesign('edit');break;
   case 'gesture':
-   if(DevicePages.navigationGestures.includes(value)){panelDesign.gesture=value;render();}
+   if(DevicePages.navigationGestures.includes(value)){
+    panelDesign.gesture=value;
+    render();
+    document.querySelector?.('.compose-gestures [aria-pressed=true]')?.focus({preventScroll:true});
+   }
    break;
   case 'sample':panelDesign={mode:'sample',slot:-1,bars:panelDesign.bars??p.count};render();break;
   case 'exercise':panelDesign.exercise=!panelDesign.exercise;panelDesign.sheet=0;render();break;
@@ -1382,7 +1490,14 @@ async function panelDesignAction(b,command,value){
    await openWithEditorCatalogue(b,()=>takeDesignSide(p,pg,part,b.dataset.sourcePage,Number(value)));break;
   case 'link-new':namePanelPage(p,pg,command);break;
   case 'new-template':case 'live':case 'edit':case 'add':case 'manage':case 'settings':case 'map':showPanelDesign(command);break;
-  case 'select':showPanelDesign('edit',Number(value));break;
+  case 'select':
+   if(Number(value)<0){showPanelDesign('edit');focusDesignSettings();}
+   else inspectDesignKey(Number(value));
+   break;
+  case 'device':
+   await openWithEditorCatalogue(b,()=>inspectPageDevice(pg,value));break;
+  case 'properties':
+   await openWithEditorCatalogue(b,()=>editPanelPart(p,pg,{...part,group:value},false));break;
   case 'blank':case 'copy':case 'rename':namePanelPage(p,pg,command);break;
   case 'home':selectPage(DevicePages.startPage(p,state).id);break;
   case 'start':
@@ -1398,7 +1513,7 @@ async function panelDesignAction(b,command,value){
    if(command==='pin')openPageMapPin();else updatePageMapWire(null);
    break;
   case 'templates':await openWithEditorCatalogue(b,()=>openPageMapTemplatePicker());break;
-  case 'placed':await openWithEditorCatalogue(b,()=>openPlacePageTemplate({templateId:pg.templateId,existing:pg}));break;
+  case 'placed':await openWithEditorCatalogue(b,()=>inspectPageDevice(pg));break;
   case 'create':
    await ensureVisualExamples().catch(()=>{});
    if(b.isConnected)await openWithEditorCatalogue(b,()=>{
@@ -1416,17 +1531,13 @@ function panelDesignChange(input){
  if(input.hasAttribute('data-compose-filter')){
   panelDesign.filter=value;panelDesign.candidate=null;render();return;
  }
- if(input.hasAttribute('data-compose-panel')){
-  input.value=p.id;
-  return leavePanelEditor(()=>switchDesignPanel(value));
- }
  if(input.hasAttribute('data-compose-page')){
   input.value=pg.id;
   if(!p.pages.some(q=>q.id===value))return;
   return leavePanelEditor(()=>{
    panelDesign.slot=-1;
    if(panelDesign.mode==='sample'){panelDesign.sheet=0;panelDesign.exercise=false;}
-   else if(panelDesign.mode!=='live')panelDesign.mode='edit';
+   else if(panelDesign.mode!=='live')panelDesign={mode:'edit',slot:-1};
    selectPage(value);
   });
  }
@@ -1450,9 +1561,10 @@ function panelDesignChange(input){
  if(input.hasAttribute('data-compose-design')&&!part.template&&state[part.kind].some(d=>d.id===value)){
   commitPanelPages(p,p.pages.map(q=>q===pg?withPanelPart(pg,part.slot,value):q),pg.id);
  }else if(input.hasAttribute('data-compose-link')){
-  linkPageMap({page:pg.id,button:part.button},value);
+  linkPageMap({page:pg.id,button:part.button,gesture:panelDesign.gesture},value);
  }else if(input.hasAttribute('data-compose-gesture')){
   selectedPageMapWire={panel:p.id,page:pg.id,button:part.button};
+  panelDesign.gesture=value;
   updatePageMapWire(value);
  }
 }
@@ -1585,7 +1697,7 @@ function routeCard(p,link){
 /** Keep creating and connecting a new blank page atomic. */
 function linkedPageDraft(p,pg,next,button){
  const previous=DevicePages.navigationEntry(pg,button);
- const navigation={...pg.navigation,[button]:{page:next.id,gesture:previous?.gesture||'click',...(previous?.pin?{pin:previous.pin}:{})}};
+ const navigation={...pg.navigation,[button]:{page:next.id,gesture:previous?.gesture||panelDesign.gesture||'click',...(previous?.pin?{pin:previous.pin}:{})}};
  return [...p.pages.map(item=>item===pg?{...item,navigation}:item),next];
 }
 
@@ -1608,12 +1720,12 @@ function panelSample(p,pg){
  const html=exercise?lampOverviewPreview(lights,sample,DevicePages.templateStyle(lights,state)):deviceHTML(sample,selected,false,false);
  const step=panelCommand;
  return `<div class="compose-work"><section class="box previewbox">
-  <div class="previewwrap compose-sample" data-sheets="${sheets}" data-next="${layout.next}" data-back="${layout.back}">${html}</div>
+  ${designPagePicker(p,pg)}<div class="previewwrap compose-sample" data-sheets="${sheets}" data-next="${layout.next}" data-back="${layout.back}">${html}</div>
   <div class="compose-foot">
    ${step('previous-sheet',studioT('Vorige'),'','',sheet?'':'disabled')}
    <strong>${sheet+1} / ${sheets}</strong>
    ${step('more',studioT('Meer'),'','',sheets>1?'':'disabled')}</div></section>
-  <section class="box compose-inspector"><h2>${studioT('Alleen voorbeeld')}</h2>
+  <section class="box compose-inspector" tabindex="-1"><h2>${studioT('Alleen voorbeeld')}</h2>
   ${barCountField(sample)}
   ${count?step('exercise',exercise?studioT('Huidige pagina'):studioT('Probeer Meer met 9 lampen'),'','',`aria-pressed="${!!exercise}"`):''}
   <p>${studioT('Paneelhardware')} · ${p.count}</p>
@@ -1666,7 +1778,28 @@ function mountDesignKeys(){
  const keys=DevicePages.navigationKeys(p);
  const extra=fixedGestureKeys(p,pg);
  const gesture=panelDesign.gesture||'click';
- panelKeyNodes(root).forEach((node,i)=>{
+ const nodes=panelKeyNodes(root);
+ if(!sample&&panelDesign.mode!=='live'){
+  const layout=DevicePages.layout(p);
+  const display=root.querySelector?.('.display-housing > .screen');
+  if(display&&!DevicePages.designTemplate(DevicePages.pageKind(state,pg))){
+   const showModule=()=>inspectDesignKey(-1);
+   if(display.querySelector('.visual-light-room')){
+    display.addEventListener('click',showModule);
+   }else{
+    display.setAttribute('aria-label',studioT('Hoofdscherm'));
+    bindPanelKey(display,showModule);
+   }
+  }
+  root.querySelectorAll('.visual-light-room').forEach((tile,index)=>{
+   const key=nodes[keys.indexOf(layout.select[index])];
+   if(!key)return;
+   tile.style.pointerEvents='auto';
+   tile.setAttribute('aria-label',key.dataset.faceLabel||tile.textContent.trim());
+   bindPanelKey(tile,()=>key.click());
+  });
+ }
+ nodes.forEach((node,i)=>{
   if(!node)return;
   if(sample){
    const next=Number(root.dataset.next),back=Number(root.dataset.back);
@@ -1688,8 +1821,7 @@ function mountDesignKeys(){
   node.setAttribute('aria-label',title+' · '+label);
   node.setAttribute('aria-pressed',String(panelDesign.slot===i));
   bindPanelKey(node,()=>{
-   panelDesign={mode:'edit',slot:i,face:label};
-   render();
+   inspectDesignKey(i,label,node.dataset.faceId);
   });
  });
 }
@@ -1723,12 +1855,24 @@ function bindLiveDesignKey(node,p,pg,i,gesture,extra){
  const face=fixed?(i<2?(replaced?screenOverride:screen(source.screen))?.mainButtons:moduleBy(source.modules[Math.floor(i/2)-1])):null;
  const action=target&&!replaced?(DevicePages.switchConnection(state,origin,target)?'switch|':'page|')+target.id:
   fixed?ButtonFaces.action(face,i%2,gesture):moduleKey?.action;
- const label=target?.name||(moduleKey?studioT(moduleKey.name):action&&action!=='none'?actionLabel(action):studioT('Geen actie'));
+ const device=!fixed&&pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===node.dataset.value);
+ const shortcut=device&&!target&&moduleKeySummary(p,pg,DevicePages.resolve(state,pg.templateId),panelPart(p,pg,i),device,gesture);
+ const label=target?.name||(shortcut?device.name+' · '+shortcut:moduleKey?studioT(moduleKey.name):action&&action!=='none'?actionLabel(action):studioT('Geen actie'));
  node.setAttribute('aria-label',studioT(pageMapGestureLabels[gesture])+' · '+label);
  node.title=label;
  bindPanelKey(node,()=>{
   if(p!==panel()||pg!==page())return;
   if(target&&link.pin&&!replaced)return testPanelPin(node,p,pg,link,action);
+  if(!target&&!fixed&&node.matches(overviewPreviewSelector)){
+   const model=DevicePages.resolve(state,pg.templateId);
+   if(device&&model?.lampPress!=='toggle'){
+    const shortcut={device,button:node};
+    if(gesture==='double')return previewOverviewPrimary(shortcut);
+    const codes=DevicePages.overviewShortcuts;
+    if(gesture==='longpress'&&DevicePages.overviewShortcutAction(device,codes.lower)&&DevicePages.overviewShortcutAction(device,codes.raise))
+     return previewOverviewCommand(shortcut,codes.lower);
+   }
+  }
   if(moduleKey?.view)return navigateDevicePagePreview('energy:'+moduleKey.view,node);
   if(moduleKey?.target)return testPreviewButton(node,'page|'+moduleKey.target);
   if(moduleKey?.back||moduleKey?.id==='back')return testPreviewButton(node,'back');
