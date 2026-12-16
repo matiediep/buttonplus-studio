@@ -1,6 +1,6 @@
-# Button+ Studio 0.3.429 bèta
+# Button+ Studio 0.3.430 bèta
 
-Deze bèta combineert Desktop 0.3.429 voor macOS en Windows, Homey 0.1.740, Home Assistant 0.1.280 en de ondertekende paneelfirmware 0.3.355.
+Deze bèta combineert Desktop 0.3.430 voor macOS en Windows, Homey 0.1.740, Home Assistant 0.1.280 en de ondertekende paneelfirmware 0.3.356.
 
 ## Wat is er nieuw?
 
@@ -14,6 +14,6 @@ Deze bèta combineert Desktop 0.3.429 voor macOS en Windows, Homey 0.1.740, Home
 
 Werk eerst de Studio-editie bij die je paneel beheert. Open daar **Instellingen → Firmware** en kies de meegeleverde firmware. Gebruik **Op paneel plaatsen** om een gewijzigd ontwerp te activeren.
 
-Voor de basisverbinding is minimaal firmware 0.3.152 nodig. Tekst passend maken vereist 0.3.350, albumhoezen 0.3.351, het aangepaste verlichtingssjabloon 0.3.353, de scènekiezer 0.3.354 en dynamische MQTT-afbeeldingen 0.3.355. Gebruik 0.3.355 voor alle nieuwe functies.
+Voor de basisverbinding is minimaal firmware 0.3.152 nodig. Tekst passend maken vereist 0.3.350, albumhoezen 0.3.351, het aangepaste verlichtingssjabloon 0.3.353, de scènekiezer 0.3.354 en dynamische MQTT-afbeeldingen 0.3.355. De meegeleverde firmware 0.3.356 bevat ook de bijgewerkte ESP-IDF 5.5.7.
 
 Zie de [installatiehandleiding](../INSTALLATIE.md) voor de stappen per platform.
