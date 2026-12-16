@@ -1084,7 +1084,7 @@ function panelCanvas(p,pg){
   const color=light?.frontColorId&&ColorPalette.resolve(state,light.frontColorId);
   return key(i,color?`<span class="button-led-preview is-lit" style="--button-led-color:${esc(color)}" aria-hidden="true"></span>`:body,css);
  };
- const display=screenHTML(displayDesign,undefined,{mapKey:(i,body,css)=>mainKey(i,body,css)+(i?'':panelCommand('select',studioT('Hoofdscherm'),-1,'compose-display-hit')),content:displayDesign?'':`<span class="compose-empty">＋ ${studioT('Hoofdscherm')}</span>`});
+ const display=screenHTML(displayDesign,undefined,inline?.inlineScreen?{editing:true,mapKey:mainKey}:{mapKey:(i,body,css)=>mainKey(i,body,css)+(i?'':panelCommand('select',studioT('Hoofdscherm'),-1,'compose-display-hit')),content:displayDesign?'':`<span class="compose-empty">＋ ${studioT('Hoofdscherm')}</span>`});
  const bars=Array.from({length:p.count},(_,slot)=>`<div class="bar">${[0,1].map(side=>{
   const i=2+slot*2+side,part=panelPart(p,pg,i);
   const shortcut=DevicePages.shortcutFace(state,p,pg,part.button);
@@ -1093,7 +1093,7 @@ function panelCanvas(p,pg){
   const body=miniScreenHTML(item,side,false,inspecting?undefined:pageKeyColor(item,side,pg.id),shortcut);
   return key(i,body,!item&&!shortcut?'preview-key compose-vacant':'preview-key');
  }).join('')}</div>`).join('');
- return `<div class="device compose-device"${displayPreviewRgbAttribute(p)}>${display}${bars}</div>`;
+ return `<div class="device compose-device${inline?.inlineScreen?' compose-screen':''}"${displayPreviewRgbAttribute(p)}>${display}${bars}</div>`;
 }
 
 /** Keep the real main screen and all other bars around the native editing canvas. */
@@ -1183,8 +1183,9 @@ function panelInspector(p,pg,editable){
  if(!editable)return moduleInspector(p,pg,part,shared);
  const labels=index<0?title:title+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
  const reusable=state[kind].length&&!template;
+ const active=editor?.inlineScreen;
  return `<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>
-  ${index>=0&&(design||!template)?inspectButton(p,pg,part):index<0&&(design||!template)?cmd('part',studioT('Hoofdscherm bewerken'),'','primary'):''}
+  ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):index<0&&(design||!template)?cmd('select',studioT('Hoofdscherm'),-1):''}
   ${index>=0&&!design&&template?designGestures()+panelLinkControls(p,pg,part):''}
   ${index<0&&!template?`${design?cmd('clone',studioT('Eigen kopie bewerken')):''}
    ${reusable?cmd('shelf',studioT('Uit bibliotheek')):''}
@@ -1465,6 +1466,11 @@ function editPanelPart(p,pg,part,copy){
  }
  editor.placement={panel:p.id,page:pg.id,slot,previous:design?.id,template:pg.templateId};
  if(kind==='modules')editor.moduleSide=side;
+ if(kind==='screens'&&index<0){
+  editor.inlineKey=true;
+  editor.inlineScreen=true;
+  panelDesign={mode:'edit',slot:-1};
+ }
  if(index>=0){
   editor.inlineKey=true;
   panelDesign.mode='edit';
@@ -1580,7 +1586,18 @@ async function panelDesignAction(b,command,value){
    document.querySelector('[data-panel-pin-form]')?.scrollIntoView({block:'center'});break;
   case 'new-template':case 'live':case 'edit':case 'add':case 'map':showPanelDesign(command);break;
   case 'select':
-   if(Number(value)<0){showPanelDesign('edit');focusDesignSettings();}
+   if(Number(value)<0){
+    if(!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
+    editPanelPart(p,pg,{...panelPart(p,pg,0),index:-1},false);
+    focusDesignSettings();
+    if(editor?.inlineScreen&&catalog.selectiveLive&&!catalog.complete&&editor.item.elements.some(element=>element.source)){
+     const draft=editor;
+     if(await ensureEditorCatalogue()&&editor===draft&&!draft.screenSelection&&!draft.selectByTap){
+      const props=$('.compose-screen .editorprops');
+      if(props&&!props.contains(document.activeElement))props.innerHTML=screenSelectionProps(draft.item);
+     }
+    }
+   }
    else inspectDesignKey(Number(value));
    break;
   case 'device':case 'placed':
@@ -1610,8 +1627,8 @@ async function panelDesignAction(b,command,value){
   case 'start':
    if(!DevicePages.navigable(state,p).includes(pg))return;
    rememberPanelChange();p.startPageId=pg.id;panelPreviewPages.delete(p.id);resetPreviewHistory(p,true);mark();showPanelDesign('edit');break;
-  case 'part':case 'clone':{
-   const open=()=>editPanelPart(p,pg,{...part,index:panelDesign.slot},command==='clone');
+  case 'clone':{
+   const open=()=>editPanelPart(p,pg,{...part,index:panelDesign.slot},true);
    if(part.design?.elements?.some(item=>item.source))await openWithEditorCatalogue(b,open);
    else open();
    break;

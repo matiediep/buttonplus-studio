@@ -39,7 +39,7 @@
   font-weight: 600;
   font-display: swap;
 }
-#app .screen.firmware-display,#modal .screen.firmware-display,#modal .canvas.firmware-display{aspect-ratio:320/240;container-type:inline-size;position:relative;overflow:hidden;background:#000;font-family:"Panel Inter",Arial,sans-serif;line-height:1;margin:0;padding:0;isolation:isolate}
+#app .screen.firmware-display,#modal .screen.firmware-display,:is(#modal,.compose-screen) .canvas.firmware-display{aspect-ratio:320/240;container-type:inline-size;position:relative;overflow:hidden;background:#000;font-family:"Panel Inter",Arial,sans-serif;line-height:1;margin:0;padding:0;isolation:isolate}
 /* stb_truetype sizes the ascent-to-descent height. CSS sizes the em.
    The panel font has 2048 units per em and a height of 2478 units. */
 .firmware-display > .display-background {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
@@ -101,13 +101,13 @@
 .firmware-display .display-media-face{display:grid;place-items:center;width:100%;aspect-ratio:1}
 .firmware-display .display-media-face img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .firmware-display .display-element>img{display:block;max-width:100%;width:100%;height:auto;max-height:100%;object-fit:contain;pointer-events:none;margin:0;padding:0}
-#modal .firmware-display .element{cursor:move;touch-action:none;border-radius:0;padding:0}
-#modal .firmware-display .element.selected{outline:1px dashed #71e7b2;outline-offset:-1px;background:#71e7b210}
-#modal .coords{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#modal .editorprops input,#modal .editorprops select{font-size:14px}
-#modal .canvas{border-radius:6px}
-#modal .firmware-display .element{overflow:visible}
-#modal .firmware-display .element .display-value,#modal .firmware-display .element .display-label{overflow:hidden}
+:is(#modal,.compose-screen) .firmware-display .element{cursor:move;touch-action:none;border-radius:0;padding:0}
+:is(#modal,.compose-screen) .firmware-display .element.selected{outline:1px dashed #71e7b2;outline-offset:-1px;background:#71e7b210}
+:is(#modal,.compose-screen) .coords{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+:is(#modal,.compose-screen) .editorprops input,:is(#modal,.compose-screen) .editorprops select{font-size:14px}
+:is(#modal,.compose-screen) .canvas{border-radius:6px}
+:is(#modal,.compose-screen) .firmware-display .element{overflow:visible}
+:is(#modal,.compose-screen) .firmware-display .element .display-value,:is(#modal,.compose-screen) .firmware-display .element .display-label{overflow:hidden}
 .screen-drag-guides {
   position: absolute;
   inset: 0;
@@ -125,15 +125,15 @@
   top: clamp(0px, var(--guide-position), calc(100% - 1px));
   border-top: 1px dashed #ffd35f;
 }
-#modal .screen-selection-frame {
+:is(#modal,.compose-screen) .screen-selection-frame {
   position:absolute;
   z-index:19;
   outline:1px solid #87e8ba;
   outline-offset:-1px;
   pointer-events:none;
 }
-#modal .screen-selection-frame > .resize-handle {pointer-events:auto}
-#modal .resize-handle {
+:is(#modal,.compose-screen) .screen-selection-frame > .resize-handle {pointer-events:auto}
+:is(#modal,.compose-screen) .resize-handle {
   display:none;
   position:absolute;
   z-index:20;
@@ -148,8 +148,8 @@
   box-shadow:inset 0 0 0 1px #0b473a;
   touch-action:none;
 }
-#modal .selected > .resize-handle{display:grid;place-items:center}
-#modal .resize-handle svg {
+:is(#modal,.compose-screen) .selected > .resize-handle{display:grid;place-items:center}
+:is(#modal,.compose-screen) .resize-handle svg {
   width:100%;
   height:100%;
   fill:none;
@@ -159,13 +159,13 @@
   stroke-linejoin:round;
   pointer-events:none;
 }
-#modal .resize-handle[data-resize-corner="ne"] svg,
-#modal .resize-handle[data-resize-corner="sw"] svg{transform:scaleX(-1)}
-#modal .resize-handle[data-resize-corner="nw"]{top:0;left:0;cursor:nwse-resize}
-#modal .resize-handle[data-resize-corner="ne"]{top:0;right:0;cursor:nesw-resize}
-#modal .resize-handle[data-resize-corner="sw"]{bottom:0;left:0;cursor:nesw-resize}
-#modal .resize-handle[data-resize-corner="se"]{bottom:0;right:0;cursor:nwse-resize}
-#modal .resize-handle:focus-visible{outline:2px solid white;outline-offset:-3px}
+:is(#modal,.compose-screen) .resize-handle[data-resize-corner="ne"] svg,
+:is(#modal,.compose-screen) .resize-handle[data-resize-corner="sw"] svg{transform:scaleX(-1)}
+:is(#modal,.compose-screen) .resize-handle[data-resize-corner="nw"]{top:0;left:0;cursor:nwse-resize}
+:is(#modal,.compose-screen) .resize-handle[data-resize-corner="ne"]{top:0;right:0;cursor:nesw-resize}
+:is(#modal,.compose-screen) .resize-handle[data-resize-corner="sw"]{bottom:0;left:0;cursor:nesw-resize}
+:is(#modal,.compose-screen) .resize-handle[data-resize-corner="se"]{bottom:0;right:0;cursor:nwse-resize}
+:is(#modal,.compose-screen) .resize-handle:focus-visible{outline:2px solid white;outline-offset:-3px}
 #modal [data-unit-preset]{margin-bottom:8px;width:100%}
 
 /* Local SVG icon library */
@@ -577,7 +577,7 @@
   font-size:calc(var(--value-size, 8cqw) * var(--panel-font-em));
   text-align: left;
 }
-#modal .editorprops:has(> .editor-settings-card) {
+:is(#modal,.compose-screen) .editorprops:has(> .editor-settings-card) {
   min-width: 0;
   padding: 0;
   background: transparent;
@@ -1523,40 +1523,40 @@ dialog[open], dialog .modalbody {
  border-inline-start:1px solid #c9ded1;background:#e1eee5;
 }
 #modal .screen-editor-preview {width:min(100%,560px,66svh)}
-#modal .screen-add-menu {position:relative;z-index:5;max-width:100%}
-#modal .screen-add-menu > summary {
+:is(#modal,.compose-screen) .screen-add-menu {position:relative;z-index:5;max-width:100%}
+:is(#modal,.compose-screen) .screen-add-menu > summary {
  display:flex;align-items:center;gap:8px;list-style:none;width:max-content;max-width:100%;min-height:44px;
  padding:11px 14px;border-radius:8px;cursor:pointer;background:#126c58;color:white;font-weight:650;
 }
-#modal .screen-add-menu > summary::-webkit-details-marker {display:none}
-#modal .screen-add-menu > summary::after {
+:is(#modal,.compose-screen) .screen-add-menu > summary::-webkit-details-marker {display:none}
+:is(#modal,.compose-screen) .screen-add-menu > summary::after {
  content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
  transform:translateY(-2px) rotate(45deg);
 }
-#modal .screen-add-menu[open] > summary::after {transform:translateY(2px) rotate(225deg)}
-#modal .screen-add-options {
+:is(#modal,.compose-screen) .screen-add-menu[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+:is(#modal,.compose-screen) .screen-add-options {
  position:absolute;inset-block-start:calc(100% + 4px);inset-inline-start:0;display:grid;
  width:min(270px,calc(100vw - 42px));max-height:58svh;overflow:auto;padding:5px;
  border:1px solid #bdd8c7;border-radius:8px;background:#fafffb;box-shadow:0 9px 22px #143c2829;
 }
-#modal .screen-add-options button {
+:is(#modal,.compose-screen) .screen-add-options button {
  display:flex;align-items:center;gap:9px;min-height:36px;border-color:transparent;text-align:start;font-weight:400;
 }
-#modal .screen-add-options button svg {width:18px;height:18px;flex:none;color:#256752;pointer-events:none}
-#modal .screen-add-options button:hover {border-color:#a8cdb8;background:#dceedf}
-#modal .screen-object-tools {
+:is(#modal,.compose-screen) .screen-add-options button svg {width:18px;height:18px;flex:none;color:#256752;pointer-events:none}
+:is(#modal,.compose-screen) .screen-add-options button:hover {border-color:#a8cdb8;background:#dceedf}
+:is(#modal,.compose-screen) .screen-object-tools {
  display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px;max-width:100%;
 }
-#modal :is(.screen-editor-controls,.screen-side-links) {
+:is(#modal,.compose-screen) :is(.screen-editor-controls,.screen-side-links) {
  display:grid;justify-self:center;width:min(100%,320px);
 }
 #modal .screen-side-links {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#modal :is(.screen-multiselect-toggle,.screen-side-links button) {
+:is(#modal,.compose-screen) :is(.screen-multiselect-toggle,.screen-side-links button) {
  min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;
 }
-#modal .screen-multiselect-toggle {display:flex;align-items:center;justify-content:center;gap:7px}
-#modal .screen-multiselect-toggle svg {width:17px;height:17px;flex:none;pointer-events:none}
-#modal .screen-multiselect-toggle[aria-pressed="true"] {background:#126c58;border-color:#126c58;color:white}
+:is(#modal,.compose-screen) .screen-multiselect-toggle {display:flex;align-items:center;justify-content:center;gap:7px}
+:is(#modal,.compose-screen) .screen-multiselect-toggle svg {width:17px;height:17px;flex:none;pointer-events:none}
+:is(#modal,.compose-screen) .screen-multiselect-toggle[aria-pressed="true"] {background:#126c58;border-color:#126c58;color:white}
 #modal .screen-side-links button[aria-pressed="true"] {background:#126c58;border-color:#126c58;color:white}
 #modal .screen-editor-preview button.display-key[aria-pressed="true"] {background:#78d5aa30}
 #modal .screen-editor-preview button.display-key:hover {background:#78d5aa30}
@@ -1575,20 +1575,20 @@ dialog[open], dialog .modalbody {
 }
 :is(#modal,.compose-inline) .screen-editor-sections > details > summary:hover {background:#bcdac7}
 #modal .screen-section-fields {padding:12px;background:#f0f8f2;min-width:0}
-#modal .screen-object-tools {margin-top:10px}
-#modal #screen-object-duplicate-control {display:contents}
-#modal .screen-object-tools :is(.duplicate-screen-object,.back-screen-object) {
+:is(#modal,.compose-screen) .screen-object-tools {margin-top:10px}
+:is(#modal,.compose-screen) #screen-object-duplicate-control {display:contents}
+:is(#modal,.compose-screen) .screen-object-tools :is(.duplicate-screen-object,.back-screen-object) {
  display:inline-flex;align-items:center;gap:6px;min-height:44px;
 }
-#modal .screen-object-tools :is(.duplicate-screen-object,.back-screen-object) svg {color:#256752;pointer-events:none}
-#modal .screen-trash {
+:is(#modal,.compose-screen) .screen-object-tools :is(.duplicate-screen-object,.back-screen-object) svg {color:#256752;pointer-events:none}
+:is(#modal,.compose-screen) .screen-trash {
  display:inline-grid;place-items:center;flex:none;width:55px;min-height:45px;padding:8px;
  border-radius:9px;color:#a51e29;border-color:#e4a5ab;background:#fff3f4;
 }
-#modal .screen-trash:not(:disabled):hover {background:#fce0e2}
-#modal .screen-trash svg {width:23px;height:23px;pointer-events:none}
-#modal .screen-object-tools:empty {display:none}
-#modal .screen-range-caption {grid-column:1/-1;color:#405f53}
+:is(#modal,.compose-screen) .screen-trash:not(:disabled):hover {background:#fce0e2}
+:is(#modal,.compose-screen) .screen-trash svg {width:23px;height:23px;pointer-events:none}
+:is(#modal,.compose-screen) .screen-object-tools:empty {display:none}
+:is(#modal,.compose-screen) .screen-range-caption {grid-column:1/-1;color:#405f53}
 #modal .screen-workspace .module-face-row img {width:40px;height:40px;object-fit:contain}
 @media (max-width:760px) {
  #modal .screen-workspace {grid-template-columns:minmax(0,1fr)}
@@ -1604,7 +1604,7 @@ dialog[open], dialog .modalbody {
  #modal .screen-workspace-header > div:first-child {width:100%}
 }
 @media (pointer:coarse) {
- #modal .screen-add-options button {min-height:44px}
+ :is(#modal,.compose-screen) .screen-add-options button {min-height:44px}
 }
 
 #object-duplicate-picker { width:min(440px,calc(100vw - 32px)); }
@@ -2185,8 +2185,8 @@ dialog[open], dialog .modalbody {
  #app .sidebar>button.nav{font-size:11px}
 }
 
-#modal .screen-add-options > .configuration-hint {margin:3px 8px 5px}
-#modal .screen-add-options button:disabled {background:transparent}
+:is(#modal,.compose-screen) .screen-add-options > .configuration-hint {margin:3px 8px 5px}
+:is(#modal,.compose-screen) .screen-add-options button:disabled {background:transparent}
 
 #modal .module-heading {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 #modal .module-heading h3 {margin:0}
@@ -2280,42 +2280,42 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #modal .alignment-tools legend{font-weight:600;margin-bottom:6px}
 #modal .alignment-tools button{white-space:normal;overflow-wrap:anywhere;min-height:36px}
 :is(#modal,.compose-inline) .free-button-canvas.multiple .resize-handle{display:none}
-#modal .screen-drag-guides [data-screen-guide="y"].text-baseline{border-top:2px solid #50e8ff;box-shadow:0 1px 1px #0009}
+:is(#modal,.compose-screen) .screen-drag-guides [data-screen-guide="y"].text-baseline{border-top:2px solid #50e8ff;box-shadow:0 1px 1px #0009}
 
 
 /* Object selection and editing share a single properties column. */
-#modal .object-toolbar,#modal .object-heading,#modal .object-selection {
+:is(#modal,.compose-screen) .object-toolbar,:is(#modal,.compose-screen) .object-heading,:is(#modal,.compose-screen) .object-selection {
  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
 }
-#modal .object-toolbar {width:min(100%,560px,66svh);justify-self:center}
-#modal .object-toolbar .screen-editor-controls {width:auto}
-#modal .object-toolbar .screen-add-options {
+:is(#modal,.compose-screen) .object-toolbar {width:min(100%,560px,66svh);justify-self:center}
+:is(#modal,.compose-screen) .object-toolbar .screen-editor-controls {width:auto}
+:is(#modal,.compose-screen) .object-toolbar .screen-add-options {
  width:min(500px,calc(100vw - 42px));grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:4px;
 }
-#modal .object-toolbar .screen-add-options button {min-height:48px;overflow-wrap:anywhere;white-space:normal;padding:8px;min-width:0}
-#modal .object-toolbar .screen-add-options span {min-width:0}
-#modal .object-heading {margin:0 0 10px}
-#modal .object-heading h3,#modal .object-title {margin:0;overflow-wrap:anywhere}
-#modal .objects-back {border:none;background:none;color:#10614c;min-height:44px;padding:4px 0}
-#modal .object-list {display:grid;border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
-#modal .object-list button {
+:is(#modal,.compose-screen) .object-toolbar .screen-add-options button {min-height:48px;overflow-wrap:anywhere;white-space:normal;padding:8px;min-width:0}
+:is(#modal,.compose-screen) .object-toolbar .screen-add-options span {min-width:0}
+:is(#modal,.compose-screen) .object-heading {margin:0 0 10px}
+:is(#modal,.compose-screen) .object-heading h3,:is(#modal,.compose-screen) .object-title {margin:0;overflow-wrap:anywhere}
+:is(#modal,.compose-screen) .objects-back {border:none;background:none;color:#10614c;min-height:44px;padding:4px 0}
+:is(#modal,.compose-screen) .object-list {display:grid;border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
+:is(#modal,.compose-screen) .object-list button {
  display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,auto) 16px;align-items:center;
  text-align:start;gap:10px;padding:12px;min-height:52px;color:#174535;background:#fff;
  border-radius:0;border:0;white-space:normal;overflow-wrap:anywhere;font-weight:550;
 }
-#modal .object-list button+button {border-top:1px solid #d5e6db}
-#modal .object-list button:hover,#modal .object-list button[aria-pressed=true] {background:#e8f7ef}
-#modal .object-list button:focus-visible {outline-offset:-3px}
-#modal .object-list :is(svg,.builtin-icon) {margin:0;width:18px;height:18px;color:#12654e}
-#modal .object-list small {max-width:12ch;font-size:14px;color:#50675f;font-weight:400;text-align:end}
-#modal .object-list span:last-child {font-size:20px;text-align:center}
-#modal [data-object-group][hidden] {display:none}
-#modal [data-position-axis] {width:100%;accent-color:#126c58;min-height:36px}
+:is(#modal,.compose-screen) .object-list button+button {border-top:1px solid #d5e6db}
+:is(#modal,.compose-screen) .object-list button:hover,:is(#modal,.compose-screen) .object-list button[aria-pressed=true] {background:#e8f7ef}
+:is(#modal,.compose-screen) .object-list button:focus-visible {outline-offset:-3px}
+:is(#modal,.compose-screen) .object-list :is(svg,.builtin-icon) {margin:0;width:18px;height:18px;color:#12654e}
+:is(#modal,.compose-screen) .object-list small {max-width:12ch;font-size:14px;color:#50675f;font-weight:400;text-align:end}
+:is(#modal,.compose-screen) .object-list span:last-child {font-size:20px;text-align:center}
+:is(#modal,.compose-screen) [data-object-group][hidden] {display:none}
+:is(#modal,.compose-screen) [data-position-axis] {width:100%;accent-color:#126c58;min-height:36px}
 @media(max-width:760px){
  #modal .screen-workspace:has(.object-toolbar){grid-template-rows:auto 1fr}
- #modal .object-toolbar {width:min(100%,450px,61svh)}
- #modal .object-toolbar .screen-multiselect-toggle {font-size:14px;padding:8px}
- #modal .object-list button {gap:6px;padding:10px}
+ :is(#modal,.compose-screen) .object-toolbar {width:min(100%,450px,61svh)}
+ :is(#modal,.compose-screen) .object-toolbar .screen-multiselect-toggle {font-size:14px;padding:8px}
+ :is(#modal,.compose-screen) .object-list button {gap:6px;padding:10px}
 }
 
 @media(max-width:750px){
@@ -2469,7 +2469,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-picker small{border-radius:20px;background:#e4f4ec;padding:5px 9px;font-size:12px}
 :is(#app,#modal) button.compose-manage{padding:5px 10px;min-height:36px;color:#146453;letter-spacing:2px}
 #app .compose-foot{justify-content:center;gap:10px;flex-wrap:wrap;padding:14px}
-#app .compose-work button:not(.display-key,.preview-key,.mini-button,.compose-display-hit){font-size:14px;min-height:36px;padding:8px 12px}
+#app .compose-work button:not(.display-key,.preview-key,.mini-button,.compose-display-hit,.resize-handle){font-size:14px;min-height:36px;padding:8px 12px}
 #app .compose-inspector{padding:18px;gap:14px;scroll-margin-top:12px}
 #app .compose-inspector:focus{outline:none}
 #app .compose-caption{margin:-18px -18px 0;padding:14px 18px;background:#edf5f2;border-bottom:1px solid #d2e0dc;display:grid;gap:4px}
@@ -2579,3 +2579,10 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
  .compose-panel-options .compose-hardware{display:flex;flex-direction:column;align-items:stretch}
  .compose-panel-options [data-compose-sample]{align-self:center}
 }
+
+/* Object tools stay within the inspector, including on narrow panels. */
+#app .compose-screen .object-toolbar {width:100%;position:relative;z-index:5}
+#app .compose-screen .screen-add-menu {position:static}
+#app .compose-screen .screen-add-options {width:100%;left:0;top:calc(100% + 4px);grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+#app .compose-screen .screen-add-options button {text-align:start}
+#app .compose-screen .resize-handle {min-height:0;padding:0}

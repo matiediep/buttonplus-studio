@@ -220,6 +220,31 @@ for(const edition of editions){
   assert.equal(pg.navigation,undefined);
   assert.equal(p.pages[2].id,'c');
  });
+ test(edition+' edits the main display in place and leaves button and module selection intact',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.catalog={};
+  ui.prepareDesignDraft=(id,kind,fresh)=>{ui.editor={kind,item:{id:id||'new',elements:[]},isNew:fresh};};
+  ui.editorRender=()=>assert.ok(ui.editor.inlineKey&&ui.editor.inlineScreen);
+  ui.inlineScreenFields=item=>'inline-fields-'+item.id;
+  ui.displayPreviewRgbAttribute=ui.miniScreenHTML=ui.pageKeyColor=()=>'';
+  ui.screenHTML=(item,color,options)=>options.editing?'editing-'+item.id:'preview';
+  for(const id of [null,'original']){
+   pg.screen=id;
+   ui.screen=key=>key?{id:key,name:'Woonkamer'}:null;
+   await ui.panelDesignAction({},'select','-1');
+   assert.equal(ui.editor.isNew,!id);
+   assert.equal(ui.editor.placement.slot,-1);
+   assert.match(ui.panelCanvas(p,pg),/editing-(new|original).*compose-select/s);
+   assert.match(ui.panelInspector(p,pg,true),/inline-fields-(new|original)/);
+   assert.doesNotMatch(ui.panelInspector(p,pg,true),/Hoofdscherm bewerken/);
+   await ui.panelDesignAction({},'cancel-key');
+   assert.equal(pg.screen,id);
+  }
+  ui.state.pageTemplates.push({id:'lamp',kind:'lamp'});
+  pg.templateId='lamp';
+  await ui.panelDesignAction({},'select','-1');
+  assert.equal(ui.editor,null);
+ });
  test(edition+' edits the chosen gesture in place without calling the workspace dialog',async()=>{
   const {ui,p,pg}=fixture();
   const original=ui.state.modules[0];

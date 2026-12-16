@@ -184,7 +184,7 @@ function applyUnitSelection(value, element) {
 
 function updateUnitSelection(value, element) {
  applyUnitSelection(value,element);
- const input=$('#modal [data-prop="unit"]');
+ const input=$(':is(#modal[open],.compose-screen) [data-prop="unit"]');
  if (input) {
   input.disabled=!element.showUnit;
   input.value=element.unit||'';
@@ -1146,13 +1146,18 @@ function redrawEditorAt(focus) {
  }
 }
 
+/** Warn before editing a shared library design from either workspace. */
+function designUsageNotice(x,kind,used){
+ return used.length&&(!editor.placement||used.length>1||state.panels.flatMap(p=>p.pages).filter(pg=>panelUsesDesign(pg,kind,x.id)).length>1||page().templateId)?`<div class="sim-banner">${studioT("Dit gedeelde ontwerp wordt gebruikt op ⟦0⟧. Aanpassingen blijven concept tot je die per paneel verstuurt.", {0: used.map(esc).join(', ')})}</div>`:'';
+}
+
 function editorRender() {
  if(editor.inlineKey){render();return;}
  let {kind,item:x}=editor,used=useCount(x.id,kind);
  if(kind==='screens'&&!x.elements)x.elements=defaultElements(x);
  const save=`<button class="primary" data-action="save-design">${studioT("Opslaan")}</button>`;
  const cancel=`<button data-action="close">${studioT("Annuleren")}</button>`;
- const usage = used.length&&(!editor.placement||used.length>1||state.panels.flatMap(p=>p.pages).filter(pg=>panelUsesDesign(pg,kind,x.id)).length>1||page().templateId)?`<div class="sim-banner">${studioT("Dit gedeelde ontwerp wordt gebruikt op ⟦0⟧. Aanpassingen blijven concept tot je die per paneel verstuurt.", {0: used.map(esc).join(', ')})}</div>`:'';
+ const usage=designUsageNotice(x,kind,used);
  const name = `<label class="field"><span>${studioT("Naam in de bibliotheek")}</span><input id="design-name" value="${esc(x.name)}" maxlength="50"></label>`;
  const screen = kind==='screens';
  const workspace=screen ? screenEditorWorkspace(x) : designEditorWorkspace(moduleEditorPreview(x),moduleEditor(x));
@@ -1419,10 +1424,10 @@ function designEditorWorkspace(preview, properties) {
  </div>`;
 }
 
-function screenEditorWorkspace(screen) {
+/** Shared object tools for panel and library editing. */
+function screenObjectToolbar(screen) {
  const background=screen.backgroundId||screen.background;
- const editingSide=editor.editMainButtons ? buttonActionSide() : -1;
- return designEditorWorkspace(`<div class="object-toolbar">${screenAddMenu(`
+ return `<div class="object-toolbar">${screenAddMenu(`
      ${screenAddButton('text','Tekst','data-action="add-element" data-value="text"')}
      ${screenAddButton('value','Waarde','data-action="add-element" data-value="value"')}
      ${screenAddButton('icon','Icoon','data-action="pick-icon" data-value="new"')}
@@ -1441,7 +1446,25 @@ function screenEditorWorkspace(screen) {
      <path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M8 12l3 3 5-6"/>
     </svg><span>${studioT('Meerdere selecteren')}</span></button>
    </div>
-   </div>
+   </div>`;
+}
+
+/** Keep all object controls beside the mounted display and reuse the normal draft. */
+function inlineScreenFields(screen){
+ return `<div class="compose-inline compose-screen">
+  ${screenObjectToolbar(screen)}
+  ${designUsageNotice(screen,editor.kind,useCount(screen.id,editor.kind))}
+  ${screenEditorFields(screen)}
+  <label class="field"><span>${studioT("Naam in de bibliotheek")}</span><input id="design-name" value="${esc(screen.name)}" maxlength="50"></label>
+  <div class="row"><button class="primary" data-action="save-design">${studioT('Opslaan')}</button>
+   ${panelCommand('cancel-key',studioT('Annuleren'))}</div>
+ </div>`;
+}
+
+/** Arrange the same controls around the standalone library preview. */
+function screenEditorWorkspace(screen) {
+ const editingSide=editor.editMainButtons ? buttonActionSide() : -1;
+ return designEditorWorkspace(`${screenObjectToolbar(screen)}
    ${editor.placement?panelEditorContext(screenEditorPreview(screen)):screenEditorPreview(screen)}
    <div class="screen-side-links" role="group" aria-label="${studioT('Knop kiezen')}">
     ${[0,1].map(side=>`<button type="button" data-action="screen-button-actions" data-value="${side}" aria-pressed="${side===editingSide}">${studioT(side?'Rechterknop':'Linkerknop')}</button>`).join('')}
@@ -1749,7 +1772,7 @@ function elementProps(e) {
 
 // Keep coordinates current after dragging without rebuilding the other controls.
 function syncPositionFields(element){
- for(const input of document.querySelectorAll('#modal [data-position-axis]')){
+ for(const input of document.querySelectorAll(':is(#modal[open],.compose-screen) [data-position-axis]')){
   const axis=input.dataset.positionAxis;
   const limit=axis==='x'?DisplayModel.WIDTH:DisplayModel.HEIGHT;
   const size=DisplayModel.elementSize(element);
@@ -1773,8 +1796,8 @@ function screenPositionFields(element){
 // Switch groups in place so pending inputs, focus and layout selections survive.
 function showObjectGroup(group){
  editor.objectGroup=group;
- for(const button of document.querySelectorAll('#modal [data-action="object-group"]'))button.setAttribute('aria-pressed',String(button.dataset.value===group));
- for(const section of document.querySelectorAll('#modal [data-object-group]'))section.hidden=section.dataset.objectGroup!==group;
+ for(const button of document.querySelectorAll(':is(#modal[open],.compose-screen) [data-action="object-group"]'))button.setAttribute('aria-pressed',String(button.dataset.value===group));
+ for(const section of document.querySelectorAll(':is(#modal[open],.compose-screen) [data-object-group]'))section.hidden=section.dataset.objectGroup!==group;
 
 }
 
@@ -1852,7 +1875,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='screen-button-actions')return selectScreenButton(b);
  if(a==='object-group'){showObjectGroup(v);return;}
  if(a==='screen-add-first'){
-  const menu=$('#modal .screen-add-menu');
+  const menu=$(':is(#modal[open],.compose-screen) .screen-add-menu');
   menu.open=true;
   menu.querySelector('summary').focus();
   return;
@@ -2235,12 +2258,12 @@ function screenObjectsAtPoint(canvas,x,y) {
  return [...new Set(nodes)];
 }
 document.addEventListener('pointerdown',event=>{
- const menu=$('#modal .screen-add-menu[open]');
+ const menu=$(':is(#modal[open],.compose-screen) .screen-add-menu[open]');
  if(menu&&!menu.contains(event.target))menu.open=false;
 });
 
 document.addEventListener('click',event=>{
- const menu=$('#modal .screen-add-menu[open]');
+ const menu=$(':is(#modal[open],.compose-screen) .screen-add-menu[open]');
  if(!menu)return;
  const item=event.target.closest('.screen-add-options button');
  if(event.target.closest('[data-action="screen-add-first"]'))return;
@@ -2250,7 +2273,7 @@ document.addEventListener('click',event=>{
 
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
- const menu=$('#modal .screen-add-menu[open]');
+ const menu=$(':is(#modal[open],.compose-screen) .screen-add-menu[open]');
  if(!menu)return;
  event.preventDefault();
  menu.open=false;
@@ -2395,7 +2418,9 @@ document.addEventListener('keydown',event=>{
  const target=event.target;
  if(!target.closest||target.isContentEditable||target.closest('input, textarea, select, [role="textbox"], #discard-confirm'))return;
  const dialog=target.closest('dialog');
- if(dialog?.id!=='modal'||!dialog.open||document.querySelectorAll('dialog[open]').length!==1)return;
+ if(editor.inlineScreen){
+  if(!target.closest('.compose-screen')||document.querySelector('dialog[open]'))return;
+ }else if(dialog?.id!=='modal'||!dialog.open||document.querySelectorAll('dialog[open]').length!==1)return;
  const removed=editor.kind==='screens' ? !editor.editMainButtons&&removeScreenElement() :
   editor.kind==='modules'&&removeSelectedFreeField();
  if(removed)event.preventDefault();

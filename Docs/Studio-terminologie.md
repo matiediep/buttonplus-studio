@@ -6,7 +6,7 @@ Dit ontwerpbesluit geldt voor de Nederlandstalige interface van Homey, Studio De
 
 ## Bibliotheek
 
-Begin bij **Panelen → Paneel bewerken**. Kies de pagina boven het ontwerp en klik op het hoofdscherm of op een knop. **Terug** sluit de editor op dezelfde pagina. **Pagina beheren → Naam wijzigen** verandert de naam op dit paneel. **Naam in de bibliotheek** hoort bij het gedeelde ontwerp. **Live testen** gebruikt de bestaande bediening. Bij terugkeer naar **Bewerken** blijft de geselecteerde pagina zichtbaar. Selecteer een knop en een kliktype om de bestemming en het PIN-scherm te bekijken.
+Begin bij **Panelen → Paneel bewerken**. Kies de pagina boven het ontwerp en klik op het hoofdscherm of op een knop. Bij een vrij hoofdscherm wordt het voorbeeld direct het bewerkingsvlak. De objectlijst en eigenschappen staan naast het paneel. De bibliotheek gebruikt dezelfde objectbediening in haar eigen editor. **Pagina beheren → Naam wijzigen** verandert de naam op dit paneel. **Naam in de bibliotheek** hoort bij het gedeelde ontwerp. **Live testen** gebruikt de bestaande bediening. Bij terugkeer naar **Bewerken** blijft de geselecteerde pagina zichtbaar. Selecteer een knop en een kliktype om de bestemming en het PIN-scherm te bekijken.
 
 **Pagina toevoegen** biedt een lege pagina, een bestaand sjabloon of een nieuw sjabloon. **Pagina kopiëren** neemt de instellingen en verbindingen over. Bij een vaste indeling kun je de onderdelen van de kopie daarna vervangen. Gedeelde schermen blijven gekoppeld totdat je **Eigen kopie bewerken** kiest. Een apparaatpagina behoudt haar modulesjabloon.
 
