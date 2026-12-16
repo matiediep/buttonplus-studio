@@ -2546,3 +2546,24 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
  #compose-device-form .page-device-fields:has(>.page-device-source:not(:empty)){grid-template-columns:repeat(2,minmax(0,1fr))}
  #compose-device-form .page-device-source:not(:empty){grid-column:1/-1}
 }
+
+/* Page actions and panel-wide settings share the right column beside the preview. */
+#app .compose-manage[aria-expanded=true]{background:#126957;color:white;border-color:#126957}
+.compose-page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#app .compose-page-actions [data-action="remove-page"]{margin-inline-start:auto}
+.compose-panel-options{min-width:0;border-top:1px solid var(--line);padding-top:14px}
+.compose-panel-options .compose-hardware{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px;background:#f3f8f6}
+.compose-panel-options .compose-hardware h3{grid-column:1}
+.compose-panel-options [data-compose-sample]{grid-row:1/5;grid-column:2;width:88px}
+.compose-panel-options .compose-hardware label{flex-wrap:wrap;margin:0}
+.compose-panel-options .compose-hardware [data-action="replace-panel-layout"]{grid-column:1/-1}
+.compose-panel-options .panel-settings{margin-top:20px}
+.compose-panel-options .configuration-cards{grid-template-columns:minmax(0,1fr);gap:14px}
+.compose-panel-options .configuration-card{min-width:0}
+.compose-panel-options .configuration-field-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.compose-panel-options .configuration-card-body{padding:14px}
+.compose-panel-options .panel-settings h2{margin-bottom:12px}
+@media(max-width:600px){
+ .compose-panel-options .compose-hardware{display:flex;flex-direction:column;align-items:stretch}
+ .compose-panel-options [data-compose-sample]{align-self:center}
+}

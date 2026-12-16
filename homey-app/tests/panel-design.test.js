@@ -78,10 +78,41 @@ for(const edition of editions){
    }
   }
  });
+ test(edition+' keeps panel settings and replacement behind page management only',async()=>{
+  const {ui,p,pg}=fixture();
+  let settings=0;
+  ui.panelCanvas=()=>'<div>preview</div>';
+  ui.panelReplacementControl=()=>'<button>Indeling vervangen</button>';
+  ui.panelSettingsView=()=>{settings++;return '<section>Paneelinstellingen</section>';};
+  ui.livePreviewHint=()=>'';
+  const view=(remote=false)=>ui.panelDesignView(p,pg,remote,'');
+  ui.showPanelDesign('live');
+  const absent=/Navigatiekaart|Indeling vervangen|Paneelinstellingen|compose-nav/;
+  assert.doesNotMatch(view(),absent);
+  ui.showPanelDesign('edit');
+  assert.doesNotMatch(view(),absent);
+  assert.equal(settings,0);
+  ui.state.pageTemplates.push({id:'home',name:'Home',kind:'fixed',modules:['m',null]});
+  pg.templateId='home';
+  ui.inspectDesignKey(3);
+  await ui.panelDesignAction({},'manage');
+  const html=view();
+  assert.match(html,/aria-expanded="true"/);
+  assert.match(html,/preview[\s\S]*Naam wijzigen[\s\S]*Pagina verwijderen[\s\S]*Paneelopbouw[\s\S]*Indeling vervangen[\s\S]*Paneelinstellingen/);
+  assert.doesNotMatch(html,/Navigatiekaart|Eerder|Later|Sjabloon bewerken|Knop kopiëren|Rechterknop|compose-nav/);
+  assert.doesNotMatch(view(true),absent);
+  assert.equal(settings,1);
+  await ui.panelDesignAction({},'sample');
+  await ui.panelDesignAction({},'back');
+  assert.match(view(),/Paneelinstellingen/);
+  await ui.panelDesignAction({},'manage');
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
+  assert.equal(ui.page(),pg);
+ });
  test(edition+' switching modes preserves the draft and changing the physical preview does not edit the panel',()=>{
   const {ui,p,sample}=fixture();
   const original=structuredClone(p);
-  for(const mode of ['edit','live','add','settings'])ui.showPanelDesign(mode);
+  for(const mode of ['edit','live','add','manage'])ui.showPanelDesign(mode);
   ui.panelDesignChange({value:'5',hasAttribute:name=>name==='data-compose-bars'});
   assert.equal(sample.innerHTML,'5');
   assert.deepEqual(p,original);

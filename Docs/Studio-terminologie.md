@@ -6,7 +6,7 @@ Dit ontwerpbesluit geldt voor de Nederlandstalige interface van Homey, Studio De
 
 ## Bibliotheek
 
-Begin bij **Panelen → Paneel bewerken**. Kies **Paneel** en **Pagina** boven het ontwerp en klik op het hoofdscherm of op een knop. Beide editors behouden deze keuzelijsten. **Terug** sluit de editor op dezelfde pagina. **Pagina beheren → Naam wijzigen** verandert de naam op dit paneel. **Naam in de bibliotheek** hoort bij het gedeelde ontwerp. **Live testen** gebruikt de bestaande bediening. Bij terugkeer naar **Bewerken** blijft de geselecteerde pagina zichtbaar. **Navigatiekaart** bevat de verbindingen en hun PIN-schermen.
+Begin bij **Panelen → Paneel bewerken**. Kies de pagina boven het ontwerp en klik op het hoofdscherm of op een knop. **Terug** sluit de editor op dezelfde pagina. **Pagina beheren → Naam wijzigen** verandert de naam op dit paneel. **Naam in de bibliotheek** hoort bij het gedeelde ontwerp. **Live testen** gebruikt de bestaande bediening. Bij terugkeer naar **Bewerken** blijft de geselecteerde pagina zichtbaar. Selecteer een knop en een kliktype om de bestemming en het PIN-scherm te bekijken.
 
 **Pagina toevoegen** biedt een lege pagina, een bestaand sjabloon of een nieuw sjabloon. **Pagina kopiëren** neemt de instellingen en verbindingen over. Bij een vaste indeling kun je de onderdelen van de kopie daarna vervangen. Gedeelde schermen blijven gekoppeld totdat je **Eigen kopie bewerken** kiest. Een apparaatpagina behoudt haar modulesjabloon.
 
@@ -57,11 +57,11 @@ Behoud door gebruikers gekozen namen, opgeslagen ontwerpen, technische identifie
 
 - **Panelen** boven het ontwerp gaat terug naar het overzicht. Kies binnen het ontwerp alleen de pagina.
 - **Bewerken** toont na een klik op een knop de bijbehorende instellingen per kliktype. Lampen en spelers kies je per pagina. **Sjabloon opslaan** past het gedrag en de weergave aan voor alle pagina’s met dat sjabloon.
-- **Pagina beheren** naast de paginakeuze wijzigt de naam, volgorde en startpagina. De volgorde staat los van de posities op de navigatiekaart.
+- **Pagina beheren** (•••) naast de paginakeuze bevat de naam, de startpagina en **Pagina verwijderen**. Daaronder staan de paneelopbouw, **Indeling vervangen** en de beschikbare paneelinstellingen. Bij een gedeeld paneel beheert de eigenaar de hardware.
 - **Uit bibliotheek** toont eerst een voorbeeld. **Toepassen** koppelt het bestaande onderdeel. **Eigen kopie bewerken** maakt een zelfstandig ontwerp. Bij een gedeeld sjabloon blijven gedeelde onderdelen gedeeld.
 - **Ander hoofdscherm tonen** wisselt de weergave binnen de pagina. De knoppenbalken blijven staan. De zijknoppen kunnen de acties van het gekozen hoofdscherm overnemen. De actie heeft geen eigen terugkeertimer.
 - **Lampen kiezen** opent de bestaande apparaatkeuze naast het paneel. De lampnamen en tegels zijn in Bewerken alleen een voorbeeld. Lokale keuzes zoals een LED-kleur gebruiken het ontwerp en palet zonder een nieuwe apparatenlijst op te vragen.
-- **Actie kiezen** toont de beschikbare acties per kliktype naast het paneel. **Weergave** en **Statuslampje** gebruiken hetzelfde kader. Knop kopiëren en sjabloonbeheer horen bij **Pagina beheren**. Een nieuw sjabloon begin je via **Pagina toevoegen**.
+- **Actie kiezen** toont de beschikbare acties per kliktype naast het paneel. **Weergave** en **Statuslampje** gebruiken hetzelfde kader. Bewerk sjablonen in de bibliotheek. Een nieuw sjabloon begin je via **Pagina toevoegen**.
 - **Bestemming wijzigen** wijzigt de paginakoppeling. **Pincode vragen** gebruikt een PIN-scherm uit de bibliotheek en de pincodes van het paneel. **Koppeling verwijderen** behoudt de pagina en maakt de onderliggende knopactie weer actief. Een paginakoppeling blijft op de pagina bij het kopiëren van een knop.
 - **Live testen** kan echte acties uitvoeren. De PIN-tussenstap gebruikt een zichtbare testcode. **Voorbeeld openen** bij de paneelopbouw simuleert alleen de indeling en het bladeren.
 - **Ongedaan maken** herstelt één ontwerpstap binnen dezelfde werkruimte en revisie. Het draait geen apparaatopdrachten of plaatsingen terug.

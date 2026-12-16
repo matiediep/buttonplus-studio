@@ -1165,19 +1165,16 @@ function panelInspector(p,pg,editable){
   ${cmd('templates',studioT('Sjabloon gebruiken'),'','',state.pageTemplates?.some(t=>t.kind!=='pin')?'':'disabled')}
   ${cmd('sources',studioT('Pagina kopiëren'))}<hr>${newTemplate()}`;
  }
- if(panelDesign.mode==='manage')return `<h2>${esc(pg.name)}</h2>
+ if(panelDesign.mode==='manage')return `<div class="compose-caption"><small>${studioT('Pagina beheren')}</small><h2>${esc(pg.name)}</h2></div>
+  <div class="compose-page-actions">
   ${cmd('rename',studioT('Naam wijzigen'))}
-  <div class="row">${cmd('earlier','↑ '+studioT('Eerder'),'','',p.pages[0]===pg?'disabled':'')}
-  ${cmd('later','↓ '+studioT('Later'),'','',p.pages.at(-1)===pg?'disabled':'')}</div>
   ${pg.enabled&&!DevicePages.isSwitch(state,pg)&&DevicePages.startPage(p,state)!==pg?cmd('start',studioT('Als startpagina instellen')):''}
-  ${template?`<button data-action="edit-page-template" data-value="${esc(template.id)}">${studioT('Sjabloon bewerken')}</button>`:''}
-  ${index>=2&&(!template||design)?cmd('sides',studioT('Knop kopiëren')+' · '+title+' · '+studioT(part.side?'Rechterknop':'Linkerknop')):''}
   ${index>=0&&!template?`${design?cmd('clone',studioT('Eigen kopie bewerken')):''}
    ${state[kind].length?cmd('shelf',studioT('Uit bibliotheek')):''}
    ${kind==='modules'&&!design?'<button type="button" data-device-picker="new-module-device">'+studioT('Vanuit een Homey-apparaat')+'</button>':''}
    ${design?cmd('clear',studioT('Onderdeel losmaken'),'','quiet'):''}`:''}
   <button data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(p,pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
-  `;
+  </div>`;
  if(panelDesign.mode==='live')return `<h2>${esc(pg.name)}</h2>
   ${designGestures()}
   <p>${livePreviewHint()}</p>
@@ -1200,7 +1197,7 @@ function designPagePicker(p,pg){
  return `<div class="compose-picker">
   <label>${studioT('Pagina')}<select data-compose-page>${options}</select></label>
   ${pg===DevicePages.startPage(p,state)?`<small>${studioT('Startpagina')}</small>`:''}
-  <button type="button" class="compose-manage" data-action="compose-manage" title="${studioT('Pagina beheren')}" aria-label="${studioT('Pagina beheren')}">•••</button>
+  <button type="button" class="compose-manage" data-action="compose-manage" aria-expanded="${panelDesign.mode==='manage'}" title="${studioT('Pagina beheren')}" aria-label="${studioT('Pagina beheren')}">•••</button>
  </div>`;
 }
 
@@ -1377,7 +1374,7 @@ function leavePanelEditor(next){
 function panelDesignView(p,pg,remote,prices){
  const mode=panelDesign.mode,cmd=panelCommand;
  const toolbar=panelDesignToolbar(p,pg);
- if(mode==='settings'&&!remote)return toolbar+panelBarSettings(p)+panelSettingsView(p);
+ const manage=mode==='manage'&&!remote;
  if(mode==='map')return toolbar+pageMapView(p);
  if(mode==='sample')return toolbar+panelSample(p,pg);
  const live=mode==='live',editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
@@ -1389,11 +1386,10 @@ function panelDesignView(p,pg,remote,prices){
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${live?'':`<div class="compose-foot">${cmd('add',studioT('Pagina toevoegen'),'','primary',p.pages.length>=15?'disabled':'')}
     ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}</div>`}
-  </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable)}${live?'':prices}</section></div>
-  <div class="compose-nav">${cmd('map',studioT('Navigatiekaart'))}
-   ${remote?'':cmd('settings',studioT('Paneelinstellingen'))}
-   ${!live&&canUndoPanel()?cmd('undo','↶ '+studioT('Ongedaan maken')):''}
-   ${remote?'':panelReplacementControl(p)}</div>`;
+  </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable)}
+   ${manage?`<div class="compose-panel-options">${panelBarSettings(p)}${panelSettingsView(p)}</div>`:''}
+   ${live||mode==='manage'?'':prices}</section></div>
+  ${!live&&canUndoPanel()?`<div class="compose-nav">${cmd('undo','↶ '+studioT('Ongedaan maken'))}</div>`:''}`;
 }
 
 // Physical panels are detected by the controller. Only the demo accepts a manual layout.
@@ -1402,7 +1398,8 @@ function panelBarSettings(p){
  ${barCountField(p)}
  ${panelCommand('sample',studioT('Voorbeeld openen'))}
  ${p.demo?'':`<small>${studioT('Alleen voorbeeld')} · ${studioT('Paneelhardware')} · ${p.count}</small>`}
- <div data-compose-sample>${deviceHTML(p,page(),true,false)}</div></section>`;
+ <div data-compose-sample>${deviceHTML(p,page(),true,false)}</div>
+ ${panelReplacementControl(p)}</section>`;
 }
 
 /** Validate changes with the same model used for placing a template, including shared incident pages. */
@@ -1412,7 +1409,7 @@ function commitPanelPages(p,pages,selected,layout={}){
  if(error){toast(studioError(error));return false;}
  rememberPanelChange();
  Object.assign(p,candidate);
- panelDesign={mode:'edit',slot:-1};
+ panelDesign={mode:panelDesign.mode==='manage'&&layout.count!==undefined?'manage':'edit',slot:-1};
  mark();
  selectPage(selected);
  return true;
@@ -1537,7 +1534,7 @@ async function panelDesignAction(b,command,value){
  }
  const part=panelPart(p,pg,Math.max(0,panelDesign.slot));
  switch(command){
-  case 'back':showPanelDesign('edit');break;
+  case 'back':showPanelDesign(panelDesign.mode==='sample'?'manage':'edit');break;
   case 'gesture':
    if(DevicePages.navigationGestures.includes(value)){
     panelDesign.gesture=value;
@@ -1570,15 +1567,18 @@ async function panelDesignAction(b,command,value){
   case 'take-side':
    takeDesignSide(p,pg,part,b.dataset.sourcePage,Number(value));break;
   case 'link-new':namePanelPage(p,pg,command);break;
-  case 'manage':showPanelDesign(command,panelDesign.slot);break;
+  case 'manage':
+   showPanelDesign(panelDesign.mode==='manage'?'edit':'manage',panelDesign.slot);
+   focusDesignSettings();
+   break;
   case 'destination':case 'cancel-link':case 'remove-link':
    panelDesign.destination=command==='destination';
    panelDesign.removing=command==='remove-link';
    render();break;
   case 'codes':
-   showPanelDesign('settings');
+   showPanelDesign('manage');
    document.querySelector('[data-panel-pin-form]')?.scrollIntoView({block:'center'});break;
-  case 'new-template':case 'live':case 'edit':case 'add':case 'settings':case 'map':showPanelDesign(command);break;
+  case 'new-template':case 'live':case 'edit':case 'add':case 'map':showPanelDesign(command);break;
   case 'select':
    if(Number(value)<0){showPanelDesign('edit');focusDesignSettings();}
    else inspectDesignKey(Number(value));
@@ -1834,8 +1834,7 @@ function panelSample(p,pg){
   ${barCountField(sample)}
   ${count?step('exercise',exercise?studioT('Huidige pagina'):studioT('Probeer Meer met 9 lampen'),'','',`aria-pressed="${!!exercise}"`):''}
   <p>${studioT('Paneelhardware')} · ${p.count}</p>
-  ${step('settings',studioT('Paneelinstellingen'))}
-  ${step('edit',studioT('Gereed'),'','primary')}</section></div>`;
+  ${step('manage',studioT('Gereed'),'','primary')}</section></div>`;
 }
 
 /** One selector for the hardware summary and the full-size simulator. */
