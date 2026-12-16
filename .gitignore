@@ -1,6 +1,7 @@
 # Source tree: Studio editions, panel firmware, shared documentation and tooling.
 /*
 !/.gitignore
+!/.node-version
 !/.gitattributes
 !/AGENTS.md
 !/.gitleaks.toml

@@ -1,7 +1,7 @@
 'use strict';
 
 const {createCipheriv,createDecipheriv,randomBytes}=require('node:crypto');
-const fetch=require('node-fetch');
+const fetch=require('./StudioFetch');
 
 const setting='studioPanelWorkspacePeers';
 const inventorySetting='studioPeerPanelInventory';

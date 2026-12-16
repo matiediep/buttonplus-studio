@@ -1,5 +1,5 @@
 'use strict';
-const fetch=require('node-fetch');
+const fetch=require('../vendor/studio/lib/StudioFetch');
 const net=require('node:net');
 const https=require('node:https');
 const {randomUUID}=require('node:crypto');

@@ -14,7 +14,7 @@ function pairCode(value) {
 
 async function pairingRequest(address, options = {}) {
   if(!isIPv4(address)) throw new Error('Gebruik het lokale IPv4-adres op het paneel.');
-  return require('node-fetch')('http://'+address+':8081/studio/pair',{
+  return require('../StudioFetch')('http://'+address+':8081/studio/pair',{
     timeout:3500,size:1024,redirect:'error',...options,
   });
 }
@@ -44,7 +44,7 @@ async function provisionPairing(address, panel, code, configuration) {
 }
 // Only the pairing service is available on an unpaired Studio panel. A timeout
 // or a failed HTTP response does not establish that the command port is closed.
-async function confirmUnpaired(address, fetch=require('node-fetch')) {
+async function confirmUnpaired(address, fetch=require('../StudioFetch')) {
   if (!isIPv4(address)) return false;
   try {
     await fetch('http://'+address+':8082/buttonplus/v1/challenge',{

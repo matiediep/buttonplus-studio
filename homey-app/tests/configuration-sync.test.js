@@ -3,7 +3,7 @@ const DesignStorage=require('../lib/StudioAppliedDesigns');
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const Archive=require('../lib/native/ConfigurationArchive'),Studio=require('../lib/Studio'),Bridge=require('../lib/StudioDesktopBridge');
-const {Runtime,seed}=require('../../standalone-studio/src/runtime.cjs');const fetch=require('node-fetch');
+const {Runtime,seed}=require('../../standalone-studio/src/runtime.cjs');const fetch=require('../lib/StudioFetch');
 const http=require('node:http'),api=require('../api');
 const {createCipheriv,randomBytes}=require('node:crypto');
 const StudioRuntime=require('../lib/StudioRuntime');

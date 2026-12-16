@@ -72,7 +72,7 @@ test('Homey and Desktop distribute the same WSS protocol',()=>{
 });
 
 test('pairing rejects an identity from the retired setup protocol', async t => {
- const fetchPath = require.resolve('node-fetch');
+ const fetchPath = require.resolve('../lib/StudioFetch');
  const module = require.cache[fetchPath];
  const original = module?.exports ?? require(fetchPath);
  t.after(() => { require.cache[fetchPath].exports = original; });

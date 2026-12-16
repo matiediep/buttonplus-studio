@@ -27,6 +27,7 @@ const npmNoticeSources = {
   'isarray@2.0.1': path.join(upstream, 'isarray-MIT.txt'),
   'lazy-val@1.0.5': path.join(upstream, 'lazy-val-MIT.txt'),
   'tr46@0.0.3': path.join(upstream, 'tr46-MIT.txt'),
+  'data-uri-to-buffer@4.0.1': path.join(upstream, 'data-uri-to-buffer-MIT.txt'),
 };
 
 function npmNotices(root) {

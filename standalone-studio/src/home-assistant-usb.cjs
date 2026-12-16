@@ -2,7 +2,7 @@
 
 const {createCipheriv,createDecipheriv,randomBytes}=require('node:crypto');
 const {isIPv4}=require('node:net');
-const fetch=require('node-fetch');
+const fetch=require('../vendor/studio/lib/StudioFetch');
 
 function homeAssistantOrigin(value){
  const url=new URL(value);

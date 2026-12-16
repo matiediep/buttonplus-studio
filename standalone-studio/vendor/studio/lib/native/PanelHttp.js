@@ -470,7 +470,7 @@ class PanelHttp {
 
   async fetch(url, options) {
     try {
-      return await require('node-fetch')(url, options);
+      return await require('../StudioFetch')(url, options);
     } catch (error) {
       if (error.type !== 'system' && error.type !== 'request-timeout') throw error;
       throw Object.assign(error, {code:'PANEL_REPLY_TIMEOUT'});

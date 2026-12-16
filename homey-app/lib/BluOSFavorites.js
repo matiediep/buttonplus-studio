@@ -2,7 +2,7 @@
 
 const {createHash}=require('node:crypto');
 const {parseXml}=require('@rgrove/parse-xml');
-const fetch=require('node-fetch');
+const fetch=require('./StudioFetch');
 
 const elements=node=>node.children.filter(child=>child.type==='element');
 const content=node=>elements(node).flatMap(child=>child.name==='category'?content(child):[child]);

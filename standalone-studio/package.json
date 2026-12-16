@@ -1,7 +1,7 @@
 {
   "name": "buttonplus-studio-desktop",
   "productName": "Button+ Studio Desktop",
-  "version": "0.3.429",
+  "version": "0.3.430",
   "license": "GPL-3.0-only",
   "private": true,
   "description": "Button+ design, pairing and USB recovery",
@@ -29,8 +29,8 @@
     "image-size": "2.3.0",
     "js-yaml": "5.6.0",
     "mqtt": "5.18.0",
-    "mqtt-packet": "9.0.2",
-    "node-fetch": "2.7.0",
+    "mqtt-packet": "10.0.0",
+    "node-fetch": "3.3.2",
     "parseuri": "file:vendor/parseuri-compat",
     "reflect-metadata": "0.2.2",
     "ws": "8.23.2"
@@ -43,7 +43,8 @@
     "@electron/asar": "$@electron/asar",
     "temp@0.9.4": {
       "rimraf": "$rimraf"
-    }
+    },
+    "mqtt-packet": "$mqtt-packet"
   },
   "devDependencies": {
     "electron": "45.7.0",
