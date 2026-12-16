@@ -3,9 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 task_idf_cache="${BUTTONPLUS_IDF_CACHE:-$HOME/Library/Caches/esphome/idf}"
-export IDF_PATH="$task_idf_cache/frameworks/5.5.6"
+export IDF_PATH="$task_idf_cache/frameworks/5.5.7"
 export IDF_TOOLS_PATH="$task_idf_cache"
-export IDF_PYTHON_ENV_PATH="$task_idf_cache/penvs/5.5.6"
+export IDF_PYTHON_ENV_PATH="$task_idf_cache/penvs/5.5.7"
 export PATH="$IDF_PYTHON_ENV_PATH/bin:$PATH"
 task_spi_test_options=(
     "-DBUTTONPLUS_DISPLAY_SPI_TEST=${BUTTONPLUS_DISPLAY_SPI_TEST:-OFF}"
@@ -17,7 +17,7 @@ if [[ ${1:-} == ota || ${1:-} == migration || ${1:-} == studio ]]; then
     task_profile="$1"
     case "$task_profile" in
         migration) task_version=${2:-0.3.280} ;;
-        studio) task_version=${2:-0.3.355} ;;
+        studio) task_version=${2:-0.3.356} ;;
         *) task_version=${2:-0.3.69} ;;
     esac
     [[ "$task_version" =~ ^0\.3\.[1-9][0-9]{0,5}$ ]] || exit 2

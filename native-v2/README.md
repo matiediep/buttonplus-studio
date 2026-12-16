@@ -1,9 +1,11 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.355**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.356**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.356. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+Firmware 0.3.356 updates the Studio build to ESP-IDF 5.5.7. It keeps the panel protocol, controls and minimum feature versions unchanged. The signed image fits a 3 MiB slot. Physical boot, network recovery and migration checks are pending.
 
 Firmware 0.3.355 supports [dynamic MQTT images](../Docs/Media-artwork.md) on main and button displays. Studio decodes PNG or JPEG and transmits RGB565 with alpha over the paired connection. Host tests cover both displays. Panel 1 confirmed the transfers to the main display and two button destinations. Visual verification of the physical pixels is pending.
 
@@ -437,7 +439,7 @@ reference](../Docs/Firmware-Developer-Reference.html#ethernet) for the contract.
 
 ## Build
 
-The build script never flashes hardware. It expects ESP-IDF 5.5.6 in the cache
+The build script never flashes hardware. It expects ESP-IDF 5.5.7 in the cache
 layout configured by `BUTTONPLUS_IDF_CACHE` (see `build.sh`). Adapt that path to
 your machine; do not commit a machine-local SDK configuration.
 
