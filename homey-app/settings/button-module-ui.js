@@ -52,7 +52,16 @@ document.addEventListener('click', event => {
  const layout = $('[data-module-create-layout]')?.value;
  const zone = catalog.zones?.find(item => item.id === device?.zone)?.name;
  const draft = capability && ButtonFaces.deviceModuleDraft(device,capability,layout,zone,studioT);
- if (draft) editDesign(null,'modules',true,draft);
+ if (!draft) return;
+ // Only an empty pair selected in the panel can receive a new device design.
+ const inPanel=typeof view!=='undefined'&&view==='config';
+ if(inPanel){
+  const part=panelPart(panel(),page(),panelDesign.slot);
+  if(part.slot<0||part.template||part.design)return;
+  prepareDesignDraft(null,'modules',true,draft);
+  editor.placement={panel:panel().id,page:page().id,slot:part.slot};
+  editorRender();
+ }else editDesign(null,'modules',true,draft);
 });
 
 function canSimulateModuleState(module) {

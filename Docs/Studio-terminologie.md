@@ -6,16 +6,22 @@ Dit ontwerpbesluit geldt voor de Nederlandstalige interface van Homey, Studio De
 
 ## Bibliotheek
 
-De bibliotheek bewaart ontwerpen die je op meerdere panelen kunt gebruiken. Toon twee groepen.
+Begin bij **Panelen → Paneel bewerken**. Kies boven het paneel een pagina en klik op het hoofdscherm of op een knop. **Live testen** gebruikt de bestaande bediening. Bij terugkeer naar **Bewerken** blijft de geselecteerde pagina zichtbaar. **Navigatiekaart** bevat de verbindingen en hun PIN-schermen.
+
+**Pagina toevoegen** biedt een lege pagina, een bestaand sjabloon of een nieuw sjabloon. **Pagina kopiëren** neemt de instellingen en verbindingen over. Bij een vaste indeling kun je de onderdelen van de kopie daarna vervangen. Gedeelde schermen blijven gekoppeld totdat je **Eigen kopie bewerken** kiest. Een apparaatpagina behoudt haar modulesjabloon.
+
+**Paneelinstellingen** toont de gedetecteerde opbouw van het paneel. Een ander aantal knoppenbalken wijzigt alleen het voorbeeld. Bij een demopaneel wijzigt de keuze de indeling en bewaart Studio de tijdelijk verborgen knopschermen.
+
+De **Bibliotheek** opent bij de sjablonen. Via **Onderdelen beheren** kun je ook ongebruikte onderdelen terugvinden, groeperen en opruimen.
 
 | Groep | Ingang | Betekenis |
 | --- | --- | --- |
-| Pagina’s | Zelf samenstellen | Combineer een hoofdscherm met knopschermen en bewaar de combinatie als zelf samengestelde pagina. |
-| Pagina’s | Kant-en-klare modules | Kies een module en stel de apparaten en voorkeuren in. |
+| Sjablonen | Zelf samenstellen | Combineer een hoofdscherm met knopschermen en bewaar de combinatie als zelf samengestelde pagina. |
+| Sjablonen | Kant-en-klare modules | Kies een module en stel de apparaten en voorkeuren in. |
 | Losse onderdelen | Hoofdschermen | Ontwerpen voor het grote scherm van het paneel. |
 | Losse onderdelen | Knopschermen | Ontwerpen voor de twee kleine schermen en hun knoppen samen. |
 
-De drie soorten ontwerpen zijn pagina’s, hoofdschermen en knopschermen. **Zelf samenstellen** en **Kant-en-klare modules** zijn de twee routes binnen **Pagina’s**. Laat de twee groepen ook herkenbaar als de introductie is gesloten.
+De drie soorten ontwerpen zijn pagina’s, hoofdschermen en knopschermen. **Zelf samenstellen** en **Kant-en-klare modules** zijn de twee routes binnen **Sjablonen**.
 
 ## Woorden en acties
 

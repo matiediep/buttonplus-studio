@@ -336,6 +336,7 @@ async function openSharedPanel(target,environment){
  IconLibrary.setCustom(snapshot.customIcons||[]);
  designRevision=localDraft?.state?1:0;
  lastSavedRevision=0;
+ if(typeof panelDesign!=='undefined')panelDesign={mode:'edit',slot:-1};
  view='config';
  panelId=snapshot.panelId;
  pageId=DevicePages.startPage(panel(),state)?.id||panel().pages[0].id;

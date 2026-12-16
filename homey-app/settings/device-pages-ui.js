@@ -139,7 +139,7 @@ function pageTemplatesLibrary(){
   <button type="button" class="danger" data-action="delete-design" data-kind="pageTemplates" data-value="${esc(item.id)}">${studioT('Verwijderen')}</button>
   </div></div></article>`;
  }).join('');
- return `<div class="library-section-heading"><h2>${studioT('Pagina’s')}</h2>
+ return `<div class="library-section-heading"><h2>${studioT('Sjablonen')}</h2>
   <div class="library-section-actions">
    <button type="button" data-action="new-page-template">${studioT('Zelf samenstellen')}</button>
    <button type="button" class="primary" data-action="new-page-template" data-value="modules">${studioT('Kant-en-klare modules')}</button></div></div>
@@ -1710,8 +1710,10 @@ function editPageTemplate(id,{focusPrices=false,readyMade=false,wastePage}={}){
    if(form.isConnected)showError(error.message);
    return;
   }finally{saveButtons.forEach(button=>{button.disabled=false;});}
+  const place=form.isConnected&&form.dataset?.composePanel&&form.dataset.composePanel===panelId;
   if(form.isConnected)closeModal();
   render();
+  if(place)offerNewTemplate(template);
  });
  if(!existing)nameInput.focus();
  else if(focusPrices&&existing.kind==='energy')priceInputs[0].focus();
@@ -1792,12 +1794,7 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
  }
  const updatedPanel={...target,pages};
  if(incidentBannerMode!==undefined)updatedPanel.incidentBannerMode=incidentBannerMode;
- // Shared snapshots contain the selected categories but keep private MQTT sources on the owner.
- const sharedIncidentCategories=new Map((typeof sharedPanelEditor!=='undefined'?
-  sharedPanelEditor?.snapshot.state.panels.find(panel=>panel.id===target.id)?.pages||[]:[])
-  .filter(page=>page.incidentCategories).map(page=>[page.id,page.incidentCategories]));
- const error=pages.length>15?'Gebruik één tot vijftien pagina’s per paneel.':
-  DevicePages.check({...state,panels:state.panels.map(item=>item===target?updatedPanel:item)},{sharedIncidentCategories});
+ const error=panelPagesError(target,updatedPanel);
  if(error)throw Error(error);
  Object.assign(target,updatedPanel);
  if(shortcutSource)pageMapSource=null;
@@ -1809,6 +1806,16 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
   card?.scrollIntoView({block:'nearest',inline:'nearest'});
   card?.querySelector('[data-map-heading]').focus({preventScroll:true});
  }
+}
+
+/** Validate either a template or a free layout against the same panel and controller scope. */
+function panelPagesError(target,updatedPanel){
+ // Shared snapshots contain the selected categories but keep private MQTT sources on the owner.
+ const sharedIncidentCategories=new Map((typeof sharedPanelEditor!=='undefined'?
+  sharedPanelEditor?.snapshot.state.panels.find(panel=>panel.id===target.id)?.pages||[]:[])
+  .filter(page=>page.incidentCategories).map(page=>[page.id,page.incidentCategories]));
+ return updatedPanel.pages.length>15?'Gebruik één tot vijftien pagina’s per paneel.':
+  DevicePages.check({...state,panels:state.panels.map(item=>item===target?updatedPanel:item)},{sharedIncidentCategories});
 }
 
 /** Finds the insertion edge or group under the pointer without changing the layout. */

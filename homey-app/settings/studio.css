@@ -2330,3 +2330,57 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .studio-update-instruction{font-weight:600}
 .studio-update-banner button.quiet{min-height:28px;padding:3px 8px;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .studio-update-banner button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* Page-first workspace. The panel and the editor share the native hardware proportions. */
+.compose-top,.compose-foot,.compose-nav,.compose-picker,.compose-modes,.compose-picker label,.compose-hardware{
+ display:flex;align-items:center;gap:12px;flex-wrap:wrap
+}
+.compose-top,.compose-picker{justify-content:space-between}
+.compose-top{margin:18px 0 12px}
+.compose-top h2,.compose-inspector h2,.compose-inspector h3,.compose-hardware h3{margin:0;font-size:18px}
+.compose-inspector h3{font-size:15px}
+.compose-modes{padding:4px;gap:4px;background:#fff;border:1px solid var(--line);border-radius:11px}
+#app .compose-modes button{border:0;background:transparent;color:#a74109;font-weight:650}
+#app .compose-modes button[aria-pressed=true]{background:#ffead8;color:#8f3504}
+.compose-modes button:last-child:before{content:'▶';font-size:11px;margin-right:6px}
+.compose-work{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:18px;max-width:1280px}
+.compose-work .box{min-width:0;margin:0}
+.compose-work .previewbox{position:sticky;top:10px}
+.compose-work .previewwrap{background:radial-gradient(ellipse at center,#fbfcfb,#eaf0ef);padding:24px}
+.compose-work .device{width:min(100%,324px)}
+.compose-picker,.compose-foot,.compose-inspector,.compose-hardware{padding:18px}
+.compose-picker label{flex:1;min-width:0;color:#52666b;font-size:14px}
+.compose-picker select{min-width:120px;flex:1;width:100%;max-width:100%}
+.compose-picker small{color:var(--green);font-weight:600}
+.compose-nav{margin-top:16px}
+.compose-inspector,.compose-links{display:grid;gap:12px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.compose-inspector hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
+.compose-inspector .field{margin:0}
+.compose-inspector .eyebrow{margin-bottom:-6px}
+.compose-hardware{justify-content:space-between;margin:16px 0}
+.compose-hardware label{display:flex;align-items:center;gap:12px}
+.compose-hardware select{width:auto}
+.compose-hardware [data-compose-sample]{width:116px}
+.compose-empty{display:grid;place-items:center;position:absolute;inset:0;color:#b1ccca;font-size:14px}
+.compose-device .preview-key{position:relative}
+.compose-vacant .mini-bottom{visibility:hidden}
+.compose-vacant .mini-screen:after{content:'＋';position:absolute;inset:0;display:grid;place-items:center;color:#bcd3d2;font-size:18px}
+#app .compose-device [aria-pressed=true],#app .compose-device .preview-key:hover{outline:2px solid #65caa7;outline-offset:-3px}
+#app .compose-device .compose-display-hit{position:absolute;inset:7% 12.5%;background:transparent;border:0;border-radius:4px;font-size:0;padding:0;min-height:0;width:75%;height:86%}
+#app .compose-device .compose-display-hit:hover{box-shadow:inset 0 0 0 2px #65caa7}
+#modal .compose-context{width:min(100%,400px,49svh);margin:auto}
+#modal .compose-context .screen-editor-preview,#modal .compose-context .module-editor-preview{width:100%;margin:0;padding:0;max-width:none}
+#modal .compose-context .module-preview{width:100%;max-width:none}
+#modal .compose-context .module-editor-preview{outline:2px solid #61be9e;outline-offset:-2px}
+@media(max-width:950px){
+ .compose-work{grid-template-columns:minmax(0,1fr)}
+ .compose-work .previewbox{position:static}
+ .compose-work .device{width:min(100%,260px)}
+ .compose-work .previewwrap{padding:16px}
+}
+.compose-work>.panel-page-preview{grid-column:1;grid-row:1;min-width:0}
+.compose-work>.compose-inspector{grid-column:2;grid-row:1}
+.compose-picker select,.compose-hardware select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:white;color:inherit}
+.compose-picker,.compose-foot{padding:10px 16px}
+.compose-work .previewwrap{padding:14px}
+@media(max-width:950px){.compose-work>.compose-inspector{grid-column:1;grid-row:2}}

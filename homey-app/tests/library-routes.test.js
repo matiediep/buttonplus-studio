@@ -15,7 +15,7 @@ for(const base of ['../settings','../../standalone-studio/vendor/studio/settings
    document:{addEventListener(){},querySelector:()=>({addEventListener(){}})},window:{},setInterval(){},studioT:key=>key,
    panelAvailabilityView:()=>'',DisplayModel:require(file('display-model')),DevicePages:require(file('device-pages')),localStorage:{getItem:()=>null,setItem(){}},
   });
-  for(const name of ['studio','device-pages-ui','quick-start'])vm.runInContext(source(name),context);
+  for(const name of ['studio','device-pages-ui','quick-start','screen-groups-ui'])vm.runInContext(source(name),context);
   const render=expression=>vm.runInContext(expression,context);
   assert.equal(render('tab'),'pages');
   for(const kind of render('Object.keys(pageTemplateTitles)')){
@@ -25,7 +25,10 @@ for(const base of ['../settings','../../standalone-studio/vendor/studio/settings
   }
   const first=render('libraryView()');
   assert.match(first,/data-studio-tip="panel-library-intro"/);
-  assert.match(first,/Complete pagina’s[\s\S]*Hoofdschermen[\s\S]*Knopschermen/);
+  assert.match(first,/Sjablonen[\s\S]*Onderdelen beheren/);
+  assert.doesNotMatch(first,/role="tablist"/);
+  assert.match(render("tab='screens';libraryView()"),/Hoofdschermen[\s\S]*Knopschermen/);
+  render("tab='pages'");
   assert.match(first,/data-value="custom"/);
   assert.match(first,/data-value="modules"/);
   render("dismissStudioTip('panel-library-intro')");

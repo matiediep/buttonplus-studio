@@ -211,7 +211,8 @@ function selectedFreeField(side,count) {
 }
 
 function moduleEditorScreenPreview(module,side) {
- const preview=`<div class="libpreview module-editor-preview">${modulePreview(module)}</div>`;
+ const display=`<div class="libpreview module-editor-preview">${modulePreview(module)}</div>`;
+ const preview=editor?.placement?panelEditorContext(display):display;
  const canvas=freeButtonEditorCanvas(module,side);
  if(!canvas)return preview;
  return `<div class="module-preview-stack" data-zoom-side="${side}">

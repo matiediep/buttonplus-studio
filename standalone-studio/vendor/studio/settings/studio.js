@@ -950,14 +950,7 @@ function configView(){
 
  return `<div class="heading panel-heading"><div><div class="eyebrow" style="margin-bottom:8px">${studioT("Paneel inrichten")}</div><div class="panel-title"><h1>${esc(p.name)}</h1>${panelHardwareButton(p)}</div></div>${remote||panelSendControl(p)}</div>
   ${panelAvailabilityView()}
-  <section class="box previewbox panel-page-preview">
-   <div class="boxtitle panel-preview-title"><div><h3>${studioT("Zo ziet ⟦13⟧ eruit", {13: esc(p.name)})}</h3><p>${livePreviewHint()}</p></div>
-    ${remote?'':`<details class="panel-more"><summary>${studioT('Meer opties')}</summary>${panelReplacementControl(p)}</details>`}
-   </div>
-   <div class="previewwrap">${deviceHTML(p,pg,false,true)}${priceSettings}</div>
-  </section>
-  ${pageMapView(p)}
-  ${remote?'':panelSettingsView(p)}`;
+  ${panelDesignView(p,pg,remote,priceSettings)}`;
 }
 function pageUsesDesign(page,kind,id) {
  return kind==='screens' ? page.screen===id :
@@ -1046,10 +1039,17 @@ function libraryDesignCard(x,groupId,used=useCount(x.id,tab)) {
  return `<article class="libcard"><div class="libpreview">${groupId!==undefined?`<span class="library-group-grip" draggable="true" data-library-group-drag="${esc(x.id)}" aria-hidden="true" title="${studioT("Versleep naar een groep")}">⠿</span>`:''}${tab==='screens'?screenHTML(x):modulePreview(x)}</div><div class="libbody"><h3>${esc(x.name)}</h3><p>${used.length?(studioT("Gebruikt op") + " ")+used.map(esc).join(', '):studioT("Nog niet aan een paneel gekoppeld")}</p>${libraryGroupControl(tab,x,groupId)}<div class="libactions"><button data-action="edit-design" data-value="${esc(x.id)}">${studioT("Bewerken")}</button><button data-action="duplicate-design" data-value="${esc(x.id)}">${studioT("Dupliceren")}</button><button type="button" class="danger" data-action="delete-design" data-kind="${tab}" data-value="${esc(x.id)}">${studioT("Verwijderen")}</button></div></div></article>`;
 }
 /** Group complete pages and reusable parts in one keyboard-accessible tab list. */
-function libraryView(){return `<div class="heading"><h1>${studioT('Bibliotheek')}</h1>
- <button type="button" data-action="library-help">${svg('info')}${studioT('Hoe werkt het?')}</button></div>
- ${tab==='pages'?panelLibraryIntro():''}<div class="library-tabs" role="tablist" aria-label="${studioT('Ontwerpbibliotheek')}">
- ${[['pages',studioT('Pagina’s'),studioT('Complete pagina’s')],['screens',studioT('Hoofdschermen'),studioT('Losse onderdelen')],['modules',studioT('Knopschermen'),studioT('Losse onderdelen')]].map(([id,title,description])=>`<button class="library-tab ${tab===id?'active':''}" role="tab" id="library-tab-${id}" aria-selected="${tab===id}" aria-controls="library-panel" tabindex="${tab===id?0:-1}" data-action="tab" data-value="${id}"><span class="library-tab-icon" aria-hidden="true">${id==='pages'?'<svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="24" height="24" rx="3"/><path d="M4 17h24M16 17v9"/></svg>':id==='screens'?'<svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="26" height="19" rx="3"/><path d="M11 26h10M16 22v4"/></svg>':'<svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="28" height="16" rx="3"/><path d="M16 6v16M6 11h6M20 11h6M6 16h6M20 16h6"/></svg>'}</span><span><strong>${title}</strong><small>${description}</small></span></button>`).join('')}</div><section class="library-panel" id="library-panel" role="tabpanel" aria-labelledby="library-tab-${tab}">${tab==='pages'?pageTemplatesLibrary():libraryDesigns()}</section>`}
+function libraryView(){
+ const templates=tab==='pages';
+ const tools=templates?'<button type="button" data-action="library-help">'+svg('info')+studioT('Hoe werkt het?')+'</button>':
+  '<button type="button" data-action="tab" data-value="pages">'+studioT('Terug')+'</button>';
+ const heading=`<div class="heading"><h1>${studioT(templates?'Bibliotheek':'Losse onderdelen')}</h1>${tools}</div>`;
+ if(templates)return heading+panelLibraryIntro()+pageTemplatesLibrary()+
+  `<button type="button" class="quiet" data-action="tab" data-value="screens">${studioT('Onderdelen beheren')}</button>`;
+ return heading+`<div class="row">${['screens','modules'].map(id=>
+  `<button id="library-tab-${id}" data-action="tab" data-value="${id}" aria-pressed="${tab===id}" class="${tab===id?'primary':''}">${studioT(id==='screens'?'Hoofdschermen':'Knopschermen')}</button>`).join('')}</div>
+  <section class="library-panel" id="library-panel">${libraryDesigns()}</section>`;
+}
 /** Renders the active design tab and shares the same screen usage across its cards. */
 function libraryDesigns(){
  const isScreen=tab==='screens';
@@ -1093,7 +1093,12 @@ function designPickerPreview(kind, design, interactive = false) {
 }
 function defaultElements(x){return [{type:'text',text:x.title,x:6,y:8,size:18,color:'#adc5c5'},{type:'value',text:x.value+' '+x.unit,x:6,y:32,size:38,color:'#ffffff',source:x.type==='weather'?studioT("Weerstation · Buitentemperatuur"):studioT("Voorbeeldwaarde")},{type:'text',text:x.note,x:6,y:70,size:14,color:'#7be1b2'}]}
 /** Open the selected main or button display in the library. */
-function editDesign(id,kind,isNew=false,preset=null){const x=isNew?(kind==='screens'?{id:'s'+Date.now(),name:studioT("Nieuw hoofdscherm"),elements:[]}:{id:'m'+Date.now(),name:studioT("Nieuw knopscherm"),left:studioT("Linker knop"),right:studioT("Rechter knop"),topLabels:['',''],actions:['none','none'],buttonLayouts:[0,1].map(()=>({...ButtonFaces.newLayout(),textFit:DisplayModel.defaultTextFit('fixed')})),...preset}):structuredClone(state[kind].find(x=>x.id===id));if(kind==='screens'){x.elements=DisplayModel.editScreen(state,{...x,elements:x.elements||defaultElements(x)}).elements;}else {x.topLabels=DisplayModel.topLabels(x);delete x.top;}editor={kind,item:x,isNew,original:JSON.stringify(x),ledPreview:'auto'};if(preset&&x.actions[0]==='none'&&!ButtonFaces.isMeasurement(x,0))editor.moduleSide=1;selected=kind==='screens'?-1:0;editorRender()}
+function editDesign(id,kind,isNew=false,preset=null){
+ prepareDesignDraft(id,kind,isNew,preset);
+ editorRender();
+}
+/** Build the same draft for the library and panel before rendering the selected side. */
+function prepareDesignDraft(id,kind,isNew=false,preset=null){const x=isNew?(kind==='screens'?{id:'s'+Date.now(),name:studioT("Nieuw hoofdscherm"),elements:[]}:{id:'m'+Date.now(),name:studioT("Nieuw knopscherm"),left:studioT("Linker knop"),right:studioT("Rechter knop"),topLabels:['',''],actions:['none','none'],buttonLayouts:[0,1].map(()=>({...ButtonFaces.newLayout(),textFit:DisplayModel.defaultTextFit('fixed')})),...preset}):structuredClone(state[kind].find(x=>x.id===id));if(kind==='screens'){x.elements=DisplayModel.editScreen(state,{...x,elements:x.elements||defaultElements(x)}).elements;}else {x.topLabels=DisplayModel.topLabels(x);delete x.top;}editor={kind,item:x,isNew,original:JSON.stringify(x),ledPreview:'auto'};if(preset&&x.actions[0]==='none'&&!ButtonFaces.isMeasurement(x,0))editor.moduleSide=1;selected=kind==='screens'?-1:0;}
 function redrawEditorAt(focus) {
  const positions = ['#modal', '#modal .modalbody'].map(selector => ({
   selector, top: $(selector)?.scrollTop || 0, left: $(selector)?.scrollLeft || 0,
@@ -1116,7 +1121,7 @@ function editorRender() {
  if(kind==='screens'&&!x.elements)x.elements=defaultElements(x);
  const save=`<button class="primary" data-action="save-design">${studioT("Opslaan")}</button>`;
  const cancel=`<button data-action="close">${studioT("Annuleren")}</button>`;
- const usage = used.length?`<div class="sim-banner">${studioT("Dit gedeelde ontwerp wordt gebruikt op ⟦0⟧. Aanpassingen blijven concept tot je die per paneel verstuurt.", {0: used.map(esc).join(', ')})}</div>`:'';
+ const usage = used.length&&(!editor.placement||used.length>1||state.panels.flatMap(p=>p.pages).filter(pg=>panelUsesDesign(pg,kind,x.id)).length>1||page().templateId)?`<div class="sim-banner">${studioT("Dit gedeelde ontwerp wordt gebruikt op ⟦0⟧. Aanpassingen blijven concept tot je die per paneel verstuurt.", {0: used.map(esc).join(', ')})}</div>`:'';
  const name = `<label class="field"><span>${studioT("Naam in de bibliotheek")}</span><input id="design-name" value="${esc(x.name)}" maxlength="50"></label>`;
  const screen = kind==='screens';
  const workspace=screen ? screenEditorWorkspace(x) : designEditorWorkspace(moduleEditorPreview(x),moduleEditor(x));
@@ -1406,7 +1411,7 @@ function screenEditorWorkspace(screen) {
     </svg><span>${studioT('Meerdere selecteren')}</span></button>
    </div>
    </div>
-   ${screenEditorPreview(screen)}
+   ${editor.placement?panelEditorContext(screenEditorPreview(screen)):screenEditorPreview(screen)}
    <div class="screen-side-links" role="group" aria-label="${studioT('Knop kiezen')}">
     ${[0,1].map(side=>`<button type="button" data-action="screen-button-actions" data-value="${side}" aria-pressed="${side===editingSide}">${studioT(side?'Rechterknop':'Linkerknop')}</button>`).join('')}
    </div>
@@ -1785,7 +1790,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   openInfoGuide('quick-start');
   return;
  }
+ if(a.startsWith('compose-'))return panelDesignAction(b,a.slice(8),v);
  if(a==='open-panel'){
+  panelDesign={mode:'edit',slot:-1};
   panelId=v;
   resetPreviewHistory(panel(),false);
   pageId=(DevicePages.startPage(panel(),state)||panel().pages[0]).id;
@@ -1854,7 +1861,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   return;
  }
  if(a==='open-weather-templates'||(['edit-design','new-design'].includes(a)&&tab==='modules'))await ensureEditorCatalogue();
- if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';if(v==='configuration')settingsOverview=compactSettings();view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':editor=null;$('#modal').close();break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
+ if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';if(v==='library')tab='pages';if(v==='configuration')settingsOverview=compactSettings();view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':editor=null;$('#modal').close();break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
  navigateBrowserPreview(b,+v);
  break;
 }case'simulate-button':await testPreviewButton(b);break;case'save-panel-draft':await savePanelDraft();break;case'prepare-panel-deploy':await preparePanelDeployment(panelId);break;
@@ -1897,7 +1904,8 @@ case'remove-text-icon':{
  break;
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
-case'remove-background':removeScreenBackground();break;case'save-design':{const invalid=$('#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;const imageError=artworkError(item,kind);if(imageError){toast(studioError(imageError));break}if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
+case'remove-background':removeScreenBackground();break;case'save-design':{if(editor.placement&&!placementCurrent(editor.placement)){toast(studioT('De pagina is gewijzigd. Open de pagina opnieuw.'));break;}const invalid=$('#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;const imageError=artworkError(item,kind);if(imageError){toast(studioError(imageError));break}if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
+if(isNew&&editor.placement)attachPanelPart(editor.placement,item.id);
 state.panels.forEach(p=>{if(globalsChanged||p.pages.some(pg=>panelUsesDesign(pg,kind,item.id)))p.dirty=true});
 editor=null;persist();$('#modal').close();render();
 try{
@@ -1917,6 +1925,7 @@ function navigatePanelPage(direction) {
  }
 }
 function selectPage(id, fromPreview = false) {
+ if(!fromPreview&&typeof panelDesign!=='undefined'&&panelDesign.mode==='add')panelDesign={mode:'edit',slot:-1};
  if (!fromPreview && pageId!==id) {
   resetPreviewHistory(panel(),false);
  }
@@ -2007,6 +2016,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
+ if(t.matches?.('[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();
