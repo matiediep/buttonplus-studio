@@ -250,7 +250,7 @@ test('Desktop rejects old Homey connection codes and stored HTTP settings',async
   'https://127-0-0-1.homey.homeylocal.com/api/app/nl.tielemanbeheer.buttonplus.studio/studio/desktop');
  currentCode.search='';
  currentCode.port='49879';
- await assert.rejects(desktop.homey.connect(currentCode.href),/Paste the code from Homey/);
+ await assert.rejects(desktop.homey.connect(currentCode.href),/Paste the full connection code from Button\+ Studio on Homey/);
  for(const transport of [undefined,'homey']){
   const old={url:'http://127.0.0.1:49879',token:'test-token',transport};
   desktop.data.homeyConnection=old;
