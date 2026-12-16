@@ -19,7 +19,7 @@
     "@rgrove/parse-xml": "5.2.0",
     "homey-api": "3.21.3",
     "image-size": "2.3.0",
-    "mqtt": "5.17.0",
+    "mqtt": "5.18.0",
     "mqtt-packet": "9.0.2",
     "node-fetch": "2.7.0",
     "parseuri": "file:vendor/parseuri-compat",

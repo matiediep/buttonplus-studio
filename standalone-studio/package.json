@@ -27,8 +27,8 @@
     "electron-updater": "6.8.12",
     "esptool-js": "0.7.1",
     "image-size": "2.3.0",
-    "js-yaml": "4.3.3",
-    "mqtt": "5.17.0",
+    "js-yaml": "5.6.0",
+    "mqtt": "5.18.0",
     "mqtt-packet": "9.0.2",
     "node-fetch": "2.7.0",
     "parseuri": "file:vendor/parseuri-compat",
@@ -36,6 +36,7 @@
     "ws": "8.23.2"
   },
   "overrides": {
+    "semver@>=7 <7.8.6": "7.8.6",
     "parseuri": "$parseuri",
     "minimatch@>=7 <11.0.11": "11.0.10",
     "tar@>=7 <8.0.5": "8.0.5"
