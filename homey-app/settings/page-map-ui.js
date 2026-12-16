@@ -1299,7 +1299,9 @@ function moduleInspector(p,pg,part){
   '<div class="module-assignments" data-module-assignments></div>';
  const look=tab==='look';
  const fields=look?moduleAppearanceFields(values):moduleActionFields(values);
- return header+(look?'':result)+(fields||panelDesign.pending?`<form data-compose-options>
+ const fallback=!look&&pg.returnPage?
+  `<div class="page-appearance" data-compose-return>${returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage)}</div>`:'';
+ return header+(look?'':result)+fallback+(fields||panelDesign.pending?`<form data-compose-options>
  <input type="hidden" name="kind" value="${esc(kind)}">${fields}
  <div class="compose-apply" hidden><small>${studioT('Deze indeling geldt voor alle pagina’s met dit sjabloon.')}</small>
  <strong data-layout-warning ${template.lampLayout&&values.lampPress==='toggle'?'':'hidden'}>${studioT('Direct schakelen verwijdert de aangepaste indeling van de detailpagina.')}</strong>

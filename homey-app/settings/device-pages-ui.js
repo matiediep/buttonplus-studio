@@ -2061,6 +2061,29 @@ function bindCoverDirection(fields,select,choices,saved){
  selectCover();
 }
 
+/** Only enabled destinations other than this page can receive a fallback navigation. */
+function returnPageField(destinations,existing,current){
+ const choices=destinations.filter(pg=>pg!==existing);
+ return pageTemplateField('Terugkeerpagina zonder herkomst',`<select name="return-page">${choices.map(pg=>actionOption(pg.id,pg.name,current)).join('')}</select>`);
+}
+
+/** Keep the fallback local to this placement, independently of shared template edits. */
+function bindReturnPage(select,target,pg){
+ select.onchange=()=>{
+  if(!select.isConnected||panel()!==target||page()!==pg||select.value===pg.returnPage)return;
+  const next={...pg,returnPage:select.value};
+  const pages=target.pages.map(item=>item===pg?next:item);
+  const error=panelPagesError(target,{...target,pages});
+  if(error){
+   select.value=pg.returnPage;
+   return toast(studioError(error));
+  }
+  rememberPanelChange();
+  pg.returnPage=next.returnPage;
+  mark();
+ };
+}
+
 /** Opens device and instance settings for a panel page template. */
 function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
  const target=panel(),origin=page();
@@ -2097,7 +2120,7 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
   ${host?'':`<p class="page-device-intro">${studioT('Voeg hier jouw apparaten toe aan het sjabloon.')}</p>`}
   <div class="page-device-settings">
    ${pageTemplateField('Paginanaam',`<input name="name" maxlength="80" value="${esc(existing?.name||'')}">`)}
-   ${pageTemplateField('Terugkeerpagina zonder herkomst',`<select name="return-page">${pageTemplateOptions(destinations.filter(pg=>pg!==existing),defaultReturnId)}</select>`)}
+   ${host?'':returnPageField(destinations,existing,defaultReturnId)}
   </div>
   ${host?'':`<p class="page-device-intro">${studioT(grouping?'Sleep tussen de blokken om te ordenen. Sleep op een blok om te groeperen.':'Sleep om de volgorde te wijzigen')}</p>`}
   <div class="page-device-rows" data-device-page-rows></div>
@@ -2438,7 +2461,7 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
     if(!form.isConnected||panel()!==target||host&&page()!==existing)return;
    }
    placeTemplatePage(target,model,{existing,position,name:fields.get('name').trim(),
-    returnPage:fields.get('return-page'),devices,deviceGroups,shortcutSource});
+    returnPage:host?existing.returnPage:fields.get('return-page'),devices,deviceGroups,shortcutSource});
   }catch(error){
    form.querySelector('[data-page-template-error]').textContent=studioError(error.message);
   }finally{if(submit)submit.disabled=false;}
@@ -3176,11 +3199,19 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
   data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">${content}</div>`;
 }
 
+/** Apply unsaved lamp readings to the active editor only, including live value refreshes. */
+function previewDeviceTemplate(p,pg,compact,interactive,mapPort){
+ const saved=DevicePages.resolve(state,pg.templateId);
+ if(saved?.kind!=='lamp'||compact||interactive||mapPort||typeof panelDesign==='undefined'||
+    panelDesign.mode!=='edit'||panelDesign.pending?.original!==saved||p!==panel()||pg!==page())return saved;
+ return panelDesign.pending.values;
+}
+
 /** Renders live overview and detail views with their respective template colors. */
 function devicePagePreview(p,pg,compact,interactive,mapPort){
- const kind=DevicePages.resolve(state,pg.templateId)?.kind;
- pg=DevicePages.overviewPage(kind==='cover'?coverPreviewPage(pg):pg);
- const id=p.id+':'+pg.id,template=DevicePages.resolve(state,pg.templateId);
+ const template=previewDeviceTemplate(p,pg,compact,interactive,mapPort);
+ pg=DevicePages.overviewPage(template?.kind==='cover'?coverPreviewPage(pg):pg);
+ const id=p.id+':'+pg.id;
  if(interactive&&devicePagePreviewState.id!==id)devicePagePreviewState={id,sheet:0,selected:null,mode:null};
  const cursor=interactive?devicePagePreviewState:{sheet:p.previewSheet||0,selected:null};
  if(template?.kind==='media')return mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
@@ -3603,7 +3634,8 @@ function moduleActionFields(item){
 
 /** Build only the appearance controls supported by this kind. */
 function moduleAppearanceFields(item){
- const overview=item.kind==='lamp'&&item.deviceType!=='socket'?lampReadingField(item):'';
+ const overview=item.kind==='lamp'&&item.deviceType!=='socket'?
+  `<div class="page-appearance">${lampReadingField(item)}</div>`:'';
  const colors=DevicePages.templateAppearance(item.kind)?'<fieldset class="page-appearance" data-template-appearance></fieldset>':'';
  return overview+colors+(item.kind==='waste'?'':templateShortcutFields(item));
 }
@@ -3668,6 +3700,8 @@ async function mountModuleSource(host){
 function bindDesignOptions(){
  const host=document.querySelector?.('[data-compose-devices]');
  if(host?.dataset?.composeDevices)return void mountModuleSource(host);
+ const fallback=document.querySelector?.('[data-compose-return] select');
+ if(fallback)bindReturnPage(fallback,panel(),page());
  const form=document.querySelector?.('[data-compose-options]');
  if(!form)return;
  const existing=DevicePages.resolve(state,page().templateId);
@@ -3700,7 +3734,15 @@ function bindDesignOptions(){
   }else if(item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const error=shortcut?.apply(values);
+  const redraw=look&&item.kind==='lamp'&&values.overview!==(panelDesign.pending?.values||item).overview;
   panelDesign.pending={original:existing,values,error};
+  if(redraw){
+   const canvas=form.closest('.compose-work')?.querySelector('[data-compose-canvas]');
+   if(canvas){
+    canvas.innerHTML=deviceHTML(panel(),page(),false,false);
+    mountDesignKeys();
+   }
+  }
   actions.hidden=false;
   actions.querySelector('[data-layout-warning]').hidden=!(existing.lampLayout&&values.lampPress==='toggle');
  };

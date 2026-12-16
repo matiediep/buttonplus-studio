@@ -394,16 +394,38 @@ for(const edition of editions){
    const model={id:'model',name:'Example',kind};
    ui.state.pageTemplates.push(model);
    pg.templateId=model.id;
+   const hasReturn=['lamp','media','cover','heat','list','detail'].includes(kind);
+   if(hasReturn)pg.returnPage='b';
    const html=()=>ui.panelInspector(p,pg,false);
+   assert.equal(html().includes('name="return-page"'),hasReturn);
    assert.match(html(),/module-badge[\s\S]*Sjabloon/);
    assert.match(html(),new RegExp('>Acties</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
    assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
    await ui.panelDesignAction({},'module-tab','source');
+   assert.doesNotMatch(html(),/return-page/);
    assert.ok(html().includes('data-compose-devices="'+label+'"'));
    await ui.panelDesignAction({},'module-tab','look');
    assert.match(html(),/data-template-appearance|data-template-shortcut/);
    assert.doesNotMatch(html(),/data-compose-devices/);
   }
+ });
+ test(edition+' saves the fallback on just the selected page and rejects invalid destinations',()=>{
+  const {ui,p,pg}=fixture();
+  pg.returnPage='b';
+  p.pages.push({...pg,id:'c'});
+  const select={isConnected:true,value:'c'};
+  let marks=0;
+  ui.mark=()=>marks++;
+  ui.panelPagesError=(_,next)=>next.pages[0].returnPage==='c'?null:'invalid';
+  ui.toast=message=>assert.equal(message,'invalid');
+  ui.bindReturnPage(select,p,pg);
+  select.onchange();
+  assert.equal(pg.returnPage,'c');
+  assert.equal(p.pages[2].returnPage,'b');
+  select.value='a';
+  select.onchange();
+  assert.equal(select.value,'c');
+  assert.equal(marks,1);
  });
  test(edition+' shares the lamp layout and tile fields without exposing gesture settings',async()=>{
   const {ui,p,pg}=fixture();
@@ -418,7 +440,17 @@ for(const edition of editions){
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'double'),'Aan / uit');
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'longpress'),'Dimmen');
   await ui.panelDesignAction({},'module-tab','look');
-  assert.match(html(),/Verlichtingswaarde op de tegel/);
+  assert.match(html(),/class="page-appearance"><label class="field"><span>Verlichtingswaarde op de tegel/);
+  ui.capabilityFor=({source})=>({value:source===lamp.level?0.43:true});
+  const reading=(compact=false,live=false)=>ui.lampOverviewRoom(lamp,ui.previewDeviceTemplate(p,pg,compact,live).overview).reading;
+  assert.equal(reading(),'Aan');
+  vm.runInContext("panelDesign.pending={original:state.pageTemplates[0],values:{...state.pageTemplates[0],overview:'level'}}",ui);
+  assert.equal(reading(),'43%');
+  assert.equal(reading(true),'Aan');
+  assert.equal(reading(false,true),'Aan');
+  assert.equal(model.overview,'status');
+  vm.runInContext("delete panelDesign.pending",ui);
+  assert.equal(reading(),'Aan');
   assert.equal(model.lampPress,'detail');
  });
  test(edition+' opens colours and icons without the full template dialog',()=>{
