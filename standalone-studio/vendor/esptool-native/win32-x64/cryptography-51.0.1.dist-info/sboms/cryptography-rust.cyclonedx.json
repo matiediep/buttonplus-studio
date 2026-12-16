@@ -2,9 +2,9 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:8aecb6d2-70ef-41de-be08-8b50a9c62b4d",
+  "serialNumber": "urn:uuid:d8825792-cfd0-4e15-913f-21c7e1de3dca",
   "metadata": {
-    "timestamp": "2026-12-04T04:01:05.944917700Z",
+    "timestamp": "2026-12-04T04:01:06.467758500Z",
     "tools": [
       {
         "vendor": "CycloneDX",
@@ -20,7 +20,7 @@
     ],
     "component": {
       "type": "library",
-      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust#cryptography-rust@0.51.1",
+      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust#cryptography-rust@0.51.1",
       "author": "The cryptography developers <cryptography-dev@python.org>",
       "name": "cryptography-rust",
       "version": "0.51.1",
@@ -34,7 +34,7 @@
       "components": [
         {
           "type": "library",
-          "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust#cryptography-rust@0.51.1 bin-target-0",
+          "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust#cryptography-rust@0.51.1 bin-target-0",
           "name": "cryptography_rust",
           "version": "0.51.1",
           "purl": "pkg:cargo/cryptography-rust@0.51.1?download_url=file://.#src/lib.rs"
@@ -51,7 +51,7 @@
   "components": [
     {
       "type": "library",
-      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-cffi#0.51.1",
+      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-cffi#0.51.1",
       "author": "The cryptography developers <cryptography-dev@python.org>",
       "name": "cryptography-cffi",
       "version": "0.51.1",
@@ -65,7 +65,7 @@
     },
     {
       "type": "library",
-      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-crypto#0.51.1",
+      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-crypto#0.51.1",
       "author": "The cryptography developers <cryptography-dev@python.org>",
       "name": "cryptography-crypto",
       "version": "0.51.1",
@@ -79,7 +79,7 @@
     },
     {
       "type": "library",
-      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-keepalive#0.51.1",
+      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-keepalive#0.51.1",
       "author": "The cryptography developers <cryptography-dev@python.org>",
       "name": "cryptography-keepalive",
       "version": "0.51.1",
@@ -93,7 +93,7 @@
     },
     {
       "type": "library",
-      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-key-parsing#0.51.1",
+      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-key-parsing#0.51.1",
       "author": "The cryptography developers <cryptography-dev@python.org>",
       "name": "cryptography-key-parsing",
       "version": "0.51.1",
@@ -107,7 +107,7 @@
     },
     {
       "type": "library",
-      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-openssl#0.51.1",
+      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-openssl#0.51.1",
       "author": "The cryptography developers <cryptography-dev@python.org>",
       "name": "cryptography-openssl",
       "version": "0.51.1",
@@ -121,7 +121,7 @@
     },
     {
       "type": "library",
-      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1",
+      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1",
       "author": "The cryptography developers <cryptography-dev@python.org>",
       "name": "cryptography-x509",
       "version": "0.51.1",
@@ -135,7 +135,7 @@
     },
     {
       "type": "library",
-      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-x509-verification#0.51.1",
+      "bom-ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-x509-verification#0.51.1",
       "author": "The cryptography developers <cryptography-dev@python.org>",
       "name": "cryptography-x509-verification",
       "version": "0.51.1",
@@ -1141,18 +1141,18 @@
   ],
   "dependencies": [
     {
-      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust#cryptography-rust@0.51.1",
+      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust#cryptography-rust@0.51.1",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#asn1@0.25.1",
         "registry+https://github.com/rust-lang/crates.io-index#base64@0.23.1",
         "registry+https://github.com/rust-lang/crates.io-index#cfg-if@1.0.5",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-cffi#0.51.1",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-crypto#0.51.1",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-keepalive#0.51.1",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-key-parsing#0.51.1",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-openssl#0.51.1",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-x509-verification#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-cffi#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-crypto#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-keepalive#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-key-parsing#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-openssl#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-x509-verification#0.51.1",
         "registry+https://github.com/rust-lang/crates.io-index#foreign-types-shared@0.1.1",
         "registry+https://github.com/rust-lang/crates.io-index#openssl@0.10.82",
         "registry+https://github.com/rust-lang/crates.io-index#openssl-sys@0.9.118",
@@ -1163,7 +1163,7 @@
       ]
     },
     {
-      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-cffi#0.51.1",
+      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-cffi#0.51.1",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#cc@1.12.0",
         "registry+https://github.com/rust-lang/crates.io-index#openssl-sys@0.9.118",
@@ -1172,32 +1172,32 @@
       ]
     },
     {
-      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-crypto#0.51.1",
+      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-crypto#0.51.1",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#openssl@0.10.82"
       ]
     },
     {
-      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-keepalive#0.51.1",
+      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-keepalive#0.51.1",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#pyo3@0.30.1"
       ]
     },
     {
-      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-key-parsing#0.51.1",
+      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-key-parsing#0.51.1",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#asn1@0.25.1",
         "registry+https://github.com/rust-lang/crates.io-index#cfg-if@1.0.5",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-crypto#0.51.1",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-openssl#0.51.1",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-crypto#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-openssl#0.51.1",
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1",
         "registry+https://github.com/rust-lang/crates.io-index#openssl@0.10.82",
         "registry+https://github.com/rust-lang/crates.io-index#openssl-sys@0.9.118",
         "registry+https://github.com/rust-lang/crates.io-index#pem@4.0.0"
       ]
     },
     {
-      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-openssl#0.51.1",
+      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-openssl#0.51.1",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#cfg-if@1.0.5",
         "registry+https://github.com/rust-lang/crates.io-index#foreign-types@0.3.2",
@@ -1207,16 +1207,16 @@
       ]
     },
     {
-      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1",
+      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#asn1@0.25.1"
       ]
     },
     {
-      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-x509-verification#0.51.1",
+      "ref": "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-x509-verification#0.51.1",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#asn1@0.25.1",
-        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmp4QIKiv/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1"
+        "path+file:///D:/a/cryptography/cryptography/wheelhouse/.tmpGYbaoM/cryptography-51.0.1/src/rust/cryptography-x509#0.51.1"
       ]
     },
     {

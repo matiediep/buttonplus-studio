@@ -1,4 +1,4 @@
-_cffi_backend.cp314-win_amd64.pyd,sha256=npmyGExg8hqIyvw3Q4be01WehpTtfPER8oaeBm0wMzQ,181248
+_cffi_backend.cp315-win_amd64.pyd,sha256=QfUozacVF5vtRb5pE_SKoHrjTCwE9-u9dHQGMgltIT0,181760
 cffi/__init__.py,sha256=xHstsoxfGX4kLU3Ur5W367DaZXY_x2lyyv0G-T6ULNo,511
 cffi/_cffi_errors.h,sha256=Wzg-0Bu1_K2GEK0pSU5b6Q2GAAudcaF87HNG8LoFmWw,3583
 cffi/_cffi_gen_src.py,sha256=yUR53pFSbsa3ssF7_VOqXTaKeL5AJTHM_dyZ9IGY9sw,7044
@@ -25,7 +25,7 @@ cffi/vengine_gen.py,sha256=Z_KqaF6r54n5i4hjQThZdb-1DBTEimnU4y4E_KxSCDg,26931
 cffi/verifier.py,sha256=xIzV8iDMhZ1-qhX3RRX4DWo2k07WpcJxdhhAFXAjrmY,11154
 cffi-2.1.1.dist-info/licenses/LICENSE,sha256=W6JN3FcGf5JJrdZEw6_EGl1tw34jQz73Wdld83Cwr2M,1123
 cffi-2.1.1.dist-info/METADATA,sha256=Z7anWV337eIZUBagXShfqn02Ko9XwjiYTtuLtnS1dw0,2594
-cffi-2.1.1.dist-info/WHEEL,sha256=pIUzES5vCYHKBR6AfxXxDFyqjZ9ckCheusePfq1FYSo,101
+cffi-2.1.1.dist-info/WHEEL,sha256=vzG7iaHUv310H03WC5RS3uTU5LOhxdhkDdsyetvf8DQ,101
 cffi-2.1.1.dist-info/entry_points.txt,sha256=prYQgBH44nBQ_lJpu6iMgFG0FGl4gNOwtvvjoDoLABw,132
 cffi-2.1.1.dist-info/top_level.txt,sha256=rE7WR3rZfNKxWI9-jn6hsHCAl7MDkB-FmuQbxWjFehQ,19
 cffi-2.1.1.dist-info/RECORD,,
