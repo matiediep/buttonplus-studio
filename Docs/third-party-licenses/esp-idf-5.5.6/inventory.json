@@ -94,7 +94,7 @@
       ]
     },
     {
-      "name": "Espressif Xtensa GCC 14.2.0 runtime libraries",
+      "name": "Espressif Xtensa GCC 14.2.0 and 14.4.0 runtime libraries",
       "license": "GPL-3.0-or-later with GCC Runtime Library Exception",
       "files": [
         "GCC-COPYING3",

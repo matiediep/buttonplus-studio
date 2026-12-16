@@ -16,7 +16,7 @@ the notices for fonts referenced by Studio. Preserve the original text.
 ## Release inventories
 
 - `esp-idf-5.5.6/` preserves notices from the project's ESP-IDF v5.5.6
-  SDK. The Studio 0.3.356 build uses 5.5.7 with identical SDK notice files and the same Espressif Xtensa GCC 14.2.0 runtime. The panel application and
+  SDK. The Studio 0.3.356 build uses 5.5.7 with identical SDK notice files and Espressif Xtensa GCC 14.4.0. Its GCC runtime notices match those for 14.2.0. The panel application and
   bootloader linker maps and the bundled USB bootstrap's SDK version were
   used to identify the components. The directory also includes the upstream
   [TLSF notice](https://github.com/mattconte/tlsf/blob/master/tlsf.h).
