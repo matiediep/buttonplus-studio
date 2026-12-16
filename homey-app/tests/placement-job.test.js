@@ -34,7 +34,7 @@ test('promotion preserves the exact pending version across a restart and a later
 test('a failed artwork worker leaves optional covers out without downloading in the main process',async t=>{
  const threads=require('node:worker_threads');
  t.mock.method(threads,'Worker',function(){throw new Error('test worker failure');});
- const fetchPath=require.resolve('node-fetch');
+ const fetchPath=require.resolve('../lib/StudioFetch');
  require(fetchPath);
  const fetch=t.mock.method(require.cache[fetchPath],'exports',async()=>{throw new Error('unexpected download');});
  const {prepareInWorker}=require('../lib/StudioFavoriteArtwork');

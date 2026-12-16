@@ -144,6 +144,12 @@ Run this check before publishing and whenever asked to build everything. Check t
 - Update outdated dependencies to the latest stable versions supported by the target platforms. Update manifests, lockfiles, toolchain pins and bundled files together. If the latest stable version is incompatible with a supported target, use the latest compatible version and record the dependency, the version used and the reason.
 - Install npm dependencies with `npm ci` from the updated lockfiles and build with the recorded SDK and toolchain versions. Run the relevant tests, check the packaged versions, and update the third-party notices and licence inventory as required. Report any compatibility exceptions or checks you could not complete.
 
+#### Build versions for the December 2026 beta
+
+Use Node.js 26.15.0 (see `.node-version`) and Homey CLI 4.6.4 in the build environment. Verify both commands on PATH before building. Run the Home Assistant tests on Core 2026.12.2 with the integration requirements. Keep PyCryptodome 3.24.1 because Core includes packages requiring the 3.x ABI, including SwitchBot and Roborock. The ESP-IDF 6.1.1 trial fails at the JSON dependency. Port the JSON and MQTT components and verify the TLS allocator before adopting that SDK.
+
+Desktop and Homey load node-fetch 3 via StudioFetch. Preserve the deadlines, abort signals and retry categories in both copies. Both lockfiles resolve mqtt-packet 10.0.0 for the client and cache configuration so disabling the number cache affects the active MQTT encoder. Verify this override with Node 22.19 or newer and exercise a real broker before publishing.
+
 ### Review translations with every change
 
 Button+ Studio Desktop follows the operating system's preferred language for the full app, including the editor, Quick Start, USB setup and native menus. It supports Dutch (`nl`), English (`en`), German (`de`) and Spanish (`es`) and defaults to English when none of those languages is available. The shared editor uses the host language in Homey and Home Assistant.

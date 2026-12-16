@@ -27,6 +27,7 @@ const npmNoticeSources = {
   'isarray@2.0.1': path.join(upstream, 'isarray-MIT.txt'),
   'lazy-val@1.0.5': path.join(upstream, 'lazy-val-MIT.txt'),
   'tr46@0.0.3': path.join(upstream, 'tr46-MIT.txt'),
+  'data-uri-to-buffer@4.0.1': path.join(upstream, 'data-uri-to-buffer-MIT.txt'),
 };
 
 function npmNotices(root) {
@@ -39,9 +40,11 @@ function npmNotices(root) {
   for (const [location, locked] of Object.entries(packages)) {
     if (!location.startsWith('node_modules/') || locked.dev) continue;
     if (Object.hasOwn(resvgBinaries, location.slice('node_modules/'.length))) continue;
+    // Local links store their dependency scope on the target in npm lockfiles.
+    const expected = locked.link ? packages[locked.resolved] : locked;
+    if (expected.dev) continue;
     const directory = path.join(root, location);
     const pkg = readJson(path.join(directory, 'package.json'));
-    const expected = locked.link ? packages[locked.resolved] : locked;
     if (pkg.version !== expected.version) {
       throw new Error(`${location}: expected ${expected.version}, found ${pkg.version}; run npm ci`);
     }

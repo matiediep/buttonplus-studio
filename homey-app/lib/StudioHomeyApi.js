@@ -1,7 +1,7 @@
 'use strict';
 
 const {randomUUID}=require('node:crypto');
-const fetch=require('node-fetch');
+const fetch=require('./StudioFetch');
 const segment=encodeURIComponent;
 const deviceUri='homey:device:';
 const createDeviceEvents=homey=>require('homey-api/lib/HomeyAPI/HomeyAPI').createAppAPI({homey});

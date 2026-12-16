@@ -1,7 +1,7 @@
 {
   "name": "buttonplus-studio-desktop",
   "productName": "Button+ Studio Desktop",
-  "version": "0.3.428",
+  "version": "0.3.430",
   "license": "GPL-3.0-only",
   "private": true,
   "description": "Button+ design, pairing and USB recovery",
@@ -27,24 +27,32 @@
     "electron-updater": "6.8.12",
     "esptool-js": "0.7.1",
     "image-size": "2.3.0",
-    "js-yaml": "4.3.3",
-    "mqtt": "5.17.0",
-    "mqtt-packet": "9.0.2",
-    "node-fetch": "2.7.0",
+    "js-yaml": "5.6.0",
+    "mqtt": "5.18.0",
+    "mqtt-packet": "10.0.0",
+    "node-fetch": "3.3.2",
     "parseuri": "file:vendor/parseuri-compat",
     "reflect-metadata": "0.2.2",
     "ws": "8.23.2"
   },
   "overrides": {
+    "semver@>=7 <7.8.6": "7.8.6",
     "parseuri": "$parseuri",
     "minimatch@>=7 <11.0.11": "11.0.10",
-    "tar@>=7 <8.0.5": "8.0.5"
+    "tar@>=7 <8.0.5": "8.0.5",
+    "@electron/asar": "$@electron/asar",
+    "temp@0.9.4": {
+      "rimraf": "$rimraf"
+    },
+    "mqtt-packet": "$mqtt-packet"
   },
   "devDependencies": {
     "electron": "45.7.0",
     "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
-    "node-api-headers": "1.9.0"
+    "node-api-headers": "1.9.0",
+    "@electron/asar": "4.3.4",
+    "rimraf": "file:vendor/temp-cleanup"
   },
   "build": {
     "appId": "nl.tielemanbeheer.buttonplus.desktop",
@@ -92,6 +100,9 @@
       "artifactName": "ButtonPlus-Studio-Desktop-Setup-Windows-${arch}.${ext}",
       "verifyUpdateCodeSignature": true
     },
+    "portable": {
+      "artifactName": "ButtonPlus-Studio-Desktop-Portable-Windows-${arch}.${ext}"
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
@@ -101,7 +112,7 @@
       "src/mcp-tools.cjs",
       "vendor/esptool-native/**/*"
     ],
-    "afterPack": "./scripts/mac-network-identity.cjs",
+    "afterPack": "./scripts/verify-package.cjs",
     "publish": {
       "provider": "generic",
       "url": "https://github.com/matiediep/buttonplus-studio/releases/latest/download"

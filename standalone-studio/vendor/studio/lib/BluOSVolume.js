@@ -1,7 +1,7 @@
 'use strict';
 
 const {isIP} = require('net');
-const fetch = require('node-fetch');
+const fetch = require('./StudioFetch');
 
 const DRIVER_ID = 'homey:app:com.bluesound:bluesound';
 const supports = (device, capabilityId) => device.driverId === DRIVER_ID && capabilityId === 'volume_set';

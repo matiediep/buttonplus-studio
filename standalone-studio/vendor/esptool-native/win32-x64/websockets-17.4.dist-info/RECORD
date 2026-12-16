@@ -15,7 +15,7 @@ websockets/proxy.py,sha256=auqeGd5H1LmU1fpoua7ElKMItc565ewUd7dklkeKy4g,5053
 websockets/py.typed,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0
 websockets/server.py,sha256=Z10tmesqxNj9LhKl7cZIv1QACJnbUzBXojrbTnOnWdA,25336
 websockets/speedups.c,sha256=cWPv8E0JKXSneV8b732dwNEbyD5JWJKzyI5bqmGiXaY,6149
-websockets/speedups.cp314-win_amd64.pyd,sha256=X8_bYmwleHEcw3hJ8DIR59QrubXDW4FmgpNjXYrV3NY,11264
+websockets/speedups.cp315-win_amd64.pyd,sha256=v2ilkxwdMZfH4A6mMDWgUhMWeTWqxF_nGwOq5iPCt-E,10752
 websockets/speedups.pyi,sha256=xJUwsMLc11sH19lvnxlmuwROSIxzQYdvN3Qt5zS0674,105
 websockets/streams.py,sha256=pP55__xWn6xuQCud0uCjnBF_bKult_4AlItBjtnE7N4,4777
 websockets/typing.py,sha256=vaXqi-_ehflYIFvETaTjp_7QQaWQVLUNSQnu_J9E5CA,1913
@@ -56,7 +56,7 @@ websockets/trio/server.py,sha256=MqwbOqqg4UdJiO8tVev1rXWN-tAUvgFLh9joH1dDU6I,265
 websockets/trio/utils.py,sha256=OCYM76NkKq32hKmu1C9LibNrUQ6spABFwzHVQC2QFcE,992
 websockets-17.4.dist-info/licenses/LICENSE,sha256=D0RRSZisognTSC0QIEqK3yqkKW_xV6NqXAki8igGMtM,1538
 websockets-17.4.dist-info/METADATA,sha256=D027sEtlnrM2vd18oWkB4Z-SUgEcH5_gPTACs5z41lM,6506
-websockets-17.4.dist-info/WHEEL,sha256=GjNoWUKTwVqYOh-GAeOqmWs8K5Mlz_Ym2F39m91XU8Q,101
+websockets-17.4.dist-info/WHEEL,sha256=0gLwYZa0C2fhgCxWR2c8HahwUiopqonVCV0wVwEg6fE,101
 websockets-17.4.dist-info/entry_points.txt,sha256=Dnhn4dm5EsI4ZMAsHldGF6CwBXZrGXnR7cnK2-XR7zY,51
 websockets-17.4.dist-info/top_level.txt,sha256=CMpdKklxKsvZgCgyltxUWOHibZXZ1uYIVpca9xsQ8Hk,11
 websockets-17.4.dist-info/RECORD,,

@@ -3,7 +3,7 @@ const {createHash}=require('node:crypto');
 const {isIP}=require('node:net');
 const {lookup}=require('node:dns/promises');
 const {parseXml}=require('@rgrove/parse-xml');
-const fetch=require('node-fetch');
+const fetch=require('./StudioFetch');
 const {imageSize}=require('image-size');
 const rasterizer=require('./native/SvgRasterizer');
 const local=ip=>isIP(ip)===4&&/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip);

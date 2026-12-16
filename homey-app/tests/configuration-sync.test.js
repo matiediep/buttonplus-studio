@@ -3,7 +3,7 @@ const DesignStorage=require('../lib/StudioAppliedDesigns');
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const Archive=require('../lib/native/ConfigurationArchive'),Studio=require('../lib/Studio'),Bridge=require('../lib/StudioDesktopBridge');
-const {Runtime,seed}=require('../../standalone-studio/src/runtime.cjs');const fetch=require('node-fetch');
+const {Runtime,seed}=require('../../standalone-studio/src/runtime.cjs');const fetch=require('../lib/StudioFetch');
 const http=require('node:http'),api=require('../api');
 const {createCipheriv,randomBytes}=require('node:crypto');
 const StudioRuntime=require('../lib/StudioRuntime');
@@ -250,7 +250,7 @@ test('Desktop rejects old Homey connection codes and stored HTTP settings',async
   'https://127-0-0-1.homey.homeylocal.com/api/app/nl.tielemanbeheer.buttonplus.studio/studio/desktop');
  currentCode.search='';
  currentCode.port='49879';
- await assert.rejects(desktop.homey.connect(currentCode.href),/Paste the code from Homey/);
+ await assert.rejects(desktop.homey.connect(currentCode.href),/Paste the full connection code from Button\+ Studio on Homey/);
  for(const transport of [undefined,'homey']){
   const old={url:'http://127.0.0.1:49879',token:'test-token',transport};
   desktop.data.homeyConnection=old;

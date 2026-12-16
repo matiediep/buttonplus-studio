@@ -40,9 +40,10 @@ for(const base of ['../settings','../../standalone-studio/vendor/studio/settings
   context.StudioLanguage=require(file('studio-language'));
   for(const lang of ['nl','en','de','es']){
    const html=context.StudioQuickStart.view('homey',lang);
-   assert.match(html,/class="library-routes"/);
+   assert.match(html,/class="quick-start-steps"/);
+   assert.match(html,/data-action="controller-usb-access"/);
    assert.doesNotMatch(html,/data-action="new-page-template"/);
-   assert.ok(html.includes(context.StudioLanguage.text('Zelf samenstellen',lang)));
+   assert.doesNotMatch(html,/class="library-routes"/);
   }
  });
  test(base+' keeps draft and panel progress independent',()=>{

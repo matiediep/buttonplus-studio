@@ -7,6 +7,8 @@ release version.
 
 Firmware 0.3.357 adds an hourly station RSSI check at −75 dBm or weaker. The existing supervisor reads the active design only when due. Disabling the check adds eight bytes to the design, with no separate flash writes, polling from Studio or credential changes. The station retries normally if reselection fails. Physical roaming remains to be verified.
 
+Firmware 0.3.356 updates the Studio build to ESP-IDF 5.5.7. It keeps the panel protocol, controls and minimum feature versions unchanged. The signed image fits a 3 MiB slot. Physical boot, network recovery and migration checks are pending.
+
 Firmware 0.3.355 supports [dynamic MQTT images](../Docs/Media-artwork.md) on main and button displays. Studio decodes PNG or JPEG and transmits RGB565 with alpha over the paired connection. Host tests cover both displays. Panel 1 confirmed the transfers to the main display and two button destinations. Visual verification of the physical pixels is pending.
 
 Firmware 0.3.352 raises the Studio socket limit from 10 to 16. The secure command and pairing servers need to run together during controller handover while discovery, Hue and other clients remain connected. The migration image keeps its existing limit.
@@ -439,7 +441,7 @@ reference](../Docs/Firmware-Developer-Reference.html#ethernet) for the contract.
 
 ## Build
 
-The build script never flashes hardware. It expects ESP-IDF 5.5.6 in the cache
+The build script never flashes hardware. It expects ESP-IDF 5.5.7 in the cache
 layout configured by `BUTTONPLUS_IDF_CACHE` (see `build.sh`). Adapt that path to
 your machine; do not commit a machine-local SDK configuration.
 

@@ -256,6 +256,22 @@ npm test
 npm start
 ```
 
+### Desktop packaging checks
+
+Use Node.js 22.12 or newer on the build host and install with `npm ci`. The
+Desktop packager uses `@electron/asar` 4 with the patched glob 14 line. The
+`temp` 0.9.4 dependency of the Windows build tools uses a build-only adapter
+in `vendor/temp-cleanup` for its two cleanup calls. Node removes the tracked
+paths literally, including names containing braces. Remove the scoped override
+and adapter when the installer tools drop that dependency.
+
+The shared afterPack hook preserves Mac network identity and checks the
+unpacked files and ASAR member names before installer creation. It rejects
+local environment files, private key filenames and credential stores.
+It also requires the app archive and its manifest. This path check complements
+the repository's secret scanner. Run `node --test tests/package-security.test.cjs`,
+`npm audit` and both platform builds after changing the build dependencies.
+
 ### Local Desktop test builds
 
 Use release certificates only for releases, including published betas and other prereleases. These rules apply to local development, intermediate builds and manual tests on a feature or bugfix branch.
@@ -275,7 +291,7 @@ CSC_IDENTITY_AUTO_DISCOVERY=false npm run pack:mac -- --arm64 \
 
 Follow the [local Mac installation and verification steps](../Docs/MAINTAINING.md#local-mac-verification-after-each-desktop-change). Check that `codesign -dv "/Applications/Button+ Studio Desktop.app"` reports `Signature=adhoc`.
 
-For local DMG and ZIP files use `npm run dist:mac:unsigned`. For a local Windows x64 Setup EXE use `npm run dist:win:unsigned`. Keep release credentials out of these builds. Reserve the Parallels VM for final Windows release checks.
+For local DMG and ZIP files use `npm run dist:mac:unsigned`. For a local Windows x64 Setup EXE use `npm run dist:win:unsigned`. To build Setup and Portable together, run `npx electron-builder --win nsis portable --x64 --config.win.signExecutable=false --config.extraMetadata.manualDesktopUpdates=true --publish never`. Each target has its own download name. Keep release credentials out of these builds. Reserve the Parallels VM for final Windows release checks.
 
 Build fresh release packages using the [release signing and update checks](../Docs/git-workflow.md#desktop-ondertekenen-voor-publicatie) before publication. Panel firmware still requires its own signature in every build.
 

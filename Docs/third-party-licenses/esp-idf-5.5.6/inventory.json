@@ -1,8 +1,8 @@
 {
-  "idfVersion": "v5.5.6",
+  "idfVersion": "v5.5.6 / v5.5.7",
   "components": [
     {
-      "name": "Espressif ESP-IDF 5.5.6",
+      "name": "Espressif ESP-IDF 5.5.6 and 5.5.7",
       "license": "Apache-2.0 and third-party notices",
       "files": [
         "LICENSE",
@@ -94,7 +94,7 @@
       ]
     },
     {
-      "name": "Espressif Xtensa GCC 14.2.0 runtime libraries",
+      "name": "Espressif Xtensa GCC 14.2.0 and 14.4.0 runtime libraries",
       "license": "GPL-3.0-or-later with GCC Runtime Library Exception",
       "files": [
         "GCC-COPYING3",

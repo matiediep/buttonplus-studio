@@ -37,7 +37,7 @@ async function download(url,request,signal) {
   } catch { /* The preset can be used without artwork. */ }
 }
 
-async function prepare(favorites,{edge=Pages.FAVORITE_ART_SIZE,request=require('node-fetch'),create=require('./native/SvgRasterizer')}={}) {
+async function prepare(favorites,{edge=Pages.FAVORITE_ART_SIZE,request=require('./StudioFetch'),create=require('./native/SvgRasterizer')}={}) {
   const sources=new Map();
   for(const [device,items] of Object.entries(favorites))for(const item of Pages.mediaFavoriteItems(items)){
     const url=imageUrl(item.image);

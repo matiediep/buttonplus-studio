@@ -2,7 +2,7 @@
 
 const {createSocket}=require('node:dgram');
 const {isIPv4}=require('node:net');
-const fetch=require('node-fetch');
+const fetch=require('./StudioFetch');
 const BluOS=require('./BluOSVolume');
 const Sonos=require('./StudioSonos');
 

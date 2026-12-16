@@ -247,5 +247,10 @@
     "en": "Add Waste collection pages using the saved waste source. Choose whether the reminder appears the day before collection, on collection day, or both.",
     "nl": "Voeg Afvalbeheer-pagina’s toe met de opgeslagen afvalbron. Kies of de melding de dag vóór de ophaling, op de ophaaldag of op beide dagen verschijnt.",
     "fr": "Ajoutez des pages de collecte avec la source enregistrée. Choisissez si le rappel apparaît la veille, le jour de la collecte ou les deux jours."
+  },
+  "0.1.740": {
+    "en": "Choose lighting scenes, add MQTT images and album artwork from the library, and align text on your displays. Studio also shows available updates. Use panel firmware 0.3.355 for all new features.",
+    "nl": "Kies lichtscènes, voeg MQTT-afbeeldingen en albumhoezen toe vanuit de bibliotheek en lijn tekst uit op je schermen. Studio toont ook beschikbare updates. Gebruik paneelfirmware 0.3.355 voor alle nieuwe functies.",
+    "fr": "Choisissez des scènes lumineuses, ajoutez des images MQTT et des pochettes depuis la bibliothèque et alignez le texte sur vos écrans. Studio signale aussi les mises à jour disponibles. Utilisez le micrologiciel 0.3.355 pour toutes les nouveautés."
   }
 }

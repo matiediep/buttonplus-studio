@@ -1,5 +1,5 @@
 {
-  "workerSha256": "dfee69372a3ed38037826a7035facd413ca08e8e35a7a6084a0d414eb0e96e41",
+  "workerSha256": "3c1bdf2329a0404546e85793bee4765f07bd6264df56771c4ea28e0e3ac6e839",
   "components": [
     {
       "name": "click 8.5.1",
@@ -81,28 +81,28 @@
       ]
     },
     {
-      "name": "Python 3.13.16",
+      "name": "Python 3.15.3",
       "license": "PSF",
       "files": [
         "CPython-LICENSE.txt"
       ]
     },
     {
-      "name": "OpenSSL 3.6.5",
+      "name": "OpenSSL 3.5.10",
       "license": "Apache-2.0",
       "files": [
         "OpenSSL-LICENSE.txt"
       ]
     },
     {
-      "name": "mpdecimal 4.0.1",
+      "name": "mpdecimal 4.0.0",
       "license": "BSD-2-Clause",
       "files": [
         "mpdecimal-COPYRIGHT.txt"
       ]
     },
     {
-      "name": "XZ Utils 5.8.4",
+      "name": "XZ Utils",
       "license": "See notice",
       "files": [
         "XZ-COPYING",
@@ -131,6 +131,13 @@
         "stub-LICENSE-APACHE",
         "stub-LICENSE-MIT",
         "stub-README.md"
+      ]
+    },
+    {
+      "name": "Expat 2.11.0",
+      "license": "MIT",
+      "files": [
+        "Expat-COPYING.txt"
       ]
     }
   ]

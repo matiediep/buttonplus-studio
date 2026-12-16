@@ -1,6 +1,6 @@
 """Assemble the private Windows x64 USB runtime from official Python ZIP and wheels.
 
-Usage: python3 native-tools/bundle-windows-usb.py python-3.14.10-embed-amd64.zip wheels/
+Usage: python3 native-tools/bundle-windows-usb.py python-3.15.3-embed-amd64.zip wheels/
 No Windows installation, pip at runtime, PATH or registry changes are required.
 """
 import hashlib
@@ -12,8 +12,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 runtime, wheels = Path(sys.argv[1]), Path(sys.argv[2])
-python_version = '3.14.10'
-python_abi = '314'
+python_version = '3.15.3'
+python_abi = '315'
 esptool_version = '5.7.0'
 if runtime.name != f'python-{python_version}-embed-amd64.zip':
     raise SystemExit(f'Expected the official Python {python_version} Windows x64 runtime')

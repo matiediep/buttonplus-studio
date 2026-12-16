@@ -2,7 +2,7 @@
 
 const {createSocket}=require('node:dgram');
 const {isIP}=require('node:net');
-const fetch=require('node-fetch');
+const fetch=require('./StudioFetch');
 const parseXml=xml=>require('@rgrove/parse-xml').parseXml(xml);
 
 const zonePlayer='urn:schemas-upnp-org:device:ZonePlayer:1';

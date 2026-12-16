@@ -1,7 +1,7 @@
 'use strict';
 
 const net=require('node:net');
-const fetch=require('node-fetch');
+const fetch=require('../../../vendor/studio/lib/StudioFetch');
 const {randomBytes}=require('node:crypto');
 const {Bonjour}=require('bonjour-service');
 const {vendorFromMdns}=require('../../discovery.cjs');
