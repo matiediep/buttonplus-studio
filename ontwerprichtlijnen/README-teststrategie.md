@@ -69,15 +69,13 @@ Markeer een test die onder vergelijkbare omstandigheden op dezelfde versie afwis
 
 ## Live testen in de bestaande ontwikkelomgeving
 
-**Codex voert live tests uit in de bestaande lokale ontwikkelomgeving van het project, zoals die is ingericht.** Gebruik de normale ingang van de applicatie en de ontwikkelservices, testaccounts en hulpmiddelen die daar al beschikbaar zijn. Gebruik voor gedrag op hardware het bestaande testapparaat uit het projectprofiel als de opdracht die handeling toestaat.
+Gebruik voor lokaal werk met de applicatie en SQL altijd de bestaande Developmentomgeving van het project, met de bestaande database en bijbehorende opslag. Gebruik de normale applicatie-ingang en de beschikbare services, testaccounts en hulpmiddelen. Controleer vóór uitvoering de effectieve doelverbinding en of een testharnas zelf een database of opslag aanmaakt. Controleer het resultaat in Development en vermeld bij oplevering waar het zichtbaar is.
 
-Gebruik voor lokale tests tegen Development de bestaande services en database rechtstreeks. Maak voor zo’n test geen back-up, dump, snapshot of tijdelijke kopie van de ontwikkelgegevens. Richt voor de test ook geen aparte testomgeving, infrastructuur, database of SQL-instantie in.
+### Tijdelijke database of kopie alleen met expliciete toestemming
 
-Als de test mislukt, stel dan de oorzaak vast, herstel wat binnen de opdracht valt en herhaal de test in dezelfde standaardomgeving. Meld welke verificatie openstaat als Development de test niet ondersteunt of niet bereikbaar is. Volg voor veranderingen aan gegevens de [toestemmingsregels voor databasewerk](README-databaseontwerp.md#gegevens-wijzigen-via-de-applicatie).
+Maak of gebruik alleen een aparte omgeving, database, SQL-instantie, opslag, back-up, dump, snapshot of volledige of gedeeltelijke gegevenskopie als de gebruiker die specifieke uitzondering voor deze opdracht expliciet heeft toegestaan. Dit geldt ook voor geïsoleerde SQL-proeven, bestaande kopieën en testhulpmiddelen die zelf een tijdelijke database aanmaken en opruimen.
 
-### Geïsoleerde lokale SQL-proeven
-
-Voer een [geïsoleerde lokale SQL-proef](README-databaseontwerp.md#gegevens-wijzigen-via-de-applicatie) binnen de opdracht uit zonder afzonderlijk akkoord. Gebruik waar mogelijk het bestaande lokale testharnas met eigen testgegevens. Voor live tests tegen Development geldt de bestaande route hierboven.
+Als een proef alleen in een aparte omgeving kan draaien, leg zonder die toestemming vast welke controle openstaat. Richt een test die zijn database wist of opnieuw opbouwt nooit om naar de bestaande Development-database. Volg voor gegevenswijzigingen de [toestemmingsregels voor databasewerk](README-databaseontwerp.md#gegevens-wijzigen-via-de-applicatie).
 
 ### Windows-releasecontrole in Parallels
 
