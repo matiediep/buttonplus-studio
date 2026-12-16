@@ -99,6 +99,9 @@
       "artifactName": "ButtonPlus-Studio-Desktop-Setup-Windows-${arch}.${ext}",
       "verifyUpdateCodeSignature": true
     },
+    "portable": {
+      "artifactName": "ButtonPlus-Studio-Desktop-Portable-Windows-${arch}.${ext}"
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true

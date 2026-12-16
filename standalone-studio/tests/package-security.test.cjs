@@ -58,3 +58,10 @@ test('packaging rejects sensitive loose and archived files independently of glob
  await createPackage(src,archive);
  await assert.rejects(verify(context),/Sensitive path/);
 });
+
+// Keep both Windows downloads available when the targets are built together.
+test('Windows Setup and Portable use separate public download names',()=>{
+ const {build}=require('../package.json');
+ assert.equal(build.win.artifactName,'ButtonPlus-Studio-Desktop-Setup-Windows-${arch}.${ext}');
+ assert.equal(build.portable?.artifactName,'ButtonPlus-Studio-Desktop-Portable-Windows-${arch}.${ext}');
+});

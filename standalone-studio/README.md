@@ -291,7 +291,7 @@ CSC_IDENTITY_AUTO_DISCOVERY=false npm run pack:mac -- --arm64 \
 
 Follow the [local Mac installation and verification steps](../Docs/MAINTAINING.md#local-mac-verification-after-each-desktop-change). Check that `codesign -dv "/Applications/Button+ Studio Desktop.app"` reports `Signature=adhoc`.
 
-For local DMG and ZIP files use `npm run dist:mac:unsigned`. For a local Windows x64 Setup EXE use `npm run dist:win:unsigned`. Keep release credentials out of these builds. Reserve the Parallels VM for final Windows release checks.
+For local DMG and ZIP files use `npm run dist:mac:unsigned`. For a local Windows x64 Setup EXE use `npm run dist:win:unsigned`. To build Setup and Portable together, run `npx electron-builder --win nsis portable --x64 --config.win.signExecutable=false --config.extraMetadata.manualDesktopUpdates=true --publish never`. Each target has its own download name. Keep release credentials out of these builds. Reserve the Parallels VM for final Windows release checks.
 
 Build fresh release packages using the [release signing and update checks](../Docs/git-workflow.md#desktop-ondertekenen-voor-publicatie) before publication. Panel firmware still requires its own signature in every build.
 
