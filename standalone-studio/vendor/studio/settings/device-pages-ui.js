@@ -988,8 +988,9 @@ function bindPageTemplateAppearance(form,item){
   const batteryColors=new Set(type==='energy'?DevicePages.batteryLevelStops.map(([key])=>key):[]);
   const fields=DevicePages.appearanceColors[type].filter(key=>!batteryColors.has(key)).map(colorField);
   const style=DevicePages.templateStyle({kind:type,appearance:current},state);
-  if(type==='lamp'||Object.hasOwn(deviceCardTypes,type)){
-   form.querySelector('[data-lamp-colors]').innerHTML=['background','cardOn','on','next','back']
+  const swatches=form.querySelector('[data-lamp-colors]');
+  if(swatches&&(type==='lamp'||Object.hasOwn(deviceCardTypes,type))){
+   swatches.innerHTML=['background','cardOn','on','next','back']
     .map(key=>`<i style="background:${esc(style[key])}"></i>`).join('');
   }
   const weatherControls=type==='weather'?WeatherTemplates.pageControls:null;

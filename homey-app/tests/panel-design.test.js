@@ -232,6 +232,19 @@ for(const edition of editions){
   await ui.panelDesignAction({},'gesture','double');
   assert.match(html(),/Geen actie/);
  });
+ test(edition+' opens colours and icons without the full template dialog',()=>{
+  const {ui}=fixture();
+  Object.assign(ui,{ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,
+   palettePickerField:(label,attrs)=>attrs,iconImage:()=>''});
+  for(const value of ['lamp','media','heat']){
+   const group={addEventListener(){}};
+   const form={hasAttribute:()=>true,elements:{namedItem:()=>({value,addEventListener(){}})},
+    querySelector:q=>q==='[data-template-appearance]'?group:null};
+   ui.bindPageTemplateAppearance(form,{kind:value});
+   assert.match(group.innerHTML,/data-appearance-color="background"/);
+   assert.match(group.innerHTML,/data-appearance-icon=/);
+  }
+ });
  test(edition+' stages shared options until save and keeps the original on cancel',async()=>{
   const {ui,pg}=fixture();
   const model={id:'music',kind:'media',name:'Audio',volumeStep:3};
