@@ -2502,12 +2502,9 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 }
 
 #app .topbar.compose-publication h1{font-size:18px;line-height:1.3;letter-spacing:normal}
-.compose-destination,.compose-look{border:1px solid #d5e0df;border-radius:10px;padding:10px 12px}
-.compose-destination summary,.compose-look summary{font-weight:600;color:#145e4f;cursor:pointer;font-size:14px}
-.compose-destination[open]>*+*,.compose-look[open]>*+*{margin-top:12px}
-.compose-look fieldset{margin:0;padding:0;min-width:0;border:none}
-.compose-look legend{display:none}
-.compose-look .page-appearance-grid{grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr))}
+.compose-destination{border:1px solid #d5e0df;border-radius:10px;padding:10px 12px}
+.compose-destination summary{font-weight:600;color:#145e4f;cursor:pointer;font-size:14px}
+.compose-destination[open]>*+*{margin-top:12px}
 .compose-apply{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .compose-apply small{width:100%;color:#52666b}
 
@@ -2577,3 +2574,31 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-screen .screen-add-options {width:100%;left:0;top:calc(100% + 4px);grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
 #app .compose-screen .screen-add-options button {text-align:start}
 #app .compose-screen .resize-handle {min-height:0;padding:0}
+
+/* Template actions, instance choices and appearance share the existing panel inspector. */
+#app .compose-caption.module-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.module-caption>div{min-width:0;display:grid;gap:4px}
+.module-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #bddbd0;background:#fff;color:#15634e;border-radius:20px;padding:5px 10px;font-size:13px;font-weight:650}
+.module-assignments{display:grid;gap:0;min-width:0}
+.module-assignments>small{font-weight:600;color:#47675e;margin-bottom:4px}
+.module-assignments>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #e1ebe7;font-size:14px}
+.module-assignments span{color:#53656a}
+#app [data-compose-options] [data-lamp-layout]{border:1px solid #d4e4de;border-radius:9px;padding:12px}
+#app [data-lamp-layout] summary{font-weight:650;color:#135f4e;cursor:pointer}
+#app [data-lamp-layout] .lamp-layout-choice{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#app [data-lamp-layout] [aria-pressed=true]{color:white;background:#126957}
+[data-compose-options] .page-appearance{margin:0;min-width:0;padding:14px;background:#f6faf8}
+[data-compose-options] .page-appearance-grid{grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr))}
+[data-compose-options] .page-appearance .field{display:grid;gap:6px}
+[data-compose-options] .row,[data-compose-devices] .row{flex-wrap:wrap}
+[data-compose-options] [data-template-shortcut] .configuration-hint{display:none}
+[data-compose-devices][aria-busy=true]:empty{height:36px;width:36px;border:3px solid #dcece6;border-top-color:#146e57;border-radius:50%;margin:12px auto;animation:source-spin 1s linear infinite}
+@keyframes source-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[data-compose-devices][aria-busy=true]:empty{animation:none}}
+#compose-source-form [data-page-template-kind],#app .compose-inspector #place-incident-template{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#compose-source-form fieldset{margin:0;min-width:0;border:1px solid #d1e4dc;border-radius:10px;padding:12px;display:grid;gap:10px}
+#compose-source-form legend{color:#135f4e;font-weight:650}
+#compose-source-form :is([data-template-waste-preview],[data-template-energy-preview],[data-template-price-preview],[data-template-battery-preview],[data-template-charger-preview],[data-weather-template-preview],[data-template-price-save]){display:none}
+[data-compose-devices] .compose-apply{margin-top:14px;border-top:1px solid #d6e2de;padding-top:12px}
+#app [data-compose-devices] :is(input,select,button){max-width:100%;min-width:0}
+#app [data-compose-devices] [role=alert]{color:#a63636}

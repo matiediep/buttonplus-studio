@@ -1181,12 +1181,11 @@ function panelInspector(p,pg,editable,manage=false){
   ${designGestures()}
   <p>${livePreviewHint()}</p>
   ${cmd('home',studioT('Startpagina'))}`;
- const shared=template&&!pg.devices?.length&&(pg.incidentCategories?.length||template.kind==='waste')?cmd('placed',studioT('Pagina bewerken')):'';
- if(!editable)return moduleInspector(p,pg,part,shared);
+ if(!editable)return moduleInspector(p,pg,part);
  const labels=index<0?title:title+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
  const reusable=state[kind].length&&!template;
  const active=editor?.inlineScreen;
- return `<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>
+ return `${template?templateCaption(template,labels):`<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>`}
   ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):index<0&&(design||!template)?cmd('select',studioT('Hoofdscherm'),-1):''}
   ${index>=0&&!design&&template?designGestures()+panelLinkControls(p,pg,part):''}
   ${index<0&&!template?`${design?cmd('clone',studioT('Eigen kopie bewerken')):''}
@@ -1234,6 +1233,7 @@ function focusDesignSettings(){
 
 /** Select a key from its face, physical edge or corresponding overview tile. */
 function inspectDesignKey(index,face='',deviceId=''){
+ if($('#app [data-compose-devices]')?.hasChanges?.())return;
  const part=panelPart(panel(),page(),index);
  const link=DevicePages.activeNavigationEntry(state,panel(),page(),part.button);
  panelDesign={mode:'edit',slot:index,face,deviceId,pending:panelDesign.pending,gesture:link?.gesture||'click'};
@@ -1262,47 +1262,68 @@ function moduleKeySummary(p,pg,template,part,device,gesture){
  return gesture==='click'?panelDesign.face||none:none;
 }
 
-/** Keep page-bound device choices separate from the shared template's appearance and behaviour. */
-function moduleInspector(p,pg,part,shared){
+/** Give the source tab the name of the actual choice for this module. */
+function moduleSourceTitle(template){
+ if(template.kind==='lamp')return ({room:'Ruimtes',socket:'Stekkers'})[template.deviceType]||'Lampen';
+ return ({media:'Spelers',heat:'Kamers',cover:'Raambekleding',waste:'Afvalapp',energy:'Bronnen',
+  weather:'Weerbron',charger:'Laadpaal',incidents:'Storingen'})[template.kind]||'Apparaten';
+}
+
+/** Identify the shared design even if the page has a different name. */
+function templateCaption(template,title,subtitle=template.name){
+ return `<div class="compose-caption module-caption"><div><small>${esc(subtitle)}</small><h2>${esc(title)}</h2></div>
+  <span class="module-badge"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+   <rect x="1.5" y="2" width="13" height="12" rx="2"/><path d="M2 6h12M7 6v8"/></svg>${studioT('Sjabloon')}</span></div>`;
+}
+
+/** Keep assigned keys inspectable without exposing editable press selectors on built-in modules. */
+function moduleInspector(p,pg,part){
  const template=part.template,kind=template.kind,cmd=panelCommand;
  const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
- const selected=panelDesign.slot>=0,gesture=panelDesign.gesture||'click';
- const devices=pg.devices||[];
- const device=devices.length?DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId):null;
+ const selected=panelDesign.slot>=0;
+ const device=selected&&pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId);
  const heading=selected?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
  const linkable=selected&&(DevicePages.shortcutSlot(state,p,pg,part.button)||DevicePages.navigationEntry(pg,part.button));
- const controls=linkable?panelLinkControls(p,pg,part):'';
- const summary=selected?moduleKeySummary(p,pg,values,part,device,gesture):'';
- const fixed=selected&&(!controls||kind==='incidents'||!!device);
- const family=kind==='lamp'?template.deviceType==='socket'?'Slimme stekkers':template.deviceType==='room'?'Ruimtes':'Verlichting':pageTemplateTitles[kind];
- const choose=kind==='media'?'Spelers kiezen':kind==='lamp'?template.deviceType==='room'?'Ruimtes kiezen':template.deviceType==='socket'?'Stekkers kiezen':'Lampen kiezen':'Apparaten kiezen';
- const list=devices.map(item=>{
-  const step=kind==='media'?DevicePages.mediaVolumeStep(item):undefined;
-  const active=item.id===device?.id||device?.groupMembers?.some(member=>member.id===item.id);
-  if(kind==='lamp')return `<span>${esc(item.name)}</span>`;
-  return cmd('device',item.name+(step?' · '+step+'%':''),item.id,'',active?'aria-current="true"':'');
- }).join('');
- const selection=devices.length?`<section class="compose-section">
-  ${cmd('placed',studioT(choose),'','primary')}
-  <div class="compose-members">${list}</div></section>`:'';
- const settings=kind==='lamp'&&template.deviceType!=='socket'?lampOverviewFields(values):
-  kind==='media'?mediaVolumeStepField('Standaard volumestap (%)','media-default-volume-step',values.volumeStep??DevicePages.defaultMediaVolumeStep):'';
- const look=DevicePages.templateAppearance(kind);
- const styling=look?`<details class="compose-look" ${panelDesign.look?'open':''}><summary>${studioT('Weergave')} · ${studioT('Kleuren en iconen')}</summary>
-  <input type="hidden" name="kind" value="${esc(kind)}"><fieldset data-template-appearance></fieldset></details>`:'';
- return `<div class="compose-caption"><small>${esc([...new Set([studioT(family),template.name])].join(' · '))}</small><h2>${esc(heading)}</h2></div>
- ${selected?designGestures():''}
- ${selected?`<div class="compose-result"><strong>${esc(device?.name||panelDesign.face||pg.name)}</strong>
-  ${summary!==panelDesign.face?`<span>${esc(summary)}</span>`:''}
-  ${fixed?`<small>${studioT('Vast in sjabloon')}</small>`:''}</div>`:''}
- ${controls}${selection}
- ${settings||look?`<section class="compose-section"><h3>${studioT('Sjabloon')} · ${esc(template.name)}</h3>
- <form data-compose-options>${settings}${styling}
+ const tab=panelDesign.moduleTab||'actions';
+ const controls=tab==='actions'&&linkable?panelLinkControls(p,pg,part):'';
+ const source=moduleSourceTitle(template);
+ const subtitle=selected?pg.name:template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
+ const tabs=[['actions','Acties'],['source',source],['look','Weergave']];
+ const header=templateCaption(template,heading,subtitle)+
+  `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
+ if(tab==='source')return header+`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
+ const summary=tab==='actions'&&selected?moduleKeySummary(p,pg,values,part,device,'click'):'';
+ const result=selected?`<div class="compose-result"><strong>${esc(device?.name||panelDesign.face||pg.name)}</strong>
+  ${summary!==panelDesign.face&&!controls?`<span>${esc(summary)}</span>`:''}
+  ${!controls||kind==='incidents'||device?`<small>${studioT('Vast in sjabloon')}</small>`:''}</div>${controls}`:
+  '<div class="module-assignments" data-module-assignments></div>';
+ const look=tab==='look';
+ const fields=look?moduleAppearanceFields(values):moduleActionFields(values);
+ return header+(look?'':result)+(fields||panelDesign.pending?`<form data-compose-options>
+ <input type="hidden" name="kind" value="${esc(kind)}">${fields}
  <div class="compose-apply" hidden><small>${studioT('Deze indeling geldt voor alle pagina’s met dit sjabloon.')}</small>
  <strong data-layout-warning ${template.lampLayout&&values.lampPress==='toggle'?'':'hidden'}>${studioT('Direct schakelen verwijdert de aangepaste indeling van de detailpagina.')}</strong>
  <button type="submit" class="primary">${studioT('Sjabloon opslaan')}</button>
- <button type="reset">${studioT('Annuleren')}</button></div></form></section>`:''}
- ${shared}`;
+ <button type="reset">${studioT('Annuleren')}</button></div></form>`:'');
+}
+
+/** Read the real rendered button assignments, including custom labels and hardware gaps. */
+function showModuleAssignments(p,pg,nodes,keys,extra){
+ const list=document.querySelector('[data-module-assignments]');
+ if(!list)return;
+ const rows=[];
+ nodes.forEach((node,i)=>{
+  if(!node)return;
+  const entry=DevicePages.activeNavigationEntry(state,p,pg,keys[i]);
+  const destination=entry&&p.pages.find(q=>q.id===entry.page);
+  const names=extra.filter(key=>key.button===keys[i]&&key.name).map(key=>studioT(key.name));
+  const label=destination?.name||node.dataset.faceLabel||names.join(' · ')||node.textContent?.trim();
+  if(!label||label===studioT('Geen actie'))return;
+  const position=(i<2?studioT('Hoofdscherm'):studioT('Knoppenbalk')+' '+Math.floor(i/2))+' · '+studioT(i%2?'Rechterknop':'Linkerknop');
+  rows.push(`<div><span>${esc(position)}</span><strong>${esc(label)}</strong></div>`);
+ });
+ list.innerHTML=rows.length?`<small>${studioT('Vast in sjabloon')}</small>${rows.join('')}`:'';
+ list.hidden=!rows.length;
 }
 
 /** Keep the action list in the inspector and let the existing editor validate each choice. */
@@ -1375,7 +1396,7 @@ function leavePanelEditor(next){
 }
 
 /** Show only controls relevant to the selection below the shared toolbar. */
-function panelDesignView(p,pg,remote,prices){
+function panelDesignView(p,pg,remote){
  const mode=panelDesign.mode,cmd=panelCommand;
  const toolbar=panelDesignToolbar(p,pg);
  const manage=mode==='manage'&&!remote;
@@ -1392,7 +1413,7 @@ function panelDesignView(p,pg,remote,prices){
     ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}</div>`}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
    ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
-   ${live||mode==='manage'?'':prices}</section></div>
+   </section></div>
   ${!live&&canUndoPanel()?`<div class="compose-nav">${cmd('undo','↶ '+studioT('Ongedaan maken'))}</div>`:''}`;
 }
 
@@ -1596,9 +1617,16 @@ async function panelDesignAction(b,command,value){
    }
    else inspectDesignKey(Number(value));
    break;
-  case 'device':case 'placed':
-   if(command==='device'&&part.template?.kind==='lamp')break;
-   await openWithEditorCatalogue(b,()=>inspectPageDevice(pg,value));break;
+  case 'module-tab':{
+   if(!part.template||!['actions','source','look'].includes(value)||value===(panelDesign.moduleTab||'actions'))return;
+   if(panelDesign.pending?.error)return toast(studioError(panelDesign.pending.error));
+   if(value==='source'&&panelDesign.pending){
+    toast(studioT('Bewaar eerst je wijzigingen aan deze pagina.'));return;
+   }
+   panelDesign={...panelDesign,moduleTab:value};
+   render();
+   break;
+  }
   case 'properties':case 'choose-action':
    panelDesign.destination=false;
    if(command==='properties'&&value==='actions'){
@@ -1895,6 +1923,7 @@ function mountDesignKeys(){
  const extra=fixedGestureKeys(p,pg);
  const gesture=panelDesign.gesture||'click';
  const nodes=panelKeyNodes(root);
+ if(!sample&&panelDesign.mode==='edit')showModuleAssignments(p,pg,nodes,keys,extra);
  const passiveLamps=!sample&&panelDesign.mode!=='live'&&DevicePages.pageKind(state,pg)==='lamp';
  const lampSlots=passiveLamps?DevicePages.layout(p).select:null;
  if(!sample&&panelDesign.mode!=='live'&&!passiveLamps){

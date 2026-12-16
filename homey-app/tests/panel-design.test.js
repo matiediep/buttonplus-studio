@@ -388,7 +388,24 @@ for(const edition of editions){
   for(const name of ['Recent','Vast in sjabloon','Open pagina','Zolder','Koppeling verwijderen'])assert.ok(html.includes(name),name);
   assert.doesNotMatch(html,/data-compose-gesture/);
  });
- test(edition+' shows lamp selection, native overview fields and the actual gesture on a fixed key',async()=>{
+ test(edition+' gives each module its own source tab, appearance and a template badge',async()=>{
+  for(const [kind,label] of Object.entries({lamp:'Lampen',media:'Spelers',cover:'Raambekleding',heat:'Kamers',list:'Apparaten',detail:'Apparaten',energy:'Bronnen',weather:'Weerbron',charger:'Laadpaal',waste:'Afvalapp',incidents:'Storingen'})){
+   const {ui,p,pg}=fixture();
+   const model={id:'model',name:'Example',kind};
+   ui.state.pageTemplates.push(model);
+   pg.templateId=model.id;
+   const html=()=>ui.panelInspector(p,pg,false);
+   assert.match(html(),/module-badge[\s\S]*Sjabloon/);
+   assert.match(html(),new RegExp('>Acties</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
+   assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
+   await ui.panelDesignAction({},'module-tab','source');
+   assert.ok(html().includes('data-compose-devices="'+label+'"'));
+   await ui.panelDesignAction({},'module-tab','look');
+   assert.match(html(),/data-template-appearance|data-template-shortcut/);
+   assert.doesNotMatch(html(),/data-compose-devices/);
+  }
+ });
+ test(edition+' shares the lamp layout and tile fields without exposing gesture settings',async()=>{
   const {ui,p,pg}=fixture();
   const lamp={id:'a|onoff',name:'Staande lamp',status:'a|onoff',level:'a|dim',actions:['toggle|a|onoff',null,null,null,null]};
   const model={id:'lights',kind:'lamp',name:'Lampen',overview:'status',lampPress:'detail'};
@@ -396,20 +413,13 @@ for(const edition of editions){
   Object.assign(pg,{templateId:model.id,modules:[],devices:[lamp]});
   ui.inspectDesignKey(2,lamp.name,lamp.id);
   const html=()=>ui.panelInspector(p,pg,false);
-  for(const text of ['Lampen kiezen','Staande lamp','Detailpagina','Vast in sjabloon','Verlichtingswaarde op de tegel','Actie van de lampknop','Kleuren en iconen'])
-   assert.ok(html().includes(text),text);
-  for(const [gesture,expected] of [['double','Aan / uit'],['triple','Geen actie'],['longpress','Dimmen']]){
-   await ui.panelDesignAction({},'gesture',gesture);
-   assert.ok(html().includes(expected),expected);
-  }
-  assert.doesNotMatch(html(),/data-action="compose-device"/);
-  assert.match(html(),/data-action="compose-placed"/);
+  for(const text of ['Staande lamp','Detailpagina','Vast in sjabloon','Actie van de lampknop','Startfunctie','data-layout-slots'])assert.ok(html().includes(text),text);
+  assert.doesNotMatch(html(),/compose-gestures|data-action="compose-device"/);
+  assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'double'),'Aan / uit');
+  assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'longpress'),'Dimmen');
+  await ui.panelDesignAction({},'module-tab','look');
+  assert.match(html(),/Verlichtingswaarde op de tegel/);
   assert.equal(model.lampPress,'detail');
-  model.lampPress='toggle';
-  await ui.panelDesignAction({},'gesture','click');
-  assert.match(html(),/Direct aan\/uit schakelen/);
-  await ui.panelDesignAction({},'gesture','double');
-  assert.match(html(),/Geen actie/);
  });
  test(edition+' opens colours and icons without the full template dialog',()=>{
   const {ui}=fixture();
@@ -459,12 +469,10 @@ for(const edition of editions){
   Object.assign(pg,{templateId:template.id,modules:[],devices:[player]});
   ui.inspectDesignKey(2,player.name,player.id);
   const html=()=>ui.panelInspector(p,pg,false);
-  for(const text of ['Spelers kiezen','Keuken · 5%','Standaard volumestap','Kleuren en iconen','Detailpagina'])
-   assert.ok(html().includes(text),text);
-  for(const [gesture,expected] of [['double','Afspelen / pauzeren'],['triple','Geen actie'],['longpress','Volume']]){
-   await ui.panelDesignAction({},'gesture',gesture);
-   assert.ok(html().includes(expected),expected);
-  }
+  for(const text of ['Spelers','Keuken','Standaard volumestap','Detailpagina'])assert.ok(html().includes(text),text);
+  assert.doesNotMatch(html(),/compose-gestures/);
+  for(const [gesture,expected] of [['double','Afspelen / pauzeren'],['triple','Geen actie'],['longpress','Volume']])
+   assert.equal(ui.moduleKeySummary(p,pg,template,ui.panelPart(p,pg,2),player,gesture),expected);
   assert.equal(template.volumeStep,3);
   assert.equal(DevicePages.mediaVolumeStep(player),5);
  });

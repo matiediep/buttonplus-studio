@@ -9,6 +9,8 @@ const StudioMessages = {
   "Voeg eerst een PIN-scherm toe in de bibliotheek.": ["Add a PIN screen in the library first.","Ajoutez d’abord un écran PIN à la bibliothèque.","Fügen Sie zuerst einen PIN-Bildschirm in der Bibliothek hinzu.","Añade primero una pantalla de PIN en la biblioteca."],
   "Afspelen / pauzeren": ["Play / pause","Lecture / pause","Wiedergabe / Pause","Reproducir / pausar"],
   "Openen / sluiten": ["Open / close","Ouvrir / fermer","Öffnen / schließen","Abrir / cerrar"],
+  "Spelers": ["Players","Lecteurs","Player","Reproductores"],
+  "Bronnen": ["Sources","Sources","Quellen","Fuentes"],
   "Spelers kiezen": ["Choose players","Choisir les lecteurs","Player auswählen","Elegir reproductores"],
   "Ruimtes kiezen": ["Choose rooms","Choisir les pièces","Räume auswählen","Elegir habitaciones"],
   "Stekkers kiezen": ["Choose plugs","Choisir les prises","Steckdosen auswählen","Elegir enchufes"],

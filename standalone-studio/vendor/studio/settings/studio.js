@@ -964,14 +964,8 @@ function panelPublicationHeader(p){
 function configView(){
  const p=panel(),pg=page();
  const remote=typeof sharedPanelEditor!=='undefined'&&!!sharedPanelEditor;
- const energy=DevicePages.resolve(state,pg.templateId)?.kind==='energy';
- const priceSettings=energy&&(catalog.homey===true||catalog.nativeHomeAssistant)&&
-  previewFirmwareSupports(p,DevicePages.PRICE_CHART_BUILD)?`<button type="button" class="small panel-price-settings"
-   data-action="edit-page-template" data-value="${esc(pg.templateId)}" data-focus-prices>
-   ${studioT('Stroomprijzen bewerken')}</button>`:'';
-
  return `${panelAvailabilityView()}
-  ${panelDesignView(p,pg,remote,priceSettings)}`;
+  ${panelDesignView(p,pg,remote)}`;
 }
 function pageUsesDesign(page,kind,id) {
  return kind==='screens' ? page.screen===id :

@@ -471,7 +471,8 @@ function openIncidentPlacement(model,existing,target,place){
  const {recent,banner}=DevicePages.incidentDisplayHours(existing);
  const hoursInput=(name,value,required='')=>`<input type="number" name="${name}" min="1"
    max="${DevicePages.incidentHoursMax}" step="1" value="${value??''}" ${required}>`;
- modal(studioT('Storingspagina instellen'),model.name,`<form id="place-incident-template">
+ const host=existing&&typeof document!=='undefined'&&document.querySelector?.('#app [data-compose-devices]');
+ const body=`<form id="place-incident-template">
   <div class="field">
    <select name="incidentBannerMode" aria-label="${esc(studioT('Rode balk op dit paneel'))}">
     <option value="all" ${bannerMode==='all'?'selected':''}>${esc(studioT('Rode balk op dit paneel – alle actieve meldingen'))}</option>
@@ -486,10 +487,12 @@ function openIncidentPlacement(model,existing,target,place){
   ${Array.from(choices,([id,label])=>`<label class="toggleline"><input type="checkbox" name="category" value="${esc(id)}"
    ${existing?.incidentCategories?.includes(id)?'checked':''}>${esc(studioT(label))}</label>`).join('')}
   <p role="alert" data-incident-placement-error></p>
- </form>${dismissals}`,`<button data-action="close">${studioT('Annuleren')}</button>
+ </form>${dismissals}`;
+ if(host)host.innerHTML=body+moduleSourceFooter('place-incident-template',false);
+ else modal(studioT('Storingspagina instellen'),model.name,body,`<button data-action="close">${studioT('Annuleren')}</button>
   <button class="primary" type="submit" form="place-incident-template">${studioT('Opslaan')}</button>`);
- const form=$('#place-incident-template');
- if(form.closest?.('.compose-module-grid'))watchPlacementPreview(form,()=>{
+ const form=host?host.querySelector('form'):$('#place-incident-template');
+ if(host||form.closest?.('.compose-module-grid'))watchPlacementPreview(form,()=>{
   const values=new FormData(form);
   return incidentPagePreview(panel(),{...existing,id:'draft',incidentCategories:values.getAll('category'),
    name:values.get('name')||model.name},model,false,false);
