@@ -39,13 +39,19 @@
     "semver@>=7 <7.8.6": "7.8.6",
     "parseuri": "$parseuri",
     "minimatch@>=7 <11.0.11": "11.0.10",
-    "tar@>=7 <8.0.5": "8.0.5"
+    "tar@>=7 <8.0.5": "8.0.5",
+    "@electron/asar": "$@electron/asar",
+    "temp@0.9.4": {
+      "rimraf": "$rimraf"
+    }
   },
   "devDependencies": {
     "electron": "45.7.0",
     "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
-    "node-api-headers": "1.9.0"
+    "node-api-headers": "1.9.0",
+    "@electron/asar": "4.3.4",
+    "rimraf": "file:vendor/temp-cleanup"
   },
   "build": {
     "appId": "nl.tielemanbeheer.buttonplus.desktop",
@@ -102,7 +108,7 @@
       "src/mcp-tools.cjs",
       "vendor/esptool-native/**/*"
     ],
-    "afterPack": "./scripts/mac-network-identity.cjs",
+    "afterPack": "./scripts/verify-package.cjs",
     "publish": {
       "provider": "generic",
       "url": "https://github.com/matiediep/buttonplus-studio/releases/latest/download"
