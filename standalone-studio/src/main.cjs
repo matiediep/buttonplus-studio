@@ -23,6 +23,7 @@ app.setName('Button+ Studio Desktop');
 const renderer=path.join(__dirname,'../vendor/studio/settings/index.html');
 const studioExternalLinks=new Set([
   'https://my.homey.app/',
+  'https://my.home-assistant.io/redirect/updates/',
   'https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/',
   'https://github.com/matiediep/buttonplus-studio/blob/main/Docs/INSTALLATIE.md#install-on-homey',
   'https://homey.app/apps/',
@@ -127,6 +128,7 @@ else {
       trusted(event);
       switch(action){
         case 'status':return appUpdates.status();
+        case 'controller-version':return controllerAppUpdates.installedVersion(value);
         case 'controller-status':return controllerAppUpdates.status(appUpdates.status().channel);
         case 'check':return appUpdates.checkAndStage();
         case 'startup':return appUpdates.setAutomaticAtStartup(value);

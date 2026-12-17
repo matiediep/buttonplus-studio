@@ -2,6 +2,12 @@
 
 Kies hieronder de installatie- of updateroute voor je editie van Button+ Studio. Desktop kan zelfstandig werken en kan ook met Homey verbinden. Elk fysiek paneel heeft één directe controller.
 
+## Als Studio een update adviseert
+
+Controleer eerst welke Studio-app het ontwerp opslaat. Werkt Desktop met een gekoppelde Homey, open dan in Homey **Meer → Apps → Button+ Studio**. Controleer het versienummer en werk zo nodig de bestaande installatie bij via de testpagina hieronder. Gebruik in Home Assistant **Instellingen → Updates**. Als een reservekopie een functie vereist die Desktop nog niet kent, werk dan ook Desktop bij.
+
+Een oude Homey-app kan soms geen versie of functielijst doorgeven. Studio toont dan een versie waarvan de ondersteuning bekend is. Laat je ontwerp open en probeer na het bijwerken opnieuw op te slaan. Controleer vervolgens de firmware van het gekozen paneel. Tekst passend maken vereist 0.3.350, media-afbeeldingen 0.3.351 en MQTT-afbeeldingen 0.3.355.
+
 <a id="install-on-homey"></a>
 
 ## Button+ Studio voor Homey

@@ -122,7 +122,11 @@ test('scoped Homey workspace reads a single panel and rejects unrelated edits an
  const snapshot=await request('GET',{panelId:first});
  assert.deepEqual(snapshot.state.panels.map(item=>item.id),[first]);
  assert.deepEqual(snapshot.state.screens.map(item=>item.id),['first']);
- assert.equal((await request('GET',{panelId:first,knownRevision:snapshot.revision})).unchanged,true);
+ const unchanged=await request('GET',{panelId:first,knownRevision:snapshot.revision});
+ assert.equal(unchanged.unchanged,true);
+ assert.equal(unchanged.designSupport.platform,'homey');
+ assert.deepEqual(unchanged.designSupport,snapshot.designSupport);
+ assert.ok(unchanged.designSupport.features.includes('artwork'));
  await assert.rejects(request('GET',{panelId:second}),/opnieuw toegang/);
  await assert.rejects(request('GET',{},'/studio/controller/identity'),/opnieuw toegang/);
  const edit=structuredClone(snapshot.state);

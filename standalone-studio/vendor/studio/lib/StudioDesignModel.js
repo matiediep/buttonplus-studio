@@ -158,9 +158,13 @@ function validateState(state) {
     required(s.backgroundId===undefined || BackgroundAssets.get(state,s.backgroundId,'main'), 'Kies een achtergrond voor het hoofdscherm.');
     required(s.background === undefined || DisplayModel.validScreenSvg(s.background), 'Gebruik een zelfstandige SVG zonder scripts of externe inhoud.');
     required(Array.isArray(s.elements) && s.elements.length + Number(!!(s.backgroundId||s.background)) <= 40, 'Maximaal 40 onderdelen per hoofdscherm.');
-    for (const e of s.elements) {
-      if(e.type==='artwork')required(DevicePages.validMediaImage(DevicePages.artworkTarget(e,0,DisplayModel),0),'Controleer de bron, positie en afmetingen.');
-      required(DisplayModel.isShape(e) || ['artwork','text', 'value', 'image', 'icon'].includes(e.type), 'Aanraakknoppen in het hoofdscherm worden nog niet ondersteund. Gebruik de fysieke knoppen.');
+    for (const [index,e] of s.elements.entries()) {
+      if(e?.type==='artwork')required(DevicePages.validMediaImage(DevicePages.artworkTarget(e,0,DisplayModel),0),'Controleer de bron, positie en afmetingen.');
+      if(!e||!DisplayModel.isShape(e)&&!['artwork','text','value','image','icon'].includes(e.type)){
+        const type=require('../settings/design-support').objectType(e);
+        throw new Error(s.name?`Onbekend onderdeel in ${s.name}, object ${index+1} (${type}).`:
+          `Onbekend gedeeld object ${index+1} (${type}).`);
+      }
       required(Number.isFinite(e.x) && e.x >= -100 && e.x <= 100 && Number.isFinite(e.y) && e.y >= -100 && e.y <= 100, 'Onderdeel valt buiten het scherm.');
       required(DisplayModel.validFit(e.textFit),'Ongeldige tekstopmaak.');
       required(!e.text || (typeof e.text === 'string' && e.text.length <= 250), 'Tekst is te lang.');

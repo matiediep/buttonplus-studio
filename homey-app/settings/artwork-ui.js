@@ -25,6 +25,7 @@ function addArtwork(preference){
  const mqtt=preference==='mqtt';
  const source=mqtt?artworkSource(artworkBrokers()[0]?.brokerid||'',''):artworkPlayers()[0]?.status;
  if(!source||mqtt&&!artworkBrokers().length)return toast(studioT(mqtt?'Kies een MQTT-server.':'Geen mediaspeler beschikbaar.'));
+ if(typeof DesignAdvice!=='undefined')DesignAdvice.adding(mqtt?'mqttArtwork':'artwork');
  const object={type:'artwork',source,preference,fit:'fit',radius:0,pause:!mqtt,fallback:'hide'};
  if(editor.kind==='modules')return addFreeField('artwork',{...object,x:60,y:20,width:40,height:40});
  addScreenElement({...object,x:37.5,y:100/3,width:25,boxHeight:80,align:1});

@@ -162,6 +162,7 @@
  }
  async function saveBackup(previous){
   const data=await call('POST','/studio/backup/export',{previous:previous===true});
+  data.requiredFeatures=DesignSupport.used(data.state).map(item=>item.id);
   downloadJson(data,'ButtonPlus-Studio-Home-Assistant.json');
   return {saved:true};
  }

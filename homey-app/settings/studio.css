@@ -2330,3 +2330,8 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .studio-update-instruction{font-weight:600}
 .studio-update-banner button.quiet{min-height:28px;padding:3px 8px;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .studio-update-banner button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* Keep update guidance above the active editor without replacing its draft. */
+dialog.design-advice{width:min(480px,calc(100% - 32px));padding:24px;overflow-wrap:anywhere}
+.design-advice .row{flex-wrap:wrap;gap:14px}
+.design-advice a{color:inherit;text-decoration:underline}

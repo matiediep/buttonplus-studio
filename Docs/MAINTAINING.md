@@ -26,6 +26,19 @@ Button+ Studio for Homey, Button+ Studio Desktop, the Home Assistant integration
 
 Apply the compatibility check to the controller that places the design. When Desktop is connected to Homey, Homey compiles and sends the design. Each physical panel has one direct controller, and panels managed by different controllers can run different supported firmware versions.
 
+### Editor compatibility contract
+
+The storage controller includes optional `designSupport` metadata in authenticated `GET /studio`, `GET /studio/editor` and panel workspace snapshots, including unchanged revision replies. The existing permission and panel scope still apply. Example for the Homey app:
+
+```json
+{"schema":1,"platform":"homey","installed":"0.1.741","features":["artwork","mqttArtwork","textFit"]}
+```
+
+- The platform is `homey`, `home-assistant` or `desktop`. The app version is separate from the Homey OS and panel firmware. Schema 1 lists at most 128 case-sensitive feature identifiers of up to 64 characters. An unknown schema, wrong controller, offline snapshot or invalid declaration leaves support unknown. Feature metadata never grants access or modifies the design revision.
+- Keep the two copies of `settings/design-support.js` aligned. Add a feature identifier, editor label, object detection, firmware requirement and tests together. Advertise the identifier on each supporting controller, including native Home Assistant. The list of features available before this contract must stay specific to those releases. Browser exports carry optional `requiredFeatures` outside the design. Keep normal controller validation and revision checks even when metadata is present.
+- The common case uses the existing snapshot. For a linked Homey without a declaration, Desktop reuses its connection-scoped version cache without blocking startup. Homey app 0.1.740 supports the three initial features. Version 0.1.734 lacks both discovery mechanisms. On the old main-screen type error, match the first rejected object in library order, including shared elements. Do not turn connection, permission or revision failures into update advice.
+- Saves cover the library. Placement checks enabled pages on the target panel after resolving templates and visibility. The compiler remains responsible for checking hardware before transfer. Offer only built-in update destinations. Preserve pending drafts and retry through the existing save route after the user updates the controller. No extra storage migration, panel protocol or firmware release is required.
+
 ### Permanent release and download links
 
 Link new public distribution pages to the [Button+ Studio releases repository](https://github.com/matiediep/buttonplus-studio/releases). While it contains only prereleases, link to the release list or a specific tag. Once a stable release is published there, use the public repository’s `releases/latest` URL for the current stable release and `releases/latest/download/` for stable assets. Older packages remain available through their original release pages.

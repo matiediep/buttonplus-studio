@@ -678,7 +678,8 @@ class Studio {
     const names=new Map(devices.map(device=>[device.getData().id,device.getName?.()]));
     const editable=this.placementDisplayState(state,publication);
     for(const panel of editable.panels)panel.name=names.get(panel.id)||panel.name;
-    return { syncRevision, state:editable, catalog, customIcons:this.icons.list(), paired: devices.map(d => {
+    return { designSupport:require('../settings/design-support').describe('homey',require('../package.json').version),
+      syncRevision, state:editable, catalog, customIcons:this.icons.list(), paired: devices.map(d => {
       const id=d.getData().id;
       return {id,ip:d.ip,firmware:d.firmwareVersion,mac:d.getSetting('mac')||identities[id]?.mac||'',
         handoverPending:!!this.desktopHandover(id)};

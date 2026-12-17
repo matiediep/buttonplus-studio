@@ -178,7 +178,7 @@ async function workspaceRequest(environment,method,target,body={}){
   if(snapshot.unchanged){
    if(snapshot.revision!==cached?.revision||!cached?.state)
     throw new Error(studioT('Het ontwerp van dit paneel kon niet worden geopend.'));
-   return {snapshot:cached};
+   return {snapshot:{...cached,designSupport:snapshot.designSupport}};
   }
   localWorkspaceValue(cache,snapshot);
   return {snapshot};
@@ -434,7 +434,7 @@ function sharedDesignBody(snapshot,design){
 }
 
 function updateSharedPanelMetadata(context,snapshot,offline=false){
- context.snapshot=snapshot;
+ context.snapshot=offline?{...snapshot,designSupport:undefined}:snapshot;
  context.configuration.panels=[{...snapshot.panelStatus,id:snapshot.panelId,available:!offline&&snapshot.panelStatus?.available}];
 }
 
@@ -581,6 +581,7 @@ function confirmDesktopWorkspacePlacement(context){
    if(designRevision!==lastSavedRevision)await queueSave({notifyError:false});
    if(sharedPanelEditor!==context)throw new Error('Open het paneel opnieuw.');
    const {revision,panelId}=context.snapshot;
+   if(typeof DesignAdvice!=='undefined')DesignAdvice.placement(panelId);
    const result=context.target.controller==='desktop'
     ?await workspaceRequest('desktop','POST',context.target,{action:'place',expectedOwner:context.snapshot.owner,expectedRevision:revision})
     :await localStudioRequest('POST','/desktop/ha/panel-place',{panelId,revision});
@@ -591,6 +592,7 @@ function confirmDesktopWorkspacePlacement(context){
    if(status.isConnected)status.textContent=message;
    toast(message);
   }catch(error){
+   if(sharedPanelEditor===context&&typeof DesignAdvice!=='undefined')DesignAdvice.placementFailure(context.snapshot.panelId,error);
    if(!reportDesignRevisionConflict(error)&&status.isConnected)status.textContent=studioError(error.message);
    if(confirm.isConnected)confirm.disabled=false;
   }

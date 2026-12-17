@@ -159,7 +159,9 @@ class DesktopStorage {
   /** Returns a portable export of the current or pre-import configuration. */
   exportBackup(previous=false) {
     if(previous){if(!this.data.previous)throw new Error("No earlier backup.");return structuredClone(this.data.previous);}
-    return {format:'buttonplus-desktop',version:1,exportedAt:new Date().toISOString(),appVersion:require('../../../package.json').version,state:BackupFirmware.stamp(structuredClone(this.data.state),id=>this.data.hardware.panels[id]?.firmware),brokers:structuredClone(this.data.brokers),dateTime:structuredClone(this.data.dateTime),customIcons:structuredClone(this.data.customIcons||[]),weatherLocations:structuredClone(this.data.weatherLocations||[])};
+    return {format:'buttonplus-desktop',version:1,
+      requiredFeatures:require('../../../vendor/studio/settings/design-support').used(this.data.state).map(item=>item.id),
+      exportedAt:new Date().toISOString(),appVersion:require('../../../package.json').version,state:BackupFirmware.stamp(structuredClone(this.data.state),id=>this.data.hardware.panels[id]?.firmware),brokers:structuredClone(this.data.brokers),dateTime:structuredClone(this.data.dateTime),customIcons:structuredClone(this.data.customIcons||[]),weatherLocations:structuredClone(this.data.weatherLocations||[])};
   }
   /** Checks the backup requirements against the current firmware of each paired panel. */
   checkBackupFirmware(state,readFirmware) {

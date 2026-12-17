@@ -33,6 +33,15 @@ class ControllerAppUpdates {
     this.installed = new Map();
   }
 
+  /** Share the existing per-connection cache even when the release catalogue is offline. */
+  async installedVersion(platform) {
+    if (!Object.hasOwn(this.platforms,platform)) return;
+    const adapter=this.platforms[platform], connection=adapter.connection();
+    if (!connection) return;
+    const value=await this.cached(this.installed,platform,connection,controllerInterval,adapter.version);
+    if (connection===adapter.connection() && typeof value==='string' && versionPattern.test(value)) return value;
+  }
+
   /** Return current and offered versions for linked controllers with known release information. */
   async status(channel) {
     return (await Promise.all(Object.entries(this.platforms).map(async ([platform,adapter]) => {
@@ -43,7 +52,7 @@ class ControllerAppUpdates {
         return null;
       }
       const [installed, release] = await Promise.all([
-        this.cached(this.installed,platform,connection,controllerInterval,adapter.version),
+        this.installedVersion(platform),
         this.cached(this.releases,platform,platform,releaseInterval,()=>this.catalogue(platform)),
       ]);
       if (connection !== adapter.connection() || typeof installed !== 'string' || !versionPattern.test(installed)) return null;

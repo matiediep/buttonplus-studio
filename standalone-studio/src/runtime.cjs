@@ -204,7 +204,8 @@ class Runtime {
     return {homey:false,selectiveLive:true,devices:[device,...weather],flows:[],zones:[],...this.incidents.catalogue()};
   }
   bootstrap(includeCatalogue = true) {
-    return {state:clone(this.data.state),syncRevision:this.revision(),catalog:this.editorCatalogue(includeCatalogue),
+    return {designSupport:require('../vendor/studio/settings/design-support').describe('desktop',require('../package.json').version),
+      state:clone(this.data.state),syncRevision:this.revision(),catalog:this.editorCatalogue(includeCatalogue),
       customIcons:this.data.customIcons||[],configuration:this.configuration()};
   }
   /** Returns the revision used by the existing local editor routes. */
