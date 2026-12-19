@@ -1,5 +1,6 @@
 'use strict';
 
+const {mark}=require('../ArtworkTiming');
 const {createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual} = require('node:crypto');
 const {isIPv4} = require('node:net');
 const {Agent} = require('node:http');
@@ -323,6 +324,7 @@ class PanelHttp {
     if (!record || !isIPv4(record.address) || !commands.has(route))
       return Promise.reject(new Error('Deze opdracht is ongeldig voor het gekoppelde HTTP-paneel.'));
     const state = this.state(id);
+    if(route==='core/media/frame')mark('queue',bytes.length-21,bytes.readUIntLE(18,3));
     return this.enqueue(state, () => this.request(id, record, state, route, bytes));
   }
 
@@ -442,6 +444,7 @@ class PanelHttp {
           if (receipt.bytes !== size || !Number.isSafeInteger(receipt.receiveMs) || !nonce.test(receipt.challenge))
             throw new Error('Ongeldige ontvangstbevestiging voor de binaire upload.');
           state.remoteChallenge = receipt.challenge;
+          mark('bulk',receipt.bytes,receipt.receiveMs);
           return receipt;
         } finally {
           body.destroy();
@@ -478,6 +481,8 @@ class PanelHttp {
   }
 
   async request(id, record, state, route, bytes, live = false) {
+    const media=route==='core/media/frame';
+    if(media)mark('dequeue');
     const batch=route==='core/values/batch'||route==='core/media/frame';
     const base = 'http://' + record.address + ':8082/buttonplus/v1/';
     this.agent ??= new Agent({keepAlive:true,maxSockets:1,maxFreeSockets:1,timeout:5000});
@@ -488,15 +493,19 @@ class PanelHttp {
         const response = await this.fetch(base + (live ? 'live/challenge' : 'challenge'), options);
         state.remoteChallenge = response.ok ? await response.text() : '';
       }
+      if(media)mark('encode',attempt);
       const body = encode(record.key, live ? 'live' : 'command', id, state.remoteChallenge, route, bytes);
       state.remoteChallenge = null;
       let response;
+      if(media)mark('post',body.length);
       try {
         response=await this.fetch(base + (live ? 'live' : 'command'), {...options, method:'POST', body});
       } catch(error) {
+        if(media)mark('retry',attempt);
         if(!batch||attempt===2)throw error;
         continue;
       }
+      if(media)mark('headers',response.status);
       if (response.status === 409 || response.status === 503) {
         if (response.status === 503) await require('node:timers/promises').setTimeout(50);
         continue;
@@ -505,6 +514,7 @@ class PanelHttp {
       let next;
       try { next=await response.text(); }
       catch(error) {
+        if(media)mark('retry',attempt);
         if(!batch||attempt===2)throw error;
         continue;
       }
@@ -515,6 +525,7 @@ class PanelHttp {
         state.remoteChallenge=challenge;
         if(route==='core/media/frame'){
           // Count accepted pixel bytes only after a matching authenticated receipt.
+          mark('ack');
           const size=bytes.length-21;
           if(size>0){
             state.counts.imageBytes=(state.counts.imageBytes||0)+size;

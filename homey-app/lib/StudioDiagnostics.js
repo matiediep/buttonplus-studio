@@ -193,7 +193,7 @@ class StudioDiagnostics {
     if (action === 'report') {
       this.record('diagnostics-export');
       return {format: 'buttonplus-studio-diagnostics', version: 1, exportedAt: new Date().toISOString(),
-        app: this.app, events: this.latestSample?[...this.read().slice(-599),this.latestSample].sort((a,b)=>String(a.at).localeCompare(String(b.at))):this.read()};
+        app: this.app, events: [...require('./ArtworkTiming').events,...(this.latestSample?[...this.read().slice(-599),this.latestSample].sort((a,b)=>String(a.at).localeCompare(String(b.at))):this.read())]};
     }
     throw new Error('Onbekende diagnostiekactie.');
   }

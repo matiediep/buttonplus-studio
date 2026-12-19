@@ -280,6 +280,7 @@ typedef struct {
     unsigned generation;
     const char *status;
     SemaphoreHandle_t done;
+    int64_t applied_at, finished_at;
 } value_batch_job;
 static _Atomic(value_batch_job *) pending_value_batch;
 static struct {
@@ -339,12 +340,19 @@ static const char *apply_value_batch(value_batch_job *job) {
 static void process_value_batch(void) {
     value_batch_job *job = atomic_exchange(&pending_value_batch, NULL);
     if (!job) return;
+    job->applied_at = esp_timer_get_time();
     job->status = panel_http_ready() ? apply_value_batch(job) : "503 Service Unavailable";
+    job->finished_at = esp_timer_get_time();
     xSemaphoreGive(job->done);
 }
 
+// Only the HTTP task writes these phase timestamps. Never log content or identities.
+static int64_t probe_begin, probe_body, probe_auth;
 static esp_err_t receive_value_batch(httpd_req_t *req, packet *item, bool live, bool artwork, char next[33]) {
     const char *failure = "400 Bad Request";
+    const int64_t queued = esp_timer_get_time();
+    int64_t applied = 0, finished = 0;
+    const unsigned size = item->size;
     if (item->size > VALUE_BATCH_LIMIT) failure = "413 Content Too Large";
     else if (artwork ? item->size>=ART_HEADER : (item->size > VALUE_BATCH_HEADER && item->bytes[12] && (item->bytes[12] <= SHARED_VALUE_BATCH_MAX || item->bytes[12]==255))) {
         value_batch_job job = {.artwork=artwork,.bytes = item->bytes, .size = item->size, .live = live,
@@ -359,6 +367,8 @@ static esp_err_t receive_value_batch(httpd_req_t *req, packet *item, bool live, 
                 else job.status = failure;
             }
             failure = job.status;
+            applied = job.applied_at;
+            finished = job.finished_at;
         }
         if (job.done) vSemaphoreDelete(job.done);
     }
@@ -371,7 +381,13 @@ static esp_err_t receive_value_batch(httpd_req_t *req, packet *item, bool live, 
     }
     mbedtls_platform_zeroize(item->bytes, item->size);
     free(item);
-    return failure ? reply(req, failure, "") : reply(req, "200 OK", receipt);
+    const esp_err_t result = failure ? reply(req, failure, "") : reply(req, "200 OK", receipt);
+    if (artwork && queued < 3600000000LL)
+        printf("ARTPROBE %u %d %d %d %d %d %d %d %d\n", size, !failure,
+            (int)(probe_body-probe_begin), (int)(probe_auth-probe_body), (int)(queued-probe_auth),
+            applied ? (int)(applied-queued) : -1, (int)(finished-applied),
+            finished ? (int)(esp_timer_get_time()-finished) : -1, (int)(esp_timer_get_time()-probe_begin));
+    return result;
 }
 
 static void persist_live_grant(void) {
@@ -515,6 +531,7 @@ static esp_err_t receive_bulk(httpd_req_t *req) {
         result = bulk_error(req, "upload_memory");
     } else {
         const unsigned elapsed = (esp_timer_get_time() - started) / 1000;
+        if (started < 3600000000LL) printf("BULKPROBE %u %u %d\n", (unsigned)size, elapsed, restore);
         atomic_store(&pending_bulk, &job);
         xSemaphoreTake(job.done, portMAX_DELAY);
         vSemaphoreDelete(job.done);
@@ -777,6 +794,7 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
     const bool configure_wifi = owner && (!strcmp(message + 33, "core/wifi/scan") ||
         !strcmp(message + 33, "core/wifi/set") || !strcmp(message + 33, "core/wifi/confirm"));
     const bool shared_value = !strcmp(message + 33, "core/values/set");
+    probe_auth = esp_timer_get_time();
     const bool artwork = (live || owner) && !strcmp(message + 33,"core/media/frame");
     const bool value_batch = artwork || !strcmp(message + 33, "core/values/batch");
     if (control ? !panel_control_allowed(message + 33) : live ? !shared_value && !value_batch :
@@ -888,6 +906,7 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
 }
 
 static esp_err_t receive_command(httpd_req_t *req) {
+    probe_begin = esp_timer_get_time();
     const size_t length = req->content_len;
     if (length < 102 || length >= MAX_MESSAGE || (req->user_ctx == control_grants && length > CONTROL_MESSAGE_BYTES))
         return reply(req, "400 Bad Request", "");
@@ -899,6 +918,7 @@ static esp_err_t receive_command(httpd_req_t *req) {
         if (n <= 0) break;
         count += n;
     }
+    probe_body = esp_timer_get_time();
     const esp_err_t result = count == length ? parse_command(req, message, length) : ESP_FAIL;
     free(message);
     return result;
