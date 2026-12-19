@@ -1,5 +1,4 @@
 'use strict';
-const {mark}=require('./ArtworkTiming');
 const {createHash}=require('node:crypto');
 const {isIP}=require('node:net');
 const {lookup}=require('node:dns/promises');
@@ -135,15 +134,13 @@ function observe(design,resolve,send){
   const previous=leases.get(entry.id);
   let endpoint=endpoints.get(entry.source);
   if(!endpoint||endpoint.until<=Date.now()){
-   mark('resolve');
-  const player=await resolve(entry.source,signal);
+   const player=await resolve(entry.source,signal);
    signal.throwIfAborted();
    endpoint={player,until:Date.now()+30000};
    if(player)endpoints.set(entry.source,endpoint);
   }
   const {player}=endpoint;
   checks++;
-  mark('metadata');
   const result=await readPlayer(player,entry.mediaArt.preference,signal);
   signal.throwIfAborted();
   const keep=result.paused&&entry.mediaArt.pause;
@@ -163,28 +160,22 @@ function observe(design,resolve,send){
    await push(stamp,0,0);
    leases.delete(entry.id);
   }
-  mark('download');
   const input=await download(result,signal);
   signal.throwIfAborted();
-  mark('raster');
   const bytes=await raster(input,entry.mediaArt.boxes);
   signal.throwIfAborted();
   const width=bytes.readUInt16LE(),height=bytes.readUInt16LE(2);
   if(bytes.length!==4+width*height*2)throw new Error('Invalid artwork size');
-  mark('recheck');
   const latest=await readPlayer(player,entry.mediaArt.preference,signal);
   if(latest.key!==key)return;
   const completed=++serial;
-  mark('transfer');
   await push(completed,width,height,bytes.subarray(4));
-  mark('complete');
   leases.set(entry.id,{key,width,height,stamp:completed,time:Date.now()});
  };
  const tick=async()=>{
   for(const entry of rows){
    if(signal.aborted)return;
    queue=queue.then(()=>signal.aborted?undefined:update(entry)).catch(async()=>{
-    mark('failed');
     endpoints.delete(entry.source);
     if(!signal.aborted&&leases.get(entry.id)?.key){
      serial=Math.max(serial+1,Date.now()*1000);
@@ -263,7 +254,6 @@ function observeImages(design,mqtt,send){
    if(signal.aborted||!data)return;
    const input=imagePayload(data);
    if(!input)return;
-   mark('raster');
    const bytes=await raster(input,entry.mediaArt.boxes,true);
    signal.throwIfAborted();
    const w=bytes.readUInt16LE(),h=bytes.readUInt16LE(2);
