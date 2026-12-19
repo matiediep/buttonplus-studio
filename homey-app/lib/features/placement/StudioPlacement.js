@@ -8,7 +8,6 @@ const {MIN_BUILD: CUSTOM_ICON_BUILD}=require('../../../settings/custom-icons');
 const AppliedDesigns=require('../../StudioAppliedDesigns');
 const Configuration=require('../../StudioConfiguration');
 const {hasRetiredDiagnostics,removeRetiredDiagnostics}=require('../../RetiredDiagnostics');
-const PlacementArchive=require('./PlacementArchive');
 const PlacementSetup=require('./PlacementSetup');
 
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -36,11 +35,15 @@ const Images=require('../../StudioImageStore');
 class StudioPlacement {
   constructor(studio) {
     this.studio=studio;
-    this.archive=new PlacementArchive(this);
     this.setup=new PlacementSetup(this);
     this.deploymentJobs=new Map();
     this.uploading=new Set();
     this.designConflicts=new Set();
+  }
+
+  /** Load archive handling only for a placement or a recovery request. */
+  get archive(){
+    return this.placementArchive??=new (require('./PlacementArchive'))(this);
   }
 
   deploymentInfo(job) {

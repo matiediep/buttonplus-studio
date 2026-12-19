@@ -1051,3 +1051,16 @@ test('routine editor polls do not reset memory cleanup in Homey or the Desktop b
  assert.equal(heavyRequests,2);
 });
 
+
+test('Homey reuses SDK Flow definitions and defers placement and PIN modules until needed',()=>{
+  const flows=new StudioFlows({homey:{manifest:{flow:{triggers:[]}}}});
+  flows.register();
+  assert.equal(flows.cards.size,0);
+  const {execFileSync}=require('node:child_process');
+  const loaded=JSON.parse(execFileSync(process.execPath,['-e',`
+    require('./lib/StudioRuntime');
+    console.log(JSON.stringify(['./app.json','./lib/native/PinPrompt','./lib/features/placement/PlacementArchive']
+      .filter(name=>require.cache[require.resolve(name)])));
+  `],{cwd:join(__dirname,'..'),encoding:'utf8'}));
+  assert.deepEqual(loaded,[]);
+});

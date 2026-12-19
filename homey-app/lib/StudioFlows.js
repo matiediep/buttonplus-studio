@@ -1,9 +1,7 @@
 'use strict';
-const Pin=require('./native/PinPrompt');
 const Controls=require('./features/panel-control/StudioPanelControls');
 const {operations:notificationOperations}=require('./native/PanelNotifications.cjs');
 
-const manifest=require('../app.json');
 const {translate,localized}=require('./StudioLanguage');
 const {detectedRgbConnectors}=require('../settings/display-model');
 const Icons=require('../settings/icon-library');
@@ -24,8 +22,10 @@ class StudioFlows {
   }
   slots(panel) {return this.homey.settings.get('studioSlots')?.[panel.getData().id];}
   configId(args) {return typeof args.config==='object' ? Number(args.config.id) : Number(args.config ?? args.configurationId)-1;}
+  /** Reuse the installed SDK manifest instead of parsing another full app definition. */
   register() {
-    for(const [kind,cards]of Object.entries(manifest.flow))for(const definition of cards) {
+    this.definitions=this.homey.manifest?.flow??require('../app.json').flow;
+    for(const [kind,cards]of Object.entries(this.definitions))for(const definition of cards) {
       const isApp=definition.id.endsWith('_app');
       const card=kind==='triggers' ? (isApp ? this.homey.flow.getTriggerCard(definition.id) : this.homey.flow.getDeviceTriggerCard(definition.id))
         : kind==='conditions' ? this.homey.flow.getConditionCard(definition.id) : this.homey.flow.getActionCard(definition.id);
@@ -87,14 +87,14 @@ class StudioFlows {
   }
   async fire(id,panel,tokens,state) {
     const card=this.cards.get(id);if(!card)return;
-    const definition=manifest.flow.triggers.find(c=>c.id===id);
+    const definition=this.definitions.triggers.find(c=>c.id===id);
     tokens=Object.fromEntries((definition.tokens||[]).map(token=>[token.name,tokens[token.name]]));
     if(id.endsWith('_app'))await card.trigger(tokens,state);
     else await card.trigger(panel,tokens,state);
   }
   /** Logs verified access and relays correlated requests to Homey Flows. */
   async pinResult(panel,payload) {
-    const result=Pin.result(payload);
+    const result=require('./native/PinPrompt').result(payload);
     if(!result)return;
     if(result.outcome==='accepted')
       this.app.studio?.log('pin-access',panel.getData().id,
@@ -151,7 +151,7 @@ class StudioFlows {
     const panel=this.panel(args.rgb_panel??args.device);
     if(id==='open_pin_prompt'){
       const firmwareBuild=Number(/^0\.3\.(\d+)$/.exec(panel.firmwareVersion)?.[1]);
-      if(!(firmwareBuild>=Pin.MIN_BUILD))
+      if(!(firmwareBuild>=require('./native/PinPrompt').MIN_BUILD))
         throw new Error('Werk de paneelfirmware bij voor PIN-schermen.');
       if(typeof args.codes!=='string')throw new Error('Vul de pincodes in.');
       let codes;

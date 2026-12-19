@@ -149,6 +149,8 @@ class StudioRuntime {
     if(homey.settings.get('studioFirmwareReleases')?.token)app.studio.firmwareReleases.start();
     this.standbyClock=setInterval(()=>void this.refreshStandbyClocks(),3600000);
     this.standbyClock.unref();
+    // Discard migration and discovery temporaries once initial panel traffic has settled.
+    this.scheduleEditorCleanup();
   }
   get bridge(){
     if(!this.desktopBridge){
