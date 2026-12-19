@@ -28,11 +28,27 @@ const xmlRoot=xml=>nodes(parseXml(xml))[0];
 const xmlText=value=>String(value).replace(/[&<>]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[char]));
 
 let cache,discovery;
-function discover(){
+// One shared scan continues collecting rooms after the requested player has answered.
+function discover(target){
   if(cache&&cache.until>Date.now())return Promise.resolve(cache.hosts);
-  if(discovery)return discovery;
-  discovery=new Promise((resolve,reject)=>{
-    const hosts=new Map();
+  if(!discovery){
+    const hosts=new Map(),listeners=new Map();
+    const done=scan(hosts,listeners).finally(()=>{discovery=null;});
+    discovery={hosts,listeners,done};
+  }
+  const {hosts,listeners,done}=discovery;
+  if(!target)return done;
+  if(hosts.has(target))return Promise.resolve(hosts);
+  const ready=new Promise(resolve=>{
+    if(!listeners.has(target))listeners.set(target,new Set());
+    listeners.get(target).add(resolve);
+  });
+  return Promise.race([done,ready]);
+}
+
+// Retain the full discovery window for other players and for a missing target.
+function scan(hosts,listeners){
+  return new Promise((resolve,reject)=>{
     const socket=createSocket('udp4');
     const finish=error=>{
       clearTimeout(timer);
@@ -50,14 +66,17 @@ function discover(){
       const headers=message.toString('ascii');
       const location=/^location:\s*http:\/\/([\d.]+):1400\/xml\/device_description\.xml\s*$/im.exec(headers);
       const id=/^usn:\s*uuid:(RINCON_[0-9a-f]+)(?:::|\s*$)/im.exec(headers)?.[1]?.toUpperCase();
-      if(location?.[1]===peer.address&&isPrivateIPv4(peer.address)&&playerId.test(id||''))hosts.set(id,peer.address);
+      if(location?.[1]===peer.address&&isPrivateIPv4(peer.address)&&playerId.test(id||'')){
+        hosts.set(id,peer.address);
+        for(const ready of listeners.get(id)||[])ready(hosts);
+        listeners.delete(id);
+      }
     });
     socket.bind(0,()=>{
       socket.setMulticastTTL(1);
       socket.send(`M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: "ssdp:discover"\r\nMX: 1\r\nST: ${zonePlayer}\r\n\r\n`,1900,'239.255.255.250');
     });
-  }).finally(()=>{discovery=null;});
-  return discovery;
+  });
 }
 
 async function soap(host,service,operation,parameters,request=fetch){
@@ -178,7 +197,7 @@ async function topologyAt(device,host,request=fetch,expected){
 async function discoveredTopology(device,devices,request=fetch,find=discover){
   const id=sonosId(device);
   if(!id)return null;
-  const hosts=await find();
+  const hosts=await find(id);
   const ids=new Set([id,...devices.filter(peer=>peer.driverId===device.driverId&&
     (peer.data?.householdId||peer.settings?.householdId)===(device.data?.householdId||device.settings?.householdId))
     .map(sonosId)]);
@@ -200,7 +219,7 @@ async function findPlayer(device,{devices,address,request=fetch,find=discover}={
     const {host}=paired.get(id);
     return {id,host};
   }
-  const host=(await find()).get(id);
+  const host=(await find(id)).get(id);
   if(!host)throw new Error('De gekoppelde Sonos-speler is lokaal niet bereikbaar.');
   return {id,host};
 }
