@@ -1,9 +1,11 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.357**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.362**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+Firmware 0.3.362 speeds up LittleFS design commits. During one save the partition adapter can reuse eight 4 KiB blocks in PSRAM, invalidating a block before every write or erase. If allocation fails, reads go directly to flash. Checking the length on the open file avoids a separate directory lookup. The active index alone cannot prove that a file is still intact, so the store still compares every byte, verifies staged files before atomic rename and cleans up interrupted and obsolete files before and after the commit. The format and Studio protocol are unchanged. Run `bash tests/check-design-store.sh` for repair, read counts, memory fallback and simulated power failures.
 
 Firmware 0.3.357 adds an hourly station RSSI check at −75 dBm or weaker. The existing supervisor reads the active design only when due. Disabling the check adds eight bytes to the design, with no separate flash writes, polling from Studio or credential changes. The station retries normally if reselection fails. Physical roaming remains to be verified.
 

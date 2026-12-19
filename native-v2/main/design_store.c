@@ -25,6 +25,19 @@ static lfs_t fs;
 static bool mounted;
 static unsigned work;
 
+// Only the serialized save owns this optional PSRAM buffer. Never cache across commits.
+enum { READ_SLOTS = 8 };
+static uint8_t *read_blocks;
+static lfs_block_t tags[READ_SLOTS];
+static unsigned next_slot;
+
+// Drop the old contents even when a write or erase only partially succeeds.
+static void invalidate_block(lfs_block_t block) {
+    if (!read_blocks) return;
+    for (unsigned i = 0; i < READ_SLOTS; ++i)
+        if (tags[i] == block) tags[i] = (lfs_block_t)-1;
+}
+
 static void feed_watchdog(void) {
     if (++work % 64 == 0 && esp_task_wdt_status(NULL) == ESP_OK) esp_task_wdt_reset();
 }
@@ -34,17 +47,34 @@ static int flash_read(const struct lfs_config *c, lfs_block_t block, lfs_off_t o
     feed_watchdog();
     const esp_partition_t *part = c->context;
     if (block >= part->size / BLOCK_BYTES || off > BLOCK_BYTES || size > BLOCK_BYTES - off) return LFS_ERR_IO;
+    if (read_blocks) {
+        for (unsigned i = 0; i < READ_SLOTS; ++i) {
+            if (tags[i] != block) continue;
+            memcpy(data, read_blocks + i * BLOCK_BYTES + off, size);
+            return 0;
+        }
+        const unsigned slot = next_slot;
+        next_slot = (slot + 1) % READ_SLOTS;
+        uint8_t *buffer = read_blocks + slot * BLOCK_BYTES;
+        tags[slot] = (lfs_block_t)-1;
+        if (esp_partition_read(part, block * BLOCK_BYTES, buffer, BLOCK_BYTES) != ESP_OK) return LFS_ERR_IO;
+        tags[slot] = block;
+        memcpy(data, buffer + off, size);
+        return 0;
+    }
     return esp_partition_read(part, block * BLOCK_BYTES + off, data, size) == ESP_OK ? 0 : LFS_ERR_IO;
 }
 
 static int flash_write(const struct lfs_config *c, lfs_block_t block, lfs_off_t off,
                        const void *data, lfs_size_t size) {
     feed_watchdog();
+    invalidate_block(block);
     return esp_partition_write(c->context, block * BLOCK_BYTES + off, data, size) == ESP_OK ? 0 : LFS_ERR_IO;
 }
 
 static int flash_erase(const struct lfs_config *c, lfs_block_t block) {
     feed_watchdog();
+    invalidate_block(block);
     return esp_partition_erase_range(c->context, block * BLOCK_BYTES, BLOCK_BYTES) == ESP_OK ? 0 : LFS_ERR_IO;
 }
 
@@ -179,6 +209,9 @@ static int compare_file(const char *path, const uint8_t *data, size_t size) {
     lfs_file_t file;
     int code = lfs_file_open(&fs, &file, path, LFS_O_RDONLY);
     if (code < 0) return code;
+    const lfs_ssize_t length_on_disk = lfs_file_size(&fs, &file);
+    if (length_on_disk < 0) code = length_on_disk;
+    else if ((size_t)length_on_disk != size) code = LFS_ERR_CORRUPT;
     uint8_t chunk[256];
     for (size_t off = 0; off < size && !code; off += sizeof(chunk)) {
         const size_t length = size - off < sizeof(chunk) ? size - off : sizeof(chunk);
@@ -304,13 +337,8 @@ static void prune(const uint8_t *index, size_t size) {
 static int save_object(const uint8_t *bytes, size_t size, const uint8_t hash[HASH_BYTES]) {
     char path[sizeof(OBJECTS) + 2 * HASH_BYTES + 1];
     object_path(hash, path);
-    struct lfs_info info;
-    const int stat = lfs_stat(&fs, path, &info);
-    if (stat == 0 && info.type == LFS_TYPE_REG && info.size == size) {
-        const int same = compare_file(path, bytes, size);
-        if (same != LFS_ERR_CORRUPT) return same;
-    }
-    if (stat && stat != LFS_ERR_NOENT) return stat;
+    const int same = compare_file(path, bytes, size);
+    if (same != LFS_ERR_NOENT && same != LFS_ERR_CORRUPT) return same;
     return install_file(TEMP_OBJECT, path, bytes, size);
 }
 
@@ -323,6 +351,9 @@ esp_err_t design_store_save(const uint8_t *blob, size_t size) {
     uint8_t *previous = NULL;
     size_t previous_size = 0;
     const int old = read_index(&previous, &previous_size);
+    memset(tags, 0xff, sizeof(tags));
+    next_slot = 0;
+    read_blocks = allocate(READ_SLOTS * BLOCK_BYTES);
     if (!old || old == LFS_ERR_NOENT) prune(previous, previous_size);
     free(previous);
 
@@ -355,6 +386,8 @@ esp_err_t design_store_save(const uint8_t *blob, size_t size) {
         else code = install_file(TEMP_INDEX, ACTIVE_INDEX, index, used + HASH_BYTES);
     }
     if (!code) prune(index, used);
+    free(read_blocks);
+    read_blocks = NULL;
     free(index);
     return result(code);
 }
