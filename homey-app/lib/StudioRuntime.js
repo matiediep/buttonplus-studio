@@ -107,6 +107,10 @@ class StudioRuntime {
     homey.on('memwarn',this.memoryWarning);
     homey.on('cpuwarn',this.cpuWarning);
     app.studio=new Studio(app);
+    await require('./StudioImageStore').migrate(homey.settings,async()=>{
+      await new Promise(resolve=>setImmediate(resolve));
+      await this.collectEditorGarbage('image-storage');
+    });
     app.studio.designs.migrateDraft();
     AppliedDesigns.runtime(homey.settings);
     const discovery=homey.discovery?.getStrategy('buttonplus-mac');
@@ -175,7 +179,7 @@ class StudioRuntime {
   }
   onMemoryWarning(data) {
     this.memoryPressurePending=true;
-    this.scheduleEditorCleanup(PRESSURE_CLEANUP_DELAY);
+    this.scheduleEditorCleanup(0);
     if(this.diagnostics.enabled){
       this.diagnostics.record('homey-memory-warning',{count:data?.count,limit:data?.limit});
       this.diagnostics.sample();
@@ -238,9 +242,10 @@ class StudioRuntime {
       }
     }
   }
+  /** Release placement data on the next idle turn after response serialization. */
   schedulePlacementCleanup() {
     this.placementMemoryPending=true;
-    this.scheduleEditorCleanup(PRESSURE_CLEANUP_DELAY);
+    this.scheduleEditorCleanup(0);
   }
   preparePlacementMemory(id, heap) {
     return this.placementMemoryCheckpoint(id,'placement-preparation',heap);
@@ -249,11 +254,12 @@ class StudioRuntime {
   placementMemoryCheckpoint(id, reason, heap=getHeapStatistics()) {
     const interval=reason==='placement-preparation'?MEMORY_CLEANUP_INTERVAL:TRANSFER_CLEANUP_INTERVAL;
     traceMemory(this.diagnostics,reason);
-    if(!this.memoryPressurePending&&
+    if(reason!=='placement-after-upload'&&!this.memoryPressurePending&&
         (!hasHeapPressure(heap)||
          performance.now()-(this.lastMemoryCleanup??-Infinity)<interval))return;
     return this.collectEditorGarbage(reason,id);
   }
+  /** Coalesce requests, delaying retries while input or panel work is active. */
   scheduleEditorCleanup(delay=this.placementMemoryPending||this.memoryPressurePending?PRESSURE_CLEANUP_DELAY:EDITOR_CLEANUP_DELAY) {
     if(this.closed||this.editorRequests||this.editorCleanupUnavailable||this.app.v8Profiler?.token)return;
     const at=performance.now()+delay;
@@ -263,7 +269,7 @@ class StudioRuntime {
     this.editorCleanupTimer=setTimeout(()=>{
       this.editorCleanupTimer=undefined;
       if(this.memoryCollecting||!this.memoryCleanupIdle()){
-        this.scheduleEditorCleanup(delay);
+        this.scheduleEditorCleanup(delay||PRESSURE_CLEANUP_DELAY);
         return;
       }
       void this.collectEditorGarbage(this.memoryPressurePending?'memory-warning':this.placementMemoryPending?'placement':'editor');

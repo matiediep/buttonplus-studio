@@ -31,7 +31,7 @@ class StudioBackup {
  export(previous=false){
   const {homey}=this.studio;
   if(previous){
-   const backup=homey.settings.get('studioBeforeImport');
+   const backup=require('./StudioImageStore').read(homey.settings,'studioBeforeImport');
    if(!backup)throw new Error('Er is nog geen reservekopie van vóór een import.');
    return clone(backup);
   }
@@ -128,7 +128,7 @@ class StudioBackup {
   if(this.studio.busy)throw new Error('Wacht tot de paneelbewerking klaar is.');
   const prepared=this.prepare(input),{homey}=this.studio;
   const before=this.export();
-  homey.settings.set('studioBeforeImport',before);
+  require('./StudioImageStore').write(homey.settings,'studioBeforeImport',before);
   const previousState=AppliedDesigns.draft(homey.settings), previousIcons=this.studio.icons?.list(),previousWeather=homey.settings.get('studioWeatherLocations');
   try{
    if(prepared.settings){this.studio.saveConfiguration({section:'mqtt',brokers:prepared.brokers.filter(b=>!b.protected&&b.brokerid!=='homey')});this.studio.saveConfiguration({section:'manage',logEnabled:prepared.settings.logEnabled});}

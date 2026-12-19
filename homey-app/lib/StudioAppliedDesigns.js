@@ -4,32 +4,36 @@ const key = 'studioApplied';
 const pendingKey='studioPendingPlacement';
 const previousKey='studioNativePrevious';
 const draftKey='studioState';
-const prefix='studioDesignVersion_';
+const Images=require('./StudioImageStore');
+const {prefix}=Images;
 const {createHash}=require('node:crypto');
 const Versions=require('./StudioDesignVersion');
 const designsBySettings = new WeakMap();
 const runtimeBySettings = new WeakMap();
 
+/** Store new versions once and retain the original revision digest. */
 function put(settings,state) {
   if(!state?.panels)return state;
   const {design,reference}=Versions.separate(state);
   const storageKey=prefix+reference.designVersion;
   const found=settings.getKeys?.().includes(storageKey)??!!settings.get(storageKey);
-  if(!found)settings.set(storageKey,design);
+  if(!found)Images.write(settings,storageKey,design);
   return reference;
 }
 
-function resolve(settings,reference) {
+/** Resolve one version without inflating graphics for runtime projections. */
+function resolve(settings,reference,layoutOnly=false) {
   if(!Versions.isReference(reference))return reference;
-  const design=settings.get(prefix+reference.designVersion);
+  const design=Images.read(settings,prefix+reference.designVersion,layoutOnly);
   if(!design)throw new Error('De opgeslagen ontwerpversie ontbreekt.');
   return Versions.restore(design,reference);
 }
 
-function snapshot(settings,entry) {
+/** Restore panel metadata for one saved design. */
+function snapshot(settings,entry,layoutOnly=false) {
   if(!Versions.isReference(entry))return entry;
   const {designVersion,panelMetadata,...rest}=entry;
-  return {...rest,state:resolve(settings,{designVersion,panelMetadata})};
+  return {...rest,state:resolve(settings,{designVersion,panelMetadata},layoutOnly)};
 }
 
 function compact(settings,entry) {
@@ -38,6 +42,7 @@ function compact(settings,entry) {
   return {...rest,...put(settings,state)};
 }
 
+/** Release orphaned versions before checking their image references. */
 function collect(settings) {
   if(!settings.getKeys||!settings.unset)return;
   const references=[
@@ -47,12 +52,21 @@ function collect(settings) {
     ...Object.values(settings.get(pendingKey)||{}).map(job=>job.snapshot),
   ];
   const retained=new Set(references.filter(Versions.isReference).map(reference=>prefix+reference.designVersion));
-  for(const name of settings.getKeys())if(name.startsWith(prefix)&&!retained.has(name))settings.unset(name);
+  let removed=false;
+  for(const name of settings.getKeys())if(name.startsWith(prefix)&&!retained.has(name)){
+    settings.unset(name);
+    removed=true;
+  }
+  if(removed)Images.collect(settings);
 }
 
-function get(settings) {
-  return Object.fromEntries(Object.entries(settings.get(key)||{}).map(([id,entry])=>[id,snapshot(settings,entry)]));
+/** Reconstruct the applicable designs for the caller. */
+function loadDesigns(settings,layoutOnly) {
+  return Object.fromEntries(Object.entries(settings.get(key)||{}).map(([id,entry])=>[id,snapshot(settings,entry,layoutOnly)]));
 }
+
+/** Read full designs for editor and archive callers. */
+function get(settings) {return loadDesigns(settings,false);}
 
 function project(designs) {
   return Object.fromEntries(Object.entries(designs).map(([id,design])=>{
@@ -63,10 +77,11 @@ function project(designs) {
   }));
 }
 
+/** Skip image reads when creating the live view. */
 function live(settings) {
   let designs=designsBySettings.get(settings);
   if(!designs){
-    designs=project(get(settings));
+    designs=project(loadDesigns(settings,true));
     designsBySettings.set(settings,designs);
   }
   return designs;
@@ -77,6 +92,7 @@ function runtime(settings) {
   return cached?.current?cached.panels:refreshRuntime(settings,settings.get(key)||{});
 }
 
+/** Rebuild changed runtime projections without fetching pixels. */
 function refreshRuntime(settings,designs) {
   const previous=runtimeBySettings.get(settings);
   const panels=Object.create(null);
@@ -87,7 +103,7 @@ function refreshRuntime(settings,designs) {
     const revision=createHash('sha256').update(JSON.stringify(entry)).digest('hex');
     revisions.set(id,revision);
     panels[id]=previous?.revisions.get(id)===revision
-      ?previous.panels[id]:project(snapshot(settings,entry),id);
+      ?previous.panels[id]:project(snapshot(settings,entry,true),id);
   }
   runtimeBySettings.set(settings,{current:true,panels,revisions});
   return panels;
@@ -128,6 +144,7 @@ function savePending(settings,id,job) {
   collect(settings);
 }
 
+/** Promote a durable placement without rewriting an identical recovery pointer. */
 function activatePending(settings,id) {
   const job=settings.get(pendingKey)?.[id];
   const active=settings.get(key)||{};
@@ -136,7 +153,9 @@ function activatePending(settings,id) {
   if(entry?.native&&entry.native.token!==next.native.token&&(entry.state||Versions.isReference(entry))){
     const previous=Versions.isReference(entry)?
       {designVersion:entry.designVersion,...(entry.panelMetadata?{panelMetadata:entry.panelMetadata}:{})}:put(settings,entry.state);
-    settings.set(previousKey,{...settings.get(previousKey),[id]:previous});
+    const previousPanels=settings.get(previousKey)||{};
+    if(JSON.stringify(previousPanels[id])!==JSON.stringify(previous))
+      settings.set(previousKey,{...previousPanels,[id]:previous});
   }
   storeApplied(settings,{...active,[id]:next});
 }
