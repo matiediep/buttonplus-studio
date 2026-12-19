@@ -72,8 +72,15 @@ class StudioBindings {
   /** Share the transport selection for player and MQTT artwork. */
   artworkSender(){
     const panel=this.panel;
-    return require('./MediaArtwork').sender(()=>panel.homey.app.runtime.panelHttp(),panel.nativeId,
+    const frame=require('./MediaArtwork').sender(()=>panel.homey.app.runtime.panelHttp(),panel.nativeId,
       ()=>panel.firmwareVersion||panel.getSetting?.('firmware'));
+    const upload=frame.upload;
+    // Release the raster after the last retry, without collecting on lease renewals.
+    frame.upload=async(...args)=>{
+      try{return await upload(...args);}
+      finally{panel.homey.app.runtime.scheduleEditorCleanup?.(0);}
+    };
+    return frame;
   }
   /** Start only confirmed, local destinations once the initial live bindings have settled. */
   syncArtwork(){

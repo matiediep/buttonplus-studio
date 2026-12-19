@@ -369,7 +369,7 @@ class Studio {
       backupSettings.studioPendingPlacement[panelId]=AppliedDesigns.pending(settings,panelId);
     for(const panelId of Object.keys(backupSettings.studioNativePrevious))
       backupSettings.studioNativePrevious[panelId]=AppliedDesigns.previous(settings,panelId);
-    settings.set('studioBeforePanelRemoval',{at:new Date().toISOString(),panelId:id,state:clone(state),settings:backupSettings});
+    require('./StudioImageStore').write(settings,'studioBeforePanelRemoval',{at:new Date().toISOString(),panelId:id,state:current,settings:backupSettings});
     state.panels=state.panels.filter(p=>p.id!==id);
     this.sync.writeDraft(state);
     for(const key of keys){
@@ -394,6 +394,7 @@ class Studio {
       if(Object.hasOwn(body,'switchSyncPollingEnabled'))
         this.homey.settings.set('switchSyncPollingEnabled',body.switchSyncPollingEnabled);
       this.app.runtime?.setDiagnostics?.(body.logEnabled);
+      this.app.runtime?.scheduleEditorCleanup?.(0);
     } else if(body.section==='mqtt') {
       const current=this.homey.settings.get('brokerConfigurationItems')||[];
       const brokers=Configuration.brokersFromInput(body.brokers,current);
