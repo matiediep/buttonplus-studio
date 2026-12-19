@@ -245,7 +245,8 @@ class StudioIncidentPages {
   /** Resynchronizes incident content after placement records the active design. */
   placementConfirmed(device) {
     if(this.#homeyIncidents)
-      void this.sendIncidentPages(device).catch(error=>this.app.runtime.diagnostics?.error('studio-incidents',error));
+      void this.sendIncidentPages(device).catch(error=>this.app.runtime.diagnostics?.error('studio-incidents',error))
+        .finally(()=>this.app.runtime?.schedulePlacementCleanup?.());
   }
 
   /** Stops the feature's subscriptions and source watchers when Studio closes. */

@@ -91,3 +91,17 @@ test('receipt requests immediate garbage collection even below the heap threshol
  await r.placementMemoryCheckpoint('p','placement-after-upload',{total_physical_size:1,external_memory:0});
  assert.deepEqual(received,['placement-after-upload','p']);
 });
+test('the first compact layout upgrades once without reading or duplicating the image pool',async()=>{
+ const {entries,settings}=fixture();
+ const state=workspace('shared'),name=Images.prefix+'b'.repeat(64);
+ Images.write(settings,name,state);
+ const record=entries.get(name);
+ const document=JSON.parse(require('node:zlib').inflateRawSync(Buffer.from(record.packed,'base64')));
+ settings.set(name,{studioImageStorage:1,document,images:record.images});
+ const original=entries.get(key);
+ await Images.migrate(settings,async()=>{});
+ assert(entries.get(name).packed);
+ assert.equal(entries.get(key),original);
+ assert.deepEqual(Images.read(settings,name),state);
+ await Images.migrate(settings,async()=>assert.fail('second migration'));
+});

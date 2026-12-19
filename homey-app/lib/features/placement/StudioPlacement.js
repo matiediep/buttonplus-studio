@@ -411,8 +411,9 @@ class StudioPlacement {
       if(!device.stopped&&device.nativeDesignReady&&device.confirmedDesignToken===token)
         return studio.energyLive?.selection.resync();
     };
-    if(studio.energyLive)void Promise.resolve(device.nativeBindingJob).then(refreshEnergy)
-      .catch(error=>studio.app.runtime?.diagnostics?.error('placement-energy',error));
+    if(device.nativeBindingJob||studio.energyLive)void Promise.resolve(device.nativeBindingJob).then(refreshEnergy)
+      .catch(error=>studio.app.runtime?.diagnostics?.error('placement-energy',error))
+      .finally(()=>studio.app.runtime?.schedulePlacementCleanup?.());
     studio.incidentPages?.placementConfirmed(device);
     return true;
   }

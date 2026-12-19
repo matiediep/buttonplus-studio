@@ -39,13 +39,28 @@ function unpackImage(pool,id){
  return data;
 }
 
-/** Expand a stored record for an editor, compiler, or standalone recovery export. */
-function expand(record,pool){
- if(record?.studioImageStorage!==1)return record;
+/** Decode layout separately so runtime readers never inflate the image pool. */
+function layoutOf(record){
  const document=record.packed
   ?JSON.parse(inflateRawSync(Buffer.from(record.packed,'base64'),{maxOutputLength:maxRecovery}).toString())
   :record.document;
  if(!document||!Array.isArray(record.images))throw Error(invalid);
+ return document;
+}
+
+/** Compress the non-image fields to limit SDK traversal on every settings write. */
+function pack(document,images){
+ const json=JSON.stringify(document);
+ const record={studioImageStorage:1,images};
+ if(Buffer.byteLength(json)>maxRecovery)return {...record,document};
+ record.packed=deflateRawSync(json,{level:3}).toString('base64');
+ if(JSON.stringify(layoutOf(record))!==json)throw Error(invalid);
+ return record;
+}
+
+/** Expand a stored record for an editor, compiler, or standalone recovery export. */
+function expand(record,pool){
+ const document=layoutOf(record);
  const seen=new Map();
  const result=mapAssets(document,id=>{
   if(!seen.has(id))seen.set(id,unpackImage(pool,id));
@@ -59,8 +74,8 @@ function expand(record,pool){
 function read(settings,key,layoutOnly=false){
  const record=settings.get(key);
  if(record?.studioImageStorage!==1)return record;
- if(layoutOnly&&record.document){
-  const layout={...record.document};
+ if(layoutOnly){
+  const layout={...layoutOf(record)};
   delete layout.backgroundAssets;
   return layout;
  }
@@ -89,20 +104,13 @@ function write(settings,key,value,migrating=false){
   if(!migrating&&recovery.includes(key))collect(settings);
   return false;
  }
- const record={studioImageStorage:1,images:[...images],document};
- if(recovery.includes(key)){
-  const json=JSON.stringify(document);
-  if(Buffer.byteLength(json)<=maxRecovery){
-   record.packed=deflateRawSync(json,{level:3}).toString('base64');
-   delete record.document;
-  }
- }
+ const record=pack(document,[...images]);
  if(changed){
   settings.set(poolKey,pool);
   const stored=settings.get(poolKey);
   for(const id of images)if(stored?.[id]!==pool[id])throw Error(invalid);
  }
- if((migrating||record.packed)&&JSON.stringify(expand(record,pool))!==JSON.stringify(value))throw Error(invalid);
+ if(migrating&&JSON.stringify(expand(record,pool))!==JSON.stringify(value))throw Error(invalid);
  settings.set(key,record);
  if(!migrating&&recovery.includes(key))collect(settings);
  return true;
@@ -137,8 +145,13 @@ async function migrate(settings,release){
  if(!settings.getKeys)return;
  for(const key of owners(settings)){
   let value=settings.get(key);
-  if(!value||value.studioImageStorage===1)continue;
-  if(!write(settings,key,value,true))continue;
+  if(!value)continue;
+  if(value.studioImageStorage===1){
+   if(!value.document)continue;
+   const record=pack(value.document,value.images);
+   if(!record.packed)continue;
+   settings.set(key,record);
+  }else if(!write(settings,key,value,true))continue;
   value=undefined;
   await release();
  }
