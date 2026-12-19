@@ -11,6 +11,8 @@ from urllib.parse import urljoin, urlsplit
 
 from aiohttp import ClientTimeout
 
+from .firmware_packages import build
+
 
 def raster(data, boxes, *, alpha=False):
     """Resize once for all screens and emit native bottom-up RGB565 columns."""
@@ -162,9 +164,23 @@ async def send_frame(studio, panel, design, row, stamp, width, height, pixels, *
                     return None
             elif studio.data["applied"].get(panel) is not design or studio.data["placements"].get(panel):
                 return None
-            payload = header+offset.to_bytes(3, "little")+pixels[offset:offset+4075]
             record = design if live else studio.transport.record(panel)
-            await studio.transport.value_batch_locked(panel, record, payload, live=live, route="core/media/frame")
+            nonce = None
+            if pixels and not offset:
+                if live:
+                    nonce, supported = await studio.transport.request_challenge(
+                        studio.transport.endpoint(record), ClientTimeout(total=5), live=True, with_artwork=True)
+                    if not permitted(studio, panel, design, row):
+                        return None
+                else:
+                    supported = build(record.get("firmware", "")) >= 359
+                if supported:
+                    await studio.transport.upload_bulk(panel, "live-art" if live else "artwork",
+                                                       header+bytes(3)+pixels, writer=record, nonce=nonce)
+                    return True
+            payload = header+offset.to_bytes(3, "little")+pixels[offset:offset+4075]
+            await studio.transport.value_batch_locked(panel, record, payload, live=live, nonce=nonce,
+                                                      route="core/media/frame")
     return True
 
 

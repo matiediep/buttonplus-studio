@@ -69,6 +69,12 @@ class StudioBindings {
     this.artwork=null;
     this.artworkPage=null;
   }
+  /** Share the transport selection for player and MQTT artwork. */
+  artworkSender(){
+    const panel=this.panel;
+    return require('./MediaArtwork').sender(()=>panel.homey.app.runtime.panelHttp(),panel.nativeId,
+      ()=>panel.firmwareVersion||panel.getSetting?.('firmware'));
+  }
   /** Start only confirmed, local destinations once the initial live bindings have settled. */
   syncArtwork(){
     const {panel}=this;
@@ -108,7 +114,7 @@ class StudioBindings {
         }
         const host=members?.get(members.get(id)?.coordinator)?.host;
         if(host)return {type:'sonos',host};
-      },bytes=>app.runtime.panelHttp().send(panel.nativeId,'core/media/frame',bytes));
+      },this.artworkSender());
     },350);
     this.artworkTimer.unref?.();
   }
@@ -122,7 +128,7 @@ class StudioBindings {
     if(!native?.token||!native.values.some(row=>row.mediaArt?.preference==='mqtt'&&!row.peerId))return;
     const runtime=panel.homey.app.runtime;
     this.images=require('./MediaArtwork').observeImages(native,runtime.mqtt||runtime.externalMqtt(),
-      bytes=>runtime.panelHttp().send(panel.nativeId,'core/media/frame',bytes));
+      this.artworkSender());
   }
   /** Checks whether both designs use the same live values and media configuration. */
   canReuse(previous,next) {

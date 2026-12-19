@@ -158,13 +158,16 @@ class DesktopLiveValues {
     },{allowInactive:true}));
    }
   }
+  // Resolve the installed version again after a firmware upgrade.
+  const artworkSender=()=>require('../../../vendor/studio/lib/MediaArtwork').sender(()=>this.adapter.httpPanels,id,
+   ()=>this.adapter.live?.get(id)?.firmware||this.adapter.data?.panels?.[id]?.firmware);
   if(applied.values.some(entry=>entry.mediaArt?.preference==='mqtt')){
    subscriptions.push(require('../../../vendor/studio/lib/MediaArtwork').observeImages(applied,this.runtime.mqtt,
-    bytes=>this.adapter.httpPanels.send(id,'core/media/frame',bytes)));
+    artworkSender()));
   }
   if(applied.values.some(entry=>entry.mediaArt&&entry.mediaArt.preference!=='mqtt')){
    const observer=require('../../../vendor/studio/lib/MediaArtwork').observe(applied,
-    require('../../media-players.cjs').resolver(),bytes=>this.adapter.httpPanels.send(id,'core/media/frame',bytes));
+    require('../../media-players.cjs').resolver(),artworkSender());
    if(observer)subscriptions.push(observer);
   }
   subscribing=false;

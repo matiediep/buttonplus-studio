@@ -247,7 +247,8 @@ enum { BULK_BUFFER_BYTES = 8192, BULK_IDLE_US = 10000000, BULK_TOTAL_US = 700000
 typedef struct {
     uint8_t *body;
     size_t size;
-    bool firmware;
+    bool firmware, artwork, live;
+    unsigned generation;
     const char *error;
     SemaphoreHandle_t done;
 } bulk_job;
@@ -280,6 +281,7 @@ typedef struct {
     unsigned generation;
     const char *status;
     SemaphoreHandle_t done;
+    uint8_t **art_body;
     int64_t applied_at, finished_at;
 } value_batch_job;
 static _Atomic(value_batch_job *) pending_value_batch;
@@ -313,6 +315,7 @@ static const char *apply_value_batch(value_batch_job *job) {
         return "409 Conflict";
     if (job->artwork) {
         if(job->size<ART_HEADER || !batch_allow(wire[13],job)) return "403 Forbidden";
+        if(job->art_body)return media_art_install(job->art_body,job->size,esp_timer_get_time());
         return media_art_receive(wire,job->size,esp_timer_get_time());
     }
     if (wire[12]==255) {
@@ -414,6 +417,12 @@ static void process_bulk(void) {
     if (!job) return;
     if (!panel_http_ready()) job->error = "panel_offline";
     else if (firmware_update_trial()) job->error = "firmware_trial";
+    else if(job->artwork) {
+        // Recheck the grant and design on the supervisor after receiving the body.
+        value_batch_job frame = {.bytes=job->body,.size=job->size,.generation=job->generation,
+            .artwork=true,.live=job->live,.art_body=&job->body};
+        if(apply_value_batch(&frame))job->error="invalid_artwork";
+    }
     else job->error = job->firmware ? firmware_update_stage_bulk(&job->body, job->size) :
         panel_design_stage_bulk(&job->body, job->size);
     xSemaphoreGive(job->done);
@@ -436,10 +445,10 @@ static const char *receive_exact(httpd_req_t *req, uint8_t *bytes, size_t size, 
 }
 
 static const char *decrypt_bulk(httpd_req_t *req, uint8_t *body, size_t size, const uint8_t iv[HTTP_IV_BYTES],
-                                const uint8_t key[32]) {
+                                const uint8_t key[32], bool artwork) {
     uint8_t *input = heap_caps_malloc(BULK_BUFFER_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!input) return "upload_memory";
-    const int64_t deadline = esp_timer_get_time() + BULK_TOTAL_US;
+    const int64_t deadline = esp_timer_get_time() + (artwork ? BULK_IDLE_US : BULK_TOTAL_US);
     uint8_t expected[HTTP_TAG_BYTES], supplied[HTTP_TAG_BYTES];
     size_t offset = 0, produced = 0;
     mbedtls_gcm_context gcm;
@@ -493,11 +502,16 @@ static esp_err_t receive_bulk(httpd_req_t *req) {
         httpd_req_get_hdr_value_str(req, "X-BP-Authorization", auth, sizeof(auth)) != ESP_OK)
         return reply(req, "400 Bad Request", "invalid_upload_headers");
     const bool firmware = !strcmp(kind, "firmware");
+    const bool live = !strcmp(kind, "live-art");
+    const bool artwork = live || !strcmp(kind, "artwork");
+    const unsigned generation = atomic_load(&live_generation);
+    if(live && (!live_writer.design_token || live_writer.design_token!=panel_design_token()))
+        return reply(req,"403 Forbidden","upload_unauthorized");
     if (delegated && (!firmware || !panel_http_firmware_can_upload()))
         return reply(req, "403 Forbidden", "upload_unauthorized");
-    char *next = delegated ? firmware_challenge : challenge;
-    const size_t max = firmware ? BULK_FIRMWARE_MAX : DESIGN_MAX_BYTES + 4;
-    if ((!firmware && strcmp(kind, "design")) || req->content_len <= 4 + HTTP_TAG_BYTES ||
+    char *next = delegated ? firmware_challenge : live ? live_challenge : challenge;
+    const size_t max = artwork ? ART_HEADER+3*76800 : firmware ? BULK_FIRMWARE_MAX : DESIGN_MAX_BYTES + 4;
+    if ((!artwork && !firmware && strcmp(kind, "design")) || req->content_len <= (artwork?ART_HEADER:4) + HTTP_TAG_BYTES ||
         req->content_len > max + HTTP_TAG_BYTES)
         return reply(req, "400 Bad Request", "invalid_size");
     if (strcmp(nonce, next)) return reply(req, "409 Conflict", "stale_challenge");
@@ -505,12 +519,12 @@ static esp_err_t receive_bulk(httpd_req_t *req) {
     const int length = snprintf(bound, sizeof(bound), "%s.%s.%s.%u", nonce, kind, iv_hex, (unsigned)size);
     if (strlen(iv_hex) != HTTP_IV_BYTES * 2 || strlen(auth) != 64 ||
         !hex_decode(iv, iv_hex, sizeof(iv)) || !hex_decode(signature, auth, sizeof(signature)) ||
-        !mac_with(delegated ? panel_http_firmware_key() : active.key, delegated ? "BP-FW/1 bulk " : "BP-BULK/1 ",
+        !mac_with(delegated ? panel_http_firmware_key() : live ? live_writer.key : active.key, delegated ? "BP-FW/1 bulk " : "BP-BULK/1 ",
             bound, length, expected) || mbedtls_ct_memcmp(signature, expected, sizeof(signature)))
         return reply(req, "403 Forbidden", "upload_unauthorized");
     renew_nonce(next);
-    protect_transfer();
-    bulk_job job = {.size=size, .firmware=firmware};
+    if(!artwork)protect_transfer();
+    bulk_job job = {.size=size,.firmware=firmware,.live=live,.artwork=artwork,.generation=generation};
     job.body = heap_caps_malloc(size + 15, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!job.body) return bulk_error(req, "upload_memory");
     wifi_ps_type_t power_save;
@@ -518,10 +532,11 @@ static esp_err_t receive_bulk(httpd_req_t *req) {
         esp_wifi_set_ps(WIFI_PS_NONE) == ESP_OK;
     const int64_t started = esp_timer_get_time();
     uint8_t delegated_key[32];
-    const bool key_ok = !delegated || derive_key(panel_http_firmware_key(), delegated_key);
-    const char *error = key_ok ? decrypt_bulk(req, job.body, size, iv, delegated ? delegated_key : encryption_key) :
+    const bool limited = delegated || live;
+    const bool key_ok = !limited || derive_key(live ? live_writer.key : panel_http_firmware_key(), delegated_key);
+    const char *error = key_ok ? decrypt_bulk(req, job.body, size, iv, limited ? delegated_key : encryption_key, artwork) :
         "upload_crypto";
-    if (delegated) mbedtls_platform_zeroize(delegated_key, sizeof(delegated_key));
+    if (limited) mbedtls_platform_zeroize(delegated_key, sizeof(delegated_key));
     if (restore) esp_wifi_set_ps(power_save);
     if (!error && delegated && !panel_http_firmware_matches_upload(job.body, size)) error = "upload_integrity";
     esp_err_t result;
@@ -680,6 +695,7 @@ static esp_err_t get_control_challenge(httpd_req_t *req) {
 }
 
 static esp_err_t get_live_challenge(httpd_req_t *req) {
+    httpd_resp_set_hdr(req, "X-ButtonPlus-Artwork", "1");
     httpd_resp_set_hdr(req, "X-ButtonPlus-Value-Batch", "1");
     return reply(req, "200 OK", live_challenge);
 }

@@ -447,12 +447,14 @@ class PanelTransport:
                 self.receive(panel, "probe/availability", b"online")
                 return record
 
-    async def request_challenge(self, base, timeout, live=False, with_batch_support=False):
+    async def request_challenge(self, base, timeout, live=False, with_batch_support=False, with_artwork=False):
         challenge = "live/challenge" if live else "challenge"
         async with self.session.get(f"{base}/{challenge}", timeout=timeout, allow_redirects=False) as response:
             nonce = (await read_limited(response, 32)).decode("ascii", errors="replace")
             if response.status != 200 or not NONCE.fullmatch(nonce):
                 raise ValueError("Het paneel gaf geen geldige HTTP-uitdaging.")
+            if with_artwork:
+                return nonce, response.headers.get("X-ButtonPlus-Artwork") == "1"
             return (nonce, response.headers.get("X-ButtonPlus-Value-Batch") == "1") if with_batch_support else nonce
 
     @staticmethod
@@ -706,36 +708,53 @@ class PanelTransport:
     async def upload(self, panel, token, wire):
         await self.upload_bulk(panel, "design", token + wire)
 
-    async def upload_bulk(self, panel, kind, payload):
-        record = self.record(panel)
+    async def upload_bulk(self, panel, kind, payload, *, writer=None, nonce=None):
+        """Use one authenticated body per image, preserving separate owner and live permissions."""
+        live = kind == "live-art"
+        artwork = live or kind == "artwork"
+        if artwork and (not 21 < len(payload) <= 230421 or not writer):
+            raise ValueError("Ongeldige media-afbeelding.")
+        record = writer if live else self.record(panel)
         key, base = bytes.fromhex(record["key"]), self.endpoint(record)
-        self.remote_challenges.pop(panel, None)
+        if not live:
+            cached = self.remote_challenges.pop(panel, None)
+            nonce = cached if artwork else None
         for attempt in range(2):
-            if attempt:
+            if attempt and not artwork:
                 await asyncio.sleep(1.5)
-            nonce = await self.request_challenge(base, ClientTimeout(total=5))
-            iv = secrets.token_bytes(12)
-            size = len(payload)
-            bound = f"BP-BULK/1 {panel}{nonce}.{kind}.{iv.hex()}.{size}".encode()
-            headers = {"Content-Type": CONTENT_TYPE, "X-BP-Kind": kind, "X-BP-Challenge": nonce,
-                       "X-BP-IV": iv.hex(), "X-BP-Authorization": sign(key, bound).hex()}
-            async with self.session.post(f"{base}/upload", headers=headers, data=aes(key).encrypt(iv, payload, None),
-                                         timeout=ClientTimeout(total=85), allow_redirects=False) as response:
-                if response.status != 202:
-                    try:
-                        reason = (await read_limited(response, 256)).decode("ascii")
-                    except (ValueError, OSError, TimeoutError, ClientError):
-                        reason = ""
-                    if attempt == 0 and response.status == 408 and reason == "upload_idle_timeout":
-                        continue
-                    detail = BULK_ERRORS.get(reason)
-                    message = f"Het paneel weigerde de {kind}-upload (HTTP {response.status})."
-                    raise ValueError(f"{message} {detail}" if detail else message)
-                receipt = json.loads(await read_limited(response, 256))
-            if (not isinstance(receipt, dict) or receipt.get("bytes") != size or
-                    not isinstance(receipt.get("challenge"), str) or not NONCE.fullmatch(receipt["challenge"])):
-                raise ValueError("Het paneel gaf een ongeldige ontvangstbevestiging.")
-            self.remote_challenges[panel] = receipt["challenge"]
+            try:
+                if not nonce or attempt:
+                    nonce = await self.request_challenge(base, ClientTimeout(total=5), live=True) if live else (
+                        await self.request_challenge(base, ClientTimeout(total=5)))
+                iv = secrets.token_bytes(12)
+                size = len(payload)
+                bound = f"BP-BULK/1 {panel}{nonce}.{kind}.{iv.hex()}.{size}".encode()
+                headers = {"Content-Type": CONTENT_TYPE, "X-BP-Kind": kind, "X-BP-Challenge": nonce,
+                           "X-BP-IV": iv.hex(), "X-BP-Authorization": sign(key, bound).hex()}
+                async with self.session.post(f"{base}/upload", headers=headers, data=aes(key).encrypt(iv, payload, None),
+                                             timeout=ClientTimeout(total=12 if artwork else 85), allow_redirects=False) as response:
+                    if response.status != 202:
+                        try:
+                            reason = (await read_limited(response, 256)).decode("ascii")
+                        except (ValueError, OSError, TimeoutError, ClientError):
+                            reason = ""
+                        if attempt == 0 and response.status == 408 and reason == "upload_idle_timeout":
+                            continue
+                        if artwork and not attempt and response.status in (409, 503):
+                            continue
+                        detail = BULK_ERRORS.get(reason)
+                        message = f"Het paneel weigerde de {kind}-upload (HTTP {response.status})."
+                        raise ValueError(f"{message} {detail}" if detail else message)
+                    receipt = json.loads(await read_limited(response, 256))
+                if (not isinstance(receipt, dict) or receipt.get("bytes") != size or
+                        not isinstance(receipt.get("challenge"), str) or not NONCE.fullmatch(receipt["challenge"])):
+                    raise ValueError("Het paneel gaf een ongeldige ontvangstbevestiging.")
+            except (ClientError, TimeoutError, OSError):
+                if not artwork or attempt:
+                    raise
+                continue
+            if not live:
+                self.remote_challenges[panel] = receipt["challenge"]
             return
 
     async def deploy_locked(self, panel, wire, before_commit):
