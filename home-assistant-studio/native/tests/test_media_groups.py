@@ -215,3 +215,32 @@ class TestMediaGroups(IsolatedAsyncioTestCase):
         await gesture(1, MEDIA_VOLUME_REPEAT)
         await gesture(2, 28)
         self.assertEqual(writes, [plus, minus, plus])
+
+
+class TestSonosMute(IsolatedAsyncioTestCase):
+    async def test_group_and_solo_mute(self):
+        """Use every group member, then follow a player that leaves the group."""
+        from custom_components.buttonplus_studio.sonos_group_mute import snapshot, anchors
+        from custom_components.buttonplus_studio.panel_automation import switch_entity
+        a, b = "media_player.one", "media_player.two"
+        def player(entity, muted, members):
+            """Model a mute-capable Sonos speaker."""
+            return State(entity, "playing", {"is_volume_muted": muted, "group_members": members,
+                         "supported_features": MediaPlayerEntityFeature.VOLUME_MUTE})
+        states = {a: player(a, False, [a, b]), b: player(b, True, [a, b])}
+        hass = SimpleNamespace(states=SimpleNamespace(get=states.get), services=SimpleNamespace(async_call=AsyncMock()))
+        registry = SimpleNamespace(async_get=lambda _: SimpleNamespace(platform="sonos", disabled_by=None, hidden_by=None))
+        groups = MediaGroups(hass, registry)
+        self.assertEqual(switch_entity(f"ha-entity:{b}|sonos_group_mute.{b}"), b)
+        self.assertEqual(snapshot(hass, registry, states[b]), ([a, b], False))
+        await groups.mute(b, "toggle")
+        hass.services.async_call.assert_awaited_with("media_player", "volume_mute",
+            {"entity_id": [a, b], "is_volume_muted": True}, blocking=True)
+        old = states[b]
+        states[b] = player(b, True, [])
+        self.assertEqual(anchors(b, old, states[b]), {a, b})
+        await groups.mute(b, "toggle")
+        hass.services.async_call.assert_awaited_with("media_player", "volume_mute",
+            {"entity_id": [b], "is_volume_muted": False}, blocking=True)
+        with self.assertRaises(ValueError):
+            await groups.mute(a, "toggle")

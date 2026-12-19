@@ -98,6 +98,27 @@ async function adjustGroupVolume(id,node,step,request=fetch) {
   await soap(node.host,'GroupRenderingControl','SetRelativeGroupVolume',{InstanceID:0,Adjustment:step},request);
 }
 
+/** Reads and optionally changes the coordinator's mute flag without touching volume levels. */
+async function groupMute(id,node,next,request=fetch) {
+  await verifyPlayer(node?.host,id,request);
+  /** Only a valid Sonos boolean may drive a toggle. */
+  const read=async()=>{
+    const result=await soap(node.host,'GroupRenderingControl','GetGroupMute',{InstanceID:0},request);
+    const value=field(result,'CurrentMute').trim();
+    if(!/^(0|1|true|false)$/i.test(value))throw new Error('Ongeldige dempstatus van Sonos.');
+    return /^(1|true)$/i.test(value);
+  };
+  const current=await read();
+  if(!next)return current;
+  const target=next(current);
+  if(typeof target!=='boolean')throw new Error('Ongeldige dempstand.');
+  if(target===current)return current;
+  await soap(node.host,'GroupRenderingControl','SetGroupMute',{InstanceID:0,DesiredMute:Number(target)},request);
+  const confirmed=await read();
+  if(confirmed!==target)throw new Error('Sonos heeft de groepsstand niet bevestigd.');
+  return confirmed;
+}
+
 async function entries(host,request){
   const favorites=[];
   for(let offset=0;offset<128;){
@@ -323,4 +344,4 @@ async function readFavorites(host,request,expected){
   });
 }
 
-module.exports={readFavorites,adjustGroupVolume,findPlayer,pairedHosts,pairedTopology,readTopology,topology,sonosId,playPaired,changePaired,topologyAt,isPrivateIPv4,atPlayer,discoveredTopology};
+module.exports={groupMute,readFavorites,adjustGroupVolume,findPlayer,pairedHosts,pairedTopology,readTopology,topology,sonosId,playPaired,changePaired,topologyAt,isPrivateIPv4,atPlayer,discoveredTopology};

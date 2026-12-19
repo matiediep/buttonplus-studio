@@ -214,6 +214,16 @@ class StudioBindings {
         return;
       }
       const device=await readDeviceOnce(this.panel.homey.app,deviceReads,id);
+      if(capabilityId==='sonos_group_mute'){
+        if(generation!==this.generation)return;
+        this.instances.push(panel.homey.app.studio.mediaGroups.observeMute(device,reading=>{
+          if(generation!==this.generation)return;
+          for(const key of switchOverrides.get(source)||[])panel.stateOverrides?.delete(key);
+          this.setValue(source,reading);
+          this.enqueueSource(generation,source,switchOverrides.has(source));
+        }));
+        return;
+      }
         const capability=device.capabilitiesObj?.[capabilityId];
         if(!capability && !requiredSources.has(source))return;
       if(!capability)throw new Error('Een gekoppelde apparaatfunctie is niet beschikbaar.');

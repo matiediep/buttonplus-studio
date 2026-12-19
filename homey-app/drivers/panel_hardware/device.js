@@ -474,8 +474,8 @@ class StudioPanel extends Device {
           return code === 6;
         });
       } catch (error) {
-        const current = await this.homey.app.getHomeyDeviceById(id);
-        const value = current.capabilitiesObj?.[capability]?.value;
+        const states=await studio.readNativeSwitchStates([switching]);
+        const value=states.get(switching.source);
         if (typeof value === 'boolean') await this.homey.app.runtime.native.button(this.nativeId,page,idx,value);
         throw error;
       }

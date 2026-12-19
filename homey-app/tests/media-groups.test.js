@@ -268,3 +268,40 @@ test('a BluOS favorite from a member uses the matching preset ID on the coordina
  await require('../lib/StudioMediaFavorites').playGroup({},null,member,leader,'7');
  assert.deepEqual(writes,[['living','12']]);
 });
+
+test('Sonos group mute follows the coordinator, works solo and requires all delegated rooms',async t=>{
+ const player=(id,uid)=>({id,driverId:'homey:app:com.sonos:cloud',data:{householdId:'test',playerId:uid}});
+ const anchor=player('a','RINCON_111111111111'),peer=player('b','RINCON_222222222222');
+ const players={a:anchor,b:peer},states={a:false,b:false},writes=[],updates=[];
+ const homey={devices:{getDevice:async({id})=>players[id]}};
+ let grouped=true,bad=false;
+ const service=new StudioMediaGroups(homey,{request:async(url,{body}={})=>{
+   const id=url.includes('192.168.1.11:')?'b':'a';
+   if(!body)return reply('<root><UDN>uuid:'+players[id].data.playerId+'</UDN></root>');
+   const write=body.includes('SetGroupMute');
+   if(write){
+     assert.match(body,/<DesiredMute>[01]<\/DesiredMute>/);
+     states[id]=body.includes('<DesiredMute>1');
+     writes.push([id,states[id]]);
+   }
+   const verb=write?'SetGroupMute':'GetGroupMute';
+   return reply('<Envelope><Body><'+verb+'Response><CurrentMute>'+
+     (bad?'unknown':Number(states[id]))+'</CurrentMute></'+verb+'Response></Body></Envelope>');
+ }});
+ service.readSonos=async()=>new Map(Object.values(players).map(({id,data})=>[data.playerId,{
+   coordinator:grouped?peer.data.playerId:data.playerId,host:'192.168.1.'+(id==='a'?10:11)}]));
+ const Actions=require('../lib/features/panel-control/StudioButtonActions');
+ const actions=new Actions({app:{api:homey},mediaGroups:service});
+ const action='toggle|a|sonos_group_mute';
+ const observer=service.observeMute(anchor,reading=>updates.push(reading.value));
+ t.after(()=>observer.destroy());
+ await assert.rejects(actions.executeButtonAction(action,['a']),/gedeeld/);
+ assert.equal((await actions.executeButtonAction(action,['a','b'])).value,true);
+ grouped=false;
+ await Promise.all([actions.executeButtonAction(action),actions.executeButtonAction(action)]);
+ assert.deepEqual(writes,[['b',true],['a',true],['a',false]]);
+ assert.deepEqual(updates,[false,true,false]);
+ bad=true;
+ await assert.rejects(actions.executeButtonAction(action),/dempstatus/);
+ assert.equal(writes.length,3);
+});

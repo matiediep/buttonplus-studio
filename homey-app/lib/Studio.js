@@ -526,14 +526,20 @@ class Studio {
           lightRooms=LightRooms.groups(items);
           scenes=await LightScenes.catalogue(this.app.api,this.homey.settings,items);
         }
-        return Object.values(items).map(d=>({
-          id:d.id,name:d.name,driverId:d.driverId,class:d.class,virtualClass:d.virtualClass,...coverMetadata(d),mediaFavorites:mediaFavorites[d.id],mediaGroups:mediaGroups[d.id],zone:typeof d.zone==='string'?d.zone:d.zone?.id??null,
-          capabilities:Object.values(d.capabilitiesObj||{}).map(c=>({
-            id:c.id,title:c.title||c.id,type:c.type,getable:c.getable,setable:c.setable,scenes:LightScenes.labels(scenes,d.id+"|"+c.id),
-            value:c.value,units:c.units||'',min:c.min,max:c.max,step:c.step,values:c.values,
-            readsPlayerVolume:BluOSVolume.supports(d,c.id),relative:null,
-          })),
-        }));
+        const {muteCapability}=require('./StudioMediaGroups');
+        return Object.values(items).map(d=>{
+          const capabilities=Object.values(d.capabilitiesObj||{});
+          const mute=muteCapability(d);
+          if(mute)capabilities.push({...mute,title:translate(this.homey,mute.title)});
+          return {
+            id:d.id,name:d.name,driverId:d.driverId,class:d.class,virtualClass:d.virtualClass,...coverMetadata(d),mediaFavorites:mediaFavorites[d.id],mediaGroups:mediaGroups[d.id],zone:typeof d.zone==='string'?d.zone:d.zone?.id??null,
+            capabilities:capabilities.map(c=>({
+              id:c.id,title:c.title||c.id,type:c.type,getable:c.getable,setable:c.setable,scenes:LightScenes.labels(scenes,d.id+"|"+c.id),
+              value:c.value,units:c.units||'',min:c.min,max:c.max,step:c.step,values:c.values,
+              readsPlayerVolume:BluOSVolume.supports(d,c.id),relative:null,
+            })),
+          };
+        });
       }),
       this.app.api.flow.getFlows(uncached).then(items=>flowChoices(items,'flow')),
       this.app.api.flow.getAdvancedFlows(uncached).then(items=>flowChoices(items,'advancedflow')),
@@ -573,7 +579,7 @@ class Studio {
   }
 
   /** Reads current preview values using targeted media-player lookups. */
-  async previewValues(sources) {
+  async previewValues(sources,allowed) {
     if(!Array.isArray(sources)||sources.length>128)throw new Error('Ongeldige lijst met previewbronnen.');
     const isAggregate=source=>DevicePages.solarSpec(source)||DevicePages.energyFlowSpec(source);
     const aggregates=[...new Set(sources)].filter(isAggregate);
@@ -628,7 +634,10 @@ class Studio {
       }
       const device=await this.app.api.devices.getDevice({id,$cache:false,$updateCache:false}).catch(()=>null);
       if(!device)return null;
+      const mute=ids.includes('sonos_group_mute')?
+        await this.mediaGroups.mute(device,null,allowed).catch(()=>require('./StudioMediaGroups').muteCapability(device)):null;
       return {id,name:device.name,capabilities:ids.flatMap(id=>{
+        if(id==='sonos_group_mute')return mute?[{...mute,title:translate(this.homey,mute.title)}]:[];
         const cap=device.capabilitiesObj?.[id];
         return cap?[{id,title:cap.title||id,value:cap.value,type:cap.type,units:cap.units||'',getable:cap.getable,
           ...(cap.type==='enum'?{values:cap.values}:{})}]:[];
@@ -807,7 +816,9 @@ class Studio {
       if (!devices.has(id))
         devices.set(id, Promise.resolve().then(() => this.app.getHomeyDeviceById(id)).catch(() => null));
       const device = await devices.get(id);
-      const value = device?.capabilitiesObj?.[capability]?.value;
+      const value = capability==='sonos_group_mute'?
+        await this.mediaGroups.mute(device).then(item=>item.value).catch(()=>undefined):
+        device?.capabilitiesObj?.[capability]?.value;
       if (device?.available !== false && typeof value === 'boolean') states.set(source,value);
     }));
     return states;

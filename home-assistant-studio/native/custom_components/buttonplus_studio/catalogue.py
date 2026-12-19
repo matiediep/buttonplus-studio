@@ -3,6 +3,7 @@ from datetime import date
 import math
 import re
 
+from . import sonos_group_mute
 from homeassistant.components.climate.const import ClimateEntityFeature
 from homeassistant.components.cover.const import CoverEntityFeature
 from homeassistant.components.media_player.const import MediaPlayerEntityFeature
@@ -294,6 +295,11 @@ class DeviceCatalogue:
                                            motion.get(state.state), "enum"))
         if state.domain == "media_player":
             represented.add("volume_level")
+            if sonos_group_mute.supports(entry, state):
+                _, muted = sonos_group_mute.snapshot(self.hass, self.entities, state)
+                group = capability(state, sonos_group_mute.KIND, "Groep dempen", muted, "boolean")
+                group["setable"] = True
+                capabilities.append(group)
             features = int(attributes.get("supported_features") or 0)
             capabilities[0]["mediaClass"] = attributes.get("device_class")
             playback = MediaPlayerEntityFeature.PLAY | MediaPlayerEntityFeature.PAUSE

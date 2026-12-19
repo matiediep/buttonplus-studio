@@ -6,6 +6,7 @@ import re
 import secrets
 
 from aiohttp import ClientError
+from . import sonos_group_mute
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
@@ -83,6 +84,9 @@ def button_states(data):
 
 
 def switch_entity(source):
+    """Accept an exact registered switch or Sonos group source."""
+    if (parts := source_parts(source)) and parts[1] == f"{sonos_group_mute.KIND}.{parts[2]}" and parts[2].startswith("media_player."):
+        return parts[2]
     if (parts := source_parts(source)) and parts[1] == f"onoff.{parts[2]}" and parts[2].split(".", 1)[0] in SWITCH_DOMAINS:
         return parts[2]
     return None
@@ -581,10 +585,11 @@ class PanelAutomation:
 
     def entity_changed(self, entity, before, after):
         """Update panel switches that use the changed entity."""
-        if (before and before.state) == (after and after.state):
+        anchors = sonos_group_mute.anchors(entity, before, after)
+        if not anchors and (before and before.state) == (after and after.state):
             return
         for panel in self.studio.confirmed_panel_ids():
-            entries = [row for row in self.bindings(panel) if switch_entity(row["source"]) == entity]
+            entries = [row for row in self.bindings(panel) if switch_entity(row["source"]) in (anchors or {entity})]
             if entries:
                 overrides = self.overrides.get(panel, {})
                 for row in entries:
@@ -596,6 +601,8 @@ class PanelAutomation:
         _, capability = self.studio.devices.reading(source)
         if not entity or not capability or not capability.get("setable"):
             raise ValueError("The Home Assistant switch entity is unavailable.")
+        if entity.startswith("media_player."):
+            return await self.studio.media_groups.mute(entity, action)
         await self.hass.services.async_call(
             entity.split(".", 1)[0], {"on": "turn_on", "off": "turn_off", "toggle": "toggle"}[action],
             {"entity_id": entity}, blocking=True,

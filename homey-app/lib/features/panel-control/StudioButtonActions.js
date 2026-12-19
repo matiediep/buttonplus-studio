@@ -119,7 +119,12 @@ class StudioButtonActions {
   }
 
   /** Calculates and sends a write for a Homey capability. */
-  async runCapabilityButtonAction(deviceId, capabilityId, nextValue) {
+  async runCapabilityButtonAction(deviceId, capabilityId, nextValue, allowed) {
+    if(capabilityId==='sonos_group_mute'){
+      const player=await this.studio.app.api.devices.getDevice({id:deviceId,$cache:false,$updateCache:false});
+      const {value}=await this.studio.mediaGroups.mute(player,nextValue,allowed);
+      return {deviceId,capabilityId,value};
+    }
     return this.queueCapabilityAction(deviceId, capabilityId,
       (device, capability) => this.writeCapability(device, capability, deviceId, capabilityId, nextValue(capability)));
   }
@@ -193,7 +198,7 @@ class StudioButtonActions {
   }
 
   /** Dispatches a configured action to its Homey, media or MQTT integration. */
-  async executeButtonAction(action) {
+  async executeButtonAction(action,allowed) {
     if(action.startsWith('media-favorite|'))return this.studio.playMediaFavorite(action);
     if(action.startsWith('media-group-control|'))return this.studio.controlMediaGroup(action);
     if(action.startsWith('media-group-'))return this.studio.mediaGroupCommand(action);
@@ -257,7 +262,7 @@ class StudioButtonActions {
         if (type!=='toggle') return type==='on';
         if (typeof capability.value !== 'boolean') throw new Error('De actuele schakelstand is niet beschikbaar.');
         return !capability.value;
-      });
+      },allowed);
     }
     if ((type === 'flow' || type === 'advancedflow') && id && capabilityId === undefined) {
       await this.runButtonFlow(type, id);
