@@ -1509,8 +1509,7 @@ function panelInspector(p,pg,editable,manage=false){
   <div class="compose-page-actions">
   ${cmd('rename',studioT('Naam wijzigen'))}
   ${pg.enabled&&!DevicePages.isSwitch(state,pg)&&DevicePages.startPage(p,state)!==pg?cmd('start',studioT('Als startpagina instellen')):''}
-  ${index>=0&&!template?`${design?cmd('clone',studioT('Eigen kopie bewerken')):''}
-   ${state[kind].length?cmd('shelf',studioT('Uit bibliotheek')):''}
+  ${index>=0&&!template?`${state[kind].length?cmd('shelf',studioT('Uit bibliotheek')):''}
    ${kind==='modules'&&!design?'<button type="button" data-device-picker="new-module-device">'+studioT('Vanuit een Homey-apparaat')+'</button>':''}
    ${design?cmd('clear',studioT('Onderdeel losmaken'),'','quiet'):''}`:''}
   <div class="compose-layout-actions">
@@ -1526,8 +1525,7 @@ function panelInspector(p,pg,editable,manage=false){
  const active=editor?.inlineScreen;
  return `${template?templateCaption(template,labels):`<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>`}
   ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):''}
-  ${index>=0&&!design&&template?designGestures()+panelLinkControls(p,pg,part):''}
-  ${index<0&&!template&&design?cmd('clone',studioT('Eigen kopie bewerken')):''}`;
+  ${index>=0&&!design&&template?designGestures()+panelLinkControls(p,pg,part):''}`;
 }
 
 /** Page navigation belongs to the preview, including inside the two detailed editors. */
@@ -1922,7 +1920,6 @@ function preparePanelPart(p,pg,part,copy){
  if(fresh){
   const id=editor.item.id;
   if(copy)editor.item=structuredClone({...design,id});
-  if(copy&&kind==='screens')editor.item.elements=DisplayModel.editScreen(state,{...editor.item,elements:design.elements||defaultElements(design)}).elements;
   if(copy&&kind==='modules'){editor.item.topLabels=DisplayModel.topLabels(design);delete editor.item.top;}
   editor.item.name=(pg.name+' · '+part.title).slice(0,50);
   editor.original=JSON.stringify(editor.item);
@@ -2107,12 +2104,6 @@ async function panelDesignAction(b,command,value){
   case 'start':
    if(!DevicePages.navigable(state,p).includes(pg))return;
    rememberPanelChange();p.startPageId=pg.id;panelPreviewPages.delete(p.id);resetPreviewHistory(p,true);mark();showPanelDesign('edit');break;
-  case 'clone':{
-   const open=()=>editPanelPart(p,pg,{...part,index:panelDesign.slot},true);
-   if(part.design?.elements?.some(item=>item.source))await openWithEditorCatalogue(b,open);
-   else open();
-   break;
-  }
   case 'clear':
    if(!part.template)commitPanelPages(p,p.pages.map(q=>q===pg?withPanelPart(pg,part.slot,null):q),pg.id);
    break;
@@ -2285,7 +2276,6 @@ function designShelf(p,pg,part){
   ${groups.map(group=>actionOption(group.id,group.name,panelDesign.filter)).join('')}</select></label>
   <div class="compose-list">${list}</div>
   ${chosen?panelCommand('apply',studioT('Toepassen')+' · '+chosen.name,'','primary'):''}
-  ${part.design&&!chosen?panelCommand('clone',studioT('Eigen kopie bewerken')):''}
   ${panelCommand('edit',studioT('Annuleren'))}`;
 }
 

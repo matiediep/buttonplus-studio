@@ -52,7 +52,6 @@ const StudioMessages = {
   "Sjabloon bewerken": ["Edit template","Modifier le modèle","Vorlage bearbeiten","Editar plantilla"],
   "Snelkoppelingen": ["Shortcuts","Raccourcis","Verknüpfungen","Accesos directos"],
   "Knop bewerken": ["Edit button","Modifier le bouton","Taste bearbeiten","Editar botón"],
-  "Eigen kopie bewerken": ["Edit a separate copy","Modifier une copie","Eigene Kopie bearbeiten","Editar una copia"],
   "Uit bibliotheek": ["From library","Depuis la bibliothèque","Aus der Bibliothek","Desde la biblioteca"],
   "Kies een ontwerp": ["Choose a design","Choisir un design","Entwurf auswählen","Elegir un diseño"],
   "Onderdeel losmaken": ["Detach component","Détacher le composant","Komponente lösen","Desvincular componente"],

@@ -862,6 +862,18 @@ for(const edition of editions){
   assert.equal(draft.icons[0],'bulb');
   assert.equal(DevicePages.activeNavigationEntry(state,p,pg,button).gesture,'click');
  });
+ test(edition+' omits the separate copy command from page management and library choices',()=>{
+  const {ui,p,pg}=fixture();
+  ui.libraryGroups=()=>[];
+  ui.showPanelDesign('manage',2);
+  const management=ui.panelInspector(p,pg,true);
+  assert.match(management,/compose-shelf/);
+  assert.doesNotMatch(management,/compose-clone/);
+  ui.showPanelDesign('shelf',2);
+  const library=ui.panelInspector(p,pg,true);
+  assert.match(library,/compose-inspect/);
+  assert.doesNotMatch(library,/compose-clone/);
+ });
  test(edition+' edits the main display in place and leaves button and module selection intact',async()=>{
   const {ui,p,pg}=fixture();
   ui.catalog={};
@@ -879,7 +891,7 @@ for(const edition of editions){
    assert.equal(ui.editor.placement.slot,-1);
    assert.match(ui.panelCanvas(p,pg),/editing-(new|original).*compose-select/s);
    assert.match(ui.panelInspector(p,pg,true),/inline-fields-(new|original)/);
-   assert.doesNotMatch(ui.panelInspector(p,pg,true),/Hoofdscherm bewerken|Uit bibliotheek|Onderdeel losmaken/);
+   assert.doesNotMatch(ui.panelInspector(p,pg,true),/Hoofdscherm bewerken|Uit bibliotheek|Onderdeel losmaken|compose-clone/);
    await ui.panelDesignAction({},'cancel-key');
    assert.equal(pg.screen,id);
   }
