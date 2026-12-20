@@ -1069,6 +1069,9 @@ for(const edition of editions){
    await ui.panelDesignAction({},'settings-tab','template');
    assert.match(html(),/data-default-tab="template" aria-pressed="true"[^]*data-template-appearance/);
    assert.doesNotMatch(html(),/geldt voor alle pagina|data-button-layout/);
+   const title=ui.moduleSourceTitle(item);
+   assert.ok(html().includes('<summary>'+title+'</summary><div class="screen-section-fields"><div data-module-source>'));
+   assert.doesNotMatch(html(),/data-compose-devices|data-reset-appearance/);
    assert.match(html(),/data-template-appearance data-module-sections/);
    if(kind==='lamp')assert.match(html(),/data-screen-section="actions" open[^]*lamp-press[^]*data-screen-section="detail"[^]*data-screen-section="overview"[^]*lamp-overview/);
    if(kind==='media')assert.match(html(),/media-default-volume-step/);
@@ -1387,6 +1390,7 @@ for(const edition of editions){
    ui.bindPageTemplateAppearance(form,{kind:value});
    assert.match(group.innerHTML,/data-appearance-color="background"/);
    assert.match(group.innerHTML,/data-appearance-icon=/);
+   assert.doesNotMatch(group.innerHTML,/data-reset-appearance>/);
   }
  });
  test(edition+' stages page options until save and keeps the original on cancel',async()=>{

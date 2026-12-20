@@ -17,7 +17,11 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   const alarm={id:'studio-homey-buienalarm',name:'Homey location',driverId:'homey:app:com.cyclone-software.buienalarm:forecast',capabilities:[]};
   context.catalog={homey:true,devices:[alarm,knmi,meteo]};view=html('');assert(view.includes('Weerapps en weerstations op Homey'));assert(view.includes('Buienalarm · Homey location'));assert(view.includes('Internet · Open-Meteo'));
   view=html("weatherTemplateProvider='studio-homey-buienalarm'");assert(view.includes('data-action="insert-weather-template"'));assert(!view.includes('data-weather-query'));assert(!view.includes('data-weather-source'));assert(view.includes('Standaardweer van Homey — geen weerdata beschikbaar'));
-  context.catalog.homey=false;view=html('');assert(!view.includes('studio-homey-buienalarm'));assert(!view.includes('homey-knmi'));assert(!view.includes('Weerapps en weerstations op Homey'));
+  context.studioSourceController=id=>id.startsWith('ha-entity:')?'home-assistant':undefined;
+  context.catalog.devices.push({...knmi,id:'ha-entity:weather.home',name:'HA station'});
+  view=html('');
+  assert.match(view,/Weerapps en weerstations op Homey[^]*Homey KNMI[^]*Via Home Assistant[^]*HA station/);
+  context.catalog.homey=false;view=html('');assert(view.includes('Via Home Assistant'));assert(!view.includes('studio-homey-buienalarm'));assert(!view.includes('homey-knmi'));assert(!view.includes('Weerapps en weerstations op Homey'));
   context.catalog.homey=true;context.configuration.homeyConnection={connected:false};view=html('');assert(!view.includes('studio-homey-buienalarm'));delete context.configuration.homeyConnection;
   const gps={id:'studio-buienradar-gps:52,5',name:'GPS Utrecht',driverId:'buienradar-gps:forecast',capabilities:[]};
   const wms={id:'studio-knmi-wms:52,5',name:'KNMI Utrecht',driverId:'knmi-wms:forecast',capabilities:[]};

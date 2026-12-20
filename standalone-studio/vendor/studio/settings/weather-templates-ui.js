@@ -4,9 +4,10 @@ let weatherPlaceQuery='',weatherPlaceResults=[],weatherPlaceError='',weatherPlac
 let weatherPageSelection=null;
 function weatherTemplateContent(){
  const dialog=$('#weather-template-picker'),allowHomey=catalog?.homey!==false&&(!configuration?.homeyConnection||configuration.homeyConnection.connected===true);
+ const fromAssistant=source=>catalog?.nativeHomeAssistant||typeof studioSourceController==='function'&&studioSourceController(source.id)==='home-assistant';
  const sources=WeatherTemplates.sources(catalog).filter(source=>
   (!weatherPageSelection||WeatherTemplates.supportsPageSource(source,weatherPageSelection.radar))&&
-  (allowHomey||catalog?.nativeHomeAssistant||WeatherTemplates.providers.some(p=>p.online&&p.name===source.provider)));
+  (allowHomey||fromAssistant(source)||WeatherTemplates.providers.some(p=>p.online&&p.name===source.provider)));
  const supported=WeatherTemplates.providers.filter(provider=>provider.online&&(!catalog?.weatherProviders||catalog.weatherProviders.includes(provider.id))&&
   (!weatherPageSelection||Boolean(provider.radar)===weatherPageSelection.radar));
  const online=supported.find(provider=>provider.id===weatherTemplateProvider);
@@ -18,7 +19,9 @@ function weatherTemplateContent(){
  const installed=sources.filter(source=>!supported.some(provider=>provider.name===source.provider));
  const builtin=installed.find(source=>source.id===WeatherTemplates.homeyDefaultId);
  const sourceOption=s=>`<option value="${esc(s.id)}" ${s.id===weatherTemplateProvider?'selected':''}>${esc(studioT(s.provider))} · ${esc(s.name)}</option>`;
- const groups=installed.filter(s=>s!==builtin).map(sourceOption).join('');
+ const sourceGroup=(label,items)=>items.length?`<optgroup label="${esc(studioT(label))}">${items.map(sourceOption).join('')}</optgroup>`:'';
+ const groups=sourceGroup('Weerapps en weerstations op Homey',installed.filter(s=>s!==builtin&&!fromAssistant(s)))+
+  sourceGroup('Via Home Assistant',installed.filter(s=>s!==builtin&&fromAssistant(s)));
  const defaultOption=catalog?.homey===true&&allowHomey&&!weatherPageSelection?.radar?(builtin?sourceOption(builtin):
   `<option value="" disabled>${studioT('Standaardweer van Homey — geen weerdata beschikbaar')}</option>`):'';
  const layouts=source?WeatherTemplates.available(source):[];
@@ -44,7 +47,7 @@ function weatherTemplateContent(){
   <small>${studioT(sourceLinks[online.id][1])} <a href="${sourceLinks[online.id][0]}" target="_blank" rel="noopener noreferrer">${esc(online.name)}</a>${['open-meteo','knmi-wms','met-norway'].includes(online.id)?' · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>':''}${online.id==='dwd-bright-sky'?' · <a href="https://www.dwd.de/EN/ourservices/opendata/opendata.html" target="_blank" rel="noopener noreferrer">DWD Open Data</a>':''}${online.id==='met-norway'?` · <a href="https://docs.api.met.no/doc/TermsOfService.html" target="_blank" rel="noopener noreferrer">${studioT('Gebruiksvoorwaarden')}</a>`:''}</small></section>`:'';
  dialog.innerHTML=`<div class="modalhead"><div><h2 id="weather-template-title">${studioT(weatherPageSelection?'Weerbron':'Weersjablonen')}</h2><p>${studioT(weatherPageSelection?'Kies de bron voor deze weerpagina.':'Kies een weerbron en een voorbeeld. De objecten worden automatisch gekoppeld.')}</p></div>
   <button type="button" data-action="close-weather-templates" aria-label="${studioT('Venster sluiten')}">✕</button></div>
-  <div class="modalbody"><div class="weather-template-fields"><label class="field"><span>${studioT('Weerbron')}</span><select data-weather-provider><option value="" ${!weatherTemplateProvider?'selected':''}>${studioT('Kies een weerbron')}</option><optgroup label="${studioT('Rechtstreeks van internet')}">${supported.map(provider=>`<option value="${provider.id}" ${provider.id===weatherTemplateProvider?'selected':''}>Internet · ${esc(provider.name)}</option>`).join('')}</optgroup>${defaultOption}${groups?`<optgroup label="${studioT(catalog?.nativeHomeAssistant?'Via Home Assistant':'Weerapps en weerstations op Homey')}">${groups}</optgroup>`:''}</select></label>${dayStyle}</div>
+  <div class="modalbody"><div class="weather-template-fields"><label class="field"><span>${studioT('Weerbron')}</span><select data-weather-provider><option value="" ${!weatherTemplateProvider?'selected':''}>${studioT('Kies een weerbron')}</option><optgroup label="${studioT('Rechtstreeks van internet')}">${supported.map(provider=>`<option value="${provider.id}" ${provider.id===weatherTemplateProvider?'selected':''}>Internet · ${esc(provider.name)}</option>`).join('')}</optgroup>${defaultOption}${groups}</select></label>${dayStyle}</div>
   ${placeSettings}
   ${source&&!online&&source.device?.weather?.updatedAt?`<p class="configuration-hint">${studioT('Bijgewerkt')} · ${esc(new Date(source.device.weather.updatedAt).toLocaleTimeString(typeof studioLanguage==='string'?studioLanguage:undefined,{hour:'2-digit',minute:'2-digit',timeZone:configuration?.dateTime?.timeZone}))}</p>`:''}
   ${source?.radar||source&&weatherPageSelection?'':source?`<p class="configuration-hint">${studioT('Alleen beschikbare voorspellingen worden getoond. Een enkele temperatuur is het maximum voor die dag; bij twee temperaturen staat het maximum boven het minimum.')}</p>${layouts.length?'':`<p role="status">${studioT('Deze bron mist nog de velden voor een weersjabloon.')}</p>`}`:`<p role="status">${studioT(online?'Zoek en kies een plaats om de sjablonen te bekijken.':'Kies een weerbron om de sjablonen te bekijken.')}</p>`}

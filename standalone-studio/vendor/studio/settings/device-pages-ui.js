@@ -1032,11 +1032,11 @@ function bindPageTemplateAppearance(form,item){
   if(choices.length)sections.push(['icons','Iconen',choices.join('')]);
   const grids=sections.map(([key,label,html])=>[key,label,`<div class="page-appearance-grid">${html}</div>`]);
   const prefix=form.hasAttribute('data-compose-options')?'compose-':'';
-  const reset=`<button type="button" data-reset-appearance>${studioT('Standaardvormgeving herstellen')}</button>`;
+  const reset=prefix?'':`<button type="button" data-reset-appearance>${studioT('Standaardvormgeving herstellen')}</button>`;
   if(group.hasAttribute?.('data-module-sections')){
    const currentSection=group.querySelector('details[open]')?.dataset.screenSection;
    const firstDraw=!group.firstElementChild&&!form.querySelector('details[open]');
-   group.innerHTML=screenEditorSections('template',grids,{openFirst:firstDraw,initialSection:currentSection})+reset;
+   group.innerHTML=screenEditorSections('template',grids,{openFirst:firstDraw,initialSection:currentSection});
   }else{
    group.innerHTML=`<legend>${studioT('Vormgeving')}</legend>`+grids.map(([key,label,html])=>
     `<section class="page-appearance-section" aria-labelledby="${prefix}appearance-${key}">
@@ -1901,7 +1901,7 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
   return;
  }
  if(shortcutSource)pageMapSource=null;
- if(existing&&typeof panelDesign!=='undefined'&&panelDesign.moduleTab==='source'){
+ if(existing&&typeof panelDesign!=='undefined'&&(panelDesign.moduleTab==='source'||panelDesign.mode==='template-settings')){
   const host=document.querySelector?.('[data-compose-devices]');
   if(host?.staging){mark();return;}
   panelDesign={mode:'edit',slot:-1};
@@ -3786,8 +3786,48 @@ async function mountModuleSource(host){
  }finally{host.removeAttribute('aria-busy');}
 }
 
+/** Load the existing source editor on demand. Stage edits before crossing the form boundary. */
+function bindModuleSourceSection(slot){
+ const root=slot.closest('.compose-inline');
+ const source=slot.closest('details');
+ let staging=false;
+ root.addEventListener('click',async event=>{
+  const summary=event.target.closest('summary');
+  const section=summary?.parentElement;
+  if(!section?.matches('details[name="screen-editor-template"]'))return;
+  if(section!==source&&!source.open)return;
+  const host=slot.querySelector('[data-compose-devices]');
+  const opening=section===source&&!source.open;
+  if(staging||panelDesign.pending||host?.sourceChanged?.()){
+   event.preventDefault();
+   if(staging)return;
+   staging=true;
+   const owner=panel().id,id=page().id;
+   try{
+    if(!await stagePanelFields()||view!=='config'||panel()?.id!==owner||page()?.id!==id||panelDesign.mode!=='template-settings')return;
+    const target=[...document.querySelectorAll('#module-settings details[data-screen-section]')]
+     .find(node=>node.dataset.screenSection===section.dataset.screenSection);
+    if(!target)return;
+    const shouldOpen=opening||section!==source;
+    if(target.open!==shouldOpen)target.querySelector('summary').click();
+    target.querySelector('summary').focus({preventScroll:true});
+   }finally{staging=false;}
+   return;
+  }
+  if(opening){
+   const container=document.createElement('div');
+   container.dataset.composeDevices=summary.textContent;
+   container.setAttribute('aria-busy','true');
+   slot.replaceChildren(container);
+   void mountModuleSource(container);
+  }else host?.remove();
+ },true);
+}
+
 /** Stage behaviour and appearance in one draft while switching tabs. */
 function bindDesignOptions(){
+ const slot=document.querySelector?.('[data-module-source]');
+ if(slot?.hasAttribute?.('data-module-source'))bindModuleSourceSection(slot);
  const host=document.querySelector?.('[data-compose-devices]');
  if(host?.dataset?.composeDevices)return void mountModuleSource(host);
  const fallback=document.querySelector?.('[data-compose-return] select');

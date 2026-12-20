@@ -2640,7 +2640,10 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .module-assignments span{color:#53656a}
 [data-module-sections]{display:grid;gap:12px;min-width:0}
 [data-module-sections] .page-appearance-grid{margin:0}
-[data-module-sections] [data-reset-appearance]{justify-self:start}
+[data-module-source] :is(.field,.page-device-settings){min-width:0}
+[data-module-source] .page-device-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+[data-module-source] [data-weather-page-source-name]{overflow-wrap:anywhere}
+[data-module-source] :is(.compose-device-head,.compose-apply,#compose-device-form>.page-device-settings){display:none}
 [data-compose-options] .screen-section-fields .field{margin:0;min-width:0}
 [data-compose-options] .screen-section-fields .row:last-child{padding-top:0;border:0}
 #app [data-compose-options] details[data-lamp-layout]{border:1px solid #d4e4de;border-radius:9px;padding:12px}
