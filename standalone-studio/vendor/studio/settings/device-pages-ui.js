@@ -3814,6 +3814,8 @@ function bindDesignOptions(){
   const previous=panelDesign.pending?.values||item;
   const redraw=settings||look&&item.kind==='lamp'&&values.overview!==previous.overview;
   panelDesign.pending={original:existing,values};
+  actions.hidden=false;
+  actions.querySelector('[data-layout-warning]').hidden=!(existing.lampLayout&&values.lampPress==='toggle');
   if(redraw){
    const canvas=form.closest('.compose-work')?.querySelector('[data-compose-canvas]');
    if(canvas){
@@ -3821,8 +3823,6 @@ function bindDesignOptions(){
     mountDesignKeys();
    }
   }
-  actions.hidden=false;
-  actions.querySelector('[data-layout-warning]').hidden=!(existing.lampLayout&&values.lampPress==='toggle');
  };
  form.addEventListener('template-look-change',changed);
  form.addEventListener('input',changed);
@@ -3833,7 +3833,10 @@ function bindDesignOptions(){
   render();
  };
  form.stagePanel=async()=>{
-  if(panelDesign.pending?.original!==existing||actions.hidden||button.disabled||!form.isConnected||owner!==page()||DevicePages.resolve(state,owner.templateId)!==existing)return;
+  // The pending draft belongs to this page even when its footer is hidden.
+  if(!panelDesign.pending||button.disabled||!form.isConnected)return;
+  if(panelDesign.pending.original!==existing||owner!==page()||DevicePages.resolve(state,owner.templateId)!==existing)
+   return toast(studioError('Kies een bruikbaar paginasjabloon.'));
   const draft={...panelDesign.pending.values};
   if(panelDesign.pending.error)return toast(studioError(panelDesign.pending.error));
   if(draft.kind==='media'&&!DevicePages.validMediaVolumeStep(draft.volumeStep))return toast(studioError(DevicePages.mediaVolumeStepError));

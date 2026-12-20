@@ -1408,7 +1408,9 @@ for(const edition of editions){
   assert.ok(actions.hidden);
   assert.equal(saved,undefined);
   listeners.change();
-  await form.onsubmit(event);
+  // Navigation must still stage the pending option when the preview hides the footer.
+  actions.hidden=true;
+  assert.equal(await form.stagePanel(),true);
   assert.equal(saved.volumeStep,7);
   assert.equal(model.volumeStep,3);
  });
