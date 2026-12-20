@@ -293,20 +293,28 @@ function freeSelectedFields(object,index) {
  return `<div data-free-object="${index}">${screenEditorSections(`free-${editor.moduleSide??0}-${object.type}`,fields)}</div>`;
 }
 
+/** Keep a free layout's background out of every other object's settings. */
+function freeSelectionProperties(objects,side,indices){
+ if(indices.length>1)return alignmentTools(indices.map(i=>objects[i]));
+ if(indices.length)return freeSelectedFields(objects[indices[0]],indices[0]);
+ return editor.item.backgroundIds?.[side]?freeButtonBackgroundProperties(editor.item,side):'';
+}
+
 function freeButtonFields(layout,side) {
  const {objects}=layout;
  const selected=selectedFreeField(side,objects.length);
  const indices=freeIndices(side,objects.length);
  return `<section class="free-button-properties" aria-label="${studioT('Eigenschappen')}">
   <h4>${studioT('Eigenschappen')}</h4>
-  <p data-free-prompt ${!indices.length?'':'hidden'}>${studioT('Selecteer een onderdeel.')}</p>
-  <div data-free-selected-object="${selected}">${indices.length>1?alignmentTools(indices.map(i=>objects[i])):freeSelectedFields(objects[selected],selected)}</div>
+  <p data-free-prompt ${!indices.length&&!editor.buttonBackgroundOpen?.[side]?'':'hidden'}>${studioT('Selecteer een onderdeel.')}</p>
+  <div data-free-selected-object="${selected}">${freeSelectionProperties(objects,side,indices)}</div>
   ${editor.inlineKey?'':`<div class="screen-object-tools free-object-tools" data-free-object-tools="${selected}">${freeObjectTools(selected)}</div>`}
  </section>`;
 }
 
 /** Keep the free layout's own delete action alongside its add menu in panel mode. */
 function freeObjectTools(index) {
+ if(index<0&&editor.buttonBackgroundOpen?.[editor.moduleSide??0])return backgroundRemoveButton('data-remove-button-background');
  if (index<0) return editor.inlineKey?screenTrashButton(0,'data-layout-remove="-1"'):'';
  const duplicate=freeMeasurement(index)?.type==='artwork'?`<button type="button" class="small" data-action="duplicate-artwork" data-value="${index}">${studioT('Object dupliceren')}</button>`:'';
  if(editor.inlineKey)return screenTrashButton(1,`data-layout-remove="${index}"`)+duplicate;
@@ -334,22 +342,28 @@ function showFreeObjectProperties() {
 // Keep focus, highlights and the properties panel in sync on each side.
 function selectFreeField(index,multiple=null) {
  const side = editor.moduleSide ?? 0;
+ const hadBackground=editor.buttonBackgroundOpen?.[side];
+ if(hadBackground){
+  editor.buttonBackgroundOpen[side]=false;
+  $('.free-canvas-background')?.setAttribute('aria-expanded','false');
+ }
  const previous=editor.freeMulti?.[side];
  (editor.freeMulti??=[])[side]=multiple;
  $('[data-free-canvas]')?.classList.toggle('multiple',!!multiple);
  (editor.freeFields??=[-1,-1])[side]=index;
  selectModuleGroup('display');
  const tools=$('[data-free-object-tools]');
- if(tools&&Number(tools.dataset.freeObjectTools)!==index){
+ if(tools&&(hadBackground||Number(tools.dataset.freeObjectTools)!==index)){
   tools.dataset.freeObjectTools=index;
   tools.innerHTML=freeObjectTools(index);
  }
  const prompt=$('[data-free-prompt]');
  if(prompt)prompt.hidden=!!multiple||index!==-1;
  const properties=$('[data-free-selected-object]');
- if(properties&&(previous||multiple||Number(properties.dataset.freeSelectedObject)!==index)){
+ if(properties&&(hadBackground||previous||multiple||Number(properties.dataset.freeSelectedObject)!==index)){
   properties.dataset.freeSelectedObject=index;
-  properties.innerHTML=multiple?alignmentTools(multiple.map(freeMeasurement)):freeSelectedFields(freeMeasurement(index),index);
+  const objects=editor.item.buttonLayouts[side].objects;
+  properties.innerHTML=freeSelectionProperties(objects,side,freeIndices(side,objects.length));
  }
  for (const node of document.querySelectorAll('[data-free-field]')) {
   node.classList.toggle('selected',multiple?multiple.includes(Number(node.dataset.freeField)):Number(node.dataset.freeField)===index);
@@ -468,6 +482,7 @@ document.addEventListener('change',event=>{
    if (!Array.isArray(next.objects)) next.objects=[defaultFreeObject('text',0)];
    (editor.freeFields??=[-1,-1])[side]=-1;
    if(editor.freeMulti)editor.freeMulti[side]=null;
+   if(editor.buttonBackgroundOpen)editor.buttonBackgroundOpen[side]=false;
   }
   redrawEditorAt('[data-button-layout]:checked');
  }
@@ -481,12 +496,19 @@ document.addEventListener('click',event=>{
   toggle.setAttribute('aria-pressed',editor.freeSelectByTap);
   return;
  }
+ if(event.target.closest('[data-free-background-back]')){
+  selectFreeField(-1);
+  $('#free-button-background-panel [data-free-background]')?.focus({preventScroll:true});
+  return;
+ }
  if (event.target.closest('[data-free-background]')) {
   const side=editor.moduleSide??0;
   const layout=activeFreeButtonLayout(editor.item,side);
   if (!layout) return;
-  selectFreeCanvasObject(selectedFreeField(side,layout.objects.length));
-  showButtonBackgroundProperties();
+  editor.freeSelectByTap=false;
+  selectFreeCanvasObject(-1);
+  (editor.buttonBackgroundOpen??=[false,false])[side]=true;
+  redrawEditorAt('[data-free-background-back]');
   return;
  }
  if (event.target.matches('[data-free-canvas]')) {

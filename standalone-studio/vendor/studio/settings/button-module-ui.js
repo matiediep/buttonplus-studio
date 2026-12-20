@@ -167,7 +167,6 @@ function moduleEditor(module) {
   ${screenEditorSections(`module-${side}`,[
    ...valueSettings,...layoutSettings,['display','Schermindeling',appearance]
   ],{openFirst:false,initialSection:'display'})}
-  ${free?freeButtonBackgroundProperties(module,side):''}
 `;
  if(editor.inlineKey)return (free?moduleEditorScreenPreview(module,side):'')+display;
  const actions=assignedButtonSections(module,side);

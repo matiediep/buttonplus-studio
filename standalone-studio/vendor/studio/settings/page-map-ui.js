@@ -1714,7 +1714,7 @@ function leavePanelEditor(next){
 /** Enable insertion for the editable surface, independently of the object selection. */
 function panelObjectControls(){
  if(editor?.inlineScreen)return screenMultiSelectButton()+screenObjectToolbar(editor.item)+
-  screenTrashButton(removableScreenSelection().length)+screenLayerControls();
+  mainScreenTrashButton()+screenLayerControls();
  if(editor?.inlineKey&&editor.kind==='modules'&&editor.moduleGroup==='display'){
   const tools=freeButtonAddMenu(editor.item,editor.moduleSide??0);
   if(tools)return tools;

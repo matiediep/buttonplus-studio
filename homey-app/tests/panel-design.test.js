@@ -287,6 +287,46 @@ for(const edition of editions){
    assert.ok(!css.includes(group+' button:hover'),group);
   }
  });
+ test(edition+' keeps a selectable background separate from the movable layers and the asset library',()=>{
+  const {ui}=fixture(),{state}=ui;
+  const studio=readFileSync(file('studio'),'utf8');
+  const asset={id:'bg',name:'<Woning>',target:'main',format:'svg',data:'<svg/>'};
+  state.backgroundAssets=[asset,{...asset,id:'mini',target:'button'}];
+  const screen={id:'s',elements:[{type:'text',text:'Jaar'}]};
+  const editor=ui.editor={kind:'screens',inlineScreen:true,item:screen,screenSelection:[0]};
+  Object.assign(ui,{BackgroundAssets:require(file('background-assets')),selected:0,
+   hiddenScreenElementsHTML:()=>'',elementProps:()=>'<input name="year">',redrawEditorAt(){},
+   $:()=>({close(){}}),window:{},esc:value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;')});
+  vm.runInContext(studio.slice(studio.indexOf('function screenSelection()'),studio.indexOf('function screenSelectionFrameHTML'))+
+   studio.slice(studio.indexOf('function screenObjectInfo('),studio.indexOf('function selectInsertedScreenObjects('))+
+   studio.slice(studio.indexOf('function removeScreenElement('),studio.indexOf('function screenEditorButton('))+
+   studio.slice(studio.indexOf('function screenEditorFields('),studio.indexOf('function screenEditorSections(')),ui);
+  vm.runInContext(readFileSync(file('background-library-ui'),'utf8'),ui);
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  const fields=()=>ui.screenEditorFields(screen);
+  ui.setBackground({target:'main',draft:editor},asset);
+  assert.match(fields(),/Objecten op dit scherm<\/h3><small>2<\/small>[^]*Jaar[^]*data-action="screen-background"[^]*&lt;Woning&gt;/);
+  assert.doesNotMatch(fields(),/Achtergrond vervangen|<details/);
+  editor.backgroundSelected=true;
+  assert.match(fields(),/Alle objecten[^]*Achtergrond vervangen/);
+  assert.match(ui.mainScreenTrashButton(),/remove-background/);
+  ui.setScreenSelection([0]);
+  assert.match(fields(),/name="year"/);
+  assert.doesNotMatch(fields(),/Achtergrond|screen-background/);
+  ui.setScreenSelection([]);
+  editor.backgroundSelected=true;
+  assert.equal(ui.removeScreenElement(),true);
+  assert.equal(screen.backgroundId,undefined);
+  assert.equal(screen.elements[0].text,'Jaar');
+  assert.equal(state.backgroundAssets[0],asset);
+  screen.background='<svg/>';
+  assert.match(fields(),/data-action="screen-background"/);
+  ui.editor={kind:'modules',item:{backgroundIds:['mini',null]},moduleSide:0};
+  ui.freeSelectedFields=()=>'object-fields';
+  assert.match(ui.freeSelectionProperties([],0,[]),/data-free-background/);
+  assert.equal(ui.freeSelectionProperties([{}],0,[0]),'object-fields');
+  assert.equal(ui.freeSelectionProperties([],1,[]),'');
+ });
  test(edition+' enables the object plus only for editable screens, independent of selection',()=>{
   const {ui}=fixture();
   const layout=readFileSync(file('button-layout-ui'),'utf8');

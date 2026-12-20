@@ -1230,7 +1230,9 @@ function editorRender() {
 function screenSelection() {
  return editor?.screenSelection ?? (selected<0 ? [] : [selected]);
 }
+/** A movable object selection always replaces the fixed background selection. */
 function setScreenSelection(indices) {
+ editor.backgroundSelected=false;
  if(selected!==indices.at(-1)){
   editor.objectGroup=null;
   for(const key of ['content','style','position'])if(editor.screenSections)delete editor.screenSections['object-'+key];
@@ -1289,6 +1291,10 @@ function screenObjectList(screen) {
    <span>${esc(name)}</span><small>${esc(detail)}</small><span aria-hidden="true">${multiple?(active.has(index)?'☑':'☐'):'›'}</span>
   </button>`;
  }).filter(Boolean);
+ if(screen.backgroundId||screen.background){
+  const asset=mainBackgroundAsset(screen);
+  if(asset)rows.push(backgroundObjectRow(asset,'data-action="screen-background"',editor.selectByTap||active.size>1));
+ }
  return `<div class="object-heading"><h3>${studioT('Objecten op dit scherm')}</h3><small>${rows.length}</small></div>
   ${rows.length?`<div class="object-list">${rows.join('')}</div>`:''}
   ${hiddenScreenElementsHTML(screen)}`;
@@ -1301,6 +1307,7 @@ function screenObjectsBack(){
 
 // Keep the list available while adding to a selection.
 function screenSelectionProps(screen) {
+ if(editor.backgroundSelected)return screenBackgroundProperties(screen);
  const count=screenSelection().length;
  if(count!==1||editor.selectByTap){
   const tools=count>1?alignmentTools(screenSelection().map(index=>screen.elements[index])):'';
@@ -1351,8 +1358,15 @@ function studioTrashIcon(){
 /** Keep the library control contextual and use the panel footer for inline editing. */
 function screenObjectRemoveButton(){
  if(editor?.inlineScreen)return '';
+ if(editor?.backgroundSelected&&!editor.editMainButtons)return backgroundRemoveButton('data-action="remove-background"');
  const count=removableScreenSelection().length;
  return count?screenTrashButton(count):'';
+}
+
+/** Target the fixed background separately so its removal never changes the object array. */
+function mainScreenTrashButton(){
+ return editor.backgroundSelected?backgroundRemoveButton('data-action="remove-background"'):
+  screenTrashButton(removableScreenSelection().length);
 }
 
 /** Use the same icon and accessible selection label in both editors. */
@@ -1368,7 +1382,7 @@ function screenLayerControls(){
 function syncScreenObjectTools(){
  if(editor.inlineScreen){
   const trash=$('.compose-foot .screen-trash');
-  if(trash)trash.outerHTML=screenTrashButton(removableScreenSelection().length);
+  if(trash)trash.outerHTML=mainScreenTrashButton();
   const toggle=$('.compose-foot .screen-multiselect-toggle');
   if(toggle){
    toggle.hidden=!screenSelection().length;
@@ -1450,7 +1464,9 @@ function addScreenElement(element){
  selectInsertedScreenObjects(first);
 }
 
+/** Delete the active background or the selected movable objects. */
 function removeScreenElement(){
+ if(editor.backgroundSelected)return removeScreenBackground();
  const indices=removableScreenSelection();
  if(!indices.length)return false;
  const screen=editor.item;
@@ -1572,7 +1588,6 @@ function screenEditorFields(screen) {
  if (editor.editMainButtons) return mainButtonFields();
  return `<div class="screen-editor-fields">
   <div class="editorprops">${screenSelectionProps(screen)}</div>
-  ${screenBackgroundProperties(screen)}
  </div>`;
 }
 
@@ -1979,13 +1994,23 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='screen-button-actions'&&editor?.placement)return leavePanelEditor(()=>inspectDesignKey(Number(v)));
  if(a==='screen-button-actions')return selectScreenButton(b);
  if(a==='object-group'){showObjectGroup(v);return;}
+ if(a==='screen-background'){
+  if(editor?.kind!=='screens'||!mainBackgroundAsset(editor.item))return;
+  setScreenSelection([]);
+  editor.selectByTap=false;
+  editor.backgroundSelected=true;
+  syncScreenCanvasSelection($('#canvas'));
+  $('.objects-back')?.focus({preventScroll:true});
+  return;
+ }
  if(a==='screen-overview'){
+  const background=editor.backgroundSelected;
   editor.editMainButtons=false;
   editor.selectByTap=false;
   const index=selected;
   setScreenSelection([]);
   const hidden=index>=0&&!DisplayModel.visibleOn(editor.item.elements[index],editor.item.id);
-  redrawEditorAt(index<0?'.object-toolbar summary':`[data-action="${hidden?'select-hidden-element':'screen-object'}"][data-value="${index}"]`);
+  redrawEditorAt(background?'[data-action="screen-background"]':index<0?'.object-toolbar summary':`[data-action="${hidden?'select-hidden-element':'screen-object'}"][data-value="${index}"]`);
   return;
  }
  if(a==='screen-object'){

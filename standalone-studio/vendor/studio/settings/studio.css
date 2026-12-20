@@ -2222,16 +2222,8 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #modal [data-module-panel][hidden] {display:none}
 [data-free-prompt]{margin:0}
 [data-free-selected-object]:empty{display:none}
-.screen-background-properties {
- margin-block:0 12px;border:1px solid #bad6c4;border-radius:9px;overflow:hidden
-}
-.screen-background-properties > summary {
- cursor:pointer;min-height:44px;padding:11px 13px;background:#cbe3d3;color:#184535;font-weight:650
-}
-.screen-background-fields{padding:12px}
 .screen-background-fields .background-thumbnail{aspect-ratio:4/3}
 [data-button-background-properties] .background-thumbnail{aspect-ratio:2/1}
-.free-button-properties > .screen-background-properties{margin:0}
 #modal .free-object-tools{display:flex;flex-wrap:wrap;gap:6px;margin:0}
 #modal .free-object-tools:empty{display:none}
 
@@ -2300,7 +2292,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 
 
 /* Object selection and editing share a single properties column. */
-:is(#modal,.compose-screen) .object-toolbar,:is(#modal,.compose-screen) .object-heading,:is(#modal,.compose-screen) .object-selection {
+:is(#modal,.compose-screen,#module-settings) .object-toolbar,:is(#modal,.compose-screen,#module-settings) .object-heading,:is(#modal,.compose-screen,#module-settings) .object-selection {
  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
 }
 :is(#modal,.compose-screen) .object-toolbar {width:min(100%,560px,66svh);justify-self:center}
@@ -2310,28 +2302,28 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 }
 :is(#modal,.compose-screen) .object-toolbar .screen-add-options button {min-height:48px;overflow-wrap:anywhere;white-space:normal;padding:8px;min-width:0}
 :is(#modal,.compose-screen) .object-toolbar .screen-add-options span {min-width:0}
-:is(#modal,.compose-screen) .object-heading {margin:0 0 10px}
-:is(#modal,.compose-screen) .object-heading h3,:is(#modal,.compose-screen) .object-title {margin:0;overflow-wrap:anywhere}
-:is(#modal,.compose-screen) .objects-back {border:none;background:none;color:#10614c;min-height:44px;padding:4px 0}
-:is(#modal,.compose-screen) .object-list {display:grid;border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
-:is(#modal,.compose-screen) .object-list button {
+:is(#modal,.compose-screen,#module-settings) .object-heading {margin:0 0 10px}
+:is(#modal,.compose-screen,#module-settings) .object-heading h3,:is(#modal,.compose-screen,#module-settings) .object-title {margin:0;overflow-wrap:anywhere}
+:is(#modal,.compose-screen,#module-settings) .objects-back {border:none;background:none;color:#10614c;min-height:44px;padding:4px 0}
+:is(#modal,.compose-screen,#module-settings) .object-list {display:grid;border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
+:is(#modal,.compose-screen,#module-settings) .object-list button {
  display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,auto) 16px;align-items:center;
  text-align:start;gap:10px;padding:12px;min-height:52px;color:#174535;background:#fff;
  border-radius:0;border:0;white-space:normal;overflow-wrap:anywhere;font-weight:550;
 }
-:is(#modal,.compose-screen) .object-list button+button {border-top:1px solid #d5e6db}
-:is(#modal,.compose-screen) .object-list button:hover,:is(#modal,.compose-screen) .object-list button[aria-pressed=true] {background:#e8f7ef}
-:is(#modal,.compose-screen) .object-list button:focus-visible {outline-offset:-3px}
-:is(#modal,.compose-screen) .object-list :is(svg,.builtin-icon) {margin:0;width:18px;height:18px;color:#12654e}
-:is(#modal,.compose-screen) .object-list small {max-width:12ch;font-size:14px;color:#50675f;font-weight:400;text-align:end}
-:is(#modal,.compose-screen) .object-list span:last-child {font-size:20px;text-align:center}
+:is(#modal,.compose-screen,#module-settings) .object-list button+button {border-top:1px solid #d5e6db}
+:is(#modal,.compose-screen,#module-settings) .object-list button:hover,:is(#modal,.compose-screen,#module-settings) .object-list button[aria-pressed=true] {background:#e8f7ef}
+:is(#modal,.compose-screen,#module-settings) .object-list button:focus-visible {outline-offset:-3px}
+:is(#modal,.compose-screen,#module-settings) .object-list :is(svg,.builtin-icon) {margin:0;width:18px;height:18px;color:#12654e}
+:is(#modal,.compose-screen,#module-settings) .object-list small {max-width:12ch;font-size:14px;color:#50675f;font-weight:400;text-align:end}
+:is(#modal,.compose-screen,#module-settings) .object-list span:last-child {font-size:20px;text-align:center}
 :is(#modal,.compose-screen) [data-object-group][hidden] {display:none}
 :is(#modal,.compose-screen) [data-position-axis] {width:100%;accent-color:#126c58;min-height:36px}
 @media(max-width:760px){
  #modal .screen-workspace:has(.object-toolbar){grid-template-rows:auto 1fr}
  :is(#modal,.compose-screen) .object-toolbar {width:min(100%,450px,61svh)}
  :is(#modal,.compose-screen) .object-toolbar .screen-multiselect-toggle {font-size:14px;padding:8px}
- :is(#modal,.compose-screen) .object-list button {gap:6px;padding:10px}
+ :is(#modal,.compose-screen,#module-settings) .object-list button {gap:6px;padding:10px}
 }
 
 @media(max-width:750px){

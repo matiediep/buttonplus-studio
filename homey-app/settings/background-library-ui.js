@@ -3,10 +3,9 @@ function backgroundImage(asset,css='display-background') {
  return asset?'<img class="'+css+'" src="'+esc(BackgroundAssets.preview(asset))+'" alt="" draggable="false">':'';
 }
 
+/** Reuse the same image reference as the background row. */
 function mainBackgroundImage(screen) {
- const asset=BackgroundAssets.get(state,screen?.backgroundId,'main');
- if(asset)return backgroundImage(asset);
- return screen?.background?backgroundImage({format:'svg',data:screen.background}):'';
+ return screen?backgroundImage(mainBackgroundAsset(screen)):'';
 }
 
 function backgroundDimensions(target){
@@ -299,65 +298,56 @@ function backgroundRemoveButton(attributes){
  return `<button type="button" class="screen-trash" ${attributes} title="${label}" aria-label="${label}">${studioTrashIcon()}</button>`;
 }
 
-function backgroundPropertyControls(asset,replace,remove){
- return `<div class="free-background-asset">${backgroundImage(asset,'background-thumbnail')}<span>${esc(asset.name)}</span></div>
-  <div class="row free-background-actions">
-   <button type="button" ${replace}>${studioT('Achtergrond vervangen')}</button>
-   ${backgroundRemoveButton(remove)}
-  </div>`;
-}
-
-function editorBackgroundProperties(asset,attributes,open,replace,remove){
- return `<details class="screen-background-properties" ${attributes} ${open?'open':''}>
-  <summary>${studioT('Achtergrond')}</summary>
-  <div class="screen-background-fields">${backgroundPropertyControls(asset,replace,remove)}</div>
- </details>`;
-}
-
-function screenBackgroundProperties(screen){
- const asset=BackgroundAssets.get(state,screen.backgroundId,'main')||
+/** Resolve both library backgrounds and embedded SVGs without changing the saved layout. */
+function mainBackgroundAsset(screen){
+ return BackgroundAssets.get(state,screen.backgroundId,'main')||
   (screen.background?{format:'svg',data:screen.background,name:studioT('Achtergrond')}:null);
- return asset?editorBackgroundProperties(asset,'data-screen-background-properties',editor.mainBackgroundOpen,
-  'data-action="upload-background"','data-action="remove-background"'):'';
 }
 
+/** Use a normal object row without assigning a movable layer index to the background. */
+function backgroundObjectRow(asset,attributes,disabled=false){
+ const name=studioT('Achtergrond');
+ return `<button type="button" ${attributes} ${disabled?'disabled':''}>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${screenAddGlyphs.background}</svg>
+  <span>${name}</span><small>${asset.name===name?'':esc(asset.name)}</small><span aria-hidden="true">›</span>
+ </button>`;
+}
+
+/** Render the replacement controls only for the selected background. */
+function backgroundPropertyControls(asset,replace,back){
+ return `<div class="object-heading"><h3>${studioT('Achtergrond')}</h3>${back}</div>
+  <div class="free-background-asset">${backgroundImage(asset,'background-thumbnail')}<span>${esc(asset.name)}</span></div>
+  <div class="row free-background-actions"><button type="button" ${replace}>${studioT('Achtergrond vervangen')}</button></div>`;
+}
+
+/** Keep the main background at the same level as text, values and images. */
+function screenBackgroundProperties(screen){
+ const asset=mainBackgroundAsset(screen);
+ return asset?`<div class="screen-background-fields" data-screen-background-properties>
+  ${backgroundPropertyControls(asset,'data-action="upload-background"',screenObjectsBack())}</div>`:screenObjectList(screen);
+}
+
+/** Expose the background as a separate selection on a freely arranged button. */
 function freeButtonBackgroundProperties(module,side){
  const asset=BackgroundAssets.get(state,module.backgroundIds?.[side],'button');
- return asset?buttonBackgroundProperties(asset,side):'';
+ if(!asset)return '';
+ const open=editor.buttonBackgroundOpen?.[side];
+ const back=`<button type="button" class="objects-back" data-free-background-back>← ${studioT('Alle objecten')}</button>`;
+ return `<div id="free-button-background-panel">${open?
+  `<div class="screen-background-fields" data-button-background-properties>${backgroundPropertyControls(asset,'data-open-button-background',back)}</div>`:
+  `<div class="object-list">${backgroundObjectRow(asset,'data-free-background')}</div>`}</div>`;
 }
 
-function buttonBackgroundProperties(asset,side){
- return editorBackgroundProperties(asset,'data-button-background-properties id="free-button-background-panel"',
-  editor.buttonBackgroundOpen?.[side],'data-open-button-background','data-remove-button-background');
-}
-
-function showButtonBackgroundProperties(){
- const block=$('[data-button-background-properties]');
- if(!block)return;
- selectModuleGroup('display');
- block.open=true;
- block.querySelector('summary').focus({preventScroll:true});
- block.scrollIntoView({block:'nearest',inline:'nearest'});
-}
-
+/** Remove only the background reference, retaining the original library asset. */
 function removeScreenBackground(){
  delete editor.item.backgroundId;
  delete editor.item.background;
- editor.mainBackgroundOpen=false;
+ editor.backgroundSelected=false;
  redrawEditorAt('.screen-add-menu > summary');
+ return true;
 }
 
-document.addEventListener('toggle',event=>{
- const block=event.target;
- if(!editor||!block.isConnected)return;
- if(editor.kind==='screens'&&block.matches('[data-screen-background-properties]'))
-  editor.mainBackgroundOpen=block.open;
- if(editor.kind==='modules'&&block.matches('[data-button-background-properties]')){
-  (editor.buttonBackgroundOpen??=[false,false])[editor.moduleSide??0]=block.open;
-  $('[data-free-background]')?.setAttribute('aria-expanded',block.open);
- }
-},true);
-
+/** Return to the object overview after adding, preserving the active background on replacement. */
 function setBackground(context,asset){
  assertBackgroundRoom(context);
  const {item}=context.draft;
@@ -366,20 +356,24 @@ function setBackground(context,asset){
  if(context.target==='main'){
   item.backgroundId=asset.id;
   delete item.background;
-  context.draft.mainBackgroundOpen=true;
-  focus='[data-screen-background-properties] > summary';
+  const replacing=Boolean(context.draft.backgroundSelected);
+  setScreenSelection([]);
+  context.draft.selectByTap=false;
+  context.draft.backgroundSelected=replacing;
+  focus=replacing?'[data-screen-background-properties] button[data-action="upload-background"]':'[data-action="screen-background"]';
  }else{
   if ((editor.moduleSide??0)!==context.side) return;
   (item.backgroundIds??=[null,null])[context.side]=asset.id;
   hasFreeLayout=Boolean(activeFreeButtonLayout(item,context.side));
   if(hasFreeLayout) {
-   (editor.buttonBackgroundOpen??=[false,false])[context.side]=true;
+   (editor.freeFields??=[-1,-1])[context.side]=-1;
+   if(editor.freeMulti)editor.freeMulti[context.side]=null;
+   editor.freeSelectByTap=false;
   }
-  focus=hasFreeLayout?'[data-button-background-properties] > summary':'[data-open-button-background]';
+  focus=hasFreeLayout&&!editor.buttonBackgroundOpen?.[context.side]?'#free-button-background-panel [data-free-background]':'[data-open-button-background]';
  }
  $('#background-picker').close();
  redrawEditorAt(focus);
- if(hasFreeLayout)showButtonBackgroundProperties();
 }
 
 function removeButtonBackground(){
