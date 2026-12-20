@@ -380,7 +380,9 @@ function freeMeasurementFields(object,index,field) {
   (mqtt?'':readingValueFormatField(object,field('valueFormat')));
 }
 
+// Only the separate library dialog should scroll to the selected object's fields.
 function showFreeObjectProperties() {
+ if(editor.placement)return;
  $('[data-free-selected-object] [data-free-object]')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
@@ -552,7 +554,7 @@ document.addEventListener('click',event=>{
   editor.freeSelectByTap=false;
   selectFreeField(-1);
   $('[data-free-multiple]')?.setAttribute('aria-pressed','false');
-  $('[data-free-selected-object] .object-list button')?.focus();
+  $('[data-free-selected-object] .object-list button')?.focus({preventScroll:!!editor.placement});
   return;
  }
  const row=event.target.closest('[data-free-list-object]');

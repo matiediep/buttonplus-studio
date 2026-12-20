@@ -2106,7 +2106,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   }else{
    setScreenSelection([index]);
    syncScreenCanvasSelection($('#canvas'));
-   $('.objects-back')?.focus();
+   $('.objects-back')?.focus({preventScroll:!!editor.placement});
   }
   return;
  }

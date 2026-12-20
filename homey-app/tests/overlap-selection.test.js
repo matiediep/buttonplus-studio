@@ -40,13 +40,14 @@ function fixture(root,free){
   screenGestureTrack:(_,grip)=>track(null,null,grip),syncScreenCanvasSelection(){},applyScreenGesture(){},
   dragBaseline(){},syncPositionFields(){},screenSelectionProps:()=>'',showScreenGuide(){},
   editableLayout:()=>({objects}),freeIndices:()=>active,selectedFreeField:()=>active[0]??-1,
-  selectFreeCanvasObject:select,showFreeObjectProperties(){},refreshButtonLayoutPreview(){},
-  refreshFreeField(){},freeFieldStyle:()=>'',DisplayModel:{buttonLayoutGesture:track},$:()=>({focus(){}})});
+  selectFreeCanvasObject:select,refreshButtonLayoutPreview(){},
+  refreshFreeField(){},freeFieldStyle:()=>'',DisplayModel:{buttonLayoutGesture:track},$:()=>({focus(){},scrollIntoView(){}})});
  const helper=studio.slice(studio.indexOf('function objectPointerTarget('),studio.indexOf("document.addEventListener('pointerdown'",studio.indexOf('function objectPointerTarget(')));
  const src=free?layout:studio;
  const start=free?src.lastIndexOf("document.addEventListener('focusin'"):src.lastIndexOf("document.addEventListener('pointerdown'");
  const end=src.indexOf(free?"document.addEventListener('keydown'":"document.addEventListener('contextmenu'",start);
- vm.runInContext(helper+src.slice(start,end),ui);
+ const reveal=free?layout.slice(layout.indexOf('function showFreeObjectProperties('),layout.indexOf('function selectFreeField(')):'';
+ vm.runInContext(helper+reveal+src.slice(start,end),ui);
  /** Drive one gesture, including a return to the start after a drag. */
  function press({target=layers[0],drag=false,type='pointerup'}={}){
   const event={target,button:0,isPrimary:true,pointerId:1,clientX:40,clientY:45,preventDefault(){}};
@@ -130,5 +131,26 @@ for(const edition of editions)for(const free of [false,true]){
   shape.classList.contains=key=>key==='free-field-shape';
   f.hit([second,first,shape]);
   assert.deepEqual([f.press(),f.press(),f.press(),f.press()],[1,0,2,1]);
+ });
+}
+
+for(const edition of editions){
+ test(edition+' keeps the panel still when selecting a tall artwork inspector or a layer beneath it',()=>{
+  const f=fixture(edition,true);
+  f.ui.editor.item.elements[2]={type:'artwork',preference:'auto'};
+  let scrolls=0;
+  f.ui.$=()=>({scrollIntoView(){scrolls++;}});
+  f.ui.editor.inlineKey=true;
+  f.ui.editor.placement={panel:'test'};
+  f.ui.editor.defaultButton=true;
+  assert.equal(f.press(),2);
+  assert.equal(f.press(),1);
+  f.ui.editor.defaultButton=false;
+  assert.equal(f.press(),0);
+  assert.equal(scrolls,0);
+  f.ui.editor.inlineKey=false;
+  delete f.ui.editor.placement;
+  f.ui.showFreeObjectProperties();
+  assert.equal(scrolls,1);
  });
 }

@@ -206,8 +206,10 @@ document.addEventListener('click',event=>{
   part==='text'?'[data-face-text="'+mode+'"]':part==='icon'?'[data-value="module-'+side+'-'+mode+'"]':'summary';
  const target=section.querySelector(field)||section.querySelector('summary');
  target.focus({preventScroll:true});
- section.querySelector('summary').scrollIntoView({block:'nearest'});
- target.scrollIntoView({block:'nearest'});
+ if(!editor.placement){
+  section.querySelector('summary').scrollIntoView({block:'nearest'});
+  target.scrollIntoView({block:'nearest'});
+ }
  syncFixedButtonSelection();
 },true);
 
