@@ -88,15 +88,16 @@ function buttonLayoutChoice(module, side) {
  ];
  const housing = side ? 'mini-button mini-button-right' : 'mini-button';
  const rows=layouts.map(option=>{
+  const name=`<span class="button-layout-name">${esc(studioT(option.name))}</span>`;
   const preview=`<span class="${housing} layout-thumbnail" aria-hidden="true">
    <span class="button-led-preview is-lit"></span>
    <span class="mini-screen layout-sample-face">${layoutSample(option.id)}</span>
-  </span><span class="button-layout-name">${esc(studioT(option.name))}</span>`;
-  return {id:option.id,preview};
+  </span>${name}`;
+  return {id:option.id,name,preview};
  });
  return `<fieldset class="button-layout-choice"><legend>${studioT('Indeling knopscherm')}</legend>
   <details class="button-layout-picker">
-   <summary>${rows.find(row=>row.id===selected).preview}</summary>
+   <summary>${rows.find(row=>row.id===selected).name}</summary>
    <div class="button-layout-options">${rows.map(({id,preview})=>
     `<label><input type="radio" name="button-layout" data-button-layout="${side}" value="${id}"
      ${selected===id?'checked':''}>${preview}</label>`).join('')}</div>
@@ -805,6 +806,6 @@ function freeFieldContent(object) {
 
 // Preview the same content without the selection frame and resize handles.
 function freeButtonPreview(layout) {
- return `<div class="free-button-preview">${freeDrawingOrder(layout.objects).map(({object}) =>
-  `<div style="${esc(freeFieldStyle(object))}">${freeFieldContent(object)}</div>`).join('')}</div>`;
+ return `<div class="free-button-preview">${freeDrawingOrder(layout.objects).map(({object,index}) =>
+  `<div data-preview-object="${index}" style="${esc(freeFieldStyle(object))}">${freeFieldContent(object)}</div>`).join('')}</div>`;
 }

@@ -2093,6 +2093,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   openInfoGuide('quick-start');
   return;
  }
+ if(a==='compose-select'&&panelDesign.mode==='edit'){
+  const layer=e.target.closest('[data-preview-object]');
+  if(layer)return openPanelButtonObject(Number(v),Number(layer.dataset.previewObject));
+ }
  if(a.startsWith('compose-'))return panelDesignAction(b,a.slice(8),v);
  if(a==='open-panel')return openLocalDesignPanel(v);
  if(a==='incident-status-refresh'){void refreshIncidentGroupStatus();return;}

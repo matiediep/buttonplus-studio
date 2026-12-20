@@ -1071,7 +1071,7 @@ button.publish-needed{color:#8a4b0b;background:#fff0d6;border-color:#d9b16b}
   font-size: .9rem;
   overflow-wrap: anywhere;
 }
-.button-layout-picker > summary { border-color: #bccbcf; }
+.button-layout-picker > summary { grid-template-columns: minmax(0, 1fr) auto; border-color: #bccbcf; }
 .button-layout-options input[type="radio"] {
   grid-area: 1 / 3;
   width: 18px;
@@ -2406,6 +2406,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-device .compose-free-key{outline:2px solid #65caa7;outline-offset:-3px;border-radius:5px}
 .compose-free-key .free-button-canvas{width:100%;height:100%;border-radius:inherit}
 #app .compose-free-key .free-button-canvas > .free-canvas-background{min-height:0;padding:0}
+#app .compose-free-key .free-canvas-field > .resize-handle{width:min(6px,30%);height:min(6px,30%)}
 .compose-free-key .free-canvas-field:focus-visible{outline:1px solid #71e7b2;outline-offset:-1px}
 .compose-vacant .mini-bottom{visibility:hidden}
 .compose-vacant .mini-screen:after{content:'＋';position:absolute;inset:0;display:grid;place-items:center;color:#bcd3d2;font-size:18px}

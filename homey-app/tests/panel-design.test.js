@@ -71,7 +71,7 @@ for(const edition of editions){
   ui.panelFormError(form,'Kies een apparaat.');
   assert.equal(bar.firstElementChild.textContent,'Kies een apparaat.');
  });
- test(edition+' shows only the chosen button face in the summary and keeps all seven previews',()=>{
+ test(edition+' shows only the chosen layout name in the summary and keeps all seven previews',()=>{
   const {ui}=fixture();
   ui.iconImage=()=>'<img>';
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
@@ -83,10 +83,12 @@ for(const edition of editions){
    const summary=html.match(/<summary>(.*?)<\/summary>/s)[1];
    assert.match(html,/<details class="button-layout-picker">/);
    assert.equal(html.match(/data-button-layout="1"/g).length,7);
-   assert.equal(html.match(/layout-thumbnail/g).length,8);
+   assert.equal(html.match(/layout-thumbnail/g).length,7);
    assert.equal(html.match(/checked/g).length,1);
-   assert.ok(html.replace(/\s+checked>/g,' checked>').includes('value="'+id+'" checked>'+summary+'</label>'));
-   assert.match(summary,/mini-button-right/);
+   assert.match(summary,/^<span class="button-layout-name">[^<]+<\/span>$/);
+   const chosen=html.replace(/\s+checked>/g,' checked>').split('<label>').find(row=>row.includes('value="'+id+'" checked'));
+   assert.ok(chosen.includes(summary+'</label>'));
+   assert.match(chosen,/mini-button-right/);
   }
  });
  test(edition+' selects visible fixed button parts and only enables deletion for the selected background',()=>{
@@ -993,6 +995,28 @@ for(const edition of editions){
   draft.actions[0]='none';
   draft.buttonLayouts[0].type=99;
   assert.throws(()=>validateState(state),/knopindeling/);
+ });
+ test(edition+' opens a free layer on the first click and keeps an active action draft',()=>{
+  const {ui}=fixture();
+  const bar=ui.state.modules[0];
+  bar.buttonLayouts=[0,1].map(()=>({type:5,objects:[{type:'text'},{type:'icon'}]}));
+  ui.prepareDesignDraft=()=>{ui.editor={kind:'modules',item:structuredClone(bar)};};
+  ui.activeFreeButtonLayout=(item,side)=>item.buttonLayouts[side];
+  for(const side of [0,1]){
+   ui.editor=null;
+   vm.runInContext("panelDesign={mode:'edit',slot:-1}",ui);
+   ui.openPanelButtonObject(2+side,1);
+   const draft=ui.editor;
+   assert.equal(draft.moduleSide,side);
+   assert.equal(draft.moduleGroup,'display');
+   assert.equal(draft.freeFields[side],1);
+   draft.moduleGroup='actions';
+   ui.openPanelButtonObject(2+side,0);
+   assert.equal(ui.editor,draft);
+   assert.equal(draft.moduleGroup,'display');
+   assert.equal(draft.freeFields[side],0);
+   assert.equal(draft.freeFields[1-side],-1);
+  }
  });
  test(edition+' edits only the chosen free button in the panel without a competing key or second canvas',()=>{
   const {ui,p,pg}=fixture();

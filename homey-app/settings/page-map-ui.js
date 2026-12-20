@@ -1816,6 +1816,34 @@ function focusDesignSettings(){
  if(bounds.top<0||bounds.top+Math.min(260,bounds.height)>window.innerHeight)box.scrollIntoView({block:'start'});
 }
 
+/** Open the clicked layer directly, keeping the key edge available for Actions. */
+function openPanelButtonObject(index,field){
+ if(view!=='config'||panelDesign.mode!=='edit'||index<2)return;
+ const p=panel(),pg=page();
+ const open=()=>{
+  const part=panelPart(p,pg,index);
+  const same=editor?.inlineKey&&editor.kind==='modules'&&editor.placement.slot===part.slot&&editor.moduleSide===part.side;
+  const item=same?editor.item:part.design;
+  if(!item||!activeFreeButtonLayout(item,part.side)?.objects[field])return;
+  if(!same){
+   const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
+   panelDesign={mode:'edit',slot:index,pending:panelDesign.pending,gesture:link?.gesture||'click'};
+   if(!preparePanelPart(p,pg,{...part,group:'display'},false))return;
+  }
+  editor.moduleGroup='display';
+  editor.objectGroup=null;
+  editor.freeSelectByTap=false;
+  if(editor.freeMulti)editor.freeMulti[part.side]=null;
+  if(editor.buttonBackgroundOpen)editor.buttonBackgroundOpen[part.side]=false;
+  (editor.freeFields??=[-1,-1])[part.side]=field;
+  // Focusing the field uses the same selection handler as keyboard navigation.
+  render();
+  $(`[data-compose-canvas] [data-free-field="${field}"]`)?.focus({preventScroll:true});
+ };
+ if(editor?.inlineKey&&panelDesign.slot===index)return open();
+ return leavePanelEditor(open);
+}
+
 /** Select a key from its face, physical edge or corresponding overview tile. */
 function inspectDesignKey(index,face='',deviceId=''){
 
