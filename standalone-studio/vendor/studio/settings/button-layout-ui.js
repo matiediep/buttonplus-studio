@@ -314,11 +314,35 @@ function freeButtonFields(layout,side) {
 }
 
 /** Keep the free layout's own delete action alongside its add menu in panel mode. */
+// Copy selected layers on the active button without sharing object properties.
+function duplicateFreeObjects(){
+ const side=editor.moduleSide??0;
+ if(!editor.inlineKey||!activeFreeButtonLayout(editor.item,side))return;
+ const {objects}=editableLayout(editor.item,side);
+ const indices=freeIndices(side,objects.length).sort((a,b)=>a-b);
+ if(!indices.length)return;
+ const copies=indices.map(i=>structuredClone(objects[i]));
+ const {dx,dy}=copyOffset(copies,160,80,8);
+ const added=copies.map((copy,i)=>{
+  copy.x+=dx;copy.y+=dy;
+  return objects.length+i;
+ });
+ objects.push(...copies);
+ selectFreeField(added.length===1?added[0]:-1,added.length>1?added:null);
+ redrawEditorAt(added.length>1?'[data-free-multiple]':`[data-free-field="${added[0]}"]`);
+}
+// Render actions for the current button side.
 function freeObjectTools(index) {
+ if(editor.inlineKey){
+  const side=editor.moduleSide??0;
+  const count=freeIndices(side,editor.item.buttonLayouts?.[side]?.objects?.length||0).length;
+  const background=index<0&&editor.buttonBackgroundOpen?.[side];
+  const trash=background?backgroundRemoveButton('data-remove-button-background'):screenTrashButton(index<0?0:1,`data-layout-remove="${index}"`);
+  return trash+objectCopyButton(background?0:count,'data-duplicate-free-objects');
+ }
  if(index<0&&editor.buttonBackgroundOpen?.[editor.moduleSide??0])return backgroundRemoveButton('data-remove-button-background');
- if (index<0) return editor.inlineKey?screenTrashButton(0,'data-layout-remove="-1"'):'';
+ if (index<0) return '';
  const duplicate=freeMeasurement(index)?.type==='artwork'?`<button type="button" class="small" data-action="duplicate-artwork" data-value="${index}">${studioT('Object dupliceren')}</button>`:'';
- if(editor.inlineKey)return screenTrashButton(1,`data-layout-remove="${index}"`)+duplicate;
  return duplicate+`<button type="button" class="small danger" data-layout-remove="${index}">${studioT('Verwijderen')}</button>`;
 }
 
@@ -354,7 +378,7 @@ function selectFreeField(index,multiple=null) {
  (editor.freeFields??=[-1,-1])[side]=index;
  selectModuleGroup('display');
  const tools=$('[data-free-object-tools]');
- if(tools&&(hadBackground||Number(tools.dataset.freeObjectTools)!==index)){
+ if(tools&&(hadBackground||previous||multiple||Number(tools.dataset.freeObjectTools)!==index)){
   tools.dataset.freeObjectTools=index;
   tools.innerHTML=freeObjectTools(index);
  }
@@ -491,6 +515,7 @@ document.addEventListener('change',event=>{
 
 document.addEventListener('click',event=>{
  if (editor?.kind!=='modules') return;
+ if(event.target.closest('[data-duplicate-free-objects]:not(:disabled)'))return duplicateFreeObjects();
  const toggle=event.target.closest('[data-free-multiple]');
  if(toggle){
   editor.freeSelectByTap=!editor.freeSelectByTap;

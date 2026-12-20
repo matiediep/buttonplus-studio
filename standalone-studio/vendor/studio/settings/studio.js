@@ -1328,9 +1328,22 @@ function selectInsertedScreenObjects(first) {
 function hasSelectedScreenObject(){
  return editor?.kind==='screens'&&!editor.editMainButtons&&screenSelection().length===1&&Boolean(editor.item.elements[selected]);
 }
+// Keep the accessible name and the picker title in sync.
+function objectCopyLabel(count){
+ return count>1?studioT('Dupliceren')+' ('+count+')':studioT('Object dupliceren');
+}
+// Both canvases use the same icon and native disabled state.
+function objectCopyButton(count,command){
+ const label=esc(objectCopyLabel(count));
+ return `<button type="button" class="duplicate-screen-object" ${command} title="${label}" aria-label="${label}"${count?'':' disabled'}>
+  <svg viewBox="0 0 28 28" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <path d="M13 8V2H2v15h6l2-2M5 6h5M5 10h1M15 13v-2h11v11l-4 4h-7v-5M22 26v-4h4"/>
+   <path d="M9 10q4 8 12 8m-3-3 3 3-3 3" stroke-width="2.2"/>
+  </svg></button>`;
+}
+// Count only editable objects, excluding the fixed background.
 function screenObjectDuplicateButton(){
- if(!hasSelectedScreenObject())return '';
- return `<button type="button" class="duplicate-screen-object" data-action="duplicate-screen-object" title="${studioT('Object dupliceren')}" aria-label="${studioT('Object dupliceren')}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>${studioT('Object dupliceren')}</span></button>`;
+ return objectCopyButton(removableScreenSelection().length,'data-action="duplicate-screen-object"');
 }
 function screenObjectBackButton(){
  if(!hasSelectedScreenObject())return '';
@@ -1397,20 +1410,53 @@ function syncScreenObjectTools(){
 }
 function screenObjectError(e){return e?.type==='artwork'?artworkError({elements:[e]},'screens'):e?.type==='value'?(checkScreenIconValues(e)||checkStudioColorScale(e.colorScale)||(MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')):'';}
 function openScreenObjectDuplicate(){
- if(!editor?.item.elements[selected]||editor.kind!=='screens')return;
+ const count=removableScreenSelection().length;
+ if(!count)return;
  let dialog=$('#object-duplicate-picker');
  if(!dialog){dialog=document.createElement('dialog');dialog.id='object-duplicate-picker';dialog.setAttribute('aria-labelledby','object-duplicate-title');document.body.append(dialog);}
  const screens=state.screens.filter(s=>s.id!==editor.item.id);
- dialog.innerHTML=`<div class="modalhead"><h2 id="object-duplicate-title">${studioT('Object dupliceren')}</h2><button type="button" class="quiet" data-action="cancel-duplicate-screen-object" aria-label="${studioT('Venster sluiten')}">✕</button></div><div class="modalbody"><label class="field"><span>${studioT('Dupliceren naar')}</span><select id="object-duplicate-target"><option value="${esc(editor.item.id)}">${studioT('Dit scherm')} · ${esc(editor.item.name)}</option>${screens.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><p>${studioT('De kopie is een zelfstandig object op het gekozen scherm. Kopieën worden bewaard met Opslaan.')}</p><p id="object-duplicate-error" role="alert" hidden></p></div><div class="modalfoot"><button type="button" data-action="cancel-duplicate-screen-object">${studioT('Annuleren')}</button><button type="button" class="primary" data-action="confirm-duplicate-screen-object">${studioT('Dupliceren')}</button></div>`;
+ dialog.innerHTML=`<div class="modalhead"><h2 id="object-duplicate-title">${esc(objectCopyLabel(count))}</h2><button type="button" class="quiet" data-action="cancel-duplicate-screen-object" aria-label="${studioT('Venster sluiten')}">✕</button></div><div class="modalbody"><label class="field"><span>${studioT('Dupliceren naar')}</span><select id="object-duplicate-target"><option value="${esc(editor.item.id)}">${studioT('Dit scherm')} · ${esc(editor.item.name)}</option>${screens.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><p${count>1?' hidden':''}>${studioT('De kopie is een zelfstandig object op het gekozen scherm. Kopieën worden bewaard met Opslaan.')}</p><p id="object-duplicate-error" role="alert" hidden></p></div><div class="modalfoot"><button type="button" data-action="cancel-duplicate-screen-object">${studioT('Annuleren')}</button><button type="button" class="primary" data-action="confirm-duplicate-screen-object">${studioT('Dupliceren')}</button></div>`;
  dialog.showModal();$('#object-duplicate-target').focus();
 }
 function screenObjectDuplicateError(error){const node=$('#object-duplicate-error');node.textContent=studioError(error);node.hidden=false;}
+// Apply one offset to the group, reversing direction near the canvas edge.
+function copyOffset(boxes,width,height,step){
+ const shift=(start,room)=>room>=step||room>start?Math.max(0,Math.min(step,room)):-Math.max(0,Math.min(step,start));
+ return {
+  dx:shift(Math.min(...boxes.map(b=>b.x)),width-Math.max(...boxes.map(b=>b.x+b.width))),
+  dy:shift(Math.min(...boxes.map(b=>b.y)),height-Math.max(...boxes.map(b=>b.y+b.height)))
+ };
+}
+// Stage the entire selection so a capacity error never leaves a partial copy.
 function confirmScreenObjectDuplicate(){
- const error=screenObjectError(editor?.item.elements[selected]);if(error){screenObjectDuplicateError(error);return;}
+ const indices=removableScreenSelection().sort((a,b)=>a-b);
+ if(!indices.length)return;
+ const elements=editor.item.elements;
+ for(const index of indices){
+  const error=screenObjectError(elements[index]);
+  if(error){screenObjectDuplicateError(error);return;}
+ }
  const target=$('#object-duplicate-target').value;
- try{setScreenSelection([ScreenObjects.duplicate(state,editor,selected,target)]);}catch(error){screenObjectDuplicateError(error.message);return;}
+ const draft={...editor,item:{...editor.item,elements:elements.slice()},objectCopies:[...(editor.objectCopies||[])]};
+ let copies;
+ try{copies=indices.map(index=>ScreenObjects.duplicate(state,draft,index,target));}
+ catch(error){screenObjectDuplicateError(error.message);return;}
+ if(target===editor.item.id){
+  const added=draft.item.elements.slice(elements.length);
+  if(added.length>1){
+   const boxes=indices.map(i=>DisplayModel.screenRectangle(elements[i]));
+   const {WIDTH,HEIGHT}=DisplayModel;
+   const {dx,dy}=copyOffset(boxes,WIDTH,HEIGHT,12);
+   added.forEach((copy,i)=>{
+    copy.x=Number(((boxes[i].x+dx)*100/WIDTH).toFixed(4));
+    copy.y=Number(((boxes[i].y+dy)*100/HEIGHT).toFixed(4));
+   });
+  }
+  elements.push(...added);
+  setScreenSelection(copies);
+ }else editor.objectCopies=draft.objectCopies;
  $('#object-duplicate-picker').close();editor.editMainButtons=false;
- redrawEditorAt(`[data-element="${selected}"]`);
+ redrawEditorAt(copies.length>1?'[data-screen-selection-frame]':`[data-element="${selected}"]`);
 }
 
 function openDateTimeTemplates(){

@@ -35,6 +35,42 @@ for(const edition of editions){
   vm.runInContext(source,ui);
   return {ui,p,pg};
  }
+ test(edition+' copies selected objects in layer order as one operation',()=>{
+  const {ui}=fixture();
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function screenSelection()'),studio.indexOf('function screenSelectionFrameHTML'))+
+   studio.slice(studio.indexOf('function copyOffset('),studio.indexOf('function openDateTimeTemplates')),ui);
+  let error='',target='a';
+  Object.assign(ui,{screenObjectError:()=>'',screenObjectDuplicateError:message=>{error=message;},
+   redrawEditorAt(){},$:()=>({value:target,close(){}})});
+  const elements=[10,80].map(x=>({type:'text',x,y:10,width:40,height:20,text:String(x)}));
+  ui.editor={kind:'screens',item:{id:'a',elements}};
+  ui.setScreenSelection([1,0]);
+  assert.match(ui.screenObjectDuplicateButton(),/aria-label="Dupliceren \(2\)">\s*<svg[^]*<\/svg><\/button>/);
+  ui.confirmScreenObjectDuplicate();
+  assert.deepEqual(Array.from(ui.editor.screenSelection),[2,3]);
+  assert.equal(elements[3].x-elements[2].x,70);
+  assert.notEqual(elements[2].x,elements[0].x);
+  assert.equal(elements[2].text,'10');
+  target='b';
+  ui.state.screens=[{id:target,elements:Array(39).fill({})}];
+  ui.confirmScreenObjectDuplicate();
+  assert.match(error,/40/);
+  assert.equal(ui.editor.objectCopies,undefined);
+  ui.state.screens[0].elements.pop();
+  ui.confirmScreenObjectDuplicate();
+  assert.equal(ui.editor.objectCopies.length,2);
+  assert.notEqual(ui.editor.objectCopies[0].element,elements[2]);
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  const objects=[5,140].map(x=>({type:'text',x,y:10,width:20,height:20,text:String(x)}));
+  ui.editor={kind:'modules',inlineKey:true,item:{buttonLayouts:[{type:5,objects}]}};
+  assert.match(ui.freeObjectTools(-1),/data-duplicate-free-objects[^>]* disabled/);
+  ui.editor.freeMulti=[[1,0]];
+  ui.selectFreeField=(index,group)=>{ui.editor.freeMulti=[group];};
+  ui.duplicateFreeObjects();
+  assert.deepEqual(Array.from(ui.editor.freeMulti[0]),[2,3]);
+  assert.deepEqual(objects.map(o=>o.x),[5,140,0,135]);
+ });
  test(edition+' provides the same navigation on the panel and inside its editors',()=>{
   const {ui,p,pg}=fixture();
   for(const inside of [false,true]){
@@ -243,7 +279,8 @@ for(const edition of editions){
   assert.match(html(),/data-action="screen-multiselect"\s+hidden/);
   assert.match(html(),/compose-foot[^]*summary class="object-plus"[^]*Datum- en tijdsjablonen[^]*Weersjablonen[^]*screen-trash/);
   assert.doesNotMatch(html().split('compose-inspector')[1],/screen-add-menu/);
-  assert.doesNotMatch(html(),/duplicate-screen-object|back-screen-object/);
+  assert.match(html(),/data-action="duplicate-screen-object"[^>]* disabled>/);
+  assert.doesNotMatch(html(),/back-screen-object/);
   ui.setScreenSelection([0]);
   assert.match(html(),/compose-foot[^]*screen-trash[^]*duplicate-screen-object[^]*back-screen-object[^>]*disabled[^]*compose-inspector/);
   ui.editor.item.elements[0].text='Pending';
