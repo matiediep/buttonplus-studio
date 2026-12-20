@@ -182,7 +182,7 @@ function artworkFields(object,button){
  const style=select('Weergave','fit',item.fit,[['fit','Passend'],['fill','Vullend']])+number('Hoekafronding','radius',h/2)+(mqtt?'':square);
  const title=mqtt?'MQTT-afbeelding':'Streammedia-afbeelding';
  if((!button&&editor.inlineScreen)||(button&&editor.placement?.defaultButton))return screenPropertyTabs(object,[
-  ['content','Inhoud',[['image',title,source]]],
+  ['content','Eigenschappen',[['image',title,source]]],
   ['style','Opmaak',[['appearance','Weergave',style]]],
   ...(position?[['position','Positie',[['position','Positie',position]]]]:[])
  ]);

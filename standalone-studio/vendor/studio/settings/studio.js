@@ -1983,7 +1983,7 @@ function objectPropertyTabs(e,fields,button=false){
  const style=fields.filter(field=>!content.includes(field));
  const position=[['position','Positie',screenPositionFields(e,button)]];
  if(!button)position.push(['visibility','Zichtbaarheid',elementPageFields(e)]);
- const groups=[['content','Inhoud',content],['style','Opmaak',style],['position','Positie',position]]
+ const groups=[['content','Eigenschappen',content],['style','Opmaak',style],['position','Positie',position]]
   .filter(([, ,items])=>items.length);
  return screenPropertyTabs(e,groups);
 }

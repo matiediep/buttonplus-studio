@@ -549,9 +549,9 @@ for(const edition of editions){
   ui.screenObjectsBack=()=>'Back';
   ui.screenEditorSections=key=>key;
   ui.editor={inlineScreen:true,objectGroup:'style'};
-  const groups=[['content','Inhoud',[]],['style','Opmaak',[]],['position','Positie',[]]];
+  const groups=[['content','Eigenschappen',[]],['style','Opmaak',[]],['position','Positie',[]]];
   const tabs=()=>ui.screenPropertyTabs({},groups);
-  assert.match(tabs(),/^<div class="compose-tabs"[^]*Inhoud[^]*aria-pressed="true"[^]*Opmaak[^]*Positie[^]*Title/);
+  assert.match(tabs(),/^<div class="compose-tabs"[^]*Eigenschappen[^]*aria-pressed="true"[^]*Opmaak[^]*Positie[^]*Title/);
   ui.editor.inlineScreen=false;
   assert.match(tabs(),/^<div class="module-groups"/);
  });
@@ -1044,7 +1044,7 @@ for(const edition of editions){
   const object={type:'text',x:10,y:15,width:90,height:30};
   ui.editor.item.buttonLayouts[0]={type:5,objects:[object]};
   const html=ui.objectPropertyTabs(object,[['settings','Tekst','body'],['text','Tekstopmaak','font']],true);
-  assert.match(html,/>Inhoud<[^]*>Opmaak<[^]*>Positie</);
+  assert.match(html,/>Eigenschappen<[^]*>Opmaak<[^]*>Positie</);
   assert.doesNotMatch(html,/Zichtbaarheid/);
   assert.match(html,/max="70" value="10"/);
   assert.match(html,/max="50" value="15"/);
