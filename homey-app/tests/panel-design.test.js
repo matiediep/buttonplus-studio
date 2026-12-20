@@ -259,6 +259,14 @@ for(const edition of editions){
   p.pages.push(...Array(13).fill(pg));
   assert.match(ui.designPagePicker(p,pg),/compose-add[^>]*disabled/);
  });
+ test(edition+' keeps selected detail tabs green even under the pointer',()=>{
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  for(const group of ['#modal .module-groups','#app .compose-inspector :is(.compose-tabs,.compose-gestures)']){
+   const rule=css.split('}').find(block=>block.includes(group+' button[aria-pressed='));
+   assert.ok(rule?.includes('background:var(--green)')&&rule.includes('color:white'),group);
+   assert.ok(!css.includes(group+' button:hover'),group);
+  }
+ });
  test(edition+' renders screen properties in the same tabs as the key inspector',()=>{
   const {ui}=fixture();
   const studio=readFileSync(file('studio'),'utf8');
