@@ -252,5 +252,10 @@
     "en": "Let the panel reconnect hourly when the Wi-Fi signal is weak. Choose lighting scenes, add MQTT images and album artwork from the library, and align text on your displays. Studio also shows available updates. Use panel firmware 0.3.355 for all new features.",
     "nl": "Laat het paneel bij een zwak wifi-signaal elk uur opnieuw verbinden. Kies lichtscènes, voeg MQTT-afbeeldingen en albumhoezen toe vanuit de bibliotheek en lijn tekst uit op je schermen. Studio toont ook beschikbare updates. Gebruik paneelfirmware 0.3.355 voor alle nieuwe functies.",
     "fr": "Autorisez le panneau à se reconnecter chaque heure si le signal Wi-Fi est faible. Choisissez des scènes lumineuses, ajoutez des images MQTT et des pochettes depuis la bibliothèque et alignez le texte sur vos écrans. Studio signale aussi les mises à jour disponibles. Utilisez le micrologiciel 0.3.355 pour toutes les nouveautés."
+  },
+  "0.1.751": {
+    "en": "Transfer album artwork and MQTT images in one binary upload with panel firmware 0.3.363. Control mute for a Sonos group from the panel. Studio shares duplicate images between design versions and reuses cached favourite artwork.",
+    "nl": "Verstuur albumhoezen en MQTT-afbeeldingen in één keer met paneelfirmware 0.3.363. Demp een Sonos-groep vanaf het paneel. Studio deelt gelijke afbeeldingen tussen ontwerpversies en hergebruikt de afbeeldingen van favorieten.",
+    "fr": "Avec le micrologiciel 0.3.363, transférez les pochettes et les images MQTT en un seul envoi. Coupez le son d’un groupe Sonos depuis le panneau. Studio partage les images identiques entre les versions et réutilise les images des favoris."
   }
 }

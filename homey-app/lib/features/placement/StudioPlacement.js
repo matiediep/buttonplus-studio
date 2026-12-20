@@ -8,7 +8,6 @@ const {MIN_BUILD: CUSTOM_ICON_BUILD}=require('../../../settings/custom-icons');
 const AppliedDesigns=require('../../StudioAppliedDesigns');
 const Configuration=require('../../StudioConfiguration');
 const {hasRetiredDiagnostics,removeRetiredDiagnostics}=require('../../RetiredDiagnostics');
-const PlacementArchive=require('./PlacementArchive');
 const PlacementSetup=require('./PlacementSetup');
 
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -32,14 +31,19 @@ function placementState(design,id){
   return {...design,panels:design.panels.map(panel=>panel.id===id?structuredClone(panel):panel)};
 }
 
+const Images=require('../../StudioImageStore');
 class StudioPlacement {
   constructor(studio) {
     this.studio=studio;
-    this.archive=new PlacementArchive(this);
     this.setup=new PlacementSetup(this);
     this.deploymentJobs=new Map();
     this.uploading=new Set();
     this.designConflicts=new Set();
+  }
+
+  /** Load archive handling only for a placement or a recovery request. */
+  get archive(){
+    return this.placementArchive??=new (require('./PlacementArchive'))(this);
   }
 
   deploymentInfo(job) {
@@ -139,8 +143,8 @@ class StudioPlacement {
           const saved=transfer?.saved;
           if(saved&&Archive.designFingerprint(saved,device.nativeId)!==Archive.designFingerprint(active,device.nativeId)){
             saved.panels[0].id=id;
-            const retained={...studio.homey.settings.get('studioDesktopHandoverDrafts'),[id]:saved};
-            studio.homey.settings.set('studioDesktopHandoverDrafts',retained);
+            const retained={...Images.read(studio.homey.settings,'studioDesktopHandoverDrafts'),[id]:saved};
+            Images.write(studio.homey.settings,'studioDesktopHandoverDrafts',retained);
           }
           active.panels[0].id=id;
           design=Archive.mergeState(draft||studio.seed(),active);
@@ -292,7 +296,7 @@ class StudioPlacement {
       panel.dirty = false;
       panel.lastSave = new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',
         timeZone:studio.homey.clock.getTimezone()});
-      const snapshot = {at:new Date().toISOString(),pageCount,state,active:true,verified:true,
+      let snapshot = {at:new Date().toISOString(),pageCount,state,active:true,verified:true,
         native:{values:placedValues,switches,sections,customIconIds,audioLayout,favoriteArtwork:compiled.favoriteArtwork,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons,configurationRevision:compiled.configurationRevision}};
       let commitStarted = false, committedToken;
       const transferStarted = Date.now();
@@ -316,6 +320,7 @@ class StudioPlacement {
               size:installedSize,slot:slots[id],starter:options.starter===true,
               resetRevision:options.resetDefault||options.handover?revision:undefined,handover:!!options.handover,
               handoverSource:options.handover?.designToken});
+            snapshot=undefined;
             commitStarted = true;
             device.nativeDesignReady = false;
           },
@@ -384,13 +389,13 @@ class StudioPlacement {
     this.designConflicts.delete(id);
 
     if(candidate.resetRevision!==undefined&&candidate.resetRevision===studio.sync.revision()){
-      const drafts=studio.homey.settings.get('studioDesktopHandoverDrafts')||{};
+      const drafts=Images.read(studio.homey.settings,'studioDesktopHandoverDrafts')||{};
       const incoming=candidate.handover&&drafts[id];
       if(incoming){
         incoming.panels[0].dirty=true;
         studio.sync.writeDraft(require('../../native/ConfigurationArchive').mergeState(snapshot.state,incoming));
         delete drafts[id];
-        studio.homey.settings.set('studioDesktopHandoverDrafts',drafts);
+        Images.write(studio.homey.settings,'studioDesktopHandoverDrafts',drafts);
       }else studio.sync.writeDraft(snapshot.state);
     }
     AppliedDesigns.clearPending(studio.homey.settings,id);
@@ -409,8 +414,9 @@ class StudioPlacement {
       if(!device.stopped&&device.nativeDesignReady&&device.confirmedDesignToken===token)
         return studio.energyLive?.selection.resync();
     };
-    if(studio.energyLive)void Promise.resolve(device.nativeBindingJob).then(refreshEnergy)
-      .catch(error=>studio.app.runtime?.diagnostics?.error('placement-energy',error));
+    if(device.nativeBindingJob||studio.energyLive)void Promise.resolve(device.nativeBindingJob).then(refreshEnergy)
+      .catch(error=>studio.app.runtime?.diagnostics?.error('placement-energy',error))
+      .finally(()=>studio.app.runtime?.schedulePlacementCleanup?.());
     studio.incidentPages?.placementConfirmed(device);
     return true;
   }

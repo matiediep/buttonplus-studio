@@ -412,29 +412,42 @@ class PanelHttp {
     return job;
   }
 
-  uploadBulk(id, kind, buffers, progress) {
+  /** Serialize binary transfers and retry one interrupted image with the same generation. */
+  uploadBulk(id, kind, buffers, progress, signal) {
+    const artwork=kind==='artwork';
+    if(artwork && (buffers.length!==2 || buffers[0].length!==21 || !buffers[1].length || buffers[1].length>230400))
+      return Promise.reject(new Error('Ongeldige media-afbeelding.'));
     const record = this.records[id];
-    if (!record || !isIPv4(record.address) || !['firmware','design'].includes(kind))
+    if (!record || !isIPv4(record.address) || !artwork && !['firmware','design'].includes(kind))
       return Promise.reject(new Error('Ongeldige upload naar het gekoppelde paneel.'));
     const state = this.state(id);
     return this.enqueue(state, async () => {
+      signal?.throwIfAborted();
       const base = 'http://' + record.address + ':8082/buttonplus/v1/';
+      let next=artwork ? state.remoteChallenge : null;
       state.remoteChallenge = null;
-      const options = {agent:false,size:256,redirect:'error'};
+      const options = {agent:false,size:256,redirect:'error',signal};
       for (let attempt = 0; ; attempt++) {
-        if (attempt) await wait(1500);
-        const seed = await this.fetch(base + 'challenge', {...options,timeout:4500});
-        const next = seed.ok ? await seed.text() : '';
-        if (!nonce.test(next)) throw new Error('Ongeldige HTTP-uitdaging van het paneel.');
-        const {size,body,headers} = bulkRequest(record.key,id,next,kind,buffers,progress);
+        if (attempt && !artwork) await wait(1500);
+        signal?.throwIfAborted();
+        let body;
         try {
-          const response = await this.fetch(base + 'upload', {...options,timeout:85000,method:'POST',body,headers});
+          if(!next || attempt){
+            const seed = await this.fetch(base + 'challenge', {...options,timeout:4500});
+            next = seed.ok ? await seed.text() : '';
+          }
+          if (!nonce.test(next)) throw new Error('Ongeldige HTTP-uitdaging van het paneel.');
+          const request=bulkRequest(record.key,id,next,kind,buffers,progress);
+          body=request.body;
+          const {size,headers}=request;
+          const response = await this.fetch(base + 'upload', {...options,timeout:artwork?12000:85000,method:'POST',body,headers});
           if (response.status !== 202) {
             const reason = await response.text?.().catch(() => '');
             response.body?.destroy();
             if (attempt === 0 && response.status === 408 && reason === 'upload_idle_timeout') continue;
+            if(artwork && !attempt && [409,503].includes(response.status))continue;
             const detail = Object.hasOwn(bulkErrors, reason) ? ' ' + bulkErrors[reason] : '';
-            const error = new Error(`Paneel weigerde de binaire ${kind === 'design' ? 'configuratie' : 'firmware'}-upload (HTTP ${response.status}).${detail}`);
+            const error = new Error(`Paneel weigerde de binaire ${artwork ? 'afbeelding' : kind === 'design' ? 'configuratie' : 'firmware'}-upload (HTTP ${response.status}).${detail}`);
             if (detail) error.code = 'PANEL_' + reason.toUpperCase();
             throw error;
           }
@@ -442,9 +455,16 @@ class PanelHttp {
           if (receipt.bytes !== size || !Number.isSafeInteger(receipt.receiveMs) || !nonce.test(receipt.challenge))
             throw new Error('Ongeldige ontvangstbevestiging voor de binaire upload.');
           state.remoteChallenge = receipt.challenge;
+          if(artwork){
+            state.counts.imageBytes=(state.counts.imageBytes||0)+size-21;
+            state.counts.imageChunks=(state.counts.imageChunks||0)+1;
+          }
           return receipt;
+        } catch(error) {
+          if(!artwork || attempt || signal?.aborted ||
+            !(error.code==='PANEL_REPLY_TIMEOUT'||error.type==='body-timeout'||error.type==='system'))throw error;
         } finally {
-          body.destroy();
+          body?.destroy();
         }
       }
     });

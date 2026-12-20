@@ -705,6 +705,7 @@ const StudioMessages = {
   "Naam": ["Name", "Nom", "Name", "Nombre"],
   "Minder": ["Decrease", "Diminuer", "Abnahme", "Disminución"],
   "Meer…": ["More…", "Plus…", "Mehr…", "Más…"],
+  "Groep dempen": ["Mute group", "Couper le son du groupe", "Gruppe stummschalten", "Silenciar grupo"],
   "Groepsvolume": ["Group volume", "Volume du groupe", "Gruppenlautstärke", "Volumen del grupo"],
   "Meer audio-opties": ["More audio options", "Plus d’options audio", "Weitere Audiooptionen", "Más opciones de audio"],
   "Meer": ["Increase", "Augmenter", "Erhöhung", "Aumento"],

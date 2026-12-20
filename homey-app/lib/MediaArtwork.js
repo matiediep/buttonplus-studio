@@ -96,15 +96,26 @@ async function raster(data,boxes,alpha=false){
  finally{await worker.close();}
 }
 
-// Send one authenticated chunk at a time without retaining a queue of pixels.
+// Select the installed firmware at send time, including upgrades with an unchanged design.
+function sender(transport,id,version){
+ const frame=bytes=>transport().send(id,'core/media/frame',bytes);
+ frame.canUpload=()=>Number(/^0\.3\.(\d+)$/.exec(version()||'')?.[1])>=359;
+ frame.upload=(header,pixels,signal)=>transport().uploadBulk(id,'artwork',[header,pixels],undefined,signal);
+ return frame;
+}
+
+// Keep clear and renewal messages small. Only older panels need individual pixel chunks.
 async function transmit(token,entry,send,signal,stamp,width,height,pixels=Buffer.alloc(0)){
- for(let offset=0;offset===0||offset<pixels.length;offset+=4075){
+ signal.throwIfAborted();
+ const header=Buffer.alloc(21);
+ header.write(token,0,4,'hex');
+ header.writeBigUInt64LE(BigInt(stamp),4);
+ header[12]=entry.mediaArt.slot;header[13]=entry.id;
+ header.writeUInt16LE(width,14);header.writeUInt16LE(height,16);
+ if(!pixels.length)return send(header);
+ if(send.canUpload?.())return send.upload(header,pixels,signal);
+ for(let offset=0;offset<pixels.length;offset+=4075){
   signal.throwIfAborted();
-  const header=Buffer.alloc(21);
-  header.write(token,0,4,'hex');
-  header.writeBigUInt64LE(BigInt(stamp),4);
-  header[12]=entry.mediaArt.slot;header[13]=entry.id;
-  header.writeUInt16LE(width,14);header.writeUInt16LE(height,16);
   header.writeUIntLE(offset,18,3);
   await send(Buffer.concat([header,pixels.subarray(offset,offset+4075)]));
  }
@@ -144,7 +155,8 @@ function observe(design,resolve,send){
   serial=Math.max(serial+1,Date.now()*1000);
   const stamp=serial;
   if(!key){await push(stamp,0,0);leases.set(entry.id,{key});return;}
-  if(previous?.key){
+  // A binary replacement swaps the visible raster atomically.
+  if(previous?.key&&!send.canUpload?.()){
    await push(stamp,0,0);
    leases.delete(entry.id);
   }
@@ -263,4 +275,4 @@ function observeImages(design,mqtt,send){
  return {destroy(){controller.abort();for(const subscription of subscriptions)subscription.destroy();}};
 }
 
-module.exports={imagePayload,observeImages,observe,readPlayer,raster,download,transmit,local};
+module.exports={sender,imagePayload,observeImages,observe,readPlayer,raster,download,transmit,local};

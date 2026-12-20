@@ -102,7 +102,7 @@ async function templateRead(studio,peerId,{panelId,sources}){
  if(!Array.isArray(sources)||!sources.length||sources.length>128||
     sources.some(source=>!allowed.includes(templateTarget(source))))
   throw new Error('Kies deze Homey-bronnen eerst in Studio voor Homey.');
- return studio.previewValues(sources);
+ return studio.previewValues(sources,allowed);
 }
 
 async function runTemplateAction(studio,peerId,{panelId,action}){
@@ -118,7 +118,10 @@ async function runTemplateAction(studio,peerId,{panelId,action}){
  if(!['toggle','on','off','set','adjust','cover','heat-mode'].includes(verb)||
     !allowed.includes(templateTarget(id+'|'+capability)))
   throw new Error('Dit apparaat is niet gedeeld voor dit paneel.');
- await studio.executeButtonAction(action);
+ if(capability==='sonos_group_mute'){
+  if(!['toggle','on','off'].includes(verb))throw new Error('Ongeldige groepsactie.');
+  await studio.buttonActions.executeButtonAction(action,allowed);
+ }else await studio.executeButtonAction(action);
  return {ok:true};
 }
 

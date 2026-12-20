@@ -102,5 +102,24 @@ int main(void){
     }
     assert(current[0].pixels && current[0].width==320 && current[0].height==240);
     media_art_reset();assert(!blocks);
+    // A validated binary buffer is adopted once. Lost replies and bad uploads keep the visible image.
+    for(int dynamic=0;dynamic<=1;dynamic++){
+        layout[10]=layout[ART_ENTRY+10]=dynamic?ART_DYNAMIC:0;
+        size_t size=ART_HEADER+64*(dynamic?3:2);
+        uint8_t *body=heap_caps_malloc(size,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+        memset(body,0,size);
+        body[4]=2;body[12]=body[13]=1;body[14]=body[16]=8;
+        assert(media_art_install(&body,size-1,0));
+        body[18]=1;assert(media_art_install(&body,size,0));body[18]=0;
+        body[13]=3;assert(media_art_install(&body,size,0));body[13]=1;
+        uint8_t *retry=heap_caps_malloc(size,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+        memcpy(retry,body,size);
+        assert(!media_art_install(&body,size,1)&&!body);
+        assert(!media_art_install(&retry,size,2)&&retry);
+        retry[ART_HEADER]++;assert(media_art_install(&retry,size,3));
+        retry[4]=1;assert(media_art_install(&retry,size,4));
+        assert(current[0].pixels[0]==0&&blocks==2);
+        dispose(retry);media_art_reset();assert(!blocks);
+    }
     puts("1000 replacements, 2 peak allocations, 0 outstanding");
 }

@@ -3,6 +3,7 @@ import asyncio
 from math import isfinite
 from urllib.parse import unquote
 
+from . import sonos_group_mute
 from homeassistant.components.media_player.const import MediaPlayerEntityFeature
 
 from .catalogue import source_parts
@@ -87,6 +88,19 @@ class MediaGroups:
             if parts and parts[1].startswith("state.media_player."):
                 result.append({"id": encoded, "value": self.linked_peers(parts[2])})
         return result
+
+    async def mute(self, entity, action):
+        """Recheck the current membership under the shared group lock before issuing one service call."""
+        async with self.lock:
+            state = self.hass.states.get(entity)
+            if not state or action not in {"on", "off", "toggle"}:
+                raise ValueError("Ongeldige Sonos-groepsactie.")
+            members, muted = sonos_group_mute.snapshot(self.hass, self.registry, state)
+            if muted is None:
+                raise ValueError("De Sonos-groep is niet beschikbaar.")
+            target = not muted if action == "toggle" else action == "on"
+            await self.hass.services.async_call("media_player", "volume_mute",
+                {"entity_id": members, "is_volume_muted": target}, blocking=True)
 
     async def control(self, entity, operation, value, allowed=None, adjust=None):
         """Apply one action to the group confirmed by its current coordinator and members."""

@@ -111,7 +111,7 @@ class LiveValues:
             index = self.indexes[key] = BindingIndex(self.studio, panel, design, self.dependencies)
         return index
 
-    def entity_changed(self, entity, area, group_changed):
+    def entity_changed(self, entity, area, group_changed, mute_peers=()):
         """Route state changes only to panels with matching local bindings."""
         data = self.studio.data
         indexes = {panel: tuple(index for collection in ("applied", "placements")
@@ -129,6 +129,9 @@ class LiveValues:
             sources = set()
             for index in panel_indexes:
                 sources.update(index.by_entity.get(entity, ()), index.by_area.get(area, ()))
+                for peer in mute_peers:
+                    sources.update(source for source in index.by_entity.get(peer, ())
+                                   if "|sonos_group_mute." in source)
                 if battery_event:
                     sources.update(index.battery)
                 if group_changed:

@@ -86,3 +86,47 @@ class TestArt(IsolatedAsyncioTestCase):
             await images.sync({})
             stop.assert_called_once()
             images.close()
+
+    async def test_binary_upload(self):
+        """Send a full raster over loopback for both the owner and an authorised live writer."""
+        from aiohttp import ClientSession, web
+        from aiohttp.test_utils import TestServer
+        from custom_components.buttonplus_studio.transport import PanelTransport, aes
+        panel = "abcdef"
+        record = dict(transport="http", firmware="0.3.359", address="127.0.0.1", key="23"*32)
+        design = dict(token="01020304", peer="peer", key="ab"*32)
+        row = dict(id=19, mediaArt=dict(slot=2))
+        data = dict(applied={panel: design}, placements={}, panels={panel: record})
+        transport = PanelTransport(None, data, None)
+        studio = SimpleNamespace(transport=transport, data=data)
+        requests = []
+        pixels = bytes(64800)
+
+        async def challenge(request):
+            """Advertise the binary format for the direct writer."""
+            return web.Response(text="a"*32, headers={"X-ButtonPlus-Artwork": "1"})
+
+        async def receive(request):
+            """Validate the selected writer, decoded size and unchanged generation on retry."""
+            kind = request.headers["X-BP-Kind"]
+            entry = design if kind == "live-art" else record
+            iv = bytes.fromhex(request.headers["X-BP-IV"])
+            payload = aes(bytes.fromhex(entry["key"])).decrypt(iv, await request.read(), None)
+            requests.append((kind, payload))
+            if len(requests) == 1:
+                return web.Response(status=409)
+            return web.json_response({"bytes": len(payload), "challenge": "b"*32, "receiveMs": 1}, status=202)
+
+        api = web.Application()
+        for path in ("/live/challenge", "/challenge"):
+            api.router.add_get(path, challenge)
+        api.router.add_post("/upload", receive)
+        async with TestServer(api) as server, ClientSession() as session:
+            transport.session = session
+            transport.endpoint = lambda _: str(server.make_url("")).rstrip("/")
+            with patch.object(art, "permitted", return_value=True):
+                for live in (False, True):
+                    self.assertTrue(await art.send_frame(studio, panel, design, row, 12, 180, 180, pixels, live=live))
+        self.assertEqual([kind for kind, _ in requests], ["artwork", "artwork", "live-art"])
+        expected = bytes.fromhex(design["token"])+art.pack("<QBBHH", 12, 2, 19, 180, 180)+bytes(3)+pixels
+        self.assertTrue(all(payload == expected for _, payload in requests))

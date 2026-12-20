@@ -59,6 +59,21 @@ test('panel messages use one applied snapshot and ignore non-button traffic befo
   assert.deepEqual(AppliedDesigns.get(settings),{});
 });
 
+// Homey supplies the panel separately and expects every other argument once per language.
+test('formatted Flow titles include every input in each supported language',()=>{
+  for(const card of Object.values(require('../app.json').flow).flat()){
+    const args=card.args??[];
+    const panel=args.find(arg=>arg.type==='device'&&/(^|&)(driver_id|driverId)=/.test(arg.filter));
+    const inputs=args.filter(arg=>arg!==panel).map(arg=>arg.name).sort();
+    if(!inputs.length)continue;
+    for(const language of Object.keys(card.title)){
+      const title=card.titleFormatted?.[language]??'';
+      const fields=Array.from(title.matchAll(/\[\[(.*?)\]\]/g),match=>match[1]).sort();
+      assert.deepEqual(fields,inputs,card.id+' '+language);
+    }
+  }
+});
+
 test('every declared Flow card registers; filters isolate panels, connectors, pages and config slots',async()=>{
   const {panel}=panelFixture(),cards=new Map(),flow={},deviceTriggers=[];
   for(const method of ['getTriggerCard','getDeviceTriggerCard','getActionCard','getConditionCard'])flow[method]=id=>{
@@ -1051,3 +1066,16 @@ test('routine editor polls do not reset memory cleanup in Homey or the Desktop b
  assert.equal(heavyRequests,2);
 });
 
+
+test('Homey reuses SDK Flow definitions and defers placement and PIN modules until needed',()=>{
+  const flows=new StudioFlows({homey:{manifest:{flow:{triggers:[]}}}});
+  flows.register();
+  assert.equal(flows.cards.size,0);
+  const {execFileSync}=require('node:child_process');
+  const loaded=JSON.parse(execFileSync(process.execPath,['-e',`
+    require('./lib/StudioRuntime');
+    console.log(JSON.stringify(['./app.json','./lib/native/PinPrompt','./lib/features/placement/PlacementArchive']
+      .filter(name=>require.cache[require.resolve(name)])));
+  `],{cwd:join(__dirname,'..'),encoding:'utf8'}));
+  assert.deepEqual(loaded,[]);
+});

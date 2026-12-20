@@ -20,7 +20,9 @@ function readStartupSources(app,values,observed,devices=new Map()) {
     for (const source of new Set(values.filter(binding=>!binding.peerId).flatMap(bindingSources))) {
       if (Waste.isSource(source) || isSystemValue({source}) || isMediaGroupSource(source) || MqttModel.isMqtt(source) || reads.has(source)) continue;
       const [id,capability] = source.split('|');
-      const read = DevicePages.isLightRoom(id) ?
+      const read = capability==='sonos_group_mute' ?
+        readDeviceOnce(app,devices,id).then(device=>app.studio.mediaGroups.mute(device))
+        : DevicePages.isLightRoom(id) ?
         (rooms??=LightRooms.read(app.api)).then(items=>LightRooms.capabilities(items.get(id)||[]).find(item=>item.id===capability))
         : id===DisplayModel.VARIABLE_SOURCE_ID
         ? Promise.resolve().then(()=>app.api.logic.getVariable({id:capability,$cache:false,$updateCache:false}))

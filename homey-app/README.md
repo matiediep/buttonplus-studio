@@ -290,3 +290,21 @@ Homey bewaart de bevestigde paneelontwerpen in werkgeheugen en ververst ze bij w
 ### 0.1.228 — SVG-renderer tijdelijk laden
 
 Homey en Desktop starten de WebAssembly-renderer pas als een ontwerp een SVG naar RGB565 moet rasteriseren. Button+ Studio gebruikt één tijdelijke worker per compilatie en beëindigt die na afloop, ook bij een fout. De afbeeldingsrecords en firmwarevereisten blijven gelijk.
+
+### Afbeeldingen in Homey-opslag vanaf 0.1.745
+
+Homey bewaart de inhoud van elke bibliotheekafbeelding één keer in de appinstellingen. SHA-256 van de oorspronkelijke afbeeldingstekst is de sleutel. Namen, indeling en volgorde blijven per ontwerp behouden. De versies, de concepten van Desktop-overdrachten en de herstelkopieën van vóór import en paneelverwijdering verwijzen naar dezelfde gecomprimeerde inhoud. De herstelkopieën en vanaf 0.1.746 ook de resterende ontwerpvelden zijn gecomprimeerd om de hoeveelheid werk bij het opslaan van instellingen te beperken. Exports blijven zelfstandig bruikbaar met de bestaande bestandsindeling. Installeer na omzetting alleen een build die deze opslag kan lezen.
+
+StudioImageStore schrijft nieuwe inhoud vóór de verwijzing, leest de opgeslagen inhoud terug en controleert bij omzetting de volledige reconstructie. Bij onderbreking blijven oude en nieuwe documenten leesbaar. Studio hervat bij de volgende start. Een ontbrekende of onjuiste afbeelding geeft een fout. Inhoud verdwijnt pas na de laatste verwijzing, inclusief herstelpunten. Na het bijwerken van livekoppelingen, energie en storingen vraagt Studio opnieuw om opruiming omdat dit werk na de bevestiging kan doorlopen. De toegang blijft binnen de bestaande Homey-instellingen en beveiligde Studio-routes. Uitpakken is begrensd tot 1 MiB per afbeelding en 16 MiB per gecomprimeerd hersteldocument. Er is geen nieuwe poort, externe opslag of SQL-opdracht.
+
+Live bediening leest de indeling zonder pixels. Na bevestigde ontvangst van het ontwerp vraagt de runtime ook onder de drukgrens om V8-opruiming en teruggave van vrij native geheugen. Na afronding van plaatsing, uitlezen van het resultaat, binaire beeldverzending of een geheugenwaarschuwing start de opruiming bij de eerstvolgende veilige gelegenheid. Bij paneelbediening wordt de aanvraag uitgesteld. Voor een herhaald statusverzoek blijft het exacte plaatsingsresultaat gecomprimeerd in een tijdelijk bestand beschikbaar. Het bestaande maximum is acht opdrachten. Bij een bestandsfout is er een gecomprimeerde geheugenreserve. Deze wijziging raakt de Homey-opslag en het Homey-proces. De Desktop- en Home Assistant-opslag, firmware en het paneelprotocol veranderen niet.
+
+## Favorieten voorbereiden op Homey
+
+De plaatsingsworker verwerkt per ontwerp maximaal 128 unieke HTTP(S)-adressen met zes gelijktijdige taken, maximaal 64 miniaturen en een deadline van 30 seconden. Uitvoer volgt de invoervolgorde. De afgeschermde rastermap bewaart per inhoud één RGB-bestand. Een vervangbare index van maximaal 384 verwijzingen bewaart uitsluitend hashes, verloopmomenten en verwijzingen naar gevalideerde rasters. Er komen geen bronadressen, sleutels, afbeeldingen of indexgegevens in het ontwerp of de herstelkopie bij. De bestaande netwerkgrenzen en groottecontroles blijven gelden. Een ontbrekend of beschadigd bestand leidt tot opnieuw ophalen. Gelijktijdige vervanging via hernoemen kan hoogstens een cachetreffer kosten. Er is geen SQL of nieuw extern contract.
+
+Een bron zonder expliciete geldigheidsduur blijft vijf minuten geldig, met een bovengrens van vijftien minuten en respect voor kortere geldigheid. Bij no-store wordt ook geen raster geschreven. Mislukte verzoeken krijgen maximaal twee minuten rust, behalve bij afbreken van de gehele opdracht. Controleer hergebruik, fouten, volgorde en herstel automatisch en meet op Homey met dezelfde plaatsing en dezelfde rustduur.
+
+## Geheugen na het opstarten
+
+Homey gebruikt de Flow-definities uit het SDK-manifest en laadt de PIN-verwerking, het plaatsingsarchief en bestandscontroles bij gebruik. Na de eerste verbindingen vraagt de runtime eenmalig via de bestaande opruimplanning om vrijgave van tijdelijke gegevens. De normale controles op paneelactiviteit, editorwerk en lopende plaatsingen blijven van kracht. Vergelijk procesgeheugen en gebruikte JavaScript-heap afzonderlijk.

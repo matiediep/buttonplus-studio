@@ -10,6 +10,7 @@ typedef struct {
     unsigned width,height;
     uint64_t generation;
     int64_t expiry;
+    bool owns_header;
 } raster;
 static raster current[ART_SOURCES], incoming[ART_SOURCES];
 static unsigned received[ART_SOURCES];
@@ -17,7 +18,7 @@ static bool dirty;
 
 // Dispose of pixel storage even when an upload was interrupted.
 static void release(raster *r) {
-    free(r->pixels);
+    free(r->owns_header ? r->pixels-ART_HEADER : r->pixels);
     *r=(raster){0};
 }
 
@@ -55,8 +56,8 @@ static bool bound(unsigned slot,unsigned field,bool *dynamic) {
     return false;
 }
 
-// Accept ordered chunks, a renewal or a clear. All image allocations require PSRAM.
-const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
+// Both transports validate the same active slot, generation, pixel format and dimensions.
+static const char *receive(const uint8_t *p,size_t n,int64_t now,uint8_t **body) {
     const char *invalid="422 Unprocessable Content";
     bool dynamic=false;
     if(n<ART_HEADER || !p[12] || p[12]>ART_SOURCES || !bound(p[12],p[13],&dynamic)) return invalid;
@@ -68,6 +69,7 @@ const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
     n-=ART_HEADER;
     if(!generation || (old->generation && generation<old->generation) ||
         (next->generation && generation<next->generation)) return "409 Conflict";
+    if(body && (!n || offset)) return invalid;
     if(!w && !h && !n && !offset) {
         release(next);
         release(old);
@@ -77,11 +79,23 @@ const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
     }
     if(!w || !h || w>320 || h>320 || w*h>76800) return invalid;
     unsigned total=w*h*(dynamic?3:2);
+    if(body && n!=total) return invalid;
     if(old->generation==generation && old->pixels && w==old->width && h==old->height) {
+        if(body && memcmp(old->pixels,p+ART_HEADER,total))return invalid;
         old->expiry=dynamic?INT64_MAX:now+45000000;
         return NULL;
     }
     if(!n || offset>=total || n>total-offset || generation==old->generation) return invalid;
+    if(body) {
+        if(next->generation==generation)return "409 Conflict";
+        release(next);
+        received[i]=0;
+        release(old);
+        *old=(raster){*body+ART_HEADER,w,h,generation,dynamic?INT64_MAX:now+45000000,true};
+        *body=NULL;
+        dirty=true;
+        return NULL;
+    }
     if(!offset && generation!=next->generation) {
         release(next);
         uint8_t *pixels=heap_caps_malloc(total,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
@@ -89,7 +103,7 @@ const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
             if(!dynamic) {release(old);dirty=true;}
             return "503 Service Unavailable";
         }
-        *next=(raster){pixels,w,h,generation,now+10000000};
+        *next=(raster){pixels,w,h,generation,now+10000000,false};
         received[i]=0;
     }
     if(next->generation!=generation || next->width!=w || next->height!=h) return invalid;
@@ -98,7 +112,7 @@ const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
     memcpy(next->pixels+offset,p+ART_HEADER,n);
     received[i]+=n;
     // Allow large frames over slower links while expiring stalled transfers.
-    if(dynamic)next->expiry=now+10000000;
+    next->expiry=now+10000000;
     if(received[i]==total) {
         release(old);
         *old=*next;
@@ -107,6 +121,16 @@ const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
         dirty=true;
     }
     return NULL;
+}
+
+// Only complete, authenticated images can transfer ownership of their allocation.
+const char *media_art_install(uint8_t **body,size_t size,int64_t now) {
+    return receive(*body,size,now,body);
+}
+
+// Keep lease commands and older senders on the original frame route.
+const char *media_art_receive(const uint8_t *p,size_t n,int64_t now) {
+    return receive(p,n,now,NULL);
 }
 
 // Match configured media details to the selected player, keeping static pages independent.

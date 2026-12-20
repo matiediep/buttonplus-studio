@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from time import monotonic
 
+from . import sonos_group_mute
 from homeassistant.core import callback
 
 from .homey_status import HomeyPanelStatus
@@ -391,7 +392,8 @@ class Studio:
                     return None
                 return state.attributes.get("group_members"), state.attributes.get("supported_features")
             group_changed = group_state(before) != group_state(after)
-        self.live_values.entity_changed(entity, area, group_changed)
+        peers = sonos_group_mute.anchors(entity, before, after) - {entity}
+        self.live_values.entity_changed(entity, area, group_changed, peers)
 
     @staticmethod
     def entity_for(source):

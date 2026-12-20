@@ -1,0 +1,25 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+test('SSDP returns the requested player before the scan closes and retains later replies',async t=>{
+ const socket=new (require('node:events').EventEmitter)();
+ socket.bind=(_,ready)=>ready();
+ socket.send=socket.setMulticastTTL=()=>{};
+ socket.close=t.mock.fn();
+ t.mock.method(require('node:dgram'),'createSocket',()=>socket);
+ t.mock.timers.enable({apis:['setTimeout']});
+ const local=require('../lib/SonosFavorites');
+ const first='RINCON_00000000000101400',second='RINCON_00000000000201400';
+ const locate=playerId=>local.findPlayer({data:{playerId}});
+ const announce=(id,address)=>socket.emit('message',Buffer.from('LOCATION: http://'+address+':1400/xml/device_description.xml\r\nUSN: uuid:'+id+'::ZonePlayer\r\n'),{address});
+ const a=locate(first),b=locate(second);
+ await new Promise(resolve=>setImmediate(resolve));
+ announce(first,'192.168.1.5');
+ assert.equal((await a).host,'192.168.1.5');
+ assert.equal(socket.close.mock.callCount(),0);
+ announce(second,'192.168.1.6');
+ assert.equal((await b).host,'192.168.1.6');
+ t.mock.timers.tick(2200);
+ assert.equal(socket.close.mock.callCount(),1);
+ assert.equal((await locate(first)).host,'192.168.1.5');
+});

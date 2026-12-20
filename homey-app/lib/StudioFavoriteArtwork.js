@@ -14,11 +14,13 @@ function imageUrl(value) {
   } catch { /* Invalid artwork URLs are optional. */ }
 }
 
-async function download(url,request,signal) {
+/** Track the shortest validity across redirects without storing remote addresses. */
+async function download(url,request,signal,policy) {
   const {imageSize}=require('image-size');
   try {
     for(let redirects=0;redirects<=2;++redirects){
       const response=await request(url,{timeout:4000,size:maxBytes,redirect:'manual',signal});
+      policy.ttl=Math.min(policy.ttl,require('./FavoriteArtworkIndex').lifetime(response.headers));
       if([301,302,303,307,308].includes(response.status)){
         const location=response.headers.get('location');
         response.body?.destroy();
@@ -37,35 +39,69 @@ async function download(url,request,signal) {
   } catch { /* The preset can be used without artwork. */ }
 }
 
-async function prepare(favorites,{edge=Pages.FAVORITE_ART_SIZE,request=require('./StudioFetch'),create=require('./native/SvgRasterizer')}={}) {
+/** Resolve an optional thumbnail, skipping both HTTP and rendering on a hit. */
+async function thumbnail(url,edge,rasterizer,request,signal){
+  const {index}=rasterizer;
+  const id=index?.identify(url,edge);
+  const cached=await index?.lookup(id,edge);
+  if(cached!==undefined)return cached;
+  const policy={ttl:Infinity};
+  const data=await download(url,request,signal,policy);
+  if(!data){
+    if(!signal.aborted)index?.remember(id,Math.min(120000,policy.ttl));
+    return;
+  }
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${edge}" height="${edge}"><image width="${edge}" height="${edge}" xlink:href="${data}"/></svg>`;
+  const args=[svg,edge,edge,'#000000',true];
+  try{
+    const image=policy.ttl<0&&rasterizer.transient?await rasterizer.transient(...args):await rasterizer.render(...args);
+    if(image.length!==4+edge*edge*2)return;
+    index?.remember(id,policy.ttl,args);
+    return image;
+  }catch{ /* Skip artwork that cannot be rasterized. */ }
+}
+
+/** Reuse the same source index when running without the placement worker. */
+function createRasterizer({cacheDirectory}){
+  return require('./FavoriteArtworkIndex').wrap(cacheDirectory,require('./native/SvgRasterizer')());
+}
+
+/** Resolve at most six images concurrently and assign slots in source order. */
+async function prepare(favorites,{edge=Pages.FAVORITE_ART_SIZE,request=require('./StudioFetch'),create=createRasterizer}={}) {
   const sources=new Map();
   for(const [device,items] of Object.entries(favorites))for(const item of Pages.mediaFavoriteItems(items)){
     const url=imageUrl(item.image);
     if(!url)continue;
-    if(!sources.has(url))sources.set(url,[]);
+    if(!sources.has(url)){
+      if(sources.size>=128)continue;
+      sources.set(url,[]);
+    }
     sources.get(url).push([device,item.id]);
   }
   const result={edge,images:[],devices:Object.create(null)};
   if(!sources.size)return result;
-  const rasterizer=create({cacheDirectory:'/userdata/studio-raster-cache'});
+  const rasterizer=await create({cacheDirectory:'/userdata/studio-raster-cache'});
   const covers=[...sources.entries()];
   const signal=AbortSignal.timeout(30000);
-  try {
-    for(let offset=0;offset<covers.length&&offset<128&&!signal.aborted&&result.images.length<Pages.MAX_FAVORITE_ART;offset+=6){
-      const batch=covers.slice(offset,Math.min(offset+6,128));
-      const sources=await Promise.all(batch.map(([url])=>download(url,request,signal)));
-      for(const [index,data] of sources.entries()){
-        if(!data||result.images.length===Pages.MAX_FAVORITE_ART)continue;
-        const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${edge}" height="${edge}"><image width="${edge}" height="${edge}" xlink:href="${data}"/></svg>`;
-        try{
-          const image=await rasterizer.render(svg,edge,edge,'#000000',true);
-          if(image.length!==4+edge*edge*2)continue;
-          const slot=result.images.push(image.subarray(4).toString('base64'))-1;
-          for(const [device,id] of batch[index][1])(result.devices[device]??=Object.create(null))[id]=slot;
-        }catch { /* Skip artwork that cannot be rasterized. */ }
-      }
+  const pixels=[];
+  let next=0,remaining=Pages.MAX_FAVORITE_ART;
+  // Reserve a slot before fetching. A failed request frees it for the next URL.
+  async function consume(){
+    while(next<covers.length&&remaining&&!signal.aborted){
+      const position=next++;
+      remaining--;
+      const image=await thumbnail(covers[position][0],edge,rasterizer,request,signal);
+      if(image)pixels[position]=image.subarray(4).toString('base64');
+      else remaining++;
     }
-  }finally {await rasterizer.close();}
+  }
+  try{
+    await Promise.all(Array.from({length:Math.min(6,covers.length)},consume));
+    pixels.forEach((value,position)=>{
+      const slot=result.images.push(value)-1;
+      for(const [device,id] of covers[position][1])(result.devices[device]??=Object.create(null))[id]=slot;
+    });
+  }finally{await rasterizer.close();}
   return result;
 }
 

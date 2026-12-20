@@ -7,7 +7,7 @@ const BluOS=require('./BluOSVolume');
 const Sonos=require('./StudioSonos');
 
 const SONOS='homey:app:com.sonos:cloud';
-const {readTopology,topology,sonosId,changePaired}=require('./SonosFavorites');
+const {groupMute,readTopology,topology,sonosId,changePaired}=require('./SonosFavorites');
 function system(device){
   if(BluOS.isPlayer(device)){
     try{BluOS.playerOrigin(device);return 'bluos';}catch{return null;}
@@ -47,6 +47,13 @@ function cloudGroup(device,household){
   return {coordinator:coordinator.id,members:new Set(members.map(peer=>peer.id))};
 }
 
+const GROUP_MUTE='sonos_group_mute';
+/** Supplies the same boolean to action pickers and value objects. */
+function muteCapability(device,value=null){
+  if(system(device)?.startsWith('sonos:')&&sonosId(device))
+    return {id:GROUP_MUTE,title:'Groep dempen',type:'boolean',getable:true,setable:true,value};
+}
+
 class StudioMediaGroups {
   constructor(api,{request=fetch,discover=discoverSonos,settings}={}){
     this.api=api;
@@ -56,6 +63,7 @@ class StudioMediaGroups {
     this.sonosHosts=new Map();
     this.sonosPending=new Map();
     this.writes=new Map();
+    this.muteObservers=new Map();
   }
   async devices(){
     return Object.values(await this.api.devices.getDevices({$cache:false}));
@@ -116,6 +124,71 @@ class StudioMediaGroups {
     })().finally(()=>this.sonosPending.delete(provider));
     this.sonosPending.set(provider,work);
     return work;
+  }
+  /** Resolve the current coordinator inside the same queue as joins and group volume. */
+  async mute(player,next,allowed){
+    const provider=system(player);
+    if(!muteCapability(player))throw new Error('Kies een Sonos-speler.');
+    const previous=this.writes.get(provider)||Promise.resolve();
+    const job=previous.catch(()=>{}).then(async()=>{
+      const players=allowed?await this.readPlayers(allowed):[player];
+      const nodes=await this.readSonos(player,players);
+      const coordinator=nodes.get(sonosId(player))?.coordinator;
+      if(!coordinator||!nodes.has(coordinator))throw new Error('De hoofdspeler is niet beschikbaar.');
+      if(allowed){
+        const shared=new Set(players.filter(item=>system(item)===provider).map(sonosId));
+        for(const [id,node] of nodes)if(node.coordinator===coordinator&&!shared.has(id))
+          throw new Error('Een of meer spelers van deze groep zijn niet gedeeld voor het paneel.');
+      }
+      const value=await groupMute(coordinator,nodes.get(coordinator),
+        next?current=>next(muteCapability(player,current)):null,this.request);
+      const reading=muteCapability(player,value);
+      for(const observer of this.muteObservers.values()){
+        if(system(observer.player)===provider&&nodes.get(sonosId(observer.player))?.coordinator===coordinator)
+          observer.publish(reading);
+      }
+      return reading;
+    });
+    this.writes.set(provider,job);
+    try{return await job;}finally{if(this.writes.get(provider)===job)this.writes.delete(provider);}
+  }
+  /** Share one bounded refresh per subscribed player, including changes made outside Studio. */
+  observeMute(player,listener){
+    if(!muteCapability(player))throw new Error('Kies een Sonos-speler.');
+    // Retain only the identities used to rediscover the current coordinator.
+    player={id:player.id,driverId:player.driverId,data:{playerId:sonosId(player),
+      householdId:player.data?.householdId||player.settings?.householdId}};
+    let observer=this.muteObservers.get(player.id);
+    if(!observer){
+      const listeners=new Set();
+      observer={player,listeners,checked:0,
+        /** Notify all active panels once per actual change. */
+        publish(reading){
+          this.checked=Date.now();
+          if(this.reading?.value===reading.value)return;
+          this.reading=reading;
+          for(const notify of listeners)notify(reading);
+        },
+      };
+      this.muteObservers.set(player.id,observer);
+      /** Schedule only after completion so a slow network cannot build a backlog. */
+      const refresh=async()=>{
+        if(Date.now()-observer.checked>=5000){
+          try{await this.mute(player);}catch{observer.publish(muteCapability(player));}
+        }
+        if(listeners.size)observer.timer=setTimeout(refresh,Math.max(100,observer.checked+5000-Date.now()));
+      };
+      void refresh();
+    }
+    observer.listeners.add(listener);
+    if(observer.reading)listener(observer.reading);
+    return {destroy:()=>{
+      observer.listeners.delete(listener);
+      if(!observer.listeners.size){
+        clearTimeout(observer.timer);
+        this.muteObservers.delete(player.id);
+      }
+    }};
   }
   async readPlayers(ids){
     const results=await Promise.allSettled([...ids].map(id=>this.api.devices.getDevice({id,$cache:false,$updateCache:false})));
@@ -245,4 +318,4 @@ class StudioMediaGroups {
     try{await write;}finally{if(this.writes.get(provider)===write)this.writes.delete(provider);}
   }
 }
-module.exports = {StudioMediaGroups,system,topology};
+module.exports = {GROUP_MUTE,muteCapability,StudioMediaGroups,system,topology};

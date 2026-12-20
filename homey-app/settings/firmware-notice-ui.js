@@ -181,7 +181,7 @@ function showFirmwareNotice(catalogueChanged = false) {
       <div role="status" data-firmware-notice-result></div></li>`).join('')}</ul>
     <label class="toggleline"><input type="checkbox" data-firmware-notice-skip>
       <span>${esc(studioT('Sla de aangeboden firmwareversies voor deze panelen over'))}</span></label>`,
-  `<button type="button" data-action="close">${esc(studioT('Later'))}</button>
+  `<button type="button" data-action="close" data-firmware-notice-dismiss>${esc(studioT('Later'))}</button>
    <button type="button" class="primary" data-firmware-notice-install${actionable.length ? '' : ' disabled'}>${esc(studioT('Panelen bijwerken'))}</button>`);
   const dialog = document.getElementById('modal');
   const results = [...dialog.querySelectorAll('[data-firmware-notice-result]')];
@@ -223,6 +223,7 @@ function showFirmwareNotice(catalogueChanged = false) {
       for (const button of close) button.disabled = false;
       skip.disabled = false;
       install.hidden = true;
+      dialog.querySelector('[data-firmware-notice-dismiss]').textContent = studioT('Sluiten');
     }
   });
 }

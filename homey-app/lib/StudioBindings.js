@@ -69,6 +69,19 @@ class StudioBindings {
     this.artwork=null;
     this.artworkPage=null;
   }
+  /** Share the transport selection for player and MQTT artwork. */
+  artworkSender(){
+    const panel=this.panel;
+    const frame=require('./MediaArtwork').sender(()=>panel.homey.app.runtime.panelHttp(),panel.nativeId,
+      ()=>panel.firmwareVersion||panel.getSetting?.('firmware'));
+    const upload=frame.upload;
+    // Release the raster after the last retry, without collecting on lease renewals.
+    frame.upload=async(...args)=>{
+      try{return await upload(...args);}
+      finally{panel.homey.app.runtime.scheduleEditorCleanup?.(0);}
+    };
+    return frame;
+  }
   /** Start only confirmed, local destinations once the initial live bindings have settled. */
   syncArtwork(){
     const {panel}=this;
@@ -100,11 +113,15 @@ class StudioBindings {
         if(blu.isPlayer(device))return {type:'musc',host:new URL(blu.playerOrigin(device)).hostname};
         const local=require('./SonosFavorites'),id=local.sonosId(device);
         if(!id)return;
-        const members=await require('./StudioSonos').localTopology(panel.homey.settings,device,[device])||
-          await local.discoveredTopology(device,[device]);
+        const sonos=require('./StudioSonos'),settings=panel.homey.settings;
+        let members=await sonos.localTopology(settings,device,[device]);
+        if(!members){
+          members=await local.discoveredTopology(device,[device]);
+          if(!sonos.localAddress(settings,device))sonos.rememberTopology(settings,device,members);
+        }
         const host=members?.get(members.get(id)?.coordinator)?.host;
         if(host)return {type:'sonos',host};
-      },bytes=>app.runtime.panelHttp().send(panel.nativeId,'core/media/frame',bytes));
+      },this.artworkSender());
     },350);
     this.artworkTimer.unref?.();
   }
@@ -118,7 +135,7 @@ class StudioBindings {
     if(!native?.token||!native.values.some(row=>row.mediaArt?.preference==='mqtt'&&!row.peerId))return;
     const runtime=panel.homey.app.runtime;
     this.images=require('./MediaArtwork').observeImages(native,runtime.mqtt||runtime.externalMqtt(),
-      bytes=>runtime.panelHttp().send(panel.nativeId,'core/media/frame',bytes));
+      this.artworkSender());
   }
   /** Checks whether both designs use the same live values and media configuration. */
   canReuse(previous,next) {
@@ -204,6 +221,16 @@ class StudioBindings {
         return;
       }
       const device=await readDeviceOnce(this.panel.homey.app,deviceReads,id);
+      if(capabilityId==='sonos_group_mute'){
+        if(generation!==this.generation)return;
+        this.instances.push(panel.homey.app.studio.mediaGroups.observeMute(device,reading=>{
+          if(generation!==this.generation)return;
+          for(const key of switchOverrides.get(source)||[])panel.stateOverrides?.delete(key);
+          this.setValue(source,reading);
+          this.enqueueSource(generation,source,switchOverrides.has(source));
+        }));
+        return;
+      }
         const capability=device.capabilitiesObj?.[capabilityId];
         if(!capability && !requiredSources.has(source))return;
       if(!capability)throw new Error('Een gekoppelde apparaatfunctie is niet beschikbaar.');

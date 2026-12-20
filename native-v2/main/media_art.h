@@ -29,4 +29,6 @@ void media_art_painted(void);
 unsigned main_media_status(void);
 bool media_art_target(unsigned page,unsigned button);
 void media_art_draw(unsigned page,unsigned button,uint16_t *pixels,unsigned stride);
+// On successful replacement the validated PSRAM buffer moves to the display.
+const char *media_art_install(uint8_t **body,size_t size,int64_t now);
 const char *media_art_receive(const uint8_t *p,size_t n,int64_t now);

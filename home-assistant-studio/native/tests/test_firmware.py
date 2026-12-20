@@ -187,10 +187,10 @@ class FlashUpgradeTest(IsolatedAsyncioTestCase):
         with patch.object(releases.updates, "run", new_callable=AsyncMock) as run:
             job = await releases.upgrade_request({"action": "upgrade-start", "panelId": "aabbcc"})
             await asyncio.sleep(0)
-        self.assertEqual(job["version"], "0.3.357")
+        self.assertEqual(job["version"], "0.3.363")
         run.assert_awaited_once()
         _job, firmware = run.await_args.args
-        self.assertEqual(firmware[0], 357)
+        self.assertEqual(firmware[0], 363)
         plan, transition = run.await_args.kwargs["upgrade"]
         self.assertFalse(plan["migration"])
         self.assertIsNone(transition)

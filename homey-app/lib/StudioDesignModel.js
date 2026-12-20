@@ -7,10 +7,7 @@ const NumericActions = require('../settings/numeric-actions');
 const ColorPalette = require('../settings/color-palette');
 const MqttModel = require('../settings/mqtt-model');
 const ColorScale = require('../settings/value-color-scale');
-const BackgroundAssets = require('../settings/background-assets');
-const nativeMedia = require('./native/catalog.json');
 const {validatePanel} = require('./StudioConfiguration');
-const BackupFirmware = require('./BackupFirmware');
 const clone = value => JSON.parse(JSON.stringify(value));
 const required = (condition, message) => { if (!condition) throw new Error(message); };
 
@@ -103,6 +100,9 @@ function normalizeRetiredGroups(state) {
 
 /** Validates the existing design format and returns a canonical copy. */
 function validateState(state) {
+  const BackupFirmware = require('./BackupFirmware');
+  const nativeMedia = require('./native/catalog.json');
+  const BackgroundAssets = require('../settings/background-assets');
   required(state && state.version === 1, 'Onbekende configuratieversie.');
   if(state.backgroundAssets!==undefined){
     const assets=state.backgroundAssets;
