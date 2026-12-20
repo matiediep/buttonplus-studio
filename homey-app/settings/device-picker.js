@@ -68,6 +68,7 @@ function pickerWeatherTitle(id) {
 // Prefer supplied titles and fall back to a readable function for untitled sources.
 function pickerFunctionTitle(device, capability, reading) {
  const {id,title} = capability;
+ if (!reading && id==='onoff') return studioT(pickerLightLabels.get(id));
  if (reading && id==='volume_set') return studioT('Volume');
  const supplied = typeof title==='string' && title.trim() && title!==id;
  if (supplied && !device.weather?.place?.provider) return title;
@@ -139,12 +140,20 @@ function deviceChoiceField(kind, current, label) {
  </div>`;
 }
 
+// Offer the same switch targets for new modules and individual button gestures.
+function availableModuleLayouts(capability) {
+ const layouts = ButtonFaces.deviceModuleLayouts(capability);
+ if (capability.type!=='boolean'||supportsSwitchAction(capability,'off')) return layouts;
+ return layouts.filter(layout=>layout==='read-left'||layout==='read-right');
+}
+
+// Open the source list for the current gesture or value.
 function openDevicePicker(kind, opener) {
  if (kind === 'new-module-device') {
   const zones = new Map((catalog.zones || []).map(zone => [zone.id, zone.name]));
   const choices = catalog.devices.flatMap(device => {
    if ([SystemValues.id,DisplayModel.VARIABLE_SOURCE_ID].includes(device.id)) return [];
-   const functions = device.capabilities.filter(cap => ButtonFaces.deviceModuleLayouts(cap).length);
+   const functions = device.capabilities.filter(cap => availableModuleLayouts(cap).length);
    if (!functions.length) return [];
    const title = zones.get(device.zone) || '';
    const name = pickerDeviceName(device);
@@ -168,7 +177,7 @@ function openDevicePicker(kind, opener) {
   showAdjustmentMethod = action === 'adjust';
   current = deviceId && capabilityId ? `${deviceId}|${capabilityId}` : '';
   accepts = capability => NumericActions.isType(action) ? NumericActions.supports(capability, action) :
-   capability.type === 'boolean' && capability.setable;
+   supportsSwitchAction(capability,action);
   applyChoice = choice => setButtonDeviceTarget(side, choice.value, choice.capability, gesture);
  } else if (kind === 'module-value' || kind.startsWith('free-value-')) {
   const measurement = mqttValueObject(kind === 'module-value' ? 'module' : kind);

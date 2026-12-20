@@ -6,13 +6,14 @@ function openNewModuleChoice() {
   '<button type="button" data-action="close">' + studioT('Annuleren') + '</button>');
 }
 
+// Present the supported functions and layouts for the chosen device.
 function configureDeviceModule(deviceId, capabilityId) {
  const device = catalog.devices.find(item => item.id === deviceId);
- const capabilities = device?.capabilities.filter(item => ButtonFaces.deviceModuleLayouts(item).length);
+ const capabilities = device?.capabilities.filter(item => availableModuleLayouts(item).length);
  if (!capabilities?.length) return;
- const switchCapability = capabilities.find(item => item.id === 'onoff' && item.type === 'boolean' && item.setable);
+ const switchCapability = capabilities.find(item => item.id === 'onoff' && supportsSwitchAction(item,'off'));
  const capability = capabilities.find(item => item.id === capabilityId) ?? switchCapability ?? capabilities[0];
- const layouts = ButtonFaces.deviceModuleLayouts(capability);
+ const layouts = availableModuleLayouts(capability);
  const captions = {
   left:'Wisselen met de linkerknop',
   right:'Wisselen met de rechterknop',
@@ -24,7 +25,7 @@ function configureDeviceModule(deviceId, capabilityId) {
  };
  const form = '<label class="field"><span>' + studioT('Apparaatfunctie') + '</span>' +
   '<select data-module-create-capability>' +
-  capabilities.map(item => actionOption(item.id,item.title,capability.id)).join('') + '</select></label>' +
+  capabilities.map(item => actionOption(item.id,pickerFunctionTitle(device,item,false),capability.id)).join('') + '</select></label>' +
   '<label class="field"><span>' + studioT('Knopindeling') + '</span>' +
   '<select data-module-create-layout>' +
   layouts.map(layout => actionOption(layout,studioT(captions[layout]),layouts[0])).join('') + '</select></label>';

@@ -14,6 +14,12 @@ De componenten hieronder zijn verantwoordelijkheidsgebieden. Elke component is v
 | **Homey-paneeladapter** | Registreert gekoppelde panelen als Homey-apparaat. Beheert de Homey-koppel- en reparatiestappen, koppelt fysieke identiteit aan het Homey-device en vertaalt paneelstatus naar beschikbaarheid en capabilities. Gebruikt detectie om adreswijzigingen te verwerken. | Geeft het geregistreerde paneel en zijn Homey-status door en vertaalt capability-wijzigingen naar paneelopdrachten. De beveiligde koppeling en het draadprotocol horen bij de paneelverbinding. [Driver](../homey-app/drivers/panel_hardware/driver.js), [device](../homey-app/drivers/panel_hardware/device.js), [detectie](../homey-app/lib/StudioPanelDiscovery.js) |
 | **Homey-integratie** | Leest Homey-apparaten, capabilities, zones, logische variabelen en beschikbare Flows. Beheert SDK-abonnementen, voert Homey-opdrachten uit en registreert de Studio Flow-kaarten, hun argumenten en triggers. | Biedt bronwaarden, abonnementen, apparaatopdrachten en Flow-acties. Een Flow-kaart voor paneelbediening gebruikt dezelfde bedieningsfunctie als de editor. [Homey API](../homey-app/lib/StudioHomeyApi.js), [Flow-kaarten](../homey-app/lib/StudioFlows.js) |
 
+### Schakelacties kiezen
+
+De gedeelde editor toont bij inschakelen, uitschakelen en wisselen alleen schrijfbare ja/nee-functies met een uitleesbare stand. De standaardfunctie `onoff` en haar subkanalen kunnen ook zonder terugmelding expliciet aan of uit. Wisselen vereist altijd terugmelding. Een drukknop (`button` of `button.*`) geeft een eenmalige opdracht en hoort niet bij deze keuzes.
+
+De editor past deze regel toe bij de functiekeuze, bij het veranderen van de actie en bij het maken van een knopscherm vanuit een apparaat. De naam **Aan / uit** voor `onoff` laat de richting over aan de gekozen actie. De oorspronkelijke titel blijft doorzoekbaar. De catalogus, opgeslagen koppelingen en uitvoering van bestaande ontwerpen blijven ongewijzigd.
+
 ## Ontwerp, plaatsing en opslag
 
 | Component | Functionaliteit die hier thuishoort | Publieke grens en huidige bron |
