@@ -774,6 +774,7 @@ for(const edition of editions){
   ui.inlineScreenFields=item=>'inline-fields-'+item.id;
   ui.displayPreviewRgbAttribute=ui.miniScreenHTML=ui.pageKeyColor=()=>'';
   ui.screenHTML=(item,color,options)=>options.editing?'editing-'+item.id:'preview';
+  ui.state.screens.push({id:'original',name:'Woonkamer'});
   for(const id of [null,'original']){
    pg.screen=id;
    ui.screen=key=>key?{id:key,name:'Woonkamer'}:null;
@@ -782,7 +783,7 @@ for(const edition of editions){
    assert.equal(ui.editor.placement.slot,-1);
    assert.match(ui.panelCanvas(p,pg),/editing-(new|original).*compose-select/s);
    assert.match(ui.panelInspector(p,pg,true),/inline-fields-(new|original)/);
-   assert.doesNotMatch(ui.panelInspector(p,pg,true),/Hoofdscherm bewerken/);
+   assert.doesNotMatch(ui.panelInspector(p,pg,true),/Hoofdscherm bewerken|Uit bibliotheek/);
    await ui.panelDesignAction({},'cancel-key');
    assert.equal(pg.screen,id);
   }

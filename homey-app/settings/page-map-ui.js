@@ -1417,13 +1417,11 @@ function panelInspector(p,pg,editable,manage=false){
   ${cmd('home',studioT('Startpagina'))}`;
  if(!editable)return moduleInspector(p,pg,part);
  const labels=index<0?title:title+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
- const reusable=state[kind].length&&!template;
  const active=editor?.inlineScreen;
  return `${template?templateCaption(template,labels):`<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>`}
   ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):''}
   ${index>=0&&!design&&template?designGestures()+panelLinkControls(p,pg,part):''}
   ${index<0&&!template?`${design?cmd('clone',studioT('Eigen kopie bewerken')):''}
-   ${reusable?cmd('shelf',studioT('Uit bibliotheek')):''}
    ${design?cmd('clear',studioT('Onderdeel losmaken'),'','quiet'):''}`:''}`;
 }
 
