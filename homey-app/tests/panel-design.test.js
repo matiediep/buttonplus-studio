@@ -403,6 +403,17 @@ for(const edition of editions){
    assert.equal(pg.navigation[8].page,'b');
   }
  });
+ test(edition+' opens the plus menu without a cancel bar or draft changes',async()=>{
+  const {ui,p,pg}=fixture();
+  const before=structuredClone(ui.state);
+  await ui.panelDesignAction({},'add');
+  const html=ui.panelInspector(p,pg,true);
+  assert.match(html,/Pagina toevoegen[^]*Lege pagina[^]*Sjabloon gebruiken[^]*Pagina kopiëren[^]*Nieuw sjabloon[^]*Kant-en-klare modules[^]*Zelf samenstellen/);
+  assert.doesNotMatch(html,/Annuleren|compose-edit/);
+  ui.inspectDesignKey(0);
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
+  assert.deepEqual(ui.state,before);
+ });
  test(edition+' offers destinations on an empty key without a cancel bar or any draft changes',async()=>{
   const {ui,p,pg}=fixture();
   ui.panelMainDisplayRgb=()=>false;

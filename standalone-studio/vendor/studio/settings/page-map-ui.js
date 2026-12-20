@@ -1342,9 +1342,8 @@ function panelInspector(p,pg,editable,manage=false){
  const cmd=panelCommand;
  const newTemplate=()=>`<h2>${studioT('Nieuw sjabloon')}</h2>
   ${cmd('create',studioT('Kant-en-klare modules'),'modules')}
-  ${cmd('create',studioT('Zelf samenstellen'))}
-  ${cmd('edit',studioT('Annuleren'),'','quiet')}`;
- if(panelDesign.mode==='new-template')return newTemplate();
+  ${cmd('create',studioT('Zelf samenstellen'))}`;
+ if(panelDesign.mode==='new-template')return newTemplate()+cmd('edit',studioT('Annuleren'),'','quiet');
  if(panelDesign.mode==='shelf')return designShelf(p,pg,part);
  if(panelDesign.mode==='sides')return copySideChoices(p,pg,part);
  if(panelDesign.mode==='sources')return `<h2>${studioT('Pagina kopiëren')}</h2><div class="compose-list">${p.pages.map(q=>cmd('copy-from',q.name,q.id)).join('')}</div>`;
