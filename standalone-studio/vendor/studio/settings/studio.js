@@ -772,7 +772,7 @@ async function loadInfoGuide(guide){
   else if(guide==='quick-start'){
    const locales=await window.desktopStudio?.request('GET','/desktop/quick-start-languages').catch(()=>[]);
    quickStartHostLocales=Array.isArray(locales)?locales:[];
-   await loadStudioAsset('quick-start.js?v=library-routes');
+   await loadStudioAsset('quick-start.js?v=desktop-download');
   }
   else {
    const files=[];
