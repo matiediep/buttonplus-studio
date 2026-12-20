@@ -2549,6 +2549,7 @@ function confirmRemovePanelPage(id){
  }
  p.pages=pages;
  if(p.startPageId===id)delete p.startPageId;
+ if(typeof editor!=='undefined'&&editor?.defaultButton&&editor.placement.page===id)editor=null;
  mark();
  closeModal();
  selectPage(DevicePages.startPage(p,state).id);

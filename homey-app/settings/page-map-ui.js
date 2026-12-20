@@ -1460,6 +1460,9 @@ function defaultButtonInspector(pg,template){
  return heading+`<div ${group('general')}>
     <label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>
     ${screenEditorSections('default-layout',[['display','Indeling paginaknop',buttonLayoutChoice(editor.item,0)]])}
+    <div class="compose-page-delete">
+     <button type="button" data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(panel(),pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
+    </div>
    </div>
    <div ${group('style')}>${moduleEditor(editor.item)}</div>
    ${free?`<div ${group('objects')}>${active==='objects'?defaultButtonList(free):''}</div>`:''}
@@ -1615,7 +1618,7 @@ function startModulePage(input,p,pg){
 }
 
 /** Keep template settings separate from choices for one installed page. */
-function panelInspector(p,pg,editable,manage=false){
+function panelInspector(p,pg,editable){
  const index=panelDesign.slot,part=panelPart(p,pg,Math.max(0,index));
  const {title,design,template,kind}=part;
  const cmd=panelCommand;
@@ -1624,7 +1627,8 @@ function panelInspector(p,pg,editable,manage=false){
  if(panelDesign.mode==='sides')return copySideChoices(p,pg,part);
  if(panelDesign.mode==='add')return panelPageChoices(p);
  if(panelDesign.draft)return moduleInspector(p,panelDesign.draft.page,{template:panelDesign.draft.template});
- if(panelDesign.mode==='manage')return `<div class="compose-caption"><small>${studioT('Pagina')}</small><h2>${esc(pg.name)}</h2></div>
+ if(panelDesign.mode==='manage')return `<div class="screen-editor-sections">
+  <details name="panel-settings" data-panel-section="page"><summary>${studioT('Pagina')} · ${esc(pg.name)}</summary><div class="screen-section-fields">
   ${editable?panelLibraryName(p,pg):''}
   <div class="compose-page-actions">
   ${cmd('rename',studioT('Naam wijzigen'))}
@@ -1632,10 +1636,7 @@ function panelInspector(p,pg,editable,manage=false){
   ${index>=0&&!template?`${state[kind].length?cmd('shelf',studioT('Uit bibliotheek')):''}
    ${kind==='modules'&&!design?'<button type="button" data-device-picker="new-module-device">'+studioT('Vanuit een Homey-apparaat')+'</button>':''}
    ${design?cmd('clear',studioT('Onderdeel losmaken'),'','quiet'):''}`:''}
-  <div class="compose-layout-actions">
-   ${manage?panelReplacementControl(p):''}
-   <button data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(p,pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
-  </div></div>`;
+  </div></div></details></div>`;
  if(panelDesign.mode==='live')return `<h2>${esc(pg.name)}</h2>
   ${designGestures()}
   <p>${livePreviewHint()}</p>
@@ -2014,8 +2015,9 @@ function panelDesignView(p,pg,remote){
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${mode==='edit'&&!editor?.defaultButton?panelTestBar(p,pg):''}
    ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:mode==='edit'&&(editable||editor?.defaultButton)?`<div class="compose-foot">${panelObjectControls()}</div>`:''}
-  </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
+  </section><section class="box compose-inspector" tabindex="-1">
    ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
+   ${panelInspector(p,pg,editable)}
    </section></div>
   ${!live&&canUndoPanel()?`<div class="compose-nav">${cmd('undo','↶ '+studioT('Ongedaan maken'))}</div>`:''}`;
 }
@@ -2247,7 +2249,7 @@ async function panelDesignAction(b,command,value){
    render();break;
   case 'codes':
    showPanelDesign('manage');
-   document.querySelector('[data-panel-pin-form]')?.scrollIntoView({block:'center'});break;
+   revealPanelPinSettings();break;
   case 'live':case 'edit':case 'add':case 'map':showPanelDesign(command);break;
   case 'select':
    if(Number(value)<0){

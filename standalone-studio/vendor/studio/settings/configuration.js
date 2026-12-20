@@ -829,6 +829,7 @@ async function mountPanelEthernet(){
  if(!host.isConnected||report?.ethernet?.present!==true)return;
  host.innerHTML=configurationCard('⇄','Ethernet',`<span data-ethernet-link>${esc(ethernetLinkText(report.ethernet))}</span>`,
   panelEthernetFields(report)+panelEthernetApplyButton(report));
+ if(host.closest('.compose-panel-options'))mountPanelSections(host);
  bindPanelEthernetSettings(host,id,report);
 }
 
@@ -1049,6 +1050,47 @@ document.addEventListener('submit',event=>{
  event.preventDefault();
  savePanelPinForm(event.target);
 });
+
+/** Keep existing panel controls and their status messages inside the shared accordion style. */
+function mountPanelSections(root){
+ if(!root)return;
+ for(const card of root.querySelectorAll('.configuration-card,.rear-lighting')){
+  const heading=card.querySelector('h3');
+  if(!heading)continue;
+  const wrapper=document.createElement('div');
+  wrapper.className='screen-editor-sections';
+  const section=document.createElement('details');
+  section.name='panel-settings';
+  section.dataset.panelSection=heading.textContent;
+  const summary=document.createElement('summary');
+  summary.textContent=heading.textContent;
+  if(heading.id)summary.id=heading.id;
+  const header=heading.closest('.boxtitle');
+  const note=header?.querySelector('p');
+  if(note)card.querySelector('.configuration-card-body').prepend(note);
+  (header||heading).remove();
+  card.before(wrapper);
+  wrapper.append(section);
+  section.append(summary,card);
+ }
+ for(const section of root.querySelectorAll('[data-panel-section]')){
+  const key=section.dataset.panelSection;
+  section.open=panelDesign.openSetting===key;
+  section.addEventListener('toggle',()=>{
+   if(!section.isConnected)return;
+   if(section.open)panelDesign.openSetting=key;
+   else if(panelDesign.openSetting===key)delete panelDesign.openSetting;
+  });
+ }
+}
+
+/** Reveal the PIN form when following the shortcut from a button action. */
+function revealPanelPinSettings(){
+ const form=document.querySelector('[data-panel-pin-form]');
+ const section=form?.closest('details');
+ if(section)section.open=true;
+ form?.scrollIntoView({block:'center'});
+}
 
 function panelSettingsView(p){
  const brightness=panelBrightnessValue(p);

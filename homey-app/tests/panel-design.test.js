@@ -381,7 +381,7 @@ for(const edition of editions){
   assert.doesNotMatch(html(),/compose-copy|Bestaande pagina kopiëren/);
   assert.match(html(),/compose-foot[^]*screen-trash[^]*Onderdeel verwijderen/);
   await ui.panelDesignAction({},'manage');
-  assert.match(html(),/Naam in de bibliotheek[^]*design-name[^]*Paneelinstellingen/);
+  assert.match(html(),/Paneelinstellingen[^]*Naam in de bibliotheek[^]*design-name/);
   assert.doesNotMatch(html(),/screen-multiselect|Objectvelden/);
   await ui.panelDesignAction({},'back');
   assert.equal(ui.editor,draft);
@@ -577,7 +577,8 @@ for(const edition of editions){
   await ui.panelDesignAction({},'manage');
   const html=view();
   assert.match(html,/aria-expanded="true"/);
-  assert.match(html,/preview[\s\S]*Naam wijzigen[\s\S]*compose-layout-actions[\s\S]*Indeling vervangen[\s\S]*Pagina verwijderen[\s\S]*Paneelinstellingen/);
+  assert.match(html,/preview[^]*Paneelinstellingen[^]*<details name="panel-settings" data-panel-section="page"><summary>Pagina · Thuis<[^]*Naam wijzigen/);
+  assert.doesNotMatch(html,/Indeling vervangen|Pagina verwijderen|data-action="remove-page"/);
   assert.doesNotMatch(html,/Paneelopbouw|data-compose-bars|Voorbeeld openen|Paneelhardware|data-compose-sample|Navigatiekaart|Eerder|Later|Sjabloon bewerken|Knop kopiëren|Rechterknop|compose-nav/);
   assert.doesNotMatch(view(true),absent);
   assert.equal(settings,1);
@@ -1000,6 +1001,9 @@ for(const edition of editions){
   const inspect=()=>ui.defaultButtonInspector(pg,null);
   assert.match(inspect(),/>Algemeen<[^]*>Paginaknop<[^]*>Objectenlijst</);
   assert.doesNotMatch(inspect(),/Voorbeeld|Eigenschappen/);
+  assert.match(inspect(),/data-default-section="general"[^]*data-action="remove-page" class="danger" data-value="a" >Pagina verwijderen[^]*data-default-section="style"/);
+  ui.panel().pages=[pg];
+  assert.match(inspect(),/data-action="remove-page"[^>]+disabled>/);
   ui.editor.defaultTab='objects';
   assert.match(inspect(),/data-default-section="objects" >Voorbeeld/);
   assert.equal(inspect().match(/Voorbeeld/g).length,1);

@@ -672,6 +672,7 @@ function render(){
   mountPageMap();
   if(typeof bindDesignOptions==='function')bindDesignOptions();
   if(typeof mountDesignKeys==='function')mountDesignKeys();
+  if(typeof panelDesign!=='undefined'&&panelDesign.mode==='manage')mountPanelSections($('.compose-inspector'));
   void mountPanelEthernet();
  }
  if(openingPanel||openingInfo)window.scrollTo({top:0,behavior:'instant'});

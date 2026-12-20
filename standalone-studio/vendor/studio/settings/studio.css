@@ -1585,13 +1585,13 @@ dialog[open], dialog .modalbody {
 }
 #modal .screen-workspace .screen-editor-fields > h3,
 #modal .screen-side-properties > h3 {margin:0 0 10px}
-:is(#modal,.compose-inline) .screen-editor-sections {border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
+:is(#modal,.compose-inline,.compose-inspector) .screen-editor-sections {border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
 :is(#modal,.compose-inline) .screen-editor-sections > details + details {border-top:1px solid #bad6c4}
-:is(#modal,.compose-inline) .screen-editor-sections > details > summary {
+:is(#modal,.compose-inline,.compose-inspector) .screen-editor-sections > details > summary {
  min-height:44px;padding:11px 13px;cursor:pointer;font-weight:650;
  color:#184535;background:#cbe3d3;overflow-wrap:anywhere;
 }
-:is(#modal,.compose-inline) .screen-editor-sections > details > summary:hover {background:#bcdac7}
+:is(#modal,.compose-inline,.compose-inspector) .screen-editor-sections > details > summary:hover {background:#bcdac7}
 #modal .screen-section-fields {padding:12px;background:#f0f8f2;min-width:0}
 :is(#modal,.compose-screen) .screen-object-tools {margin-top:10px}
 :is(#modal,.compose-screen) #screen-object-duplicate-control {display:contents}
@@ -2629,12 +2629,15 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 /* Page actions and panel-wide settings share the right column beside the preview. */
 :is(#app,#modal) button.compose-settings:is([aria-expanded=true],[aria-pressed=true]){background:#126957;color:white;border-color:#126957}
 .compose-page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.compose-layout-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-inline-start:auto;max-width:100%}
-#app .compose-layout-actions button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;align-self:stretch}
-.compose-panel-options{min-width:0;border-top:1px solid var(--line);padding-top:14px}
+.compose-page-delete{display:flex;justify-content:flex-end;margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.compose-inspector [data-panel-section]>.screen-section-fields{padding:14px}
+.compose-panel-options{min-width:0}
 .compose-panel-options .panel-settings{margin-top:0}
-.compose-panel-options .configuration-cards{grid-template-columns:minmax(0,1fr);gap:14px}
-.compose-panel-options .configuration-card{min-width:0}
+.compose-panel-options .configuration-cards{grid-template-columns:minmax(0,1fr);gap:8px}
+.compose-panel-options .panel-settings>.configuration-cards+.configuration-cards,
+.compose-panel-options [data-ethernet-panel]:not(:empty){margin-top:8px}
+.compose-panel-options :is(.configuration-card,.rear-lighting){min-width:0;background:#f0f8f2;border:none;box-shadow:none;border-radius:0}
+.compose-panel-options .configuration-card-body>p:first-child{margin:0 0 12px;color:var(--muted);font-size:13px}
 .compose-panel-options .configuration-field-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 .compose-panel-options .configuration-card-body{padding:14px}
 .compose-panel-options .panel-settings h2{margin-bottom:12px}
