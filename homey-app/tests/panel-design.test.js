@@ -570,7 +570,12 @@ for(const edition of editions){
    studio.slice(studio.indexOf('function screenMultiSelectButton()'),studio.indexOf('function screenObjectToolbar')),ui);
   ui.catalog={};
   ui.panelAvailabilityView=()=>'';
-  ui.panelCanvas=()=>ui.editor?.inlineScreen?'editable-canvas':'preview';
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  assert.match(css,/#app \.compose-device > \.display-housing > \.canvas,\s*#app \.compose-device \[aria-pressed=true\][^{]*\{outline:2px solid #65caa7/);
+  ui.displayPreviewRgbAttribute=ui.miniScreenHTML=ui.pageKeyColor=ui.mainBackgroundImage=()=>'';
+  ui.screenDragGuidesHTML=ui.screenSelectionFrameHTML=ui.elementHTML=()=>'';
+  ui.ColorPalette=require(file('color-palette'));
+  vm.runInContext(studio.slice(studio.indexOf('function screenHTML('),studio.indexOf('function barHTML(')),ui);
   ui.inlineScreenFields=item=>'object-list-'+item.elements.length;
   ui.screen=id=>ui.state.screens.find(s=>s.id===id);
   ui.state.screens.push({id:'s',name:'Home',elements:[{type:'text',text:'Value'}]});
@@ -579,7 +584,7 @@ for(const edition of editions){
   let draft;
   ui.render=()=>{
    const html=ui.configView();
-   assert.match(html,/editable-canvas[^]*object-list-1/);
+   assert.match(html,/compose-device compose-screen[^]*display-housing[^]*canvas firmware-display[^]*object-list-1/);
    assert.doesNotMatch(html,/data-action="compose-select"[^>]*>Hoofdscherm</);
    if(draft)assert.equal(ui.editor,draft);
    draft=ui.editor;
@@ -590,8 +595,12 @@ for(const edition of editions){
   assert.equal(ui.inlineDesignChanged(),false);
   assert.deepEqual(ui.state,original);
   ui.editor=null;
+  ui.render=()=>{};
+  ui.inspectDesignKey(2);
+  assert.doesNotMatch(ui.panelCanvas(p,pg),/canvas firmware-display/);
+  ui.inspectDesignKey(-1);
   pg.screen=null;
-  assert.match(ui.configView(),/editable-canvas[^]*object-list-0/);
+  assert.match(ui.configView(),/canvas firmware-display[^]*object-list-0/);
   assert.equal(ui.inlineDesignChanged(),false);
   assert.equal(pg.screen,null);
   ui.editor=null;

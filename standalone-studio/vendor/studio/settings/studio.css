@@ -2384,7 +2384,10 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-device .preview-key{position:relative}
 .compose-vacant .mini-bottom{visibility:hidden}
 .compose-vacant .mini-screen:after{content:'＋';position:absolute;inset:0;display:grid;place-items:center;color:#bcd3d2;font-size:18px}
-#app .compose-device [aria-pressed=true],#app .compose-device .preview-key:hover{outline:2px solid #65caa7;outline-offset:-3px}
+/* The editable canvas is present from the first render, even without keyboard focus. */
+#app .compose-device > .display-housing > .canvas,
+#app .compose-device [aria-pressed=true],#app .compose-device .preview-key:hover{outline:2px solid #65caa7}
+#app .compose-device [aria-pressed=true],#app .compose-device .preview-key:hover{outline-offset:-3px}
 #app .compose-device .compose-display-hit{position:absolute;inset:7% 12.5%;background:transparent;border:0;border-radius:4px;font-size:0;padding:0;min-height:0;width:75%;height:86%}
 #app .compose-device .compose-display-hit:hover{box-shadow:inset 0 0 0 2px #65caa7}
 #modal .compose-context{width:min(100%,400px,49svh);margin:auto}
