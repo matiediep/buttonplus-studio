@@ -27,7 +27,7 @@ for(const edition of ['../settings','../../standalone-studio/vendor/studio/setti
    state:{panels:[p],pageTemplates:[waste]},panel:()=>p,page:()=>pages[0],
    location:{protocol:'file:'},catalog:{homey:true},studioT:String,esc:String,
    IconLibrary:{get:()=>({path:''})},studioTrashIcon:()=>'',svg:()=>{},
-   document:{addEventListener(type,listener){if(type==='click')click=listener;}},
+   document:{addEventListener(type,listener,capture){if(type==='click'&&!capture)click=listener;}},
    openWithEditorCatalogue:(_button,open)=>open(),
    editPageTemplate:(id,{wastePage})=>{edited={id,wastePage};},
   });

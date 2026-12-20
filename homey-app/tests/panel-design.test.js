@@ -28,6 +28,7 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('function removableScreenSelection()'),studio.indexOf('function syncScreenObjectTools()')),ui);
+  vm.runInContext(studio.slice(studio.indexOf('function inlineDesignChanged()'),studio.indexOf('function closeModal()')),ui);
   vm.runInContext(source,ui);
   return {ui,p,pg};
  }
@@ -109,13 +110,54 @@ for(const edition of editions){
   assert.equal(current,home);
   assert.equal(p.dirty,undefined);
  });
- test(edition+' keeps an unsaved draft pending',async()=>{
+ test(edition+' carries changes to Live without saving, and blocks invalid fields without discarding them',async()=>{
   const {ui}=fixture();
-  ui.editor={placement:{}};
-  ui.closeModal=()=>{};
+  ui.editor={inlineKey:true,placement:{},item:{name:'Updated'},original:'{}'};
+  let staged=0;
+  ui.persist=()=>staged++;
+  ui.closeModal=()=>assert.fail('unexpected discard prompt');
+  ui.applyDesignEditor=()=>false;
   await ui.panelDesignAction({},'live');
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
   assert.ok(ui.editor);
+  ui.applyDesignEditor=()=>true;
+  await ui.panelDesignAction({},'live');
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'live');
+  assert.equal(staged,1);
+  assert.equal(ui.editor,null);
+ });
+ test(edition+' counts an open edit once, saves explicitly and discards only later changes',async()=>{
+  const {ui,p,pg}=fixture();
+  const studio=readFileSync(file('studio'),'utf8');
+  const sent=[];
+  Object.assign(ui,{panelId:p.id,designRevision:0,lastSavedRevision:0,homeyReady:true,
+   clearTimeout(){},setTimeout(){assert.fail('autosave while designing');},saveTimer:null,
+   controllerRevision:1,savePromise:Promise.resolve(),updateDraftNotice(){},mergePanelPublication(){},
+   api:async(method,url,body)=>{sent.push(body);return {syncRevision:2};}});
+  vm.runInContext(studio.slice(studio.indexOf('function persist('),studio.indexOf('const studioAppTitle')),ui);
+  ui.trackPanelSession();
+  assert.equal(ui.panelChangeCount(),0);
+  ui.editor={inlineKey:true,placement:{},item:{name:'First'},original:'{}'};
+  assert.equal(ui.panelChangeCount(),1);
+  ui.editor.item.name='Second';
+  assert.equal(ui.panelChangeCount(),1);
+  ui.applyDesignEditor=()=>{pg.name=ui.editor.item.name;return true;};
+  await ui.stagePanelFields(true);
+  assert.equal(ui.panelChangeCount(),1);
+  assert.equal(sent.length,0);
+  await ui.queueSave();
+  assert.equal(sent.length,1);
+  assert.equal(ui.panelChangeCount(),0);
+  ui.editor.item.name='Third';
+  ui.leavePanelEditor(()=>{});
+  ui.state.modules[0].name='Changed';
+  ui.persist();
+  assert.equal(ui.panelChangeCount(),2);
+  ui.discardPanelSession();
+  assert.equal(ui.state.panels[0].pages[0].name,'Second');
+  assert.equal(ui.state.modules[0].name,'Keuken');
+  assert.equal(ui.panelChangeCount(),0);
+  assert.equal(sent.length,1);
  });
  test(edition+' keeps left and right physical key numbers with one to five bars and gaps',()=>{
   const {ui,p,pg}=fixture();

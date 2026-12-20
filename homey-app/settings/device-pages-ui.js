@@ -1688,8 +1688,8 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
  };
  const saveButton=host?host.querySelector('[type=submit][form]'):$('[form="page-template-form"]');
  const saveButtons=[saveButton,form.querySelector('[data-template-price-save]')].filter(Boolean);
- form.addEventListener('submit',async event=>{
-  event.preventDefault();
+ /** Validate the same fields for an explicit submit and an in-panel transition. */
+ const applyFields=async event=>{
   if(saveButton.disabled||host&&(!form.isConnected||host.sourcePage!==page()||DevicePages.resolve(state,page().templateId)!==previous))return;
   errorBox.hidden=true;
   const name=nameInput.value.trim();
@@ -1786,12 +1786,17 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
    showError('Ongeldige afvalbeheerpagina.');return;
   }
   if(!await saveTemplateForm(template,existing,form,saveButtons,showError,wastePage,wastePanel,copyForPage))return;
-  if(host){finishModuleSource(host);return;}
+  if(host){if(event)finishModuleSource(host);return true;}
   const place=form.isConnected&&form.dataset?.composePanel&&form.dataset.composePanel===panelId;
   if(form.isConnected)closeModal();
   render();
   if(place)offerNewTemplate(template);
   else if(form.isConnected)form.afterPinSave?.(template);
+ };
+ if(host)form.stagePanel=()=>applyFields(null);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  return applyFields(event);
  });
  if(host)return;
  if(!existing)nameInput.focus();
@@ -1878,7 +1883,11 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
  if(typeof rememberPanelChange==='function')rememberPanelChange();
  Object.assign(target,updatedPanel);
  if(shortcutSource)pageMapSource=null;
- if(existing&&typeof panelDesign!=='undefined'&&panelDesign.moduleTab==='source')panelDesign={mode:'edit',slot:-1};
+ if(existing&&typeof panelDesign!=='undefined'&&panelDesign.moduleTab==='source'){
+  const host=document.querySelector?.('[data-compose-devices]');
+  if(host?.staging){mark();return;}
+  panelDesign={mode:'edit',slot:-1};
+ }
  mark();
  closeModal();
  selectPage(next.id);
@@ -2400,7 +2409,7 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
    }
    return false;
   };
-  if(host)host.hasChanges=changed;
+  if(host)host.sourceChanged=()=>deviceDraft()!==originalDraft;
   const openSettings=()=>{
    if(!form.closest('dialog')?.open||!DevicePages.resolve(state,templateId)||changed())return;
    openPageTemplate(templateId);
@@ -2447,10 +2456,10 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
   return deviceHTML({...target,id:'draft:'+target.id},{...existing,devices,deviceGroups,
    id:existing?.id||'draft',templateId:model.id,name:form.elements.namedItem('name').value.trim()||model.name},false,false);
  });
- form.addEventListener('submit',async event=>{
-  event.preventDefault();
+ /** Validate the same fields for an explicit submit and an in-panel transition. */
+ const applyFields=async event=>{
   const fields=new FormData(form);
-  const submit=event.submitter;
+  const submit=event?.submitter;
   if(panel()!==target||submit?.disabled||host&&page()!==existing)return;
   if(submit)submit.disabled=true;
   try{
@@ -2461,9 +2470,15 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
    }
    placeTemplatePage(target,model,{existing,position,name:fields.get('name').trim(),
     returnPage:host?existing.returnPage:fields.get('return-page'),devices,deviceGroups,shortcutSource});
+   return true;
   }catch(error){
    form.querySelector('[data-page-template-error]').textContent=studioError(error.message);
   }finally{if(submit)submit.disabled=false;}
+ };
+ if(host)form.stagePanel=()=>applyFields(null);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  return applyFields(event);
  });
 }
 
@@ -3609,7 +3624,7 @@ async function saveTemplateForm(template,existing,form,saveButtons,showError,was
   state=candidate;
   try{
    persist();
-   await queueSave();
+   if(typeof panelSession==='undefined'||!panelSession)await queueSave();
   }catch(error){
    if(state===candidate)state=original;
    if(form.isConnected)showError(error.message);
@@ -3674,16 +3689,12 @@ async function mountModuleSource(host){
   if(!form)return;
   const cancel=host.querySelector('[data-cancel-source]');
   if(cancel)cancel.onclick=()=>finishModuleSource(host);
-  if(!host.hasChanges){
+  if(!host.sourceChanged){
    const snapshot=()=>JSON.stringify([...new FormData(form)]);
    const original=snapshot();
    let updated=false;
    form.addEventListener('source-update',()=>{updated=true;});
-   host.hasChanges=()=>{
-    if(!updated&&snapshot()===original)return false;
-    toast(studioT('Bewaar eerst je wijzigingen aan deze pagina.'));
-    return true;
-   };
+   host.sourceChanged=()=>updated||snapshot()!==original;
   }
   const id=panelDesign.deviceId;
   if(id){
@@ -3753,8 +3764,7 @@ function bindDesignOptions(){
   delete panelDesign.pending;
   render();
  };
- form.onsubmit=async event=>{
-  event.preventDefault();
+ form.stagePanel=async()=>{
   if(panelDesign.pending?.original!==existing||actions.hidden||button.disabled||!form.isConnected||DevicePages.resolve(state,page().templateId)!==existing)return;
   const draft={...panelDesign.pending.values};
   if(panelDesign.pending.error)return toast(studioError(panelDesign.pending.error));
@@ -3765,7 +3775,11 @@ function bindDesignOptions(){
   if(draft.appearance&&!Object.keys(draft.appearance).length)delete draft.appearance;
   if(await saveTemplateForm(draft,existing,form,[button],message=>toast(studioError(message)))){
    if(panelDesign.pending?.original===existing)delete panelDesign.pending;
-   render();
+   return true;
   }
+ };
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(await form.stagePanel())render();
  };
 }

@@ -2618,3 +2618,22 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 [data-compose-devices] .compose-apply{margin-top:14px;border-top:1px solid #d6e2de;padding-top:12px}
 #app [data-compose-devices] :is(input,select,button){max-width:100%;min-width:0}
 #app [data-compose-devices] [role=alert]{color:#a63636}
+
+/* One toolbar for the entire design, from editing through placement. */
+#app .compose-top .panel-send{flex:1 1 auto;justify-content:flex-end;gap:8px}
+#app .compose-top .panel-send button{min-height:38px;border-radius:10px;font-weight:650;font-size:14px;padding:8px 14px}
+#app .compose-top [data-action="save-panel-draft"]:disabled{background:#edf1ef;border-color:#dde5e1;color:#788580;opacity:1;cursor:default}
+#app .compose-top [data-action="save-panel-draft"]:enabled{background:#08775f;color:white;border-color:#08775f}
+#app .compose-top [data-action="save-panel-draft"]:enabled:hover{background:#075e4c}
+#app .compose-top .panel-send .publication-status{font-size:12px}
+#app .compose-top .draft-notice{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#app .compose-top .compose-modes{order:1}
+#app [data-compose-options] .compose-apply button,
+#app [data-compose-devices] :is(.compose-apply,.compose-device-head) button{display:none}
+dialog.panel-exit{max-width:min(480px,94vw);padding:0;border:0;border-radius:16px;background:white;color:#163f34;box-shadow:0 20px 70px #112a2655}
+dialog.panel-exit::backdrop{background:#112a2666}
+.panel-exit .modalbody{padding:18px 22px}
+.panel-exit .modalfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:16px 22px}
+@media(max-width:1100px){
+ #app .compose-top .panel-send{order:2;flex-basis:100%;justify-content:flex-start}
+}

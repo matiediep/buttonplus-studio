@@ -1,5 +1,9 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Paneelontwerp verlaten?": ["Leave panel design?", "Quitter la conception du panneau ?", "Panelentwurf verlassen?", "¿Salir del diseño del panel?"],
+  "Wil je de wijzigingen aan ⟦0⟧ opslaan?": ["Save your changes to ⟦0⟧?", "Enregistrer les modifications de ⟦0⟧ ?", "Änderungen an ⟦0⟧ speichern?", "¿Guardar los cambios en ⟦0⟧?"],
+  "Opslaan + plaatsen op ⟦0⟧": ["Save + deploy to ⟦0⟧", "Enregistrer + déployer sur ⟦0⟧", "Speichern + auf ⟦0⟧ übertragen", "Guardar + enviar a ⟦0⟧"],
+  "Verwerpen": ["Discard", "Ignorer", "Verwerfen", "Descartar"],
   "Ander hoofdscherm tonen": ["Show another main display","Afficher un autre écran principal","Anderen Hauptbildschirm anzeigen","Mostrar otra pantalla principal"],
   "Pincode vragen": ["Require a PIN","Demander un code PIN","PIN abfragen","Solicitar PIN"],
   "Bestemming wijzigen": ["Change destination","Changer la destination","Ziel ändern","Cambiar destino"],

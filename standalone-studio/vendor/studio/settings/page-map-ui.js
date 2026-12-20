@@ -1046,6 +1046,183 @@ document.addEventListener('pointerdown',event=>{
 // The workspace keeps presentation state only. The selected panel and page remain Studio's.
 let panelDesign={mode:'edit',slot:-1};
 
+/** Keep a rollback point for this panel and shared designs until Studio accepts a save. */
+let panelSession=null;
+function trackPanelSession(){
+ if(view!=='config'){panelSession=null;return;}
+ if(panelSession?.id===panelId)return;
+ panelSession={id:panelId,baseline:structuredClone(state),revision:lastSavedRevision};
+}
+
+/** Count staged changes and the open editor once, independently of placement status. */
+function panelChangeCount(){
+ if(!panelSession||view!=='config')return 0;
+ const source=$('#app [data-compose-devices]');
+ const name=$('#app [data-compose-library-name]');
+ const renaming=name&&name.value.trim()!==name.defaultValue;
+ return Math.max(0,designRevision-lastSavedRevision)+Number(Boolean(
+  renaming||inlineDesignChanged()||panelDesign.pending||source?.sourceChanged?.()));
+}
+
+/** Only a successfully written snapshot becomes the new discard point. */
+function acceptPanelSnapshot(snapshot,revision){
+ if(!panelSession||!snapshot.panels.some(p=>p.id===panelSession.id)||revision<panelSession.revision)return;
+ panelSession.baseline=snapshot;
+ panelSession.revision=revision;
+}
+
+/** Drop all edits to layouts and shared parts, leaving live controller metadata alone. */
+function discardPanelSession(){
+ state=panelSession.baseline;
+ designRevision=lastSavedRevision;
+ editor=null;
+ panelUndo=null;
+ panelDesign={mode:'edit',slot:-1};
+ resetPreviewHistory(panel(),false);
+ panelPreviewPages.delete(panelId);
+ panelSession=null;
+}
+
+/** Transfer a valid inline draft to the in-memory design before switching context. */
+async function stagePanelFields(keepEditor=false){
+ const host=$('#app [data-compose-devices]');
+ const form=host?.sourceChanged?.()?host.querySelector('form'):
+  panelDesign.pending?$('#app [data-compose-options]'):null;
+ if(form){
+  if(!form.reportValidity())return false;
+  if(host)host.staging=true;
+  try{if(!await form.stagePanel())return false;}
+  finally{if(host)host.staging=false;}
+  delete panelDesign.pending;
+  panelDesign={...panelDesign};
+  render();
+ }
+ if(editor?.inlineKey){
+  if(inlineDesignChanged()){
+   if(!applyDesignEditor())return false;
+   persist();
+   if(keepEditor){
+    editor.item=structuredClone(editor.item);
+    editor.original=JSON.stringify(editor.item);
+    editor.objectCopies=[];
+    editor.isNew=false;
+    editor.placement.previous=editor.item.id;
+   }
+  }
+  if(!keepEditor)editor=null;
+ }
+ return true;
+}
+
+/** Ask once at the panel boundary. Cancel and Escape preserve even incomplete fields. */
+function confirmPanelExit(button){
+ const dialog=document.createElement('dialog');
+ dialog.className='panel-exit';
+ dialog.setAttribute('aria-labelledby','panel-exit-title');
+ dialog.innerHTML=`<div class="modalhead"><h2 id="panel-exit-title">${studioT('Paneelontwerp verlaten?')}</h2></div>
+  <div class="modalbody">${esc(studioT('Wil je de wijzigingen aan ⟦0⟧ opslaan?',{0:panel().name}))}</div>
+  <form method="dialog" class="modalfoot">
+   <button value="cancel" autofocus>${studioT('Verder bewerken')}</button>
+   <button value="discard" class="danger">${studioT('Verwerpen')}</button>
+   <button value="save" class="primary">${studioT('Opslaan')}</button>
+  </form>`;
+ const session=panelSession;
+ dialog.onclose=async()=>{
+  dialog.remove();
+  if(session!==panelSession)return;
+  if(dialog.returnValue==='discard')discardPanelSession();
+  else if(dialog.returnValue==='save'){
+   if(!await stagePanelFields(true)||!await savePanelDraft()||panelChangeCount())return;
+  }else return;
+  editor=null;
+  resumePanelCommand(button);
+ };
+ document.body.append(dialog);
+ dialog.showModal();
+}
+
+/** Resume a user gesture after validation, including a toolbar rebuilt while awaiting a save. */
+function resumePanelCommand(button){
+ const target=button.isConnected?button:[...document.querySelectorAll('#app button,#app [role="button"]')].find(item=>
+  button.dataset.action?item.dataset.action===button.dataset.action&&item.dataset.value===button.dataset.value:
+  button.hasAttribute('data-studio-update-firmware')?item.hasAttribute('data-studio-update-firmware'):
+  button.hasAttribute('aria-label')&&item.getAttribute('aria-label')===button.getAttribute('aria-label'));
+ target?.click();
+}
+
+/** Intercept navigation before controller-specific handlers or the preview consume it. */
+async function guardPanelCommand(event){
+ if(!panelSession||view!=='config')return;
+ const button=event.target.closest?.('button,[role="button"]');
+ if(!button||button.disabled||!button.closest('#app'))return;
+ const action=button.dataset.action;
+ const exit=['nav','controller-connection','open-quick-start','library-help','info-guide','open-panel','panel-firmware-open'].includes(action)||
+  button.hasAttribute('data-studio-update-firmware')||button.hasAttribute('data-all-panel-libraries');
+ const sharedPlacement=button.matches('[data-place-desktop-assistant-design],[data-place-peer-workspace]');
+ if(sharedPlacement&&!panelChangeCount())return;
+ const save=action==='save-panel-draft'||action==='prepare-panel-deploy'||sharedPlacement;
+ const change=button.closest('[data-compose-canvas],.compose-top,.compose-picker')||action?.startsWith('compose-');
+ if(!exit&&!save&&(!change||!panelDesign.pending&&!$('#app [data-compose-devices]')?.sourceChanged?.()))return;
+ if(!exit&&!save&&button.closest('[data-compose-devices],[data-compose-options]'))return;
+ if(!exit&&!save&&action==='compose-module-tab'&&button.getAttribute('aria-pressed')==='true')return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ if(panelSession.busy||savingPanelDraft||preparingPanelId)return;
+ if(exit){
+  if(panelChangeCount())return confirmPanelExit(button);
+  editor=null;
+  panelSession=null;
+  return button.click();
+ }
+ const session=panelSession;
+ session.busy=true;
+ try{
+  if(!await stagePanelFields(save)||session!==panelSession)return;
+  if(save){
+   if(action==='save-panel-draft')return await savePanelDraft();
+   if(action==='prepare-panel-deploy')return await preparePanelDeployment(panelId);
+   if(await savePanelDraft()&&!panelChangeCount())$('.compose-top [data-place-desktop-assistant-design],.compose-top [data-place-peer-workspace]')?.click();
+   return;
+  }
+  resumePanelCommand(button);
+ }finally{session.busy=false;refreshPanelButtons();}
+}
+document.addEventListener('click',guardPanelCommand,true);
+
+/** Refresh the two actions after the editor has applied an input or finished a drag. */
+function refreshPanelButtons(){
+ if(!panelSession||view!=='config')return;
+ const bar=$('#app .compose-top .panel-send');
+ if(!bar)return;
+ const count=panelChangeCount();
+ const save=bar.querySelector('[data-action="save-panel-draft"]');
+ const place=bar.querySelector('[data-action="prepare-panel-deploy"],[data-place-desktop-assistant-design],[data-place-peer-workspace]');
+ save.disabled=!count||savingPanelDraft||!!preparingPanelId;
+ save.classList.toggle('primary',!!count);
+ const label=studioT('Opslaan')+(count?' ('+count+')':'');
+ if(save.textContent!==label)save.textContent=label;
+ if(place){
+  const title=count?studioT('Opslaan + plaatsen op ⟦0⟧',{0:panel().name}):studioT('Op paneel plaatsen');
+  if(place.textContent!==title)place.textContent=title;
+  place.disabled=savingPanelDraft||!!preparingPanelId||!!publishingPanelId||
+   (place.dataset.action==='prepare-panel-deploy'&&panelSendStatus(panel()).disabled);
+ }
+ const notice=bar.querySelector('[data-studio-draft]');
+ if(notice)notice.textContent=studioT(count?'Nog niet opgeslagen':'Opgeslagen in Studio');
+}
+let panelRefreshQueued=false;
+for(const type of ['input','change','click','pointerup','keyup','drop','source-update','template-look-change']){
+ document.addEventListener(type,()=>{
+  if(!panelSession||panelRefreshQueued||view!=='config')return;
+  panelRefreshQueued=true;
+  setTimeout(()=>{panelRefreshQueued=false;refreshPanelButtons();},0);
+ },true);
+}
+globalThis.addEventListener?.('beforeunload',event=>{
+ if(panelChangeCount()){event.preventDefault();event.returnValue=true;}
+});
+
+
 /** Select a workspace view without changing navigation or the saved panel. */
 function showPanelDesign(mode,slot=-1){
  panelDesign={mode,slot};
@@ -1155,7 +1332,7 @@ function panelLibraryName(p,pg){
  return `<div class="${draft?'compose-inline ':''}compose-library-name">
   <label class="field"><span>${studioT('Naam in de bibliotheek')}</span>
   <input ${input} maxlength="50" required value="${esc(display.name)}"></label>
-  ${draft?inlineScreenActions():''}</div>`;
+  </div>`;
 }
 
 /** Keep template settings separate from choices for one installed page. */
@@ -1224,6 +1401,7 @@ function panelDesignToolbar(p,pg,inside=false){
  const back=inside||!['edit','live'].includes(panelDesign.mode)?panelCommand('back','← '+studioT('Terug')):'';
  return `<div class="compose-toolbar">
   <div class="compose-top"><div class="row">${back}<h2>${studioT('Paneel ontwerpen')}</h2></div>
+  ${!inside&&typeof panelSendControl==='function'?((typeof sharedPanelSaveControl==='function'&&sharedPanelSaveControl())||panelSendControl(p)):''}
   <div class="compose-modes">
    ${panelCommand('edit',studioT('Bewerken'),'','',`aria-pressed="${!live}"`)}
    ${panelCommand('live',studioT('Live testen'),'','',`aria-pressed="${live}"`)}
@@ -1296,7 +1474,7 @@ function testSelectedKey(p,pg,gesture,button){
  const alternate=action&&(action.startsWith('switch|')||ButtonFaces.screenTarget(action));
  const navigating=native||alternate||ButtonFaces.pageTarget(action)||['back','next','previous'].includes(action);
  if(!navigating)return testPreviewButton(button,action);
- if(panelDesign.pending)return toast(studioT('Bewaar eerst je wijzigingen aan deze pagina.'));
+
  const follow=()=>{
   if(p!==panel()||pg!==page()||panelDesign.slot!==index)return;
   const current=selectedKeyTest(p,pg,gesture,fixedGestureKeys(p,pg));
@@ -1329,7 +1507,7 @@ function focusDesignSettings(){
 
 /** Select a key from its face, physical edge or corresponding overview tile. */
 function inspectDesignKey(index,face='',deviceId=''){
- if($('#app [data-compose-devices]')?.hasChanges?.())return;
+
  const part=panelPart(panel(),page(),index);
  const link=DevicePages.activeNavigationEntry(state,panel(),page(),part.button);
  panelDesign={mode:'edit',slot:index,face,deviceId,pending:panelDesign.pending,gesture:link?.gesture||'click'};
@@ -1458,8 +1636,7 @@ function inspectButton(p,pg,part){
  return `<div class="compose-tabs">${tabs.map(([id,label])=>panelCommand('properties',studioT(label),id,'',`aria-pressed="${id===group}"`)).join('')}</div>
   ${draft?`<div class="compose-inline" id="module-settings">
    <p id="module-settings-error" role="alert" hidden></p>${fields}
-   <div class="row"><button class="primary" data-action="save-design">${studioT('Opslaan')}</button>
-   ${panelCommand('cancel-key',studioT('Annuleren'))}</div></div>`:fields}`;
+   </div>`:fields}`;
 }
 
 /** Refresh the panel illustration without replacing the input being edited. */
@@ -1476,21 +1653,15 @@ function choosePanelAction(mode){
  input.dispatchEvent(new Event('change',{bubbles:true}));
 }
 
-/** Navigate after closing the active editor, keeping its draft if the user cancels. */
+/** Retain edits across keys, pages and live preview without committing to the controller. */
 function leavePanelEditor(next){
- const draft=editor;
- if(!draft?.placement)return next();
- closeModal();
- if(!editor)return next();
- const banner=$('#discard-confirm');
- if(!banner)return;
- const discard=banner.querySelector('[data-action="discard-editor"]');
- discard.afterClose=next;
- if(!banner.querySelector('[data-action="save-design"]')){
-  discard.insertAdjacentHTML('beforebegin',`<button type="button" class="primary" data-action="save-design">${studioT('Opslaan')}</button>`);
- }
- banner.querySelector('[data-action="save-design"]').afterClose=next;
- banner.querySelector('[data-action="keep-editing"]').focus();
+ if(!editor?.placement)return next();
+ if(inlineDesignChanged()){
+  if(!applyDesignEditor())return;
+  editor=null;
+  persist();
+ }else editor=null;
+ return next();
 }
 
 /** Show only controls relevant to the selection below the shared toolbar. */
@@ -1728,9 +1899,6 @@ async function panelDesignAction(b,command,value){
   case 'module-tab':{
    if(!part.template||!['actions','source','look'].includes(value)||value===(panelDesign.moduleTab||'actions'))return;
    if(panelDesign.pending?.error)return toast(studioError(panelDesign.pending.error));
-   if(value==='source'&&panelDesign.pending){
-    toast(studioT('Bewaar eerst je wijzigingen aan deze pagina.'));return;
-   }
    panelDesign={...panelDesign,moduleTab:value};
    render();
    break;
@@ -1790,6 +1958,14 @@ async function panelDesignAction(b,command,value){
 
 /** Route selection changes through the existing page and wire handlers. */
 function panelDesignChange(input){
+ if(input.hasAttribute('data-compose-page')&&(panelDesign.pending||$('#app [data-compose-devices]')?.sourceChanged?.())){
+  const value=input.value;
+  input.value=page().id;
+  return stagePanelFields().then(ok=>{
+   const picker=$('#app [data-compose-page]');
+   if(ok&&picker){picker.value=value;panelDesignChange(picker);}
+  });
+ }
  const p=panel(),pg=page(),value=input.value;
  if(input.hasAttribute('data-compose-library-name')){
   const display=panelPart(p,pg,0).design;
@@ -1799,7 +1975,7 @@ function panelDesignChange(input){
   if(!name||name.length>50)return toast(studioT('Geef je ontwerp een naam.'));
   if(name===display.name)return;
   rememberPanelChange('screen');
-  input.value=display.name=name;
+  input.defaultValue=input.value=display.name=name;
   mark();
   return;
  }
@@ -1808,7 +1984,7 @@ function panelDesignChange(input){
  }
  if(input.hasAttribute('data-compose-page')){
   input.value=pg.id;
-  if($('#app [data-compose-devices]')?.hasChanges?.())return;
+
   if(!p.pages.some(q=>q.id===value))return;
   return leavePanelEditor(()=>{
    panelDesign.slot=-1;
@@ -2088,7 +2264,7 @@ function mountDesignKeys(){
   if(back&&part.template&&!DevicePages.designTemplate(part.template.kind)){
    node.setAttribute('aria-label',studioT('Terug'));
    bindPanelKey(node,()=>{
-    if(p!==panel()||pg!==page()||$('#app [data-compose-devices]')?.hasChanges?.())return;
+    if(p!==panel()||pg!==page())return;
     panelDesign={mode:'edit',slot:-1};
     if(!returnFromPreviewPage(p,false))render();
    });

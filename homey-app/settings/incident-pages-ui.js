@@ -163,7 +163,7 @@ function openIncidentSources(id){
   const saveButton=event.submitter;
   if(saveButton)saveButton.disabled=true;
   state=candidate;
-  try { persist();await queueSave(); }
+  try { persist();if(typeof panelSession==='undefined'||!panelSession)await queueSave(); }
   catch(failure){
    if(state===candidate)state=previous;
    alert.textContent=studioError(failure.message);
@@ -497,8 +497,8 @@ function openIncidentPlacement(model,existing,target,place){
   return incidentPagePreview(panel(),{...existing,id:'draft',incidentCategories:values.getAll('category'),
    name:values.get('name')||model.name},model,false,false);
  });
- form.addEventListener('submit',event=>{
-  event.preventDefault();
+ /** Validate incident settings before a transition or explicit confirmation. */
+ const applyIncidentSettings=()=>{
   const values=new FormData(form);
   const incidentRecentHours=Number(values.get('recent-hours'));
   const banner=values.get('banner-hours');
@@ -506,8 +506,11 @@ function openIncidentPlacement(model,existing,target,place){
   try {
    DevicePages.incidentDisplayHours({incidentRecentHours,incidentBannerHours});
    place({incidentCategories:values.getAll('category'),incidentRecentHours,incidentBannerHours,incidentBannerMode:values.get('incidentBannerMode')});
+   return true;
   }catch(error){form.querySelector('[data-incident-placement-error]').textContent=studioError(error.message);}
- });
+ };
+ if(host)form.stagePanel=applyIncidentSettings;
+ form.addEventListener('submit',event=>{event.preventDefault();applyIncidentSettings();});
  if(manageDismissals)bindIncidentPermanentDismissals(target);
 }
 

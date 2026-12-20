@@ -92,7 +92,7 @@ async function appendPickerColor(entry){
  design.palette=palette;
  try{
   persist();
-  await queueSave({notifyError:false});
+  if(typeof panelSession==='undefined'||!panelSession)await queueSave({notifyError:false});
  }catch(error){
   if(design.palette===palette){
    if(previous)design.palette=previous;

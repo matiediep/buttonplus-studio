@@ -132,6 +132,7 @@ function draftNotice(){
 function updateDraftNotice(){
  const label=document.querySelector('[data-studio-draft]');
  if(label)label.textContent=draftNotice();
+ if(typeof refreshPanelButtons==='function')refreshPanelButtons();
 }
 /** Keep saving and delivery separate even when a panel is unreachable. */
 function panelSendControl(p) {
@@ -204,7 +205,6 @@ function updatePublicationControls(){
  const selectedPanel=sendControl&&state.panels.find(p=>p.id===sendControl.dataset.panelSend);
  if(selectedPanel){
   const status=panelSendStatus(selectedPanel);
-  updateDraftNotice();
   const replace=document.querySelector('[data-action="replace-panel-layout"]');
   if(replace)replace.disabled=panelReplacementDisabled(selectedPanel);
   sendControl.querySelector('[data-action="save-panel-draft"]').disabled=savingPanelDraft;
@@ -216,6 +216,7 @@ function updatePublicationControls(){
    if(notice.textContent!==message)notice.textContent=message;
   }
  }
+ if(typeof refreshPanelButtons==='function')refreshPanelButtons();
  for(const element of document.querySelectorAll('[data-panel-publication]')){const p=state.panels.find(p=>p.id===element.dataset.panelPublication);if(p)element.outerHTML=panelPublicationControl(p);}
 }
 async function savePanelDraft(){
@@ -225,6 +226,7 @@ async function savePanelDraft(){
  try{
   if(!publishingPanelId||designRevision!==lastSavedRevision)await queueSave();
   toast(studioT('Ontwerp opgeslagen.'));
+  return true;
  }catch{/* queueSave reports the save error. */}
  finally{savingPanelDraft=false;updatePublicationControls();}
 }

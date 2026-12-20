@@ -468,7 +468,7 @@ document.addEventListener('submit',async event=>{
   state.backgroundAssets=assets;
   persist();
   try{
-   await queueSave({notifyError:false});
+   if(typeof panelSession==='undefined'||!panelSession)await queueSave({notifyError:false});
   }catch(error){
    if(state===libraryState&&state.backgroundAssets===assets){
     if(previousAssets===undefined)delete state.backgroundAssets;

@@ -81,6 +81,7 @@ function persist({immediate=false}={}) {
  designRevision++;
  if(view==='config')updateDraftNotice();
  clearTimeout(saveTimer);
+ if(typeof panelSession!=='undefined'&&panelSession&&view==='config')return;
  if(immediate) queueSave().catch(()=>{});
  else saveTimer=setTimeout(()=>queueSave(),350);
 }
@@ -102,6 +103,7 @@ function queueSave({notifyError=true,replacement}={}){
    revision=++designRevision;
   }
   lastSavedRevision=revision;
+  if(typeof acceptPanelSnapshot==='function')acceptPanelSnapshot(snapshot,revision);
   mergePanelPublication(result?.publication||[],revision);
   return result;
  });
@@ -645,6 +647,7 @@ function showQuickStartInSidebar(){
 }
 
 function render(){
+ if(typeof trackPanelSession==='function')trackPanelSession();
  // Keep the unsaved device rows intact during live controller refreshes.
  const devices=document.querySelector?.('#app [data-compose-devices]');
  if(devices&&view==='config'&&devices.sourcePage===page()&&devices.selection===panelDesign)return;
@@ -665,6 +668,7 @@ function render(){
  const viewTitle=view==='config'?panel().name:studioT({panels:"Panelen",library:"Bibliotheek",configuration:"Instellingen",info:"Informatie"}[view]);
  document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" ${['panels','config'].includes(view)?'aria-current="page"':''} aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='library'?'active':''}" data-action="nav" data-value="library" ${view==='library'?'aria-current="page"':''} aria-label="${esc(studioT("Bibliotheek"))}">${svg('library')}<span class="nav-text">${studioT("Bibliotheek")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" ${view==='configuration'?'aria-current="page"':''} aria-label="${esc(studioT("Instellingen"))}">${svg('settings')}<span class="nav-text">${studioT("Instellingen")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div>${view==='config'?panelPublicationHeader(panel()):`<header class="topbar"><div class="crumb">${view==='configuration' &&configuration?settingsTrail(viewTitle):`<button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>`}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header>`}<div id="studio-update-banner" class="studio-update-banner" role="status" hidden></div><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():view==='info'?infoView():libraryView()}</main></div></div>`
  if(view==='config'){
+  if(typeof refreshPanelButtons==='function')refreshPanelButtons();
   mountPageMap();
   if(typeof bindDesignOptions==='function')bindDesignOptions();
   if(typeof mountDesignKeys==='function')mountDesignKeys();
@@ -956,8 +960,7 @@ async function openLocalDesignPanel(v){
 /** Render the panel preview and keep replacement controls in the options menu. */
 /** Use the existing panel breadcrumb as the return path and keep publishing outside the design frame. */
 function panelPublicationHeader(p){
- const remote=typeof sharedPanelSaveControl==='function'?sharedPanelSaveControl():'';
- return `<header class="topbar compose-publication"><div class="crumb"><button class="home-link" data-action="nav" data-value="panels">${studioT("Panelen")}</button><span class="muted">/</span><h1>${esc(p.name)}</h1></div>${remote||panelSendControl(p)}</header>`;
+ return `<header class="topbar compose-publication"><div class="crumb"><button class="home-link" data-action="nav" data-value="panels">${studioT("Panelen")}</button><span class="muted">/</span><h1>${esc(p.name)}</h1>${panelHardwareButton(p)}</div></header>`;
 }
 function configView(){
  const p=panel(),pg=page();
@@ -1111,7 +1114,76 @@ function modal(title,subtitle,body,foot='',{fullScreen=false,nameField='',header
  if(!d.open)d.showModal();
  if(scrollTop!==undefined)$('#modal .modalbody').scrollTop=scrollTop;
 }
-function closeModal(){if(editor && (editor.objectCopies?.length || JSON.stringify(editor.item)!==editor.original)){if(!$('#discard-confirm'))$(editor.inlineKey?'.compose-inline':'#modal .modalbody').insertAdjacentHTML('afterbegin',("<div class=\"sim-banner discard-confirm\" id=\"discard-confirm\" role=\"alert\"><strong>" + studioT("Wijzigingen nog niet bewaard") + "</strong><p>" + studioT("Wil je ze verwerpen en dit venster sluiten?") + "</p><div class=\"row\"><button data-action=\"keep-editing\">" + studioT("Verder bewerken") + "</button><button class=\"danger\" data-action=\"discard-editor\">" + studioT("Verwerpen en sluiten") + "</button></div></div>"));$('#discard-confirm').scrollIntoView({block:'nearest'});return}editor=null;$('#modal').close()}
+/** Ignore pure selection and presentation changes in the inspector. */
+function inlineDesignChanged(){
+ return editor?.inlineKey&&(editor.objectCopies?.length||JSON.stringify(editor.item)!==editor.original);
+}
+
+/** Apply one validated editor to the working design, independently of controller persistence. */
+function applyDesignEditor(){
+ const {kind,item,isNew,placement}=editor;
+ if(placement&&!placementCurrent(placement)){
+  toast(studioT('De pagina is gewijzigd. Open de pagina opnieuw.'));
+  return false;
+ }
+ const invalid=$(editor.inlineKey?'.compose-inline :is(input,textarea):invalid':'#modal :is(input,textarea):invalid');
+ if(invalid?.validity?.valid===false){
+  const field=invalid.closest('[data-free-object]');
+  if(field)selectFreeField(Number(field.dataset.freeObject));
+  invalid.closest('.button-gesture')?.setAttribute('open','');
+  revealEditorSection(invalid);
+  invalid.reportValidity();
+  return false;
+ }
+ const imageError=artworkError(item,kind);
+ if(imageError){toast(studioError(imageError));return false;}
+ if(!item.name.trim()){toast(studioT('Geef je ontwerp een naam.'));return false;}
+ if(kind==='screens'){
+  const buttonError=item.mainButtons?checkMainButtonInputs(item.mainButtons):'';
+  if(buttonError){
+   editor.editMainButtons=true;
+   editorRender();
+   toast(studioError(buttonError));
+   return false;
+  }
+  if(item.mainButtons)delete item.mainButtons.actionTemplates;
+  const error=item.elements.filter(e=>e.type==='value').map(e=>
+   checkScreenIconValues(e)||checkStudioColorScale(e.colorScale)||
+   (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')
+  ).find(Boolean);
+  if(error){toast(studioError(error));return false;}
+ }
+ if(kind==='modules'){
+  const error=checkButtonActionInputs(item);
+  if(error){
+   const message=$('#module-settings-error');
+   message.textContent=error;
+   message.hidden=false;
+   message.scrollIntoView({block:'nearest'});
+   return false;
+  }
+  item.topLabels??=DisplayModel.topLabels(item);
+ }
+ if(placement)rememberPanelChange(kind==='screens'?'screen':'button');
+ if(kind==='screens'&&editor.objectCopies?.length){
+  try{ScreenObjects.commit(state,editor);}
+  catch(error){toast(studioError(error.message));return false;}
+ }
+ const globalsChanged=kind==='screens'&&DisplayModel.saveScreen(state,item);
+ if(kind!=='screens'){
+  if(isNew)state[kind].push(item);
+  else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;
+ }
+ if(isNew&&placement)attachPanelPart(placement,item.id);
+ for(const p of state.panels){
+  if(globalsChanged||p.pages.some(pg=>panelUsesDesign(pg,kind,item.id)))p.dirty=true;
+ }
+ return true;
+}
+
+function closeModal(){
+ if(editor?.inlineKey){$('#modal').close();return;}
+ if(editor && (editor.objectCopies?.length || JSON.stringify(editor.item)!==editor.original)){if(!$('#discard-confirm'))$('#modal .modalbody').insertAdjacentHTML('afterbegin',("<div class=\"sim-banner discard-confirm\" id=\"discard-confirm\" role=\"alert\"><strong>" + studioT("Wijzigingen nog niet bewaard") + "</strong><p>" + studioT("Wil je ze verwerpen en dit venster sluiten?") + "</p><div class=\"row\"><button data-action=\"keep-editing\">" + studioT("Verder bewerken") + "</button><button class=\"danger\" data-action=\"discard-editor\">" + studioT("Verwerpen en sluiten") + "</button></div></div>"));$('#discard-confirm').scrollIntoView({block:'nearest'});return}editor=null;$('#modal').close()}
 function designPickerPreview(kind, design, interactive = false) {
  return kind==='screens'?screenHTML(design):modulePreview(design,interactive);
 }
@@ -1465,14 +1537,8 @@ function inlineScreenFields(screen){
  return `<div class="compose-inline compose-screen">
   ${screenObjectToolbar(screen)}
   ${screenEditorFields(screen)}
-  ${inlineScreenActions()}
- </div>`;
-}
 
-/** Save the same screen draft from the object inspector and page management. */
-function inlineScreenActions(){
- return `<div class="row"><button class="primary" data-action="save-design">${studioT('Opslaan')}</button>
-  ${panelCommand('cancel-key',studioT('Annuleren'))}</div>`;
+ </div>`;
 }
 
 /** Arrange the same controls around the standalone library preview. */
@@ -1841,12 +1907,10 @@ async function selectScreenButton(button) {
 
 function options(arr,current){return arr.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled||handleTemplateBackClick(e,b))return;const a=b.dataset.action,v=b.dataset.value;
- if(editor?.inlineKey&&a==='save-panel-draft')return $('.compose-inline [data-action="save-design"]').click();
  if(editor?.inlineKey&&b.closest('#app')&&(!b.closest('.compose-inspector')||b.closest('.compose-page-actions,.compose-panel-options'))&&
     !a.startsWith('compose-')&&!b.closest('.compose-foot')){
   return leavePanelEditor(()=>{if(b.isConnected)b.click();else render();});
  }
- if(view==='config'&&b.closest?.('#app')&&$('#app [data-compose-devices]')?.hasChanges?.())return;
  if(a==='library-help'){
   const current=document.querySelector('[data-studio-tip="panel-library-intro"]');
   if(current&&view==='library'){current.querySelector('button').focus();return;}
@@ -1969,11 +2033,10 @@ case'remove-text-icon':{
  break;
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
-case'remove-background':removeScreenBackground();break;case'save-design':{if(editor.placement&&!placementCurrent(editor.placement)){toast(studioT('De pagina is gewijzigd. Open de pagina opnieuw.'));break;}const invalid=$(editor.inlineKey?'.compose-inline :is(input,textarea):invalid':'#modal :is(input,textarea):invalid');if(invalid?.validity?.valid===false){const field=invalid.closest('[data-free-object]');if(field)selectFreeField(Number(field.dataset.freeObject));invalid.closest('.button-gesture')?.setAttribute('open','');revealEditorSection(invalid);invalid.reportValidity();break}let {kind,item,isNew}=editor;const imageError=artworkError(item,kind);if(imageError){toast(studioError(imageError));break}if(!item.name.trim()){toast(studioT("Geef je ontwerp een naam."));break}if(kind==='screens'){const buttonError=item.mainButtons ? checkMainButtonInputs(item.mainButtons) : '';if(buttonError){editor.editMainButtons=true;editorRender();toast(studioError(buttonError));break}if(item.mainButtons)delete item.mainButtons.actionTemplates;const error=item.elements.filter(e=>e.type==='value').map(e=>checkScreenIconValues(e) || checkStudioColorScale(e.colorScale) || (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')).find(Boolean);if(error){toast(studioError(error));break}}if(kind==='modules'){const error=checkButtonActionInputs(item);if(error){const message=$('#module-settings-error');message.textContent=error;message.hidden=false;message.scrollIntoView({block:'nearest'});break}item.topLabels??=DisplayModel.topLabels(item);}if(editor.placement)rememberPanelChange(kind==='screens'?'screen':'button');if(kind==='screens'&&editor.objectCopies?.length){try{ScreenObjects.commit(state,editor);}catch(error){toast(studioError(error.message));break}}const globalsChanged=kind==='screens'?DisplayModel.saveScreen(state,item):false;if(kind!=='screens'){if(isNew)state[kind].push(item);else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;}
-const savedPanel=panelId,savedPage=pageId;
-if(isNew&&editor.placement)attachPanelPart(editor.placement,item.id);
-state.panels.forEach(p=>{if(globalsChanged||p.pages.some(pg=>panelUsesDesign(pg,kind,item.id)))p.dirty=true});
+case'remove-background':removeScreenBackground();break;case'save-design':{const savedPanel=panelId,savedPage=pageId;
+if(!applyDesignEditor())break;
 editor=null;persist();$('#modal').close();render();
+if(view==='config')break;
 try{
  await queueSave();
  toast(studioT("Ontwerp bewaard in de gedeelde bibliotheek."));

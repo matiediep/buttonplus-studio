@@ -19,7 +19,7 @@ function reportDesignRevisionConflict(error){
  if(!designConflictChoice){
   designConflictChoice={context:sharedPanelEditor,error};
   clearTimeout(saveTimer);
-  if(editor)$('#modal').addEventListener('close',()=>void showDesignConflict(),{once:true});
+  if(editor&&!editor.inlineKey)$('#modal').addEventListener('close',()=>void showDesignConflict(),{once:true});
   else void showDesignConflict();
  }
  return true;
@@ -40,7 +40,7 @@ async function latestConflictDesign(context){
 
 async function showDesignConflict(){
  const conflict=designConflictChoice;
- if(!conflict||editor)return;
+ if(!conflict||editor&&!editor.inlineKey)return;
  let dialog=$('#design-conflict');
  if(!dialog){
   dialog=document.createElement('dialog');
@@ -102,6 +102,7 @@ async function finishDesignConflict(conflict,keepMine,latest){
   const resolution={expectedRevision:latest.revision,...(keepMine?{state:structuredClone(state)}:{})};
   if(latest.desktopHomey)await localStudioRequest('POST','/desktop/homey/resolve-conflict',resolution);
   else if(keepMine)await localStudioRequest('POST','/studio/state',resolution);
+  if(typeof panelSession!=='undefined')panelSession=null;
   editor=null;
   $('#modal').close();
   await boot();
@@ -126,6 +127,7 @@ async function finishDesignConflict(conflict,keepMine,latest){
   lastSavedRevision=designRevision;
   if(!panel()?.pages.some(page=>page.id===pageId))pageId=DevicePages.startPage(panel(),state)?.id||panel().pages[0].id;
   IconLibrary.setCustom(chosen.customIcons||[]);
+  if(typeof panelSession!=='undefined')panelSession=null;
   editor=null;
   $('#modal').close();
   render();
@@ -136,7 +138,7 @@ async function finishDesignConflict(conflict,keepMine,latest){
 function sharedPanelSaveControl(){
  if(!sharedPanelEditor)return '';
  const place=typeof sharedPanelPlacementControl==='function'?sharedPanelPlacementControl(sharedPanelEditor):'';
- return `<div class="panel-send"><button type="button" class="primary" data-action="save-panel-draft" ${savingPanelDraft?'disabled':''}>${studioT('Opslaan')}</button>${place}${panelHardwareButton(panel())}</div>`;
+ return `<div class="panel-send"><button type="button" class="primary" data-action="save-panel-draft" ${savingPanelDraft?'disabled':''}>${studioT('Opslaan')}</button>${place}</div>`;
 }
 
 function workspaceEnvironment(){
