@@ -2432,6 +2432,30 @@ const StudioMessages = {
     "App Version ⟦1⟧⟦2⟧",
     "Versión de la aplicación ⟦1⟧⟦2⟧"
   ],
+  "Audio · Gedempt": [
+    "Audio · Muted",
+    "Audio · Son coupé",
+    "Audio · Stumm",
+    "Audio · Silenciado"
+  ],
+  "Audio · Geluid aan": [
+    "Audio · Sound on",
+    "Audio · Son activé",
+    "Audio · Ton an",
+    "Audio · Sonido activado"
+  ],
+  "Audio · Shuffle aan": [
+    "Audio · Shuffle on",
+    "Audio · Lecture aléatoire activée",
+    "Audio · Zufallswiedergabe an",
+    "Audio · Aleatorio activado"
+  ],
+  "Audio · Shuffle uit": [
+    "Audio · Shuffle off",
+    "Audio · Lecture aléatoire désactivée",
+    "Audio · Zufallswiedergabe aus",
+    "Audio · Aleatorio desactivado"
+  ],
   "Auto’s": [
     "Cars",
     "Voitures",

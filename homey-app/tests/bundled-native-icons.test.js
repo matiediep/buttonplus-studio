@@ -49,8 +49,12 @@ for (const edition of ['homey-app', 'standalone-studio/vendor/studio']) {
     assert(older.wire.includes(encodeIcon({id: icon.legacyId, name: icon.name, svg: icon.svg})));
 
     const vectorIcons = bundled.filter(icon => icon.svgOnly);
-    assert.deepEqual([...new Set(vectorIcons.map(icon => icon.category))], ['Volle kleur', 'Wit met accent', 'Auto’s']);
-    assert.equal(vectorIcons.length, 31);
+    assert.deepEqual([...new Set(vectorIcons.map(icon => icon.category))], ['Volle kleur', 'Wit met accent', 'Media', 'Auto’s']);
+    assert.equal(vectorIcons.length, 35);
+    const audio = vectorIcons.filter(icon => icon.category === 'Media');
+    assert.deepEqual(audio.map(icon => icon.id), ['audio-mute', 'audio-unmute', 'audio-shuffle-on', 'audio-shuffle-off']);
+    assert.equal(new Set(audio.map(icon => icon.svg)).size, 4);
+    assert.equal(library.get('mute').name, 'Geluid uit');
     const cars = vectorIcons.filter(icon => icon.category === 'Auto’s');
     assert.equal(cars.length, 12);
     assert.equal(new Set(cars.map(icon => icon.legacyId)).size, cars.length);
