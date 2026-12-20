@@ -4,6 +4,11 @@
     "nl": "PIN-scherm openen",
     "fr": "Ouvrir l’écran PIN"
   },
+  "titleFormatted": {
+    "en": "Open PIN screen [[title]] for [[seconds]] seconds with PINs [[codes]] (request [[request_id]], icon [[icon]], prompt [[instruction]], allow cancellation [[allow_cancel]], lock for [[lockout_minutes]] min after [[attempts]] failed attempts)",
+    "nl": "Open PIN-scherm [[title]] gedurende [[seconds]] seconden met pincodes [[codes]] (aanvraag [[request_id]], icoon [[icon]], schermtekst [[instruction]], annuleren toestaan [[allow_cancel]], blokkeer [[lockout_minutes]] min na [[attempts]] foute pogingen)",
+    "fr": "Ouvrir l’écran PIN [[title]] pendant [[seconds]] secondes avec les codes [[codes]] (demande [[request_id]], icône [[icon]], texte [[instruction]], autoriser l’annulation [[allow_cancel]], bloquer pendant [[lockout_minutes]] min après [[attempts]] essais incorrects)"
+  },
   "hint": {
     "en": "Use comma-separated PINs or a JSON array with name and code fields.",
     "nl": "Gebruik pincodes met komma’s of een JSON-lijst met name en code.",
