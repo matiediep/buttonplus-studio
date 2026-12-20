@@ -576,6 +576,7 @@ for(const edition of editions){
   assert.deepEqual([...ui.screenSelection()],[0]);
   assert.equal(ui.screenMultiSelectButton(),icon);
   const handlers=[];
+  ui.document.querySelector=()=>null; // No open layout picker during multi-selection.
   ui.document.addEventListener=(type,fn)=>{if(type==='click')handlers.push(fn);};
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   ui.editor={kind:'modules',inlineKey:true,item:{buttonLayouts:[{type:5,objects:[]}]}};
