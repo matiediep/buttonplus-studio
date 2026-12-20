@@ -1660,6 +1660,62 @@ function inspectDesignKey(index,face='',deviceId=''){
 }
 
 
+/** Open an assigned gesture in the regular draft without touching navigation, templates or empty keys. */
+function prepareAssignedPanelAction(p,pg){
+ if(editor||panelDesign.mode!=='edit'||panelDesign.slot<0||panelDesign.destination||panelDesign.draft)return;
+ const part=panelPart(p,pg,panelDesign.slot);
+ const {design,slot,side,button}=part;
+ const gesture=panelDesign.gesture||'click';
+ const face=slot<0?design?.mainButtons:design;
+ if(!face||DevicePages.navigationEntry(pg,button)?.gesture===gesture||
+    gesture==='longpress'&&!ButtonFaces.canAssignLongPress(face,side))return;
+ const action=ButtonFaces.action(face,side,gesture);
+ if(!action||action==='none'||!preparePanelPart(p,pg,part,false))return;
+ void completePanelActionFields(editor,action,side,gesture);
+}
+
+/** Resolve one switch from live data. Numeric limits and Flow choices need the editor catalogue. */
+async function completePanelActionFields(draft,action,side,gesture){
+ if(!catalog.selectiveLive||catalog.complete||studioActionLocked(action))return;
+ const [type,id,capability]=action.split('|');
+ const toggle=['toggle','on','off'].includes(type);
+ const flow=type==='flow'||type==='advancedflow';
+ if(!flow&&!toggle&&!NumericActions.isType(type))return;
+ if(toggle&&(!id||!capability||numericTarget(id,capability)))return;
+ draft.loadingAction=action;
+ try{
+  if(toggle)await refreshControllerValues([id+'|'+capability]);
+  else await ensureEditorCatalogue();
+ }catch(error){
+  if(editor===draft)toast(studioError(error.message));
+ }finally{
+  delete draft.loadingAction;
+ }
+ if(editor!==draft||draft.moduleGroup!=='actions'||(panelDesign.gesture||'click')!==gesture||
+    ButtonFaces.action(buttonActionDraft(),side,gesture)!==action)return;
+ const root=$('#app .compose-inline');
+ const mode=root?.querySelector('[data-button-action-mode]');
+ if(!mode)return;
+ const fields=document.createElement('div');
+ fields.innerHTML=buttonActionEditor(buttonActionDraft(),side,gesture);
+ // Keep the active controls mounted, including a picker already opening on this button.
+ const caption=root.querySelector('[data-device-picker] span');
+ const nextCaption=fields.querySelector('[data-device-picker] span');
+ if(caption&&nextCaption)caption.textContent=nextCaption.textContent;
+ if(toggle)return;
+ if(flow){
+  const target=root.querySelector('[data-button-action-target]');
+  const choices=fields.querySelector('[data-button-action-target]');
+  if(target&&choices)target.replaceChildren(...choices.childNodes);
+  return;
+ }
+ const current=root.querySelector('.device-choice-field');
+ const next=fields.querySelector('.device-choice-field');
+ if(!current||!next||root.querySelector('[data-button-action-amount]'))return;
+ while(current.nextSibling)current.nextSibling.remove();
+ while(next.nextSibling)root.append(next.nextSibling);
+}
+
 /** Use the hardware gesture order in the inspector and in live mode. */
 function moduleKeySummary(p,pg,template,part,device,gesture){
  const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
@@ -1753,11 +1809,6 @@ function panelKeyActions(p,pg,part,gesture,face,link){
  if(gesture==='longpress'&&face&&!ButtonFaces.canAssignLongPress(face,side))
   return `<p>${studioT('Stel herhalen in bij 1× indrukken.')}</p>`;
  if(editor?.inlineKey)return buttonActionEditor(buttonActionDraft(),side,gesture);
- const action=face&&ButtonFaces.action(face,side,gesture);
- const destination=action?.startsWith('page|')?routeCard(p,{page:action.slice(5)}):'';
- if(action&&action!=='none')return `<div class="compose-result">${destination||`<strong>${esc(buttonActionSummary(face,side,gesture))}</strong>`}
-  ${panelCommand('properties',studioT('Wijzigen'),'actions')}</div>
-  ${!link?panelCommand('destination',studioT('Naar pagina')):''}`;
  const modes=availableButtonModes(main,gesture).filter(([id])=>id!=='none'&&(link||id!=='page')&&
   !(id==='adjust'&&gesture==='click'&&face&&studioActionLocked(ButtonFaces.action(face,side,'longpress'))));
  return `<h3>${studioT('Actie kiezen')}</h3><div class="compose-action-list">
@@ -1832,6 +1883,7 @@ function panelDesignView(p,pg,remote){
  if(mode==='map')return toolbar+pageMapView(p);
  if(mode==='sample')return toolbar+panelSample(p,pg);
  const live=mode==='live',editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
+ if(editable)prepareAssignedPanelAction(p,pg);
  const shown=mode==='shelf'&&panelDesign.candidate?withPanelPart(pg,panelPart(p,pg,Math.max(0,panelDesign.slot)).slot,panelDesign.candidate):pg;
  const draft=panelDesign.draft;
  const preview=editor?.defaultButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):live||!editable?deviceHTML(p,pg,false,live):panelCanvas(p,shown);
@@ -2091,11 +2143,7 @@ async function panelDesignAction(b,command,value){
      editPanelPart(p,pg,{...part,group:command==='properties'?value:'actions'},false);
      if(command==='choose-action'&&editor?.inlineKey)choosePanelAction(value);
     };
-    // Only existing device arguments and Flow lists require catalogue data up front.
-    const face=part.slot<0?part.design?.mainButtons:part.design;
-    const action=face&&ButtonFaces.action(face,part.side,panelDesign.gesture||'click');
-    if(value==='choose-flow'||value==='actions'&&/^(adjust|set|toggle|on|off|flow|advancedflow)\|/.test(action))
-     await openWithEditorCatalogue(b,open);
+    if(value==='choose-flow')await openWithEditorCatalogue(b,open);
     else open();
    }
    break;

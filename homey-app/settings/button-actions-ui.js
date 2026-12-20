@@ -207,6 +207,8 @@ function buttonActionEditor(module,side,gesture='click') {
  if(mode==='back')return actionType;
  if(isFlow) return actionType + `<label class="field"><span>${studioT('Homey Flow')}</span><select data-button-action-target="${field}">
   ${actionOption('choose-flow',studioT('Kies een Flow…'),action)}
+  ${deviceId&&!catalog.flows.some(flow=>flow.type+'|'+flow.id===action)?
+   actionOption(action,editor?.loadingAction===action?'…':studioT('Niet beschikbaar'),action):''}
   ${catalog.flows.map(flow=>actionOption(flow.type+'|'+flow.id,flow.name,action)).join('')}</select></label>`;
  if (mode==='none') return actionType + (click && editor?.kind!=='screens' ? `<p class="configuration-hint">${studioT("Koppel deze knop in Homey met een Flow-triggerkaart. Kies daarbij dit paneel, de knopmodule, de pagina en links of rechts. Hiervoor is geen extra aanmelding nodig.")}</p>` : '');
  if (mode==='other') {
@@ -266,7 +268,9 @@ document.addEventListener('change', event=>{
    ButtonFaces.setAction(buttons,side,`${mode}|${target}|${defaultValue}`,gesture);
   } else {
    const capability = numericTarget(id,cap);
-   const switchTarget = capability?.setable && capability.type==='boolean' ? `${id}|${cap}` : '|';
+   // Live previews omit write metadata. Preserve the existing switch when changing its operation.
+   const assignedSwitch=['toggle','on','off'].includes(type)&&id&&cap&&capability?.setable===undefined;
+   const switchTarget = assignedSwitch||capability?.setable && capability.type==='boolean' ? `${id}|${cap}` : '|';
    const next=mode==='mqtt' ? MqttModel.encode(mqttDefault(true)) :
     ['toggle','on','off'].includes(mode) ? `${mode}|${switchTarget}` : mode;
    ButtonFaces.setAction(buttons,side,next,gesture);

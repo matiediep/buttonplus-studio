@@ -948,6 +948,36 @@ for(const edition of editions){
   await ui.panelDesignAction({},'select','-1');
   assert.equal(ui.editor,null);
  });
+ test(edition+' opens a saved switch immediately and reads only its missing device function',async()=>{
+  const {ui,p,pg}=fixture();
+  const original=ui.state.modules[0];
+  original.actions=['toggle|speaker|mute','none'];
+  ui.catalog={selectiveLive:true,devices:[],flows:[]};
+  ui.prepareDesignDraft=()=>{ui.editor={item:structuredClone(original),kind:'modules'};};
+  ui.useCount=()=>[];
+  ui.openWithEditorCatalogue=ui.ensureEditorCatalogue=assert.fail;
+  const sources=[];
+  let finish;
+  ui.refreshControllerValues=request=>new Promise(resolve=>{sources.push(...request);finish=resolve;});
+  ui.buttonActionEditor=(item,side,gesture)=>'inline-'+ui.ButtonFaces.action(item,side,gesture);
+  ui.inspectDesignKey(2);
+  ui.prepareAssignedPanelAction(p,pg);
+  assert.deepEqual(sources,['speaker|mute']);
+  const html=ui.panelInspector(p,pg,true);
+  assert.match(html,/inline-toggle\|speaker\|mute/);
+  assert.doesNotMatch(html,/Wijzigen|compose-destination/);
+  const draft=ui.editor;
+  ui.editor=null;
+  ui.$=assert.fail;
+  finish();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(draft.loadingAction,undefined);
+  ui.catalog.devices=[{id:'speaker',capabilities:[{id:'mute'}]}];
+  ui.prepareAssignedPanelAction(p,pg);
+  assert.equal(sources.length,1);
+  assert.equal(ui.editor.moduleSide,0);
+  assert.equal(original.actions[0],'toggle|speaker|mute');
+ });
  test(edition+' edits the chosen gesture in place without calling the workspace dialog',async()=>{
   const {ui,p,pg}=fixture();
   const original=ui.state.modules[0];

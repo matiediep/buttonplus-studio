@@ -128,6 +128,7 @@ function deviceChoiceField(kind, current, label) {
  const title = capability && pickerFunctionTitle(device, capability, !ButtonFaces.actionGesture(kind));
  const panelChoice = deviceId===SystemValues.id ? panelValueChoices(()=>true).find(choice=>choice.value===current) : null;
  const caption = panelChoice ? esc(`Button+ · ${panelChoice.name}`) : device && capability ? esc(`${pickerDeviceName(device)} · ${title}`) :
+  current&&editor?.loadingAction?.endsWith('|'+current) ? '…' :
   current ? studioT("Gekozen functie niet beschikbaar") : studioT("Zoek een apparaat of functie…");
  return `<div class="field device-choice-field">
   <span id="device-label-${kind}">${label}</span>
