@@ -2638,7 +2638,12 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .module-assignments>small{font-weight:600;color:#47675e;margin-bottom:4px}
 .module-assignments>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #e1ebe7;font-size:14px}
 .module-assignments span{color:#53656a}
-#app [data-compose-options] [data-lamp-layout]{border:1px solid #d4e4de;border-radius:9px;padding:12px}
+[data-module-sections]{display:grid;gap:12px;min-width:0}
+[data-module-sections] .page-appearance-grid{margin:0}
+[data-module-sections] [data-reset-appearance]{justify-self:start}
+[data-compose-options] .screen-section-fields .field{margin:0;min-width:0}
+[data-compose-options] .screen-section-fields .row:last-child{padding-top:0;border:0}
+#app [data-compose-options] details[data-lamp-layout]{border:1px solid #d4e4de;border-radius:9px;padding:12px}
 #app [data-lamp-layout] summary{font-weight:650;color:#135f4e;cursor:pointer}
 #app [data-lamp-layout] .lamp-layout-choice{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 #app [data-lamp-layout] [aria-pressed=true]{color:white;background:#126957}

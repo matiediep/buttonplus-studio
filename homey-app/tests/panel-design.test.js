@@ -1061,13 +1061,16 @@ for(const edition of editions){
    pg.templateId=item.id;
    const before=structuredClone(ui.state);
    await ui.panelDesignAction({},'screen-settings');
-   ui.moduleEditor=ui.buttonLayoutChoice=ui.screenEditorSections=()=>'';
+   ui.moduleEditor=ui.buttonLayoutChoice=()=>'';
+   const studio=readFileSync(file('studio'),'utf8');
+   vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
    assert.match(html(),/>Algemeen<[^]*>Paginaknop<[^]*>Sjablooninstellingen</);
    await ui.panelDesignAction({},'settings-tab','template');
    assert.match(html(),/data-default-tab="template" aria-pressed="true"[^]*data-template-appearance/);
    assert.doesNotMatch(html(),/geldt voor alle pagina|data-button-layout/);
-   if(kind==='lamp')assert.match(html(),/lamp-press[^]*lamp-overview/);
+   assert.match(html(),/data-template-appearance data-module-sections/);
+   if(kind==='lamp')assert.match(html(),/data-screen-section="actions" open[^]*lamp-press[^]*data-screen-section="detail"[^]*data-screen-section="overview"[^]*lamp-overview/);
    if(kind==='media')assert.match(html(),/media-default-volume-step/);
    assert.match(ui.designPagePicker(p,pg),/compose-close-settings/);
    assert.doesNotMatch(ui.panelDesignToolbar(p,pg),/compose-back/);

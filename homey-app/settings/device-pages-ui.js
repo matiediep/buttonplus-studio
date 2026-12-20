@@ -1027,20 +1027,21 @@ function bindPageTemplateAppearance(form,item){
   const batteryThresholds=type==='energy'?DevicePages.batteryLevelStops.map(([key],index)=>
    pageTemplateField(['Laag accupeil (%)','Midden accupeil (%)','Hoog accupeil (%)'][index],
     `<input type="number" min="0" max="100" step="1" data-battery-threshold="${key}At" value="${DevicePages.batteryThresholds(current)[index]}">`)+colorField(key)).join(''):'';
+  const sections=[['colors','Kleuren',fields.join('')]];
+  if(batteryThresholds)sections.push(['battery','Accuniveau',batteryThresholds]);
+  if(choices.length)sections.push(['icons','Iconen',choices.join('')]);
+  const grids=sections.map(([key,label,html])=>[key,label,`<div class="page-appearance-grid">${html}</div>`]);
   const prefix=form.hasAttribute('data-compose-options')?'compose-':'';
-  group.innerHTML=`<legend>${studioT('Vormgeving')}</legend>
-   <section class="page-appearance-section" aria-labelledby="${prefix}appearance-colors">
-    <h3 id="${prefix}appearance-colors">${studioT('Kleuren')}</h3>
-    <div class="page-appearance-grid">${fields.join('')}</div>
-   </section>
-   ${batteryThresholds?`<section class="page-appearance-section" aria-labelledby="${prefix}appearance-battery">
-    <h3 id="${prefix}appearance-battery">${studioT('Accuniveau')}</h3><div class="page-appearance-grid">${batteryThresholds}</div>
-   </section>`:''}
-   ${choices.length?`<section class="page-appearance-section" aria-labelledby="${prefix}appearance-icons">
-    <h3 id="${prefix}appearance-icons">${studioT('Iconen')}</h3>
-    <div class="page-appearance-grid">${choices.join('')}</div>
-   </section>`:''}
-   <button type="button" data-reset-appearance>${studioT('Standaardvormgeving herstellen')}</button>`;
+  const reset=`<button type="button" data-reset-appearance>${studioT('Standaardvormgeving herstellen')}</button>`;
+  if(group.hasAttribute?.('data-module-sections')){
+   const currentSection=group.querySelector('details[open]')?.dataset.screenSection;
+   const firstDraw=!group.firstElementChild&&!form.querySelector('details[open]');
+   group.innerHTML=screenEditorSections('template',grids,{openFirst:firstDraw,initialSection:currentSection})+reset;
+  }else{
+   group.innerHTML=`<legend>${studioT('Vormgeving')}</legend>`+grids.map(([key,label,html])=>
+    `<section class="page-appearance-section" aria-labelledby="${prefix}appearance-${key}">
+     <h3 id="${prefix}appearance-${key}">${studioT(label)}</h3>${html}</section>`).join('')+reset;
+  }
  };
  group.addEventListener('change',event=>{
   const field=event.target,key=field.dataset.appearanceColor,threshold=field.dataset.batteryThreshold;
@@ -3709,6 +3710,20 @@ function moduleActionFields(item){
  }
 }
 
+/** Present module-specific controls in the same accordion as object properties. */
+function moduleSettingsFields(item){
+ const sections=[];
+ const lamp=item.kind==='lamp'&&item.deviceType!=='socket';
+ const action=lamp?lampPressField(item):moduleActionFields(item);
+ if(action)sections.push(['actions','Acties',action]);
+ if(lamp){
+  sections.push(['detail','Detailpagina',`<div data-lamp-layout>${lampLayoutControls()}</div>`]);
+  sections.push(['overview','Weergave',lampReadingField(item)]);
+ }
+ const appearance=DevicePages.templateAppearance(item.kind)?'<div data-template-appearance data-module-sections></div>':'';
+ return (sections.length?screenEditorSections('template',sections):'')+appearance;
+}
+
 /** Build only the appearance controls supported by this kind. */
 function moduleAppearanceFields(item){
  const overview=item.kind==='lamp'&&item.deviceType!=='socket'?
@@ -3790,6 +3805,8 @@ function bindDesignOptions(){
  const readAppearance=look&&DevicePages.templateAppearance(item.kind)?bindPageTemplateAppearance(form,item):null;
  const field=name=>form.elements.namedItem(name);
  const detail=behavior&&item.kind==='lamp'&&item.deviceType!=='socket'?form.querySelector('[data-lamp-layout]'):null;
+ const detailSection=detail?.closest('[data-screen-section]')||detail;
+ if(detailSection)detailSection.hidden=item.lampPress==='toggle';
  const count=Math.max(1,panel().count);
  const layout=detail?bindLampLayout(detail,item.lampLayout,()=>{layout.draw(count);changed();}):null;
  layout?.draw(count);
@@ -3804,7 +3821,7 @@ function bindDesignOptions(){
    if(item.kind==='detail')values.level=field('level').checked;
    if(layout){
     values.lampPress=field('lamp-press').value;
-    detail.hidden=values.lampPress==='toggle';
+    detailSection.hidden=values.lampPress==='toggle';
     if(layout.read())values.lampLayout=layout.read();
     else delete values.lampLayout;
    }
@@ -3824,9 +3841,17 @@ function bindDesignOptions(){
    }
   }
  };
+ // Palette and layout controls already notify us after updating their internal values.
+ const fieldChanged=event=>{
+  const field=event?.target;
+  if(field?.closest('[data-template-appearance],[data-lamp-layout]'))return;
+  if(event?.type==='input'&&field?.tagName==='SELECT')return;
+  changed();
+ };
  form.addEventListener('template-look-change',changed);
- form.addEventListener('input',changed);
- form.addEventListener('change',changed);
+ form.addEventListener('input',fieldChanged);
+ form.addEventListener('change',fieldChanged);
+ form.addEventListener('invalid',event=>revealEditorSection(event.target),true);
  form.onreset=event=>{
   event.preventDefault();
   delete panelDesign.pending;

@@ -1684,8 +1684,9 @@ function screenEditorFields(screen) {
  </div>`;
 }
 
+/** Render named accordions for both object editors and standalone module settings. */
 function screenEditorSections(group, fields, {openFirst=true,initialSection}={}) {
- const saved=editor.screenSections?.[group];
+ const saved=editor?.screenSections?.[group];
  const preferred=saved===undefined?initialSection:saved;
  const active=preferred===null?undefined:fields.find(([id])=>id===preferred)?.[0]??(openFirst?fields[0]?.[0]:undefined);
  return `<div class="screen-editor-sections">${fields.map(([id,label,body,assignment,empty])=>

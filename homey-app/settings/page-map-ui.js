@@ -1437,7 +1437,7 @@ function defaultButtonInspector(pg,template){
    <p id="module-settings-error" role="alert" hidden></p>`;
  if(settings){
   const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
-  return heading+moduleOptionsForm(template,values,moduleActionFields(values)+moduleAppearanceFields(values))+'</div>';
+  return heading+moduleOptionsForm(template,values,moduleSettingsFields(values))+'</div>';
  }
  return heading+`<div ${group('general')}>
     <label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>
