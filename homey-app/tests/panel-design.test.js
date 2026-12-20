@@ -259,6 +259,15 @@ for(const edition of editions){
   p.pages.push(...Array(13).fill(pg));
   assert.match(ui.designPagePicker(p,pg),/compose-add[^>]*disabled/);
  });
+ test(edition+' sizes source buttons to their labels and wraps narrow picker rows',()=>{
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  const row=css.match(/\.device-picker-source-kinds\s*\{([^}]+)\}/)[1];
+  const button=css.match(/\.device-picker-source-kinds button\s*\{([^}]+)\}/)[1];
+  assert.match(row,/display:\s*flex;/);
+  assert.match(row,/flex-wrap:\s*wrap;/);
+  assert.match(button,/flex:\s*1 1 auto;/);
+  assert.match(button,/overflow-wrap:\s*anywhere;/);
+ });
  test(edition+' keeps selected detail tabs green even under the pointer',()=>{
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
   for(const group of ['#modal .module-groups','#app .compose-inspector :is(.compose-tabs,.compose-gestures)']){

@@ -753,10 +753,15 @@ button.display-key:active .button-led-preview { border-color: #b6c9d0; backgroun
 .device-picker-search { grid-column: 1 / -1; }
 .device-picker-source-kinds {
   grid-column: 1 / -1;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+.device-picker-source-kinds button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 10px;
+  overflow-wrap: anywhere;
 }
 .device-picker-source-kinds button[aria-pressed="true"] {
   border-color: #a4c7b7;
