@@ -921,17 +921,27 @@ function openPageMapTemplatePicker(shortcutSource){
  });
 }
 
-document.addEventListener('change',event=>{
- const input=event.target.closest('[data-map-start] input');
- if(!input?.checked||input.disabled)return;
- const p=panel();
- const id=input.closest('[data-map-page]').dataset.mapPage;
- if(!p||!DevicePages.navigable(state,p).some(page=>page.id===id))return;
+/** Show the effective start page, including the first eligible page on a new panel. */
+function panelStartPageField(p){
+ const current=DevicePages.startPage(p,state)?.id;
+ const choices=DevicePages.navigable(state,p).map(pg=>actionOption(pg.id,pg.name,current));
+ return `<label class="field"><span>${studioT('Startpagina')}</span>
+  <select data-compose-start-page>${choices.join('')}</select></label>`;
+}
+
+/** Keep the current editor open and reset only the panel overview's preview history. */
+function choosePanelStartPage(p,id){
+ if(!p||DevicePages.startPage(p,state)?.id===id||!DevicePages.navigable(state,p).some(pg=>pg.id===id))return;
  rememberPanelChange();
  p.startPageId=id;
  panelPreviewPages.delete(p.id);
  resetPreviewHistory(p,true);
  mark();
+}
+
+document.addEventListener('change',event=>{
+ const input=event.target.closest('[data-map-start] input');
+ if(input?.checked&&!input.disabled)choosePanelStartPage(panel(),input.closest('[data-map-page]').dataset.mapPage);
 });
 
 document.addEventListener('click',event=>{
@@ -1105,7 +1115,7 @@ function trackPanelSession(){
 function panelChangeCount(){
  if(!panelSession||view!=='config')return 0;
  const source=$('#app [data-compose-devices]');
- const name=$('#app [data-compose-library-name]')||$('#app [data-compose-title]');
+ const name=$('#app [data-compose-title]');
  const renaming=name&&name.value.trim()!==name.defaultValue;
  return Math.max(0,designRevision-lastSavedRevision)+Number(Boolean(
   renaming||inlineDesignChanged()||panelDesign.draft||panelDesign.pending||source?.sourceChanged?.()));
@@ -1566,18 +1576,6 @@ function panelLinkControls(p,pg,part){
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 15l6-6M7 10l-3 3a5 5 0 007 7l3-3M10 7l3-3a5 5 0 017 7l-3 3M3 3l3 3m12 12 3 3"/></svg>${studioT('Koppeling verwijderen')}</button></div>`}</div>`;
 }
 
-/** The library name belongs to the main display, independent of the selected key or object. */
-function panelLibraryName(p,pg){
- const draft=editor?.inlineScreen;
- const display=draft?editor.item:panelPart(p,pg,0).design;
- if(!display)return '';
- const input=draft?'id="design-name"':`data-compose-library-name="${esc(display.id)}"`;
- return `<div class="${draft?'compose-inline ':''}compose-library-name">
-  <label class="field"><span>${studioT('Naam in de bibliotheek')}</span>
-  <input ${input} maxlength="50" required value="${esc(display.name)}"></label>
-  </div>`;
-}
-
 /** Offer equally weighted page actions. Only built-in modules start a fresh design. */
 function panelPageChoices(p){
  const label=studioT('Kant-en-klare module toevoegen');
@@ -1617,26 +1615,22 @@ function startModulePage(input,p,pg){
  finally{input.value='';}
 }
 
+/** Shared panels expose the start page while the owner manages hardware settings. */
+function panelOptions(p,remote){
+ const options=remote?screenEditorSections('shared-panel',[['start','Startpagina',panelStartPageField(p)]],{openFirst:false}):panelSettingsView(p);
+ return `<div class="compose-panel-options${remote?' compose-inline':''}">${options}</div>`;
+}
+
 /** Keep template settings separate from choices for one installed page. */
 function panelInspector(p,pg,editable){
  const index=panelDesign.slot,part=panelPart(p,pg,Math.max(0,index));
- const {title,design,template,kind}=part;
+ const {title,design,template}=part;
  const cmd=panelCommand;
  if(editor?.defaultButton||panelDesign.mode==='template-settings'&&template&&modulePageKinds.includes(template.kind))return defaultButtonInspector(pg,template);
  if(panelDesign.mode==='shelf')return designShelf(p,pg,part);
  if(panelDesign.mode==='sides')return copySideChoices(p,pg,part);
  if(panelDesign.mode==='add')return panelPageChoices(p);
  if(panelDesign.draft)return moduleInspector(p,panelDesign.draft.page,{template:panelDesign.draft.template});
- if(panelDesign.mode==='manage')return `<div class="screen-editor-sections">
-  <details name="panel-settings" data-panel-section="page"><summary>${studioT('Pagina')} · ${esc(pg.name)}</summary><div class="screen-section-fields">
-  ${editable?panelLibraryName(p,pg):''}
-  <div class="compose-page-actions">
-  ${cmd('rename',studioT('Naam wijzigen'))}
-  ${pg.enabled&&!DevicePages.isSwitch(state,pg)&&DevicePages.startPage(p,state)!==pg?cmd('start',studioT('Als startpagina instellen')):''}
-  ${index>=0&&!template?`${state[kind].length?cmd('shelf',studioT('Uit bibliotheek')):''}
-   ${kind==='modules'&&!design?'<button type="button" data-device-picker="new-module-device">'+studioT('Vanuit een Homey-apparaat')+'</button>':''}
-   ${design?cmd('clear',studioT('Onderdeel losmaken'),'','quiet'):''}`:''}
-  </div></div></details></div>`;
  if(panelDesign.mode==='live')return `<h2>${esc(pg.name)}</h2>
   ${designGestures()}
   <p>${livePreviewHint()}</p>
@@ -1999,7 +1993,6 @@ function panelObjectControls(){
 function panelDesignView(p,pg,remote){
  const mode=panelDesign.mode,cmd=panelCommand;
  const toolbar=panelDesignToolbar(p,pg);
- const manage=mode==='manage'&&!remote;
  if(mode==='map')return toolbar+pageMapView(p);
  if(mode==='sample')return toolbar+panelSample(p,pg);
  const live=mode==='live',editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
@@ -2014,8 +2007,7 @@ function panelDesignView(p,pg,remote){
    ${mode==='edit'&&!editor?.defaultButton?panelTestBar(p,pg):''}
    ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:mode==='edit'&&(editable||editor?.defaultButton)?`<div class="compose-foot">${panelObjectControls()}</div>`:''}
   </section><section class="box compose-inspector" tabindex="-1">
-   ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
-   ${panelInspector(p,pg,editable)}
+   ${mode==='manage'?panelOptions(p,remote):panelInspector(p,pg,editable)}
    </section></div>
   ${!live&&canUndoPanel()?`<div class="compose-nav">${cmd('undo','↶ '+studioT('Ongedaan maken'))}</div>`:''}`;
 }
@@ -2289,9 +2281,6 @@ async function panelDesignAction(b,command,value){
   case 'copy':return openPageCopy(p);
   case 'blank':case 'rename':namePanelPage(p,pg,command);break;
   case 'home':selectPage(DevicePages.startPage(p,state).id);break;
-  case 'start':
-   if(!DevicePages.navigable(state,p).includes(pg))return;
-   rememberPanelChange();p.startPageId=pg.id;panelPreviewPages.delete(p.id);resetPreviewHistory(p,true);mark();showPanelDesign('edit');break;
   case 'clear':
    if(!part.template)commitPanelPages(p,p.pages.map(q=>q===pg?withPanelPart(pg,part.slot,null):q),pg.id);
    break;
@@ -2340,16 +2329,9 @@ function panelDesignChange(input){
   return;
  }
  if(input.hasAttribute('data-compose-module'))return startModulePage(input,p,pg);
- if(input.hasAttribute('data-compose-library-name')){
-  const display=panelPart(p,pg,0).design;
-  if(panelDesign.mode!=='manage'||!display||display.id!==input.dataset.composeLibraryName)return;
-  const name=value.trim();
-  input.value=display.name;
-  if(!name||name.length>50)return toast(studioT('Geef je ontwerp een naam.'));
-  if(name===display.name)return;
-  rememberPanelChange('screen');
-  input.defaultValue=input.value=display.name=name;
-  mark();
+ if(input.hasAttribute('data-compose-start-page')){
+  if(panelDesign.mode==='manage')choosePanelStartPage(p,value);
+  input.value=DevicePages.startPage(p,state)?.id||'';
   return;
  }
  if(input.hasAttribute('data-compose-filter')){

@@ -2054,7 +2054,7 @@ async function selectScreenButton(button) {
 
 function options(arr,current){return arr.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled||handleTemplateBackClick(e,b))return;const a=b.dataset.action,v=b.dataset.value;
- if(editor?.inlineKey&&b.closest('#app')&&(!b.closest('.compose-inspector')||b.closest('.compose-page-actions,.compose-panel-options'))&&
+ if(editor?.inlineKey&&b.closest('#app')&&(!b.closest('.compose-inspector')||b.closest('.compose-panel-options'))&&
     !a.startsWith('compose-')&&!b.closest('.compose-foot,.default-button-preview')){
   return leavePanelEditor(()=>{if(b.isConnected)b.click();else render();});
  }
@@ -2314,7 +2314,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-compose-title],[data-compose-library-name],[data-compose-pin],[data-compose-pin-template],[data-compose-filter],[data-compose-module],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-filter],[data-compose-module],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();

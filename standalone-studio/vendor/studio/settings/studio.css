@@ -2484,7 +2484,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 }
 #app .compose-work .compose-picker button.compose-add{background:#e8f5ee;border-color:#bddbcb}
 #app .compose-work .compose-picker button.compose-add:hover{background:#d5ecdf}
-.compose-library-name input{width:100%}
 #app .compose-foot .screen-multiselect-toggle[hidden]{display:none}
 #app .compose-screen .editorprops{padding:0;margin:0;background:none}
 #app .compose-screen .editorprops>.object-heading:has(.objects-back){margin:12px 0 6px}
@@ -2628,9 +2627,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 
 /* Page actions and panel-wide settings share the right column beside the preview. */
 :is(#app,#modal) button.compose-settings:is([aria-expanded=true],[aria-pressed=true]){background:#126957;color:white;border-color:#126957}
-.compose-page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .compose-page-delete{display:flex;justify-content:flex-end;margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
-.compose-inspector [data-panel-section]>.screen-section-fields{padding:14px}
 .compose-panel-options{min-width:0}
 .compose-panel-options .panel-settings{margin-top:0}
 .compose-panel-options .configuration-cards{grid-template-columns:minmax(0,1fr);gap:8px}

@@ -683,6 +683,7 @@ function applyPanelStandby(input){
 function panelHomeReturnView(p){
  const seconds=p.homeReturnSeconds??0;
  return configurationCard('↩',studioT('Startpagina'),studioT('Terug naar de startpagina na inactiviteit.'),`
+  ${panelStartPageField(p)}
   <label class="field"><span>${studioT('Terug na (seconden)')}</span>
    <input type="number" min="0" max="${DevicePages.MAX_HOME_RETURN_SECONDS}" step="1" required
     data-home-return-seconds aria-describedby="home-return-hint" value="${esc(seconds)}">
