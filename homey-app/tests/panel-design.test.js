@@ -1096,6 +1096,79 @@ for(const edition of editions){
   assert.equal(vm.runInContext('panelDesign.moduleTab',ui),'source');
   assert.equal(pg.templateId,'lighting');
  });
+ test(edition+' isolates copied page labels and clears only the unlinked side on a sparse bar',async()=>{
+  for(const side of [0,1]){
+   const {ui,p,pg}=fixture();
+   const target=p.pages[1],template={kind:'heat',id:'heat',name:'Verwarming',buttonName:'Verwarming'};
+   target.templateId=template.id;
+   ui.state.pageTemplates.push(template);
+   const button=DevicePages.navigationKeys(p)[4+side];
+   assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+   const bar=()=>ui.moduleBy(pg.modules[1]);
+   assert.equal(ui.ButtonFaces.topLabel(bar(),side),'Verwarming');
+   assert.equal(ui.ButtonFaces.topLabel(bar(),1-side),'');
+   assert.ok(DevicePages.shortcutSlot(ui.state,p,pg,DevicePages.navigationKeys(p)[5-side]));
+   bar().backgroundIds=['left','right'];
+   bar().doubleActions=['next','next'];
+   bar().buttonLayouts[side]={type:5,size:'auto',objects:[{type:'text',text:'Warm'}]};
+   bar()[side?'right':'left']='Warm';
+   ui.inspectDesignKey(4+side);
+   await ui.panelDesignAction({},'unlink');
+   assert.equal(pg.navigation,undefined);
+   assert.equal(bar()[side?'right':'left'],'');
+   assert.equal(bar().topLabels[side],'');
+   assert.equal(bar().icons[side],null);
+   assert.equal(bar().buttonLayouts[side].type,1);
+   assert.equal(bar().backgroundIds[side],null);
+   assert.equal(bar().doubleActions[side],'none');
+   assert.equal(bar().doubleActions[1-side],'next');
+   assert.equal(bar().backgroundIds[1-side],side?'left':'right');
+   assert.ok(DevicePages.shortcutSlot(ui.state,p,pg,button));
+  }
+ });
+ test(edition+' restores a removed face and its link together on undo',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.designRevision=4;
+  ui.mark=()=>ui.designRevision++;
+  ui.resetPreviewHistory=()=>{};
+  const target=p.pages[1];
+  target.defaultButton=ui.defaultButtonDraft(target);
+  assert.ok(ui.linkPageMap({page:pg.id,button:4},target.id));
+  ui.inspectDesignKey(3);
+  await ui.panelDesignAction({},'unlink');
+  assert.equal(ui.moduleBy('m').right,'');
+  ui.undoPanelChange();
+  assert.equal(ui.state.modules[0].right,'Zolder');
+  assert.equal(ui.state.panels[0].pages[0].navigation[4].page,target.id);
+ });
+ test(edition+' shares a legacy top label only when the bar has no individual layouts',()=>{
+  const bar={topLabels:['','Keuken']};
+  assert.deepEqual(DisplayModel.topLabels(bar),['Keuken','Keuken']);
+  bar.buttonLayouts=[null,{type:3,size:'auto'}];
+  assert.deepEqual(DisplayModel.topLabels(bar),['','Keuken']);
+ });
+ test(edition+' keeps the second local shortcut on a fixed page and isolates other pages when unlinking',async()=>{
+  const {ui,p,pg}=fixture();
+  const menu={id:'menu',kind:'fixed',name:'Menu',screen:null,modules:['m',null]};
+  ui.state.pageTemplates.push(menu);
+  pg.templateId=menu.id;
+  const target=p.pages[1];
+  target.defaultButton=ui.defaultButtonDraft(target);
+  for(const button of [3,4])assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  const shared=ui.moduleBy(pg.modules[0]);
+  target.modules=[shared.id,null];
+  ui.inspectDesignKey(3);
+  await ui.panelDesignAction({},'unlink');
+  const current=ui.moduleBy(pg.modules[0]);
+  assert.equal(current.left,'Zolder');
+  assert.equal(current.right,'');
+  assert.equal(shared.right,'Zolder');
+  assert.equal(pg.navigation[3].page,target.id);
+  assert.equal(DevicePages.applyFixed(ui.state,p).pages[0].modules[0],current.id);
+  ui.inspectDesignKey(2);
+  await ui.panelDesignAction({},'unlink');
+  assert.equal(pg.modules[0],'m');
+ });
  test(edition+' copies a default only to the chosen face and leaves a shared bar intact',()=>{
   const {ui,p,pg}=fixture(),{state}=ui;
   ui.newStudioUuid=()=>'independent';

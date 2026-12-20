@@ -695,11 +695,14 @@ function updatePageMapWire(gesture){
  const page=panel().pages.find(item=>item.id===selectedPageMapWire?.page);
  const link=DevicePages.navigationEntry(page,button);
  if(!link||gesture&&link.templateButton)return;
- rememberPanelChange();
+ const reset=gesture?undefined:prepareShortcutReset(panel(),page,button,link);
+ if(reset===false)return;
+ rememberPanelChange(reset?'button':'pages');
  if(gesture){
   page.navigation[button]={...link,gesture};
  }else{
   const local=link.localButton;
+  if(reset)reset();
   delete page.navigation[button];
   if(local&&page.templateId)page.modules=DevicePages.applyFixed(state,panel()).pages.find(q=>q.id===page.id).modules;
   if(!Object.keys(page.navigation).length)delete page.navigation;
@@ -714,11 +717,24 @@ function updatePageMapWire(gesture){
 // Stage a one-sided copy. Never edit a shared bar or copy actions from the destination.
 function prepareShortcutCopy(p,from,button,to,template){
  if(!to.defaultButton&&!template&&!DevicePages.shortcutSlot(state,p,from,button))return;
- const index=DevicePages.navigationKeys(p).indexOf(Number(button));
+ return prepareShortcutBar(p,from,button,to,template);
+}
+
+/** Release a local button. Fixed menus return to their base bar after the last local link. */
+function prepareShortcutReset(p,from,button,link){
+ if(!link.localButton&&(from.templateId||link.templateButton||link.gesture!=='click'))return;
+ return prepareShortcutBar(p,from,button);
+}
+
+/** Stage a one-sided change, isolating bars reused by another page or template. */
+function prepareShortcutBar(p,from,button,to,template){
+ const keys=DevicePages.navigationKeys(p);
+ const index=keys.indexOf(Number(button));
  if(index<2||DevicePages.pageKind(state,from)!=='fixed'||from.deviceLinks?.[button-1])return;
  const slot=(index-2)>>1,side=index%2,original=moduleBy(from.modules[slot]??DevicePages.resolve(state,from.templateId)?.modules?.[slot]);
- if(original&&(original.nativeViews?.[side]||
-    ButtonFaces.action(original,side)!=='none'))return;
+ if(!to&&(!original||from.templateId&&!from.navigation[keys[index^1]]?.localButton))return;
+ const copied=DevicePages.navigationEntry(from,button)?.localButton;
+ if(original&&(to||!copied)&&(original.nativeViews?.[side]||ButtonFaces.action(original,side)!=='none'))return;
  const shared=original&&(state.panels.some(panel=>panel.pages.some(pg=>
   pg.modules.some((id,i)=>id===original.id&&(panel!==p||pg.id!==from.id||slot!==i))||Object.values(pg.parkedModules||{}).includes(original.id)))||
   state.pageTemplates?.some(t=>t.modules?.includes(original.id)));
@@ -726,7 +742,8 @@ function prepareShortcutCopy(p,from,button,to,template){
  if(append&&state.modules.length>=100){toast(studioT('Ongeldige ontwerpbibliotheek.'));return false;}
  const item=original?structuredClone(original):{name:from.name.slice(0,50),left:'',right:'',actions:['none','none'],topLabels:['','']};
  if(append)item.id=newStudioUuid();
- copyButtonFields(defaultButtonDraft(to,template),0,item,side,true);
+ if(to)copyButtonFields(defaultButtonDraft(to,template),0,item,side,true);
+ else resetModuleSide(item,side);
  return ()=>{
   if(append)state.modules=[...state.modules,item];
   else state.modules=state.modules.map(module=>module===original?item:module);

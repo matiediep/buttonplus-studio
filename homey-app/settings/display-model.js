@@ -703,6 +703,8 @@
     const legacy = module?.top ?? '';
     const [left, right] = module?.topLabels ?? [legacy, legacy];
     const leftLabel = left.trim(), rightLabel = right.trim();
+    // Only legacy bars without individual layouts share a single top label.
+    if (module?.buttonLayouts?.[0] || module?.buttonLayouts?.[1]) return [leftLabel, rightLabel];
     return [leftLabel || rightLabel, rightLabel || leftLabel];
   }
   function isMainDisplay(connector) {

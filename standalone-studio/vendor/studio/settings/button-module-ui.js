@@ -109,10 +109,8 @@ function copySelectedModuleSide() {
  redrawEditorAt('[data-copy-module-side]');
 }
 
-/** Reset the selected side to a new button with the layout chooser open. */
-function clearSelectedModuleSide() {
- const side = editor.moduleSide ?? 0;
- const module = editor.item;
+/** Restore every field of one physical button without changing the adjacent button. */
+function resetModuleSide(module,side) {
  const legacyLabel = module.top ?? '';
  module.topLabels ??= [legacyLabel,legacyLabel];
  module.ledColors ??= [null,null];
@@ -122,6 +120,13 @@ function clearSelectedModuleSide() {
   if (module[field]) module[field][side] = structuredClone(value);
  }
  module.buttonLayouts[side] = ButtonFaces.newLayout();
+}
+
+/** Reset the selected side to a new button with the layout chooser open. */
+function clearSelectedModuleSide() {
+ const side = editor.moduleSide ?? 0;
+ const module = editor.item;
+ resetModuleSide(module,side);
  if (editor.usageDrafts) editor.usageDrafts[side] = {};
  if (editor.screenSections) delete editor.screenSections[`module-${side}`];
  editor.ledPreview = 'auto';
