@@ -783,7 +783,7 @@ for(const edition of editions){
    assert.equal(ui.editor.placement.slot,-1);
    assert.match(ui.panelCanvas(p,pg),/editing-(new|original).*compose-select/s);
    assert.match(ui.panelInspector(p,pg,true),/inline-fields-(new|original)/);
-   assert.doesNotMatch(ui.panelInspector(p,pg,true),/Hoofdscherm bewerken|Uit bibliotheek/);
+   assert.doesNotMatch(ui.panelInspector(p,pg,true),/Hoofdscherm bewerken|Uit bibliotheek|Onderdeel losmaken/);
    await ui.panelDesignAction({},'cancel-key');
    assert.equal(pg.screen,id);
   }

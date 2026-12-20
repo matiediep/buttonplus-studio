@@ -1421,8 +1421,7 @@ function panelInspector(p,pg,editable,manage=false){
  return `${template?templateCaption(template,labels):`<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>`}
   ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):''}
   ${index>=0&&!design&&template?designGestures()+panelLinkControls(p,pg,part):''}
-  ${index<0&&!template?`${design?cmd('clone',studioT('Eigen kopie bewerken')):''}
-   ${design?cmd('clear',studioT('Onderdeel losmaken'),'','quiet'):''}`:''}`;
+  ${index<0&&!template&&design?cmd('clone',studioT('Eigen kopie bewerken')):''}`;
 }
 
 /** Page navigation belongs to the preview, including inside the two detailed editors. */
