@@ -178,7 +178,7 @@
   "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": "Los controles personalizados requieren firmware 0.3.353 o posterior.",
   "Geen mediaspeler beschikbaar.": "No hay reproductores disponibles.",
   "MQTT-afbeelding": "Imagen MQTT",
-  "Media-afbeelding": "Imagen multimedia",
+  "Streammedia-afbeelding": "Imagen de audio en streaming",
   "Mediaspeler": "Reproductor multimedia",
   "Passend": "Ajustar",
   "Vullend": "Rellenar",

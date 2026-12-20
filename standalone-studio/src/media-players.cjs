@@ -27,12 +27,14 @@ async function discover(){
 // Limit address reuse to the active observer and refresh periodically after network changes.
 function resolver(){
  let until=0,devices;
- return async source=>{
+ return async (source,localName)=>{
   if(Date.now()>until){
    devices=await discover();
    until=Date.now()+60000;
   }
-  const player=devices.get(source);
+  // Older Homey versions cannot preview. Match only a unique local BluOS service by name.
+  const matches=localName?[...devices.values()].filter(p=>p.type==='musc'&&p.name.trim().toLowerCase().replace(/^bluesound\s+/,'')===localName):[];
+  const player=localName?(matches.length===1?matches[0]:null):devices.get(source);
   return player&&{...player,peers:devices};
  };
 }

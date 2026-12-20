@@ -14,12 +14,14 @@ class PanelWorkspace {
  }
 
  /** Uses the controller of an open Home Assistant workspace for reads and placement. */
- async assistant(method,{panelId,revision,sources},action){
+ async assistant(method,{panelId,revision,sources,source,preference,key},action){
   const runtime=this.runtime;
   const entry=runtime.data.panelWorkspaces?.['home-assistant:'+panelId];
   const snapshot=entry?.snapshot;
   if(!snapshot||snapshot.owner.kind!=='home-assistant'||!runtime.data.homeAssistantConnection)
    throw new Error('Open het paneel dat rechtstreeks in Home Assistant is gekoppeld.');
+  if(action==='artwork'&&method==='POST')
+   return runtime.homeAssistant.request('POST','/studio/live/artwork',{source,preference,key});
   if(action==='catalogue'&&method==='GET')return runtime.homeAssistant.request('GET','/studio/editor/catalogue',{});
   if(action==='values'&&method==='POST'&&Array.isArray(sources)&&sources.length<=128)
    return runtime.homeAssistant.request('POST','/studio/live/values',{sources});

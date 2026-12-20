@@ -12,6 +12,20 @@ from custom_components.buttonplus_studio import media_artwork as art
 class TestArt(IsolatedAsyncioTestCase):
     """Cover both screen sizes using the same player."""
 
+    async def test_editor_preview(self):
+        """Only registered media sources return pixels and unchanged art skips decoding."""
+        studio = SimpleNamespace(hass=object())
+        body = {"source": "dev|state.media_player.kitchen", "preference": "auto"}
+        with patch.object(art, "current", return_value=("https://example.invalid/a", False)), \
+                patch.object(art, "download", AsyncMock(return_value=(1, 1, bytes([248, 0])))) as get:
+            result = await art.preview(studio, body)
+            self.assertEqual(result["pixels"], "+AA=")
+            body["key"] = result["key"]
+            self.assertEqual(await art.preview(studio, body), {"key": result["key"]})
+            body["source"] = "https://example.invalid"
+            self.assertEqual(await art.preview(studio, body), {})
+            get.assert_awaited_once()
+
     async def test_fit_and_fill(self):
         """Keep the original aspect ratio and use native pixel order."""
         stream = BytesIO()

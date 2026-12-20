@@ -178,7 +178,7 @@
   "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": "Les commandes personnalisées nécessitent le micrologiciel 0.3.353 ou ultérieur.",
   "Geen mediaspeler beschikbaar.": "Aucun lecteur disponible.",
   "MQTT-afbeelding": "Image MQTT",
-  "Media-afbeelding": "Image multimédia",
+  "Streammedia-afbeelding": "Image du flux audio",
   "Mediaspeler": "Lecteur multimédia",
   "Passend": "Ajuster",
   "Vullend": "Remplir",

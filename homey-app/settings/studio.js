@@ -1260,7 +1260,7 @@ function alignmentTools(elements){
 // Name each object from its existing source or content without fetching device data.
 function screenObjectInfo(element) {
  const type=element.type;
- if(type==='artwork')return {name:studioT(element.preference==='mqtt'?'MQTT-afbeelding':'Media-afbeelding'),detail:studioT('Afbeelding')};
+ if(type==='artwork')return {name:studioT(element.preference==='mqtt'?'MQTT-afbeelding':'Streammedia-afbeelding'),detail:studioT('Afbeelding')};
  const label=studioT(({text:'Tekst',value:'Waarde',icon:'Icoon',rectangle:'Rechthoek',circle:'Cirkel',image:'Afbeelding'})[type]||'Afbeelding');
  if(type==='value'){
   const capability=capabilityFor(element);

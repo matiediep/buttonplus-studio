@@ -246,4 +246,27 @@ function observeImages(design,mqtt,send){
  return {destroy(){controller.abort();for(const subscription of subscriptions)subscription.destroy();}};
 }
 
-module.exports={sender,imagePayload,observeImages,observe,readPlayer,raster,download,transmit,local};
+// Preview one registered player using the same bounded decoder as the panel.
+let previewBusy=false;
+async function preview({source,preference,key},resolve){
+ if(typeof source!=='string'||!/^[-a-zA-Z0-9._:]{1,128}\|(?:speaker_playing|onoff)$/.test(source)||
+    !['auto','station','cover'].includes(preference))return {};
+ if(previewBusy)return {retry:true};
+ previewBusy=true;
+ try{
+  const signal=AbortSignal.timeout(9000);
+  const player=await resolve(source,signal);
+  signal.throwIfAborted();
+  const current=await readPlayer(player,preference,signal);
+  if(!current.key)return {paused:!!current.paused};
+  if(current.key===key)return {key};
+  const frame=await raster(await download(current,signal),[[160,160,'fit']]);
+  const width=frame.readUInt16LE(),height=frame.readUInt16LE(2);
+  if(!width||!height||width>160||height>160||frame.length!==4+width*height*2)return {};
+  signal.throwIfAborted();
+  if((await readPlayer(player,preference,signal)).key!==current.key)return {retry:true};
+  return {key:current.key,width,height,pixels:frame.subarray(4).toString('base64')};
+ }catch{return {};}
+ finally{previewBusy=false;}
+}
+module.exports={preview,sender,imagePayload,observeImages,observe,readPlayer,raster,download,transmit,local};

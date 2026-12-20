@@ -14,6 +14,8 @@ module.exports = {
     async studioLive({homey}) {return homey.app.studio.catalogue();},
     async studioEditorCatalogue({homey}) {return homey.app.studio.catalogue(true);},
     async studioEditor({homey}) {return homey.app.studio.bootstrap(false);},
+    /** Preview artwork from the selected player. */
+    async studioPreviewArtwork({homey,body}) {return homey.app.studio.previewArtwork(body);},
     async studioPreviewValues({homey,body}) {return homey.app.studio.previewValues(body?.sources);},
     async studioDesktopAccess({homey,body}) {return body?.revoke ? homey.app.runtime.bridge.revoke() : homey.app.runtime.bridge.pairing();},
     async studioDesktopHello({homey}) { return homey.app.runtime.bridge.hello(); },

@@ -148,7 +148,7 @@ function fixedButtonLayoutSections(module,side) {
  return sections;
 }
 
-const freeFieldNames = {artwork:'Media-afbeelding',text:'Tekst',value:'Waarde',icon:'Icoon',image:'SVG-afbeelding',rectangle:'Rechthoek',circle:'Cirkel'};
+const freeFieldNames = {artwork:'Streammedia-afbeelding',text:'Tekst',value:'Waarde',icon:'Icoon',image:'SVG-afbeelding',rectangle:'Rechthoek',circle:'Cirkel'};
 
 function activeFreeButtonLayout(module,side) {
  const layout=ButtonFaces.layout(module,side);

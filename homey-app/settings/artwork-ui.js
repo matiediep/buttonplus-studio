@@ -1,7 +1,7 @@
 /** Both library editors share the same source choices and property controls. */
 function artworkMenu(){
  return screenAddButton('image','MQTT-afbeelding','data-action="add-artwork" data-value="mqtt"')+
-  screenAddButton('image','Media-afbeelding','data-action="add-artwork" data-value="auto"');
+  screenAddButton('image','Streammedia-afbeelding','data-action="add-artwork" data-value="auto"');
 }
 
 /** Include only explicit external brokers, or the native HA integration. */
@@ -39,14 +39,124 @@ function duplicateButtonArtwork(index){
  addFreeField('artwork',copy);
 }
 
-/** Preview a binding with a placeholder even when the publisher is offline. */
+// Only retain decoded thumbnails for the current editor. Never store them in the draft.
+const liveArtwork={owner:null,frames:new Map(),timer:null,busy:false};
+/** Convert the panel's bottom-up RGB565 columns into a browser thumbnail. */
+function artworkThumbnail({width,height,pixels}){
+ if(![width,height].every(n=>Number.isInteger(n)&&n>0&&n<=160)||typeof pixels!=='string'||pixels.length>68268)return;
+ const bytes=atob(pixels);
+ if(bytes.length!==width*height*2)return;
+ const canvas=document.createElement('canvas');
+ canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d'),image=ctx.createImageData(width,height);
+ let offset=0;
+ for(let x=0;x<width;x++)for(let y=height-1;y>=0;y--){
+  const rgb=bytes.charCodeAt(offset++)*256+bytes.charCodeAt(offset++);
+  const i=4*(y*width+x);
+  image.data[i]=(rgb>>11)*255/31;
+  image.data[i+1]=((rgb>>5)&63)*255/63;
+  image.data[i+2]=(rgb&31)*255/31;
+  image.data[i+3]=255;
+ }
+ ctx.putImageData(image,0,0);
+ return canvas.toDataURL();
+}
+/** Batch redraws and refresh only mounted design canvases. */
+function scheduleArtworkPreview(delay=0){
+ if(liveArtwork.busy)return;
+ clearTimeout(liveArtwork.timer);
+ liveArtwork.timer=setTimeout(refreshArtworkPreview,delay);
+}
+/** Restore the player list when an existing object opens before the catalogue. */
+async function restoreArtworkPlayers(owner){
+ const local=window.desktopStudio&&!catalog.nativeHomeAssistant&&catalog.homey===false;
+ if(local&&!catalog.localMedia){
+  const devices=await window.desktopStudio.request('GET','/desktop/media-players');
+  if(editor!==owner)return;
+  catalog.localMedia=devices;
+ }else if(!local&&catalog.selectiveLive&&!catalog.complete){
+  if(!await ensureEditorCatalogue()||editor!==owner)return;
+ }else return;
+ const picker=document.querySelector('select[data-art="source"]');
+ if(!picker)return;
+ const players=artworkPlayers(),value=picker.value;
+ const options=players.map(p=>new Option(p.name,p.status,false,p.status===value));
+ if(!players.some(p=>p.status===value))options.unshift(new Option(studioT('Niet beschikbaar'),value,false,true));
+ picker.replaceChildren(...options);
+}
+
+/** Compare a controller label with the Bonjour service name on older Homey versions. */
+function localArtworkName(name){
+ return String(name||'').trim().toLowerCase().replace(/^bluesound\s+/,'');
+}
+
+/** Keep one request in flight and ignore replies after changing editor or player. */
+async function refreshArtworkPreview(){
+ const owner=editor;
+ const nodes=()=>[...document.querySelectorAll('#canvas [data-stream-art],[data-free-canvas] [data-stream-art]')];
+ const visible=owner?nodes():[];
+ const frames=liveArtwork.frames;
+ if(liveArtwork.owner!==owner||!visible.length)frames.clear();
+ liveArtwork.owner=visible.length?owner:null;
+ if(!visible.length)return;
+ if(!studioVisible())return scheduleArtworkPreview(5000);
+ const sources=new Set(visible.map(node=>node.dataset.streamArt));
+ for(const id of frames.keys())if(!sources.has(id))frames.delete(id);
+ const id=[...sources].find(id=>!(frames.get(id)?.next>Date.now()));
+ if(!id)return scheduleArtworkPreview(Math.max(100,Math.min(...[...frames.values()].map(f=>f.next))-Date.now()));
+ const [source,preference]=JSON.parse(id);
+ const previous=frames.get(id);
+ let result,thumbnail;
+ liveArtwork.busy=true;
+ try{
+  await restoreArtworkPlayers(owner);
+  if(owner!==editor||!nodes().some(n=>n.dataset.streamArt===id)){
+   liveArtwork.busy=false;
+   return scheduleArtworkPreview();
+  }
+  const request={source,preference,key:previous?.key};
+  if(window.desktopStudio&&!catalog.nativeHomeAssistant){
+   const device=catalog.devices?.find(d=>d.id===source.split('|')[0]);
+   if(device?.driverId==='homey:app:com.bluesound:bluesound'){
+    const name=localArtworkName(device.name);
+    if(name&&catalog.devices.filter(d=>d.driverId===device.driverId&&localArtworkName(d.name)===name).length===1)
+     request.localName=name;
+   }
+  }
+  result=await api('POST','/studio/live/artwork',request);
+  if(result?.pixels)thumbnail=artworkThumbnail(result);
+ }catch{result=null;}
+ finally{liveArtwork.busy=false;}
+ if(owner===editor&&nodes().some(n=>n.dataset.streamArt===id)){
+  const keep=result?.retry||result?.paused||previous?.key&&previous.key===result?.key;
+  const frame={url:keep?previous?.url:thumbnail,key:keep?previous?.key:thumbnail?result.key:null,
+   paused:!!result?.paused,next:Date.now()+(result?.retry?1000:8000)};
+  frame.name=keep?previous?.name:thumbnail&&artworkPlayers().find(p=>p.status===source)?.name;
+  frames.set(id,frame);
+  for(const node of nodes())if(node.dataset.streamArt===id){
+   const url=frame.paused&&node.dataset.pause==='false'?null:frame.url;
+   node.style.backgroundImage=url?'url('+url+')':'';
+   node.setAttribute('aria-label',studioT('Streammedia-afbeelding')+(url&&frame.name?' · '+frame.name:''));
+   node.firstElementChild.style.display=url?'none':'block';
+  }
+ }
+ scheduleArtworkPreview();
+}
+
+/** Show a placeholder until the selected player supplies an image. */
 function artworkPreview(object){
  const mqtt=object.preference==='mqtt';
- const label=studioT(mqtt?'MQTT-afbeelding':'Media-afbeelding');
- return `<svg role="img" aria-label="${esc(label)}" viewBox="0 0 64 64" style="display:block;width:100%;height:100%;background:#163749;border-radius:${Number(object.radius)||0}px;pointer-events:none">
+ const label=studioT(mqtt?'MQTT-afbeelding':'Streammedia-afbeelding');
+ const placeholder=`<svg role="img" aria-label="${esc(label)}" viewBox="0 0 64 64" style="display:block;width:100%;height:100%;background:#163749;border-radius:${Number(object.radius)||0}px;pointer-events:none">
   <g stroke="#86ded9" stroke-width="2.5" stroke-linecap="round" fill="none">
   ${mqtt?'<rect x="13" y="10" width="38" height="29" rx="4"/><circle cx="23" cy="19" r="3"/><path d="M14 34l9-8 7 6 9-12 11 13"/>':'<path d="M25 35V15l20-5v20M25 21l20-5"/><ellipse cx="20" cy="35" rx="5" ry="4"/><ellipse cx="40" cy="30" rx="5" ry="4"/>'}
   </g><text x="32" y="54" text-anchor="middle" fill="white" font-size="10">${mqtt?'MQTT':'♫'}</text></svg>`;
+ if(mqtt||!editor||!object.source)return placeholder;
+ const id=JSON.stringify([object.source,object.preference||'auto']);
+ const frame=liveArtwork.owner===editor&&liveArtwork.frames.get(id);
+ const url=frame&&(!frame.paused||object.pause!==false)&&frame.url;
+ scheduleArtworkPreview();
+ return `<span role="img" aria-label="${esc(label+(url&&frame.name?' · '+frame.name:''))}" data-stream-art="${esc(id)}" data-pause="${object.pause!==false}" style="display:block;width:100%;height:100%;pointer-events:none;overflow:hidden;border-radius:${Number(object.radius)||0}px;background:center/${object.fit==='fill'?'cover':'contain'} no-repeat ${url?'url('+url+')':''}"><span style="display:${url?'none':'block'};width:100%;height:100%">${placeholder}</span></span>`;
 }
 
 /** Show pixel dimensions for both the percentage-based canvas and the button canvas. */
@@ -70,7 +180,7 @@ function artworkFields(object,button){
  const position=`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${number('X','x',w-8)+number('Y','y',h-8)+number('Breedte','width',w,8)+number('Hoogte','height',h,8)}</div>
   <label><input type="checkbox" data-art-square ${item.width===item.height?'checked':''}> ${studioT('Vierkant')}</label>`;
  const style=select('Weergave','fit',item.fit,[['fit','Passend'],['fill','Vullend']])+number('Hoekafronding','radius',h/2);
- const title=mqtt?'MQTT-afbeelding':'Media-afbeelding';
+ const title=mqtt?'MQTT-afbeelding':'Streammedia-afbeelding';
  if(!button&&editor.inlineScreen)return screenPropertyTabs(object,[
   ['content','Inhoud',[['image',title,source]]],
   ['style','Opmaak',[['appearance','Weergave',style]]],
@@ -105,7 +215,6 @@ document.addEventListener('input',event=>{
   return;
  }else if(['source','preference','fit','fallback','pause'].includes(key)){
   object[key]=key==='pause'?value==='true':value;
-  return;
  }else{
   if(!input.validity.valid)return;
   const box=DevicePages.artworkTarget(object,button?1:0,DisplayModel);

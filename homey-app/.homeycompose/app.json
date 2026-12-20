@@ -237,6 +237,10 @@
       "method": "POST",
       "path": "/studio/panel-transport"
     },
+    "studioPreviewArtwork": {
+      "method": "POST",
+      "path": "/studio/live/artwork"
+    },
     "studioPreviewValues": {
       "method": "POST",
       "path": "/studio/live/values"

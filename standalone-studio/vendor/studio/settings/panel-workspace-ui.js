@@ -544,6 +544,8 @@ api=async function(method,route,body){
   const panelId=snapshot.panelId;
   if(method==='GET'&&route==='/studio/editor/catalogue')
    return localStudioRequest('GET','/desktop/ha/panel-catalogue',{panelId});
+  if(method==='POST'&&route==='/studio/live/artwork')
+   return localStudioRequest('POST','/desktop/ha/panel-artwork',{...body,panelId});
   if(method==='POST'&&route==='/studio/live/values')
    return localStudioRequest('POST','/desktop/ha/panel-values',{panelId,sources:body.sources});
  }

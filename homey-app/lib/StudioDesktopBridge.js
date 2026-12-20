@@ -186,6 +186,7 @@ class StudioDesktopBridge {
     'GET /studio/live':()=>this.studio.catalogue(),
     'GET /studio/editor/catalogue':()=>this.studio.catalogue(true),
     'GET /studio/editor':()=>this.studio.bootstrap(false),
+    'POST /studio/live/artwork':()=>this.studio.previewArtwork(payload),
     'POST /studio/live/values':()=>this.studio.previewValues(payload.sources),
     'GET /studio/weather/home':()=>this.studio.weatherHome(),
     'POST /studio/weather/search':()=>this.studio.weather.search(payload.query,payload.provider),

@@ -579,6 +579,10 @@ class Studio {
     };
   }
 
+  /** Return transient pixels without changing a design or contacting a panel. */
+  previewArtwork(body) {
+    return require('./MediaArtwork').preview(body||{},require('./StudioArtworkPlayer')(this.app));
+  }
   /** Reads current preview values using targeted media-player lookups. */
   async previewValues(sources,allowed) {
     if(!Array.isArray(sources)||sources.length>128)throw new Error('Ongeldige lijst met previewbronnen.');

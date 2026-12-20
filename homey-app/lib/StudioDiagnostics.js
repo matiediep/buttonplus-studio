@@ -24,7 +24,7 @@ const READ_ROUTES = new Set([
   '/studio/configuration', '/studio/controller/panels', '/studio/controller/peer-workspaces',
 ]);
 const ROUTES = new Set([
-  '/studio/live/values', '/studio/weather/search', '/studio/weather/select', '/studio/mqtt/test', '/studio/mqtt/preview',
+  '/studio/live/artwork', '/studio/live/values', '/studio/weather/search', '/studio/weather/select', '/studio/mqtt/test', '/studio/mqtt/preview',
   '/studio/backup/export', '/studio/backup/preview', '/studio/backup/import',
   '/studio/icons/upload', '/studio/icons/sync', '/studio/panel/remove', '/studio/configuration',
   '/studio/deploy/start', '/studio/firmware/upload', '/studio/firmware/start',

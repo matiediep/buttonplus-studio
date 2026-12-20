@@ -778,6 +778,9 @@ class Studio:
                                                      mqtt_source(body.get("action"), action=True)):
                 await self.source_actions.action(config)
                 return {"ok":True}
+            if route=="/studio/live/artwork":
+                from .media_artwork import preview
+                return await preview(self, body)
             if route=="/studio/live/values": return await self.editor_sources.live_values(body.get("sources", []))
             if route=="/ha/hardware":
                 return await self.placement.placement_inventory(body["id"], reset=body.get("resetDefault") is True)

@@ -179,7 +179,7 @@ const StudioMessages = {
   "Zelf samengestelde lampbediening vereist paneelfirmware 0.3.353 of nieuwer.": ["Custom light controls require panel firmware 0.3.353 or later.", "Les commandes personnalisées nécessitent le micrologiciel 0.3.353 ou ultérieur.", "Die eigene Lichtsteuerung erfordert Firmware 0.3.353 oder neuer.", "Los controles personalizados requieren firmware 0.3.353 o posterior."],
   "Geen mediaspeler beschikbaar.": ["No media player available.", "Aucun lecteur disponible.", "Kein Mediaplayer verfügbar.", "No hay reproductores disponibles."],
   "MQTT-afbeelding": ["MQTT image", "Image MQTT", "MQTT-Bild", "Imagen MQTT"],
-  "Media-afbeelding": ["Media image", "Image multimédia", "Medienbild", "Imagen multimedia"],
+  "Streammedia-afbeelding": ["Streaming audio image", "Image du flux audio", "Audiostream-Bild", "Imagen de audio en streaming"],
   "Mediaspeler": ["Media player", "Lecteur multimédia", "Mediaplayer", "Reproductor multimedia"],
   "Passend": ["Fit", "Ajuster", "Einpassen", "Ajustar"],
   "Vullend": ["Fill", "Remplir", "Ausfüllen", "Rellenar"],

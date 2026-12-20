@@ -105,6 +105,35 @@ async def download(hass, url, boxes):
     return await hass.async_add_executor_job(raster, data, boxes)
 
 
+async def preview(studio, body):
+    """Read one registered player for the editor without publishing a panel frame."""
+    from base64 import b64encode
+    import re
+    source, preference = body.get("source"), body.get("preference")
+    if (not isinstance(source, str) or not re.fullmatch(r"[\w.:-]{1,128}\|state\.media_player\.[a-z0-9_]{1,128}", source)
+            or preference not in ("auto", "cover", "station")):
+        return {}
+    if getattr(studio, "_art_preview_busy", False):
+        return {"retry": True}
+    studio._art_preview_busy = True
+    try:
+        entity = source.split("|state.", 1)[1]
+        url, paused = current(studio.hass, entity, preference)
+        if not url:
+            return {"paused": paused}
+        key = sha256(url.encode()).hexdigest()
+        if body.get("key") == key:
+            return {"key": key}
+        width, height, pixels = await asyncio.wait_for(download(studio.hass, url, [[160, 160, "fit"]]), 9)
+        if current(studio.hass, entity, preference)[0] != url:
+            return {"retry": True}
+        return {"width": width, "height": height, "pixels": b64encode(pixels).decode("ascii"), "key": key}
+    except Exception:
+        return {}
+    finally:
+        studio._art_preview_busy = False
+
+
 def valid_binding(row):
     """Reject URLs, image data and unbounded sizing requests from shared controllers."""
     import re

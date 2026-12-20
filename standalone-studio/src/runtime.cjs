@@ -304,7 +304,7 @@ class Runtime {
       return this.panelWorkspace.request(method,body);
     }
     const assistantWorkspaceRoutes={'/desktop/ha/panel-catalogue':'catalogue',
-      '/desktop/ha/panel-values':'values','/desktop/ha/panel-place':'place'};
+      '/desktop/ha/panel-artwork':'artwork','/desktop/ha/panel-values':'values','/desktop/ha/panel-place':'place'};
     if(Object.hasOwn(assistantWorkspaceRoutes,route)){
       this.panelWorkspace??=new PanelWorkspace(this);
       return this.panelWorkspace.assistant(method,body,assistantWorkspaceRoutes[route]);
@@ -353,6 +353,15 @@ class Runtime {
         if(original)return this.homey.dispatch(method,route,{...body,action:'upgrade-backup',mac:original.mac,sha256:original.backupSha256});
       }
       return result;
+    }
+    if(method==='POST'&&route==='/studio/live/artwork'){
+      if(this.data.homeyConnection){
+        try{return await this.homey.request('/request',{method,route,payload:{source:body.source,preference:body.preference,key:body.key}},
+          this.data.homeyConnection.token,this.data.homeyConnection,AbortSignal.timeout(11000));}
+        catch(error){if(error.statusCode!==404)throw error;}
+      }
+      this.artworkResolver??=require('./media-players.cjs').resolver();
+      return require('../vendor/studio/lib/MediaArtwork').preview(body,source=>this.artworkResolver(source,this.data.homeyConnection?body.localName:undefined));
     }
     if(this.data.homeyConnection&&route.startsWith('/studio'))return this.homey.dispatch(method,route,body);
 

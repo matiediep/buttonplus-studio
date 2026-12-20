@@ -100,7 +100,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
    iconDisplayName:icon=>icon.name,iconImage:()=>'',hiddenScreenElementsHTML:()=>'', screenBackgroundProperties:()=>'', mainButtonFields:()=>'', elementProps:()=>'',
   });
   vm.runInContext(read('artwork-ui.js')+rgb+snippet,context);
-  assert.match(context.screenEditorWorkspace(item),/MQTT-afbeelding[\s\S]*Media-afbeelding/);
+  assert.match(context.screenEditorWorkspace(item),/MQTT-afbeelding[\s\S]*Streammedia-afbeelding/);
   assert.doesNotMatch(source,/data-action="media-images"/);
   const preview=()=>context.screenEditorWorkspace(item), fields=()=>context.screenEditorFields(item);
   assert.match(preview(),/<details class="screen-add-menu">[\s\S]*?<summary[^>]*>Toevoegen/);
