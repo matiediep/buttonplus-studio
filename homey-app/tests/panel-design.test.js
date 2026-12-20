@@ -26,6 +26,8 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('device-pages-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
+  vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
+  ui.newStudioUuid=require('node:crypto').randomUUID;
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('function hasSelectedScreenObject()'),studio.indexOf('function syncScreenObjectTools()')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function inlineDesignChanged()'),studio.indexOf('function closeModal()')),ui);
@@ -766,6 +768,100 @@ for(const edition of editions){
   assert.match(ui.configView(),/lamp-fields/);
   assert.equal(ui.editor,null);
  });
+ test(edition+' validates default button layouts and rejects executable actions',()=>{
+  const {ui,p,pg}=fixture(),{state}=ui;
+  const {validateState}=require(resolve(__dirname,edition.startsWith('../settings')?'../lib/StudioDesignModel':'../../standalone-studio/vendor/studio/lib/StudioDesignModel'));
+  p.name='Panel';state.version=1;state.modules=[];
+  for(const page of p.pages){page.modules=[null,null];page.screen=null;}
+  const draft=pg.defaultButton=ui.defaultButtonDraft(pg);
+  assert.equal(validateState(state).panels[0].pages[0].defaultButton.left,'Thuis');
+  draft.actions[0]='next';
+  assert.throws(()=>validateState(state),/knopindeling/);
+  draft.actions[0]='none';
+  draft.buttonLayouts[0].type=99;
+  assert.throws(()=>validateState(state),/knopindeling/);
+ });
+ test(edition+' edits one default button and returns to the screen object list',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.freeButtonEditorCanvas=ui.freeButtonAddMenu=()=>'';
+  ui.miniScreenHTML=item=>'<span>'+item.left+'</span>';
+  ui.moduleEditor=()=>'<fieldset>Schermindeling</fieldset>';
+  ui.catalog={};
+  ui.prepareDesignDraft=()=>{ui.editor={item:{id:'s',elements:[]}};};
+  ui.checkButtonActionInputs=ui.artworkError=()=>'';
+  ui.persist=()=>{};
+  await ui.panelDesignAction({},'screen-settings');
+  assert.match(ui.panelCanvas(p,pg),/default-button-preview.*Thuis/);
+  const html=ui.panelInspector(p,pg,true);
+  assert.match(html,/aria-pressed="true">Instellingen/);
+  assert.match(html,/Objectenlijst/);
+  assert.match(html,/data-compose-title/);
+  assert.match(html,/Schermindeling/);
+  assert.doesNotMatch(html,/compose-gestures|Statuslampje/);
+  assert.equal(ui.inlineDesignChanged(),false);
+  ui.editor.item.left='Naar huis';
+  await ui.panelDesignAction({},'object-list');
+  assert.equal(pg.defaultButton.left,'Naar huis');
+  assert.equal(ui.editor.inlineScreen,true);
+  assert.equal(ui.state.modules.length,1);
+ });
+ test(edition+' copies a default only to the chosen face and leaves a shared bar intact',()=>{
+  const {ui,p,pg}=fixture(),{state}=ui;
+  ui.newStudioUuid=()=>'independent';
+  const original=state.modules[0],target=p.pages[1];
+  Object.assign(original,{actions:['none','none'],left:'Left',right:'Right',doubleActions:['none','custom']});
+  target.modules=['m',null];
+  target.defaultButton=ui.defaultButtonDraft(target);
+  target.defaultButton.buttonLayouts[0].size=24;
+  const button=DevicePages.navigationKeys(p)[3];
+  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  const copy=ui.moduleBy(pg.modules[0]);
+  assert.notEqual(copy.id,original.id);
+  assert.equal(copy.left,'Left');
+  assert.equal(copy.right,'Zolder');
+  assert.equal(original.right,'Right');
+  assert.equal(copy.doubleActions[1],'custom');
+  assert.equal(DevicePages.activeNavigationEntry(state,p,pg,button).page,target.id);
+  copy.buttonLayouts[1].size=36;
+  assert.equal(target.defaultButton.buttonLayouts[0].size,24);
+  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  assert.equal(copy.buttonLayouts[1].size,36);
+ });
+ test(edition+' keeps a copied key on a fixed menu local during template application',()=>{
+  const {ui,p,pg}=fixture();
+  const menu={id:'menu',kind:'fixed',name:'Menu',screen:null,modules:['m',null]};
+  ui.state.pageTemplates.push(menu);
+  pg.templateId=menu.id;
+  const target=p.pages[1];
+  target.defaultButton=ui.defaultButtonDraft(target);
+  const button=DevicePages.navigationKeys(p)[2];
+  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  const copy=pg.modules[0];
+  assert.notEqual(copy,'m');
+  assert.equal(menu.modules[0],'m');
+  assert.equal(DevicePages.applyFixed(ui.state,p).pages[0].modules[0],copy);
+  assert.equal(ui.panelPart(p,pg,2).design.left,'Zolder');
+ });
+ test(edition+' template and regular page defaults use independent editable copies',()=>{
+  const {ui,p,pg}=fixture(),{state}=ui;
+  ui.newStudioUuid=()=>'bar';
+  const template={kind:'lamp',id:'light',name:'Verlichting',buttonName:'Licht',buttonIcon:'bulb'};
+  state.pageTemplates.push(template);
+  const target=p.pages[1];
+  target.templateId=template.id;
+  const draft=ui.defaultButtonDraft(target,template);
+  assert.equal(draft.topLabels[0],'Licht');
+  assert.equal(draft.icons[0],'bulb');
+  template.defaultButton=draft;
+  const button=DevicePages.navigationKeys(p)[4];
+  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  const copy=ui.moduleBy(pg.modules[1]);
+  assert.equal(copy.topLabels[0],'Licht');
+  copy.icons[0]='sun';
+  assert.equal(DevicePages.shortcutFace(state,p,pg,button),undefined);
+  assert.equal(draft.icons[0],'bulb');
+  assert.equal(DevicePages.activeNavigationEntry(state,p,pg,button).gesture,'click');
+ });
  test(edition+' edits the main display in place and leaves button and module selection intact',async()=>{
   const {ui,p,pg}=fixture();
   ui.catalog={};
@@ -862,7 +958,6 @@ for(const edition of editions){
  });
  test(edition+' copies a side including alternate actions and layout without sharing nested objects',()=>{
   const {ui}=fixture();
-  vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
   const from={left:'Example',top:'Legacy',doubleActions:['back','none'],buttonLayouts:[{objects:[{x:10}]},null]};
   const to={left:'Keep',topLabels:['Keep','Clear'],doubleActions:['next','none']};
   ui.copyButtonFields(from,0,to,1);

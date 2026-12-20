@@ -87,10 +87,11 @@ const moduleSideDefaults = {
 };
 
 /** Copy every editable side field, including layouts, while retaining the other side. */
-function copyButtonFields(from,source,to,target){
+function copyButtonFields(from,source,to,target,appearanceOnly=false){
  const names=['left','right'];
  to[names[target]]=from[names[source]]||'';
  for(const [field,empty] of Object.entries(moduleSideDefaults)){
+  if(appearanceOnly&&!['topLabels','textsOn','icons','iconsOn','iconColors','iconColorsOn','faceColors','faceColorsOn','facePulseColors','buttonLayouts','measurements','backgroundIds'].includes(field))continue;
   if(field!=='topLabels'&&!from[field]&&!to[field])continue;
   if(field==='topLabels')to.topLabels??=DisplayModel.topLabels(to);
   to[field]??=[structuredClone(empty),structuredClone(empty)];
@@ -168,7 +169,7 @@ function moduleEditor(module) {
    ...valueSettings,...layoutSettings,['display','Schermindeling',appearance]
   ],{openFirst:false,initialSection:'display'})}
 `;
- if(editor.inlineKey)return (free?moduleEditorScreenPreview(module,side):'')+display;
+ if(editor.inlineKey)return (free&&!editor.defaultButton?moduleEditorScreenPreview(module,side):'')+display;
  const actions=assignedButtonSections(module,side);
  const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;
  const groups=[['actions','Acties'],['display','Weergave'],['lighting','Statuslampje']];

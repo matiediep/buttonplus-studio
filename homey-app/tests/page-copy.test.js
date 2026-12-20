@@ -25,6 +25,16 @@ for(const edition of editions){
   for(const name of ['device-pages-ui','page-copy-ui'])vm.runInContext(readFileSync(file(name),'utf8'),ui);
   return {state,source,target,pg,ui};
  }
+ test(edition+' carries a detached button appearance across panels and page copies',()=>{
+  const {ui,state,source,pg,target}=fixture();
+  pg.defaultButton={left:'Home',buttonLayouts:[{type:5,objects:[{type:'text',text:'Hi'}]},null]};
+  for(const panel of [source,target]){
+   const {next}=ui.preparePageCopy(state,source,pg,panel);
+   assert.deepEqual(next.defaultButton,pg.defaultButton);
+   next.defaultButton.buttonLayouts[0].objects[0].text='Local';
+   assert.equal(pg.defaultButton.buttonLayouts[0].objects[0].text,'Hi');
+  }
+ });
  test(edition+' lists the draft first and preserves links on the same panel',()=>{
   const {ui,state,source,pg,target}=fixture();
   assert.deepEqual(Array.from(ui.copyPageSources(target),item=>(item.panel||item.target).id),['to','from','remote']);

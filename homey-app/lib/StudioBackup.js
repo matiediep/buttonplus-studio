@@ -84,7 +84,8 @@ class StudioBackup {
   }else DevicePages.normalizeTemplateNames(state);
   for(const p of extraPanels){state.panels.push(clone(p));for(const pg of p.pages){const screen=current.screens.find(s=>s.id===pg.screen);if(screen&&!state.screens.some(s=>s.id===screen.id))state.screens.push(clone(screen));for(const mid of pg.modules){const m=current.modules.find(m=>m.id===mid);if(m&&!state.modules.some(x=>x.id===mid))state.modules.push(clone(m));}}}
   if(extraPanels.length&&current?.backgroundAssets?.length){
-   const used=BackgroundAssets.references(state.screens,state.modules,state.globalElements);
+   const defaults=[...state.panels.flatMap(p=>p.pages),...(state.pageTemplates||[])].map(item=>item.defaultButton).filter(Boolean);
+   const used=BackgroundAssets.references(state.screens,[...state.modules,...defaults],state.globalElements);
    const assets=state.backgroundAssets??=[];
    for(const asset of current.backgroundAssets)
     if(used.has(asset.id)&&!assets.some(known=>known.id===asset.id))assets.push(clone(asset));

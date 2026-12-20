@@ -5741,6 +5741,8 @@ const StudioMessages = {
     "Panelseiten",
     "Páginas de panel"
   ],
+  "Objectenlijst": ["Object list", "Liste des objets", "Objektliste", "Lista de objetos"],
+  "Standaardknop": ["Default button", "Bouton par défaut", "Standardtaste", "Botón predeterminado"],
   "Paginanaam": [
     "Page name",
     "Nom de la page",

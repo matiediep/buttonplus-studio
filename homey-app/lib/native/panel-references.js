@@ -27,7 +27,8 @@ function panelReferences(state,id){
  const selectedScreens=state.screens.filter(s=>screens.has(s.id));
  const selectedModules=state.modules.filter(m=>modules.has(m.id));
  if(state.backgroundAssets){
-  const ids=BackgroundAssets.references(selectedScreens,selectedModules,state.globalElements);
+  const defaults=[...panel.pages,...(panelState.pageTemplates||[])].map(item=>item.defaultButton).filter(Boolean);
+  const ids=BackgroundAssets.references(selectedScreens,[...selectedModules,...defaults],state.globalElements);
   panelState.backgroundAssets=state.backgroundAssets.filter(asset=>ids.has(asset.id));
  }
  return {...panelState,panels:[panel],screens:selectedScreens,modules:selectedModules};

@@ -1167,6 +1167,7 @@ function applyDesignEditor(){
   }
   item.topLabels??=DisplayModel.topLabels(item);
  }
+ if(placement?.defaultButton)return saveDefaultButton(item);
  if(placement)rememberPanelChange(kind==='screens'?'screen':'button');
  if(kind==='screens'&&editor.objectCopies?.length){
   try{ScreenObjects.commit(state,editor);}
@@ -1185,6 +1186,7 @@ function applyDesignEditor(){
 }
 
 function closeModal(){
+ if(editor?.cancelTemplateButton)return editor.cancelTemplateButton();
  if(editor?.inlineKey){$('#modal').close();return;}
  if(editor && (editor.objectCopies?.length || JSON.stringify(editor.item)!==editor.original)){if(!$('#discard-confirm'))$('#modal .modalbody').insertAdjacentHTML('afterbegin',("<div class=\"sim-banner discard-confirm\" id=\"discard-confirm\" role=\"alert\"><strong>" + studioT("Wijzigingen nog niet bewaard") + "</strong><p>" + studioT("Wil je ze verwerpen en dit venster sluiten?") + "</p><div class=\"row\"><button data-action=\"keep-editing\">" + studioT("Verder bewerken") + "</button><button class=\"danger\" data-action=\"discard-editor\">" + studioT("Verwerpen en sluiten") + "</button></div></div>"));$('#discard-confirm').scrollIntoView({block:'nearest'});return}editor=null;$('#modal').close()}
 function designPickerPreview(kind, design, interactive = false) {
@@ -1217,6 +1219,7 @@ function redrawEditorAt(focus) {
 
 /** Render the current design in its panel or the library workspace. */
 function editorRender() {
+ if(editor.drawTemplateButton)return editor.drawTemplateButton();
  if(editor.inlineKey){render();return;}
  const {kind,item:x}=editor;
  if(kind==='screens'&&!x.elements)x.elements=defaultElements(x);
@@ -1313,7 +1316,7 @@ function screenSelectionProps(screen) {
  if(count!==1||editor.selectByTap){
   const tools=count>1?alignmentTools(screenSelection().map(index=>screen.elements[index])):'';
   const status=count||editor.selectByTap?`<div class="object-selection"><span role="status">${studioT('⟦0⟧ onderdelen geselecteerd',{0:count})}</span>${screenObjectsBack()}</div>`:'';
-  return status+tools+screenObjectList(screen);
+  return (editor.inlineScreen&&!count&&!editor.selectByTap?screenOverviewTabs(false):'')+status+tools+screenObjectList(screen);
  }
  const element=screen.elements[selected];
  if(editor.inlineScreen)return elementProps(element);
@@ -2027,7 +2030,7 @@ async function selectScreenButton(button) {
 function options(arr,current){return arr.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled||handleTemplateBackClick(e,b))return;const a=b.dataset.action,v=b.dataset.value;
  if(editor?.inlineKey&&b.closest('#app')&&(!b.closest('.compose-inspector')||b.closest('.compose-page-actions,.compose-panel-options'))&&
-    !a.startsWith('compose-')&&!b.closest('.compose-foot')){
+    !a.startsWith('compose-')&&!b.closest('.compose-foot,.default-button-preview')){
   return leavePanelEditor(()=>{if(b.isConnected)b.click();else render();});
  }
  if(a==='library-help'){
@@ -2274,7 +2277,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-compose-library-name],[data-compose-pin],[data-compose-pin-template],[data-compose-filter],[data-compose-module],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-compose-title],[data-compose-library-name],[data-compose-pin],[data-compose-pin-template],[data-compose-filter],[data-compose-module],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();
@@ -2868,7 +2871,8 @@ document.addEventListener('input', event => {
  if (editor?.kind !== 'modules' || input.dataset.topLabel === undefined) return;
  if(input.value.includes('\n'))applyTextBreak(input,editableLayout(editor.item,Number(input.dataset.topLabel)),'layout','labelFit');
  editor.item.topLabels[Number(input.dataset.topLabel)] = input.value;
- $('#modal .libpreview').innerHTML = modulePreview(editor.item);
+ if(editor.inlineKey)refreshPanelKeyPreview();
+ else $('#modal .libpreview').innerHTML = modulePreview(editor.item);
 });
 document.addEventListener('focusout', event => {
  const input = event.target;
@@ -2880,7 +2884,8 @@ document.addEventListener('focusout', event => {
   labels[otherSide] = input.value.trim();
   const otherInput = $(`[data-top-label="${otherSide}"]`);
   if (otherInput) otherInput.value = labels[otherSide];
-  $('#modal .module-editor-preview').innerHTML = modulePreview(editor.item);
+  if(editor.inlineKey)refreshPanelKeyPreview();
+ else $('#modal .module-editor-preview').innerHTML = modulePreview(editor.item);
  }
 });
 

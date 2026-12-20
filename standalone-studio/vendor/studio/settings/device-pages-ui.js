@@ -1381,7 +1381,7 @@ function bindDeviceTemplateCards(form){
  shortcut.before(original);
  const card=document.createElement('div');
  card.innerHTML=configurationCard(IconLibrary.svg('audio-link','#126c58',24),studioT('Knop naar deze pagina'),
-  studioT('Kies de naam en het icoon van de knop die dit overzicht opent.'),'');
+  '','');
  const details=document.createElement('details');
  details.className='box configuration-card lamp-appearance';
  details.innerHTML=`<summary class="boxtitle"><span class="configuration-card-icon" aria-hidden="true">${IconLibrary.svg('color-hue','#126c58',24)}</span>
@@ -1437,53 +1437,52 @@ function detailTemplateField(item){
  return pageTemplateField('Detailsjabloon',`<select name="detail">${pageTemplateOptions(details,item.detail,'Kies een apparaatsjabloon')}</select>`);
 }
 
-/** Name and icon of the shortcut to a template. */
-function templateShortcutFields(item){
- return `  <fieldset class="page-appearance" data-template-shortcut ${item.kind==='waste'?'hidden':''}>
-   <legend>${studioT('Knop naar deze pagina')}</legend>
-   ${pageTemplateField('Knopnaam',`<input name="button-name" maxlength="${DevicePages.shortcutTextLimit}" value="${esc(item.buttonName||'')}">`)}
-   <div class="field"><span>${studioT('Knopicoon')}</span><div class="row">
-    <button class="icon-value-picker" type="button" data-template-button-icon aria-label="${esc(studioT('Knopicoon'))}" aria-haspopup="dialog"></button>
-    <button type="button" data-template-button-reset>${studioT('Standaardicoon herstellen')}</button>
-   </div></div>
-   <p class="configuration-hint">${studioT('Studio gebruikt deze naam en dit icoon bij een koppeling vanaf een vrije knop. Laat de knopnaam leeg om de sjabloonnaam te gebruiken.')}</p>
-  </fieldset>`;
+/** Launch the same one-button editor from the template library. */
+function templateShortcutFields(){
+ return `<div data-template-shortcut><button type="button" data-edit-default>${studioT('Standaardknop')}</button></div>`;
 }
 
-/** Share icon selection, defaults and label validation between template and panel. */
-function bindTemplateShortcut(form,item,name,changed=()=>{}){
- const buttonName=form.elements.namedItem('button-name');
+/** Keep the original form and its listeners alive while the button is edited. */
+function bindTemplateShortcut(form,item,name){
+ const trigger=form.querySelector('[data-edit-default]');
  const kind=form.elements.namedItem('kind');
- const iconPicker=form.querySelector('[data-template-button-icon]');
- const resetIcon=form.querySelector('[data-template-button-reset]');
- let buttonIcon=item.buttonIcon;
- const drawButtonDefaults=()=>{
-  buttonName.placeholder=DevicePages.shortcutLabel(name())||studioT(pageTemplateTitles[kind.value]);
-  iconPicker.innerHTML=iconImage(buttonIcon||DevicePages.shortcutIcons[kind.value])+' '+esc(studioT('Icoon wijzigen'));
-  resetIcon.hidden=!buttonIcon;
+ let saved=item.defaultButton;
+ trigger.onclick=()=>{
+  const dialog=$('#modal'),children=[...dialog.childNodes],classes=dialog.className;
+  const previous=editor,scroll=$('#modal .modalbody').scrollTop;
+  const template={...item,name:name().trim()||studioT(pageTemplateTitles[kind.value]),kind:kind.value,defaultButton:saved};
+  const restore=apply=>{
+   if(apply){
+    const error=artworkError(editor.item,'modules')||checkButtonActionInputs(editor.item);
+    if(error){toast(studioError(error));return;}
+    if(inlineDesignChanged())saved=structuredClone(editor.item);
+   }
+   editor=previous;
+   dialog.className=classes;
+   dialog.replaceChildren(...children);
+   $('#modal .modalbody').scrollTop=scroll;
+   trigger.focus({preventScroll:true});
+  };
+  const draw=()=>{
+   modal(studioT('Standaardknop'),template.name,
+    `<div class="compose-work"><section class="box previewbox">
+     <div data-compose-canvas>${defaultButtonPreview()}</div>
+     <div class="compose-foot">${freeButtonAddMenu(editor.item,0)}</div></section>
+     <section class="box compose-inspector"><div class="compose-inline" id="module-settings">
+      <p id="module-settings-error" role="alert" hidden></p>${moduleEditor(editor.item)}
+     </div></section></div>`,
+    `<button data-cancel-default>${studioT('Annuleren')}</button><button class="primary" data-apply-default>${studioT('Toepassen')}</button>`,{fullScreen:true});
+   dialog.querySelector('[data-cancel-default]').onclick=()=>restore(false);
+   dialog.querySelector('[data-apply-default]').onclick=()=>restore(true);
+  };
+  editor={...buttonAppearanceEditor(defaultButtonDraft(template,template)),drawTemplateButton:draw,cancelTemplateButton:()=>restore(false)};
+  draw();
  };
- iconPicker.addEventListener('click',()=>openIconPicker('template-button',icon=>{
-  if(!form.isConnected)return;
-  buttonIcon=icon;
-  drawButtonDefaults();
-  changed();
-  iconPicker.focus();
- }));
- resetIcon.addEventListener('click',()=>{
-  buttonIcon=undefined;
-  drawButtonDefaults();
-  changed();
-  iconPicker.focus();
- });
- drawButtonDefaults();
- const apply=template=>{
-  const label=buttonName.value.trim().normalize('NFC');
-  if(template.kind!=='waste'&&label&&DevicePages.shortcutLabel(label)!==label)return 'Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder emoji of regeleinden.';
-  delete template.buttonName;delete template.buttonIcon;
-  if(template.kind!=='waste'&&label)template.buttonName=label;
-  if(template.kind!=='waste'&&buttonIcon)template.buttonIcon=buttonIcon;
- };
- return {draw:drawButtonDefaults,apply};
+ return {apply(template){
+  if(saved)template.defaultButton=saved;
+  if(item.buttonName)template.buttonName=item.buttonName;
+  if(item.buttonIcon)template.buttonIcon=item.buttonIcon;
+ }};
 }
 
 /** Edits a library template or the waste source for one placed page. */
@@ -1584,9 +1583,9 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
    nameInput.removeAttribute('aria-describedby');
    nameError.hidden=true;
   }
-  shortcut?.draw();
+
  });
- if(shortcut)kind.addEventListener('change',shortcut.draw);
+
  if(!host)bindDeviceTemplateCards(form);
  const readAppearance=host?()=>item.appearance||{}:bindPageTemplateAppearance(form,item);
  const readLamp=host?null:bindLampTemplateEditor(form,item.kind==='lamp'?item:{},readAppearance);
@@ -1680,7 +1679,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
  const showKindFields=()=>{
   form.querySelectorAll('[data-page-template-kind]').forEach(node=>{node.hidden=node.dataset.pageTemplateKind!==kind.value;});
   mediaDefaultVolume.disabled=kind.value!=='media';
-  form.querySelector('[data-template-shortcut]').hidden=kind.value==='waste';
+
  };
  kind.addEventListener('change',showKindFields);
  if(!host)showKindFields();
@@ -1709,10 +1708,10 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
   }
   const fields=new FormData(form);
   const template={id:existing?.id||newStudioUuid(),name,kind:kind.value};
+  if(item.defaultButton)template.defaultButton=item.defaultButton;
   if(host&&item.buttonName)template.buttonName=item.buttonName;
   if(host&&item.buttonIcon)template.buttonIcon=item.buttonIcon;
-  const shortcutError=shortcut?.apply(template);
-  if(shortcutError){showError(shortcutError);return;}
+  shortcut?.apply(template);
   if(template.kind==='pin'){
    const instruction=fields.get('pin-instruction').trim();
    if(!DevicePages.pinFieldValid(instruction,80)){showError('Gebruik maximaal 80 UTF-8-bytes voor de schermtekst.');return;}
@@ -1888,18 +1887,23 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
     [key.button]:{page:charger.id,gesture:key.gesture}}}:pg);
   }
  }
+ let copyShortcut;
  if(shortcutSource){
   const from=pages.find(pg=>pg.id===shortcutSource.page);
   if(!from?.enabled||!DevicePages.shortcutSlot(state,target,from,shortcutSource.button)||!DevicePages.canConnect(state,from,next))
    throw Error('Kies een vrije knop voor de sjabloonkoppeling.');
-  pages=pages.map(pg=>pg===from?{...pg,navigation:{...pg.navigation,
-   [shortcutSource.button]:{page:next.id,gesture:'click',templateButton:true}}}:pg);
+  const linked={...from,modules:[...from.modules],navigation:{...from.navigation}};
+  if(typeof prepareShortcutCopy==='function')copyShortcut=prepareShortcutCopy(target,linked,shortcutSource.button,next,template);
+  if(copyShortcut===false)return;
+  linked.navigation[shortcutSource.button]={page:next.id,gesture:'click',...(copyShortcut?{localButton:true}:{templateButton:true})};
+  pages=pages.map(pg=>pg===from?linked:pg);
  }
  const updatedPanel={...target,pages};
  if(incidentBannerMode!==undefined)updatedPanel.incidentBannerMode=incidentBannerMode;
  const error=panelPagesError(target,updatedPanel,design);
  if(error)throw Error(error);
- if(typeof rememberPanelChange==='function')rememberPanelChange(creating?'template':'pages');
+ if(typeof rememberPanelChange==='function')rememberPanelChange(copyShortcut?'page-copy':creating?'template':'pages');
+ if(copyShortcut)copyShortcut();
  if(creating)state.pageTemplates=design.pageTemplates;
  Object.assign(target,updatedPanel);
  if(adding){
@@ -3682,7 +3686,7 @@ function moduleAppearanceFields(item){
  const overview=item.kind==='lamp'&&item.deviceType!=='socket'?
   `<div class="page-appearance">${lampReadingField(item)}</div>`:'';
  const colors=DevicePages.templateAppearance(item.kind)?'<fieldset class="page-appearance" data-template-appearance></fieldset>':'';
- return overview+colors+(item.kind==='waste'?'':templateShortcutFields(item));
+ return overview+colors;
 }
 
 /** Keep source changes separate from shared template edits. */
@@ -3760,7 +3764,7 @@ function bindDesignOptions(){
  const count=Math.max(1,panel().count);
  const layout=detail?bindLampLayout(detail,item.lampLayout,()=>{layout.draw(count);changed();}):null;
  layout?.draw(count);
- const shortcut=look&&item.kind!=='waste'?bindTemplateShortcut(form,item,()=>item.name,()=>changed()):null;
+
  actions.hidden=!pending;
  const changed=()=>{
   const values={...item};
@@ -3777,9 +3781,8 @@ function bindDesignOptions(){
    }
   }else if(item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
-  const error=shortcut?.apply(values);
   const redraw=look&&item.kind==='lamp'&&values.overview!==(panelDesign.pending?.values||item).overview;
-  panelDesign.pending={original:existing,values,error};
+  panelDesign.pending={original:existing,values};
   if(redraw){
    const canvas=form.closest('.compose-work')?.querySelector('[data-compose-canvas]');
    if(canvas){

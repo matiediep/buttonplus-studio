@@ -2673,3 +2673,11 @@ dialog.panel-exit::backdrop{background:#112a2666}
 .copy-page-footer{display:flex;gap:12px;padding:14px 20px;align-items:end;border-top:1px solid var(--line);flex-wrap:wrap}
 .copy-page-footer .field{flex:1 1 175px;margin:0}
 #copy-page-form>[role=status],#copy-page-form>[data-copy-empty]{padding:0 20px 12px;color:#8f3504}
+
+/* Keep the single destination button at the scale of the free-layout canvas. */
+:is(#app,#modal) .default-button-preview{width:min(100%,360px);margin:auto}
+:is(#app,#modal) .default-button-preview>.mini-button{width:100%;display:block;background:#182020;padding:12px;border-radius:16px}
+:is(#app,#modal) .default-button-preview .button-led-preview{display:none}
+:is(#app,#modal) .default-button-preview .mini-screen{border-radius:8px}
+#app .compose-foot .object-overview[aria-pressed=true]{background:var(--green);color:white}
+#app .compose-screen .editorprops>.compose-tabs{margin-bottom:14px}

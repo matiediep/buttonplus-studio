@@ -226,7 +226,7 @@ function* designFields(state) {
   if (Array.isArray(screen.mainButtons?.lights)) for (const light of screen.mainButtons.lights)
    yield* objectFields(light,['frontColor','rearColor']);
  }
- for (const module of state.modules || []) {
+ for (const module of paletteModules(state)) {
   if (Array.isArray(module.measurements)) for (const object of module.measurements)
    yield* objectFields(object,['textColor']);
   if (Array.isArray(module.buttonLayouts)) for (const layout of module.buttonLayouts) {
@@ -256,6 +256,11 @@ function linkMatchingColors(state, palette=colors(state)) {
  }
 }
 function button(module,side){const value=module?.ledColors?.[side]||{};return {on:value.on===undefined?'soft-blue':value.on,off:value.off??null,pulse:value.pulse===true,pulseScreen:value.pulseScreen===true,pulseColor:value.pulseColor===undefined?'warm-white':value.pulseColor}}
+// Include unplaced buttons when checking whether a palette entry is in use.
+function paletteModules(state){
+ const owners=[...(state.pageTemplates||[]),...(state.panels||[]).flatMap(panel=>Array.isArray(panel.pages)?panel.pages:[])];
+ return [...(state.modules||[]),...owners.map(owner=>owner?.defaultButton).filter(Boolean)];
+}
 function validate(state){
  const palette=colors(state),ids=new Set(),names=new Set();
  if(!Array.isArray(palette)||palette.length<1||palette.length>100)throw new Error('Gebruik één tot honderd kleuren in het palet.');
@@ -269,7 +274,7 @@ function validate(state){
   const id=object[key+'Id'];
   if (id!==undefined && !ids.has(id)) throw new Error('Een ontwerp verwijst naar een ontbrekende paletkleur.');
  }
- for(const m of state.modules||[]){
+ for(const m of paletteModules(state)){
   if(m.ledColors!==undefined&&(!Array.isArray(m.ledColors)||m.ledColors.length!==2))throw new Error('Kies statuskleuren voor twee knoppen.');
   for(let side=0;side<2;side++){
    const raw=m.ledColors?.[side];

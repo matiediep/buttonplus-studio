@@ -221,7 +221,16 @@ function validateState(state) {
       }
     }
   }
-  for (const m of state.modules) {
+  // The unplaced default is appearance only. Validate it through the normal layout rules.
+  const owners=[...(state.pageTemplates||[]),...state.panels.flatMap(p=>Array.isArray(p.pages)?p.pages:[])];
+  const defaults=owners.filter(owner=>owner?.defaultButton!==undefined).map(owner=>owner.defaultButton);
+  for(const item of defaults){
+    required(item&&typeof item.left==='string'&&Array.isArray(item.actions)&&item.actions.length===2&&
+      item.actions.every(action=>action==='none')&&Array.isArray(item.buttonLayouts)&&item.buttonLayouts[0]&&
+      !item.actionTemplates&&!item.doubleActions&&!item.tripleActions&&!item.longpressActions&&!item.nativeViews,
+      'Ongeldige knopindeling.');
+  }
+  for (const m of [...state.modules,...defaults]) {
     required(m.top === undefined || typeof m.top === 'string', 'Ongeldig bovenlabel.');
     if (m.topLabels !== undefined) {
       required(Array.isArray(m.topLabels) && m.topLabels.length === 2 && m.topLabels.every(label => typeof label === 'string'), 'Gebruik twee tekstvelden voor de bovenlabels.');

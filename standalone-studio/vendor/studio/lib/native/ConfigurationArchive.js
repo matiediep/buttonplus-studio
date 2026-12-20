@@ -36,7 +36,8 @@ function selectState(state,id){
  const selectedScreens=state.screens.filter(s=>screens.has(s.id));
  const selectedModules=state.modules.filter(m=>modules.has(m.id));
  if(state.backgroundAssets){
-  const ids=BackgroundAssets.references(selectedScreens,selectedModules,state.globalElements);
+  const defaults=[...panel.pages,...(panelState.pageTemplates||[])].map(item=>item.defaultButton).filter(Boolean);
+  const ids=BackgroundAssets.references(selectedScreens,[...selectedModules,...defaults],state.globalElements);
   panelState.backgroundAssets=state.backgroundAssets.filter(asset=>ids.has(asset.id));
  }
  return structuredClone({...panelState,panels:[panel],screens:selectedScreens,modules:selectedModules});
@@ -146,7 +147,8 @@ function mergeState(current,incoming){
    for(const element of screen.elements)
     if(element.imageAssetId)element.imageAssetId=assets.get(element.imageAssetId)||element.imageAssetId;
   }
-  for(const module of source.modules)if(module.backgroundIds)module.backgroundIds=module.backgroundIds.map(id=>assets.get(id)||id);
+  const defaults=[...source.panels.flatMap(p=>p.pages),...(source.pageTemplates||[])].map(item=>item.defaultButton).filter(Boolean);
+  for(const module of [...source.modules,...defaults])if(module.backgroundIds)module.backgroundIds=module.backgroundIds.map(id=>assets.get(id)||id);
  }
  if(source.palette?.length)next.palette??=[];
  const templateDefaults=(source.pageTemplates||[]).flatMap(template=>Object.entries(Palette.templateColors[template.kind]||{})

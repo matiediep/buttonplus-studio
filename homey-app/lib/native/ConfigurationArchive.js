@@ -118,7 +118,8 @@ function mergeState(current,incoming){
    for(const element of screen.elements)
     if(element.imageAssetId)element.imageAssetId=assets.get(element.imageAssetId)||element.imageAssetId;
   }
-  for(const module of source.modules)if(module.backgroundIds)module.backgroundIds=module.backgroundIds.map(id=>assets.get(id)||id);
+  const defaults=[...source.panels.flatMap(p=>p.pages),...(source.pageTemplates||[])].map(item=>item.defaultButton).filter(Boolean);
+  for(const module of [...source.modules,...defaults])if(module.backgroundIds)module.backgroundIds=module.backgroundIds.map(id=>assets.get(id)||id);
  }
  if(source.palette?.length)next.palette??=[];
  const templateDefaults=(source.pageTemplates||[]).flatMap(template=>Object.entries(Palette.templateColors[template.kind]||{})

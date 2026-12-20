@@ -159,8 +159,11 @@ function copyPageParts(design,source,next,routes){
   };
   checkIcons(parts);
   checkIcons(next);
-  copyPageColors(design,library,parts);
-  copyPageAssets(design,library,parts);
+  // Include embedded appearances in resource remapping without adding them to the library.
+  const defaults=[next,...parts.pageTemplates].map(item=>item.defaultButton).filter(Boolean);
+  const resources={...parts,modules:[...parts.modules,...defaults]};
+  copyPageColors(design,library,resources);
+  copyPageAssets(design,library,resources);
  }
  for(const [field,items] of Object.entries(parts))if(items.length)library[field]=[...(state[field]||[]),...items];
  if(['screens','modules','pageTemplates','backgroundAssets'].some(field=>library[field]?.length>100))
@@ -175,7 +178,11 @@ function preparePageCopy(design,source,original,target){
  const next=structuredClone(original);
  next.id=newStudioUuid();
  delete next.canvasPosition;
- if(DevicePages.pageKind(design,original)==='fixed')delete next.templateId;
+ if(DevicePages.pageKind(design,original)==='fixed'){
+  const template=DevicePages.resolve(design,original.templateId);
+  if(template?.defaultButton)next.defaultButton=structuredClone(template.defaultButton);
+  delete next.templateId;
+ }
  const routes=copyPageRoutes(source,original,target,next,design);
  let library=state;
  if(source!==target){

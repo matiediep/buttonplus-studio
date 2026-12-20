@@ -46,7 +46,7 @@ function backgroundUploadForm(format,target,{fixed=false}={}) {
 }
 
 function backgroundCards(assets,{choose=false}={}) {
- const used=choose?null:BackgroundAssets.references(state.screens,state.modules,state.globalElements);
+ const used=choose?null:editorBackgroundReferences();
  return `<div class="background-grid">${assets.map(asset=>{
   const content=backgroundImage(asset,'background-thumbnail')+
    `<span>${esc(asset.name)}</span><small>${asset.target==='image'?'SVG':backgroundDimensions(asset.target)}</small>`;
@@ -512,7 +512,7 @@ document.addEventListener('click',event=>{
   catch(error){$('[data-background-choice-error]').textContent=studioError(error.message);}
  }else if(button.dataset.removeBackgroundAsset){
   const id=button.dataset.removeBackgroundAsset;
-  if(BackgroundAssets.references(state.screens,state.modules,state.globalElements).has(id))return;
+  if(editorBackgroundReferences().has(id))return;
   state.backgroundAssets=state.backgroundAssets.filter(asset=>asset.id!==id);
   persist();
   render();
@@ -524,4 +524,10 @@ function moduleBackgroundFields(module,side){
   <button type="button" data-open-button-background>${studioT('Achtergrondafbeelding')}</button>
   ${module.backgroundIds?.[side]?backgroundRemoveButton('data-remove-button-background'):''}
  </div>`;
+}
+
+/** Protect artwork used only by the default of a page or template. */
+function editorBackgroundReferences(){
+ const owners=[...(state.pageTemplates||[]),...(state.panels||[]).flatMap(panel=>panel.pages)];
+ return BackgroundAssets.references(state.screens,[...state.modules,...owners.map(item=>item.defaultButton).filter(Boolean)],state.globalElements);
 }
