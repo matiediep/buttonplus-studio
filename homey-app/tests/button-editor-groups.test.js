@@ -28,6 +28,34 @@ for(const base of ['../settings','../../standalone-studio/vendor/studio/settings
   return run;
  }
 
+ test(base+' clamps oversized button icons before validation and previews the saved page link size',()=>{
+  const run=editorContext();
+  run(fs.readFileSync(path.resolve(__dirname,base,'button-layout-ui.js'),'utf8'));
+  run(`function iconImage(){return '<img>'}
+   const item=editor.item;
+   item.icons=['sun','sun'];
+   item.buttonLayouts=[{type:3,size:24},{type:2,size:24}];
+   const input={dataset:{layoutField:'size',buttonIconSize:''},
+    get validity(){return {rangeOverflow:Number(this.value)>Number(this.max)}},
+    checkValidity(){return !this.validity.rangeOverflow}};`);
+  for(const [side,max] of [[0,50],[1,72]]){
+   run(`editor.moduleSide=${side};input.max=String(ButtonFaces.maxSize(item.buttonLayouts[editor.moduleSide].type));input.value='999'`);
+   assert.equal(run('applyButtonLayoutInput(input)'),true);
+   assert.equal(run('input.value'),String(max));
+   assert.equal(run('item.buttonLayouts[editor.moduleSide].size'),max);
+   assert.ok(run("shortcutIconPreview(item,editor.moduleSide,{icon:'sun',keepLayout:true})").includes('--face-size:'+max/1.6+'cqw'));
+   assert.equal(run("input.value='';applyButtonLayoutInput(input);item.buttonLayouts[editor.moduleSide].size"),'auto');
+  }
+  run(`const object={type:'icon',size:24};
+   item.buttonLayouts[1]={type:5,objects:[object]};
+   input.dataset={objectField:'size',layoutObject:'0',buttonIconSize:''};
+   document.querySelector=()=>null;
+   input.max='160';input.value='161';`);
+  assert.equal(run('applyButtonLayoutInput(input)'),true);
+  assert.equal(run('object.size'),160);
+  assert.equal(run("delete input.dataset.buttonIconSize;input.value='999';applyButtonLayoutInput(input)"),false);
+ });
+
  test(base+' opens with four escaped action summaries and keeps the selected group on side changes',()=>{
   const run=editorContext();
   const first=run('moduleEditor(editor.item)');

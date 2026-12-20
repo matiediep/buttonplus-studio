@@ -2388,6 +2388,12 @@ function iconImage(id,color,size=IconLibrary.BUTTON_SIZE){
  if(!icon)return '';
  return `<img class="builtin-icon" draggable="false" alt="${esc(iconDisplayName(icon))}" src="${esc('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(IconLibrary.svg(id,color||'#ffffff',size)))}">`;
 }
+/** Show the saved icon size for page links that retain the source button layout. */
+function shortcutIconPreview(module,side,shortcut) {
+ const color=ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF';
+ return shortcut.keepLayout?fixedFacePreview(module?.buttonLayouts?.[side],{icon:shortcut.icon,color},Boolean(shortcut.label)):
+  iconImage(shortcut.icon,color);
+}
 function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
  const top = shortcut?.label ?? ButtonFaces.topLabel(module,side);
  const color = activeColor || moduleLedColor(module, side);
@@ -2416,7 +2422,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
    <${screen} class="mini-screen${background?' has-background':''}" ${screenAttrs} style="--layout-label-color:${esc(!ButtonFaces.isMeasurement(module,side) && ColorPalette.fieldColor(state,module?.buttonLayouts?.[side],'labelColor','') || '')}">
      ${backgroundImage(background,'mini-screen-background')}
      ${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
-     <span class="mini-bottom">${shortcut?iconImage(shortcut.icon,ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF'):module ? moduleFace(module, side) : '—'}</span>
+     <span class="mini-bottom">${shortcut?shortcutIconPreview(module,side,shortcut):module ? moduleFace(module, side) : '—'}</span>
    </${screen}>
  </div>`;
 }
@@ -2438,8 +2444,12 @@ function moduleFace(module, side) {
  if (layout?.type === 5) return freeButtonPreview(layout);
  const face = ButtonFaces.layoutFace(state, module, side, modulePreviewOn(module, side));
  if(layout?.textFit&&!face.icon)return fittedPreview(layout,face.text,{width:160,height:ButtonFaces.topLabel(module,side)?57:80},face.color,true);
- const pixels = Number.isInteger(layout?.size) ? layout.size :
-   IconLibrary.dimmerButtonSize(face.icon, Boolean(ButtonFaces.topLabel(module, side)));
+ return fixedFacePreview(layout,face,Boolean(ButtonFaces.topLabel(module,side)));
+}
+
+/** Apply fixed button sizing to regular buttons and page links alike. */
+function fixedFacePreview(layout,face,labeled) {
+ const pixels = Number.isInteger(layout?.size) ? layout.size : IconLibrary.dimmerButtonSize(face.icon,labeled);
  const size = pixels ? `--face-size:${pixels/1.6}cqw;` : '';
  return `<span class="mini-face-content" style="${DisplayModel.fontStyle(layout)};${size}color:${esc(face.color || '#FFFFFF')}">${face.icon ? iconImage(face.icon, face.color) : esc(face.text)}</span>`;
 }
@@ -2451,7 +2461,7 @@ function refreshButtonIcons(side, mode) {
 
 function openIconPicker(target,onChoose=null){
  if(!editor&&!onChoose)return;iconTarget=target;iconChoiceCallback=onChoose;
- const d=$('#icon-picker');d.innerHTML=`<div class="modalhead"><div><h2>${studioT("Kies een icoon")}</h2><p>${studioT("⟦0⟧ ingebouwde iconen · werken zonder internet", {0: IconLibrary.items.length})}</p></div><button data-action="close-icons" aria-label="${studioT("Iconenvenster sluiten")}">✕</button></div><div class="modalbody"><div class="icon-filters"><label class="field"><span>${studioT("Zoeken")}</span><input id="icon-search" placeholder="${studioT("Bijvoorbeeld volume, volgende of lamp")}"></label><label class="field"><span>${studioT("Categorie")}</span><select id="icon-category"><option value="">${studioT("Alle categorieën")}</option>${IconLibrary.categories.map(c=>`<option value="${esc(c)}">${esc(studioT(c))}</option>`).join('')}</select></label></div><div id="icon-grid" class="icon-grid"></div>${editor?.kind==='modules'?`<p class="muted">${studioT("Kleine knoppen gebruiken iconen van 48 × 48 pixels op een scherm van 160 × 80 pixels. De ingestelde knopactie blijft behouden.")}</p>`:''}</div>`;
+ const d=$('#icon-picker');d.innerHTML=`<div class="modalhead"><div><h2>${studioT("Kies een icoon")}</h2><p>${studioT("⟦0⟧ ingebouwde iconen · werken zonder internet", {0: IconLibrary.items.length})}</p></div><button data-action="close-icons" aria-label="${studioT("Iconenvenster sluiten")}">✕</button></div><div class="modalbody"><div class="icon-filters"><label class="field"><span>${studioT("Zoeken")}</span><input id="icon-search" placeholder="${studioT("Bijvoorbeeld volume, volgende of lamp")}"></label><label class="field"><span>${studioT("Categorie")}</span><select id="icon-category"><option value="">${studioT("Alle categorieën")}</option>${IconLibrary.categories.map(c=>`<option value="${esc(c)}">${esc(studioT(c))}</option>`).join('')}</select></label></div><div id="icon-grid" class="icon-grid"></div>${editor?.kind==='modules'?`<p class="muted">${studioT("Bij een vaste indeling is een icoon maximaal 50 px met bovenlabel en 72 px zonder bovenlabel. De knopactie blijft behouden.")}</p>`:''}</div>`;
  renderIconGrid();d.showModal();$('#icon-search').focus();
 }
 function renderIconGrid() {
