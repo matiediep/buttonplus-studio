@@ -1278,26 +1278,27 @@ function screenObjectInfo(element) {
 }
 
 // Use the original element index even when layers overlap or some objects are hidden.
-function screenObjectList(screen) {
- const active=new Set(screenSelection());
+function screenObjectList(screen,free=false) {
+ const active=new Set(free?[]:screenSelection());
  const rows=screen.elements.map((element,index)=>{
   if(!DisplayModel.visibleOn(element,screen.id))return '';
   const {name,detail}=screenObjectInfo(element);
   const glyph=screenAddGlyphs[element.type==='rectangle'?'shape':element.type]||screenAddGlyphs.image;
   const image=element.type==='icon'?iconImage(element.icon,'#12654e',20):'';
-  const multiple=editor.selectByTap||active.size>1;
-  return `<button type="button" data-action="screen-object" data-value="${index}" ${multiple?'aria-pressed="'+active.has(index)+'"':''}>
+  const multiple=!free&&(editor.selectByTap||active.size>1);
+  const action=free?'data-free-list-object':'data-action="screen-object"';
+  return `<button type="button" ${action} data-value="${index}" ${multiple?'aria-pressed="'+active.has(index)+'"':''}>
    ${image?`<span aria-hidden="true">${image}</span>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`}
    <span>${esc(name)}</span><small>${esc(detail)}</small><span aria-hidden="true">${multiple?(active.has(index)?'☑':'☐'):'›'}</span>
   </button>`;
  }).filter(Boolean);
  if(screen.backgroundId||screen.background){
-  const asset=mainBackgroundAsset(screen);
-  if(asset)rows.push(backgroundObjectRow(asset,'data-action="screen-background"',editor.selectByTap||active.size>1));
+  const asset=free?BackgroundAssets.get(state,screen.backgroundId,'button'):mainBackgroundAsset(screen);
+  if(asset)rows.push(backgroundObjectRow(asset,free?'data-free-background':'data-action="screen-background"',!free&&(editor.selectByTap||active.size>1)));
  }
  return `<div class="object-heading"><h3>${studioT('Objecten op dit scherm')}</h3><small>${rows.length}</small></div>
   ${rows.length?`<div class="object-list">${rows.join('')}</div>`:''}
-  ${hiddenScreenElementsHTML(screen)}`;
+  ${free?'':hiddenScreenElementsHTML(screen)}`;
 }
 
 // Return from either a selected object or the physical button settings.
@@ -1327,6 +1328,14 @@ function selectInsertedScreenObjects(first) {
 }
 function hasSelectedScreenObject(){
  return editor?.kind==='screens'&&!editor.editMainButtons&&screenSelection().length===1&&Boolean(editor.item.elements[selected]);
+}
+/** Open the active canvas list with the existing object overview command. */
+function panelObjectListButton(command){
+ const label=esc(studioT('Alle objecten'));
+ return `<button type="button" class="object-overview" ${command} title="${label}" aria-label="${label}">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true">
+   <path d="M9 5h12M9 12h12M9 19h12"/><path stroke-width="3.5" d="M3.5 5h.01M3.5 12h.01M3.5 19h.01"/>
+  </svg></button>`;
 }
 // Keep the accessible name and the picker title in sync.
 function objectCopyLabel(count){
@@ -2093,7 +2102,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   const index=selected;
   setScreenSelection([]);
   const hidden=index>=0&&!DisplayModel.visibleOn(editor.item.elements[index],editor.item.id);
-  redrawEditorAt(background?'[data-action="screen-background"]':index<0?'.object-toolbar summary':`[data-action="${hidden?'select-hidden-element':'screen-object'}"][data-value="${index}"]`);
+  const overview=editor.inlineScreen?'.compose-screen .object-list button':'.object-toolbar summary';
+  redrawEditorAt(background?'[data-action="screen-background"]':index<0?overview:`[data-action="${hidden?'select-hidden-element':'screen-object'}"][data-value="${index}"]`);
   return;
  }
  if(a==='screen-object'){

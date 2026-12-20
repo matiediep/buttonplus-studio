@@ -169,7 +169,7 @@ function freeButtonAddMenu(module, side) {
   `<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
  if(!editor.inlineKey)return menu+toggle;
  const index=selectedFreeField(side,layout.objects.length);
- return freeTrashButton(index)+menu+toggle+`<div class="free-object-tools" data-free-object-tools="${index}">${freeObjectTools(index)}</div>`;
+ return freeTrashButton(index)+menu+panelObjectListButton('data-free-overview')+toggle+`<div class="free-object-tools" data-free-object-tools="${index}">${freeObjectTools(index)}</div>`;
 }
 
 function defaultFreeObject(type, index) {
@@ -298,6 +298,8 @@ function freeSelectedFields(object,index) {
 function freeSelectionProperties(objects,side,indices){
  if(indices.length>1)return alignmentTools(indices.map(i=>objects[i]));
  if(indices.length)return freeSelectedFields(objects[indices[0]],indices[0]);
+ if(editor.inlineKey&&!editor.buttonBackgroundOpen?.[side])
+  return `<div id="free-button-background-panel">${screenObjectList({elements:objects,backgroundId:editor.item.backgroundIds?.[side]},true)}</div>`;
  return editor.item.backgroundIds?.[side]?freeButtonBackgroundProperties(editor.item,side):'';
 }
 
@@ -307,7 +309,7 @@ function freeButtonFields(layout,side) {
  const indices=freeIndices(side,objects.length);
  return `<section class="free-button-properties" aria-label="${studioT('Eigenschappen')}">
   <h4>${studioT('Eigenschappen')}</h4>
-  <p data-free-prompt ${!indices.length&&!editor.buttonBackgroundOpen?.[side]?'':'hidden'}>${studioT('Selecteer een onderdeel.')}</p>
+  <p data-free-prompt ${!editor.inlineKey&&!indices.length&&!editor.buttonBackgroundOpen?.[side]?'':'hidden'}>${studioT('Selecteer een onderdeel.')}</p>
   <div data-free-selected-object="${selected}">${freeSelectionProperties(objects,side,indices)}</div>
   ${editor.inlineKey?'':`<div class="screen-object-tools free-object-tools" data-free-object-tools="${selected}">${freeObjectTools(selected)}</div>`}
  </section>`;
@@ -403,7 +405,7 @@ function selectFreeField(index,multiple=null) {
   tools.innerHTML=freeObjectTools(index);
  }
  const prompt=$('[data-free-prompt]');
- if(prompt)prompt.hidden=!!multiple||index!==-1;
+ if(prompt)prompt.hidden=!!editor.inlineKey||!!multiple||index!==-1;
  const properties=$('[data-free-selected-object]');
  if(properties&&(hadBackground||previous||multiple||Number(properties.dataset.freeSelectedObject)!==index)){
   properties.dataset.freeSelectedObject=index;
@@ -545,9 +547,25 @@ document.addEventListener('click',event=>{
   if(editor.inlineKey&&!editor.freeSelectByTap&&group?.length)selectFreeCanvasObject(group.at(-1));
   return;
  }
+ if(event.target.closest('[data-free-overview]')){
+  editor.freeSelectByTap=false;
+  selectFreeField(-1);
+  $('[data-free-multiple]')?.setAttribute('aria-pressed','false');
+  $('[data-free-selected-object] .object-list button')?.focus();
+  return;
+ }
+ const row=event.target.closest('[data-free-list-object]');
+ if(row){
+  const index=Number(row.dataset.value);
+  if(!freeMeasurement(index))return;
+  if(editor.freeSelectByTap)toggleFreeObject(index);
+  else selectFreeCanvasObject(index);
+  showFreeObjectProperties();
+  return;
+ }
  if(event.target.closest('[data-free-background-back]')){
   selectFreeField(-1);
-  $('#free-button-background-panel [data-free-background]')?.focus({preventScroll:true});
+  $('[data-free-selected-object] [data-free-background]')?.focus({preventScroll:true});
   return;
  }
  if (event.target.closest('[data-free-background]')) {

@@ -316,7 +316,7 @@ for(const edition of editions){
   assert.match(html(),/compose-foot[^]*screen-trash[^]*duplicate-screen-object[^]*back-screen-object[^>]*disabled[^]*compose-inspector/);
   ui.editor.item.elements[0].text='Pending';
   const draft=ui.editor;
-  assert.match(html(),/compose-foot[^]*screen-trash[^]*summary class="object-plus"[^]*screen-multiselect"\s+aria-pressed="false"[^]*duplicate-screen-object[^]*back-screen-object/);
+  assert.match(html(),/compose-foot[^]*screen-trash[^]*summary class="object-plus"[^]*data-action="screen-overview"[^>]*aria-label="Alle objecten">[^]*<svg[^]*screen-multiselect"\s+aria-pressed="false"[^]*duplicate-screen-object[^]*back-screen-object/);
   assert.doesNotMatch(html(),/Naam in de bibliotheek/);
   assert.doesNotMatch(html(),/data-action="remove-element" disabled/);
   assert.doesNotMatch(html(),/compose-copy|Bestaande pagina kopiëren/);
@@ -394,6 +394,10 @@ for(const edition of editions){
   assert.match(ui.freeSelectionProperties([],0,[]),/data-free-background/);
   assert.equal(ui.freeSelectionProperties([{}],0,[0]),'object-fields');
   assert.equal(ui.freeSelectionProperties([],1,[]),'');
+  ui.editor.inlineKey=true;
+  const objects=[{type:'text',text:'Titel'},{type:'circle'}];
+  assert.match(ui.freeSelectionProperties(objects,0,[]),/Objecten op dit scherm<\/h3><small>3[^]*data-free-list-object data-value="0"[^]*Titel[^]*Cirkel[^]*data-free-background/);
+  assert.doesNotMatch(ui.freeSelectionProperties(objects,1,[]),/data-free-background|data-action="screen-object"/);
  });
  test(edition+' uses the same labelled icon for both selection switches and keeps the last object',()=>{
   const {ui}=fixture();
@@ -429,6 +433,15 @@ for(const edition of editions){
   click();
   assert.equal(button['aria-pressed'],false);
   assert.equal(ui.selected,0);
+  ui.editor.item.buttonLayouts[0].objects=[{type:'text'}];
+  ui.editor.freeSelectByTap=true;
+  ui.selectFreeField=index=>{ui.selected=index;};
+  const command=(name,value)=>handlers.forEach(fn=>fn({target:{closest:key=>key===name?{dataset:{value}}:null}}));
+  command('[data-free-overview]');
+  assert.equal(ui.selected,-1);
+  assert.equal(ui.editor.freeSelectByTap,false);
+  command('[data-free-list-object]','0');
+  assert.equal(ui.selected,0);
  });
  test(edition+' enables the object plus only for editable screens, independent of selection',()=>{
   const {ui}=fixture();
@@ -441,7 +454,7 @@ for(const edition of editions){
    item:{buttonLayouts:[{type:1},{type:5,objects:[]}]}};
   assert.match(controls(),disabled);
   ui.editor.moduleSide=1;
-  assert.match(controls(),/data-layout-remove="-1" disabled[^]*summary class="object-plus"[^]*data-layout-add="text"[^]*MQTT-afbeelding[^]*data-free-multiple[^]*data-duplicate-free-objects[^]*data-back-free-objects/);
+  assert.match(controls(),/data-layout-remove="-1" disabled[^]*summary class="object-plus"[^]*data-layout-add="text"[^]*MQTT-afbeelding[^]*data-free-overview[^>]*aria-label="Alle objecten"[^]*data-free-multiple[^]*data-duplicate-free-objects[^]*data-back-free-objects/);
   assert.doesNotMatch(controls(),/Weersjablonen/);
   ui.editor.item.buttonLayouts[1].objects.push({type:'text'});
   ui.editor.freeFields=[-1,0];
