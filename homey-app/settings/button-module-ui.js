@@ -128,11 +128,99 @@ function clearSelectedModuleSide() {
  redrawEditorAt('[data-clear-module-side]');
 }
 
+/** Keep the optional background as the only removable layer in a fixed layout. */
+function fixedButtonTrash(){
+ return screenTrashButton(0,'data-fixed-trash data-remove-button-background');
+}
+
+/** Match the visible content, leaving the space around text and icons for the background. */
+function fixedButtonHit(screen,x,y,hasBackground,measurement){
+ const contains=box=>{
+  return x>=box.left&&x<box.right&&y>=box.top&&y<box.bottom;
+ };
+ const top=screen.querySelector('.mini-top');
+ const label=top&&contains(top.getBoundingClientRect());
+ const row=label?top:screen.querySelector('.mini-bottom');
+ if(!row)return null;
+ if(!label&&Array.from(row.querySelectorAll('img')).some(img=>contains(img.getBoundingClientRect())))return 'icon';
+ if(hasBackground){
+  const fitted=row.querySelector('.display-text');
+  if(fitted){
+   if(!contains(fitted.getBoundingClientRect()))return 'background';
+  }else{
+   const range=document.createRange();
+   const content=row.querySelector('span')||row;
+   const hit=Array.from(content.childNodes).some(node=>{
+    if(node.nodeType!==3||!node.textContent.trim())return false;
+    range.selectNodeContents(node);
+    return Array.from(range.getClientRects()).some(contains);
+   });
+   if(!hit)return 'background';
+  }
+ }
+ if(label)return 'label';
+ if(measurement)return 'value';
+ return row.querySelector('img')?'icon':'text';
+}
+
+/** Reflect the open inspector in the preview and toolbar, including after a redraw. */
+function syncFixedButtonSelection(){
+ if(editor?.kind!=='modules')return;
+ const side=buttonActionSide();
+ const root=document.querySelector(editor.inlineKey&&!editor.drawTemplateButton?'#app':'#modal');
+ const trash=root?.querySelector('[data-fixed-trash]');
+ if(!trash)return;
+ const active=editor.moduleGroup==='display';
+ const section=active&&root.querySelector('details[name="screen-editor-module-'+side+'"][open]');
+ const part=section?.dataset.screenSection;
+ const background=part==='background'&&!!editor.item.backgroundIds?.[side];
+ trash.disabled=!background;
+ trash.title=studioT(background?'Achtergrond verwijderen':'Onderdeel verwijderen');
+ trash.setAttribute('aria-label',trash.title);
+ const screen=root.querySelector(fixedButtonScreen);
+ if(!screen)return;
+ const label=part==='text'&&screen.querySelector('.mini-top')&&
+  (editor.fixedLabel||!section.querySelector('[data-face-text]'));
+ screen.dataset.fixedPart=label?'label':part==='background'&&!background?'':part||'';
+}
+
+const fixedButtonScreen='.default-button-preview .mini-screen, .module-editor-preview [data-module-preview-select][aria-pressed="true"], [data-compose-canvas] .preview-key[data-action="compose-select"][aria-pressed="true"] .mini-screen';
+
+/** Open the matching field before the surrounding button can change the panel selection. */
+document.addEventListener('click',event=>{
+ if(editor?.kind!=='modules'||editor.moduleGroup!=='display')return;
+ const screen=event.target.closest(fixedButtonScreen);
+ const side=buttonActionSide();
+ if(!screen||activeFreeButtonLayout(editor.item,side))return;
+ const part=fixedButtonHit(screen,event.clientX,event.clientY,editor.item.backgroundIds?.[side],ButtonFaces.measurement(editor.item,side));
+ if(!part)return;
+ const root=screen.closest('#app,#modal');
+ const section=root?.querySelector('details[name="screen-editor-module-'+side+'"][data-screen-section="'+(part==='label'?'text':part)+'"]');
+ if(!section)return;
+ event.preventDefault();
+ event.stopPropagation();
+ editor.fixedLabel=part==='label';
+ section.open=true;
+ const mode=modulePreviewOn(editor.item,side)?'on':'off';
+ const field=part==='label'?'[data-top-label],[data-measure-style="topLabel"]':
+  part==='text'?'[data-face-text="'+mode+'"]':part==='icon'?'[data-value="module-'+side+'-'+mode+'"]':'summary';
+ const target=section.querySelector(field)||section.querySelector('summary');
+ target.focus({preventScroll:true});
+ section.querySelector('summary').scrollIntoView({block:'nearest'});
+ target.scrollIntoView({block:'nearest'});
+ syncFixedButtonSelection();
+},true);
+
+document.addEventListener('toggle',event=>{
+ if(event.target.matches?.('details[name^="screen-editor-module-"]')&&event.target.isConnected)syncFixedButtonSelection();
+},true);
+
 function moduleEditorPreview(module) {
  const side = buttonActionSide();
  return `${freeButtonAddMenu(module,side)}
  <div class="module-editor-workspace">
   ${moduleEditorScreenPreview(module,side)}
+  ${activeFreeButtonLayout(module,side)?'':fixedButtonTrash()}
   <div class="screen-side-links" role="group" aria-label="${studioT('Knop kiezen')}">
    ${[0,1].map(index=>`<button type="button" data-module-side="${index}" aria-controls="module-settings"
     aria-pressed="${index===side}">${studioT(index?'Rechterknop':'Linkerknop')}</button>`).join('')}
@@ -151,6 +239,7 @@ function selectModuleGroup(group) {
  if(!panel)return;
  for(const button of panel.querySelectorAll('[data-module-group]'))button.setAttribute('aria-pressed',String(button.dataset.moduleGroup===group));
  for(const section of panel.querySelectorAll('[data-module-panel]'))section.hidden=section.dataset.modulePanel!==group;
+ syncFixedButtonSelection();
 }
 
 /** Show the layout choice before the fields specific to that layout. */

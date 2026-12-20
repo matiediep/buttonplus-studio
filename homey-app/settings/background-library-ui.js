@@ -522,7 +522,6 @@ document.addEventListener('click',event=>{
 function moduleBackgroundFields(module,side){
  return `<div class="row">
   <button type="button" data-open-button-background>${studioT('Achtergrondafbeelding')}</button>
-  ${module.backgroundIds?.[side]?backgroundRemoveButton('data-remove-button-background'):''}
  </div>`;
 }
 

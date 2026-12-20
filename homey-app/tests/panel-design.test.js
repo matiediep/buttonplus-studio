@@ -37,6 +37,33 @@ for(const edition of editions){
   vm.runInContext(source,ui);
   return {ui,p,pg};
  }
+ test(edition+' selects visible fixed button parts and only enables deletion for the selected background',()=>{
+  const {ui}=fixture();
+  const rect=(left,top,right,bottom)=>({getBoundingClientRect:()=>({left,top,right,bottom})});
+  const icon=rect(50,30,90,70);
+  const label={...rect(0,0,160,23),querySelector:()=>null,childNodes:[{nodeType:3,textContent:'Test'}]};
+  const row={querySelectorAll:()=>[icon],querySelector:key=>key==='img'?icon:rect(90,35,135,65)};
+  const screen={dataset:{},querySelector:key=>key==='.mini-top'?label:row};
+  ui.document.createRange=()=>({selectNodeContents(){},getClientRects:()=>[{left:40,top:2,right:120,bottom:22}]});
+  const hit=(x,y)=>ui.fixedButtonHit(screen,x,y,true,true);
+  assert.equal(hit(80,10),'label');
+  assert.equal(hit(5,10),'background');
+  assert.equal(hit(65,35),'icon');
+  assert.equal(hit(120,50),'value');
+  assert.equal(hit(150,55),'background');
+  const trash={setAttribute(){}};
+  const section={dataset:{},querySelector:()=>null};
+  ui.document.querySelector=()=>({querySelector:key=>key==='[data-fixed-trash]'?trash:key.startsWith('details')?section:screen});
+  ui.editor={kind:'modules',inlineKey:true,moduleGroup:'display',item:{backgroundIds:['photo',null]}};
+  for(const part of ['background','text','icon','value','display','background']){
+   section.dataset.screenSection=part;
+   ui.syncFixedButtonSelection();
+   assert.equal(trash.disabled,part!=='background');
+  }
+  ui.editor.moduleSide=1;
+  ui.syncFixedButtonSelection();
+  assert.ok(trash.disabled);
+ });
  test(edition+' moves selected layers back together and disables the icon at the back',()=>{
   const {ui}=fixture();
   const studio=readFileSync(file('studio'),'utf8');

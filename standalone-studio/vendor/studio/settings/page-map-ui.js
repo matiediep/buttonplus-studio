@@ -1812,13 +1812,14 @@ function leavePanelEditor(next){
 function panelObjectControls(){
  if(editor?.defaultButton){
   const list=DevicePages.designTemplate(DevicePages.pageKind(state,page()))?panelObjectListButton('data-action="compose-object-list"'):'';
-  return list+screenSettingsButton()+freeButtonAddMenu(editor.item,0);
+  const tools=freeButtonAddMenu(editor.item,0);
+  return (tools?'':fixedButtonTrash())+list+screenSettingsButton()+tools;
  }
  if(editor?.inlineScreen)return mainScreenTrashButton()+screenObjectToolbar(editor.item)+
   panelObjectListButton('data-action="screen-overview"')+screenSettingsButton()+screenMultiSelectButton()+screenLayerControls();
  if(editor?.inlineKey&&editor.kind==='modules'&&editor.moduleGroup==='display'){
   const tools=freeButtonAddMenu(editor.item,editor.moduleSide??0);
-  if(tools)return tools;
+  return tools||fixedButtonTrash()+screenAddMenu('');
  }
  return screenTrashButton(0)+screenAddMenu('');
 }

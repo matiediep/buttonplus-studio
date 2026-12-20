@@ -1762,6 +1762,13 @@ dialog[open], dialog .modalbody {
 #background-picker .image-library-upload .background-upload{margin-top:12px}
 #background-picker :is([data-background-choice-error],[role="status"]):empty{display:none}
 
+/** Indicate the selected fixed part without moving the rendered content. */
+.mini-screen[data-fixed-part="background"]::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px #65caa7;pointer-events:none;z-index:2}
+.mini-screen[data-fixed-part="label"] .mini-top,
+.mini-screen[data-fixed-part="icon"] .mini-bottom img,
+.mini-screen[data-fixed-part="text"] .mini-bottom>span,
+.mini-screen[data-fixed-part="value"] .mini-bottom>span{outline:2px solid #65caa7;outline-offset:-2px}
+.default-button-preview .mini-screen{cursor:pointer}
 .mini-screen.has-background{position:relative;overflow:hidden}
 .mini-screen-background{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mini-screen.has-background>:is(.mini-top,.mini-bottom){z-index:1;position:relative}

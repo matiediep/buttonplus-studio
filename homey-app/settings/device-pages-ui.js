@@ -1467,7 +1467,7 @@ function bindTemplateShortcut(form,item,name){
    modal(studioT('Standaardknop'),template.name,
     `<div class="compose-work"><section class="box previewbox">
      <div data-compose-canvas>${defaultButtonPreview()}</div>
-     <div class="compose-foot">${freeButtonAddMenu(editor.item,0)}</div></section>
+     <div class="compose-foot">${freeButtonAddMenu(editor.item,0)||fixedButtonTrash()}</div></section>
      <section class="box compose-inspector"><div class="compose-inline" id="module-settings">
       <p id="module-settings-error" role="alert" hidden></p>${moduleEditor(editor.item)}
      </div></section></div>`,
