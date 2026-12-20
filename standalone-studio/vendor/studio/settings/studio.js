@@ -1275,15 +1275,23 @@ function removableScreenSelection(){
 function studioTrashIcon(){
  return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>';
 }
+/** Keep the library control contextual and use the panel footer for inline editing. */
 function screenObjectRemoveButton(){
+ if(editor?.inlineScreen)return '';
  const count=removableScreenSelection().length;
- if(!count)return '';
- const label=esc(studioT(count===1?'Onderdeel verwijderen':'Geselecteerde onderdelen verwijderen'));
- return `<button type="button" class="remove-screen-object screen-trash" data-action="remove-element" title="${label}" aria-label="${label}">${studioTrashIcon()}</button>`;
+ return count?screenTrashButton(count):'';
+}
+
+/** Use the same icon and accessible selection label in both editors. */
+function screenTrashButton(count){
+ const label=esc(studioT(count<=1?'Onderdeel verwijderen':'Geselecteerde onderdelen verwijderen'));
+ return `<button type="button" class="remove-screen-object screen-trash" data-action="remove-element" ${count?'':'disabled'} title="${label}" aria-label="${label}">${studioTrashIcon()}</button>`;
 }
 /** Update commands that depend on the selection without replacing the canvas during a drag. */
 function syncScreenObjectTools(){
  if(editor.inlineScreen){
+  const trash=$('.compose-foot .screen-trash');
+  if(trash)trash.outerHTML=screenTrashButton(removableScreenSelection().length);
   const toggle=$('.compose-foot .screen-multiselect-toggle');
   if(toggle){
    toggle.hidden=!screenSelection().length;
@@ -1370,7 +1378,8 @@ function removeScreenElement(){
  if(!indices.length)return false;
  const screen=editor.item;
  for(const index of indices.sort((a,b)=>b-a))screen.elements.splice(index,1);
- const previous=indices.length===1
+ if(editor.inlineScreen)editor.selectByTap=false;
+ const previous=!editor.inlineScreen&&indices.length===1
   ? screen.elements.findLastIndex((element,index)=>index<indices[0]&&DisplayModel.visibleOn(element,screen.id))
   : -1;
  setScreenSelection(previous<0?[]:[previous]);
@@ -1836,7 +1845,7 @@ function options(arr,current){return arr.map(v=>`<option ${v===current?'selected
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled||handleTemplateBackClick(e,b))return;const a=b.dataset.action,v=b.dataset.value;
  if(editor?.inlineKey&&a==='save-panel-draft')return $('.compose-inline [data-action="save-design"]').click();
  if(editor?.inlineKey&&b.closest('#app')&&(!b.closest('.compose-inspector')||b.closest('.compose-page-actions,.compose-panel-options'))&&
-    !a.startsWith('compose-')&&a!=='screen-multiselect'){
+    !a.startsWith('compose-')&&!b.closest('.compose-foot')){
   return leavePanelEditor(()=>{if(b.isConnected)b.click();else render();});
  }
  if(view==='config'&&b.closest?.('#app')&&$('#app [data-compose-devices]')?.hasChanges?.())return;
@@ -1996,6 +2005,7 @@ function selectPage(id, fromPreview = false) {
  if (!fromPreview && pageId!==id) {
   resetPreviewHistory(panel(),false);
  }
+ if(fromPreview&&pageId!==id&&typeof panelDesign!=='undefined'&&panelDesign.mode==='edit')panelDesign={mode:'edit',slot:-1};
  pageId=id;
  render();
 }

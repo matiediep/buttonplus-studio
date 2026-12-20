@@ -53,6 +53,7 @@ const StudioMessages = {
   "Kies een ontwerp": ["Choose a design","Choisir un design","Entwurf auswählen","Elegir un diseño"],
   "Onderdeel losmaken": ["Detach component","Détacher le composant","Komponente lösen","Desvincular componente"],
   "Paneel ontwerpen": ["Design panel","Concevoir le panneau","Panel gestalten","Diseñar panel"],
+  "Lang": ["Long","Long","Lang","Larga"],
   "Live testen": ["Live test","Test en direct","Live testen","Prueba en vivo"],
   "Pagina": ["Page","Page","Seite","Página"],
   "Pagina beheren": ["Manage page","Gérer la page","Seite verwalten","Gestionar página"],

@@ -158,6 +158,15 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   assert.equal(context.removeScreenElement(),true);
   assert.deepEqual(Array.from(editor.screenSelection),[0]);
   assert.equal(focus.at(-1),'[data-element="0"]');
+  editor.inlineScreen=true;
+  editor.selectByTap=true;
+  item.elements.push({type:'text',text:'F'});
+  context.setScreenSelection([1]);
+  assert.equal(context.removeScreenElement(),true);
+  assert.equal(editor.screenSelection.length,0);
+  assert.equal(editor.selectByTap,false);
+  assert.equal(item.elements.length,1);
+
  });
 }
 for(const root of ['homey-app/settings','standalone-studio/vendor/studio/settings']){

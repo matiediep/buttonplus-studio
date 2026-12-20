@@ -26,6 +26,8 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('device-pages-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function removableScreenSelection()'),studio.indexOf('function syncScreenObjectTools()')),ui);
   vm.runInContext(source,ui);
   return {ui,p,pg};
  }
@@ -128,6 +130,47 @@ for(const edition of editions){
    }
   }
  });
+ test(edition+' enables only runnable test presses and tests the selected side without changing its edit tab',async()=>{
+  const {ui,p,pg}=fixture();
+  const calls=[];
+  Object.assign(ui,{actionLabel:key=>key,MqttModel:require(file('mqtt-model')),NumericActions:require(file('numeric-actions')),
+   testPreviewButton:(_,action)=>calls.push(action)});
+  const module=ui.state.modules[0];
+  module.actions=['none','on|lamp|onoff'];
+  module.doubleActions=['off|lamp|onoff','none'];
+  module.tripleActions=['none','toggle|lamp|onoff'];
+  module.longpressActions=['none','off|lamp|onoff'];
+  const bar=()=>ui.panelTestBar(p,pg);
+  assert.equal((bar().match(/disabled/g)||[]).length,4);
+  ui.inspectDesignKey(3);
+  assert.equal((bar().match(/disabled/g)||[]).length,1);
+  assert.match(bar(),/data-value="double"[^>]+disabled/);
+  const press=gesture=>ui.panelDesignAction({isConnected:true},'test-key',gesture);
+  for(const gesture of DevicePages.navigationGestures)await press(gesture);
+  assert.deepEqual(calls,['on|lamp|onoff','toggle|lamp|onoff','off|lamp|onoff']);
+  assert.equal(vm.runInContext('panelDesign.gesture',ui),'click');
+  ui.editor={inlineKey:true,kind:'modules',item:{actions:['none','toggle|new|onoff']}};
+  await press('click');
+  assert.equal(calls.at(-1),'toggle|new|onoff');
+  assert.equal(module.actions[1],'on|lamp|onoff');
+  ui.studioActionLocked=()=>true;
+  assert.equal((bar().match(/disabled/g)||[]).length,4);
+  await press('click');
+  assert.equal(calls.length,4);
+ });
+ test(edition+' keeps the PIN interstitial on navigation tests and ignores disconnected buttons',async()=>{
+  const {ui,p,pg}=fixture();
+  pg.navigation={8:{page:'b',gesture:'triple',pin:{templateId:'pin'}}};
+  ui.inspectDesignKey(5);
+  const seen=[];
+  ui.panelKeyNodes=()=>Array(6).fill({});
+  ui.testPanelPin=(node,panel,page,link,action)=>seen.push([link.pin.templateId,action]);
+  ui.testPreviewButton=()=>assert.fail('bypassed PIN');
+  await ui.panelDesignAction({isConnected:false},'test-key','triple');
+  assert.equal(seen.length,0);
+  await ui.panelDesignAction({isConnected:true},'test-key','triple');
+  assert.deepEqual(seen,[['pin','page|b']]);
+ });
  test(edition+' keeps page commands together and preserves the selected object while viewing panel settings',async()=>{
   const {ui,p,pg}=fixture();
   const original={id:'main',name:'Shared screen',elements:[{type:'text',text:'Value'}]};
@@ -146,6 +189,7 @@ for(const edition of editions){
   assert.match(html(),/data-compose-page[\s\S]*compose-add[\s\S]*compose-manage/);
   assert.doesNotMatch(ui.designPagePicker(p,pg),/Startpagina/);
   assert.doesNotMatch(html(),/screen-multiselect|Naam in de bibliotheek/);
+  assert.match(html(),/compose-tests[^]*compose-copy[^]*data-action="remove-element" disabled/);
   ui.editor={kind:'screens',inlineKey:true,inlineScreen:true,item:structuredClone(original),screenSelection:[]};
   assert.match(html(),/data-action="screen-multiselect"\s+hidden/);
   ui.editor.screenSelection=[0];
@@ -153,6 +197,8 @@ for(const edition of editions){
   const draft=ui.editor;
   assert.match(html(),/compose-foot[^]*screen-multiselect"\s+aria-pressed="false"[^]*compose-copy/);
   assert.doesNotMatch(html(),/Naam in de bibliotheek/);
+  assert.doesNotMatch(html(),/data-action="remove-element" disabled/);
+  assert.match(html(),/compose-copy[^]*screen-trash[^]*Onderdeel verwijderen/);
   await ui.panelDesignAction({},'manage');
   assert.match(html(),/Naam in de bibliotheek[^]*design-name[^]*Paneelinstellingen/);
   assert.doesNotMatch(html(),/screen-multiselect|Objectvelden/);

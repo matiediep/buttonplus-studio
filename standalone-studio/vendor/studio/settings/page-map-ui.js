@@ -1237,6 +1237,87 @@ function designGestures(){
   panelCommand('gesture',i===3?studioT('Lang indrukken'):(i+1)+'×',g,'',`title="${esc(studioT(pageMapGestureLabels[g]))}" aria-pressed="${(panelDesign.gesture||'click')===g}"`)).join('')}</div>`;
 }
 
+/** Resolve one press from the selected physical key, including unsaved edits and page links. */
+function selectedKeyTest(p,pg,gesture,extra){
+ const index=panelDesign.slot;
+ if(panelDesign.mode!=='edit'||!Number.isInteger(index)||index<0||!DevicePages.navigationGestures.includes(gesture))return;
+ const part=panelPart(p,pg,index);
+ if(!part.button)return;
+ const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
+ if(link?.gesture===gesture){
+  const destination=p.pages.find(q=>q.id===link.page&&q.enabled);
+  if(!destination)return;
+  const prefix=DevicePages.switchConnection(state,pg,destination)?'switch|':'page|';
+  return {action:prefix+destination.id,label:destination.name,link};
+ }
+ if(part.template&&!DevicePages.designTemplate(part.template.kind)){
+  const key=extra.find(item=>item.button===part.button&&item.gesture===gesture);
+  const device=pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId);
+  if(!key&&!device&&(gesture!=='click'||!panelDesign.deviceId))return;
+  const label=key?studioT(key.name):moduleKeySummary(p,pg,part.template,part,device,gesture);
+  if(!label||label===studioT('Geen actie'))return;
+  return {native:true,label};
+ }
+ const face=editor?.inlineKey?buttonActionDraft():part.slot<0?part.design?.mainButtons:part.design;
+ const action=ButtonFaces.action(face,part.side,gesture);
+ if(!action||action==='none'||studioActionLocked(action)||checkActionInput(action))return;
+ return {action,label:actionLabel(action)};
+}
+
+/** Show executable gestures independently of the gesture being edited in the inspector. */
+function panelTestBar(p,pg){
+ const extra=panelDesign.slot>=0?fixedGestureKeys(p,pg):[];
+ const buttons=DevicePages.navigationGestures.map((gesture,i)=>{
+  const test=selectedKeyTest(p,pg,gesture,extra);
+  const hint=[studioT('Live testen'),studioT(pageMapGestureLabels[gesture]),test?.label||studioT('Geen actie')].join(' · ');
+  return panelCommand('test-key',i===3?studioT('Lang'):(i+1)+'×',gesture,'',
+   `title="${esc(hint)}" aria-label="${esc(hint)}" ${test?'':'disabled'}`);
+ });
+ return `<div class="compose-tests" role="group" aria-label="${studioT('Live testen')}">
+  <span><svg width="13" height="13" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2v12l11-6z"/></svg>${studioT('Live testen')}</span>
+  ${buttons.join('')}</div>`;
+}
+
+/** Keep the test controls current for fields that edit an action without a full render. */
+document.addEventListener('input',event=>{
+ if(!editor?.inlineKey||!event.target.closest?.('.compose-inline')||!event.target.matches('[data-button-action-amount],[data-mqtt-target^="action"]'))return;
+ const bar=$('.compose-tests');
+ if(bar)bar.outerHTML=panelTestBar(panel(),page());
+});
+
+/** Run a single explicit test through the same preview handlers as the live panel. */
+function testSelectedKey(p,pg,gesture,button){
+ if(button.disabled||!button.isConnected||panelDesign.mode!=='edit')return;
+ const test=selectedKeyTest(p,pg,gesture,fixedGestureKeys(p,pg));
+ if(!test)return;
+ const index=panelDesign.slot;
+ const key=()=>panelKeyNodes($('[data-compose-canvas]'))[index];
+ const {action,native}=test;
+ const alternate=action&&(action.startsWith('switch|')||ButtonFaces.screenTarget(action));
+ const navigating=native||alternate||ButtonFaces.pageTarget(action)||['back','next','previous'].includes(action);
+ if(!navigating)return testPreviewButton(button,action);
+ if(panelDesign.pending)return toast(studioT('Bewaar eerst je wijzigingen aan deze pagina.'));
+ const follow=()=>{
+  if(p!==panel()||pg!==page()||panelDesign.slot!==index)return;
+  const current=selectedKeyTest(p,pg,gesture,fixedGestureKeys(p,pg));
+  if(!current||current.action!==action||current.native!==native)return render();
+  if(native||alternate){
+   panelDesign={mode:'live',slot:-1,gesture};
+   render();
+  }
+  const node=key();
+  if(!node)return;
+  if(native)return node.click();
+  if(current.link?.pin)return testPanelPin(node,p,pg,current.link,action);
+  return testPreviewButton(node,action);
+ };
+ if(editor?.inlineKey)return leavePanelEditor(()=>{
+  render();
+  return follow();
+ });
+ return follow();
+}
+
 /** Bring the active settings into view on stacked screens and after selecting a low key. */
 function focusDesignSettings(){
  const box=document.querySelector?.('.compose-inspector');
@@ -1426,8 +1507,10 @@ function panelDesignView(p,pg,remote){
   <div class="compose-work"><section class="box previewbox panel-page-preview">${designPagePicker(p,pg)}
    <div class="previewwrap" data-compose-canvas>${preview}</div>
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
+   ${mode==='edit'?panelTestBar(p,pg):''}
    ${live?'':`<div class="compose-foot">${editor?.inlineScreen&&mode==='edit'?screenMultiSelectButton():''}
-    ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}</div>`}
+    ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}
+    ${mode==='edit'&&editable?screenTrashButton(editor?.inlineScreen?removableScreenSelection().length:0):''}</div>`}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
    ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
    </section></div>
@@ -1548,6 +1631,7 @@ function offerNewTemplate(template){
 async function panelDesignAction(b,command,value){
  if(view!=='config'||!panel())return;
  const p=panel(),pg=page();
+ if(command==='test-key')return testSelectedKey(p,pg,value,b);
  if(editor?.inlineKey){
   // Let the user inspect settings and return to the same selection without closing the draft.
   if(editor.inlineScreen&&(command==='manage'||panelDesign.mode==='manage'&&

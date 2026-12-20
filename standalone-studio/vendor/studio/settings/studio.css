@@ -1584,12 +1584,12 @@ dialog[open], dialog .modalbody {
  display:inline-flex;align-items:center;gap:6px;min-height:44px;
 }
 :is(#modal,.compose-screen) .screen-object-tools :is(.duplicate-screen-object,.back-screen-object) svg {color:#256752;pointer-events:none}
-:is(#modal,.compose-screen) .screen-trash {
+:is(#modal,.compose-screen,.compose-foot) .screen-trash {
  display:inline-grid;place-items:center;flex:none;width:55px;min-height:45px;padding:8px;
  border-radius:9px;color:#a51e29;border-color:#e4a5ab;background:#fff3f4;
 }
-:is(#modal,.compose-screen) .screen-trash:not(:disabled):hover {background:#fce0e2}
-:is(#modal,.compose-screen) .screen-trash svg {width:23px;height:23px;pointer-events:none}
+:is(#modal,.compose-screen,.compose-foot) .screen-trash:not(:disabled):hover {background:#fce0e2}
+:is(#modal,.compose-screen,.compose-foot) .screen-trash svg {width:23px;height:23px;pointer-events:none}
 :is(#modal,.compose-screen) .screen-object-tools:empty {display:none}
 :is(#modal,.compose-screen) .screen-range-caption {grid-column:1/-1;color:#405f53}
 #modal .screen-workspace .module-face-row img {width:40px;height:40px;object-fit:contain}
@@ -2481,7 +2481,21 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-screen:has(.editorprops>.compose-tabs)>.object-toolbar{display:none}
 #app .compose-screen .editorprops>.compose-tabs{margin-bottom:10px}
 :is(#app,#modal) button.compose-manage{padding:5px 10px;min-height:36px;color:#146453;letter-spacing:2px}
-#app .compose-foot{justify-content:center;gap:10px;flex-wrap:wrap;padding:14px}
+/* Compact test strip, separate from the inspector's gesture selection. */
+#app .compose-tests{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;padding:8px;border-block:1px solid #dfe9e5;background:#f6faf8}
+#app .compose-tests span{display:inline-flex;align-items:center;gap:5px;margin-right:4px;color:#465e57;font-size:13px;font-weight:600}
+#app .compose-tests span svg{color:#bc5316}
+#app .compose-work .compose-tests button[data-action]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:32px;padding:5px 8px;border-radius:9px;font-size:13px;font-weight:650;color:#873702;background:#fff0df;border:1px solid #eaa76d}
+#app .compose-tests button::before{content:"";height:6px;width:6px;border-radius:50%;background:#df650a;box-shadow:0 0 0 2px #ffd9b7}
+#app .compose-work .compose-tests button[data-action]:disabled{opacity:1;color:#788580;background:#eef2f0;border-color:#dde5e1;cursor:default}
+#app .compose-tests button:disabled::before{background:#bdc9c4;box-shadow:none}
+#app .compose-work .compose-tests button[data-action]:enabled:hover{background:#ffe0bd}
+#app .compose-work .compose-tests button[data-action]:active:enabled,#app .compose-work .compose-tests button[aria-busy=true]{background:#984109;color:white}
+#app .compose-work .compose-foot button.screen-trash{width:44px;min-height:42px;padding:7px}
+#app .compose-foot button.screen-trash:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
+#app .compose-foot{justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 8px}
+#app .compose-work .compose-foot:has(.screen-multiselect-toggle:not([hidden])) button[data-action]{padding-inline:8px;font-size:13px;white-space:normal}
+#app .compose-work .compose-foot:has(.screen-multiselect-toggle:not([hidden])) button:not(.screen-trash){flex:1 1 115px;min-width:0;min-height:42px}
 #app .compose-work button:not(.display-key,.preview-key,.mini-button,.compose-display-hit,.resize-handle){font-size:14px;min-height:36px;padding:8px 12px}
 #app .compose-inspector{padding:18px;gap:14px;scroll-margin-top:12px}
 #app .compose-inspector:focus{outline:none}
