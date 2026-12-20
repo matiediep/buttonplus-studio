@@ -386,6 +386,24 @@ for(const edition of editions){
    assert.equal(pg.navigation[8].page,'b');
   }
  });
+ test(edition+' offers destinations on an empty key without a cancel bar or any draft changes',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.panelMainDisplayRgb=()=>false;
+  const before=structuredClone(ui.state);
+  for(const key of [0,2,5]){
+   ui.inspectDesignKey(key);
+   await ui.panelDesignAction({},'destination');
+   const html=ui.panelInspector(p,pg,true);
+   assert.match(html,/data-compose-link[^]*Nieuwe pagina koppelen/);
+   assert.doesNotMatch(html,/compose-cancel-link|Annuleren/);
+   let rendered=false;
+   ui.render=()=>{rendered=true;};
+   await ui.panelDesignAction({getAttribute:()=> 'true'},'properties','actions');
+   assert.ok(rendered);
+   assert.match(ui.panelInspector(p,pg,true),/Actie kiezen/);
+   assert.deepEqual(ui.state,before);
+  }
+ });
  test(edition+' changes a destination with its PIN intact and offers actual actions on other presses',async()=>{
   const {ui,p,pg}=fixture();
   ui.state.pageTemplates.push({id:'pin',name:'Klassiek',kind:'pin'});
@@ -399,7 +417,7 @@ for(const edition of editions){
   assert.match(html(),/data-compose-pin-template/);
   input('pin-template','pin');
   await ui.panelDesignAction({},'destination');
-  assert.match(html(),/data-compose-link[\s\S]*Buiten/);
+  assert.match(html(),/data-compose-link[\s\S]*Buiten[\s\S]*compose-cancel-link/);
   input('link','c');
   assert.equal(pg.navigation[3].page,'c');
   assert.equal(pg.navigation[3].pin.templateId,'pin');

@@ -69,6 +69,7 @@ Behoud door gebruikers gekozen namen, opgeslagen ontwerpen, technische identifie
 - De balk onder het paneel voert het gekozen kliktype direct uit op de geselecteerde knop. Klik op **Live testen** in diezelfde balk voor het volledige voorbeeld. Alleen beschikbare acties lichten op. De kliktypen onder **Acties** rechts bepalen welke actie je bewerkt.
 - **Actie kiezen** toont de beschikbare acties per kliktype naast het paneel. **Weergave** en **Statuslampje** gebruiken hetzelfde kader. Bewerk sjablonen in de bibliotheek. Een nieuw sjabloon begin je via **Pagina toevoegen**.
 - **Open pagina** toont bij een gekoppeld paginasjabloon het label **Sjabloon**. Een vaste terugpijl in het voorbeeld volgt de herkomst, vervolgens de ingestelde terugkeerpagina en ten slotte de startpagina.
+- Op een lege knop opent **Naar pagina** de paginakeuze. Via **Acties** keer je zonder wijziging terug naar de actielijst.
 - **Bestemming wijzigen** wijzigt de paginakoppeling. **Pincode vragen** gebruikt een PIN-scherm uit de bibliotheek en de pincodes van het paneel. **Koppeling verwijderen** behoudt de pagina en maakt de onderliggende knopactie weer actief. Een paginakoppeling blijft op de pagina bij het kopiëren van een knop.
 - **Live testen** kan echte acties uitvoeren. De PIN-tussenstap gebruikt een zichtbare testcode.
 - **Ongedaan maken** herstelt één ontwerpstap binnen dezelfde werkruimte en revisie. Het draait geen apparaatopdrachten of plaatsingen terug.

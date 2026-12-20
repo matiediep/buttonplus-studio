@@ -1309,7 +1309,7 @@ function panelLinkControls(p,pg,part){
    ${link&&!link.templateButton?`<label class="field"><span>${studioT('Kliktype')}</span><select data-compose-gesture>
    ${DevicePages.navigationGestures.map(g=>actionOption(g,studioT(pageMapGestureLabels[g]),link.gesture)).join('')}</select></label>`:''}
    ${!link&&fixed&&part.design?cmd('choose-action',studioT('Bestemming voor alle exemplaren van deze knop'),'page','quiet'):''}
-   ${link||fixed?cmd('cancel-link',studioT('Annuleren')):''}`:
+   ${link?cmd('cancel-link',studioT('Annuleren')):''}`:
    `${routeCard(p,link)}
    ${cmd('destination',studioT('Bestemming wijzigen'))}
    ${pin?`<label class="toggleline compose-pin-toggle"><input type="checkbox" data-compose-pin ${checked?'checked':''}>
@@ -1900,6 +1900,11 @@ async function panelDesignAction(b,command,value){
    break;
   }
   case 'properties':case 'choose-action':
+   if(command==='properties'&&value==='actions'&&panelDesign.destination){
+    panelDesign.destination=false;
+    render();
+    break;
+   }
    panelDesign.destination=false;
    if(command==='properties'&&value==='actions'){
     const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
