@@ -2530,6 +2530,16 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
  background:#126c58;border-color:#126c58;color:white
 }
 #app .compose-work button:not(.display-key,.preview-key,.mini-button,.compose-display-hit,.resize-handle){font-size:14px;min-height:36px;padding:8px 12px}
+.compose-module-choice{position:relative;min-width:0}
+#app .compose-module-choice select{
+ appearance:none;display:block;width:100%;min-height:36px;margin:0;padding:8px 24px;border:1px solid var(--line);border-radius:9px;
+ background:white;color:inherit;font:inherit;font-size:14px;font-weight:600;text-align:center;text-align-last:center;cursor:pointer
+}
+#app .compose-module-choice select:hover{border-color:#8da79f;background:#f0f7f4}
+.compose-module-choice::after{
+ content:"";position:absolute;top:50%;right:14px;width:7px;height:7px;border:solid currentColor;
+ border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none
+}
 #app .compose-inspector{padding:18px;gap:14px;scroll-margin-top:12px}
 #app .compose-inspector:focus{outline:none}
 #app .compose-caption{margin:-18px -18px 0;padding:14px 18px;background:#edf5f2;border-bottom:1px solid #d2e0dc;display:grid;gap:4px}

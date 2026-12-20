@@ -1837,13 +1837,12 @@ function newTemplatePage(template,existing,name){
 /** Validate the page and its optional new template together before changing the panel draft. */
 function placeTemplatePage(target,template,{existing,position,name,devices,deviceGroups,returnPage,shortcutSource,incidentCategories,incidentRecentHours,incidentBannerHours,incidentBannerMode}={}){
  const draft=typeof panelDesign!=='undefined'&&panelDesign.draft;
- const adding=draft&&existing===draft.page;
- if(adding&&(draft.template.id!==template.id||target!==panel()||draft.saved&&DevicePages.resolve(state,template.id)!==template))
+ const creating=draft&&existing===draft.page;
+ if(creating&&(draft.template.id!==template.id||target!==panel()))
   throw Error('Kies een bruikbaar paginasjabloon.');
- const creating=adding&&!draft.saved;
  const design=creating?{...state,pageTemplates:[...(state.pageTemplates||[]),template]}:state;
- const next=newTemplatePage(template,existing,name||(adding?existing.name:undefined));
- if(adding)existing=undefined;
+ const next=newTemplatePage(template,existing,name||(creating?existing.name:undefined));
+ if(creating)existing=undefined;
  if(position)next.canvasPosition=position;
  if(DevicePages.designTemplate(template.kind)){
   if(template.kind==='switch'&&!DevicePages.switchFits(template,target))throw Error(DevicePages.SWITCH_COUNT);
@@ -1906,7 +1905,7 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
  if(copyShortcut)copyShortcut();
  if(creating)state.pageTemplates=design.pageTemplates;
  Object.assign(target,updatedPanel);
- if(adding){
+ if(creating){
   panelDesign={mode:'edit',slot:-1};
   mark();
   selectPage(next.id);

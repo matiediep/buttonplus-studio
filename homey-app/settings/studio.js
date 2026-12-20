@@ -785,7 +785,7 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=value-style').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=add-module').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
    if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=wifi-hourly'));

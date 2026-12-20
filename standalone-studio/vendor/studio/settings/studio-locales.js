@@ -98,7 +98,7 @@ const StudioMessages = {
   "Zie 1× indrukken": ["See Press once", "Voir Appuyer 1 fois", "Siehe 1× drücken", "Ver Pulsar 1 vez"],
   "Stel herhalen in bij 1× indrukken.": ["Set repetition under Press once.", "La répétition se règle sous Appuyer 1 fois.", "Wiederholung wird unter 1× drücken eingestellt.", "La repetición se configura en Pulsar 1 vez."],
   "⟦0⟧ van 4 ingesteld": ["⟦0⟧ of 4 assigned", "⟦0⟧ sur 4 configurées", "⟦0⟧ von 4 zugewiesen", "⟦0⟧ de 4 configuradas"],
-  "Kant-en-klare module": ["Ready-made module", "Module prêt à l’emploi", "Fertiges Modul", "Módulo prediseñado"],
+  "Kant-en-klare module toevoegen": ["Add ready-made module", "Ajouter un module prêt à l’emploi", "Fertiges Modul hinzufügen", "Añadir módulo prediseñado"],
   "Kant-en-klare modules": ["Ready-made modules", "Modules prêts à l’emploi", "Fertige Module", "Módulos prediseñados"],
   "Losse onderdelen": ["Individual parts", "Éléments séparés", "Einzelteile", "Elementos individuales"],
   "Complete pagina’s": ["Complete pages", "Pages complètes", "Ganze Seiten", "Páginas completas"],

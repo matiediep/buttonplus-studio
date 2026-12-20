@@ -1538,56 +1538,43 @@ function panelLibraryName(p,pg){
   </div>`;
 }
 
-/** Offer blank pages, existing pages and built-in modules in the add menu. PIN screens belong to links. */
+/** Offer equally weighted page actions. Only built-in modules start a fresh design. */
 function panelPageChoices(p){
- const available=modulePageKinds;
- const saved=(state.pageTemplates||[]).filter(t=>t.kind!=='pin'&&(t.kind!=='switch'||DevicePages.switchFits(t,p)));
+ const label=studioT('Kant-en-klare module toevoegen');
  return `<h2>${studioT('Pagina toevoegen')}</h2>
-  ${panelCommand('blank',studioT('Lege pagina'),'','primary')}
+  ${panelCommand('blank',studioT('Lege pagina'))}
   ${panelCommand('copy',studioT('Bestaande pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}
-  <label class="field"><span>${studioT('Kant-en-klare module')}</span>
-   <select data-compose-module>
-    <option value="">${studioT('Module kiezen')}</option>
-    ${available.map(kind=>actionOption(kind,studioT(pageTemplateTitles[kind]))).join('')}
-    ${saved.length?`<optgroup label="${esc(studioT('Uit bibliotheek'))}">${saved.map(t=>actionOption('saved:'+t.id,t.name)).join('')}</optgroup>`:''}
+  <div class="compose-module-choice">
+   <select data-compose-module aria-label="${esc(label)}">
+    <option value="">${esc(label)}</option>
+    ${modulePageKinds.map(kind=>actionOption(kind,studioT(pageTemplateTitles[kind]))).join('')}
    </select>
-  </label>`;
+  </div>`;
 }
 
-/** Keep an unconfigured page in the inspector until the regular source form validates it. */
-async function startModulePage(input,p,pg){
- const value=input.value;
- if(!value||panelDesign.mode!=='add'||p.pages.length>=15)return;
- const saved=value.startsWith('saved:')&&DevicePages.resolve(state,value.slice(6));
- if((!saved&&!modulePageKinds.includes(value))||saved?.kind==='pin')return;
- const kind=saved?saved.kind:value;
- input.disabled=true;
+/** Keep a fresh module in the inspector until the source form validates it. */
+function startModulePage(input,p,pg){
+ const kind=input.value;
+ if(!input.isConnected||panel()!==p||page()!==pg||panelDesign.mode!=='add'||p.pages.length>=15||!modulePageKinds.includes(kind))return;
  try{
-  if(saved&&moduleSourceKinds.includes(kind)&&!await ensureEditorCatalogue())return;
-  if(!input.isConnected||panel()!==p||page()!==pg||panelDesign.mode!=='add'||p.pages.length>=15)return;
-  if(saved&&DevicePages.resolve(state,saved.id)!==saved)return;
   const used=new Set(p.pages.map(item=>DevicePages.templateNameKey(item.name)));
-  if(!saved)for(const template of state.pageTemplates||[])used.add(DevicePages.templateNameKey(template.name));
-  const title=saved?saved.name:studioT(pageTemplateTitles[kind]);
+  for(const template of state.pageTemplates||[])used.add(DevicePages.templateNameKey(template.name));
+  const title=studioT(pageTemplateTitles[kind]);
   const name=DevicePages.uniqueTemplateName(used.has(DevicePages.templateNameKey(title))?title.replace(/ \(\d+\)$/,''):title,used);
-  if(saved&&(DevicePages.designTemplate(kind)||moduleSourceKinds.includes(kind))){
-   placeTemplatePage(p,saved,{name});
-   return;
-  }
   if(!p.count&&!moduleSourceKinds.includes(kind))throw Error('Kies verschillende apparaten en een paneel met minstens één knopmodule.');
-  const template=saved||{id:newStudioUuid(),kind,name};
-  if(!saved&&kind==='lamp')Object.assign(template,{overview:'status',controls:DevicePages.defaultLampControls,fields:DevicePages.defaultLampFields});
-  if(!saved&&kind==='media')template.volumeStep=DevicePages.defaultMediaVolumeStep;
+  const template={id:newStudioUuid(),kind,name};
+  if(kind==='lamp')Object.assign(template,{overview:'status',controls:DevicePages.defaultLampControls,fields:DevicePages.defaultLampFields});
+  if(kind==='media')template.volumeStep=DevicePages.defaultMediaVolumeStep;
   const next=newTemplatePage(template,null,name);
   if(!moduleSourceKinds.includes(kind)&&kind!=='incidents'){
    const destinations=DevicePages.navigable(state,p);
    next.returnPage=(destinations.includes(pg)?pg:destinations[0])?.id;
   }
-  panelDesign={mode:'module',slot:-1,moduleTab:'source',draft:{page:next,template,saved:Boolean(saved)}};
+  panelDesign={mode:'module',slot:-1,moduleTab:'source',draft:{page:next,template}};
   render();
   focusDesignSettings();
  }catch(error){toast(studioError(error.message));}
- finally{input.disabled=false;input.value='';}
+ finally{input.value='';}
 }
 
 /** Keep template settings separate from choices for one installed page. */

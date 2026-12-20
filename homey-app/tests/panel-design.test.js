@@ -673,9 +673,10 @@ for(const edition of editions){
   const before=structuredClone(ui.state);
   await ui.panelDesignAction({},'add');
   const html=ui.panelInspector(p,pg,true);
-  assert.match(html,/Pagina toevoegen[^]*Lege pagina[^]*compose-copy[^]*Bestaande pagina kopiëren[^]*Kant-en-klare module[^]*data-compose-module[^]*Verlichting[^]*Verwarming[^]*Weer/);
+  assert.match(html,/Pagina toevoegen[^]*Lege pagina[^]*compose-copy[^]*Bestaande pagina kopiëren[^]*data-compose-module[^]*<option value="">Kant-en-klare module toevoegen<[^]*Verlichting[^]*Verwarming[^]*Weer/);
   assert.doesNotMatch(html,/Sjabloon gebruiken|Pagina kopiëren|Nieuw sjabloon|Zelf samenstellen|PIN-scherm/);
-  assert.doesNotMatch(html,/Annuleren|compose-edit/);
+  assert.doesNotMatch(html,/Annuleren|compose-edit|primary|Module kiezen|<span>Kant-en-klare module/);
+  assert.match(html,/data-compose-module aria-label="Kant-en-klare module toevoegen"/);
   ui.inspectDesignKey(0);
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
   assert.deepEqual(ui.state,before);
@@ -717,7 +718,7 @@ for(const edition of editions){
   assert.equal(p.pages[2].templateId,ui.state.pageTemplates[0].id);
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
  });
- test(edition+' allocates a single suffix across page and library names and keeps saved modules linked',async()=>{
+ test(edition+' reserves library names without offering saved templates as new modules',async()=>{
   const {ui,p,pg}=fixture();
   ui.newStudioUuid=require('node:crypto').randomUUID;
   p.pages[1].name='Verlichting';
@@ -725,13 +726,15 @@ for(const edition of editions){
   ui.state.pageTemplates.push(saved);
   await ui.panelDesignAction({},'add');
   const pick=value=>ui.startModulePage({value,isConnected:true},p,pg);
+  assert.doesNotMatch(ui.panelPageChoices(p),/saved:|Uit bibliotheek|optgroup|Verlichting \(2\)/);
   await pick('lamp');
   const draft=vm.runInContext('panelDesign.draft',ui);
   assert.equal(draft.template.name,'Verlichting (3)');
   assert.equal(draft.page.name,draft.template.name);
   await ui.panelDesignAction({},'back');
   await pick('saved:lights');
-  assert.equal(vm.runInContext('panelDesign.draft.template',ui),saved);
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'add');
+  assert.equal(ui.state.pageTemplates[0],saved);
   assert.equal(ui.state.pageTemplates.length,1);
  });
  test(edition+' rejects a stale or full module picker without editing the panel',async()=>{
