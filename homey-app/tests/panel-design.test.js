@@ -920,8 +920,10 @@ for(const edition of editions){
   assert.match(free,/default-button-preview.*mini-button.*button-led-preview.*data-free-canvas/);
   assert.equal(free.match(/button-led-preview/g).length,1);
   const html=ui.panelInspector(p,pg,true);
-  assert.ok(html.startsWith('<div class="compose-caption"><small>Thuis</small><h2>Pagina-instellingen</h2></div><div class="compose-tabs">'));
+  assert.match(html,/^<div class="compose-caption module-caption"><div><small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*data-action="compose-close-settings"[^>]*>← Terug<\/button><\/div><div class="compose-tabs">/);
+  assert.match(ui.designPagePicker(p,pg),/data-action="compose-close-settings" aria-pressed="true"/);
   const moduleSettings=ui.defaultButtonInspector(pg,{name:'Lampen',kind:'lamp'});
+  assert.equal(moduleSettings.match(/← Terug/g).length,1);
   assert.match(moduleSettings,/module-caption[^]*<small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*Sjabloon[^]*Paginanaam/);
   assert.match(html,/aria-pressed="true">Instellingen/);
   assert.match(html,/Objectenlijst/);
@@ -930,10 +932,23 @@ for(const edition of editions){
   assert.doesNotMatch(html,/compose-gestures|Statuslampje/);
   assert.equal(ui.inlineDesignChanged(),false);
   ui.editor.item.left='Naar huis';
-  await ui.panelDesignAction({},'object-list');
+  await ui.panelDesignAction({},'close-settings');
+  assert.match(ui.designPagePicker(p,pg),/data-action="compose-screen-settings" aria-pressed="false"/);
   assert.equal(pg.defaultButton.left,'Naar huis');
   assert.equal(ui.editor.inlineScreen,true);
   assert.equal(ui.state.modules.length,1);
+ });
+ test(edition+' returns from page settings to the active template tab',async()=>{
+  const {ui,pg}=fixture();
+  ui.state.pageTemplates.push({id:'lighting',kind:'lamp',name:'Lampen'});
+  pg.templateId='lighting';
+  vm.runInContext("panelDesign={mode:'edit',slot:-1,moduleTab:'source'}",ui);
+  await ui.panelDesignAction({},'screen-settings');
+  assert.equal(ui.editor.defaultButton,true);
+  await ui.panelDesignAction({},'close-settings');
+  assert.equal(ui.editor,null);
+  assert.equal(vm.runInContext('panelDesign.moduleTab',ui),'source');
+  assert.equal(pg.templateId,'lighting');
  });
  test(edition+' copies a default only to the chosen face and leaves a shared bar intact',()=>{
   const {ui,p,pg}=fixture(),{state}=ui;

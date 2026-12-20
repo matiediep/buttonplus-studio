@@ -1291,7 +1291,7 @@ function pageGear(){
 /** Give the two settings levels distinct names and a shared active appearance. */
 function designSettingsButton(panelLevel){
  const label=esc(studioT(panelLevel?'Paneelinstellingen':'Pagina-instellingen'));
- const action=panelLevel?'compose-manage':'compose-screen-settings';
+ const action=panelLevel?'compose-manage':editor?.defaultButton?'compose-close-settings':'compose-screen-settings';
  const status=panelLevel?`aria-expanded="${panelDesign.mode==='manage'}"`:`aria-pressed="${!!editor?.defaultButton}"`;
  return `<button type="button" class="compose-settings" data-action="${action}" ${status} title="${label}" aria-label="${label}">${pageGear()}</button>`;
 }
@@ -1384,7 +1384,7 @@ function defaultButtonEditor(pg,template){
 function openDefaultButton(p,pg){
  const template=DevicePages.resolve(state,pg.templateId);
  editor={...defaultButtonEditor(pg,template),placement:{panel:p.id,page:pg.id,template:pg.templateId,slot:-1,defaultButton:true}};
- panelDesign={mode:'edit',slot:-1};
+ panelDesign={mode:'edit',slot:-1,moduleTab:panelDesign.moduleTab};
  render();
  focusDesignSettings();
 }
@@ -1401,9 +1401,8 @@ function defaultButtonPreview(){
 function defaultButtonInspector(pg,template){
  const fixed=!template||DevicePages.designTemplate(template.kind);
  const heading=studioT('Pagina-instellingen');
- const title=template?templateCaption(template,heading,pg.name):
-  `<div class="compose-caption"><small>${esc(pg.name)}</small><h2>${esc(heading)}</h2></div>`;
- return title+(fixed?screenOverviewTabs(true):panelCommand('object-list','← '+studioT('Terug')))+
+ const title=panelCaption(heading,pg.name,template,true);
+ return title+(fixed?screenOverviewTabs(true):'')+
   `<div class="compose-inline" id="module-settings">
    <label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>
    <h3>${studioT('Standaardknop')}</h3>
@@ -1590,7 +1589,7 @@ function panelInspector(p,pg,editable,manage=false){
  if(!editable)return moduleInspector(p,pg,part);
  const labels=index<0?title:title+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
  const active=editor?.inlineScreen;
- return `${template?templateCaption(template,labels):`<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>`}
+ return `${template?panelCaption(labels,template.name,template):`<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>`}
   ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):''}
   ${index>=0&&!design&&template?designGestures()+panelLinkControls(p,pg,part):''}`;
 }
@@ -1810,11 +1809,12 @@ function moduleSourceTitle(template){
   weather:'Weerbron',charger:'Laadpaal',incidents:'Storingen'})[template.kind]||'Apparaten';
 }
 
-/** Identify the shared design even if the page has a different name. */
-function templateCaption(template,title,subtitle=template.name){
+/** Share the inspector heading and keep the settings back button beside the title. */
+function panelCaption(title,subtitle,template,back=false){
+ const badge=template?`<span class="module-badge"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+   <rect x="1.5" y="2" width="13" height="12" rx="2"/><path d="M2 6h12M7 6v8"/></svg>${studioT('Sjabloon')}</span>`:'';
  return `<div class="compose-caption module-caption"><div><small>${esc(subtitle)}</small><h2>${esc(title)}</h2></div>
-  <span class="module-badge"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-   <rect x="1.5" y="2" width="13" height="12" rx="2"/><path d="M2 6h12M7 6v8"/></svg>${studioT('Sjabloon')}</span></div>`;
+  ${badge}${back?panelCommand('close-settings','← '+studioT('Terug'),'','small'):''}</div>`;
 }
 
 /** Keep assigned keys inspectable without exposing editable press selectors on built-in modules. */
@@ -1830,7 +1830,7 @@ function moduleInspector(p,pg,part){
  const source=moduleSourceTitle(template);
  const subtitle=selected?pg.name:template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
  const tabs=[['actions','Acties'],['source',source],['look','Weergave']];
- const header=templateCaption(template,heading,subtitle)+
+ const header=panelCaption(heading,subtitle,template)+
   `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
  if(tab==='source')return header+`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
  const summary=tab==='actions'&&selected?moduleKeySummary(p,pg,values,part,device,'click'):'';
@@ -2095,11 +2095,11 @@ async function panelDesignAction(b,command,value){
   }
   return leavePanelEditor(()=>openDefaultButton(panel(),page()));
  }
- if(command==='object-list'){
+ if(command==='object-list'||command==='close-settings'){
   if(editor?.inlineScreen)return;
   return leavePanelEditor(()=>{
    const fixed=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
-   panelDesign={mode:'edit',slot:-1,moduleTab:'look'};
+   panelDesign={mode:'edit',slot:-1,moduleTab:panelDesign.moduleTab||'actions'};
    if(fixed)prepareDefaultPanelScreen(p,pg);
    render();
    focusDesignSettings();
