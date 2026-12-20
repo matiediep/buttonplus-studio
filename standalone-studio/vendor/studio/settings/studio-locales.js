@@ -66,7 +66,7 @@ const StudioMessages = {
   "Lang": ["Long","Long","Lang","Larga"],
   "Live testen": ["Live test","Test en direct","Live testen","Prueba en vivo"],
   "Pagina": ["Page","Page","Seite","Página"],
-  "Pagina beheren": ["Manage page","Gérer la page","Seite verwalten","Gestionar página"],
+  "Pagina-instellingen": ["Page settings","Réglages de la page","Seiteneinstellungen","Configuración de la página"],
   "Bestaande pagina kopiëren": ["Copy existing page","Copier une page existante","Vorhandene Seite kopieren","Copiar página existente"],
   "Niet gekoppeld op dit paneel: ⟦0⟧": ["Not linked on this panel: ⟦0⟧","Non lié sur ce panneau : ⟦0⟧","Auf diesem Panel nicht verknüpft: ⟦0⟧","Sin vincular en este panel: ⟦0⟧"],
   "Geen voorbeeld": ["No preview","Aucun aperçu","Keine Vorschau","Sin vista previa"],

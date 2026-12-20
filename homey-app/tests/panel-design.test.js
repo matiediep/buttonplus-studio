@@ -140,7 +140,7 @@ for(const edition of editions){
    if(!inside)assert.doesNotMatch(toolbar,/data-compose-page/);
    const html=toolbar+(inside?'':ui.designPagePicker(p,pg));
    assert.doesNotMatch(toolbar,/compose-modes|compose-live|compose-edit|Bewerken|Live testen/);
-   for(const text of ['Paneel ontwerpen','data-compose-page','Pagina beheren'])
+   for(const text of ['Paneel ontwerpen','data-compose-page','Pagina-instellingen'])
     assert.ok(html.includes(text),text);
    if(inside)assert.match(html,/← Terug/);
   }
@@ -336,7 +336,7 @@ for(const edition of editions){
   assert.doesNotMatch(picker,/Startpagina|•••/);
   assert.match(picker,/data-action="compose-add"[^>]*aria-label="Pagina toevoegen"[^>]*>\s*<svg[^>]*aria-hidden="true">\s*<path[^>]+>\s*<path/);
   assert.doesNotMatch(picker,/compose-manage/);
-  assert.match(picker,/data-action="compose-screen-settings"[^>]*aria-label="Pagina beheren">\s*<svg[^>]*aria-hidden="true"/);
+  assert.match(picker,/data-action="compose-screen-settings"[^>]*aria-label="Pagina-instellingen">\s*<svg[^>]*aria-hidden="true"/);
   assert.doesNotMatch(html(),/screen-multiselect|Naam in de bibliotheek/);
   assert.match(html(),/compose-tests[^]*compose-foot[^]*data-action="remove-element" disabled[^]*class="object-plus"[^>]*disabled/);
   ui.editor={kind:'screens',inlineKey:true,inlineScreen:true,item:structuredClone(original),screenSelection:[]};
@@ -920,6 +920,9 @@ for(const edition of editions){
   assert.match(free,/default-button-preview.*mini-button.*button-led-preview.*data-free-canvas/);
   assert.equal(free.match(/button-led-preview/g).length,1);
   const html=ui.panelInspector(p,pg,true);
+  assert.ok(html.startsWith('<div class="compose-caption"><small>Thuis</small><h2>Pagina-instellingen</h2></div><div class="compose-tabs">'));
+  const moduleSettings=ui.defaultButtonInspector(pg,{name:'Lampen',kind:'lamp'});
+  assert.match(moduleSettings,/module-caption[^]*<small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*Sjabloon[^]*Paginanaam/);
   assert.match(html,/aria-pressed="true">Instellingen/);
   assert.match(html,/Objectenlijst/);
   assert.match(html,/data-compose-title/);

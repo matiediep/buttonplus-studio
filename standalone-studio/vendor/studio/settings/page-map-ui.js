@@ -1290,7 +1290,7 @@ function pageGear(){
 
 /** Give the two settings levels distinct names and a shared active appearance. */
 function designSettingsButton(panelLevel){
- const label=esc(studioT(panelLevel?'Paneelinstellingen':'Pagina beheren'));
+ const label=esc(studioT(panelLevel?'Paneelinstellingen':'Pagina-instellingen'));
  const action=panelLevel?'compose-manage':'compose-screen-settings';
  const status=panelLevel?`aria-expanded="${panelDesign.mode==='manage'}"`:`aria-pressed="${!!editor?.defaultButton}"`;
  return `<button type="button" class="compose-settings" data-action="${action}" ${status} title="${label}" aria-label="${label}">${pageGear()}</button>`;
@@ -1400,7 +1400,9 @@ function defaultButtonPreview(){
 /** Reuse the full display inspector, without operation or gesture controls. */
 function defaultButtonInspector(pg,template){
  const fixed=!template||DevicePages.designTemplate(template.kind);
- const title=template?templateCaption(template,pg.name):'';
+ const heading=studioT('Pagina-instellingen');
+ const title=template?templateCaption(template,heading,pg.name):
+  `<div class="compose-caption"><small>${esc(pg.name)}</small><h2>${esc(heading)}</h2></div>`;
  return title+(fixed?screenOverviewTabs(true):panelCommand('object-list','← '+studioT('Terug')))+
   `<div class="compose-inline" id="module-settings">
    <label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>
@@ -1569,7 +1571,7 @@ function panelInspector(p,pg,editable,manage=false){
  if(panelDesign.mode==='sides')return copySideChoices(p,pg,part);
  if(panelDesign.mode==='add')return panelPageChoices(p);
  if(panelDesign.draft)return moduleInspector(p,panelDesign.draft.page,{template:panelDesign.draft.template});
- if(panelDesign.mode==='manage')return `<div class="compose-caption"><small>${studioT('Pagina beheren')}</small><h2>${esc(pg.name)}</h2></div>
+ if(panelDesign.mode==='manage')return `<div class="compose-caption"><small>${studioT('Pagina')}</small><h2>${esc(pg.name)}</h2></div>
   ${editable?panelLibraryName(p,pg):''}
   <div class="compose-page-actions">
   ${cmd('rename',studioT('Naam wijzigen'))}
@@ -2258,6 +2260,8 @@ function panelDesignChange(input){
    refreshPanelKeyPreview();
   }
   input.defaultValue=input.value=pg.name=name;
+  const caption=$('#app .compose-inspector > .compose-caption small');
+  if(caption)caption.textContent=name;
   const option=$('[data-compose-page]')?.selectedOptions?.[0];
   if(option)option.textContent=name;
   mark();
