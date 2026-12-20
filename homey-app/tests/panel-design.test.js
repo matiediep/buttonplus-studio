@@ -327,6 +327,41 @@ for(const edition of editions){
   assert.equal(ui.freeSelectionProperties([{}],0,[0]),'object-fields');
   assert.equal(ui.freeSelectionProperties([],1,[]),'');
  });
+ test(edition+' uses the same labelled icon for both selection switches and keeps the last object',()=>{
+  const {ui}=fixture();
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function screenSelection()'),studio.indexOf('function screenSelectionFrameHTML'))+
+   studio.slice(studio.indexOf('function screenMultiSelectButton()'),studio.indexOf('function screenObjectToolbar')),ui);
+  ui.editor={kind:'screens',inlineScreen:true,inlineKey:true,screenSelection:[1]};
+  ui.redrawEditorAt=()=>{};
+  const action=studio.slice(studio.indexOf("case'screen-multiselect':"),studio.indexOf("case'add-rectangle':",studio.indexOf("case'screen-multiselect':")));
+  const toggle=()=>vm.runInContext("(()=>{switch('screen-multiselect'){"+action+"}})()",ui);
+  const icon=ui.screenMultiSelectButton();
+  assert.match(icon,/aria-pressed="false" aria-label="Meerdere selecteren"[^]*<svg[^]*selection-check/);
+  assert.doesNotMatch(icon,/<span|>Meerdere selecteren</);
+  toggle();
+  assert.match(ui.screenMultiSelectButton(),/aria-pressed="true"/);
+  ui.setScreenSelection([1,0]);
+  toggle();
+  assert.deepEqual([...ui.screenSelection()],[0]);
+  assert.equal(ui.screenMultiSelectButton(),icon);
+  const handlers=[];
+  ui.document.addEventListener=(type,fn)=>{if(type==='click')handlers.push(fn);};
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  ui.editor={kind:'modules',inlineKey:true,item:{buttonLayouts:[{type:5,objects:[]}]}};
+  const button={setAttribute(key,value){this[key]=value;}};
+  const click=()=>handlers.forEach(fn=>fn({target:{closest:key=>key==='[data-free-multiple]'?button:null}}));
+  const markup=ui.freeButtonAddMenu(ui.editor.item,0);
+  assert.ok(markup.startsWith(icon.replace('data-action="screen-multiselect"','data-free-multiple')));
+  click();
+  assert.equal(button['aria-pressed'],true);
+  ui.editor.freeMulti=[[2,0]];
+  ui.selected=2;
+  ui.selectFreeCanvasObject=index=>{ui.selected=index;};
+  click();
+  assert.equal(button['aria-pressed'],false);
+  assert.equal(ui.selected,0);
+ });
  test(edition+' enables the object plus only for editable screens, independent of selection',()=>{
   const {ui}=fixture();
   const layout=readFileSync(file('button-layout-ui'),'utf8');

@@ -1524,6 +1524,17 @@ function screenAddMenu(items) {
  </details>`;
 }
 
+/** Share the compact selection switch across both panel canvases. */
+function panelSelectionToggle(action,pressed,hidden=false){
+ const label=esc(studioT('Meerdere selecteren'));
+ return `<button type="button" class="screen-multiselect-toggle" ${action} ${hidden?'hidden ':''}aria-pressed="${!!pressed}" aria-label="${label}" title="${label}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <path d="M9 2h13v13M5.5 5.5h13v13"/>
+   <rect x="2" y="9" width="13" height="13" rx="1.4"/>
+   <path class="selection-check" d="m5.4 15.4 2.2 2.2 4.1-4.3"/>
+  </svg></button>`;
+}
+
 function designEditorWorkspace(preview, properties) {
  return `<div class="screen-workspace">
   <div class="screen-workspace-canvas">${preview}</div>
@@ -1533,8 +1544,9 @@ function designEditorWorkspace(preview, properties) {
 
 /** Keep the same multi-selection mode in the panel footer and the library toolbar. */
 function screenMultiSelectButton(){
+ if(editor.inlineScreen)return panelSelectionToggle('data-action="screen-multiselect"',editor.selectByTap,!screenSelection().length);
  return `<button type="button" class="screen-multiselect-toggle" data-action="screen-multiselect"
-     ${editor.inlineScreen&&!screenSelection().length?'hidden':''} aria-pressed="${!!editor.selectByTap}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     aria-pressed="${!!editor.selectByTap}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
      <path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M8 12l3 3 5-6"/>
     </svg><span>${studioT('Meerdere selecteren')}</span></button>`;
 }
@@ -2050,7 +2062,7 @@ case'remove-text-icon':{
  editor.item.elements[selected].nativeMedia.options.splice(Number(v),1);
  redrawEditorAt('[data-action="add-icon-value"]');
  break;
-}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'tab':selectLibraryTab(v);break;case'new-design':if(tab==='modules'&&catalog.homey)openNewModuleChoice();else editDesign(null,tab,true);break;case'edit-design':editDesign(v,tab);break;case'duplicate-design':{let x=structuredClone(state[tab].find(x=>x.id===v));x.id='d'+Date.now();x.name+=' '+studioT('(kopie)');state[tab].push(x);duplicateLibraryGroupMember(tab,v,x.id);persist();render();toast(studioT("Kopie toegevoegd aan de bibliotheek."));break}case'screen-multiselect':if(!editor)return;editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection([]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
+}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'tab':selectLibraryTab(v);break;case'new-design':if(tab==='modules'&&catalog.homey)openNewModuleChoice();else editDesign(null,tab,true);break;case'edit-design':editDesign(v,tab);break;case'duplicate-design':{let x=structuredClone(state[tab].find(x=>x.id===v));x.id='d'+Date.now();x.name+=' '+studioT('(kopie)');state[tab].push(x);duplicateLibraryGroupMember(tab,v,x.id);persist();render();toast(studioT("Kopie toegevoegd aan de bibliotheek."));break}case'screen-multiselect':if(!editor)return;editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection(editor.inlineScreen?[screenSelection().at(-1)]:[]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
  const draft=editor;
  const fontFamily='roboto';
  if(document.fonts){

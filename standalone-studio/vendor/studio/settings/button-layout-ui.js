@@ -165,7 +165,8 @@ function freeButtonAddMenu(module, side) {
   add('text','text')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
   (background?'':screenAddButton('background','Achtergrondafbeelding','data-open-button-background'))
  );
- const toggle=`<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
+ const toggle=editor.inlineKey?panelSelectionToggle('data-free-multiple',editor.freeSelectByTap):
+  `<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
  if(!editor.inlineKey)return menu+toggle;
  const index=selectedFreeField(side,layout.objects.length);
  return toggle+menu+`<div class="free-object-tools" data-free-object-tools="${index}">${freeObjectTools(index)}</div>`;
@@ -494,6 +495,8 @@ document.addEventListener('click',event=>{
  if(toggle){
   editor.freeSelectByTap=!editor.freeSelectByTap;
   toggle.setAttribute('aria-pressed',editor.freeSelectByTap);
+  const group=editor.freeMulti?.[editor.moduleSide??0];
+  if(editor.inlineKey&&!editor.freeSelectByTap&&group?.length)selectFreeCanvasObject(group.at(-1));
   return;
  }
  if(event.target.closest('[data-free-background-back]')){

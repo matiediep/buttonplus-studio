@@ -2493,8 +2493,16 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-work .compose-foot button.screen-trash{width:44px;min-height:42px;padding:7px}
 #app .compose-foot button.screen-trash:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
 #app .compose-foot{position:relative;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 8px}
-#app .compose-work .compose-foot:has(.screen-multiselect-toggle:not([hidden])) button[data-action]{padding-inline:8px;font-size:13px;white-space:normal}
-#app .compose-work .compose-foot:has(.screen-multiselect-toggle:not([hidden])) button:not(.screen-trash){flex:1 1 115px;min-width:0;min-height:42px}
+#app .compose-work .compose-foot button.screen-multiselect-toggle{
+ flex:none;width:44px;min-height:42px;padding:7px;border-radius:9px;
+ background:#f1f3f4;border-color:#dbe1de;color:#596962
+}
+#app .compose-foot .screen-multiselect-toggle svg{width:23px;height:23px}
+#app .compose-foot .screen-multiselect-toggle[aria-pressed=false] .selection-check{display:none}
+#app .compose-work .compose-foot button.screen-multiselect-toggle:hover{border-color:#86b39f}
+#app .compose-work .compose-foot button.screen-multiselect-toggle[aria-pressed=true]{
+ background:#126c58;border-color:#126c58;color:white
+}
 #app .compose-work button:not(.display-key,.preview-key,.mini-button,.compose-display-hit,.resize-handle){font-size:14px;min-height:36px;padding:8px 12px}
 #app .compose-inspector{padding:18px;gap:14px;scroll-margin-top:12px}
 #app .compose-inspector:focus{outline:none}
