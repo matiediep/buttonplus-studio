@@ -789,6 +789,8 @@ class Studio:
             if route=="/studio/icons/upload": return await self.custom_icons.upload(body)
             if route=="/studio/icons/sync": return await self.custom_icons.recover(body)
             if route=="/studio/icons/remove": return await self.custom_icons.remove(body["id"])
+            if route=="/studio/diagnostics" and body.get("action")=="panel-permanent-selection":
+                return await self.incidents.permanent_for_panel(body.get("panelId"), selection=body)
             if route=="/studio/diagnostics" and body.get("action")=="panel-permanent-incidents":
                 return await self.incidents.permanent_for_panel(body.get("panelId"), body.get("key"))
             if route=="/studio/diagnostics" and body.get("action")=="panel-hardware":

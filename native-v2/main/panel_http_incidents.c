@@ -19,15 +19,20 @@ bool panel_http_incidents_accepts(const char *path) {
 
 // Confirms a durable removal and returns the panel's current list to the paired owner.
 static void dispatch_permanent(const uint8_t *data, size_t size) {
-    if(size!=MANAGEMENT_NONCE_SIZE && size!=MANAGEMENT_NONCE_SIZE+INCIDENT_STABLE_KEY_SIZE)return;
+    if(size<MANAGEMENT_NONCE_SIZE)return;
+    const bool selection=size!=MANAGEMENT_NONCE_SIZE&&size!=MANAGEMENT_NONCE_SIZE+INCIDENT_STABLE_KEY_SIZE;
     uint8_t status[MANAGEMENT_HEADER_SIZE];
     memcpy(status,data,MANAGEMENT_NONCE_SIZE);
     status[MANAGEMENT_NONCE_SIZE]=1;
     uint8_t *reply=heap_caps_malloc(MANAGEMENT_HEADER_SIZE+INCIDENT_PERMANENT_WIRE_MAX,
                                     MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     size_t written=0;
-    if(reply && (size==MANAGEMENT_NONCE_SIZE || panel_incidents_permanent_remove(data+MANAGEMENT_NONCE_SIZE)) &&
-       panel_incidents_permanent_list(reply+MANAGEMENT_HEADER_SIZE,&written)){
+    if(reply&&selection)
+        status[MANAGEMENT_NONCE_SIZE]=panel_incidents_permanent_selection(data+MANAGEMENT_NONCE_SIZE,
+            size-MANAGEMENT_NONCE_SIZE,reply+MANAGEMENT_HEADER_SIZE,&written);
+    if(reply && (selection?status[MANAGEMENT_NONCE_SIZE]==0:
+       ((size==MANAGEMENT_NONCE_SIZE || panel_incidents_permanent_remove(data+MANAGEMENT_NONCE_SIZE)) &&
+       panel_incidents_permanent_list(reply+MANAGEMENT_HEADER_SIZE,&written)))){
         memcpy(reply,data,MANAGEMENT_NONCE_SIZE);
         reply[MANAGEMENT_NONCE_SIZE]=0;
         panel_http_send("core/incidents/permanent/state",reply,MANAGEMENT_HEADER_SIZE+written);

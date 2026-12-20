@@ -76,6 +76,25 @@ class IncidentsTest(IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "Ongeldige permanente afmelding"):
             await store.permanent_for_panel("paired", "")
 
+    async def test_confirm_permanent_selection(self):
+        """Keep list and restore distinct from multi-source requests."""
+        sent = []
+
+        async def command(panel, route, payload, response, predicate):
+            sent.append(payload[4:])
+            return payload[:4] + bytes(1)
+
+        store = IncidentStore(SimpleNamespace(panel_record=lambda panel: True,
+                              transport=SimpleNamespace(lock=lambda _: Lock(), command=command)))
+        selection = dict(operation="preview", page=2, scope="recent", ids=[])
+        await store.permanent_for_panel("panel", selection=selection)
+        selection.update(operation="confirm", ids=["ab" * 16])
+        await store.permanent_for_panel("panel", selection=selection)
+        self.assertEqual(sent, [bytes([161, 2, 1]), bytes([162, 2, 1]) + bytes.fromhex("ab" * 16)])
+        for ids in ([], ["ab" * 16] * 2, ["invalid"]):
+            with self.assertRaises(ValueError):
+                await store.permanent_for_panel("panel", selection=dict(selection, ids=ids))
+
     async def test_native_admin_actions_target_the_selected_homey_panel(self):
         hass = HomeAssistant("/tmp")
         self.addAsyncCleanup(hass.async_stop, force=True)

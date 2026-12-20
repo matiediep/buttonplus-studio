@@ -1,7 +1,7 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.363**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.364**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
 
@@ -363,6 +363,12 @@ See the [protocol reference](../Docs/Firmware-Developer-Reference.html#notificat
 
 Firmware 0.3.299 permanently dismisses an incident only after local
 confirmation. From firmware 0.3.302, the button shows a bell and the label **Nooit meer**.
+From 0.3.364, **Nooit meer** also targets the frozen set of distinct stable sources
+in Recent or All across sheets. The paired owner can preview and confirm sources
+on demand through the existing authenticated incident route. The panel resolves
+names locally. A bounded selection in PSRAM and one NVS commit avoid per-item
+writes and partial changes. A full list rejects the entire selection. After an
+interrupted reply read back the permanent list before trying again.
 The incident component owns the per-panel list of up to 32 stable
 keys and the room, name and category last shown when each dismissal was saved.
 It commits one versioned NVS record in the existing Studio-only main display

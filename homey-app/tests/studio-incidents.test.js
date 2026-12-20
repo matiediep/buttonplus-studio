@@ -603,6 +603,25 @@ test('Homey and Desktop encode permanent identity separately from an occurrence'
   }
 });
 
+test('both clients encode source previews and bound confirmations separately from list and restore',async()=>{
+  for(const path of ['../lib/native/PanelClient','../../standalone-studio/vendor/studio/lib/native/PanelClient']){
+    const PanelClient=require(path);
+    const key='ab'.repeat(16),generation='00000000-0000-0000-0000-000000000001';
+    const sent=[];
+    const client=new PanelClient({publishBinary:async(request,payload)=>{
+      sent.push(payload.subarray(4));
+      client.receive(request+'/state',Buffer.concat([payload.subarray(0,4),Buffer.of(0)]),false);
+    }});
+    const send=(operation,ids)=>client.permanentIncidents('panel',undefined,{page:2,scope:'recent',operation,ids});
+    await send('preview',[]);
+    await send('preview',[generation]);
+    await send('confirm',[key]);
+    assert.deepEqual(sent,[Buffer.of(161,2,1),Buffer.concat([Buffer.of(161,2,1),Buffer.from(generation)]),
+      Buffer.concat([Buffer.of(162,2,1),Buffer.from(key,'hex')])]);
+    for(const ids of [[],[key,key],[generation],[''],null])assert.throws(()=>send('confirm',ids),/Ongeldige/);
+  }
+});
+
 test('both native clients lift one suppression and accept only its correlated panel reply',async()=>{
   for(const path of ['../lib/native/PanelClient','../../standalone-studio/vendor/studio/lib/native/PanelClient']){
     const PanelClient=require(path);

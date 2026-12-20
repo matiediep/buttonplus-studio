@@ -26,3 +26,6 @@ enum { INCIDENT_STABLE_KEY_SIZE = 16, INCIDENT_PERMANENT_MAX = 32,
 bool panel_incidents_permanent_list(uint8_t out[INCIDENT_PERMANENT_WIRE_MAX], size_t *written);
 // Restores reports for one stable key, including any occurrence already in memory.
 bool panel_incidents_permanent_remove(const uint8_t key[INCIDENT_STABLE_KEY_SIZE]);
+
+// Preview or confirm a bounded list of sources on one active incident page for the paired owner.
+unsigned panel_incidents_permanent_selection(const uint8_t *request,size_t size,uint8_t *out,size_t *written);

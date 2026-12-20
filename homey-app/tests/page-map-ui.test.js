@@ -182,7 +182,8 @@ for(const edition of ['../settings','../../standalone-studio/vendor/studio/setti
   context.previewFirmwareSupports=(_panel,minimum)=>minimum<=334;
   assert.ok(preview().includes(`"${select[0]}":["incident:bulk-open","Recent afmelden","check"`));
   context.previewFirmwareSupports=()=>true;
-  assert.match(recent,new RegExp(`"${select[1]}":\\["incident:item:0","normal"`));
+  assert.ok(recent.includes(`"${select[1]}":["incident:permanent-open","Nooit meer"`));
+  assert.match(recent,new RegExp(`"${select[2]}":\\["incident:item:0","normal"`));
   assert.doesNotMatch(recent,/data-value="incident:bulk-open"/);
   await action('bulk-open');
   assert.match(preview(),/2 meldingen/);
@@ -219,6 +220,56 @@ for(const edition of ['../settings','../../standalone-studio/vendor/studio/setti
   await action('bulk-confirm');
   assert.deepEqual(calls,['normal','urgent','old','arrived','old-3','old-4','old-5','old-6','old-7','old-8']);
   assert.deepEqual(Array.from(catalog.incidents,incident=>incident.key),['after-overview']);
+ });
+
+ test(edition+' confirms only the previewed incident sources on the selected panel',async()=>{
+  const feature=readFileSync(resolve(__dirname,edition,'incident-pages-ui.js'),'utf8');
+  const template={id:'alerts-template',kind:'incidents'};
+  const pg={id:'alerts',enabled:true,templateId:template.id,incidentCategories:['homey:battery']};
+  const panel={id:'test-panel',count:1,pages:[{enabled:false},pg]};
+  const report=key=>({key,generation:'g-'+key,category:'homey:battery',startedAt:Date.now()-1000,name:key});
+  const catalog={incidents:[report('one'),report('two')]};
+  const calls=[],confirm={isConnected:true};
+  let body;
+  const context=vm.createContext({
+   DevicePages,pg,panel,template,state:{pageTemplates:[template],panels:[panel]},catalog,
+   esc:String,studioT:String,IconLibrary:{get:()=>null},iconImage:()=>'',overviewNameFont:()=>1,
+   screenHTML:(_screen,_style,{content})=>content,devicePagePreviewBars:(_panel,keys)=>JSON.stringify(keys),
+   previewFirmwareSupports:()=>true,render:()=>{},$:()=>confirm,closeModal:()=>{},modal:(_t,_s,html)=>{body=html;},
+   localStudioRequest:async(method,route,selection)=>{
+    assert.equal(route,'/studio/diagnostics');
+    assert.equal(selection.action,'panel-permanent-selection');
+    assert.equal(selection.panelId,panel.id);
+    assert.equal(selection.page,1);
+    calls.push([selection.operation,selection.scope,...selection.ids]);
+    return [1,2].map(n=>({id:String(n).repeat(32),name:'Source '+n}));
+   },
+  });
+  vm.runInContext(feature,context);
+  const preview=()=>vm.runInContext('incidentPagePreview(panel,pg,template,false,true)',context);
+  const action=name=>vm.runInContext("navigateIncidentPagePreview('incident:"+name+"',panel,pg)",context);
+  await action('category:recent');
+  for(const count of [1,2,3,4,5]){
+   panel.count=count;
+   assert.match(preview(),/incident:permanent-open/);
+   assert.match(preview(),/incident:bulk-open/);
+   assert.match(preview(),/incident:item:0/);
+  }
+  await action('item:0');
+  assert.match(preview(),/incident:permanent-open/);
+  await action('back');
+  await action('back');
+  await action('category:all');
+  await action('permanent-open');
+  assert.deepEqual(calls,[['preview','all','g-one','g-two']]);
+  assert.match(body,/Source 1.*Source 2/);
+  catalog.incidents.push(report('later'));
+  await confirm.onclick();
+  assert.deepEqual(calls[1],['confirm','all','1'.repeat(32),'2'.repeat(32)]);
+  assert.equal((preview().match(/visual-incident-line/g)||[]).length,1);
+  assert.match(preview(),/later/);
+  assert.equal(catalog.incidents.length,3);
+  assert.equal(vm.runInContext("incidentPanelEntries({id:'other'}).length",context),3);
  });
 
  test(edition+' preserves the placed incident page title when saving its settings',()=>{

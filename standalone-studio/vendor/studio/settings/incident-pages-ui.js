@@ -214,9 +214,69 @@ function incidentPreviewBulkEntries(ids,category,incidents,recentHours){
  return incidents.filter(item=>enabled.has(item.category)&&!item.dismissedAt);
 }
 
-/** Reserves the first selector for Dismiss all on supported panels with room for an entry. */
+const incidentPermanentSelectionBuild=364;
+const incidentHiddenSources=new Map();
+
+/** Keep the global catalogue available to other panels and ordinary dismissals. */
+function incidentPanelEntries(panel){
+ const hidden=incidentHiddenSources.get(panel.id);
+ const rows=catalog.incidents||[];
+ return hidden?rows.filter(row=>!hidden.has(row.key)):rows;
+}
+
+/** Mirror the panel's selector allocation without sacrificing its last detail button. */
 function incidentPreviewSelectOffset(panel,slots,category,count){
- return Number(category===recentIncidentCategory&&slots>1&&count>0&&previewFirmwareSupports(panel,incidentBulkButtonBuild));
+ if(category!==recentIncidentCategory||slots<2||!count||!previewFirmwareSupports(panel,incidentBulkButtonBuild))return 0;
+ return slots>2&&previewFirmwareSupports(panel,incidentPermanentSelectionBuild)?2:1;
+}
+
+/** Resolve selected occurrences on the paired panel, then confirm only the displayed sources. */
+async function confirmIncidentSources(p,pg,cursor,recentHours){
+ const page=p.pages?.filter(row=>row.enabled).findIndex(row=>row.id===pg.id)+1;
+ if(!page||p.demo||typeof sharedPanelEditor!=='undefined'&&sharedPanelEditor||!previewFirmwareSupports(p,incidentPermanentSelectionBuild)){
+  toast(studioT('Plaats de storingspagina op een paneel met firmware 0.3.364 of nieuwer.'));
+  return;
+ }
+ const scope=cursor.category===recentIncidentCategory?'recent':'all';
+ const entries=incidentPreviewBulkEntries(pg.incidentCategories,scope,incidentPanelEntries(p),recentHours)
+  .filter(row=>!cursor.key||row.key===cursor.key);
+ if(!entries.length&&(cursor.key||!catalog.incidentsOnPanel))return;
+ const request=(operation,ids)=>localStudioRequest('POST','/studio/diagnostics',{
+  action:'panel-permanent-selection',panelId:p.id,page,scope,operation,ids,
+ });
+ const failed=studioT('Permanente afmeldingen konden niet worden bijgewerkt.');
+ const {category,key}=cursor;
+ cursor.bulkSending=true;
+ try{
+  const rows=await request('preview',entries.map(row=>row.generation));
+  if(incidentPreviewCursors.get(pg)!==cursor||cursor.category!==category||cursor.key!==key)return;
+  if(!Array.isArray(rows)||rows.length>32||rows.some(row=>!/^[a-f0-9]{32}$/.test(row?.id)))throw new Error(failed);
+  if(!rows.length){toast(studioT('Geen open meldingen'));return;}
+  const ids=rows.map(row=>row.id);
+  if(new Set(ids).size!==ids.length)throw new Error(failed);
+  modal(studioT('Nooit meer'),p.name,
+   '<p>'+esc(studioT('Deze bronnen blijvend verbergen op dit paneel? (⟦0⟧)',{0:rows.length}))+'</p><ul>'+
+   rows.map(row=>'<li>'+esc([row.name,row.room,row.category].filter(Boolean).join(' · '))+'</li>').join('')+'</ul>',
+   '<button type="button" data-action="close">'+studioT('Annuleren')+'</button>'+
+   '<button type="button" id="confirm-incident-sources" class="primary">'+studioT('Bevestigen')+'</button>');
+  const confirm=$('#confirm-incident-sources');
+  confirm.onclick=async()=>{
+   if(confirm.disabled||!confirm.isConnected)return;
+   confirm.disabled=true;
+   try{
+    const saved=await request('confirm',ids);
+    if(!Array.isArray(saved)||saved.length!==ids.length||!ids.every(id=>saved.some(row=>row.id===id)))throw new Error(failed);
+    const hidden=incidentHiddenSources.get(p.id)||new Map();
+    entries.forEach((entry,index)=>hidden.set(entry.key,ids.length===entries.length?[ids[index]]:ids));
+    if(hidden.size)incidentHiddenSources.set(p.id,hidden);
+    if(confirm.isConnected)closeModal();
+    delete cursor.key;
+    cursor.sheet=0;
+    render();
+   }catch(error){toast(studioError(error.message));confirm.disabled=false;}
+  };
+ }catch(error){toast(studioError(error.message));}
+ finally{delete cursor.bulkSending;}
 }
 
 /** Formats the incident start in the configured time zone used by Studio. */
@@ -229,10 +289,11 @@ function incidentPreviewStart(timestamp){
  return `${value('day')}-${value('month')}-${value('year')} ${value('hour')}:${value('minute')}`;
 }
 /** Renders the incident overview tiles for the current page of results. */
-function incidentTilesMarkup(title,counter,items,selectors,offset,style,showCounts,interactive,message,pagingIcon,bulkAction){
+function incidentTilesMarkup(title,counter,items,selectors,offset,style,showCounts,interactive,message,pagingIcon,bulkAction,hint=''){
  const compact=selectors>4;
  const geometry=compact?DevicePages.extendedOverviewCard:DevicePages.lampCard;
  return `<div class="visual-light-display visual-light-overview visual-incident-list${bulkAction?bulkAction.wide?' has-incident-bulk has-incident-bulk-wide':' has-incident-bulk':''}" style="background:${style.background};color:${style.text}">
+  ${hint}
   <div class="visual-light-title"><span class="visual-incident-title-text">${esc(title)}</span><span class="visual-light-page">${esc(counter)}</span></div>
   ${bulkAction?`<${interactive?'button':'span'} class="visual-incident-bulk hy-nostyle" style="color:${esc(style.on)}"
     ${interactive?'type="button" data-action="device-page-preview" data-value="incident:bulk-open"':''}>
@@ -261,10 +322,11 @@ function incidentTilesMarkup(title,counter,items,selectors,offset,style,showCoun
 }
 
 /** Renders the selected device, room and status in the panel detail layout. */
-function incidentDetailMarkup(incident,style,heading){
+function incidentDetailMarkup(incident,style,heading,hint=''){
  const {lines,size}=DevicePages.incidentDetailLabel(incident.name);
  const start=incidentPreviewStart(incident.startedAt);
  return `<div class="visual-light-display visual-incident-detail${incident.unavailable?' is-unavailable':''}" style="background:${style.background};color:${style.text};--incident-card:${style.card};--incident-muted:${style.off};--incident-status-color:${incident.iconColor}">
+  ${hint}
   <div class="visual-light-title">${esc(heading)}</div>
   <div class="visual-incident-detail-card">
    ${iconImage(incident.icon,incident.iconColor)}
@@ -288,7 +350,7 @@ function incidentPagePreview(p,pg,template,compact,interactive){
  const label=id=>id===recentIncidentCategory?studioT('Recent'):id===allIncidentCategory?studioT('Alles'):DevicePages.incidentCategoryLabels[id]?studioT(DevicePages.incidentCategoryLabels[id]):categories.get(id)||id;
  const cursor=p.previewSheet!==undefined?{sheet:p.previewSheet}:pg?incidentPreviewCursors.get(pg)||{sheet:0}: {sheet:0};
  const category=cursor.category;
- const incidents=catalog.incidents||[];
+ const incidents=incidentPanelEntries(p);
  const recent=category===recentIncidentCategory;
  const all=category===allIncidentCategory;
  const allList=previewFirmwareSupports(p,incidentAllListBuild);
@@ -322,7 +384,12 @@ function incidentPagePreview(p,pg,template,compact,interactive){
  const bulkLabel=studioT(all?'Alles afmelden':recentBulkLabel);
  const bulkOnDisplay=bulkAction&&recent&&!offset?{label:bulkLabel,wide:renamed}:'';
  const tileOffset=offset&&!previewFirmwareSupports(p,incidentCompactRecentBuild)?offset:0;
+ const permanent=previewFirmwareSupports(p,incidentPermanentSelectionBuild)&&!cursor.bulk&&
+  (incident||bulkAction||catalog.incidentsOnPanel&&(recent||all));
+ const permanentKey=permanent?(recent&&!incident&&selectors===2?1:slots.select[1]||slots.next):0;
+ const mainKey=permanentKey<=2?permanentKey:0;
  const options={};
+ if(permanentKey>2)options[permanentKey]=['incident:permanent-open',studioT('Nooit meer'),'alarm',style.on,'incident-dismiss'];
  if(bulkAction&&(offset||all))options[slots.select[0]]=['incident:bulk-open',bulkLabel,'check',style.on,'incident-dismiss'];
  if(incident&&slots.actions[0])options[slots.actions[0]]=['incident:dismiss',studioT('Afmelden'),'check',style.on,'incident-dismiss'];
  if(cursor.bulk&&!cursor.bulkSending)options[slots.actions[0]]=['incident:bulk-confirm',studioT('Bevestigen'),'check',style.on,'incident-dismiss'];
@@ -332,7 +399,7 @@ function incidentPagePreview(p,pg,template,compact,interactive){
  const paging=!incident&&!cursor.bulk&&sheets>1;
  const pagingIcon=sheets===2&&sheet===1?'previous':'next';
  if(slots.back)options[slots.back]=['incident:back',studioT('Terug'),'back',style.back,'arrow'];
- if(all&&paging&&(slots.next>2||sheet+1<sheets)){
+ if((all||mainKey===2)&&paging&&(slots.next>2||sheet+1<sheets)){
   options[slots.next>2?slots.next:slots.back]=['incident:next',studioT('Meer'),DevicePages.moreArrow.icon,DevicePages.moreArrow.color,'arrow'];
  }else if(!all&&paging&&slots.next>2){
   options[slots.next]=['incident:next',studioT(pagingIcon==='previous'?'Vorige':'Volgende'),pagingIcon,DevicePages.lampOverviewStyle.next,'arrow'];
@@ -340,23 +407,27 @@ function incidentPagePreview(p,pg,template,compact,interactive){
  const heading=category?label(category):pg?.name||template.name;
  const message=rooms.length?'':studioT(catalog.incidentsOnPanel?'Actuele meldingen staan op het paneel':
   stale.has(category)?'Bronstatus onbekend':'Geen open meldingen');
- const sidePaging=!all&&paging&&slots.next===2;
- const mapKey=(sidePaging||bulkOnDisplay)&&interactive?(side,ring,cls)=>{
+ const sidePaging=!all&&!mainKey&&paging&&slots.next===2;
+ const mapKey=(sidePaging||bulkOnDisplay||mainKey)&&interactive?(side,ring,cls)=>{
+  if(mainKey===Number(side)+1)return `<button type="button" class="${cls}" data-action="device-page-preview" data-value="incident:permanent-open" aria-label="${esc(studioT('Nooit meer'))}">${ring}</button>`;
   if(!side&&bulkOnDisplay)return `<button type="button" class="${cls}" data-action="device-page-preview" data-value="incident:bulk-open" aria-label="${esc(bulkLabel)}">${ring}</button>`;
   if(!sidePaging)return `<span class="${cls}" aria-hidden="true">${ring}</span>`;
   const label=studioT(side&&pagingIcon==='next'?'Volgende':'Vorige');
   return `<button type="button" class="${cls}" data-action="device-page-preview" data-value="incident:${side?'next':'previous'}" aria-label="${esc(label)}">${ring}</button>`;
  }:undefined;
- const content=cursor.bulk?incidentBulkMarkup(cursor,style,renamed):all?incidentAllMarkup(rooms,sheet,sheets,style,message):incident?incidentDetailMarkup(incident,style,label(incident.category)):
-  incidentTilesMarkup(heading,`${sheet+1} / ${sheets}`,rooms,selectors,tileOffset,style,!category,interactive,message,sidePaging?pagingIcon:undefined,bulkOnDisplay);
+ const hint=mainKey?`<${interactive?'button':'span'} class="visual-incident-bulk hy-nostyle" style="color:${esc(style.on)};${mainKey===2?'left:auto;right:5.94%;':''}${incident||all?'top:91%;height:9%;':''}"
+  ${interactive?'type="button" data-action="device-page-preview" data-value="incident:permanent-open"':''}>${iconImage('alarm',style.on)} ${esc(studioT('Nooit meer'))}</${interactive?'button':'span'}>`:'';
+ const content=cursor.bulk?incidentBulkMarkup(cursor,style,renamed):all?incidentAllMarkup(rooms,sheet,sheets,style,message,hint):incident?incidentDetailMarkup(incident,style,label(incident.category),hint):
+  incidentTilesMarkup(mainKey?'':heading,mainKey===2?'':`${sheet+1} / ${sheets}`,rooms,selectors,tileOffset,style,!category,interactive,message,sidePaging?pagingIcon:undefined,bulkOnDisplay,hint);
  return `<div class="device device-panel-typography ${compact?'compact':''}" data-device-page-preview data-device-preview-panel="${esc(p.id||'')}"
   data-device-preview-page="${esc(pg?.id||'')}">${screenHTML({id:'incident-preview',elements:[]},undefined,{content,mapKey})}${
    devicePagePreviewBars(p,options,interactive,false,{...style,leds:false})}</div>`;
 }
 
 /** Displays seven full-width incident bars, matching the waste overview geometry. */
-function incidentAllMarkup(rows,sheet,sheets,style,message){
+function incidentAllMarkup(rows,sheet,sheets,style,message,hint=''){
  return `<div class="visual-light-display visual-light-overview visual-incident-list" style="background:${style.background};color:${style.text}">
+  ${hint}
   <div class="visual-light-title"><span>${esc(studioT('Alles'))}</span><span class="visual-light-page">${sheet+1} / ${sheets}</span></div>
   ${rows.map((row,index)=>{
    const tone=DevicePages.incidentTone(row.category);
@@ -390,11 +461,15 @@ async function navigateIncidentPagePreview(action,p,pg,button){
  if(cursor.bulkSending)return;
  const bulkAvailable=cursor.category===recentIncidentCategory?previewFirmwareSupports(p,incidentBulkDismissBuild):
   cursor.category===allIncidentCategory&&previewFirmwareSupports(p,incidentAllListBuild);
+ if(action==='incident:permanent-open'&&!cursor.bulk&&(cursor.key||bulkAvailable)){
+  await confirmIncidentSources(p,pg,cursor,recentHours);
+  return;
+ }
  if(action==='incident:bulk-open'&&bulkAvailable&&!cursor.key&&!cursor.bulk){
-  const entries=incidentPreviewBulkEntries(pg.incidentCategories,cursor.category,catalog.incidents||[],recentHours);
+  const entries=incidentPreviewBulkEntries(pg.incidentCategories,cursor.category,incidentPanelEntries(p),recentHours);
   if(entries.length)cursor.bulk=new Map(entries.map(({key,generation})=>[key,generation]));
  }else if(action==='incident:bulk-confirm'&&cursor.bulk){
-  const entries=incidentPreviewBulkEntries(pg.incidentCategories,cursor.category,catalog.incidents||[],recentHours);
+  const entries=incidentPreviewBulkEntries(pg.incidentCategories,cursor.category,incidentPanelEntries(p),recentHours);
   cursor.bulkSending=true;
   render();
   const dismissed=new Map();
@@ -417,7 +492,7 @@ async function navigateIncidentPagePreview(action,p,pg,button){
  }else if(cursor.bulk){
   return;
  }else if(action==='incident:dismiss'){
-  const item=(catalog.incidents||[]).find(incident=>incident.key===cursor.key);
+  const item=(incidentPanelEntries(p)).find(incident=>incident.key===cursor.key);
   if(!item)return;
   try {
    const result=await api('POST','/studio/incidents/dismiss',{key:item.key,generation:item.generation});
@@ -429,8 +504,8 @@ async function navigateIncidentPagePreview(action,p,pg,button){
   const cat=cursor.category;
   const selectors=DevicePages.layout(p).select.length||1;
   const all=cat===allIncidentCategory;
-  const length=all?incidentPreviewBulkEntries(pg.incidentCategories,cat,catalog.incidents||[],recentHours).length:
-   cat?incidentPreviewEntries(pg.incidentCategories,cat,catalog.incidents||[],recentHours).length:
+  const length=all?incidentPreviewBulkEntries(pg.incidentCategories,cat,incidentPanelEntries(p),recentHours).length:
+   cat?incidentPreviewEntries(pg.incidentCategories,cat,incidentPanelEntries(p),recentHours).length:
     pg.incidentCategories.length+1+Number(previewFirmwareSupports(p,incidentAllListBuild));
   const capacity=all?incidentRowsPerSheet:selectors-incidentPreviewSelectOffset(p,selectors,cat,length);
   const sheets=Math.max(1,Math.ceil(length/capacity));
@@ -440,7 +515,7 @@ async function navigateIncidentPagePreview(action,p,pg,button){
   cursor.category=action.slice('incident:category:'.length);
   cursor.sheet=0;
  }else if(action.startsWith('incident:item:')){
-  const entries=incidentPreviewEntries(pg.incidentCategories,cursor.category,catalog.incidents||[],recentHours);
+  const entries=incidentPreviewEntries(pg.incidentCategories,cursor.category,incidentPanelEntries(p),recentHours);
   const selectors=DevicePages.layout(p).select.length||1;
   const capacity=selectors-incidentPreviewSelectOffset(p,selectors,cursor.category,entries.length);
   const sheet=Math.min(cursor.sheet,Math.max(0,Math.ceil(entries.length/capacity)-1));
@@ -529,6 +604,12 @@ function bindIncidentPermanentDismissals(p){
   let focusTarget;
   try{
    const rows=await localStudioRequest('POST','/studio/diagnostics',{action:'panel-permanent-incidents',panelId:p.id,key});
+   const hidden=incidentHiddenSources.get(p.id);
+   if(hidden){
+    const active=new Set(rows.map(row=>row.id));
+    for(const [source,ids] of hidden)if(!ids.every(id=>active.has(id)))hidden.delete(source);
+    if(!hidden.size)incidentHiddenSources.delete(p.id);
+   }
    if(!list.isConnected)return;
    rows.sort((a,b)=>a.room.localeCompare(b.room)||a.name.localeCompare(b.name)||a.category.localeCompare(b.category));
    list.innerHTML=rows.length?`<div class="panel-hardware-table"><table>

@@ -33,7 +33,7 @@ typedef struct {
     unsigned bulk_count;
     const char *permanent_name;
     bool permanent_failed;
-    bool bulk_pending, bulk_failed, bulk_overview;
+    bool bulk_pending, bulk_failed, bulk_overview, bulk_permanent, bulk_full;
 } incident_view;
 
 const uint8_t *panel_incidents_config(unsigned page);
@@ -45,7 +45,9 @@ unsigned panel_incidents_recent_count(const snapshot *data);
 unsigned panel_incidents_entry_count(const snapshot *data);
 const item *panel_incidents_entry(const snapshot *data,unsigned index);
 const item *panel_incidents_selected_item(const snapshot *data);
-unsigned panel_incidents_select_offset(unsigned slots,unsigned count);
+// Shared key allocation for the list renderer and its physical controls.
+unsigned panel_incidents_bulk_key(const uint8_t *layout,const snapshot *data);
+unsigned panel_incidents_select_offset(unsigned slots,unsigned count,unsigned permanent_key);
 unsigned panel_incidents_visible_sheet(unsigned count,unsigned slots);
 
 // Selects the second physical action, or uses Next when there is one selector.

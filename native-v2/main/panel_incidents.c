@@ -35,6 +35,10 @@ typedef struct {
     uint8_t key[INCIDENT_STABLE_KEY_SIZE];
     char name[INCIDENT_PERMANENT_NAME+1], room[INCIDENT_PERMANENT_ROOM+1], category[INCIDENT_PERMANENT_CATEGORY+1];
 } permanent_entry;
+typedef struct {
+    unsigned count;
+    permanent_entry entries[INCIDENT_PERMANENT_MAX];
+} source_selection;
 static permanent_entry *permanent;
 static permanent_entry permanent_candidate;
 static unsigned permanent_count;
@@ -43,7 +47,8 @@ static struct {
     occurrence rows[MAX_ITEMS];
     unsigned count, sent, page;
     uint32_t started, last_attempt;
-    bool pending, relay, overview;
+    bool pending, relay, overview, full;
+    source_selection *sources;
 } *bulk;
 static unsigned bulk_failed_page;
 static bool initial_sync;
@@ -86,6 +91,7 @@ bool panel_incidents_valid_config(const uint8_t *wire,size_t size,unsigned count
 
 // Releases the bounded selection when the user cancels or processing finishes.
 static void clear_bulk(void) {
+    if(bulk)free(bulk->sources);
     free(bulk);
     bulk=NULL;
 }
@@ -357,9 +363,8 @@ static bool save_permanent(unsigned count) {
     return error==ESP_OK;
 }
 
-// Keeps the displayed source valid even when a controller update replaces its occurrence.
-static void open_permanent_confirmation(const item *row,field category_label) {
-    permanent_entry *entry=&permanent_candidate;
+// Copy metadata while the owning snapshot is still valid.
+static void copy_source(permanent_entry *entry,const item *row,field category_label) {
     memset(entry,0,sizeof(*entry));
     memcpy(entry->key,row->stable_key,sizeof(entry->key));
     memcpy(entry->name,row->name.data,row->name.size);
@@ -370,20 +375,29 @@ static void open_permanent_confirmation(const item *row,field category_label) {
         while(category_size && (category_label.data[category_size]&0xc0)==0x80)--category_size;
     }
     if(category_size)memcpy(entry->category,category_label.data,category_size);
+}
+
+// Freeze the detail selection even if the controller replaces its occurrence.
+static void open_permanent_confirmation(const item *row,field category_label) {
+    copy_source(&permanent_candidate,row,category_label);
     permanent_confirm=true;
     permanent_failed=false;
 }
 
-// Adds the confirmed source to this panel's durable suppression list.
-static bool suppress_permanently(const permanent_entry *entry) {
+// Commit the entire batch in one NVS write. Until commit, readers only see the old prefix.
+static bool suppress_permanently(const permanent_entry *entries,unsigned count) {
     if(!load_permanent())return false;
-    if(permanent_index(entry->key)<permanent_count)return true;
-    if(permanent_count==INCIDENT_PERMANENT_MAX)return false;
+    unsigned next=permanent_count;
     if(!permanent)permanent=heap_caps_malloc(INCIDENT_PERMANENT_MAX*sizeof(*permanent),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     if(!permanent)return false;
-    permanent[permanent_count]=*entry;
-    if(!save_permanent(permanent_count+1))return false;
-    ++permanent_count;
+    for(unsigned i=0;i<count;++i){
+        if(permanent_index(entries[i].key)<permanent_count)continue;
+        if(next==INCIDENT_PERMANENT_MAX)return false;
+        permanent[next++]=entries[i];
+    }
+    if(next==permanent_count)return true;
+    if(!save_permanent(next))return false;
+    permanent_count=next;
     project_all();
     return true;
 }
@@ -404,11 +418,11 @@ bool panel_incidents_permanent_remove(const uint8_t key[INCIDENT_STABLE_KEY_SIZE
     return true;
 }
 
-bool panel_incidents_permanent_list(uint8_t out[INCIDENT_PERMANENT_WIRE_MAX],size_t *written) {
-    if(!load_permanent())return false;
+// Use one bounded reply format for proposed sources and saved suppressions.
+static size_t encode_sources(const permanent_entry *entries,unsigned count,uint8_t *out) {
     uint8_t *cursor=out;
-    for(unsigned i=0;i<permanent_count;++i){
-        const permanent_entry *entry=&permanent[i];
+    for(unsigned i=0;i<count;++i){
+        const permanent_entry *entry=&entries[i];
         memcpy(cursor,entry->key,sizeof(entry->key));
         cursor+=sizeof(entry->key);
         const char *fields[]={entry->name,entry->room,entry->category};
@@ -419,7 +433,12 @@ bool panel_incidents_permanent_list(uint8_t out[INCIDENT_PERMANENT_WIRE_MAX],siz
             cursor+=length;
         }
     }
-    *written=(size_t)(cursor-out);
+    return (size_t)(cursor-out);
+}
+
+bool panel_incidents_permanent_list(uint8_t out[INCIDENT_PERMANENT_WIRE_MAX],size_t *written) {
+    if(!load_permanent())return false;
+    *written=encode_sources(permanent,permanent_count,out);
     return true;
 }
 
@@ -906,9 +925,74 @@ unsigned panel_incidents_more_button(const uint8_t *layout,unsigned count) {
     return (at+1)*INCIDENT_ROWS_PER_SHEET<count?layout[CFG_BACK]:0;
 }
 
-// Reserves a module selector for Recent with its existing small-layout fallback.
-unsigned panel_incidents_select_offset(unsigned slots,unsigned count) {
-    return category==RECENT_CATEGORY && slots>1 && count ? 1 : 0;
+// Reserve the second selector when possible. Keep one selector for opening a recent detail.
+unsigned panel_incidents_bulk_key(const uint8_t *layout,const snapshot *data) {
+    if(!data||detail||(category!=RECENT_CATEGORY&&category!=ALL_CATEGORY))return 0;
+    const bool recent=category==RECENT_CATEGORY;
+    const unsigned limit=recent?panel_incidents_recent_count(data):data->item_count;
+    for(unsigned i=0;i<limit;++i){
+        const item *row=&data->items[recent?data->recent_order[i]:i];
+        if(row->suppressed||!row->stable_key)continue;
+        if(recent&&layout[CFG_SLOTS]==2)return 1;
+        return panel_incidents_permanent_button(layout);
+    }
+    return 0;
+}
+
+// Leave room for both actions without ever consuming the last incident selector.
+unsigned panel_incidents_select_offset(unsigned slots,unsigned count,unsigned permanent_key) {
+    if(category!=RECENT_CATEGORY||slots<2||!count)return 0;
+    return slots>2&&permanent_key?2:1;
+}
+
+// Add a unique source once, even when several occurrences share its stable key.
+static bool collect_source(source_selection *selection,const snapshot *data,const item *row){
+    for(unsigned i=0;i<selection->count;++i)
+        if(!memcmp(selection->entries[i].key,row->stable_key,INCIDENT_STABLE_KEY_SIZE))return true;
+    if(selection->count>=INCIDENT_PERMANENT_MAX)return false;
+    copy_source(&selection->entries[selection->count++],row,data->categories[row->category]);
+    return true;
+}
+
+// Filter current panel rows by occurrence ID for preview or confirmed stable key for commit.
+static unsigned collect_sources(source_selection *selection,const snapshot *data,bool recent,
+                                const uint8_t *ids,unsigned count,bool commit){
+    const unsigned limit=recent?panel_incidents_recent_count(data):data->item_count;
+    const unsigned width=commit?INCIDENT_STABLE_KEY_SIZE:ID_SIZE;
+    // Preserve request order so Studio can reconcile individual sources after a later restore.
+    for(unsigned j=0;j<(count?count:1);++j){
+        bool found=false;
+        for(unsigned i=0;i<limit;++i){
+            const item *row=&data->items[recent?data->recent_order[i]:i];
+            if(row->suppressed||!row->stable_key)continue;
+            if(count&&memcmp(ids+j*width,commit?row->stable_key:row->id,width))continue;
+            if(!collect_source(selection,data,row))return 2;
+            found=true;
+            if(count)break;
+        }
+        if(count&&!found)return 3;
+    }
+    if(commit&&selection->count!=count)return 3;
+    return selection->count+permanent_count>INCIDENT_PERMANENT_MAX?2:0;
+}
+
+// Only the authenticated panel owner can request these operations. Never accept names from Studio.
+unsigned panel_incidents_permanent_selection(const uint8_t *request,size_t size,uint8_t *out,size_t *written){
+    if(size<3||(request[0]!=0xa1&&request[0]!=0xa2)||request[2]>1)return 1;
+    const bool commit=request[0]==0xa2;
+    const size_t width=commit?INCIDENT_STABLE_KEY_SIZE:ID_SIZE;
+    const size_t count=(size-3)/width;
+    if((size-3)%width||count>(commit?INCIDENT_PERMANENT_MAX:MAX_ITEMS)||(commit&&!count))return 1;
+    const unsigned page=request[1];
+    const snapshot *data=current_snapshot(page);
+    if(!data||waiting_for_sync(page)||!load_permanent())return 1;
+    source_selection *selection=heap_caps_calloc(1,sizeof(*selection),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+    if(!selection)return 1;
+    unsigned result=collect_sources(selection,data,request[2]!=0,request+3,count,commit);
+    if(!result&&commit&&!suppress_permanently(selection->entries,selection->count))result=1;
+    if(!result)*written=encode_sources(selection->entries,selection->count,out);
+    free(selection);
+    return result;
 }
 
 // Clamps the selected sheet to the range of the current list.
@@ -917,13 +1001,21 @@ unsigned panel_incidents_visible_sheet(unsigned count,unsigned slots) {
 }
 
 // Freezes the occurrences selected by this action across all result sheets.
-static void open_bulk(unsigned page,const snapshot *data,unsigned count) {
+static void open_bulk(unsigned page,const snapshot *data,unsigned count,bool permanent_mode) {
     bulk=heap_caps_calloc(1,sizeof(*bulk),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     if(!bulk){bulk_failed_page=page;return;}
     bulk_failed_page=0;
     bulk->page=page;
     bulk->relay=data->relay;
     bulk->overview=category==ALL_CATEGORY;
+    if(permanent_mode){
+        bulk->sources=heap_caps_calloc(1,sizeof(*bulk->sources),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+        if(!bulk->sources||!load_permanent()){clear_bulk();bulk_failed_page=page;return;}
+        bulk->full=collect_sources(bulk->sources,data,!bulk->overview,NULL,0,false)==2;
+        bulk->count=bulk->sources->count;
+        if(!bulk->count)clear_bulk();
+        return;
+    }
     const unsigned limit=bulk->overview?data->item_count:count;
     for(unsigned i=0;i<limit;++i){
         const item *row=&data->items[bulk->overview?i:data->recent_order[i]];
@@ -936,6 +1028,14 @@ static void open_bulk(unsigned page,const snapshot *data,unsigned count) {
 
 // Revalidates the frozen occurrences against the same selection when confirming.
 static void confirm_bulk(const snapshot *data) {
+    if(bulk->sources){
+        if(bulk->full)return;
+        if(!suppress_permanently(bulk->sources->entries,bulk->count)){bulk_failed_page=bulk->page;return;}
+        clear_bulk();
+        bulk_failed_page=0;
+        sheet=0;
+        return;
+    }
     unsigned retained=0;
     if(data){
         const unsigned limit=bulk->overview?data->item_count:panel_incidents_recent_count(data);
@@ -982,12 +1082,24 @@ bool panel_incidents_click(unsigned page,unsigned button,uint8_t *return_page) {
             permanent_confirm=false;
             permanent_failed=false;
         } else if(button==layout[CFG_KEYS]){
-            if(suppress_permanently(&permanent_candidate)){
+            if(suppress_permanently(&permanent_candidate,1)){
                 permanent_confirm=false;
                 permanent_failed=false;
                 detail=false;
             } else permanent_failed=true;
         }
+        ++generation;
+        return true;
+    }
+    const unsigned permanent_key=panel_incidents_bulk_key(layout,data);
+    if(!bulk&&permanent_key&&button==permanent_key){
+        open_bulk(page,data,panel_incidents_entry_count(data),true);
+        ++generation;
+        return true;
+    }
+    if(permanent_key==2&&category==RECENT_CATEGORY&&button==layout[CFG_BACK]&&
+       panel_incidents_visible_sheet(panel_incidents_entry_count(data),1)+1<panel_incidents_entry_count(data)){
+        ++sheet;
         ++generation;
         return true;
     }
@@ -998,7 +1110,7 @@ bool panel_incidents_click(unsigned page,unsigned button,uint8_t *return_page) {
             const unsigned at=panel_incidents_visible_sheet(count,INCIDENT_ROWS_PER_SHEET);
             sheet=at==last?0:at+1;
         }else if(button==layout[CFG_BACK])reset_list_selection();
-        else if(!bulk&&count&&button==layout[CFG_KEYS])open_bulk(page,data,count);
+        else if(!bulk&&count&&button==layout[CFG_KEYS])open_bulk(page,data,count,false);
         ++generation;
         return true;
     }
@@ -1008,7 +1120,7 @@ bool panel_incidents_click(unsigned page,unsigned button,uint8_t *return_page) {
         else *return_page=layout[CFG_RETURN] ? layout[CFG_RETURN] : 255;
     } else if(data) {
         const unsigned slots=layout[CFG_SLOTS], count=panel_incidents_entry_count(data);
-        const unsigned offset=panel_incidents_select_offset(slots,count), capacity=slots-offset;
+        const unsigned offset=panel_incidents_select_offset(slots,count,permanent_key), capacity=slots-offset;
         if(detail) {
             const item *row=panel_incidents_selected_item(data);
             if(row&&row->stable_key&&button==panel_incidents_permanent_button(layout)){
@@ -1022,7 +1134,7 @@ bool panel_incidents_click(unsigned page,unsigned button,uint8_t *return_page) {
                 if(panel_incidents_publish_dismissal(token,page,row->id))detail=false;
             }
         } else if(!bulk&&category==RECENT_CATEGORY&&count&&button==(offset?layout[CFG_KEYS]:INCIDENT_BULK_KEY)) {
-            open_bulk(page,data,count);
+            open_bulk(page,data,count,false);
         } else if(button==layout[CFG_NEXT] || button<=2) {
             const unsigned last=count?(count-1)/capacity:0;
             const unsigned at=panel_incidents_visible_sheet(count,capacity);
@@ -1098,6 +1210,8 @@ incident_view panel_incidents_current_view(unsigned page) {
     return (incident_view){.bulk_count=bulk&&bulk->page==page?bulk->count:0,
                            .bulk_pending=bulk&&bulk->page==page&&bulk->pending,
                            .bulk_overview=bulk&&bulk->page==page&&bulk->overview,
+                           .bulk_permanent=bulk&&bulk->page==page&&bulk->sources,
+                           .bulk_full=bulk&&bulk->page==page&&bulk->full,
                            .bulk_failed=bulk_failed_page==page,
                            .data=waiting?NULL:current_snapshot(page),
                            .waiting=waiting,.category=category,.detail=detail,

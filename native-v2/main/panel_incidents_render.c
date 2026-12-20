@@ -94,7 +94,9 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
     const snapshot *data=state.data;
     const unsigned count=data?panel_incidents_entry_count(data):0;
     const bool all=state.category==ALL_CATEGORY;
-    if(all&&!state.bulk_count&&button==panel_incidents_more_button(layout,count)){
+    const unsigned permanent_key=state.bulk_count?0:panel_incidents_bulk_key(layout,data);
+    const bool recent_more=!all&&permanent_key==2&&count>1&&panel_incidents_visible_sheet(count,1)+1<count;
+    if((recent_more&&button==layout[CFG_BACK])||(all&&!state.bulk_count&&button==panel_incidents_more_button(layout,count))){
         *view=(button_view){.type=VIEW_ICON,.size=48,.icon=texture_find_icon("next"),.color={74,134,232}};
         return view;
     }
@@ -105,8 +107,8 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
     }
     if (!data && !state.permanent_name) return view;
     const unsigned slots=layout[CFG_SLOTS];
-    const unsigned offset=panel_incidents_select_offset(slots,count), capacity=slots-offset;
-    if(!all && !state.bulk_count && !state.detail && !state.permanent_name && button==layout[CFG_NEXT] && count>capacity) {
+    const unsigned offset=panel_incidents_select_offset(slots,count,permanent_key), capacity=slots-offset;
+    if(!all && button!=permanent_key && !state.bulk_count && !state.detail && !state.permanent_name && button==layout[CFG_NEXT] && count>capacity) {
         const unsigned total=(count+capacity-1)/capacity;
         *view=(button_view){.type=VIEW_ICON,.size=48,
                             .icon=texture_find_icon(paging_icon(panel_incidents_visible_sheet(count,capacity),total)),.color={145,186,255}};
@@ -117,7 +119,7 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
     field label={0};
     const bool bulk_button=offset && !state.bulk_count && !state.detail && button==layout[CFG_KEYS];
     if(state.bulk_count) {
-        if(!state.bulk_pending && button==layout[CFG_KEYS]) {
+        if(!state.bulk_pending && !state.bulk_full && button==layout[CFG_KEYS]) {
             label=literal("Bevestigen");
             icon=texture_find_icon("check");
             ink=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
@@ -134,6 +136,10 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
             icon=texture_find_icon("alarm");
             ink=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
         }
+    } else if(button==permanent_key) {
+        label=literal("Nooit meer");
+        icon=texture_find_icon("alarm");
+        ink=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
     } else if(all) {
         if(count&&button==layout[CFG_KEYS]){
             label=literal("Alles afmelden");
@@ -172,7 +178,7 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
         }
     }
     if(label.size) {
-        *view=(button_view){.type=VIEW_ICON_LABEL,.size=(state.detail||state.bulk_count||bulk_button)?INCIDENT_DISMISS_ICON_SIZE:30,.icon=icon,
+        *view=(button_view){.type=VIEW_ICON_LABEL,.size=(state.detail||state.bulk_count||bulk_button||button==permanent_key)?INCIDENT_DISMISS_ICON_SIZE:30,.icon=icon,
                             .color=ink,.label_color=color(layout,CFG_BUTTON_TEXT)};
         copy_text(view->label,sizeof(view->label),label);
     }
@@ -254,6 +260,17 @@ static unsigned detail_card(main_object *out,const item *row,field category,fiel
     return n;
 }
 
+// Render the permanent action beside a main display key on compact panels.
+static unsigned permanent_hint(main_object *out,unsigned key,int y,panel_rgb ink){
+    if(!key||key>2)return 0;
+    const bool right=key==2;
+    object(out,1,right?151:40,y,128,20,14,ink,literal("Nooit meer"));
+    out->text_alignment=right?FONT_ALIGN_RIGHT:FONT_ALIGN_LEFT;
+    object(out+1,SHARED_MEDIA_ICON,right?281:19,y+1,17,17,17,ink,(field){0});
+    out[1].icon=texture_find_icon("alarm");
+    return 2;
+}
+
 // Renders the same seven-line geometry as the waste overview using incident theme colors.
 static unsigned all_rows(main_object *out,const snapshot *data,panel_rgb background,
                          panel_rgb tile,panel_rgb text,bool failed) {
@@ -287,6 +304,17 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
         *background=color(layout,CFG_BG);
         const panel_rgb text=color(layout,CFG_TEXT),tile=color(layout,CFG_CARD);
         const incident_view state=panel_incidents_current_view(page);
+        if(state.bulk_permanent){
+            char count_label[48];
+            snprintf(count_label,sizeof(count_label),state.bulk_count==1?"%u bron":"%u bronnen",state.bulk_count);
+            object(&out[n++],1,19,16,282,25,INCIDENT_TITLE_SIZE,text,literal(state.bulk_overview?"Nooit meer · Alles":"Nooit meer · Recent"));
+            object(&out[n++],1,19,60,282,42,27,text,literal(state.bulk_full?"Lijst vol":count_label));
+            object(&out[n++],1,19,114,282,25,16,incident_muted,literal(state.bulk_full?"Maximaal 32 permanente bronnen.":"Blijvend verbergen op dit paneel."));
+            object(&out[n++],1,19,143,282,25,16,incident_muted,literal("Opheffen kan in Button+ Studio."));
+            if(state.bulk_failed)object(&out[n++],1,19,170,282,25,15,incident_reading,literal("Opslaan niet gelukt."));
+            object(&out[n++],1,19,201,282,24,16,incident_muted,literal("Terug om te annuleren"));
+            return n;
+        }
         if(state.bulk_count) {
             char count_label[60];
             snprintf(count_label,sizeof(count_label),state.bulk_count==1?"%u melding":"%u meldingen",state.bulk_count);
@@ -342,14 +370,19 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
                 object(&out[n++],1,19,212,190,20,14,incident_reading,literal("Afmelden niet gelukt"));
             return n;
         }
-        if(data&&state.category==ALL_CATEGORY)return all_rows(out,data,*background,tile,text,state.bulk_failed);
+        const unsigned permanent_key=panel_incidents_bulk_key(layout,data);
+        const panel_rgb permanent_color=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
+        if(data&&state.category==ALL_CATEGORY){
+            n=all_rows(out,data,*background,tile,text,state.bulk_failed);
+            return state.bulk_failed?n:n+permanent_hint(out+n,permanent_key,219,permanent_color);
+        }
         const bool groups=data&&panel_incidents_groups(data);
         const bool recent_list=data&&state.category==RECENT_CATEGORY;
         const field title=recent_list?data->recent_label:
             data&&!groups?data->categories[state.category?state.category-1:0]:literal("Storingsmeldingen");
         const unsigned slots=layout[CFG_SLOTS], count=data?panel_incidents_entry_count(data):0;
-        const unsigned offset=panel_incidents_select_offset(slots,count), capacity=slots-offset;
-        const bool side_paging=layout[CFG_NEXT]==2 && count>capacity;
+        const unsigned offset=panel_incidents_select_offset(slots,count,permanent_key), capacity=slots-offset;
+        const bool side_paging=layout[CFG_NEXT]==2 && permanent_key!=2 && count>capacity;
         const bool bulk_action=recent_list&&count&&!offset;
         if(bulk_action) {
             const panel_rgb action=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
@@ -358,9 +391,11 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
             object(&out[n++],1,40,16,183,25,14,action,
                    literal(dismiss_label));
         }
+        const bool main_permanent=permanent_key&&permanent_key<=2;
+        if(main_permanent&&!state.bulk_failed)n+=permanent_hint(out+n,permanent_key,17,permanent_color);
         if(state.bulk_failed)
             object(&out[n++],1,bulk_action?230:19,16,bulk_action?80:282,25,12,incident_reading,literal("Afmelden niet gelukt"));
-        else if(!bulk_action)
+        else if(!bulk_action&&!main_permanent)
             object(&out[n++],1,19,16,side_paging?199:220,25,INCIDENT_TITLE_SIZE,text,title);
         const unsigned visible_sheet=panel_incidents_visible_sheet(count,capacity);
         if(!count) {
@@ -399,7 +434,7 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
                                  icon,name,value,groups,recent_list,tone);
             }
         }
-        if(data&&!state.bulk_failed) {
+        if(data&&!state.bulk_failed&&permanent_key!=2) {
             const unsigned total=count?(count+capacity-1)/capacity:1;
             const unsigned index=visible_sheet;
             char page_label[32];

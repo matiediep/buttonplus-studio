@@ -377,6 +377,7 @@ class Runtime {
         return migrateFirmwareLayout(this.panels.native,body.panelId);
       }
       if(body.action==='panel-permanent-incidents')return this.incidents.permanentForPanel(body.panelId,body.key);
+      if(body.action==='panel-permanent-selection')return this.incidents.permanentForPanel(body.panelId,undefined,body);
       if(body.action==='panel-hardware'){
         if(this.data.hardware.panels[body.panelId]?.kind!=='studio')throw new Error('Dit paneel is niet gekoppeld aan Button+ Studio.');
         return this.panels.native.readInventory(body.panelId);

@@ -38,6 +38,7 @@ module.exports = {
     async studioPreviewMqtt({homey,body}) {return homey.app.studio.previewMqtt(body?.source);},
     async studioDiagnostics({homey,body}) {
         if(body?.action==='panel-permanent-incidents')return homey.app.studio.incidents.permanentForPanel(homey.app.studio.device(body.panelId),body.key);
+        if(body?.action==='panel-permanent-selection')return homey.app.studio.incidents.permanentForPanel(homey.app.studio.device(body.panelId),undefined,body);
         if(body?.action==='panel-hardware')return homey.app.studio.panelHardware(body.panelId);
         if(body?.action==='migrate-layout')return homey.app.studio.migrateFirmwareLayout(body);
         if(['profile-heap','profile-heap-start','profile-memory','profile-collect','profile-cpu','profile-result'].includes(body?.action)){

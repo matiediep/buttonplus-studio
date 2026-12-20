@@ -35,19 +35,36 @@ class IncidentStore:
         self.pending_mqtt = defaultdict(lambda: deque(maxlen=32))
         self.mqtt_refresh_pending = False
 
-    async def permanent_for_panel(self, panel, key=None):
-        """Read or lift a permanent dismissal on the directly paired panel."""
+    async def permanent_for_panel(self, panel, key=None, selection=None):
+        """Preview, confirm, read or lift a permanent dismissal on the directly paired panel."""
         if not isinstance(panel, str) or not self.studio.panel_record(panel):
             raise ValueError("Dit paneel is niet gekoppeld aan Button+ Studio.")
         if key is not None and (not isinstance(key, str) or not re.fullmatch(r"[a-f0-9]{32}", key)):
             raise ValueError("Ongeldige permanente afmelding.")
         nonce = token_bytes(4)
         payload = nonce + (bytes.fromhex(key) if key else b"")
+        if selection is not None:
+            operation, scope = selection.get("operation"), selection.get("scope")
+            page, ids = selection.get("page"), selection.get("ids")
+            commit = operation == "confirm"
+            pattern = r"[a-f0-9]{32}" if commit else r"[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}"
+            if (key is not None or operation not in ("preview", "confirm") or scope not in ("recent", "all")
+                    or type(page) is not int or not 1 <= page <= 16 or not isinstance(ids, list)
+                    or len(ids) > (32 if commit else 64) or (commit and not ids)
+                    or any(not isinstance(value, str) or not re.fullmatch(pattern, value) for value in ids)
+                    or len(set(ids)) != len(ids)):
+                raise ValueError("Ongeldige permanente afmelding.")
+            payload += bytes((0xA2 if commit else 0xA1, page, int(scope == "recent")))
+            payload += b"".join(bytes.fromhex(value) if commit else value.encode("ascii") for value in ids)
         transport = self.studio.transport
         async with transport.lock(panel):
             reply = await transport.command(panel, "core/incidents/permanent", payload,
                                             "core/incidents/permanent/state",
                                             lambda data: len(data) >= 5 and data.startswith(nonce))
+        if reply[4] == 2:
+            raise ValueError("Maximaal 32 permanente afmeldingen per paneel.")
+        if reply[4] == 3:
+            raise ValueError("Deze melding is inmiddels gewijzigd.")
         if reply[4]:
             raise ValueError("Permanente afmeldingen konden niet worden bijgewerkt.")
         rows = []

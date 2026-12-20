@@ -21,9 +21,9 @@ class StudioIncidentPages {
     this.listDevices=listDevices;
   }
 
-  /** Reads or lifts a permanent dismissal on the directly paired panel. */
-  permanentForPanel(device,key) {
-    return this.app.runtime.native.permanentIncidents(device.nativeId,key);
+  /** Previews, confirms, reads or lifts permanent dismissals on the directly paired panel. */
+  permanentForPanel(device,key,selection) {
+    return this.app.runtime.native.permanentIncidents(device.nativeId,key,selection);
   }
 
   /** Keeps delivery and confirmation state for the lifetime of a paired device instance. */

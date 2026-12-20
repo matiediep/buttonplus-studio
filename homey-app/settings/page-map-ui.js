@@ -2614,6 +2614,8 @@ function mountDesignKeys(){
  const root=document.querySelector?.('#app [data-compose-canvas],#app .compose-sample');
  if(!root||editor?.defaultButton||panelDesign.mode==='template-settings')return;
  const p=panel(),pg=page(),sample=root.classList.contains('compose-sample');
+ // Incident keys already dispatch their current list, detail or confirmation action.
+ if(!sample&&panelDesign.mode==='live'&&DevicePages.pageKind(state,pg)==='incidents')return;
  const keys=DevicePages.navigationKeys(p);
  const extra=fixedGestureKeys(p,pg);
  const gesture=panelDesign.gesture||'click';

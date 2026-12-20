@@ -39,12 +39,12 @@ class DesktopIncidentPages {
     });
   }
 
-  /** Reads or lifts a permanent dismissal on the directly paired panel. */
-  permanentForPanel(id,key) {
+  /** Previews, confirms, reads or lifts permanent dismissals on the directly paired panel. */
+  permanentForPanel(id,key,selection) {
     const panels=this.getPanels();
     if(typeof id!=='string'||!Object.hasOwn(panels.data.panels,id)||panels.data.panels[id].kind!=='studio')
       throw new Error('Dit paneel is niet gekoppeld aan Button+ Studio.');
-    return panels.native.permanentIncidents(id,key);
+    return panels.native.permanentIncidents(id,key,selection);
   }
 
   /** Updates incident subscriptions after a broker or draft change. */

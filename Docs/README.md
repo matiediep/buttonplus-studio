@@ -138,6 +138,11 @@ beschrijft het beveiligde paneelprotocol.
 
 Vanaf paneelfirmware 0.3.299 kies je in het storingsdetail **Permanent afmelden**
 met het dempicoon. Vanaf firmware 0.3.302 kies je **Nooit meer** bij het belletje.
+Vanaf firmware 0.3.364 kun je **Nooit meer** ook in het Studio-voorbeeld kiezen.
+Bij **Recent** en **Alles** geldt de keuze voor de open bronnen op alle bladen
+van die lijst. Controleer het aantal en kies **Bevestigen**. In Studio zie je
+ook de namen die het gekoppelde paneel teruggeeft. Passen ze niet binnen de
+32 permanente afmeldingen per paneel, dan wordt de hele selectie geweigerd.
 Na bevestiging blijft de bron op dit paneel verborgen in het
 overzicht, onder Recent en op de rode balk. Open in de Studio-editie die het
 paneel beheert **Panelen → [jouw paneel]**. Kies op het Paginavlak **Bewerken** bij

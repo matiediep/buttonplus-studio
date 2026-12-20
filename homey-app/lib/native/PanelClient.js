@@ -52,14 +52,27 @@ class PanelClient {
   }
 
   /** Reads or updates the paired panel's durable incident suppressions. */
-  permanentIncidents(id, key) {
+  permanentIncidents(id, key, selection) {
     if(key!==undefined&&(typeof key!=='string'||!/^[a-f0-9]{32}$/.test(key)))
       throw new Error('Ongeldige permanente afmelding.');
     const nonce=randomBytes(4);
-    const payload=key===undefined?nonce:Buffer.concat([nonce,Buffer.from(key,'hex')]);
+    let payload=key===undefined?nonce:Buffer.concat([nonce,Buffer.from(key,'hex')]);
+    if(selection!==undefined){
+      const {operation,page,scope,ids}=selection||{};
+      const commit=operation==='confirm';
+      const pattern=commit?/^[a-f0-9]{32}$/:/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+      if(key!==undefined||(!commit&&operation!=='preview')||!Number.isInteger(page)||page<1||page>16||
+        !['recent','all'].includes(scope)||!Array.isArray(ids)||ids.length>(commit?32:64)||(commit&&!ids.length)||
+        new Set(ids).size!==ids.length||Array.from(ids).some(value=>typeof value!=='string'||!pattern.test(value)))
+        throw new Error('Ongeldige permanente afmelding.');
+      payload=Buffer.concat([nonce,Buffer.of(commit?0xa2:0xa1,page,Number(scope==='recent')),
+        ...ids.map(value=>Buffer.from(value,commit?'hex':'ascii'))]);
+    }
     return this.serial(id,async()=>{
       const reply=await this.request(id,'core/incidents/permanent',payload,'core/incidents/permanent/state',
         bytes=>bytes.length>=5&&bytes.subarray(0,4).equals(nonce));
+      if(reply[4]===2)throw new Error('Maximaal 32 permanente afmeldingen per paneel.');
+      if(reply[4]===3)throw new Error('Deze melding is inmiddels gewijzigd.');
       if(reply[4]!==0)throw new Error('Permanente afmeldingen konden niet worden bijgewerkt.');
       const rows=[];
       let offset=5;

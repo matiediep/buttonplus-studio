@@ -455,7 +455,48 @@ static void recent_permanent_banner(void) {
     dispatch_incident(frame,size,uptime,true);
     test_generation(2,uptime);
     assert(panel_incidents_click(2,3,&destination));  // Recent
-    assert(panel_incidents_click(2,4,&destination));  // Eerste
+    assert(!strcmp(panel_incidents_button(2,4)->label,"Nooit meer"));
+    // The local confirmation is reversible until the single durable commit succeeds.
+    assert(panel_incidents_click(2,4,&destination));
+    assert(panel_incidents_objects(2,objects,&background)>=4);
+    assert(!strcmp(objects[1].text,"2 bronnen"));
+    assert(panel_incidents_click(2,8,&destination));
+    assert(!strcmp(panel_incidents_button(2,5)->label,"Eerste"));
+    assert(panel_incidents_click(2,8,&destination));
+    assert(panel_incidents_click(2,4,&destination));  // Alles
+    assert(!strcmp(panel_incidents_button(2,4)->label,"Nooit meer"));
+    assert(panel_incidents_click(2,4,&destination));
+    const size_t saved=persisted_incidents_size;
+    fail_permanent_write=true;
+    assert(panel_incidents_click(2,3,&destination));
+    assert(persisted_incidents_size==saved);
+    assert(!strcmp(panel_incidents_button(2,3)->label,"Bevestigen"));
+    fail_permanent_write=false;
+    assert(panel_incidents_click(2,3,&destination));
+    assert(persisted_incidents_size>saved);
+    assert(!panel_incidents_button(2,3)->label[0]);
+    uint8_t keys[32]={101};
+    keys[16]=102;
+    assert(panel_incidents_permanent_remove(keys)&&panel_incidents_permanent_remove(keys+16));
+    // Studio previews the actual sources, then confirms only the keys it saw.
+    uint8_t selection[43]={1,2,3,4,0xa1,2,1};
+    assert(panel_http_incidents_dispatch("core/incidents/permanent",selection,7));
+    assert(permanent_reply[4]==0&&permanent_reply[5]==101&&permanent_reply_size>50);
+    memcpy(selection+7,frame+first+2,36);
+    assert(panel_http_incidents_dispatch("core/incidents/permanent",selection,43));
+    assert(permanent_reply[4]==0&&permanent_reply[5]==101&&permanent_reply_size<80);
+    selection[4]=0xa2;
+    memcpy(selection+7,keys,32);
+    selection[23]=77;
+    assert(panel_http_incidents_dispatch("core/incidents/permanent",selection,39));
+    assert(permanent_reply[4]==3&&persisted_incidents_size==saved);
+    selection[23]=102;
+    assert(panel_http_incidents_dispatch("core/incidents/permanent",selection,39));
+    assert(permanent_reply[4]==0&&persisted_incidents_size>saved);
+    assert(panel_incidents_permanent_remove(keys)&&panel_incidents_permanent_remove(keys+16));
+    assert(panel_incidents_click(2,8,&destination));
+    assert(panel_incidents_click(2,3,&destination));  // Recent
+    assert(panel_incidents_click(2,5,&destination));  // Eerste
     assert(panel_incidents_click(2,4,&destination));  // Permanent afmelden
     assert(!strcmp(panel_incidents_button(2,3)->label,"Bevestigen"));
     frame[first+37]='5';  // Same source, new occurrence from Home Assistant.
@@ -471,8 +512,8 @@ static void recent_permanent_banner(void) {
     assert(panel_notifications_objects(objects)>0);
     assert(!strncmp(objects[1].text,"Tweede ",7));
     assert(!strcmp(objects[2].text,"1"));
-    assert(!strcmp(panel_incidents_button(2,4)->label,"Tweede"));
-    assert(panel_incidents_click(2,4,&destination));
+    assert(!strcmp(panel_incidents_button(2,5)->label,"Tweede"));
+    assert(panel_incidents_click(2,5,&destination));
     assert(panel_incidents_click(2,4,&destination));
     assert(panel_incidents_click(2,3,&destination));
     test_generation(1,uptime+10);
