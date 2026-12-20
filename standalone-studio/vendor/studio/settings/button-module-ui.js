@@ -199,6 +199,7 @@ document.addEventListener('click',event=>{
  if(!section)return;
  event.preventDefault();
  event.stopPropagation();
+ if(editor.placement?.defaultButton)showDefaultButtonTab('style');
  editor.fixedLabel=part==='label';
  section.open=true;
  const mode=modulePreviewOn(editor.item,side)?'on':'off';

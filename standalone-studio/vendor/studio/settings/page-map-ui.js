@@ -1397,16 +1397,42 @@ function defaultButtonPreview(){
  return `<div class="default-button-preview">${preview}</div>`;
 }
 
-/** Reuse the full display inspector, without operation or gesture controls. */
+/** Keep the button's object list separate from the page's main display. */
+function defaultButtonList(layout){
+ return screenObjectList({elements:layout.objects,backgroundId:editor.item.backgroundIds?.[0]},true);
+}
+
+/** Switch panels without losing unsaved input or moving the preview during a pointer gesture. */
+function showDefaultButtonTab(tab){
+ if(!editor?.placement?.defaultButton||editor.defaultTab===tab)return;
+ const root=$('#module-settings');
+ if(!root)return;
+ if(tab==='objects'&&!activeFreeButtonLayout(editor.item,0))return;
+ editor.defaultTab=tab;
+ for(const button of root.querySelectorAll('[data-default-tab]'))
+  button.setAttribute('aria-pressed',String(button.dataset.defaultTab===tab));
+ for(const section of root.querySelectorAll('[data-default-section]')){
+  section.hidden=section.dataset.defaultSection!==tab;
+  if(section.dataset.defaultSection==='objects')
+   section.innerHTML=section.hidden?'':defaultButtonList(editor.item.buttonLayouts[0]);
+ }
+}
+
+/** Show naming and appearance for every page, with a list only for freely placed button objects. */
 function defaultButtonInspector(pg,template){
- const fixed=!template||DevicePages.designTemplate(template.kind);
- const heading=studioT('Pagina-instellingen');
- const title=panelCaption(heading,pg.name,template,true);
- return title+(fixed?screenOverviewTabs(true):'')+
-  `<div class="compose-inline" id="module-settings">
-   <label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>
-   <h3>${studioT('Standaardknop')}</h3>
-   <p id="module-settings-error" role="alert" hidden></p>${moduleEditor(editor.item)}
+ const title=panelCaption(studioT('Pagina-instellingen'),pg.name,template,true);
+ const free=activeFreeButtonLayout(editor.item,0);
+ const tabs=[['name','Naamgeving'],['style','Opmaak']];
+ if(free)tabs.push(['objects','Objectenlijst']);
+ const active=tabs.some(([id])=>id===editor.defaultTab)?editor.defaultTab:'style';
+ const group=id=>`data-default-section="${id}" ${active===id?'':'hidden'}`;
+ return title+`<div class="compose-inline" id="module-settings">
+   <div class="compose-tabs">${tabs.map(([id,label])=>panelCommand('settings-tab',studioT(label),id,'',
+    `data-default-tab="${id}" aria-pressed="${active===id}"`)).join('')}</div>
+   <p id="module-settings-error" role="alert" hidden></p>
+   <div ${group('name')}><label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label></div>
+   <div ${group('style')}><h3>${studioT('Standaardknop')}</h3>${moduleEditor(editor.item)}</div>
+   ${free?`<div ${group('objects')}>${active==='objects'?defaultButtonList(free):''}</div>`:''}
   </div>`;
 }
 
@@ -2084,6 +2110,10 @@ function attachPanelPart(placement,id){
 async function panelDesignAction(b,command,value){
  if(view!=='config'||!panel())return;
  const p=panel(),pg=page();
+ if(command==='settings-tab'){
+  if(value==='objects')return openFreeObjectList();
+  return showDefaultButtonTab(value);
+ }
  if(command==='screen-settings'){
   if(editor?.defaultButton)return;
   if(panelDesign.pending||$('#app [data-compose-devices]')?.sourceChanged?.()){

@@ -370,7 +370,10 @@ function setBackground(context,asset){
    if(editor.freeMulti)editor.freeMulti[context.side]=null;
    editor.freeSelectByTap=false;
   }
-  focus=hasFreeLayout&&!editor.buttonBackgroundOpen?.[context.side]?'#free-button-background-panel [data-free-background]':'[data-open-button-background]';
+  if(hasFreeLayout&&editor.placement?.defaultButton&&!editor.buttonBackgroundOpen?.[context.side]){
+   editor.defaultTab='objects';
+   focus='[data-default-section="objects"] [data-free-background]';
+  }else focus=hasFreeLayout&&!editor.buttonBackgroundOpen?.[context.side]?'#free-button-background-panel [data-free-background]':'[data-open-button-background]';
  }
  $('#background-picker').close();
  redrawEditorAt(focus);

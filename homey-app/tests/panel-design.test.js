@@ -922,6 +922,7 @@ for(const edition of editions){
  });
  test(edition+' edits one default button and returns to the screen object list',async()=>{
   const {ui,p,pg}=fixture();
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   ui.freeButtonEditorCanvas=ui.freeButtonAddMenu=()=>'';
   ui.miniScreenHTML=item=>'<span>'+item.left+'</span>';
   ui.moduleEditor=()=>'<fieldset>Schermindeling</fieldset>';
@@ -936,13 +937,14 @@ for(const edition of editions){
   assert.match(free,/default-button-preview.*mini-button.*button-led-preview.*data-free-canvas/);
   assert.equal(free.match(/button-led-preview/g).length,1);
   const html=ui.panelInspector(p,pg,true);
-  assert.match(html,/^<div class="compose-caption module-caption"><div><small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*data-action="compose-close-settings"[^>]*>← Terug<\/button><\/div><div class="compose-tabs">/);
+  assert.match(html,/^<div class="compose-caption module-caption"><div><small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*data-action="compose-close-settings"[^>]*>← Terug<\/button><\/div>[^]*<div class="compose-tabs">/);
   assert.match(ui.designPagePicker(p,pg),/data-action="compose-close-settings" aria-pressed="true"/);
   const moduleSettings=ui.defaultButtonInspector(pg,{name:'Lampen',kind:'lamp'});
   assert.equal(moduleSettings.match(/← Terug/g).length,1);
   assert.match(moduleSettings,/module-caption[^]*<small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*Sjabloon[^]*Paginanaam/);
-  assert.match(html,/aria-pressed="true">Instellingen/);
-  assert.match(html,/Objectenlijst/);
+  assert.match(html,/aria-pressed="false">Naamgeving[^]*aria-pressed="true">Opmaak/);
+  assert.doesNotMatch(html,/Objectenlijst/);
+  assert.doesNotMatch(moduleSettings,/Objectenlijst/);
   assert.match(html,/data-compose-title/);
   assert.match(html,/Schermindeling/);
   assert.doesNotMatch(html,/compose-gestures|Statuslampje/);
@@ -953,6 +955,21 @@ for(const edition of editions){
   assert.equal(pg.defaultButton.left,'Naar huis');
   assert.equal(ui.editor.inlineScreen,true);
   assert.equal(ui.state.modules.length,1);
+ });
+ test(edition+' limits the third tab to free default buttons and keeps the list out of appearance',async()=>{
+  const {ui,pg}=fixture();
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  await ui.panelDesignAction({},'screen-settings');
+  const layout={type:5,objects:[{type:'text',text:'Voorbeeld'}]};
+  ui.editor.item.buttonLayouts[0]=layout;
+  ui.moduleEditor=()=>ui.freeButtonFields(layout,0);
+  ui.screenObjectList=({elements},free)=>free?elements[0].text:'wrong list';
+  const inspect=()=>ui.defaultButtonInspector(pg,null);
+  assert.match(inspect(),/>Naamgeving<[^]*>Opmaak<[^]*>Objectenlijst</);
+  assert.doesNotMatch(inspect(),/Voorbeeld|Eigenschappen/);
+  ui.editor.defaultTab='objects';
+  assert.match(inspect(),/data-default-section="objects" >Voorbeeld/);
+  assert.equal(inspect().match(/Voorbeeld/g).length,1);
  });
  test(edition+' returns from page settings to the active template tab',async()=>{
   const {ui,pg}=fixture();

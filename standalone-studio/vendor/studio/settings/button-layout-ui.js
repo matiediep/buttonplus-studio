@@ -300,6 +300,7 @@ function freeSelectedFields(object,index) {
 function freeSelectionProperties(objects,side,indices){
  if(indices.length>1)return alignmentTools(indices.map(i=>objects[i]));
  if(indices.length)return freeSelectedFields(objects[indices[0]],indices[0]);
+ if(editor.placement?.defaultButton&&!editor.buttonBackgroundOpen?.[side])return '';
  if(editor.inlineKey&&!editor.buttonBackgroundOpen?.[side])
   return `<div id="free-button-background-panel">${screenObjectList({elements:objects,backgroundId:editor.item.backgroundIds?.[side]},true)}</div>`;
  return editor.item.backgroundIds?.[side]?freeButtonBackgroundProperties(editor.item,side):'';
@@ -309,6 +310,8 @@ function freeButtonFields(layout,side) {
  const {objects}=layout;
  const selected=selectedFreeField(side,objects.length);
  const indices=freeIndices(side,objects.length);
+ if(editor.placement?.defaultButton)
+  return `<div data-free-selected-object="${selected}">${freeSelectionProperties(objects,side,indices)}</div>`;
  return `<section class="free-button-properties" aria-label="${studioT('Eigenschappen')}">
   <h4>${studioT('Eigenschappen')}</h4>
   <p data-free-prompt ${!editor.inlineKey&&!indices.length&&!editor.buttonBackgroundOpen?.[side]?'':'hidden'}>${studioT('Selecteer een onderdeel.')}</p>
@@ -388,6 +391,17 @@ function showFreeObjectProperties() {
  $('[data-free-selected-object] [data-free-object]')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
+// Both the footer icon and the tab open the active button's list.
+function openFreeObjectList(background=false){
+ editor.freeSelectByTap=false;
+ selectFreeField(-1);
+ $('[data-free-multiple]')?.setAttribute('aria-pressed','false');
+ const page=editor.placement?.defaultButton;
+ if(page)showDefaultButtonTab('objects');
+ const scope=page?'[data-default-section="objects"]':'[data-free-selected-object]';
+ $(scope+(background?' [data-free-background]':' .object-list button'))?.focus({preventScroll:!!editor.placement});
+}
+
 // Keep focus, highlights and the properties panel in sync on each side.
 function selectFreeField(index,multiple=null) {
  const side = editor.moduleSide ?? 0;
@@ -401,6 +415,7 @@ function selectFreeField(index,multiple=null) {
  $('[data-free-canvas]')?.classList.toggle('multiple',!!multiple);
  (editor.freeFields??=[-1,-1])[side]=index;
  selectModuleGroup('display');
+ if(editor.placement?.defaultButton&&(index>=0||multiple))showDefaultButtonTab('style');
  const tools=$('[data-free-object-tools]');
  if(tools&&(hadBackground||previous||multiple||Number(tools.dataset.freeObjectTools)!==index)){
   tools.dataset.freeObjectTools=index;
@@ -552,13 +567,7 @@ document.addEventListener('click',event=>{
   if(editor.inlineKey&&!editor.freeSelectByTap&&group?.length)selectFreeCanvasObject(group.at(-1));
   return;
  }
- if(event.target.closest('[data-free-overview]')){
-  editor.freeSelectByTap=false;
-  selectFreeField(-1);
-  $('[data-free-multiple]')?.setAttribute('aria-pressed','false');
-  $('[data-free-selected-object] .object-list button')?.focus({preventScroll:!!editor.placement});
-  return;
- }
+ if(event.target.closest('[data-free-overview]'))return openFreeObjectList();
  const row=event.target.closest('[data-free-list-object]');
  if(row){
   const index=Number(row.dataset.value);
@@ -568,17 +577,14 @@ document.addEventListener('click',event=>{
   showFreeObjectProperties();
   return;
  }
- if(event.target.closest('[data-free-background-back]')){
-  selectFreeField(-1);
-  $('[data-free-selected-object] [data-free-background]')?.focus({preventScroll:true});
-  return;
- }
+ if(event.target.closest('[data-free-background-back]'))return openFreeObjectList(true);
  if (event.target.closest('[data-free-background]')) {
   const side=editor.moduleSide??0;
   const layout=activeFreeButtonLayout(editor.item,side);
   if (!layout) return;
   editor.freeSelectByTap=false;
   selectFreeCanvasObject(-1);
+  if(editor.placement?.defaultButton)editor.defaultTab='style';
   (editor.buttonBackgroundOpen??=[false,false])[side]=true;
   redrawEditorAt('[data-free-background-back]');
   return;
