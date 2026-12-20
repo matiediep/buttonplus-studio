@@ -312,6 +312,8 @@ for(const edition of editions){
   module.tripleActions=['none','toggle|lamp|onoff'];
   module.longpressActions=['none','off|lamp|onoff'];
   const bar=()=>ui.panelTestBar(p,pg);
+  assert.match(bar(),/data-action="compose-live">Knoptesten<svg[^>]*aria-hidden="true"[^]*?<\/svg><\/button>/);
+  assert.doesNotMatch(bar(),/Live testen/);
   assert.equal((bar().match(/disabled/g)||[]).length,4);
   ui.inspectDesignKey(3);
   assert.equal((bar().match(/disabled/g)||[]).length,1);

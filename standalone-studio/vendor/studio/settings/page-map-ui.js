@@ -1706,12 +1706,12 @@ function panelTestBar(p,pg){
  const extra=panelDesign.slot>=0?fixedGestureKeys(p,pg):[];
  const buttons=DevicePages.navigationGestures.map((gesture,i)=>{
   const test=selectedKeyTest(p,pg,gesture,extra);
-  const hint=[studioT('Live testen'),studioT(pageMapGestureLabels[gesture]),test?.label||studioT('Geen actie')].join(' · ');
+  const hint=[studioT('Knoptesten'),studioT(pageMapGestureLabels[gesture]),test?.label||studioT('Geen actie')].join(' · ');
   return panelCommand('test-key',i===3?studioT('Lang'):(i+1)+'×',gesture,'',
    `title="${esc(hint)}" aria-label="${esc(hint)}" ${test?'':'disabled'}`);
  });
- return `<div class="compose-tests" role="group" aria-label="${studioT('Live testen')}">
-  <button type="button" class="compose-preview-start" data-action="compose-live"><svg width="13" height="13" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2v12l11-6z"/></svg>${studioT('Live testen')}</button>
+ return `<div class="compose-tests" role="group" aria-label="${studioT('Knoptesten')}">
+  <button type="button" class="compose-preview-start" data-action="compose-live">${studioT('Knoptesten')}<svg width="13" height="13" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2v12l11-6z"/></svg></button>
   ${buttons.join('')}</div>`;
 }
 

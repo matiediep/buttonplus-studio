@@ -64,6 +64,7 @@ const StudioMessages = {
   "Onderdeel losmaken": ["Detach component","Détacher le composant","Komponente lösen","Desvincular componente"],
   "Paneel ontwerpen": ["Design panel","Concevoir le panneau","Panel gestalten","Diseñar panel"],
   "Lang": ["Long","Long","Lang","Larga"],
+  "Knoptesten": ["Button tests","Tests des boutons","Tastentests","Pruebas de botones"],
   "Live testen": ["Live test","Test en direct","Live testen","Prueba en vivo"],
   "Pagina": ["Page","Page","Seite","Página"],
   "Pagina-instellingen": ["Page settings","Réglages de la page","Seiteneinstellungen","Configuración de la página"],
