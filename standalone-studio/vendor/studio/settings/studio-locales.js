@@ -1518,7 +1518,7 @@ const StudioMessages = {
   "SVG-bestand": ["SVG file", "Fichier SVG", "SVG-Datei", "Archivo SVG"],
   "Het SVG-bestand is te groot.": ["The SVG file is too large.", "Le fichier SVG est trop volumineux.", "Die SVG-Datei ist zu groß.", "El archivo SVG es demasiado grande."],
   "Ongeldige knopindeling.": ["Invalid button layout.", "Disposition du bouton invalide.", "Ungültiges Buttonlayout.", "Diseño de botón inválido."],
-  "Vul een bovenlabel van maximaal 24 UTF-8-bytes in.": ["Enter a top label up to 24 UTF-8 bytes.", "Saisissez un libellé supérieur de 24 octets UTF-8 maximum.", "Geben Sie ein Top-Label bis zu 24 UTF-8 Bytes ein.", "Introduzca una etiqueta superior hasta 24 bytes UTF-8."],
+  "Vul een bovenlabel in.": ["Enter a top label.", "Saisissez un libellé supérieur.", "Geben Sie ein Top-Label ein.", "Introduzca una etiqueta superior."],
   "Knoptekst mag maximaal 48 UTF-8-bytes bevatten.": ["Button text can contain up to 48 UTF-8 bytes.", "Le texte du bouton peut contenir jusqu’à 48 octets UTF-8.", "Button-Text kann bis zu 48 UTF-8 Bytes enthalten.", "El texto de botón puede contener hasta 48 bytes UTF-8."],
   "Een object moet binnen het knopscherm van 160 × 80 pixels vallen.": ["Each object must fit within the 160 × 80 pixel button screen.", "Chaque objet doit tenir dans l’écran de 160 × 80 pixels.", "Jedes Objekt muss in den 160 × 80-Pixel-Button-Bildschirm passen.", "Cada objeto debe caber dentro de la pantalla del botón 160 × 80 píxeles."],
   "Ongeldige grootte of kleur van het knopobject.": ["Invalid size or color for the button object.", "Taille ou couleur de l’objet invalide.", "Ungültige Größe oder Farbe für das Button-Objekt.", "Tamaño o color inválido para el objeto de botón."],

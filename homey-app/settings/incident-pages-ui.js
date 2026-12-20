@@ -582,7 +582,10 @@ function openIncidentPlacement(model,existing,target,place){
    DevicePages.incidentDisplayHours({incidentRecentHours,incidentBannerHours});
    place({incidentCategories:values.getAll('category'),incidentRecentHours,incidentBannerHours,incidentBannerMode:values.get('incidentBannerMode')});
    return true;
-  }catch(error){form.querySelector('[data-incident-placement-error]').textContent=studioError(error.message);}
+  }catch(error){
+   if(host)panelFormError(form,error.message);
+   else form.querySelector('[data-incident-placement-error]').textContent=studioError(error.message);
+  }
  };
  if(host)form.stagePanel=applyIncidentSettings;
  form.addEventListener('submit',event=>{event.preventDefault();applyIncidentSettings();});

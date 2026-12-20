@@ -1504,7 +1504,7 @@
   "SVG-bestand": true,
   "Het SVG-bestand is te groot.": true,
   "Ongeldige knopindeling.": true,
-  "Vul een bovenlabel van maximaal 24 UTF-8-bytes in.": true,
+  "Vul een bovenlabel in.": true,
   "Knoptekst mag maximaal 48 UTF-8-bytes bevatten.": true,
   "Een object moet binnen het knopscherm van 160 × 80 pixels vallen.": true,
   "Ongeldige grootte of kleur van het knopobject.": true,

@@ -1674,6 +1674,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
  if(!host)showKindFields();
  const errorBox=form.querySelector('[data-page-template-error]');
  const showError=message=>{
+  if(host)return panelFormError(form,message);
   errorBox.hidden=false;
   errorBox.textContent=studioError(message);
   errorBox.focus();
@@ -1688,6 +1689,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
   const duplicate=DevicePages.templateNameConflict(state.pageTemplates||[],name,existing?.id);
   if(!name||duplicate){
    nameError.textContent=studioT(duplicate?DevicePages.templateNameConflictMessage:'Geef je ontwerp een naam.');
+   if(host)return panelFormError(form,nameError.textContent);
    nameError.hidden=false;
    nameInput.setAttribute('aria-invalid','true');
    nameInput.setAttribute('aria-describedby',nameError.id);
@@ -2493,7 +2495,8 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
     returnPage:host?existing.returnPage:fields.get('return-page'),devices,deviceGroups,shortcutSource});
    return true;
   }catch(error){
-   form.querySelector('[data-page-template-error]').textContent=studioError(error.message);
+   if(host)panelFormError(form,error.message);
+   else form.querySelector('[data-page-template-error]').textContent=studioError(error.message);
   }finally{if(submit)submit.disabled=false;}
  };
  if(host)form.stagePanel=()=>applyFields(null);
@@ -3904,13 +3907,13 @@ function bindDesignOptions(){
   if(panelDesign.pending.original!==existing||owner!==page()||DevicePages.resolve(state,owner.templateId)!==existing)
    return toast(studioError('Kies een bruikbaar paginasjabloon.'));
   const draft={...panelDesign.pending.values};
-  if(panelDesign.pending.error)return toast(studioError(panelDesign.pending.error));
-  if(draft.kind==='media'&&!DevicePages.validMediaVolumeStep(draft.volumeStep))return toast(studioError(DevicePages.mediaVolumeStepError));
-  if(draft.kind==='incidents'&&!DevicePages.incidentDays(draft.autoDismissDays))return toast(studioError('Kies een afmeldtermijn tussen 1 en 3650 dagen, of schakel automatisch afmelden uit.'));
+  if(panelDesign.pending.error)return panelFormError(form,panelDesign.pending.error);
+  if(draft.kind==='media'&&!DevicePages.validMediaVolumeStep(draft.volumeStep))return panelFormError(form,DevicePages.mediaVolumeStepError);
+  if(draft.kind==='incidents'&&!DevicePages.incidentDays(draft.autoDismissDays))return panelFormError(form,'Kies een afmeldtermijn tussen 1 en 3650 dagen, of schakel automatisch afmelden uit.');
   if(draft.lampPress==='toggle')delete draft.lampLayout;
-  if(draft.lampLayout&&!draft.lampLayout.slots.some(Boolean))return toast(studioError('Kies ten minste één functie.'));
+  if(draft.lampLayout&&!draft.lampLayout.slots.some(Boolean))return panelFormError(form,'Kies ten minste één functie.');
   if(draft.appearance&&!Object.keys(draft.appearance).length)delete draft.appearance;
-  if(await saveTemplateForm(draft,existing,form,[button],message=>toast(studioError(message)),page())){
+  if(await saveTemplateForm(draft,existing,form,[button],message=>panelFormError(form,message),page())){
    if(panelDesign.pending?.original===existing)delete panelDesign.pending;
    return true;
   }

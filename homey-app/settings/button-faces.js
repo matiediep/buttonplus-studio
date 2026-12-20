@@ -159,7 +159,7 @@
     if (!DisplayModel.validFit(selected.textFit) || !DisplayModel.validFit(selected.labelFit) || !DisplayModel.validFontFamily(selected.fontFamily) || !DisplayModel.validFontFamily(selected.labelFontFamily) ||
         selected.labelSize !== undefined && !validSize(selected.labelSize,50)) return 'Ongeldig lettertype of labelgrootte.';
     if (hasLabel(selected.type) && (!label?.trim() || !validText(label,24,selected.labelFit)))
-      return 'Vul een bovenlabel van maximaal 24 UTF-8-bytes in.';
+      return 'Vul een bovenlabel in.';
     if ([1,4].includes(selected.type) && texts.some(text=>!validText(text,48,selected.textFit)))
       return 'Knoptekst mag maximaal 48 UTF-8-bytes bevatten.';
     if (selected.type !== 5) return '';

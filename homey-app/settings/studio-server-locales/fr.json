@@ -1504,7 +1504,7 @@
   "SVG-bestand": "Fichier SVG",
   "Het SVG-bestand is te groot.": "Le fichier SVG est trop volumineux.",
   "Ongeldige knopindeling.": "Disposition du bouton invalide.",
-  "Vul een bovenlabel van maximaal 24 UTF-8-bytes in.": "Saisissez un libellé supérieur de 24 octets UTF-8 maximum.",
+  "Vul een bovenlabel in.": "Saisissez un libellé supérieur.",
   "Knoptekst mag maximaal 48 UTF-8-bytes bevatten.": "Le texte du bouton peut contenir jusqu’à 48 octets UTF-8.",
   "Een object moet binnen het knopscherm van 160 × 80 pixels vallen.": "Chaque objet doit tenir dans l’écran de 160 × 80 pixels.",
   "Ongeldige grootte of kleur van het knopobject.": "Taille ou couleur de l’objet invalide.",

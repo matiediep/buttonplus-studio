@@ -40,6 +40,37 @@ for(const edition of editions){
   vm.runInContext(source,ui);
   return {ui,p,pg};
  }
+ test(edition+' keeps the 24-byte limit and clears the toolbar alert after correction',()=>{
+  const {ui,p,pg}=fixture();
+  const bar={firstElementChild:{textContent:''},classList:{toggle(_,open){bar.open=open;}},parentElement:{scrollIntoView(){}}};
+  const fields=[];
+  ui.$=selector=>selector==='#app .compose-errors'?bar:null;
+  ui.document.querySelectorAll=()=>fields;
+  ui.NumericActions=require(file('numeric-actions'));
+  ui.MqttModel=require(file('mqtt-model'));
+  ui.artworkError=()=>'';
+  ui.editor=ui.defaultButtonEditor(pg);
+  const item=ui.editor.item;
+  item.buttonLayouts[0]=ui.ButtonFaces.newLayout(4);
+  assert.match(ui.panelDesignToolbar(p,pg),/compose-errors" role="alert" aria-atomic="true"/);
+  assert.equal(ui.applyDesignEditor(),false);
+  assert.equal(bar.firstElementChild.textContent,'Vul een bovenlabel in.');
+  item.topLabels[0]='é'.repeat(13);
+  fields.push({dataset:{},textContent:'Kleurschaal'},{dataset:{panelError:'Kleurschaal'}});
+  ui.refreshPanelErrors();
+  assert.equal(bar.firstElementChild.textContent,'Vul een bovenlabel in.\nKleurschaal');
+  item.topLabels[0]='é'.repeat(12);
+  ui.refreshPanelErrors();
+  assert.equal(bar.firstElementChild.textContent,'Kleurschaal');
+  fields.length=0;
+  ui.refreshPanelErrors();
+  assert.equal(bar.open,false);
+  assert.equal(bar.firstElementChild.textContent,'');
+  const form={isConnected:true,dataset:{}};
+  fields.push(form);
+  ui.panelFormError(form,'Kies een apparaat.');
+  assert.equal(bar.firstElementChild.textContent,'Kies een apparaat.');
+ });
  test(edition+' selects visible fixed button parts and only enables deletion for the selected background',()=>{
   const {ui}=fixture();
   const rect=(left,top,right,bottom)=>({getBoundingClientRect:()=>({left,top,right,bottom})});
@@ -1455,7 +1486,7 @@ for(const edition of editions){
   assert.equal(ui.editor.moduleSide,1);
   for(const tab of ['display','lighting']){
    await ui.panelDesignAction({},'properties',tab);
-   assert.ok(ui.panelInspector(p,pg,true).includes('hidden></p>'+tab));
+   assert.ok(ui.panelInspector(p,pg,true).includes('id="module-settings">'+tab));
   }
   await ui.panelDesignAction({},'cancel-key');
   assert.equal(ui.editor,null);

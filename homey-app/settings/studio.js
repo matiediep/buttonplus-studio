@@ -1121,6 +1121,23 @@ function inlineDesignChanged(){
  return editor?.inlineKey&&(editor.objectCopies?.length||JSON.stringify(editor.item)!==editor.original);
 }
 
+/** Use the same validation on save and while correcting an inline draft. */
+function designSettingsError({item,kind}){
+ const imageError=artworkError(item,kind);
+ if(imageError)return {message:studioError(imageError)};
+ if(!item.name.trim())return {message:studioT('Geef je ontwerp een naam.')};
+ if(kind==='modules')return {message:checkButtonActionInputs(item),module:true};
+ const buttonError=item.mainButtons&&checkMainButtonInputs(item.mainButtons);
+ if(buttonError)return {message:studioError(buttonError),mainButtons:true};
+ for(const e of item.elements){
+  if(e.type!=='value')continue;
+  const error=checkScreenIconValues(e)||checkStudioColorScale(e.colorScale)||
+   (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.');
+  if(error)return {message:studioError(error)};
+ }
+ return {};
+}
+
 /** Apply one validated editor to the working design, independently of controller persistence. */
 function applyDesignEditor(){
  const {kind,item,isNew,placement}=editor;
@@ -1137,35 +1154,24 @@ function applyDesignEditor(){
   invalid.reportValidity();
   return false;
  }
- const imageError=artworkError(item,kind);
- if(imageError){toast(studioError(imageError));return false;}
- if(!item.name.trim()){toast(studioT('Geef je ontwerp een naam.'));return false;}
- if(kind==='screens'){
-  const buttonError=item.mainButtons?checkMainButtonInputs(item.mainButtons):'';
-  if(buttonError){
-   editor.editMainButtons=true;
-   editorRender();
-   toast(studioError(buttonError));
-   return false;
-  }
-  if(item.mainButtons)delete item.mainButtons.actionTemplates;
-  const error=item.elements.filter(e=>e.type==='value').map(e=>
-   checkScreenIconValues(e)||checkStudioColorScale(e.colorScale)||
-   (MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')
-  ).find(Boolean);
-  if(error){toast(studioError(error));return false;}
- }
- if(kind==='modules'){
-  const error=checkButtonActionInputs(item);
-  if(error){
+ const error=designSettingsError(editor);
+ if(error.message){
+  if(editor.inlineKey){
+   editor.validateSettings=true;
+   refreshPanelErrors(true,error.message);
+  }else if(error.module){
    const message=$('#module-settings-error');
-   message.textContent=error;
+   message.textContent=error.message;
    message.hidden=false;
    message.scrollIntoView({block:'nearest'});
-   return false;
+  }else{
+   if(error.mainButtons){editor.editMainButtons=true;editorRender();}
+   toast(error.message);
   }
-  item.topLabels??=DisplayModel.topLabels(item);
+  return false;
  }
+ if(kind==='screens'&&item.mainButtons)delete item.mainButtons.actionTemplates;
+ if(kind==='modules')item.topLabels??=DisplayModel.topLabels(item);
  if(placement?.defaultButton)return saveDefaultButton(item);
  if(placement)rememberPanelChange(kind==='screens'?'screen':'button');
  if(kind==='screens'&&editor.objectCopies?.length){

@@ -1255,9 +1255,39 @@ async function guardPanelCommand(event){
 }
 document.addEventListener('click',guardPanelCommand,true);
 
+/** Combine inline validation and form errors without repeating messages or moving focus. */
+function refreshPanelErrors(reveal=false,validatedMessage){
+ const bar=$('#app .compose-errors');
+ if(!bar)return;
+ const messages=new Set();
+ let validatedText;
+ if(editor?.inlineKey&&editor.validateSettings){
+  validatedText=validatedMessage??designSettingsError(editor).message;
+  if(validatedText)messages.add(validatedText);
+  else delete editor.validateSettings;
+ }
+ for(const field of document.querySelectorAll('#app .compose-inspector :is([data-scale-error],[data-panel-error])')){
+  const message=field.dataset.panelError??field.textContent.trim();
+  if(message&&!validatedText?.endsWith(' · '+message))messages.add(message);
+ }
+ const content=bar.firstElementChild;
+ const text=[...messages].join('\n');
+ if(content.textContent!==text)content.textContent=text;
+ bar.classList.toggle('open',!!text);
+ if(reveal&&text)bar.parentElement.scrollIntoView({block:'nearest'});
+}
+
+/** Keep submit feedback with its form until the next edit or context change. */
+function panelFormError(form,message){
+ if(!form?.isConnected)return;
+ form.dataset.panelError=studioError(message);
+ refreshPanelErrors(true);
+}
+
 /** Refresh the two actions after the editor has applied an input or finished a drag. */
 function refreshPanelButtons(){
  if(!panelSession||view!=='config')return;
+ refreshPanelErrors();
  const bar=$('#app .compose-top .panel-send');
  if(!bar)return;
  const count=panelChangeCount();
@@ -1278,8 +1308,13 @@ function refreshPanelButtons(){
 }
 let panelRefreshQueued=false;
 for(const type of ['input','change','click','pointerup','keyup','drop','source-update','template-look-change']){
- document.addEventListener(type,()=>{
-  if(!panelSession||panelRefreshQueued||view!=='config')return;
+ document.addEventListener(type,event=>{
+  if(!panelSession||view!=='config')return;
+  if(['input','change','drop','source-update','template-look-change'].includes(type)){
+   const form=event.target.closest?.('form[data-panel-error]');
+   if(form)delete form.dataset.panelError;
+  }
+  if(panelRefreshQueued)return;
   panelRefreshQueued=true;
   setTimeout(()=>{panelRefreshQueued=false;refreshPanelButtons();},0);
  },true);
@@ -1467,8 +1502,7 @@ function defaultButtonInspector(pg,template){
  const group=id=>`data-default-section="${id}" ${active===id?'':'hidden'}`;
  const heading=title+`<div class="compose-inline" id="module-settings">
    <div class="compose-tabs">${tabs.map(([id,label])=>panelCommand('settings-tab',studioT(label),id,'',
-    `data-default-tab="${id}" aria-pressed="${active===id}"`)).join('')}</div>
-   <p id="module-settings-error" role="alert" hidden></p>`;
+    `data-default-tab="${id}" aria-pressed="${active===id}"`)).join('')}</div>`;
  if(settings){
   const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
   const source=screenEditorSections('template',[['source',moduleSourceTitle(template),'<div data-module-source></div>']],{openFirst:false});
@@ -1672,7 +1706,7 @@ function panelDesignToolbar(p,pg,inside=false){
   <div class="compose-top"><div class="row">${back}<h2>${studioT('Paneel ontwerpen')}</h2>${designSettingsButton(true)}</div>
   ${!inside&&typeof panelSendControl==='function'?((typeof sharedPanelSaveControl==='function'&&sharedPanelSaveControl())||panelSendControl(p)):''}
  </div>
-  ${inside?designPagePicker(p,pg):''}</div>`;
+  ${inside?designPagePicker(p,pg):'<div class="compose-errors" role="alert" aria-atomic="true"><div></div></div>'}</div>`;
 }
 
 /** Switching the inspected gesture never changes the assigned route. */
@@ -1954,8 +1988,7 @@ function inspectButton(p,pg,part){
  const fields=group==='actions'?designGestures()+panelKeyActions(p,pg,part,gesture,face,link):
   part.slot<0?mainKeyLighting(buttonActionDraft(),part.side,true):moduleEditor(draft.item);
  return `<div class="compose-tabs">${tabs.map(([id,label])=>panelCommand('properties',studioT(label),id,'',`aria-pressed="${id===group}"`)).join('')}</div>
-  ${draft?`<div class="compose-inline" id="module-settings">
-   <p id="module-settings-error" role="alert" hidden></p>${fields}
+  ${draft?`<div class="compose-inline" id="module-settings">${fields}
    </div>`:fields}`;
 }
 
@@ -2295,7 +2328,7 @@ async function panelDesignAction(b,command,value){
    break;
   case 'module-tab':{
    if(!part.template||!['actions','source','look'].includes(value)||value===(panelDesign.moduleTab||'actions'))return;
-   if(panelDesign.pending?.error)return toast(studioError(panelDesign.pending.error));
+   if(panelDesign.pending?.error)return panelFormError($('#app [data-compose-options]'),panelDesign.pending.error);
    panelDesign={...panelDesign,moduleTab:value};
    render();
    break;
