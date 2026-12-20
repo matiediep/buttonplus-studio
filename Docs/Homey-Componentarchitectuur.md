@@ -48,6 +48,10 @@ De componenten hieronder zijn verantwoordelijkheidsgebieden. Elke component is v
 
 De media-integratie verwerkt groepsmeldingen van de gekozen spelers en kamers, deelt de uitlezing per verversing en levert gewijzigde bronwaarden. Live bindings koppelt die bronwaarden aan de waarde-ID’s van het bevestigde ontwerp. Dezelfde verzendwachtrij geeft live wijzigingen voorrang tijdens het versturen van beginwaarden. Een afgeronde uitlezing van een gestopt ontwerp kan geen waarden meer publiceren.
 
+Bij een mislukte uitlezing blijft een geplaatste speler in de volumelijst als een andere speler de groep bevestigt. De eigen koppelstatus blijft onbekend. Studio verwijdert de oude uitlezing en gebruikt het bestaande groepsnummer uit de overige meldingen. Zodra geen speler de koppeling meer bevestigt, vervalt dat nummer.
+
+Na een ontbrekende of onvolledige groepsuitlezing volgt na twee seconden één gezamenlijke leespoging per paneel via de bestaande apparaatselectie. Studio herhaalt geen opdrachten. Bij blijvende uitval wacht Studio daarna op de volgende normale verversing. Stoppen van het ontwerp annuleert de timer.
+
 ## De grens toepassen bij een wijziging
 
 - **Een nieuw schermobject** krijgt zijn eigenschappen en validatie in het ontwerpmodel, zijn bediening in de editor en zijn binaire weergave in de compiler. Dezelfde validatieregel hoort op één plek thuis en kan via de publieke interface worden hergebruikt.

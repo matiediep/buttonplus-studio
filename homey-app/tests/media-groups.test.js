@@ -305,3 +305,47 @@ test('Sonos group mute follows the coordinator, works solo and requires all dele
  await assert.rejects(actions.executeButtonAction(action),/dempstatus/);
  assert.equal(writes.length,3);
 });
+
+test('a confirmed peer remains selectable during a failed read and recovers without repeating a command',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const {StudioMediaValues}=require('../lib/StudioMediaValues');
+ const pages=require('../settings/device-pages');
+ const ids=['a','b','c'];
+ const entries=ids.map(id=>({status:id+'|speaker_playing',groups:ids.filter(peer=>peer!==id).map(id=>({id}))}));
+ const sources=entries.map(item=>pages.mediaGroupSource(item.status));
+ const values=new Map();
+ let failed=true,joined=true,reads=0,commands=0;
+ const groups={
+  readPlayers:()=>{reads++;return Promise.resolve([]);},
+  snapshot:async(id,peers)=>{
+   if(failed&&id==='b')throw new Error('unavailable');
+   return peers.map(peer=>({id:peer,linked:joined||id!=='b'&&peer!=='b'}));
+  },
+ };
+ const media=new StudioMediaValues({studio:{mediaGroups:groups,log:()=>{},
+  mediaGroupCommand:async()=>{commands++;throw new Error('unconfirmed');}}},
+ 'panel',entries,new Set(sources),{canRefreshGroups:()=>true,firmwareVersion:()=>'0.3.363',
+  readValue:key=>values.get(key),publishValues:rows=>rows.forEach(([key,value])=>values.set(key,value))});
+ const readings=()=>sources.map(key=>values.get(key).value);
+ await media.refreshGroups();
+ assert.deepEqual(readings(),['11:1','--:1','11:1']);
+ failed=false;
+ t.mock.timers.tick(2000);
+ await media.groupRefresh;
+ assert.deepEqual(readings(),['11:1','11:1','11:1']);
+ assert.equal(reads,2);
+ failed=true;
+ joined=false;
+ await media.refreshGroups();
+ assert.deepEqual(readings(),['01:1','--','10:1']);
+ t.mock.timers.tick(2000);
+ await media.groupRefresh;
+ t.mock.timers.tick(10000);
+ assert.equal(reads,4);
+ await media.refreshGrouping(entries[1],{command:'media-group-leave'});
+ await media.groupRefresh;
+ await media.stop();
+ t.mock.timers.tick(10000);
+ assert.equal(commands,1);
+ assert.equal(reads,5);
+});

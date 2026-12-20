@@ -36,6 +36,8 @@ function mediaLabel(value,maxBytes) {
 
 /** Observes the media sources selected for one active design. */
 class StudioMediaValues {
+  #groupRetry;
+
   /**
    * Reads current source values and reports batches of changed capabilities.
    * The consumer owns value IDs, delivery and the readiness check for automatic group reads.
@@ -80,6 +82,7 @@ class StudioMediaValues {
   /** Invalidates pending reads and tears down the media event listeners. */
   stop() {
     this.stopped=true;
+    clearTimeout(this.#groupRetry);
     return Promise.allSettled(this.groupSubscriptions.splice(0).map(subscription=>subscription.unsubscribe()));
   }
 
@@ -95,6 +98,22 @@ class StudioMediaValues {
     });
   }
 
+  /** Coalesces incomplete snapshots into one read-only retry per panel. */
+  #retryGroups(incomplete) {
+    if(!incomplete){
+      clearTimeout(this.#groupRetry);
+      this.#groupRetry=undefined;
+      return;
+    }
+    if(this.#groupRetry)return;
+    this.#groupRetry=setTimeout(async()=>{
+      // Keep the timer registered during the retry so a permanent outage cannot start a poll loop.
+      try{await this.refreshGroups();}
+      finally{this.#groupRetry=undefined;}
+    },2000);
+    this.#groupRetry.unref?.();
+  }
+
   /** Publishes changed group rows and badge numbers as source readings. */
   publishGroups() {
     const build=Number(/^0\.3\.(\d+)$/.exec(this.firmwareVersion()||'')?.[1]);
@@ -103,14 +122,18 @@ class StudioMediaValues {
       [...(this.groupRows.get(item.status)||[])].filter(([,linked])=>linked===true).map(([id])=>id),
     ]))):new Map();
     const readings=[];
+    let incomplete=false;
     for(const item of this.groupEntries){
       const source=DevicePages.mediaGroupSource(item.status);
       const rows=this.groupRows.get(item.status);
-      const number=rows&&numbers.get(DevicePages.mediaPlayerId(item.status));
+      // Other players can confirm membership even when this player cannot report its own links.
+      const number=numbers.get(DevicePages.mediaPlayerId(item.status));
       const bitmap=item.groups.map(({id})=>rows?.get(id)===true?'1':rows?.get(id)===false?'0':'-').join('');
+      incomplete ||= bitmap.includes('-');
       const value=number?bitmap+':'+number:bitmap;
       if(this.readValue(source)?.value!==value)readings.push([source,{id:'media-group',type:'string',value}]);
     }
+    this.#retryGroups(incomplete);
     if(readings.length)this.publishValues(readings);
   }
 
