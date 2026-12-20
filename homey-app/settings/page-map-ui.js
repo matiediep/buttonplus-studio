@@ -1288,10 +1288,12 @@ function pageGear(){
    </svg>`;
 }
 
-/** Keep the screen settings beside the list even while editing an object. */
-function screenSettingsButton(){
- const label=esc(studioT('Instellingen'));
- return `<button type="button" class="object-overview" data-action="compose-screen-settings" aria-label="${label}" title="${label}" aria-pressed="${!!editor?.defaultButton}">${pageGear()}</button>`;
+/** Give the two settings levels distinct names and a shared active appearance. */
+function designSettingsButton(panelLevel){
+ const label=esc(studioT(panelLevel?'Paneelinstellingen':'Pagina beheren'));
+ const action=panelLevel?'compose-manage':'compose-screen-settings';
+ const status=panelLevel?`aria-expanded="${panelDesign.mode==='manage'}"`:`aria-pressed="${!!editor?.defaultButton}"`;
+ return `<button type="button" class="compose-settings" data-action="${action}" ${status} title="${label}" aria-label="${label}">${pageGear()}</button>`;
 }
 
 /** Both entry points use the same selected tab and editor navigation. */
@@ -1538,8 +1540,8 @@ function designPagePicker(p,pg){
    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9L13 2Zm0 0v7h7"/>
     <path d="M8.5 15h7M12 11.5v7" stroke-width="2.2"/>
-   </svg></button>`}
-  <button type="button" class="compose-manage" data-action="compose-manage" aria-expanded="${panelDesign.mode==='manage'}" title="${studioT('Pagina beheren')}" aria-label="${studioT('Pagina beheren')}">${pageGear()}</button>
+   </svg></button>
+   ${designSettingsButton(false)}`}
  </div>`;
 }
 
@@ -1547,7 +1549,7 @@ function designPagePicker(p,pg){
 function panelDesignToolbar(p,pg,inside=false){
  const back=inside||!['edit','live'].includes(panelDesign.mode)?panelCommand('back','← '+studioT('Terug')):'';
  return `<div class="compose-toolbar">
-  <div class="compose-top"><div class="row">${back}<h2>${studioT('Paneel ontwerpen')}</h2></div>
+  <div class="compose-top"><div class="row">${back}<h2>${studioT('Paneel ontwerpen')}</h2>${designSettingsButton(true)}</div>
   ${!inside&&typeof panelSendControl==='function'?((typeof sharedPanelSaveControl==='function'&&sharedPanelSaveControl())||panelSendControl(p)):''}
  </div>
   ${inside?designPagePicker(p,pg):''}</div>`;
@@ -1864,10 +1866,10 @@ function panelObjectControls(){
  if(editor?.defaultButton){
   const list=DevicePages.designTemplate(DevicePages.pageKind(state,page()))?panelObjectListButton('data-action="compose-object-list"'):'';
   const tools=freeButtonAddMenu(editor.item,0);
-  return (tools?'':fixedButtonTrash())+list+screenSettingsButton()+tools;
+  return (tools?'':fixedButtonTrash())+list+tools;
  }
  if(editor?.inlineScreen)return mainScreenTrashButton()+screenObjectToolbar(editor.item)+
-  panelObjectListButton('data-action="screen-overview"')+screenSettingsButton()+screenMultiSelectButton()+screenLayerControls();
+  panelObjectListButton('data-action="screen-overview"')+screenMultiSelectButton()+screenLayerControls();
  if(editor?.inlineKey&&editor.kind==='modules'&&editor.moduleGroup==='display'){
   const tools=freeButtonAddMenu(editor.item,editor.moduleSide??0);
   return tools||fixedButtonTrash()+screenAddMenu('');
@@ -1892,7 +1894,7 @@ function panelDesignView(p,pg,remote){
    <div class="previewwrap" data-compose-canvas ${draft?'inert':''}>${preview}</div>
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${mode==='edit'&&!editor?.defaultButton?panelTestBar(p,pg):''}
-   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:mode==='edit'?`<div class="compose-foot">${editable||editor?.defaultButton?panelObjectControls():screenSettingsButton()}</div>`:''}
+   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:mode==='edit'&&(editable||editor?.defaultButton)?`<div class="compose-foot">${panelObjectControls()}</div>`:''}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
    ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
    </section></div>

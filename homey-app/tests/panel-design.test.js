@@ -328,11 +328,14 @@ for(const edition of editions){
   vm.runInContext(studio.slice(studio.indexOf('function screenSelection()'),studio.indexOf('function screenSelectionFrameHTML'))+
    studio.slice(studio.indexOf('function screenMultiSelectButton()'),studio.indexOf('function screenObjectToolbar')),ui);
   const html=()=>ui.panelDesignView(p,pg,false);
-  assert.match(html(),/data-compose-page[\s\S]*compose-add[\s\S]*compose-manage/);
+  assert.match(html(),/Paneel ontwerpen<\/h2><button[^>]*data-action="compose-manage"[^>]*aria-label="Paneelinstellingen"[^]*data-compose-page[^]*compose-add[^]*compose-screen-settings/);
+  assert.equal(html().match(/data-action="compose-screen-settings"/g).length,1);
+  assert.doesNotMatch(ui.panelObjectControls(),/compose-settings/);
   const picker=ui.designPagePicker(p,pg);
   assert.doesNotMatch(picker,/Startpagina|•••/);
   assert.match(picker,/data-action="compose-add"[^>]*aria-label="Pagina toevoegen"[^>]*>\s*<svg[^>]*aria-hidden="true">\s*<path[^>]+>\s*<path/);
-  assert.match(picker,/data-action="compose-manage"[^>]*aria-label="Pagina beheren">\s*<svg[^>]*aria-hidden="true"/);
+  assert.doesNotMatch(picker,/compose-manage/);
+  assert.match(picker,/data-action="compose-screen-settings"[^>]*aria-label="Pagina beheren">\s*<svg[^>]*aria-hidden="true"/);
   assert.doesNotMatch(html(),/screen-multiselect|Naam in de bibliotheek/);
   assert.match(html(),/compose-tests[^]*compose-foot[^]*data-action="remove-element" disabled[^]*class="object-plus"[^>]*disabled/);
   ui.editor={kind:'screens',inlineKey:true,inlineScreen:true,item:structuredClone(original),screenSelection:[]};
@@ -509,7 +512,7 @@ for(const edition of editions){
   ui.editor.inlineScreen=false;
   assert.match(tabs(),/^<div class="module-groups"/);
  });
- test(edition+' keeps panel settings and replacement behind page management only',async()=>{
+ test(edition+' loads panel options only when the panel gear is open',async()=>{
   const {ui,p,pg}=fixture();
   let settings=0;
   ui.panelCanvas=()=>'<div>preview</div>';
@@ -518,7 +521,7 @@ for(const edition of editions){
   ui.livePreviewHint=()=>'';
   const view=(remote=false)=>ui.panelDesignView(p,pg,remote,'');
   ui.showPanelDesign('live');
-  const absent=/Navigatiekaart|Indeling vervangen|Paneelinstellingen|compose-nav/;
+  const absent=/Navigatiekaart|Indeling vervangen|<section>Paneelinstellingen|compose-nav/;
   assert.doesNotMatch(view(),absent);
   assert.match(view(),/compose-foot[^]*data-action="compose-edit"[^]*← Terug/);
   await ui.panelDesignAction({},'edit');

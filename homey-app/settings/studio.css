@@ -2464,12 +2464,11 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-picker{display:flex;align-items:center;gap:10px;padding:13px 16px;flex-wrap:wrap}
 #app .compose-picker label{flex:1 1 152px;flex-wrap:nowrap;gap:10px;font-weight:600}
 #app .compose-picker select{flex:1;width:0;min-width:100px;padding-block:8px}
-#app .compose-work .compose-picker button:is(.compose-add,.compose-manage),#modal .compose-picker button:is(.compose-add,.compose-manage){
+:is(#app,#modal) .compose-toolbar button.compose-settings, :is(#app,#modal) .compose-picker button:is(.compose-add,.compose-settings){
  display:inline-grid;place-items:center;min-height:36px;min-width:36px;padding:6px;border-radius:9px;color:#146453
 }
 #app .compose-work .compose-picker button.compose-add{background:#e8f5ee;border-color:#bddbcb}
 #app .compose-work .compose-picker button.compose-add:hover{background:#d5ecdf}
-#app .compose-work .compose-picker button.compose-manage[aria-expanded=true]{color:white}
 .compose-library-name input{width:100%}
 #app .compose-foot .screen-multiselect-toggle[hidden]{display:none}
 #app .compose-screen .editorprops{padding:0;margin:0;background:none}
@@ -2601,7 +2600,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 }
 
 /* Page actions and panel-wide settings share the right column beside the preview. */
-#app .compose-manage[aria-expanded=true]{background:#126957;color:white;border-color:#126957}
+:is(#app,#modal) button.compose-settings:is([aria-expanded=true],[aria-pressed=true]){background:#126957;color:white;border-color:#126957}
 .compose-page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .compose-layout-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-inline-start:auto;max-width:100%}
 #app .compose-layout-actions button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;align-self:stretch}
