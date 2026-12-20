@@ -124,6 +124,15 @@ function actionOption(value,label,current) {
  return `<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`;
 }
 
+// Only a known power switch supports explicit on/off without state feedback.
+function supportsSwitchAction(capability, mode, assignedId) {
+ if (/^button(?:\.|$)/.test(capability?.id ?? assignedId)) return false;
+ // Live previews omit write metadata. Keep a saved switch unless feedback rules out toggling.
+ if (assignedId && capability?.setable===undefined) return mode!=='toggle'||capability?.getable!==false;
+ if (capability?.type!=='boolean'||capability.setable!==true) return false;
+ return capability.getable===true || (mode==='on'||mode==='off') && /^onoff(?:\.|$)/.test(capability.id);
+}
+
 function numericTarget(deviceId,capabilityId) {
  return catalog.devices.find(device=>device.id===deviceId)?.capabilities.find(capability=>capability.id===capabilityId);
 }
@@ -268,9 +277,8 @@ document.addEventListener('change', event=>{
    ButtonFaces.setAction(buttons,side,`${mode}|${target}|${defaultValue}`,gesture);
   } else {
    const capability = numericTarget(id,cap);
-   // Live previews omit write metadata. Preserve the existing switch when changing its operation.
-   const assignedSwitch=['toggle','on','off'].includes(type)&&id&&cap&&capability?.setable===undefined;
-   const switchTarget = assignedSwitch||capability?.setable && capability.type==='boolean' ? `${id}|${cap}` : '|';
+   const assignedId=['toggle','on','off'].includes(type)&&id&&cap;
+   const switchTarget = supportsSwitchAction(capability,mode,assignedId) ? `${id}|${cap}` : '|';
    const next=mode==='mqtt' ? MqttModel.encode(mqttDefault(true)) :
     ['toggle','on','off'].includes(mode) ? `${mode}|${switchTarget}` : mode;
    ButtonFaces.setAction(buttons,side,next,gesture);
