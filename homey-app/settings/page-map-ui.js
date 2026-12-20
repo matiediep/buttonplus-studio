@@ -1711,6 +1711,17 @@ function leavePanelEditor(next){
  return next();
 }
 
+/** Enable insertion for the editable surface, independently of the object selection. */
+function panelObjectControls(){
+ if(editor?.inlineScreen)return screenMultiSelectButton()+screenObjectToolbar(editor.item)+
+  screenTrashButton(removableScreenSelection().length)+screenLayerControls();
+ if(editor?.inlineKey&&editor.kind==='modules'&&editor.moduleGroup==='display'){
+  const tools=freeButtonAddMenu(editor.item,editor.moduleSide??0);
+  if(tools)return tools;
+ }
+ return screenAddMenu('')+screenTrashButton(0);
+}
+
 /** Show only controls relevant to the selection below the shared toolbar. */
 function panelDesignView(p,pg,remote){
  const mode=panelDesign.mode,cmd=panelCommand;
@@ -1727,10 +1738,7 @@ function panelDesignView(p,pg,remote){
    <div class="previewwrap" data-compose-canvas ${draft?'inert':''}>${preview}</div>
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${mode==='edit'?panelTestBar(p,pg):''}
-   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:mode==='edit'&&editable?`<div class="compose-foot">
-    ${editor?.inlineScreen?screenMultiSelectButton():''}
-    ${screenTrashButton(editor?.inlineScreen?removableScreenSelection().length:0)}
-    ${editor?.inlineScreen?screenLayerControls():''}</div>`:''}
+   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:mode==='edit'&&editable?`<div class="compose-foot">${panelObjectControls()}</div>`:''}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
    ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
    </section></div>

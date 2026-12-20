@@ -1542,16 +1542,16 @@ dialog[open], dialog .modalbody {
  transform:translateY(-2px) rotate(45deg);
 }
 :is(#modal,.compose-screen) .screen-add-menu[open] > summary::after {transform:translateY(2px) rotate(225deg)}
-:is(#modal,.compose-screen) .screen-add-options {
+:is(#modal,.compose-foot) .screen-add-options {
  position:absolute;inset-block-start:calc(100% + 4px);inset-inline-start:0;display:grid;
  width:min(270px,calc(100vw - 42px));max-height:58svh;overflow:auto;padding:5px;
  border:1px solid #bdd8c7;border-radius:8px;background:#fafffb;box-shadow:0 9px 22px #143c2829;
 }
-:is(#modal,.compose-screen) .screen-add-options button {
+:is(#modal,.compose-foot) .screen-add-options button {
  display:flex;align-items:center;gap:9px;min-height:36px;border-color:transparent;text-align:start;font-weight:400;
 }
-:is(#modal,.compose-screen) .screen-add-options button svg {width:18px;height:18px;flex:none;color:#256752;pointer-events:none}
-:is(#modal,.compose-screen) .screen-add-options button:hover {border-color:#a8cdb8;background:#dceedf}
+:is(#modal,.compose-foot) .screen-add-options button svg {width:18px;height:18px;flex:none;color:#256752;pointer-events:none}
+:is(#modal,.compose-foot) .screen-add-options button:hover {border-color:#a8cdb8;background:#dceedf}
 :is(#modal,.compose-screen) .screen-object-tools {
  display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px;max-width:100%;
 }
@@ -1620,7 +1620,7 @@ dialog[open], dialog .modalbody {
  #modal .screen-workspace-header > div:first-child {width:100%}
 }
 @media (pointer:coarse) {
- :is(#modal,.compose-screen) .screen-add-options button {min-height:44px}
+ :is(#modal,.compose-foot) .screen-add-options button {min-height:44px}
 }
 
 #object-duplicate-picker { width:min(440px,calc(100vw - 32px)); }
@@ -2201,8 +2201,8 @@ dialog[open], dialog .modalbody {
  #app .sidebar>button.nav{font-size:11px}
 }
 
-:is(#modal,.compose-screen) .screen-add-options > .configuration-hint {margin:3px 8px 5px}
-:is(#modal,.compose-screen) .screen-add-options button:disabled {background:transparent}
+:is(#modal,.compose-foot) .screen-add-options > .configuration-hint {margin:3px 8px 5px}
+:is(#modal,.compose-foot) .screen-add-options button:disabled {background:transparent}
 
 #modal .module-heading {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 #modal .module-heading h3 {margin:0}
@@ -2481,7 +2481,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-screen .editorprops{padding:0;margin:0;background:none}
 #app .compose-screen .editorprops>.object-heading:has(.objects-back){margin:12px 0 6px}
 #app .compose-screen .object-title{font-size:15px;min-width:0;flex:1}
-#app .compose-screen:has(.editorprops>.compose-tabs)>.object-toolbar{display:none}
 #app .compose-screen .editorprops>.compose-tabs{margin-bottom:10px}
 .compose-picker button svg{pointer-events:none}
 /* Compact test strip, separate from the inspector's gesture selection. */
@@ -2495,9 +2494,22 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-tests button:disabled::before{background:#bdc9c4;box-shadow:none}
 #app .compose-work .compose-tests button[data-action="compose-test-key"]:enabled:hover{background:#ffe0bd}
 #app .compose-work .compose-tests button[data-action="compose-test-key"]:active:enabled,#app .compose-work .compose-tests button[aria-busy=true]{background:#984109;color:white}
+#app .compose-foot .free-object-tools{display:contents}
+#app .compose-foot .object-plus{
+ display:grid;place-items:center;list-style:none;width:44px;min-height:42px;padding:7px;flex:none;
+ border-radius:9px;border:1px solid #bddbcb;color:#126c58;background:#e8f5ee;cursor:pointer
+}
+#app .compose-foot .object-plus::-webkit-details-marker{display:none}
+#app .compose-foot .object-plus:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
+#app .compose-foot summary.object-plus:hover,#app .compose-foot details[open] .object-plus{background:#126c58;color:white}
+#app .compose-foot .screen-add-options{
+ inset: auto 8px 100%;width:auto;z-index:10;max-height:min(50svh,360px);
+ grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))
+}
+#app .compose-work .compose-foot .screen-add-options button{padding:7px;min-width:0;white-space:normal;overflow-wrap:anywhere}
 #app .compose-work .compose-foot button.screen-trash{width:44px;min-height:42px;padding:7px}
 #app .compose-foot button.screen-trash:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
-#app .compose-foot{justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 8px}
+#app .compose-foot{position:relative;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 8px}
 #app .compose-work .compose-foot:has(.screen-multiselect-toggle:not([hidden])) button[data-action]{padding-inline:8px;font-size:13px;white-space:normal}
 #app .compose-work .compose-foot:has(.screen-multiselect-toggle:not([hidden])) button:not(.screen-trash){flex:1 1 115px;min-width:0;min-height:42px}
 #app .compose-work button:not(.display-key,.preview-key,.mini-button,.compose-display-hit,.resize-handle){font-size:14px;min-height:36px;padding:8px 12px}
@@ -2599,10 +2611,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-panel-options .panel-settings h2{margin-bottom:12px}
 
 /* Object tools stay within the inspector, including on narrow panels. */
-#app .compose-screen .object-toolbar {width:100%;position:relative;z-index:5}
-#app .compose-screen .screen-add-menu {position:static}
-#app .compose-screen .screen-add-options {width:100%;left:0;top:calc(100% + 4px);grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
-#app .compose-screen .screen-add-options button {text-align:start}
 #app .compose-screen .resize-handle {min-height:0;padding:0}
 
 /* Template actions, instance choices and appearance share the existing panel inspector. */

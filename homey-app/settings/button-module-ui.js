@@ -169,7 +169,7 @@ function moduleEditor(module) {
   ],{openFirst:false,initialSection:'display'})}
   ${free?freeButtonBackgroundProperties(module,side):''}
 `;
- if(editor.inlineKey)return freeButtonAddMenu(module,side)+(free?moduleEditorScreenPreview(module,side):'')+display;
+ if(editor.inlineKey)return (free?moduleEditorScreenPreview(module,side):'')+display;
  const actions=assignedButtonSections(module,side);
  const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;
  const groups=[['actions','Acties'],['display','Weergave'],['lighting','Statuslampje']];

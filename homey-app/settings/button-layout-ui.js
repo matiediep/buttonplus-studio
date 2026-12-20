@@ -155,14 +155,20 @@ function activeFreeButtonLayout(module,side) {
  return layout.type===5 && !ButtonFaces.measurement(module,side) ? layout : null;
 }
 
+// Share the free layout's object menu between the library and the panel footer.
 function freeButtonAddMenu(module, side) {
- if (!activeFreeButtonLayout(module,side)) return '';
+ const layout=activeFreeButtonLayout(module,side);
+ if (!layout) return '';
  const add=(icon,type)=>screenAddButton(icon,freeFieldNames[type],`data-layout-add="${type}"`);
  const background=module.backgroundIds?.[side];
- return screenAddMenu(
+ const menu=screenAddMenu(
   add('text','text')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
   (background?'':screenAddButton('background','Achtergrondafbeelding','data-open-button-background'))
- )+`<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
+ );
+ const toggle=`<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
+ if(!editor.inlineKey)return menu+toggle;
+ const index=selectedFreeField(side,layout.objects.length);
+ return toggle+menu+`<div class="free-object-tools" data-free-object-tools="${index}">${freeObjectTools(index)}</div>`;
 }
 
 function defaultFreeObject(type, index) {
@@ -295,13 +301,15 @@ function freeButtonFields(layout,side) {
   <h4>${studioT('Eigenschappen')}</h4>
   <p data-free-prompt ${!indices.length?'':'hidden'}>${studioT('Selecteer een onderdeel.')}</p>
   <div data-free-selected-object="${selected}">${indices.length>1?alignmentTools(indices.map(i=>objects[i])):freeSelectedFields(objects[selected],selected)}</div>
-  <div class="screen-object-tools free-object-tools" data-free-object-tools="${selected}">${freeObjectTools(selected)}</div>
+  ${editor.inlineKey?'':`<div class="screen-object-tools free-object-tools" data-free-object-tools="${selected}">${freeObjectTools(selected)}</div>`}
  </section>`;
 }
 
+/** Keep the free layout's own delete action alongside its add menu in panel mode. */
 function freeObjectTools(index) {
- if (index<0) return '';
+ if (index<0) return editor.inlineKey?screenTrashButton(0,'data-layout-remove="-1"'):'';
  const duplicate=freeMeasurement(index)?.type==='artwork'?`<button type="button" class="small" data-action="duplicate-artwork" data-value="${index}">${studioT('Object dupliceren')}</button>`:'';
+ if(editor.inlineKey)return screenTrashButton(1,`data-layout-remove="${index}"`)+duplicate;
  return duplicate+`<button type="button" class="small danger" data-layout-remove="${index}">${studioT('Verwijderen')}</button>`;
 }
 

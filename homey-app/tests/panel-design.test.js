@@ -29,6 +29,9 @@ for(const edition of editions){
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('function hasSelectedScreenObject()'),studio.indexOf('function syncScreenObjectTools()')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function inlineDesignChanged()'),studio.indexOf('function closeModal()')),ui);
+  vm.runInContext(studio.slice(studio.indexOf('const screenAddGlyphs'),studio.indexOf('function designEditorWorkspace'))+
+   studio.slice(studio.indexOf('function screenObjectToolbar'),studio.indexOf('function inlineScreenFields')),ui);
+  vm.runInContext(readFileSync(file('artwork-ui'),'utf8'),ui);
   vm.runInContext(source,ui);
   return {ui,p,pg};
  }
@@ -238,6 +241,8 @@ for(const edition of editions){
   assert.match(html(),/compose-tests[^]*compose-foot[^]*data-action="remove-element" disabled/);
   ui.editor={kind:'screens',inlineKey:true,inlineScreen:true,item:structuredClone(original),screenSelection:[]};
   assert.match(html(),/data-action="screen-multiselect"\s+hidden/);
+  assert.match(html(),/compose-foot[^]*summary class="object-plus"[^]*Datum- en tijdsjablonen[^]*Weersjablonen[^]*screen-trash/);
+  assert.doesNotMatch(html().split('compose-inspector')[1],/screen-add-menu/);
   assert.doesNotMatch(html(),/duplicate-screen-object|back-screen-object/);
   ui.setScreenSelection([0]);
   assert.match(html(),/compose-foot[^]*screen-trash[^]*duplicate-screen-object[^]*back-screen-object[^>]*disabled[^]*compose-inspector/);
@@ -280,6 +285,29 @@ for(const edition of editions){
    const rule=css.split('}').find(block=>block.includes(group+' button[aria-pressed='));
    assert.ok(rule?.includes('background:var(--green)')&&rule.includes('color:white'),group);
    assert.ok(!css.includes(group+' button:hover'),group);
+  }
+ });
+ test(edition+' enables the object plus only for editable screens, independent of selection',()=>{
+  const {ui}=fixture();
+  const layout=readFileSync(file('button-layout-ui'),'utf8');
+  vm.runInContext(layout,ui);
+  const controls=()=>ui.panelObjectControls();
+  const disabled=/button[^>]*object-plus[^>]*disabled/;
+  assert.match(controls(),disabled);
+  ui.editor={kind:'modules',inlineKey:true,moduleGroup:'display',moduleSide:0,
+   item:{buttonLayouts:[{type:1},{type:5,objects:[]}]}};
+  assert.match(controls(),disabled);
+  ui.editor.moduleSide=1;
+  assert.match(controls(),/summary class="object-plus"[^]*data-layout-add="text"[^]*MQTT-afbeelding[^]*data-layout-remove="-1" disabled/);
+  assert.doesNotMatch(controls(),/Weersjablonen/);
+  ui.editor.item.buttonLayouts[1].objects.push({type:'text'});
+  ui.editor.freeFields=[-1,0];
+  assert.match(controls(),/summary class="object-plus"[^]*data-layout-remove="0"/);
+  ui.editor.freeFields[1]=-1;
+  assert.match(controls(),/summary class="object-plus"/);
+  for(const group of ['lighting','actions']){
+   ui.editor.moduleGroup=group;
+   assert.match(controls(),disabled);
   }
  });
  test(edition+' renders screen properties in the same tabs as the key inspector',()=>{

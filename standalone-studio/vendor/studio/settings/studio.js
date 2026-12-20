@@ -1356,9 +1356,9 @@ function screenObjectRemoveButton(){
 }
 
 /** Use the same icon and accessible selection label in both editors. */
-function screenTrashButton(count){
+function screenTrashButton(count,command='data-action="remove-element"'){
  const label=esc(studioT(count<=1?'Onderdeel verwijderen':'Geselecteerde onderdelen verwijderen'));
- return `<button type="button" class="remove-screen-object screen-trash" data-action="remove-element" ${count?'':'disabled'} title="${label}" aria-label="${label}">${studioTrashIcon()}</button>`;
+ return `<button type="button" class="remove-screen-object screen-trash" ${command} ${count?'':'disabled'} title="${label}" aria-label="${label}">${studioTrashIcon()}</button>`;
 }
 /** Keep the same single-object commands mounted below either preview during selection changes. */
 function screenLayerControls(){
@@ -1460,7 +1460,7 @@ function removeScreenElement(){
   ? screen.elements.findLastIndex((element,index)=>index<indices[0]&&DisplayModel.visibleOn(element,screen.id))
   : -1;
  setScreenSelection(previous<0?[]:[previous]);
- redrawEditorAt(selected<0?':is(#modal[open],.compose-screen) .screen-add-menu > summary':`[data-element="${selected}"]`);
+ redrawEditorAt(selected<0?':is(#modal[open],.compose-foot) .screen-add-menu > summary':`[data-element="${selected}"]`);
  return true;
 }
 
@@ -1497,9 +1497,15 @@ function screenAddButton(icon,label,attributes) {
   stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg><span>${studioT(label)}</span></button>`;
 }
 
+/** Show a plain plus in the panel footer and the existing text menu in the library. */
 function screenAddMenu(items) {
+ const label=esc(studioT('Object toevoegen'));
+ const icon='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+ if(!items)return `<button type="button" class="object-plus" aria-label="${label}" title="${label}" disabled>${icon}</button>`;
+ const trigger=editor?.inlineKey?`<summary class="object-plus" aria-label="${label}" title="${label}">${icon}</summary>`:
+  `<summary class="primary">${studioT('Toevoegen')}</summary>`;
  return `<details class="screen-add-menu">
-  <summary class="primary">${studioT('Toevoegen')}</summary>
+  ${trigger}
   <div class="screen-add-options">${items}</div>
  </details>`;
 }
@@ -1522,7 +1528,7 @@ function screenMultiSelectButton(){
 /** Shared object tools for panel and library editing. */
 function screenObjectToolbar(screen) {
  const background=screen.backgroundId||screen.background;
- return `<div class="object-toolbar">${screenAddMenu(`
+ const menu=screenAddMenu(`
      ${screenAddButton('date','Datum- en tijdsjablonen','data-action="open-date-time-templates" aria-haspopup="dialog"')}
      ${screenAddButton('weather','Weersjablonen','data-action="open-weather-templates" aria-haspopup="dialog"')}
      ${screenAddButton('text','Tekst','data-action="add-element" data-value="text"')}
@@ -1534,15 +1540,14 @@ function screenObjectToolbar(screen) {
      ${artworkMenu()}
      ${screenAddButton('image','SVG-afbeelding','data-action="upload-image"')}
      ${background?'':screenAddButton('background','Achtergrondafbeelding','data-action="upload-background"')}
-   `)}
-   ${editor.inlineScreen?'':`<div class="screen-editor-controls">${screenMultiSelectButton()}</div>`}
-   </div>`;
+   `);
+ return editor.inlineScreen?menu:`<div class="object-toolbar">${menu}
+   <div class="screen-editor-controls">${screenMultiSelectButton()}</div></div>`;
 }
 
 /** Keep all object controls beside the mounted display and reuse the normal draft. */
 function inlineScreenFields(screen){
  return `<div class="compose-inline compose-screen">
-  ${screenObjectToolbar(screen)}
   ${screenEditorFields(screen)}
 
  </div>`;
@@ -2359,12 +2364,12 @@ function screenObjectsAtPoint(canvas,x,y) {
  return [...new Set(nodes)];
 }
 document.addEventListener('pointerdown',event=>{
- const menu=$(':is(#modal[open],.compose-screen) .screen-add-menu[open]');
+ const menu=$(':is(#modal[open],.compose-foot) .screen-add-menu[open]');
  if(menu&&!menu.contains(event.target))menu.open=false;
 });
 
 document.addEventListener('click',event=>{
- const menu=$(':is(#modal[open],.compose-screen) .screen-add-menu[open]');
+ const menu=$(':is(#modal[open],.compose-foot) .screen-add-menu[open]');
  if(!menu)return;
  const item=event.target.closest('.screen-add-options button');
  if(item||!menu.contains(event.target))menu.open=false;
@@ -2373,7 +2378,7 @@ document.addEventListener('click',event=>{
 
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
- const menu=$(':is(#modal[open],.compose-screen) .screen-add-menu[open]');
+ const menu=$(':is(#modal[open],.compose-foot) .screen-add-menu[open]');
  if(!menu)return;
  event.preventDefault();
  menu.open=false;

@@ -158,7 +158,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   assert.equal(context.removeScreenElement(),true);
   assert.deepEqual(item.elements.map(object=>object.text),['b','e']);
   assert.equal(editor.screenSelection.length,0);
-  assert.equal(focus.at(-1),':is(#modal[open],.compose-screen) .screen-add-menu > summary');
+  assert.equal(focus.at(-1),':is(#modal[open],.compose-foot) .screen-add-menu > summary');
   assert.equal(context.removeScreenElement(),false);
   context.setScreenSelection([1]);
   assert.equal(context.removeScreenElement(),true);
