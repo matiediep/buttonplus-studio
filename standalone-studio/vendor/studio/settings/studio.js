@@ -1422,7 +1422,12 @@ function mainScreenTrashButton(){
 
 /** Use the same icon and accessible selection label in both editors. */
 function screenTrashButton(count,command='data-action="remove-element"'){
- const label=esc(studioT(count<=1?'Onderdeel verwijderen':'Geselecteerde onderdelen verwijderen'));
+ return studioTrashButton(count,command,studioT(count<=1?'Onderdeel verwijderen':'Geselecteerde onderdelen verwijderen'));
+}
+
+/** Render the shared trash control with a label that names the actual deletion target. */
+function studioTrashButton(count,command,title){
+ const label=esc(title);
  return `<button type="button" class="remove-screen-object screen-trash" ${command} ${count?'':'disabled'} title="${label}" aria-label="${label}">${studioTrashIcon()}</button>`;
 }
 /** Keep the same single-object commands mounted below either preview during selection changes. */

@@ -1216,6 +1216,59 @@ for(const edition of editions){
    assert.ok(DevicePages.shortcutSlot(ui.state,p,pg,button));
   }
  });
+ test(edition+' clears a text-only bar key on either side without touching the neighbour or a shared bar',async()=>{
+  for(const side of [0,1]){
+   const {ui,p,pg}=fixture();
+   const bar=ui.state.modules[0];
+   Object.assign(bar,{left:'Linker knop',right:'Rechter knop',actions:side?['back','none']:['none','back']});
+   const original=structuredClone(bar);
+   pg.modules=[null,'m'];
+   p.pages[1].modules=['m',null];
+   ui.designRevision=2;
+   ui.mark=()=>ui.designRevision++;
+   ui.inspectDesignKey(4+side);
+   assert.match(ui.panelObjectControls(),/data-action="compose-clear-button" +title="Knop leegmaken"/);
+   await ui.panelDesignAction({},'clear-button');
+   const local=ui.moduleBy(pg.modules[1]);
+   assert.notEqual(local.id,bar.id);
+   assert.equal(local[side?'right':'left'],'');
+   assert.equal(local[side?'left':'right'],original[side?'left':'right']);
+   assert.equal(local.actions[1-side],'back');
+   assert.deepEqual(bar,original);
+   assert.doesNotMatch(ui.panelObjectControls(),/compose-clear-button/);
+   await ui.panelDesignAction({},'clear-button');
+   assert.equal(ui.designRevision,3);
+   ui.undoPanelChange();
+   assert.equal(ui.state.panels[0].pages[0].modules[1],'m');
+   assert.equal(ui.state.modules.length,1);
+  }
+ });
+ test(edition+' clears gestures and the local link together and protects fixed keys and object editing',async()=>{
+  const {ui,p,pg}=fixture();
+  const bar=ui.state.modules[0];
+  Object.assign(bar,{left:'',right:'',actions:['back','none'],doubleActions:['none','back'],icons:['back',null]});
+  pg.navigation={3:{page:'b',gesture:'triple'},4:{page:'b',gesture:'click'}};
+  ui.inspectDesignKey(2);
+  assert.match(ui.panelObjectControls(),/compose-clear-button/);
+  ui.studioActionLocked=action=>action==='back';
+  assert.doesNotMatch(ui.panelObjectControls(),/compose-clear-button/);
+  ui.studioActionLocked=()=>false;
+  pg.templateId='fixed';
+  assert.doesNotMatch(ui.panelObjectControls(),/compose-clear-button/);
+  delete pg.templateId;
+  ui.editor={kind:'modules',inlineKey:true,moduleGroup:'display',item:bar};
+  assert.equal(ui.selectedPanelButton(p,pg),undefined);
+  ui.editor=null;
+  await ui.panelDesignAction({},'clear-button');
+  const current=ui.moduleBy('m');
+  assert.equal(current.actions[0],'none');
+  assert.equal(current.icons[0],null);
+  assert.equal(pg.navigation[3],undefined);
+  assert.equal(pg.navigation[4].page,'b');
+  assert.equal(current.doubleActions[1],'back');
+  ui.inspectDesignKey(0);
+  assert.doesNotMatch(ui.panelObjectControls(),/compose-clear-button/);
+ });
  test(edition+' restores a removed face and its link together on undo',async()=>{
   const {ui,p,pg}=fixture();
   ui.designRevision=4;

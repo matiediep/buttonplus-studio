@@ -735,6 +735,11 @@ function prepareShortcutBar(p,from,button,to,template){
  if(!to&&(!original||from.templateId&&!from.navigation[keys[index^1]]?.localButton))return;
  const copied=DevicePages.navigationEntry(from,button)?.localButton;
  if(original&&(to||!copied)&&(original.nativeViews?.[side]||ButtonFaces.action(original,side)!=='none'))return;
+ return stagePanelButton(p,from,slot,side,original,to,template);
+}
+
+/** Prepare a local bar for a one-sided change without mutating any shared design. */
+function stagePanelButton(p,from,slot,side,original,to,template){
  const shared=original&&(state.panels.some(panel=>panel.pages.some(pg=>
   pg.modules.some((id,i)=>id===original.id&&(panel!==p||pg.id!==from.id||slot!==i))||Object.values(pg.parkedModules||{}).includes(original.id)))||
   state.pageTemplates?.some(t=>t.modules?.includes(original.id)));
@@ -742,6 +747,8 @@ function prepareShortcutBar(p,from,button,to,template){
  if(append&&state.modules.length>=100){toast(studioT('Ongeldige ontwerpbibliotheek.'));return false;}
  const item=original?structuredClone(original):{name:from.name.slice(0,50),left:'',right:'',actions:['none','none'],topLabels:['','']};
  if(append)item.id=newStudioUuid();
+ // A legacy bar can display a single label on both keys until the first individual layout.
+ if(original&&!original.buttonLayouts?.some(Boolean))item.topLabels=DisplayModel.topLabels(original);
  if(to)copyButtonFields(defaultButtonDraft(to,template),0,item,side,true);
  else resetModuleSide(item,side);
  return ()=>{
@@ -1977,6 +1984,40 @@ function leavePanelEditor(next){
  return next();
 }
 
+/** Only a populated, editable bar key can be cleared as a whole. */
+function selectedPanelButton(p,pg){
+ if(panelDesign.mode!=='edit'||panelDesign.slot<2||pg.templateId||editor?.defaultButton||
+    editor?.inlineScreen||editor?.moduleGroup==='display')return;
+ const part=panelPart(p,pg,panelDesign.slot);
+ const {button,side,design}=part;
+ if(!button||pg.deviceLinks?.[button-1]||design?.nativeViews?.[side])return;
+ const link=DevicePages.navigationEntry(pg,button);
+ if(link?.templateButton)return;
+ const draft=editor?.inlineKey&&editor.placement?.slot===part.slot&&editor.moduleSide===side?editor.item:null;
+ const actions=DevicePages.navigationGestures.map(gesture=>ButtonFaces.action(draft||design,side,gesture)).filter(action=>action!=='none');
+ if(actions.some(action=>studioActionLocked(action)))return;
+ if(link||actions.length||design&&(!DevicePages.shortcutSlot(state,p,pg,button)||design.backgroundIds?.[side]||
+    Object.values(design.ledColors?.[side]||{}).some(Boolean)||design.authenticationRequired?.[side]))return part;
+}
+
+/** Clear one key and its route in one undoable change, preserving the adjacent key. */
+function clearPanelButton(p,pg){
+ const part=selectedPanelButton(p,pg);
+ if(!part)return;
+ const {slot,side,design,button,index}=part;
+ const reset=design&&stagePanelButton(p,pg,slot,side,design);
+ if(reset===false)return;
+ rememberPanelChange(reset?'button':'pages');
+ if(reset)reset();
+ if(pg.navigation){
+  delete pg.navigation[button];
+  if(!Object.keys(pg.navigation).length)delete pg.navigation;
+ }
+ panelDesign={mode:'edit',slot:index,gesture:'click'};
+ mark();
+ render();
+}
+
 /** Enable insertion for the editable surface, independently of the object selection. */
 function panelObjectControls(){
  if(editor?.defaultButton)return freeButtonAddMenu(editor.item,0)||fixedButtonTrash();
@@ -1986,7 +2027,8 @@ function panelObjectControls(){
   const tools=freeButtonAddMenu(editor.item,editor.moduleSide??0);
   return tools||fixedButtonTrash()+screenAddMenu('');
  }
- return screenTrashButton(0)+screenAddMenu('');
+ const selected=selectedPanelButton(panel(),page());
+ return (selected?studioTrashButton(1,'data-action="compose-clear-button"',studioT('Knop leegmaken')):screenTrashButton(0))+screenAddMenu('');
 }
 
 /** Show only controls relevant to the selection below the shared toolbar. */
@@ -2281,6 +2323,7 @@ async function panelDesignAction(b,command,value){
   case 'copy':return openPageCopy(p);
   case 'blank':case 'rename':namePanelPage(p,pg,command);break;
   case 'home':selectPage(DevicePages.startPage(p,state).id);break;
+  case 'clear-button':clearPanelButton(p,pg);break;
   case 'clear':
    if(!part.template)commitPanelPages(p,p.pages.map(q=>q===pg?withPanelPart(pg,part.slot,null):q),pg.id);
    break;
