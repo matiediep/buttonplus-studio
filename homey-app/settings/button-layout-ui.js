@@ -354,7 +354,7 @@ function freeSelectedFields(object,index) {
  ]:[
   ['image','SVG-afbeelding',`<button type="button" class="primary" data-layout-svg="${index}">${studioT('SVG-afbeelding vervangen')}</button>`]
  ];
- const properties=editor.placement?.defaultButton||object.type==='value'?objectPropertyTabs(object,fields,true):
+ const properties=editor.inlineKey||object.type==='value'?objectPropertyTabs(object,fields,true):
   screenEditorSections(`free-${editor.moduleSide??0}-${object.type}`,fields);
  return `<div data-free-object="${index}">${properties}</div>`;
 }
@@ -502,7 +502,7 @@ function selectFreeField(index,multiple=null) {
 
 function selectFreeCanvasObject(index) {
  selectFreeField(index);
- const layout=$('#module-display > .screen-editor-sections > [data-screen-section="display"][open]');
+ const layout=$(':is(#module-display,#module-settings) > .screen-editor-sections > [data-screen-section="display"][open]');
  if(layout)layout.open=false;
 }
 
@@ -542,7 +542,8 @@ function editableLayout(module, side) {
 }
 
 function refreshButtonLayoutPreview() {
- if(editor.inlineKey)refreshPanelKeyPreview();
+ // The active canvas already reflects the edit. Replacing it would discard keyboard focus.
+ if(editor.inlineKey&&!$('[data-compose-canvas] [data-free-canvas]'))refreshPanelKeyPreview();
  const preview = $('#modal .module-editor-preview');
  if (preview) preview.innerHTML = modulePreview(editor.item);
  for (const node of document.querySelectorAll('[data-free-field]')) {
@@ -726,7 +727,7 @@ document.addEventListener('pointerdown',event=>{
   const {geometry,guideX:x,guideY:y}=result;
   Object.assign(object,geometry);
   if(object.type==='artwork')syncArtworkGeometry(object,true);
-  else if(editor.placement?.defaultButton||object.type==='value')syncPositionFields(object,true);
+  else if(editor.inlineKey||object.type==='value')syncPositionFields(object,true);
   if(handle)refreshFreeField(node,object);
   else node.setAttribute('style',freeFieldStyle(object));
   showScreenGuide(guideX,x);
@@ -773,7 +774,7 @@ document.addEventListener('keydown',event=>{
   object.x=Math.min(160-object.width,Math.max(0,object.x+delta[0]));
   object.y=Math.min(80-object.height,Math.max(0,object.y+delta[1]));
  }
- if((editor.placement?.defaultButton||object.type==='value')&&object.type!=='artwork')syncPositionFields(object,true);
+ if((editor.inlineKey||object.type==='value')&&object.type!=='artwork')syncPositionFields(object,true);
  refreshFreeField(node,object);
  refreshButtonLayoutPreview();
 });

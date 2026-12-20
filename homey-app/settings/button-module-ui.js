@@ -278,7 +278,7 @@ function moduleEditor(module) {
  if(!pageDefault)sections.unshift(['display',editor.drawTemplateButton?'Indeling paginaknop':'Schermindeling',buttonLayoutChoice(module,side)]);
  const display=(sections.length?screenEditorSections(`module-${side}`,sections):'')+
   (free?freeButtonFields(free,side):'');
- if(editor.inlineKey)return (free&&!editor.defaultButton?moduleEditorScreenPreview(module,side):'')+display;
+ if(editor.inlineKey)return display;
  const actions=assignedButtonSections(module,side);
  const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;
  const groups=[['actions','Acties'],['display','Weergave'],['lighting','Statuslampje']];

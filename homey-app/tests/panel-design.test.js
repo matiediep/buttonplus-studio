@@ -994,6 +994,30 @@ for(const edition of editions){
   draft.buttonLayouts[0].type=99;
   assert.throws(()=>validateState(state),/knopindeling/);
  });
+ test(edition+' edits only the chosen free button in the panel without a competing key or second canvas',()=>{
+  const {ui,p,pg}=fixture();
+  const bar={id:'m',buttonLayouts:[{type:5,objects:[]},{type:5,objects:[]}]};
+  Object.assign(ui,{screenHTML:()=>'',miniScreenHTML:()=>'<span>preview</span>',pageKeyColor:()=>null,
+   moduleLedColor:()=>'#000000',displayPreviewRgbAttribute:()=>'',moduleBy:()=>bar,
+   freeButtonEditorCanvas:(_item,side)=>`<div data-free-canvas>${side}</div>`,
+   buttonLayoutChoice:()=>'',screenEditorSections:()=>'',freeButtonFields:()=>'properties',
+   moduleEditorScreenPreview:()=>'<div data-free-canvas>duplicate</div>',activeFreeButtonLayout:()=>bar.buttonLayouts[0]});
+  for(const slot of [0,1])for(const side of [0,1]){
+   const index=2+2*slot+side;
+   vm.runInContext(`panelDesign={mode:'edit',slot:${index}}`,ui);
+   ui.editor={kind:'modules',inlineKey:true,moduleSide:side,placement:{slot},moduleGroup:'display',item:bar};
+   const html=ui.panelCanvas(p,pg);
+   assert.equal(html.match(/data-free-canvas/g)?.length,1);
+   assert.ok(html.includes('data-free-canvas>'+side));
+   assert.ok(!html.includes('data-action="compose-select" data-value="'+index+'"'));
+   assert.ok(html.includes('data-action="compose-select" data-value="'+(index+(side?-1:1))+'"'));
+   assert.equal(ui.moduleEditor(bar),'properties');
+   for(const group of ['actions','lighting']){
+    ui.editor.moduleGroup=group;
+    assert.doesNotMatch(ui.panelCanvas(p,pg),/data-free-canvas/);
+   }
+  }
+ });
  test(edition+' opens layout first for new and cleared buttons and remembers the selected section',()=>{
   const {ui}=fixture();
   const studio=readFileSync(file('studio'),'utf8');

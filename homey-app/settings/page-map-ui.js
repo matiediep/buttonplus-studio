@@ -1560,7 +1560,20 @@ function panelCanvas(p,pg){
   const i=2+slot*2+side,part=panelPart(p,pg,i);
   const shortcut=DevicePages.shortcutFace(state,p,pg,part.button);
   const item=inline?.placement.slot===slot?inline.item:part.design;
-  const inspecting=inline&&inline.item===item&&inline.moduleSide===side&&inline.moduleGroup==='lighting';
+  const editing=inline?.kind==='modules'&&inline.placement.slot===slot&&inline.moduleSide===side;
+  if(editing&&inline.moduleGroup==='display'&&index===i){
+   const canvas=freeButtonEditorCanvas(item,side);
+   if(canvas){
+    // Interactive fields and resize handles must not sit inside a key that reopens Actions.
+    const color=pageKeyColor(item,side,pg.id)||moduleLedColor(item,side);
+    return `<div class="preview-key compose-free-key" role="group" aria-label="${esc(part.title+' · '+studioT(side?'Rechterknop':'Linkerknop'))}">
+     <div class="mini-button${side?' mini-button-right':''}">
+      <span class="button-led-preview${color.toLowerCase()!=='#000000'?' is-lit':''}" style="--button-led-color:${esc(color)}" aria-hidden="true"></span>
+      <div class="mini-screen">${canvas}</div>
+     </div></div>`;
+   }
+  }
+  const inspecting=editing&&inline.moduleGroup==='lighting';
   const body=miniScreenHTML(item,side,false,inspecting?undefined:pageKeyColor(item,side,pg.id),shortcut);
   return key(i,body,!item&&!shortcut?'preview-key compose-vacant':'preview-key');
  }).join('')}</div>`).join('');
@@ -2690,7 +2703,7 @@ function mountDesignKeys(){
    bindLiveDesignKey(node,p,pg,i,gesture,extra);
    return;
   }
-  if(node.dataset.action==='compose-select'||lampSlots?.includes(keys[i]))return;
+  if(node.dataset.action==='compose-select'||node.classList?.contains('compose-free-key')||lampSlots?.includes(keys[i]))return;
   const key=keys[i],part=panelPart(p,pg,i);
   // Only a template's fixed return control navigates in edit mode.
   const back=['back','weather:back','incident:back'].includes(node.dataset.faceId)||
