@@ -169,7 +169,9 @@ function freeButtonAddMenu(module, side) {
   `<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
  if(!editor.inlineKey)return menu+toggle;
  const index=selectedFreeField(side,layout.objects.length);
- return freeTrashButton(index)+menu+panelObjectListButton('data-free-overview')+toggle+`<div class="free-object-tools" data-free-object-tools="${index}">${freeObjectTools(index)}</div>`;
+ const list=panelObjectListButton('data-free-overview');
+ const tools=freeTrashButton(index)+menu;
+ return (editor.defaultButton?list+tools:tools+list)+toggle+`<div class="free-object-tools" data-free-object-tools="${index}">${freeObjectTools(index)}</div>`;
 }
 
 function defaultFreeObject(type, index) {

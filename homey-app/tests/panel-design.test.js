@@ -476,6 +476,22 @@ for(const edition of editions){
   command('[data-free-list-object]','0');
   assert.equal(ui.selected,0);
  });
+ test(edition+' shows only the default button object list at the start of the footer',()=>{
+  const {ui}=fixture();
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  ui.fixedButtonTrash=()=>'<button data-fixed-trash></button>';
+  const layout={type:5,objects:[]};
+  ui.editor={kind:'modules',inlineKey:true,defaultButton:true,moduleSide:0,item:{buttonLayouts:[layout]}};
+  for(const objects of [[],[{type:'text',text:'Titel'}]]){
+   layout.objects=objects;
+   const footer=ui.panelObjectControls();
+   assert.match(footer,/^<button[^>]*data-free-overview[^]*data-layout-remove[^]*object-plus/);
+   assert.equal(footer.match(/class="object-overview"/g).length,1);
+   assert.doesNotMatch(footer,/compose-object-list|screen-overview/);
+  }
+  ui.editor.item.buttonLayouts[0]={type:1};
+  assert.equal(ui.panelObjectControls(),ui.fixedButtonTrash());
+ });
  test(edition+' enables the object plus only for editable screens, independent of selection',()=>{
   const {ui}=fixture();
   const layout=readFileSync(file('button-layout-ui'),'utf8');

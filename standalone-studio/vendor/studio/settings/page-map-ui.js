@@ -1928,11 +1928,7 @@ function leavePanelEditor(next){
 
 /** Enable insertion for the editable surface, independently of the object selection. */
 function panelObjectControls(){
- if(editor?.defaultButton){
-  const list=DevicePages.designTemplate(DevicePages.pageKind(state,page()))?panelObjectListButton('data-action="compose-object-list"'):'';
-  const tools=freeButtonAddMenu(editor.item,0);
-  return (tools?'':fixedButtonTrash())+list+tools;
- }
+ if(editor?.defaultButton)return freeButtonAddMenu(editor.item,0)||fixedButtonTrash();
  if(editor?.inlineScreen)return mainScreenTrashButton()+screenObjectToolbar(editor.item)+
   panelObjectListButton('data-action="screen-overview"')+screenMultiSelectButton()+screenLayerControls();
  if(editor?.inlineKey&&editor.kind==='modules'&&editor.moduleGroup==='display'){
