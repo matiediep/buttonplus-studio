@@ -232,6 +232,7 @@ for(const edition of editions){
   assert.match(html(),/data-compose-page[\s\S]*compose-add[\s\S]*compose-manage/);
   const picker=ui.designPagePicker(p,pg);
   assert.doesNotMatch(picker,/Startpagina|•••/);
+  assert.match(picker,/data-action="compose-add"[^>]*aria-label="Pagina toevoegen"[^>]*>\s*<svg[^>]*aria-hidden="true">\s*<path[^>]+>\s*<path/);
   assert.match(picker,/data-action="compose-manage"[^>]*aria-label="Pagina beheren">\s*<svg[^>]*aria-hidden="true"/);
   assert.doesNotMatch(html(),/screen-multiselect|Naam in de bibliotheek/);
   assert.match(html(),/compose-tests[^]*compose-copy[^]*data-action="remove-element" disabled/);
