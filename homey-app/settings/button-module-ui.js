@@ -170,9 +170,9 @@ function syncFixedButtonSelection(){
  const root=document.querySelector(editor.inlineKey&&!editor.drawTemplateButton?'#app':'#modal');
  const trash=root?.querySelector('[data-fixed-trash]');
  if(!trash)return;
- const active=editor.moduleGroup==='display';
+ const active=editor.moduleGroup==='display'&&(!editor.placement?.defaultButton||editor.defaultTab==='style');
  const section=active&&root.querySelector('details[name="screen-editor-module-'+side+'"][open]');
- const part=section?.dataset.screenSection;
+ const part=section?.dataset?.screenSection;
  const background=part==='background'&&!!editor.item.backgroundIds?.[side];
  trash.disabled=!background;
  trash.title=studioT(background?'Achtergrond verwijderen':'Onderdeel verwijderen');
@@ -255,13 +255,14 @@ function moduleEditor(module) {
   : buttonStatusEditor(module,side);
  if(editor.inlineKey&&group==='lighting')return lighting();
  const free=activeFreeButtonLayout(module,side);
- const appearance=buttonLayoutChoice(module,side);
+ const pageDefault=editor.placement?.defaultButton;
  const layoutSettings=measurement?measurementLayoutSections(module,side,measurement):
   free?[]:fixedButtonLayoutSections(module,side);
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
- const display=screenEditorSections(`module-${side}`,[
-  ['display','Schermindeling',appearance],...valueSettings,...layoutSettings
- ])+(free?freeButtonFields(free,side):'');
+ const sections=[...valueSettings,...layoutSettings];
+ if(!pageDefault)sections.unshift(['display','Schermindeling',buttonLayoutChoice(module,side)]);
+ const display=(sections.length?screenEditorSections(`module-${side}`,sections):'')+
+  (free?freeButtonFields(free,side):'');
  if(editor.inlineKey)return (free&&!editor.defaultButton?moduleEditorScreenPreview(module,side):'')+display;
  const actions=assignedButtonSections(module,side);
  const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;

@@ -181,7 +181,7 @@ function artworkFields(object,button){
  const position=mqtt?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${number('X','x',w-8)+number('Y','y',h-8)+number('Breedte','width',w,8)+number('Hoogte','height',h,8)}</div>${square}`:'';
  const style=select('Weergave','fit',item.fit,[['fit','Passend'],['fill','Vullend']])+number('Hoekafronding','radius',h/2)+(mqtt?'':square);
  const title=mqtt?'MQTT-afbeelding':'Streammedia-afbeelding';
- if(!button&&editor.inlineScreen)return screenPropertyTabs(object,[
+ if((!button&&editor.inlineScreen)||(button&&editor.placement?.defaultButton))return screenPropertyTabs(object,[
   ['content','Inhoud',[['image',title,source]]],
   ['style','Opmaak',[['appearance','Weergave',style]]],
   ...(position?[['position','Positie',[['position','Positie',position]]]]:[])

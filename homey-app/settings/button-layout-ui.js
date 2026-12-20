@@ -281,9 +281,10 @@ function freeSelectedFields(object,index) {
  if(object?.type==='artwork')return `<div data-free-object="${index}">${artworkFields(object,true)}</div>`;
  if(!object)return '';
  const field=key=>`data-layout-object="${index}" data-object-field="${key}"${key==='text'?' maxlength="48"':''}`;
- const align=readingAlignmentField(object.textAlign||'center',field('textAlign'));
- const typography=textFontFields(object,160,field('size'),field('fontFamily'))+textFitFields(object,index);
- const color=designColorField('Tekstkleur',field('colorId'),object);
+ const hasText=object.type==='text'||object.type==='value';
+ const align=hasText&&readingAlignmentField(object.textAlign||'center',field('textAlign'));
+ const typography=hasText&&textFontFields(object,160,field('size'),field('fontFamily'))+textFitFields(object,index);
+ const color=hasText&&designColorField('Tekstkleur',field('colorId'),object);
  const shape=object.type==='rectangle'||object.type==='circle';
  const fields=object.type==='text'?textObjectSections(object,field,{
   target:`free-text-icon-${index}`,typography:typography+(object.textIcon||object.textFit?align:''),color
@@ -300,14 +301,17 @@ function freeSelectedFields(object,index) {
  ]:[
   ['image','SVG-afbeelding',`<button type="button" class="primary" data-layout-svg="${index}">${studioT('SVG-afbeelding vervangen')}</button>`]
  ];
- return `<div data-free-object="${index}">${screenEditorSections(`free-${editor.moduleSide??0}-${object.type}`,fields)}</div>`;
+ const properties=editor.placement?.defaultButton?objectPropertyTabs(object,fields,true):
+  screenEditorSections(`free-${editor.moduleSide??0}-${object.type}`,fields);
+ return `<div data-free-object="${index}">${properties}</div>`;
 }
 
 /** Keep a free layout's background out of every other object's settings. */
 function freeSelectionProperties(objects,side,indices){
  if(indices.length>1)return alignmentTools(indices.map(i=>objects[i]));
  if(indices.length)return freeSelectedFields(objects[indices[0]],indices[0]);
- if(editor.placement?.defaultButton&&!editor.buttonBackgroundOpen?.[side])return '';
+ if(editor.placement?.defaultButton&&!editor.buttonBackgroundOpen?.[side])
+  return `<p class="muted">${studioT(objects.length?'Selecteer een onderdeel.':'Voeg een object toe met de plusknop.')}</p>`;
  if(editor.inlineKey&&!editor.buttonBackgroundOpen?.[side])
   return `<div id="free-button-background-panel">${screenObjectList({elements:objects,backgroundId:editor.item.backgroundIds?.[side]},true)}</div>`;
  return editor.item.backgroundIds?.[side]?freeButtonBackgroundProperties(editor.item,side):'';
@@ -422,7 +426,11 @@ function selectFreeField(index,multiple=null) {
  $('[data-free-canvas]')?.classList.toggle('multiple',!!multiple);
  (editor.freeFields??=[-1,-1])[side]=index;
  selectModuleGroup('display');
- if(editor.placement?.defaultButton&&(index>=0||multiple))showDefaultButtonTab('style');
+ const properties=$('[data-free-selected-object]');
+ if(editor.placement?.defaultButton&&(index>=0||multiple)){
+  if(Number(properties?.dataset?.freeSelectedObject)!==index)editor.objectGroup=null;
+  showDefaultButtonTab('style');
+ }
  const tools=$('[data-free-object-tools]');
  if(tools&&(hadBackground||previous||multiple||Number(tools.dataset.freeObjectTools)!==index)){
   tools.dataset.freeObjectTools=index;
@@ -432,7 +440,6 @@ function selectFreeField(index,multiple=null) {
  }
  const prompt=$('[data-free-prompt]');
  if(prompt)prompt.hidden=!!editor.inlineKey||!!multiple||index!==-1;
- const properties=$('[data-free-selected-object]');
  if(properties&&(hadBackground||previous||multiple||Number(properties.dataset.freeSelectedObject)!==index)){
   properties.dataset.freeSelectedObject=index;
   const objects=editor.item.buttonLayouts[side].objects;
@@ -660,6 +667,7 @@ document.addEventListener('pointerdown',event=>{
   const {geometry,guideX:x,guideY:y}=result;
   Object.assign(object,geometry);
   if(object.type==='artwork')syncArtworkGeometry(object,true);
+  else if(editor.placement?.defaultButton)syncPositionFields(object,true);
   if(handle)refreshFreeField(node,object);
   else node.setAttribute('style',freeFieldStyle(object));
   showScreenGuide(guideX,x);
@@ -706,6 +714,7 @@ document.addEventListener('keydown',event=>{
   object.x=Math.min(160-object.width,Math.max(0,object.x+delta[0]));
   object.y=Math.min(80-object.height,Math.max(0,object.y+delta[1]));
  }
+ if(editor.placement?.defaultButton&&object.type!=='artwork')syncPositionFields(object,true);
  refreshFreeField(node,object);
  refreshButtonLayoutPreview();
 });

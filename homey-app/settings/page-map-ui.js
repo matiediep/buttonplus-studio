@@ -1416,22 +1416,26 @@ function showDefaultButtonTab(tab){
   if(section.dataset.defaultSection==='objects')
    section.innerHTML=section.hidden?'':defaultButtonList(editor.item.buttonLayouts[0]);
  }
+ syncFixedButtonSelection();
 }
 
 /** Show naming and appearance for every page, with a list only for freely placed button objects. */
 function defaultButtonInspector(pg,template){
  const title=panelCaption(studioT('Pagina-instellingen'),pg.name,template,true);
  const free=activeFreeButtonLayout(editor.item,0);
- const tabs=[['name','Naamgeving'],['style','Opmaak']];
+ const tabs=[['general','Algemeen'],['style','Standaardknop']];
  if(free)tabs.push(['objects','Objectenlijst']);
- const active=tabs.some(([id])=>id===editor.defaultTab)?editor.defaultTab:'style';
+ const active=tabs.some(([id])=>id===editor.defaultTab)?editor.defaultTab:'general';
  const group=id=>`data-default-section="${id}" ${active===id?'':'hidden'}`;
  return title+`<div class="compose-inline" id="module-settings">
    <div class="compose-tabs">${tabs.map(([id,label])=>panelCommand('settings-tab',studioT(label),id,'',
     `data-default-tab="${id}" aria-pressed="${active===id}"`)).join('')}</div>
    <p id="module-settings-error" role="alert" hidden></p>
-   <div ${group('name')}><label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label></div>
-   <div ${group('style')}><h3>${studioT('Standaardknop')}</h3>${moduleEditor(editor.item)}</div>
+   <div ${group('general')}>
+    <label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>
+    ${screenEditorSections('default-layout',[['display','Standaardknopindeling',buttonLayoutChoice(editor.item,0)]])}
+   </div>
+   <div ${group('style')}>${moduleEditor(editor.item)}</div>
    ${free?`<div ${group('objects')}>${active==='objects'?defaultButtonList(free):''}</div>`:''}
   </div>`;
 }
@@ -2112,6 +2116,9 @@ async function panelDesignAction(b,command,value){
  const p=panel(),pg=page();
  if(command==='settings-tab'){
   if(value==='objects')return openFreeObjectList();
+  const free=value==='style'&&activeFreeButtonLayout(editor.item,0);
+  if(free?.objects?.length&&!editor.buttonBackgroundOpen?.[0]&&!freeIndices(0,free.objects.length).length)
+   selectFreeField(0);
   return showDefaultButtonTab(value);
  }
  if(command==='screen-settings'){

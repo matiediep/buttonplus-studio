@@ -2580,6 +2580,8 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-unlink button:hover{text-decoration:underline}
 .compose-links .pin-screen-preview{max-width:100%;margin:auto}
 .compose-inline .field{margin:0;min-width:0}
+#module-settings [data-default-section="general"] > .field,
+#module-settings [data-free-object] > .compose-tabs{margin-bottom:10px}
 .compose-inline .screen-section-fields{padding:10px;background:#f1f7f5}
 .compose-inline details>summary{cursor:pointer;padding:9px 0;font-weight:600}
 .compose-inline .module-preview-stack{width:100%;display:block}

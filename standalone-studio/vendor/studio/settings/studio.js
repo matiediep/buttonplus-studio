@@ -1963,10 +1963,16 @@ function elementProps(e) {
    ? `<label class="field"><span>${studioT('Hoekradius (px)')}</span><input data-prop="radius" type="number" min="0" max="120" required value="${e.radius??0}"></label>` : '';
   fields.push(['shape',type==='circle'?'Cirkel':'Rechthoek',designColorField('Vulkleur','data-prop="colorId"',e,'color','#27343C')+cornerRadius]);
  }
- const content=fields.filter(([id])=>id==='settings'||id==='shape'||id==='icon'&&type==='icon');
+ return objectPropertyTabs(e,fields);
+}
+
+/** Group the same property sections on the display and the free default button. */
+function objectPropertyTabs(e,fields,button=false){
+ const content=fields.filter(([id])=>id==='settings'||id==='shape'||id==='image'||id==='icon'&&e.type==='icon');
  const style=fields.filter(field=>!content.includes(field));
- const groups=[['content','Inhoud',content],['style','Opmaak',style],
-  ['position','Positie',[['position','Positie',screenPositionFields(e)],['visibility','Zichtbaarheid',elementPageFields(e)]]]]
+ const position=[['position','Positie',screenPositionFields(e,button)]];
+ if(!button)position.push(['visibility','Zichtbaarheid',elementPageFields(e)]);
+ const groups=[['content','Inhoud',content],['style','Opmaak',style],['position','Positie',position]]
   .filter(([, ,items])=>items.length);
  return screenPropertyTabs(e,groups);
 }
@@ -1975,40 +1981,45 @@ function elementProps(e) {
 function screenPropertyTabs(e,groups){
  const active=groups.some(([id])=>id===editor.objectGroup)?editor.objectGroup:groups[0][0];
  const heading=editor.inlineScreen?`<div class="object-heading"><h3 class="object-title">${esc(screenObjectInfo(e).name)}</h3>${screenObjectsBack()}</div>`:'';
- return `<div class="${editor.inlineScreen?'compose-tabs':'module-groups'}" role="group" aria-label="${studioT('Eigenschappen')}">${groups.map(([id,label])=>
+ return `<div class="${editor.inlineScreen||editor.placement?.defaultButton?'compose-tabs':'module-groups'}" role="group" aria-label="${studioT('Eigenschappen')}">${groups.map(([id,label])=>
   `<button type="button" data-action="object-group" data-value="${id}" aria-pressed="${id===active}" aria-controls="object-${id}">${studioT(label)}</button>`).join('')}</div>
   ${heading}
   ${groups.map(([id,,items])=>`<div id="object-${id}" data-object-group="${id}" ${active===id?'':'hidden'}>${screenEditorSections('object-'+id,items)}</div>`).join('')}`;
 }
 
 // Keep coordinates current after dragging without rebuilding the other controls.
-function syncPositionFields(element){
- for(const input of document.querySelectorAll(':is(#modal[open],.compose-screen) [data-position-axis]')){
-  const axis=input.dataset.positionAxis;
-  const limit=axis==='x'?DisplayModel.WIDTH:DisplayModel.HEIGHT;
-  const size=DisplayModel.elementSize(element);
-  input.max=Math.max(0,limit-(axis==='x'?size.width:size.height));
-  input.value=Math.round(element[axis]*limit/100);
+function syncPositionFields(element,button=false){
+ for(const input of document.querySelectorAll(':is(#modal[open],.compose-screen,#module-settings) [data-position-axis]')){
+  const {max,value}=objectAxis(element,input.dataset.positionAxis,button);
+  input.max=max;
+  input.value=value;
   input.closest('label').querySelector('output').textContent=input.value+' px';
  }
 }
 
-// Show pixel coordinates while retaining the existing percentage-based design format.
-function screenPositionFields(element){
- const position=DisplayModel.normalize(element);
- const size=DisplayModel.elementSize(position);
- return [['x',DisplayModel.WIDTH,size.width],['y',DisplayModel.HEIGHT,size.height]].map(([key,limit,extent])=>{
-  const value=Math.round(position[key]*limit/100);
+// Buttons store pixel positions while main displays store percentages.
+function objectAxis(element,key,button){
+ const x=key==='x';
+ const limit=button?(x?160:80):(x?DisplayModel.WIDTH:DisplayModel.HEIGHT);
+ const size=button?element:DisplayModel.elementSize(element);
+ return {max:Math.max(0,limit-(x?size.width:size.height)),value:Math.round(button?element[key]:element[key]*limit/100)};
+}
+
+// Use the same pixel controls in both editors.
+function screenPositionFields(element,button=false){
+ const position=button?element:DisplayModel.normalize(element);
+ return ['x','y'].map(key=>{
+  const {value,max}=objectAxis(position,key,button);
   return `<label class="field"><span>${studioT(key==='x'?'Horizontaal':'Verticaal')} · <output>${value} px</output></span>
-   <input type="range" min="0" max="${Math.max(0,limit-extent)}" value="${value}" data-position-axis="${key}"></label>`;
+   <input type="range" min="0" max="${max}" value="${value}" data-position-axis="${key}"></label>`;
  }).join('');
 }
 
 // Switch groups in place so pending inputs, focus and layout selections survive.
 function showObjectGroup(group){
  editor.objectGroup=group;
- for(const button of document.querySelectorAll(':is(#modal[open],.compose-screen) [data-action="object-group"]'))button.setAttribute('aria-pressed',String(button.dataset.value===group));
- for(const section of document.querySelectorAll(':is(#modal[open],.compose-screen) [data-object-group]'))section.hidden=section.dataset.objectGroup!==group;
+ for(const button of document.querySelectorAll(':is(#modal[open],.compose-screen,#module-settings) [data-action="object-group"]'))button.setAttribute('aria-pressed',String(button.dataset.value===group));
+ for(const section of document.querySelectorAll(':is(#modal[open],.compose-screen,#module-settings) [data-object-group]'))section.hidden=section.dataset.objectGroup!==group;
 
 }
 
@@ -2198,7 +2209,18 @@ function selectPage(id, fromPreview = false) {
 // Apply the same coordinates to the draft and the canvas without rebuilding the active slider.
 function updateObjectPosition(input){
  const axis=input.dataset?.positionAxis;
- if(!['x','y'].includes(axis)||!hasSelectedScreenObject())return;
+ if(!['x','y'].includes(axis))return;
+ if(editor?.placement?.defaultButton){
+  const index=Number(input.closest('[data-free-object]')?.dataset.freeObject);
+  const object=freeMeasurement(index);
+  if(!object)return;
+  object[axis]=input.valueAsNumber;
+  input.closest('label').querySelector('output').textContent=input.value+' px';
+  const node=$(`[data-free-field="${index}"]`);
+  if(node)node.setAttribute('style',freeFieldStyle(object));
+  return;
+ }
+ if(!hasSelectedScreenObject())return;
  const element=editor.item.elements[selected];
  const limit=axis==='x'?DisplayModel.WIDTH:DisplayModel.HEIGHT;
  if(element.align&&element.align!==1)Object.assign(element,DisplayModel.normalize(element));

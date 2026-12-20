@@ -5771,7 +5771,9 @@ const StudioMessages = {
     "Panelseiten",
     "Páginas de panel"
   ],
-  "Naamgeving": ["Naming", "Nom", "Benennung", "Nombre"],
+  "Algemeen": ["General", "Général", "Allgemein", "General"],
+  "Standaardknopindeling": ["Default button layout", "Disposition du bouton par défaut", "Layout der Standardtaste", "Diseño del botón predeterminado"],
+  "Voeg een object toe met de plusknop.": ["Use the plus button to add an object.", "Ajoutez un objet avec le bouton plus.", "Füge mit der Plustaste ein Objekt hinzu.", "Usa el botón más para añadir un objeto."],
   "Objectenlijst": ["Object list", "Liste des objets", "Objektliste", "Lista de objetos"],
   "Standaardknop": ["Default button", "Bouton par défaut", "Standardtaste", "Botón predeterminado"],
   "Paginanaam": [
