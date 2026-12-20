@@ -2630,3 +2630,22 @@ dialog.panel-exit::backdrop{background:#112a2666}
 @media(max-width:1100px){
  #app .compose-top .panel-send{order:2;flex-basis:100%;justify-content:flex-start}
 }
+
+/* Page reuse keeps the search and name visible while browsing panel groups. */
+#modal:has(#copy-page-form){width:min(980px,calc(100% - 24px));max-width:none}
+#modal:has(#copy-page-form) .modalbody{padding:0;max-height:none;overflow:hidden}
+#copy-page-form{display:flex;flex-direction:column;height:min(720px,74dvh);min-height:0}
+#copy-page-form input[type=search]{margin:14px 20px;width:calc(100% - 40px);padding:10px 12px;border:1px solid #c9d8d2;border-radius:9px}
+#copy-page-form [hidden]{display:none}
+.copy-page-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 16px;background:#f4f7f6}
+.copy-page-list h3{position:sticky;top:0;z-index:1;background:#f4f7f6;margin:0;padding:14px 0 10px;font-size:16px}
+.copy-page-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));gap:10px}
+.copy-page-grid>button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;min-width:0;padding:10px 6px;border:1px solid #cfddd7;font-size:14px;overflow-wrap:anywhere}
+.copy-page-grid>button:hover{border-color:var(--green)}
+.copy-page-grid>button[aria-pressed=true]{background:#e2f4eb;color:#104c40;box-shadow:inset 0 0 0 2px var(--green);border-color:var(--green)}
+.copy-page-grid>button>span{max-width:100%}
+.copy-page-image{width:min(100%,142px);display:grid;place-items:center;pointer-events:none;min-height:168px}
+.copy-page-image>.device{margin:0;width:100%}
+.copy-page-footer{display:flex;gap:12px;padding:14px 20px;align-items:end;border-top:1px solid var(--line);flex-wrap:wrap}
+.copy-page-footer .field{flex:1 1 175px;margin:0}
+#copy-page-form>[role=status],#copy-page-form>[data-copy-empty]{padding:0 20px 12px;color:#8f3504}

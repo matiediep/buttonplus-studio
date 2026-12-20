@@ -1727,7 +1727,7 @@ function panelDesignView(p,pg,remote){
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${mode==='edit'?panelTestBar(p,pg):''}
    ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:`<div class="compose-foot">${editor?.inlineScreen&&mode==='edit'?screenMultiSelectButton():''}
-    ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}
+    ${cmd('copy',studioT('Bestaande pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}
     ${mode==='edit'&&editable?screenTrashButton(editor?.inlineScreen?removableScreenSelection().length:0):''}</div>`}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
    ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
@@ -1748,12 +1748,12 @@ function commitPanelPages(p,pages,selected,layout={}){
  return true;
 }
 
-/** Preserve IDs and shared references on copy and never overwrite a page when naming a new one. */
+/** Name an empty or linked page, or rename the current page. */
 function namePanelPage(p,pg,operation){
- const rename=operation==='rename',copy=operation==='copy',link=operation==='link-new';
+ const rename=operation==='rename',link=operation==='link-new';
  const origin=page(),button=DevicePages.navigationKeys(p)[panelDesign.slot];
- const title=studioT(rename?'Naam wijzigen':copy?'Pagina kopiëren':link?'Nieuwe pagina koppelen':'Lege pagina');
- const name=rename?pg.name:copy?(pg.name.slice(0,69)+' · '+studioT('Kopie')):'';
+ const title=studioT(rename?'Naam wijzigen':link?'Nieuwe pagina koppelen':'Lege pagina');
+ const name=rename?pg.name:'';
  modal(title,p.name,`<form id="compose-name"><label class="field"><span>${studioT('Paginanaam')}</span>
   <input name="name" maxlength="80" required value="${esc(name)}"></label>
   </form>`,
@@ -1764,10 +1764,8 @@ function namePanelPage(p,pg,operation){
   event.preventDefault();
   const nextName=form.elements.namedItem('name').value.trim();
   if(!nextName||panel()!==p||page()!==origin||!p.pages.includes(pg))return;
-  const next=rename?{...pg}:copy?structuredClone(pg):{enabled:true,screen:null,modules:Array(p.count).fill(null)};
+  const next=rename?{...pg}:{enabled:true,screen:null,modules:Array(p.count).fill(null)};
   if(!rename){next.id=newStudioUuid();delete next.canvasPosition;}
-  // A copied fixed layout may be rearranged without changing its source template.
-  if(copy&&DevicePages.resolve(state,pg.templateId)?.kind==='fixed')delete next.templateId;
   next.name=nextName;
   if(commitPanelPages(p,link?linkedPageDraft(p,pg,next,button):rename?p.pages.map(q=>q===pg?next:q):[...p.pages,next],next.id))closeModal();
  };
@@ -1966,7 +1964,8 @@ async function panelDesignAction(b,command,value){
     else open();
    }
    break;
-  case 'blank':case 'copy':case 'rename':namePanelPage(p,pg,command);break;
+  case 'copy':return openPageCopy(p);
+  case 'blank':case 'rename':namePanelPage(p,pg,command);break;
   case 'home':selectPage(DevicePages.startPage(p,state).id);break;
   case 'start':
    if(!DevicePages.navigable(state,p).includes(pg))return;
@@ -2074,6 +2073,8 @@ function rememberPanelChange(scope='pages'){
   layouts:panels.map(({id,pages,startPageId,count,barSlots})=>({id,pages,startPageId,count,barSlots})),
   values:Object.fromEntries(fields.map(key=>[key,state[key]]))
  });
+ // Page copies only append new items. Retain the original arrays without cloning image data.
+ if(scope==='page-copy')for(const key of pageCopyFields)before.values[key]=state[key];
  panelUndo={before,panel:panel().id,page:page().id,revision:designRevision+1,workspace:sharedPanelEditor?new WeakRef(sharedPanelEditor):null};
 }
 
