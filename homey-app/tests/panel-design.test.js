@@ -781,6 +781,27 @@ for(const edition of editions){
   draft.buttonLayouts[0].type=99;
   assert.throws(()=>validateState(state),/knopindeling/);
  });
+ test(edition+' opens layout first for new and cleared buttons and remembers the selected section',()=>{
+  const {ui}=fixture();
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
+  ui.activeFreeButtonLayout=()=>null;
+  ui.buttonLayoutChoice=()=>'<fieldset>Layouts</fieldset>';
+  ui.fixedButtonLayoutSections=()=>[['text','Tekst','Label']];
+  ui.redrawEditorAt=()=>{};
+  const item={left:'Example',right:'',actions:['none','none']};
+  ui.editor={kind:'modules',item,inlineKey:true,moduleGroup:'display',isNew:true};
+  const fields=()=>ui.moduleEditor(item);
+  assert.match(fields(),/data-screen-section="display" open>[\s\S]*Schermindeling[\s\S]*data-screen-section="text"/);
+  ui.editor.screenSections={'module-0':'text'};
+  assert.match(fields(),/data-screen-section="text" open>/);
+  ui.clearSelectedModuleSide();
+  assert.match(fields(),/data-screen-section="display" open>/);
+  ui.activeFreeButtonLayout=()=>({objects:[]});
+  ui.freeButtonFields=()=>'Objectvelden';
+  ui.editor.defaultButton=true;
+  assert.match(fields(),/Schermindeling[\s\S]*Objectvelden/);
+ });
  test(edition+' edits one default button and returns to the screen object list',async()=>{
   const {ui,p,pg}=fixture();
   ui.freeButtonEditorCanvas=ui.freeButtonAddMenu=()=>'';

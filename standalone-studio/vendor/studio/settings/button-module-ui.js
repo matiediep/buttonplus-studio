@@ -109,6 +109,7 @@ function copySelectedModuleSide() {
  redrawEditorAt('[data-copy-module-side]');
 }
 
+/** Reset the selected side to a new button with the layout chooser open. */
 function clearSelectedModuleSide() {
  const side = editor.moduleSide ?? 0;
  const module = editor.item;
@@ -122,6 +123,7 @@ function clearSelectedModuleSide() {
  }
  module.buttonLayouts[side] = ButtonFaces.newLayout();
  if (editor.usageDrafts) editor.usageDrafts[side] = {};
+ if (editor.screenSections) delete editor.screenSections[`module-${side}`];
  editor.ledPreview = 'auto';
  redrawEditorAt('[data-clear-module-side]');
 }
@@ -151,6 +153,7 @@ function selectModuleGroup(group) {
  for(const section of panel.querySelectorAll('[data-module-panel]'))section.hidden=section.dataset.modulePanel!==group;
 }
 
+/** Show the layout choice before the fields specific to that layout. */
 function moduleEditor(module) {
  const side = buttonActionSide();
  const measurement = ButtonFaces.measurement(module, side);
@@ -164,11 +167,9 @@ function moduleEditor(module) {
  const layoutSettings=measurement?measurementLayoutSections(module,side,measurement):
   free?[]:fixedButtonLayoutSections(module,side);
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
- const display=`  ${free?freeButtonFields(free,side):''}
-  ${screenEditorSections(`module-${side}`,[
-   ...valueSettings,...layoutSettings,['display','Schermindeling',appearance]
-  ],{openFirst:false,initialSection:'display'})}
-`;
+ const display=screenEditorSections(`module-${side}`,[
+  ['display','Schermindeling',appearance],...valueSettings,...layoutSettings
+ ])+(free?freeButtonFields(free,side):'');
  if(editor.inlineKey)return (free&&!editor.defaultButton?moduleEditorScreenPreview(module,side):'')+display;
  const actions=assignedButtonSections(module,side);
  const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;
