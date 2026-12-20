@@ -730,7 +730,7 @@ for(const edition of editions){
   await pick('lamp');
   const draft=vm.runInContext('panelDesign.draft',ui);
   assert.equal(draft.template.name,'Verlichting (3)');
-  assert.equal(draft.page.name,draft.template.name);
+  assert.equal(draft.page.name,'Verlichting (2)');
   await ui.panelDesignAction({},'back');
   await pick('saved:lights');
   assert.equal(vm.runInContext('panelDesign.mode',ui),'add');
@@ -946,7 +946,7 @@ for(const edition of editions){
   const face=ui.editor.item;
   assert.equal(face.buttonLayouts[0].labelFit.mode,'shrink');
   ui.prepareDefaultButtonLayout(face.buttonLayouts[0],4);
-  assert.equal(face.left,template.name);
+  assert.equal(face.left,long.left);
   assert.ok(face.topLabels[0]);
  });
  test(edition+' edits one default button and returns to the screen object list',async()=>{
@@ -1051,6 +1051,32 @@ for(const edition of editions){
   ui.updateObjectPosition({dataset:{positionAxis:'x'},valueAsNumber:63,value:'63',closest:sel=>sel==='label'?{querySelector:()=>({})}:{dataset:{freeObject:'0'}}});
   assert.equal(object.x,63);
   assert.equal(object.y,15);
+ });
+ test(edition+' opens the page template controls next to the panel for every built-in module',async()=>{
+  for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents']){
+   const {ui,p,pg}=fixture();
+   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+   const item={id:'template',name:'Module',kind};
+   ui.state.pageTemplates.push(item);
+   pg.templateId=item.id;
+   const before=structuredClone(ui.state);
+   await ui.panelDesignAction({},'screen-settings');
+   ui.moduleEditor=ui.buttonLayoutChoice=ui.screenEditorSections=()=>'';
+   const html=()=>ui.panelInspector(p,pg,false);
+   assert.match(html(),/>Algemeen<[^]*>Paginaknop<[^]*>Sjablooninstellingen</);
+   await ui.panelDesignAction({},'settings-tab','template');
+   assert.match(html(),/data-default-tab="template" aria-pressed="true"[^]*data-template-appearance/);
+   assert.doesNotMatch(html(),/geldt voor alle pagina|data-button-layout/);
+   if(kind==='lamp')assert.match(html(),/lamp-press[^]*lamp-overview/);
+   if(kind==='media')assert.match(html(),/media-default-volume-step/);
+   assert.match(ui.designPagePicker(p,pg),/compose-close-settings/);
+   assert.doesNotMatch(ui.panelDesignToolbar(p,pg),/compose-back/);
+   await ui.panelDesignAction({},'settings-tab','general');
+   assert.match(html(),/data-default-tab="general" aria-pressed="true"/);
+   await ui.panelDesignAction({},'close-settings');
+   assert.equal(ui.editor,null);
+   assert.deepEqual(ui.state,before);
+  }
  });
  test(edition+' returns from page settings to the active template tab',async()=>{
   const {ui,pg}=fixture();
@@ -1360,7 +1386,7 @@ for(const edition of editions){
    assert.match(group.innerHTML,/data-appearance-icon=/);
   }
  });
- test(edition+' stages shared options until save and keeps the original on cancel',async()=>{
+ test(edition+' stages page options until save and keeps the original on cancel',async()=>{
   const {ui,pg}=fixture();
   const model={id:'music',kind:'media',name:'Audio',volumeStep:3};
   ui.state.pageTemplates.push(model);

@@ -601,7 +601,7 @@ function barHTML(module, interactive = false, pageId, routes=[], shortcuts=[]) {
  return `<div class="bar" data-preview-module="${esc(module?.id || '')}"${pageId?` data-preview-page="${esc(pageId)}"`: ''}>${[0,1].map(side => previewButtonHTML(module, side, interactive, pageId, routes[side], shortcuts[side])).join('')}</div>`;
 }
 function deviceHTML(p,pg,compact=false,interactive=false){
- const template=DevicePages.resolve(state,pg.templateId);
+ const template=previewDeviceTemplate(p,pg,compact,interactive);
  if(template?.kind==='waste')return wastePagePreview(p,pg,template,compact,interactive);
  if(template?.kind==='charger')return chargerPagePreview(p,pg,template,compact,interactive);
  if(template?.kind==='energy')return energyPagePreview(p,pg,template,compact,interactive);
@@ -785,7 +785,7 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=add-module').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=page-modules').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
    if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=wifi-hourly'));
@@ -908,15 +908,15 @@ function dismissStudioTip(id){
   else localStorage.setItem(key,'1');
  }catch(error){reportError(error);}
 }
-/** Show the two ways to build a reusable page, also in Quick Start. */
+/** Only reusable layouts and PIN screens are authored in the library. */
 function libraryRoutes(t=studioT,interactive=false){
- const route=(title,example,description,kind)=>interactive?
-  `<button type="button" data-action="new-page-template" data-value="${kind}">${example}<strong>${t(title)}</strong>${t(description)}</button>`:
-  `<div>${example}<strong>${t(title)}</strong>${t(description)}</div>`;
+ const route=(title,example,kind)=>interactive?
+  `<button type="button" data-action="new-page-template" data-value="${kind}">${example}<strong>${t(title)}</strong></button>`:
+  `<div>${example}<strong>${t(title)}</strong></div>`;
  return `<div class="library-routes">
-  ${route('Zelf samenstellen','<span class="library-art" aria-hidden="true"><i></i> + <i class="pair"></i></span>','Hoofdscherm + knopscherm','custom')}
-  ${route('Kant-en-klare modules','<span class="library-art" aria-hidden="true"><i class="complete"></i></span>','Bij Verlichting kies je de lampen wanneer je de pagina toevoegt.','modules')}
- </div><div class="library-steps">${['Opslaan','Pagina toevoegen','Op paneel plaatsen'].map(label=>t(label)).join(' → ')}</div>`;
+  ${route('Zelf samenstellen','<span class="library-art" aria-hidden="true"><i></i> + <i class="pair"></i></span>','custom')}
+  ${route('PIN-scherm','<span class="library-art" aria-hidden="true"><i class="complete"></i></span>','pin')}
+ </div>`;
 }
 /** Keep the original dismissal preference when moving the tip to the library. */
 function panelLibraryIntro(force=false){
@@ -2089,7 +2089,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='duplicate-artwork')return duplicateButtonArtwork(Number(v));
  if(a==='new-page-template'||a==='edit-page-template'){
   await ensureVisualExamples().catch(()=>{});
-  if(b.isConnected)await openWithEditorCatalogue(b,()=>openPageTemplate(a==='edit-page-template'?v:undefined,{focusPrices:b.hasAttribute('data-focus-prices'),readyMade:a==='new-page-template'&&v==='modules'}));
+  if(b.isConnected)await openWithEditorCatalogue(b,()=>openPageTemplate(a==='edit-page-template'?v:undefined,{focusPrices:b.hasAttribute('data-focus-prices'),readyMade:a==='new-page-template'&&v==='pin'}));
   return;
  }
  if(a==='place-page-template'){

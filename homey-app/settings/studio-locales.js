@@ -799,6 +799,7 @@ const StudioMessages = {
   "Selecteer een pijl om het kliktype te wijzigen of de verbinding te verwijderen.": ["Select an arrow to change its click type or remove the connection.", "Sélectionnez une flèche pour modifier son type de clic ou supprimer le lien.", "Wählen Sie einen Pfeil aus, um den Klicktyp zu ändern oder die Verbindung zu entfernen.", "Seleccione una flecha para cambiar su tipo de clic o eliminar la conexión."],
   "Verbinding verwijderen": ["Remove connection", "Supprimer le lien", "Verbindung entfernen", "Eliminar la conexión"],
   "Voeg hier jouw apparaten toe aan het sjabloon.": ["Add your devices to the template here.", "Ajoutez ici vos appareils au modèle.", "Fügen Sie hier Ihre Geräte zur Vorlage hinzu.", "Añade aquí tus dispositivos a la plantilla."],
+  "Sjablooninstellingen": ["Template settings", "Réglages du modèle", "Vorlageneinstellungen", "Ajustes de la plantilla"],
   "Sjablooninstellingen bewerken": ["Edit template settings", "Modifier les paramètres du modèle", "Vorlageneinstellungen bearbeiten", "Editar los ajustes de la plantilla"],
   "Bewaar eerst je wijzigingen aan deze pagina.": ["Save your changes to this page first.", "Enregistrez d’abord les modifications de cette page.", "Speichern Sie zuerst Ihre Änderungen an dieser Seite.", "Guarda primero los cambios de esta página."],
   "Apparaten kiezen": ["Choose devices", "Choisir les appareils", "Wählen Sie die Geräte", "Elija dispositivos"],

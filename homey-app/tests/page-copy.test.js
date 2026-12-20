@@ -73,6 +73,57 @@ for(const edition of editions){
   target.pages.length=15;
   assert.throws(()=>ui.preparePageCopy(state,source,pg,target),/vijftien/);
  });
+ test(edition+' copies module settings independently both within and between panels',()=>{
+  const {ui,state,source,target,pg}=fixture();
+  const original={id:'energy',kind:'energy',name:'Energie',gridSource:'meter|measure_power',appearance:{text:'#123456'}};
+  state.pageTemplates.push(original);
+  Object.assign(pg,{templateId:original.id,modules:[],screen:null,navigation:{}});
+  for(const panel of [source,target]){
+   const {library,next}=ui.preparePageCopy(state,source,pg,panel);
+   const item=DevicePages.resolve(library,next.templateId);
+   assert.notEqual(item.id,original.id);
+   assert.equal(item.appearance.text,'#123456');
+   item.appearance.text='#abcdef';
+   assert.equal(original.appearance.text,'#123456');
+   assert.equal(state.pageTemplates.length,1);
+  }
+ });
+ test(edition+' edits a legacy shared module locally and reuses its private settings on later edits',async()=>{
+  const {ui,state,target,pg}=fixture();
+  const original={id:'energy',kind:'energy',name:'Energie',gridSource:'meter|measure_power',appearance:{text:'#123456'}};
+  state.pageTemplates.push(original);
+  const other=target.pages[0];
+  for(const page of [pg,other])Object.assign(page,{templateId:original.id,modules:[],screen:null,navigation:{}});
+  Object.assign(ui,{panel:()=>ui.state.panels[0],persist(){},queueSave:async()=>{}});
+  const save=(page,item,color)=>ui.saveTemplateForm({...item,appearance:{text:color}},item,{},[],assert.fail,page);
+  assert.ok(await save(pg,original,'#abcdef'));
+  const current=ui.panel().pages[0];
+  const local=DevicePages.resolve(ui.state,current.templateId);
+  assert.notEqual(local.id,original.id);
+  assert.equal(local.appearance.text,'#abcdef');
+  assert.equal(ui.state.panels[1],target);
+  assert.equal(DevicePages.resolve(ui.state,other.templateId).appearance.text,'#123456');
+  assert.ok(await save(current,local,'#000000'));
+  assert.equal(ui.state.pageTemplates.length,2);
+  assert.equal(DevicePages.resolve(ui.state,current.templateId).appearance.text,'#000000');
+  assert.equal(original.appearance.text,'#123456');
+ });
+ test(edition+' detaches a legacy module once when only the remote panel is visible',async()=>{
+  const {ui,state,source,pg}=fixture();
+  const original={id:'legacy',kind:'energy',name:'Energie',gridSource:'meter|measure_power'};
+  state.panels=[source];
+  state.pageTemplates.push(original);
+  Object.assign(pg,{templateId:original.id,modules:[],screen:null,navigation:{}});
+  Object.assign(ui,{panel:()=>ui.state.panels[0],sharedPanelEditor:{snapshot:{state}},persist(){},queueSave:async()=>{}});
+  const save=(page,item)=>ui.saveTemplateForm({...item,appearance:{text:'#010203'}},item,{},[],assert.fail,page);
+  assert.ok(await save(pg,original));
+  const detached=ui.panel().pages[0];
+  assert.notEqual(detached.templateId,original.id);
+  assert.equal(original.appearance,undefined);
+  assert.ok(await save(detached,DevicePages.resolve(ui.state,detached.templateId)));
+  assert.equal(ui.panel().pages[0].templateId,detached.templateId);
+  assert.equal(ui.state.pageTemplates.length,2);
+ });
  test(edition+' imports only referenced controller assets and preserves local colors with conflicting IDs',()=>{
   const {ui,state,target}=fixture();
   const remote=structuredClone(state);

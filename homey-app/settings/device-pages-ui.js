@@ -21,7 +21,7 @@ function pageTemplateField(name,control){
 /** Split creation choices without filtering existing designs or changing their stored kind. */
 function belongsToPageRoute(kind,readyMade){
  const custom=kind==='fixed'||kind==='switch';
- return readyMade?!custom:custom;
+ return readyMade?kind==='pin':custom;
 }
 // Only independent, configurable pages can be added directly to a panel.
 const moduleSourceKinds=['weather','energy','waste','charger'];
@@ -135,7 +135,7 @@ function pageTemplateUsage(id){
 
 /** Offer both creation routes above the same saved pages. */
 function pageTemplatesLibrary(){
- const cards=(state.pageTemplates||[]).map((item,index)=>{
+ const cards=(state.pageTemplates||[]).filter(item=>!modulePageKinds.includes(item.kind)).map((item,index)=>{
   const usage=pageTemplateUsage(item.id);
   const usageId=`page-template-usage-${index}`;
   return `<article class="libcard">
@@ -151,7 +151,7 @@ function pageTemplatesLibrary(){
  return `<div class="library-section-heading"><h2>${studioT('Sjablonen')}</h2>
   <div class="library-section-actions">
    <button type="button" data-action="new-page-template">${studioT('Zelf samenstellen')}</button>
-   <button type="button" class="primary" data-action="new-page-template" data-value="modules">${studioT('Kant-en-klare modules')}</button></div></div>
+   <button type="button" data-action="new-page-template" data-value="pin">${studioT('PIN-scherm')}</button></div></div>
   <div class="librarygrid">${cards}</div>`;
 }
 
@@ -1376,7 +1376,6 @@ function bindDeviceTemplateCards(form){
  const shortcut=form.querySelector('[data-template-shortcut]');
  const appearance=form.querySelector('[data-template-appearance]');
 
- const footer=form.closest('dialog').querySelector('.modalfoot');
  const original=document.createComment('shortcut position');
  shortcut.before(original);
  const card=document.createElement('div');
@@ -1388,17 +1387,11 @@ function bindDeviceTemplateCards(form){
   <span><strong>${studioT('Vormgeving')}</strong><small>${studioT('Kies de kleuren en iconen voor dit sjabloon.')}</small></span>
   <span data-lamp-colors aria-hidden="true"></span></summary>`;
 
- const hint=document.createElement('span');
- hint.className='lamp-template-scope';
- hint.hidden=true;
- hint.textContent=studioT('Deze indeling geldt voor alle pagina’s met dit sjabloon.');
- footer.prepend(hint);
  const update=()=>{
   const type=form.elements.namedItem('kind').value;
   const active=type==='lamp'||Object.hasOwn(deviceCardTypes,type);
   if(!active&&!form.classList.contains('lamp-template-form'))return;
   form.classList.toggle('lamp-template-form',active);
-  hint.hidden=!active;
   if(active){
    form.querySelector(`[data-page-template-kind="${type}"]`).append(card,details);
    card.querySelector('.configuration-card-body').append(shortcut);
@@ -1413,7 +1406,7 @@ function bindDeviceTemplateCards(form){
  update();
 }
 
-/** Configure the shared automatic dismissal interval. */
+/** Configure the automatic dismissal interval for an incident page. */
 function incidentDismissField(item){
  return pageTemplateField('Automatisch afmelden na (dagen)',`<input type="number" min="1" max="3650" step="1"
     name="incident-dismiss-days" value="${item.autoDismissDays===null?'':item.autoDismissDays??DevicePages.incidentDefaultDays}">`)+
@@ -1494,15 +1487,10 @@ function editPageTemplate(id,options={}){
 function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host){
  const draft=host?.selection?.draft;
  const previous=draft?.template||DevicePages.resolve(state,id);
+ if(!host&&!wastePage&&modulePageKinds.includes(previous?.kind))return;
  const wastePanel=wastePage?panel():null;
- const copyForPage=wastePage&&state.panels.some(other=>
-  other.pages.some(page=>page!==wastePage&&page.templateId===id));
- const existing=copyForPage?undefined:previous;
- const item=existing||{name:'',kind:readyMade?'lamp':'fixed',screen:null,modules:[]};
- if(copyForPage){
-  const usedNames=new Set(state.pageTemplates.map(template=>DevicePages.templateNameKey(template.name)));
-  Object.assign(item,previous,{id:undefined,name:DevicePages.uniqueTemplateName(previous.name,usedNames)});
- }
+ const existing=previous;
+ const item=existing||{name:'',kind:readyMade?'pin':'fixed',screen:null,modules:[]};
  const usage=existing&&!host?pageTemplateUsage(existing.id):null;
 
  const chargers=!host||item.kind==='charger'?DevicePages.chargerDevices(catalog):[];
@@ -1551,15 +1539,15 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
    ${pageTemplateField('Naam',`<input name="name" maxlength="${DevicePages.templateNameMax}" required value="${esc(item.name)}">`)}
    <p class="field-error" id="page-template-name-error" hidden>${esc(studioT('Geef je ontwerp een naam.'))}</p>
   </div>
-  ${pageTemplateField(readyMade?'Module kiezen':'Paginatype',`<select name="kind" ${existing?'disabled':''}>${kinds}</select>`)}
+  ${pageTemplateField('Paginatype',`<select name="kind" ${existing||readyMade?'disabled':''}>${kinds}</select>`)}
   </div>
   ${host?'':templateShortcutFields(item)}
 
   <p role="alert" data-page-template-error tabindex="-1" hidden></p>
   ${Object.entries(fields).map(([key,html])=>`<div data-page-template-kind="${key}" ${key===item.kind?'':'hidden'}>${html}</div>`).join('')}<fieldset class="page-appearance" data-template-appearance="" hidden></fieldset></form>`;
  if(host){
-  host.innerHTML=body+moduleSourceFooter('compose-source-form',!wastePage&&!draft);
- }else modal(studioT(existing||wastePage?'Pagina bewerken':readyMade?'Module kiezen':'Pagina samenstellen'),wastePage?.name||studioT('Ontwerpbibliotheek'),body,
+  host.innerHTML=body+moduleSourceFooter('compose-source-form');
+ }else modal(studioT(existing||wastePage?'Pagina bewerken':readyMade?'PIN-scherm':'Pagina samenstellen'),wastePage?.name||studioT('Ontwerpbibliotheek'),body,
   `<button data-action="close">${studioT('Annuleren')}</button><button type="submit" class="primary" form="page-template-form">${studioT('Opslaan')}</button>`);
  const form=host?host.querySelector('form'):$('#page-template-form');
  watchPlacementPreview(form,()=>{
@@ -1792,7 +1780,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
    try{placeTemplatePage(panel(),template,{existing:draft.page});return true;}
    catch(error){showError(error.message);return;}
   }
-  if(!await saveTemplateForm(template,existing,form,saveButtons,showError,wastePage,wastePanel,copyForPage))return;
+  if(!await saveTemplateForm(template,existing,form,saveButtons,showError,host?host.sourcePage:wastePage))return;
   if(host){if(event)finishModuleSource(host);return true;}
   if(form.isConnected)closeModal();
   render();
@@ -2152,7 +2140,7 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
  const rooms=lamp&&!plugs&&!hueRooms&&!manual?availablePageDevices(true,true).sort(byName):[];
  const brokerOptions=(configuration.brokers||[]).filter(item=>item.enabled&&!item.protected).map(item=>({id:item.brokerid,name:item.name||item.brokerid}));
  const field=(title,name,value,required=false)=>pageTemplateField(title,`<input name="${name}" value="${esc(value||'')}" ${required?'required':''}>`);
- const headerActions=existing?`<button type="button" class="small" data-device-page-template>${studioT('Sjablooninstellingen bewerken')}</button>`:'';
+ const headerActions=existing&&!modulePageKinds.includes(model.kind)?`<button type="button" class="small" data-device-page-template>${studioT('Sjablooninstellingen bewerken')}</button>`:'';
  const host=existing&&document.querySelector?.('#app [data-compose-devices]');
  const stale=()=>panel()!==target||host&&(adding?panelDesign.draft!==draft:page()!==existing);
  const formId=host?'compose-device-form':'place-page-template';
@@ -2535,10 +2523,16 @@ function askRemovePanelPage(id){
    <button type="button" class="danger" data-action="confirm-remove" data-value="${esc(id)}">${studioT('Verwijderen')}</button>`);
 }
 
+/** Remove a module with its last draft page, retaining designs still used by a deployed panel. */
 function confirmRemovePanelPage(id){
  const p=panel(),pages=DevicePages.removePage(p,id,state);
  if(!pages||page().id!==id)return;
- if(typeof rememberPanelChange==='function')rememberPanelChange(DevicePages.isSwitch(state,page())?'switch':'pages');
+ const module=DevicePages.resolve(state,page().templateId);
+ const removeModule=module&&modulePageKinds.includes(module.kind)&&
+  !state.panels.some(other=>(other===p?pages:other.pages).some(pg=>pg.templateId===module.id))&&
+  !(typeof configuration!=='undefined'&&configuration?.panels?.some(other=>other.appliedTemplateIds?.includes(module.id)));
+ if(typeof rememberPanelChange==='function')rememberPanelChange(removeModule?'template':DevicePages.isSwitch(state,page())?'switch':'pages');
+ if(removeModule)state.pageTemplates=state.pageTemplates.filter(t=>t!==module);
  if(DevicePages.isSwitch(state,page())){
   const removed='switch|'+id;
   const clear=(face,main=false)=>{
@@ -3245,13 +3239,13 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
   data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">${content}</div>`;
 }
 
-/** Apply unsaved lamp readings to the active editor only, including live value refreshes. */
+/** Preview pending module settings only on the current page in the active editor. */
 function previewDeviceTemplate(p,pg,compact,interactive,mapPort){
  const draft=typeof panelDesign!=='undefined'&&panelDesign.draft;
  if(draft&&draft.template.id===pg.templateId&&p.id.startsWith('draft:'))return draft.template;
  const saved=DevicePages.resolve(state,pg.templateId);
- if(saved?.kind!=='lamp'||compact||interactive||mapPort||typeof panelDesign==='undefined'||
-    panelDesign.mode!=='edit'||panelDesign.pending?.original!==saved||p!==panel()||pg!==page())return saved;
+ if(!saved||compact||interactive||mapPort||typeof panelDesign==='undefined'||
+    !['edit','template-settings'].includes(panelDesign.mode)||panelDesign.pending?.original!==saved||p!==panel()||pg!==page())return saved;
  return panelDesign.pending.values;
 }
 
@@ -3639,20 +3633,55 @@ function watchPlacementPreview(form,draw){
  update();
 }
 
-/** Use the full editor's validation, ownership, persistence and rollback for both template forms. */
-async function saveTemplateForm(template,existing,form,saveButtons,showError,wastePage=null,wastePanel=null,copyForPage=false){
-  const templates=existing?state.pageTemplates.map(value=>value.id===template.id?template:value):[...(state.pageTemplates||[]),template];
+// A remote workspace sees only one panel. Recognise IDs allocated exclusively to one module page.
+const moduleSettingsPrefix='page-module-';
+function newModuleSettingsId(){
+ return moduleSettingsPrefix+newStudioUuid();
+}
+
+/** Give a page copy independent settings, including its button, with an unused internal name. */
+function copyModuleSettings(item,templates){
+ const copy=structuredClone(item);
+ copy.id=newModuleSettingsId();
+ DevicePages.normalizeTemplateNames({pageTemplates:[copy]},{existing:templates});
+ return copy;
+}
+
+/** Detach a previously shared module on its first edit. Validate before mutating any page. */
+function pageModuleChange(pg,existing,values,showError){
+ const target=panel();
+ if(!existing||!target?.pages.includes(pg)||pg.templateId!==existing.id||DevicePages.resolve(state,pg.templateId)!==existing||
+    existing.kind!==values.kind||values.id!==existing.id){
+  showError('Kies een bruikbaar paginasjabloon.');
+  return;
+ }
+ const remoteLegacy=typeof sharedPanelEditor!=='undefined'&&sharedPanelEditor&&!existing.id.startsWith(moduleSettingsPrefix);
+ const shared=remoteLegacy||state.panels.some(p=>p.pages.some(q=>q!==pg&&q.templateId===existing.id));
+ const item=shared?copyModuleSettings(values,state.pageTemplates):values;
+ const pageTemplates=shared?[...state.pageTemplates,item]:state.pageTemplates.map(t=>t===existing?item:t);
+ const pages=shared?target.pages.map(q=>q===pg?{...q,templateId:item.id}:q):target.pages;
+ const error=panelPagesError(target,{...target,pages},{...state,pageTemplates});
+ if(error){showError(error);return;}
+ return {pageTemplates,pages,item};
+}
+
+/** Validate and persist a page edit or a reusable library design, with rollback on failure. */
+async function saveTemplateForm(template,existing,form,saveButtons,showError,pg=null){
   const original=state;
-  const linkedPanels=state.panels.filter(panel=>DevicePages.templateIdsForPanel(state,panel.id).has(template.id));
-  const candidate={...state,pageTemplates:templates};
-  candidate.panels=state.panels.map(panel=>linkedPanels.includes(panel)?
-   {...DevicePages.applyFixed(candidate,panel),dirty:true}:panel);
-  if(copyForPage){
-   const pages=wastePanel.pages.map(page=>page===wastePage?{...page,templateId:template.id}:page);
-   candidate.panels=candidate.panels.map(item=>item===wastePanel?{...item,pages,dirty:true}:item);
+  let candidate;
+  if(pg&&modulePageKinds.includes(template.kind)){
+   const change=pageModuleChange(pg,existing,template,showError);
+   if(!change)return;
+   const target=panel();
+   candidate={...state,pageTemplates:change.pageTemplates,panels:state.panels.map(p=>p===target?{...p,pages:change.pages,dirty:true}:p)};
+  }else{
+   const templates=existing?state.pageTemplates.map(value=>value.id===template.id?template:value):[...(state.pageTemplates||[]),template];
+   candidate={...state,pageTemplates:templates};
+   candidate.panels=state.panels.map(p=>DevicePages.templateIdsForPanel(state,p.id).has(template.id)?
+    {...DevicePages.applyFixed(candidate,p),dirty:true}:p);
+   const error=DevicePages.check(candidate);
+   if(error){showError(error);return;}
   }
-  const error=DevicePages.check(candidate);
-  if(error){showError(error);return;}
   saveButtons.forEach(button=>{button.disabled=true;});
   if(typeof rememberPanelChange==='function')rememberPanelChange('template');
   state=candidate;
@@ -3688,11 +3717,10 @@ function moduleAppearanceFields(item){
  return overview+colors;
 }
 
-/** Keep source changes separate from shared template edits. */
-function moduleSourceFooter(id,shared){
+// A source selection belongs only to the current page.
+function moduleSourceFooter(id){
  return `<div class="compose-apply">
- ${shared?`<small>${studioT('Deze indeling geldt voor alle pagina’s met dit sjabloon.')}</small>`:''}
- <button class="primary" type="submit" form="${id}">${studioT(shared?'Sjabloon opslaan':'Opslaan')}</button>
+ <button class="primary" type="submit" form="${id}">${studioT('Opslaan')}</button>
  <button type="button" data-cancel-source>${studioT('Annuleren')}</button></div>`;
 }
 
@@ -3751,15 +3779,17 @@ function bindDesignOptions(){
  if(fallback)bindReturnPage(fallback,panel(),page());
  const form=document.querySelector?.('[data-compose-options]');
  if(!form)return;
- const existing=DevicePages.resolve(state,page().templateId);
+ const owner=page(),existing=DevicePages.resolve(state,owner.templateId);
  const button=form.querySelector('button[type=submit]');
  const actions=form.querySelector('.compose-apply');
  const pending=panelDesign.pending?.original===existing?panelDesign.pending.values:undefined;
  const item=pending||existing;
- const look=panelDesign.moduleTab==='look';
+ const settings=panelDesign.mode==='template-settings';
+ const look=settings||panelDesign.moduleTab==='look';
+ const behavior=settings||!look;
  const readAppearance=look&&DevicePages.templateAppearance(item.kind)?bindPageTemplateAppearance(form,item):null;
  const field=name=>form.elements.namedItem(name);
- const detail=!look&&item.kind==='lamp'&&item.deviceType!=='socket'?form.querySelector('[data-lamp-layout]'):null;
+ const detail=behavior&&item.kind==='lamp'&&item.deviceType!=='socket'?form.querySelector('[data-lamp-layout]'):null;
  const count=Math.max(1,panel().count);
  const layout=detail?bindLampLayout(detail,item.lampLayout,()=>{layout.draw(count);changed();}):null;
  layout?.draw(count);
@@ -3767,7 +3797,7 @@ function bindDesignOptions(){
  actions.hidden=!pending;
  const changed=()=>{
   const values={...item};
-  if(!look){
+  if(behavior){
    if(item.kind==='media')values.volumeStep=field('media-default-volume-step').valueAsNumber;
    if(item.kind==='incidents')values.autoDismissDays=incidentDismissDays(form);
    if(item.kind==='list')values.detail=field('detail').value;
@@ -3778,9 +3808,11 @@ function bindDesignOptions(){
     if(layout.read())values.lampLayout=layout.read();
     else delete values.lampLayout;
    }
-  }else if(item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
+  }
+  if(look&&item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
-  const redraw=look&&item.kind==='lamp'&&values.overview!==(panelDesign.pending?.values||item).overview;
+  const previous=panelDesign.pending?.values||item;
+  const redraw=settings||look&&item.kind==='lamp'&&values.overview!==previous.overview;
   panelDesign.pending={original:existing,values};
   if(redraw){
    const canvas=form.closest('.compose-work')?.querySelector('[data-compose-canvas]');
@@ -3801,7 +3833,7 @@ function bindDesignOptions(){
   render();
  };
  form.stagePanel=async()=>{
-  if(panelDesign.pending?.original!==existing||actions.hidden||button.disabled||!form.isConnected||DevicePages.resolve(state,page().templateId)!==existing)return;
+  if(panelDesign.pending?.original!==existing||actions.hidden||button.disabled||!form.isConnected||owner!==page()||DevicePages.resolve(state,owner.templateId)!==existing)return;
   const draft={...panelDesign.pending.values};
   if(panelDesign.pending.error)return toast(studioError(panelDesign.pending.error));
   if(draft.kind==='media'&&!DevicePages.validMediaVolumeStep(draft.volumeStep))return toast(studioError(DevicePages.mediaVolumeStepError));
@@ -3809,7 +3841,7 @@ function bindDesignOptions(){
   if(draft.lampPress==='toggle')delete draft.lampLayout;
   if(draft.lampLayout&&!draft.lampLayout.slots.some(Boolean))return toast(studioError('Kies ten minste één functie.'));
   if(draft.appearance&&!Object.keys(draft.appearance).length)delete draft.appearance;
-  if(await saveTemplateForm(draft,existing,form,[button],message=>toast(studioError(message)))){
+  if(await saveTemplateForm(draft,existing,form,[button],message=>toast(studioError(message)),page())){
    if(panelDesign.pending?.original===existing)delete panelDesign.pending;
    return true;
   }

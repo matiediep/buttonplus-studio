@@ -8,6 +8,10 @@ Dit ontwerpbesluit geldt voor de Nederlandstalige interface van Homey, Studio De
 
 Begin bij **Panelen → Paneel bewerken**. Het bewerkbare hoofdscherm van de startpagina opent direct. Kies boven het ontwerp een andere pagina of klik op een knop om die te bewerken. De objectlijst en eigenschappen staan naast het paneel. De bibliotheek gebruikt dezelfde objectbediening in haar eigen editor. **Pagina-instellingen → Algemeen → Paginanaam** verandert de naam op dit paneel. **Naam in de bibliotheek** hoort bij het gedeelde ontwerp. **Live testen** gebruikt de bestaande bediening. Met **← Terug** onder het voorbeeld bewerk je de geselecteerde pagina. Selecteer een knop en een kliktype om de bestemming en het PIN-scherm te bekijken.
 
+**Pagina-instellingen → Sjablooninstellingen** toont de instellingen en het voorbeeld van de geopende module. Een nieuwe module begint met de standaardwaarden. Bij kopiëren krijgt de nieuwe pagina een onafhankelijke kopie van de instellingen en de paginaknop. Alleen de gekozen paletverwijzingen blijven gedeeld.
+
+Studio gebruikt het bestaande ontwerpformaat. Elke modulepagina verwijst naar een eigen configuratie in `pageTemplates`. Nieuwe module-ID’s beginnen met `page-module-`. Bij de eerste wijziging splitst Studio een oudere gedeelde configuratie af. Een werkruimte die één paneel inleest, splitst oudere modules uit voorzorg ook af. De bestaande validatie, het concept, ongedaan maken en plaatsing blijven leidend.
+
 **Pagina toevoegen** biedt **Lege pagina**, **Bestaande pagina kopiëren** en de keuzelijst **Kant-en-klare module toevoegen**. De keuzelijst toont alleen standaardmodules. De bronkeuze opent naast het paneel. Studio valideert de nieuwe pagina en het bijbehorende ontwerp samen voordat ze aan het paneelconcept worden toegevoegd. **Bestaande pagina kopiëren** toont de pagina’s per paneel, op Desktop met een voorbeeld en op Homey en Home Assistant alleen met hun naam. Zoek op paneel of pagina, kies de bronpagina, controleer de naam en kies **Pagina toevoegen**. Dit wijzigt alleen het open concept. Van een ander paneel krijgen schermen, knoppenbalken en sjablonen een eigen kopie. Paginakoppelingen gaan mee bij één actieve bestemming met dezelfde naam en hetzelfde type. De kiezer meldt ontbrekende bestemmingen vóór het toevoegen. Binnen hetzelfde paneel blijven de koppelingen behouden. Bij een vaste indeling kun je de onderdelen van de kopie daarna vervangen. Gedeelde schermen blijven gekoppeld. Een apparaatpagina behoudt haar modulesjabloon.
 
 **Paneelinstellingen** toont de gedetecteerde opbouw van het paneel. Een ander aantal knoppenbalken wijzigt alleen het voorbeeld. Bij een demopaneel wijzigt de keuze de indeling en bewaart Studio de tijdelijk verborgen knopschermen.
@@ -17,11 +21,11 @@ De **Bibliotheek** opent bij de sjablonen. Via **Onderdelen beheren** kun je ook
 | Groep | Ingang | Betekenis |
 | --- | --- | --- |
 | Sjablonen | Zelf samenstellen | Combineer een hoofdscherm met knopschermen en bewaar de combinatie als zelf samengestelde pagina. |
-| Sjablonen | Kant-en-klare modules | Kies een module en stel de apparaten en voorkeuren in. |
+| Pagina toevoegen | Kant-en-klare module toevoegen | Kies een module en stel de apparaten en voorkeuren in. |
 | Losse onderdelen | Hoofdschermen | Ontwerpen voor het grote scherm van het paneel. |
 | Losse onderdelen | Knopschermen | Ontwerpen voor de twee kleine schermen en hun knoppen samen. |
 
-De drie soorten ontwerpen zijn pagina’s, hoofdschermen en knopschermen. **Zelf samenstellen** en **Kant-en-klare modules** zijn de twee routes binnen **Sjablonen**.
+De drie soorten ontwerpen zijn pagina’s, hoofdschermen en knopschermen. **Zelf samenstellen** en **PIN-scherm** blijven in de bibliotheek. Een kant-en-klare module stel je in op de pagina zelf.
 
 ## Woorden en acties
 
@@ -31,7 +35,7 @@ De drie soorten ontwerpen zijn pagina’s, hoofdschermen en knopschermen. **Zelf
 | Ontwerp voor één paar knoppen | Knopscherm toevoegen · Knopscherm ontwerpen · Knopscherm vervangen |
 | Binnen dat knopscherm | Linkerknop · Rechterknop |
 | Eigen ontwerp | Zelf samenstellen · Pagina samenstellen · Zelf samengestelde pagina |
-| Vooraf ontwikkelde functionaliteit | Kant-en-klare modules · Module kiezen · Kant-en-klare module toevoegen |
+| Vooraf ontwikkelde functionaliteit | Kant-en-klare module toevoegen |
 | Modulenamen | Verlichting · Media · Verwarming · Energie · Raambekleding · Weer · Storingsmeldingen |
 | Ontwerp bewaren in Studio | Opslaan |
 | Een opgeslagen pagina aan een paneel toewijzen | Pagina toevoegen |
@@ -44,7 +48,7 @@ Gebruik **knopmodule** voor de fysieke hardware, bijvoorbeeld bij detectie, aans
 Houd het panelenoverzicht rustig. Toon bij de eerste kennismaking in de bibliotheek dezelfde korte illustratie als in de snelstartgids. Maak die na **Begrepen** opnieuw bereikbaar via **Hoe werkt het?**. Bij een nieuw paneel kan **Hoe maak ik mijn eerste pagina?** naar deze uitleg verwijzen.
 
 - **Zelf samenstellen** → hoofdscherm en knopschermen combineren → pagina opslaan.
-- **Kant-en-klare modules** → bijvoorbeeld Verlichting kiezen → lampen kiezen → pagina opslaan.
+- **Pagina toevoegen → Kant-en-klare module toevoegen** → bijvoorbeeld Verlichting kiezen → lampen kiezen → pagina opslaan.
 - Beide routes eindigen bij **Panelen** → **Pagina toevoegen** → **Op paneel plaatsen**.
 
 ## Controle bij doorvoering

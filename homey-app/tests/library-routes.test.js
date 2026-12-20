@@ -21,7 +21,7 @@ for(const base of ['../settings','../../standalone-studio/vendor/studio/settings
   for(const kind of render('Object.keys(pageTemplateTitles)')){
    const custom=['fixed','switch'].includes(kind);
    assert.equal(context.belongsToPageRoute(kind,false),custom);
-   assert.equal(context.belongsToPageRoute(kind,true),!custom);
+   assert.equal(context.belongsToPageRoute(kind,true),kind==='pin');
   }
   const first=render('libraryView()');
   assert.match(first,/data-studio-tip="panel-library-intro"/);
@@ -30,12 +30,15 @@ for(const base of ['../settings','../../standalone-studio/vendor/studio/settings
   assert.match(render("tab='screens';libraryView()"),/Hoofdschermen[\s\S]*Knopschermen/);
   render("tab='pages'");
   assert.match(first,/data-value="custom"/);
-  assert.match(first,/data-value="modules"/);
+  assert.match(first,/data-value="pin"/);
+  assert.doesNotMatch(first,/data-value="modules"/);
+  render("state.pageTemplates=[{id:'energy',kind:'energy',name:'Mijn energiepagina'}]");
+  assert.doesNotMatch(render('libraryView()'),/Mijn energiepagina/);
   render("dismissStudioTip('panel-library-intro')");
   const next=render('libraryView()');
   assert.doesNotMatch(next,/class="library-help"/);
   assert.match(next,/Hoe werkt het\?/);
-  assert.match(next,/Zelf samenstellen[\s\S]*Kant-en-klare modules/);
+  assert.match(next,/Zelf samenstellen[\s\S]*PIN-scherm/);
   assert.match(render('panelLibraryIntro(true)'),/Begrepen/);
   const panels=render('panelsView()');
   assert.doesNotMatch(panels,/library-routes|footnote|addcard/);

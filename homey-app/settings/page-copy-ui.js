@@ -121,7 +121,8 @@ function copyPageParts(design,source,next,routes){
  if(parts.screens.length!==screens.size||parts.modules.length!==modules.size||templates.length!==templateIds.size)
   throw Error('Ongeldige ontwerpbibliotheek.');
  const ids=items=>new Map(items.map(item=>[item.id,newStudioUuid()]));
- const screenIds=ids(parts.screens),moduleIds=ids(parts.modules),pageIds=ids(parts.pageTemplates);
+ const screenIds=ids(parts.screens),moduleIds=ids(parts.modules);
+ const pageIds=new Map(parts.pageTemplates.map(t=>[t.id,modulePageKinds.includes(t.kind)?newModuleSettingsId():newStudioUuid()]));
  const rewire=buttons=>{
   if(!buttons)return;
   ButtonFaces.remapScreenActions(buttons,screenIds);
@@ -172,7 +173,7 @@ function copyPageParts(design,source,next,routes){
  return library;
 }
 
-/** Prepare an atomic change, keeping existing same-panel library links and parking unavailable bars. */
+/** Copy module settings even on the same panel. Keep ordinary same-panel design links intact. */
 function preparePageCopy(design,source,original,target){
  if(!source.pages.includes(original)||target.pages.length>=15)throw Error('Gebruik één tot vijftien pagina’s per paneel.');
  const next=structuredClone(original);
@@ -193,6 +194,13 @@ function preparePageCopy(design,source,original,target){
    DisplayModel.syncPanelBars({count:source.count,barSlots:source.barSlots,pages:[next]},slots);
   }
   library=copyPageParts(design,source,next,routes);
+ }else{
+  const module=DevicePages.resolve(design,next.templateId);
+  if(module&&modulePageKinds.includes(module.kind)){
+   const copy=copyModuleSettings(module,state.pageTemplates);
+   next.templateId=copy.id;
+   library={...state,pageTemplates:[...state.pageTemplates,copy]};
+  }
  }
  const pages=[...target.pages,next];
  const error=panelPagesError(target,{...target,pages},library);

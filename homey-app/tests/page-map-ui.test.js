@@ -24,7 +24,7 @@ for(const edition of ['../settings','../../standalone-studio/vendor/studio/setti
   const board={querySelectorAll:()=>[],querySelector:()=>null};
   const context=vm.createContext({
    DevicePages:{...DevicePages,removePage:()=>true},
-   state:{panels:[p],pageTemplates:[waste]},panel:()=>p,page:()=>pages[0],
+   modulePageKinds:['waste'],state:{panels:[p],pageTemplates:[waste]},panel:()=>p,page:()=>pages[0],
    location:{protocol:'file:'},catalog:{homey:true},studioT:String,esc:String,
    IconLibrary:{get:()=>({path:''})},studioTrashIcon:()=>'',svg:()=>{},
    document:{addEventListener(type,listener,capture){if(type==='click'&&!capture)click=listener;}},
@@ -35,7 +35,7 @@ for(const edition of ['../settings','../../standalone-studio/vendor/studio/setti
   context.pageMapPreview=()=>'<div>Voorvertoning</div>';
   const html=context.pageMapView(p);
   assert.doesNotMatch(html,/<button[^>]*>Afvalbeheer<\/button>/);
-  assert.match(html,/data-action="place-page-template"/);
+  assert.doesNotMatch(html,/data-action="place-page-template"/);
   const editable=Array.from(html.matchAll(/<article[^>]+data-map-page="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g))
    .filter(([, ,card])=>card.includes('data-map-devices')).map(([,id])=>id);
   assert.deepEqual(editable,['waste-1','waste-2','lamps']);
@@ -51,43 +51,20 @@ for(const edition of ['../settings','../../standalone-studio/vendor/studio/setti
   assert.deepEqual(edited,{id:waste.id,wastePage:pages[2]});
  });
 
- test(edition+' adds and links a waste template with the catalogue loaded and no device picker',async()=>{
+ test(edition+' does not offer a configured waste page as a shared library template',()=>{
   const waste={id:'waste-template',kind:'waste',device:'studio-waste-ha:calendar',name:'Afvalbeheer'};
   const start={id:'start',name:'Thuis',enabled:true};
   const p={name:'Test Panel',pages:[start]};
-  const shortcut={page:start.id,button:1};
-  const choice={dataset:{mapTemplateChoice:waste.id}};
-  const error={textContent:''};
-  let choose, catalogueLoaded=false, sourceAvailable=true, placed;
-  const dialog={querySelector:selector=>selector==='[data-map-template-error]'?error:
-   {addEventListener:(_event,handler)=>{choose=handler;}}};
-  const board={querySelectorAll:()=>[]};
+  const messages=[];
   const context=vm.createContext({
-   DevicePages:{...DevicePages,shortcutSlot:()=>true,canConnect:()=>true},
-   state:{pageTemplates:[waste]},panel:()=>p,catalog:{devices:[]},studioT:String,studioError:String,esc:String,
-   $:selector=>selector==='#modal'?dialog:board,modal:()=>{},pageTemplatePreview:()=>'<div>Afvalbeheer</div>',
-   document:{addEventListener(){}},
-   openWithEditorCatalogue:async (_button,open)=>{catalogueLoaded=true;open();},
-   openPlacePageTemplate:()=>assert.fail('The selected waste source already supplies the page.'),
-   placeTemplatePage:(target,template,options)=>{
-    assert.equal(catalogueLoaded,true);
-    if(!sourceAvailable)throw Error('Kies een beschikbare afvalapp.');
-    placed={target,template,shortcut:options.shortcutSource};
-   },
+   DevicePages:{...DevicePages,shortcutSlot:()=>true,canConnect:()=>true},modulePageKinds:['waste'],
+   state:{pageTemplates:[waste]},panel:()=>p,catalog:{devices:[]},studioT:String,esc:String,
+   $:()=>({}),modal:assert.fail,toast:text=>messages.push(text),document:{addEventListener(){}},
   });
   vm.runInContext(source,context);
-  context.pageMapTemplatePosition=()=>({x:0,y:0});
-  for(const entry of [undefined,shortcut]){
-   catalogueLoaded=false;
-   context.openPageMapTemplatePicker(entry);
-   await choose({target:{closest:()=>choice}});
-   assert.deepEqual(placed,{target:p,template:waste,shortcut:entry});
-  }
-  sourceAvailable=false;
-  placed=undefined;
-  await choose({target:{closest:()=>choice}});
-  assert.equal(placed,undefined);
-  assert.equal(error.textContent,'Kies een beschikbare afvalapp.');
+  context.openPageMapTemplatePicker();
+  context.openPageMapTemplatePicker({page:start.id,button:1});
+  assert.deepEqual(messages,['Geen passende sjablonen','Geen passende sjablonen']);
  });
 
  test(edition+' requires one panel PIN length and removes incompatible PINs only on confirmation',()=>{

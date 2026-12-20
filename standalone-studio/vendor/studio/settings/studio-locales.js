@@ -402,6 +402,7 @@ const StudioMessages = {
   "Er bestaat al een paginasjabloon met deze naam.": ["A page template with this name already exists.", "Un modèle de page porte déjà ce nom.", "Eine Seitenvorlage mit diesem Namen existiert bereits.", "Ya existe una plantilla de página con este nombre."],
   "Paneelontwerp wacht op plaatsing": ["Panel design pending deployment", "Configuration du panneau en attente de déploiement", "Panel-Entwurf wartet auf Übertragung", "Diseño del panel pendiente de envío"],
   "Voeg hier jouw apparaten toe aan het sjabloon.": ["Add your devices to the template here.", "Ajoutez ici vos appareils au modèle.", "Fügen Sie hier Ihre Geräte zur Vorlage hinzu.", "Añade aquí tus dispositivos a la plantilla."],
+  "Sjablooninstellingen": ["Template settings", "Réglages du modèle", "Vorlageneinstellungen", "Ajustes de la plantilla"],
   "Sjablooninstellingen bewerken": ["Edit template settings", "Modifier les paramètres du modèle", "Vorlageneinstellungen bearbeiten", "Editar los ajustes de la plantilla"],
   "Bewaar eerst je wijzigingen aan deze pagina.": ["Save your changes to this page first.", "Enregistrez d’abord les modifications de cette page.", "Speichern Sie zuerst Ihre Änderungen an dieser Seite.", "Guarda primero los cambios de esta página."],
   "Verlichtingswaarde op de tegel": ["Light reading on the tile", "Valeur de la lampe sur la tuile", "Lichtwert auf der Kachel", "Valor de iluminación en la tarjeta"],
