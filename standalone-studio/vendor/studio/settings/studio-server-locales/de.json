@@ -2290,7 +2290,7 @@
   "Kilopascal": "Kilopascal",
   "Kilowatt": "Kilowatt",
   "Kilowattuur": "Kilowattstunde",
-  "Kleine knoppen gebruiken iconen van 48 × 48 pixels op een scherm van 160 × 80 pixels. De ingestelde knopactie blijft behouden.": "Tasten verwenden 48 × 48 Symbole auf 160 × 80 Displays. Tastenaktionen bleiben gleich.",
+  "Bij een vaste indeling is een icoon maximaal 50 px met bovenlabel en 72 px zonder bovenlabel. De knopactie blijft behouden.": "Bei festem Layout sind Symbole mit Beschriftung bis zu 50 px groß, ohne Beschriftung bis zu 72 px. Die Tastenaktion bleibt erhalten.",
   "Kleur": "Farbe",
   "Kleur bij aan": "Auf Farbe",
   "Kleur bij uit": "Off-Farbe",
