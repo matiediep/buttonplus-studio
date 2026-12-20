@@ -1595,7 +1595,15 @@ dialog[open], dialog .modalbody {
 }
 :is(#modal,.compose-screen,.compose-foot) .screen-trash:not(:disabled):hover {background:#fce0e2}
 :is(#modal,.compose-screen,.compose-foot) .screen-trash svg {width:23px;height:23px;pointer-events:none}
-:is(#modal,.compose-screen) .screen-object-tools:empty {display:none}
+:is(#modal,.compose-screen) .screen-object-tools:not(:has(button)) {display:none}
+#app .compose-foot #screen-object-duplicate-control:not(:empty){
+ display:flex;flex:1 0 100%;flex-wrap:wrap;gap:8px;min-width:0;
+}
+#app .compose-foot #screen-object-duplicate-control:empty{display:none}
+#app .compose-work .compose-foot #screen-object-duplicate-control button{
+ display:flex;align-items:center;justify-content:center;gap:6px;flex:1 1 175px;overflow-wrap:anywhere
+}
+#app .compose-foot #screen-object-duplicate-control svg{flex:none;color:#256752;pointer-events:none}
 :is(#modal,.compose-screen) .screen-range-caption {grid-column:1/-1;color:#405f53}
 #modal .screen-workspace .module-face-row img {width:40px;height:40px;object-fit:contain}
 @media (max-width:760px) {

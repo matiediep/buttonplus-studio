@@ -17,7 +17,7 @@ for(const edition of editions){
   const pg={id:'a',name:'Thuis',enabled:true,modules:['m',null]};
   const p={id:'p',count:2,barSlots:[1,3],pages:[pg,{...pg,id:'b',name:'Zolder',modules:[]}]};
   const state={panels:[p],screens:[],modules:[{id:'m',name:'Keuken'}],pageTemplates:[]};
-  const ui=vm.createContext({DevicePages,DisplayModel,structuredClone,state,
+  const ui=vm.createContext({DevicePages,DisplayModel,structuredClone,state,selected:-1,ScreenObjects:require(file('screen-objects')),
    ButtonFaces:require(file('button-faces')),studioActionLocked:()=>false,studioT:key=>key,view:'config',editor:null,api(){},
    screen:()=>null,moduleBy:id=>state.modules.find(x=>x.id===id),panel:()=>p,page:()=>pg,
    document:{addEventListener(){}},render(){},mark(){},selectPage(){},$:()=>null,
@@ -27,7 +27,7 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
   const studio=readFileSync(file('studio'),'utf8');
-  vm.runInContext(studio.slice(studio.indexOf('function removableScreenSelection()'),studio.indexOf('function syncScreenObjectTools()')),ui);
+  vm.runInContext(studio.slice(studio.indexOf('function hasSelectedScreenObject()'),studio.indexOf('function syncScreenObjectTools()')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function inlineDesignChanged()'),studio.indexOf('function closeModal()')),ui);
   vm.runInContext(source,ui);
   return {ui,p,pg};
@@ -238,7 +238,9 @@ for(const edition of editions){
   assert.match(html(),/compose-tests[^]*compose-foot[^]*data-action="remove-element" disabled/);
   ui.editor={kind:'screens',inlineKey:true,inlineScreen:true,item:structuredClone(original),screenSelection:[]};
   assert.match(html(),/data-action="screen-multiselect"\s+hidden/);
-  ui.editor.screenSelection=[0];
+  assert.doesNotMatch(html(),/duplicate-screen-object|back-screen-object/);
+  ui.setScreenSelection([0]);
+  assert.match(html(),/compose-foot[^]*screen-trash[^]*duplicate-screen-object[^]*back-screen-object[^>]*disabled[^]*compose-inspector/);
   ui.editor.item.elements[0].text='Pending';
   const draft=ui.editor;
   assert.match(html(),/compose-foot[^]*screen-multiselect"\s+aria-pressed="false"[^]*screen-trash/);

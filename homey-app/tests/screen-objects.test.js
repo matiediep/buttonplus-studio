@@ -114,11 +114,12 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   assert.match(preview(),/data-action="screen-multiselect"[\s\S]*data-action="screen-button-actions"/);
   assert.doesNotMatch(fields(),/data-action="(?:duplicate-screen-object|remove-element)"/);
   context.selected=0;
-  assert.match(fields(),/data-action="duplicate-screen-object"[\s\S]*data-action="back-screen-object"[\s\S]*data-action="remove-element"/);
+  assert.doesNotMatch(fields(),/duplicate-screen-object|back-screen-object|remove-element/);
+  assert.match(preview(),/screen-workspace-canvas[^]*data-action="duplicate-screen-object"[\s\S]*data-action="back-screen-object"[\s\S]*data-action="remove-element"/);
   item.elements.push({type:'icon',icon:'sun'});
   context.editor.screenSelection=[0,1];
-  assert.doesNotMatch(fields(),/data-action="(?:duplicate-screen-object|back-screen-object)"/);
-  assert.match(fields(),/data-action="remove-element"[^>]+aria-label="Geselecteerde onderdelen verwijderen"/);
+  assert.doesNotMatch(preview(),/data-action="(?:duplicate-screen-object|back-screen-object)"/);
+  assert.match(preview(),/data-action="remove-element"[^>]+aria-label="Geselecteerde onderdelen verwijderen"/);
   assert.match(fields(),/role="status">⟦0⟧ onderdelen geselecteerd/);
   context.editor.editMainButtons=true;
   assert.doesNotMatch(fields(),/data-action="(?:duplicate-screen-object|remove-element)"/);

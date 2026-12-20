@@ -1729,7 +1729,8 @@ function panelDesignView(p,pg,remote){
    ${mode==='edit'?panelTestBar(p,pg):''}
    ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:mode==='edit'&&editable?`<div class="compose-foot">
     ${editor?.inlineScreen?screenMultiSelectButton():''}
-    ${screenTrashButton(editor?.inlineScreen?removableScreenSelection().length:0)}</div>`:''}
+    ${screenTrashButton(editor?.inlineScreen?removableScreenSelection().length:0)}
+    ${editor?.inlineScreen?screenLayerControls():''}</div>`:''}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
    ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
    </section></div>

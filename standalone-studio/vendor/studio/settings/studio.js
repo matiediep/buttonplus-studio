@@ -1360,6 +1360,10 @@ function screenTrashButton(count){
  const label=esc(studioT(count<=1?'Onderdeel verwijderen':'Geselecteerde onderdelen verwijderen'));
  return `<button type="button" class="remove-screen-object screen-trash" data-action="remove-element" ${count?'':'disabled'} title="${label}" aria-label="${label}">${studioTrashIcon()}</button>`;
 }
+/** Keep the same single-object commands mounted below either preview during selection changes. */
+function screenLayerControls(){
+ return `<span id="screen-object-duplicate-control">${screenObjectDuplicateButton()}${screenObjectBackButton()}</span>`;
+}
 /** Update commands that depend on the selection without replacing the canvas during a drag. */
 function syncScreenObjectTools(){
  if(editor.inlineScreen){
@@ -1549,6 +1553,10 @@ function screenEditorWorkspace(screen) {
  const editingSide=editor.editMainButtons ? buttonActionSide() : -1;
  return designEditorWorkspace(`${screenObjectToolbar(screen)}
    ${editor.placement?panelEditorContext(screenEditorPreview(screen)):screenEditorPreview(screen)}
+   <div class="screen-object-tools">
+    ${screenLayerControls()}
+    <span id="screen-object-remove-control">${screenObjectRemoveButton()}</span>
+   </div>
    <div class="screen-side-links" role="group" aria-label="${studioT('Knop kiezen')}">
     ${[0,1].map(side=>`<button type="button" data-action="screen-button-actions" data-value="${side}" aria-pressed="${side===editingSide}">${studioT(side?'Rechterknop':'Linkerknop')}</button>`).join('')}
    </div>
@@ -1560,10 +1568,6 @@ function screenEditorFields(screen) {
  return `<div class="screen-editor-fields">
   <div class="editorprops">${screenSelectionProps(screen)}</div>
   ${screenBackgroundProperties(screen)}
-  <div class="screen-object-tools">
-   <span id="screen-object-duplicate-control">${screenObjectDuplicateButton()}${screenObjectBackButton()}</span>
-   <span id="screen-object-remove-control">${screenObjectRemoveButton()}</span>
-  </div>
  </div>`;
 }
 
