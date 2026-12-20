@@ -1337,12 +1337,13 @@ function panelLibraryName(p,pg){
   </div>`;
 }
 
-/** Offer built-in page types even in an empty library. PIN screens belong to links. */
+/** Offer blank pages, existing pages and built-in modules in the add menu. PIN screens belong to links. */
 function panelPageChoices(p){
  const available=modulePageKinds;
  const saved=(state.pageTemplates||[]).filter(t=>t.kind!=='pin'&&(t.kind!=='switch'||DevicePages.switchFits(t,p)));
  return `<h2>${studioT('Pagina toevoegen')}</h2>
   ${panelCommand('blank',studioT('Lege pagina'),'','primary')}
+  ${panelCommand('copy',studioT('Bestaande pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}
   <label class="field"><span>${studioT('Kant-en-klare module')}</span>
    <select data-compose-module>
     <option value="">${studioT('Module kiezen')}</option>
@@ -1726,9 +1727,9 @@ function panelDesignView(p,pg,remote){
    <div class="previewwrap" data-compose-canvas ${draft?'inert':''}>${preview}</div>
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${mode==='edit'?panelTestBar(p,pg):''}
-   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:`<div class="compose-foot">${editor?.inlineScreen&&mode==='edit'?screenMultiSelectButton():''}
-    ${cmd('copy',studioT('Bestaande pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}
-    ${mode==='edit'&&editable?screenTrashButton(editor?.inlineScreen?removableScreenSelection().length:0):''}</div>`}
+   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:mode==='edit'&&editable?`<div class="compose-foot">
+    ${editor?.inlineScreen?screenMultiSelectButton():''}
+    ${screenTrashButton(editor?.inlineScreen?removableScreenSelection().length:0)}</div>`:''}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
    ${manage?`<div class="compose-panel-options">${panelSettingsView(p)}</div>`:''}
    </section></div>
