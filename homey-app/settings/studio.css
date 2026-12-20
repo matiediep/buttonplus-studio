@@ -43,6 +43,10 @@
 #app .screen.firmware-display,#modal .screen.firmware-display,:is(#modal,.compose-screen) .canvas.firmware-display{aspect-ratio:320/240;container-type:inline-size;position:relative;overflow:hidden;background:#000;font-family:"Panel Inter",Arial,sans-serif;line-height:1;margin:0;padding:0;isolation:isolate}
 /* stb_truetype sizes the ascent-to-descent height. CSS sizes the em.
    The panel font has 2048 units per em and a height of 2478 units. */
+/* A selected backdrop stays below even the lowest shape in either canvas. */
+.firmware-display,.free-button-canvas{isolation:isolate}
+.firmware-display > .display-background,.free-button-canvas > .free-canvas-background{z-index:-1}
+#canvas[data-background-selected] > .display-background{outline:2px solid #a7f0cf;outline-offset:-2px}
 .firmware-display > .display-background {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .firmware-display .display-element {
   --panel-font-em: calc(2048 / 2478);

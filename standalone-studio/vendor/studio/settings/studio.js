@@ -586,7 +586,7 @@ function screenHTML(screen, mainColor = ColorPalette.fieldColor(state,panel(),'m
   return `<span ${css} aria-hidden="true">${ring}</span>`;
  });
  return `<div class="display-housing">
-  <div class="${editing ? 'canvas' : 'screen'} firmware-display" ${editing ? 'id="canvas" tabindex="-1"' : ''} style="--panel-color:${mainColor}${background?';background:'+esc(background):''}">
+  <div class="${editing ? 'canvas' : 'screen'} firmware-display" ${editing ? 'id="canvas" tabindex="-1"' : ''}${editing&&editor?.backgroundSelected?' data-background-selected':''} style="--panel-color:${mainColor}${background?';background:'+esc(background):''}">
    ${mainBackgroundImage(screen)}
    ${content || (editing ? screen?.elements || [] : DisplayModel.elements(state,screen))
     .map((element,index)=>({element,index})).sort((a,b)=>Number(DisplayModel.isShape(b.element))-Number(DisplayModel.isShape(a.element)))
@@ -2088,11 +2088,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='object-group'){showObjectGroup(v);return;}
  if(a==='screen-background'){
   if(editor?.kind!=='screens'||!mainBackgroundAsset(editor.item))return;
-  setScreenSelection([]);
-  editor.selectByTap=false;
-  editor.backgroundSelected=true;
-  syncScreenCanvasSelection($('#canvas'));
-  $('.objects-back')?.focus({preventScroll:true});
+  selectScreenBackground($('#canvas'));
   return;
  }
  if(a==='screen-overview'){
@@ -2431,6 +2427,7 @@ function fitScreenTextBox(element) {
 }
 
 function syncScreenCanvasSelection(canvas) {
+ canvas.toggleAttribute('data-background-selected',!!editor.backgroundSelected);
  const indices=screenSelection();
  for(const node of canvas.querySelectorAll('[data-element]')){
   const active=indices.includes(Number(node.dataset.element));
@@ -2489,7 +2486,21 @@ function objectPointerTarget(event,canvas,hit,selection,multiple){
  const node=stack[depth];
  const corner=layers.find(target=>target.parentElement===node&&target.hasAttribute('data-resize-corner'));
  if(corner)return {node,handle:corner};
+ // The fixed backdrop is always last and never gets a movable object index.
+ if(depth===stack.length-1){
+  const background=canvas.querySelector(':scope > .display-background, :scope > .free-canvas-background');
+  if(background)return {node,background};
+ }
  return {node,next:stack.length>1?stack[(depth+1)%stack.length]:null};
+}
+
+/** Open the same fixed background properties from the list or the canvas. */
+function selectScreenBackground(canvas){
+ setScreenSelection([]);
+ editor.selectByTap=false;
+ editor.backgroundSelected=true;
+ syncScreenCanvasSelection(canvas);
+ $('.objects-back')?.focus({preventScroll:true});
 }
 
 /** Only an uncancelled stationary release may advance a selection. */
@@ -2523,7 +2534,7 @@ document.addEventListener('pointerdown',event=>{
  const canvas=event.target.closest('#canvas');
  if(!canvas||editor?.kind!=='screens'||event.button!==0||!event.isPrimary)return;
  const hit=event.target.closest('[data-element]');
- const {node,handle,next}=objectPointerTarget(event,canvas,hit,screenSelection(),editor.selectByTap||editor.editMainButtons);
+ const {node,handle,next,background}=objectPointerTarget(event,canvas,hit,screenSelection(),editor.selectByTap||editor.editMainButtons);
  const corner=handle?.dataset.resizeCorner;
  const modifier=event.ctrlKey||event.metaKey;
  const index=node?Number(node.dataset.element):null;
@@ -2547,6 +2558,11 @@ document.addEventListener('pointerdown',event=>{
    return;
   }
   if(!node&&(!insideFrame||modifier)){
+   if(!modifier&&!editor.selectByTap&&canvas.querySelector(':scope > .display-background')){
+    event.preventDefault();
+    selectScreenBackground(canvas);
+    return;
+   }
    setScreenSelection([]);
    syncScreenCanvasSelection(canvas);
    return;
@@ -2598,7 +2614,8 @@ document.addEventListener('pointerdown',event=>{
    if(corner)$('.editorprops').innerHTML=screenSelectionProps(editor.item);
    else syncPositionFields(members[0].element);
   }
-  if(next&&releasedObjectClick(event,up,moved)){
+  if((next||background)&&releasedObjectClick(event,up,moved)){
+   if(background)return selectScreenBackground(canvas);
    setScreenSelection([Number(next.dataset.element)]);
    syncScreenCanvasSelection(canvas);
    next.focus({preventScroll:true});

@@ -614,7 +614,7 @@ document.addEventListener('pointerdown',event=>{
  const side=editor.moduleSide??0;
  const objects=editableLayout(editor.item,side).objects;
  const canvas=hit.closest('[data-free-canvas]');
- const {node,handle,next}=objectPointerTarget(event,canvas,hit,freeIndices(side,objects.length),editor.freeSelectByTap);
+ const {node,handle,next,background}=objectPointerTarget(event,canvas,hit,freeIndices(side,objects.length),editor.freeSelectByTap);
  const index=Number(node.dataset.freeField);
  if(!handle&&(event.ctrlKey||event.metaKey||editor.freeSelectByTap)){
   event.preventDefault();
@@ -651,7 +651,8 @@ document.addEventListener('pointerdown',event=>{
   if(up.pointerId!==pointerId)return;
   guideX.hidden=guideY.hidden=true;
   node.onpointermove=node.onpointerup=node.onpointercancel=node.onlostpointercapture=null;
-  if(next&&releasedObjectClick(event,up,moved)){
+  if((next||background)&&releasedObjectClick(event,up,moved)){
+   if(background)return background.click();
    next.focus({preventScroll:true});
    showFreeObjectProperties();
    return;

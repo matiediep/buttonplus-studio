@@ -32,16 +32,16 @@ function fixture(root,free){
  });
  const nodes=canvas.children=objects.map((_,i)=>makeNode(i));
  layers=nodes.slice().reverse();
- const select=i=>{active=[i];};
+ const select=i=>{active=[i];editor.buttonBackgroundOpen=[false];};
  const track=(_,__,grip)=>{corner=grip;return ()=>{drags++;return {changes:[],geometry:{}};};};
  const ui=vm.createContext({editor,document:{addEventListener:(type,fn)=>{listeners[type]=fn;}},
-  screenSelection:()=>active,setScreenSelection:indices=>{active=Array.from(indices);},
+  screenSelection:()=>active,setScreenSelection:indices=>{active=Array.from(indices);editor.backgroundSelected=false;},
   screenGestureMembers:()=>active.map(i=>({node:nodes[i],element:objects[i]})),
   screenGestureTrack:(_,grip)=>track(null,null,grip),syncScreenCanvasSelection(){},applyScreenGesture(){},
   dragBaseline(){},syncPositionFields(){},screenSelectionProps:()=>'',showScreenGuide(){},
   editableLayout:()=>({objects}),freeIndices:()=>active,selectedFreeField:()=>active[0]??-1,
   selectFreeCanvasObject:select,showFreeObjectProperties(){},refreshButtonLayoutPreview(){},
-  refreshFreeField(){},freeFieldStyle:()=>'',DisplayModel:{buttonLayoutGesture:track},$:()=>({})});
+  refreshFreeField(){},freeFieldStyle:()=>'',DisplayModel:{buttonLayoutGesture:track},$:()=>({focus(){}})});
  const helper=studio.slice(studio.indexOf('function objectPointerTarget('),studio.indexOf("document.addEventListener('pointerdown'",studio.indexOf('function objectPointerTarget(')));
  const src=free?layout:studio;
  const start=free?src.lastIndexOf("document.addEventListener('focusin'"):src.lastIndexOf("document.addEventListener('pointerdown'");
@@ -72,6 +72,40 @@ for(const edition of editions)for(const free of [false,true]){
   f.hit([bottom]);
   assert.equal(f.press(),0);
   assert.equal(f.drags(),0);
+ });
+ test(name+' selects the fixed background last and then returns to the front',()=>{
+  const f=fixture(edition,free),[bottom,middle,top]=f.nodes;
+  const background={click(){f.ui.setScreenSelection([]);f.ui.editor.buttonBackgroundOpen=[true];}};
+  f.canvas.querySelector=selector=>selector.includes(free?'.free-canvas-background':'.display-background')?background:null;
+  const selected=()=>Boolean(free?f.ui.editor.buttonBackgroundOpen?.[0]:f.ui.editor.backgroundSelected);
+  assert.deepEqual([f.press(),f.press(),f.press()],[2,1,0]);
+  assert.equal(f.press({drag:true}),0);
+  assert.equal(f.press({type:'pointercancel'}),0);
+  const grip={dataset:{resizeCorner:'se'},parentElement:bottom,hasAttribute:k=>k==='data-resize-corner',
+   closest:sel=>sel==='[data-resize-corner]'?grip:bottom.closest(sel),focus(){}};
+  f.hit([top,middle,grip,bottom]);
+  assert.equal(f.press(),0);
+  assert.equal(f.corner(),'se');
+  f.hit([top,middle,bottom]);
+  assert.equal(selected(),false);
+  assert.equal(f.press(),undefined);
+  assert.equal(selected(),true);
+  assert.equal(f.press(),2);
+  assert.equal(selected(),false);
+  f.hit([top]);
+  assert.equal(f.press(),undefined);
+  assert.equal(selected(),true);
+  assert.equal(f.press(),2);
+  assert.equal(selected(),false);
+  const api=require(resolve(__dirname,edition,'screen-objects.js'));
+  const screen={backgroundId:'fixed',elements:f.ui.editor.item.elements};
+  const item=screen.elements[2];
+  assert.equal(api.moveBack(screen,2),1);
+  assert.equal(api.moveBack(screen,1),0);
+  assert.equal(api.moveBack(screen,0),0);
+  assert.equal(screen.elements[0],item);
+  assert.equal(screen.backgroundId,'fixed');
+  assert.equal(screen.elements.length,3);
  });
  test(name+' preserves covered drag targets, cancellation, multi-select and all four resize grips',()=>{
   const f=fixture(edition,free),[bottom,middle,top]=f.nodes;
