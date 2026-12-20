@@ -159,7 +159,7 @@ function artworkPreview(object){
  return `<span role="img" aria-label="${esc(label+(url&&frame.name?' · '+frame.name:''))}" data-stream-art="${esc(id)}" data-pause="${object.pause!==false}" style="display:block;width:100%;height:100%;pointer-events:none;overflow:hidden;border-radius:${Number(object.radius)||0}px;background:center/${object.fit==='fill'?'cover':'contain'} no-repeat ${url?'url('+url+')':''}"><span style="display:${url?'none':'block'};width:100%;height:100%">${placeholder}</span></span>`;
 }
 
-/** Show pixel dimensions for both the percentage-based canvas and the button canvas. */
+/** Use canvas handles for stream artwork and keep the MQTT position controls. */
 function artworkFields(object,button){
  const item=DevicePages.artworkTarget(object,button?1:0,DisplayModel);
  const mqtt=item.preference==='mqtt',config=mqtt?MqttModel.decode(item.source):null;
@@ -177,14 +177,14 @@ function artworkFields(object,button){
   select('Voorkeur','preference',item.preference,[['auto','Automatisch'],['cover','Albumhoes'],['station','Zenderlogo']])+
   select('Pauze','pause',item.pause,[['true','Behouden'],['false','Verbergen']])+
   select('Geen afbeelding','fallback',item.fallback,[['hide','Verbergen'],['music','Muziekicoon']]);
- const position=`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${number('X','x',w-8)+number('Y','y',h-8)+number('Breedte','width',w,8)+number('Hoogte','height',h,8)}</div>
-  <label><input type="checkbox" data-art-square ${item.width===item.height?'checked':''}> ${studioT('Vierkant')}</label>`;
- const style=select('Weergave','fit',item.fit,[['fit','Passend'],['fill','Vullend']])+number('Hoekafronding','radius',h/2);
+ const square=`<label><input type="checkbox" data-art-square ${item.width===item.height?'checked':''}> ${studioT('Vierkant')}</label>`;
+ const position=mqtt?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${number('X','x',w-8)+number('Y','y',h-8)+number('Breedte','width',w,8)+number('Hoogte','height',h,8)}</div>${square}`:'';
+ const style=select('Weergave','fit',item.fit,[['fit','Passend'],['fill','Vullend']])+number('Hoekafronding','radius',h/2)+(mqtt?'':square);
  const title=mqtt?'MQTT-afbeelding':'Streammedia-afbeelding';
  if(!button&&editor.inlineScreen)return screenPropertyTabs(object,[
   ['content','Inhoud',[['image',title,source]]],
   ['style','Opmaak',[['appearance','Weergave',style]]],
-  ['position','Positie',[['position','Positie',position]]]
+  ...(position?[['position','Positie',[['position','Positie',position]]]]:[])
  ]);
  return screenEditorSections('artwork',[['image',title,source+position+style]]);
 }
@@ -192,7 +192,7 @@ function artworkFields(object,button){
 /** Synchronise pixel fields after dragging a selected image. */
 function syncArtworkGeometry(object,button){
  const box=DevicePages.artworkTarget(object,button?1:0,DisplayModel);
- for(const key of ['x','y','width','height','radius']){
+ if(object.preference==='mqtt')for(const key of ['x','y','width','height']){
   const input=$('[data-art="'+key+'"]');
   if(input&&input!==document.activeElement)input.value=box[key];
  }
@@ -215,6 +215,9 @@ document.addEventListener('input',event=>{
   return;
  }else if(['source','preference','fit','fallback','pause'].includes(key)){
   object[key]=key==='pause'?value==='true':value;
+ }else if(key==='radius'){
+  if(!input.validity.valid)return;
+  object.radius=Number(value);
  }else{
   if(!input.validity.valid)return;
   const box=DevicePages.artworkTarget(object,button?1:0,DisplayModel);
@@ -223,14 +226,13 @@ document.addEventListener('input',event=>{
    if(key==='height')box.width=box.height;
    else box.height=box.width;
   }
-  const {width,height,radius}=box;
+  const {width,height}=box;
   const x=Math.min(box.x,Math.max(0,(button?160:320)-width));
   const y=Math.min(box.y,Math.max(0,(button?80:240)-height));
   if(key==='x'&&box.x!==x||key==='y'&&box.y!==y){
    input.value=key==='x'?x:y;
   }
   Object.assign(object,button?{x,y,width,height}:{x:x/3.2,y:y/2.4,width:width/3.2,boxHeight:height});
-  object.radius=radius;
   syncArtworkGeometry(object,button);
  }
  if(button){

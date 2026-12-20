@@ -6,6 +6,28 @@ const vm=require('node:vm');
 const roots=['../settings','../../standalone-studio/vendor/studio/settings'];
 if(process.env.TEST_STAGED_HA)roots.push('../../home-assistant-studio/native/custom_components/buttonplus_studio/www');
 for(const root of roots){
+ test(root+' uses canvas handles for stream artwork in both editors and retains MQTT controls',()=>{
+  const context=vm.createContext({
+   DevicePages:require(root+'/device-pages'),DisplayModel:require(root+'/display-model'),
+   MqttModel:require(root+'/mqtt-model'),catalog:{devices:[]},configuration:{brokers:[]},
+   studioT:key=>key,esc:String,editor:{inlineScreen:true},document:{addEventListener(){}},
+   screenEditorSections:(_id,sections)=>sections[0][2],screenPropertyTabs:(_object,groups)=>groups.flat(Infinity).join('')
+  });
+  vm.runInContext(fs.readFileSync(require.resolve(root+'/artwork-ui.js'),'utf8'),context);
+  for(const button of [true,false]){
+   const item={type:'artwork',source:'one|speaker_playing',preference:'auto',fit:'fit',
+    x:10,y:15,width:25,height:40,boxHeight:80,radius:2,pause:true,fallback:'hide'};
+   for(const preference of ['auto','cover','station']){
+    const fields=context.artworkFields({...item,preference},button);
+    assert.doesNotMatch(fields,/data-art="(x|y|width|height)"|Positie/);
+    assert.match(fields,/data-art-square/);
+    for(const key of ['source','preference','fit','pause','fallback','radius'])
+     assert.ok(fields.includes('data-art="'+key+'"'));
+   }
+   const mqtt=context.artworkFields({...item,preference:'mqtt',source:context.artworkSource('test','camera')},button);
+   assert.match(mqtt,/Breedte/);
+  }
+ });
  test(root+' shows live art, preserves paused covers and ignores an earlier player',async()=>{
   const node={setAttribute(){},style:{},firstElementChild:{style:{}},dataset:{pause:'true'}};
   const source='one|speaker_playing';
