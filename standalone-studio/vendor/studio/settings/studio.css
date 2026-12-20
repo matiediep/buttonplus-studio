@@ -2504,6 +2504,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-work .compose-foot .screen-add-options button{padding:7px;min-width:0;white-space:normal;overflow-wrap:anywhere}
 #app .compose-work .compose-foot button.screen-trash{width:44px;min-height:42px;padding:7px}
 #app .compose-foot button.screen-trash:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
+#app .compose-foot:has(>.screen-trash){justify-content:flex-start;padding-inline:16px}
 #app .compose-foot{position:relative;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 8px}
 #app .compose-work .compose-foot button.screen-multiselect-toggle{
  flex:none;width:44px;min-height:42px;padding:7px;border-radius:9px;

@@ -305,10 +305,10 @@ for(const edition of editions){
   assert.match(picker,/data-action="compose-add"[^>]*aria-label="Pagina toevoegen"[^>]*>\s*<svg[^>]*aria-hidden="true">\s*<path[^>]+>\s*<path/);
   assert.match(picker,/data-action="compose-manage"[^>]*aria-label="Pagina beheren">\s*<svg[^>]*aria-hidden="true"/);
   assert.doesNotMatch(html(),/screen-multiselect|Naam in de bibliotheek/);
-  assert.match(html(),/compose-tests[^]*compose-foot[^]*data-action="remove-element" disabled/);
+  assert.match(html(),/compose-tests[^]*compose-foot[^]*data-action="remove-element" disabled[^]*class="object-plus"[^>]*disabled/);
   ui.editor={kind:'screens',inlineKey:true,inlineScreen:true,item:structuredClone(original),screenSelection:[]};
   assert.match(html(),/data-action="screen-multiselect"\s+hidden/);
-  assert.match(html(),/compose-foot[^]*summary class="object-plus"[^]*Datum- en tijdsjablonen[^]*Weersjablonen[^]*screen-trash/);
+  assert.match(html(),/compose-foot[^]*screen-trash[^]*summary class="object-plus"[^]*Datum- en tijdsjablonen[^]*Weersjablonen/);
   assert.doesNotMatch(html().split('compose-inspector')[1],/screen-add-menu/);
   assert.match(html(),/data-action="duplicate-screen-object"[^>]* disabled>/);
   assert.match(html(),/data-action="back-screen-object"[^>]* disabled>/);
@@ -316,7 +316,7 @@ for(const edition of editions){
   assert.match(html(),/compose-foot[^]*screen-trash[^]*duplicate-screen-object[^]*back-screen-object[^>]*disabled[^]*compose-inspector/);
   ui.editor.item.elements[0].text='Pending';
   const draft=ui.editor;
-  assert.match(html(),/compose-foot[^]*screen-multiselect"\s+aria-pressed="false"[^]*screen-trash/);
+  assert.match(html(),/compose-foot[^]*screen-trash[^]*summary class="object-plus"[^]*screen-multiselect"\s+aria-pressed="false"[^]*duplicate-screen-object[^]*back-screen-object/);
   assert.doesNotMatch(html(),/Naam in de bibliotheek/);
   assert.doesNotMatch(html(),/data-action="remove-element" disabled/);
   assert.doesNotMatch(html(),/compose-copy|Bestaande pagina kopiëren/);
@@ -420,7 +420,7 @@ for(const edition of editions){
   const button={setAttribute(key,value){this[key]=value;}};
   const click=()=>handlers.forEach(fn=>fn({target:{closest:key=>key==='[data-free-multiple]'?button:null}}));
   const markup=ui.freeButtonAddMenu(ui.editor.item,0);
-  assert.ok(markup.startsWith(icon.replace('data-action="screen-multiselect"','data-free-multiple')));
+  assert.ok(markup.includes(icon.replace('data-action="screen-multiselect"','data-free-multiple')));
   click();
   assert.equal(button['aria-pressed'],true);
   ui.editor.freeMulti=[[2,0]];
@@ -441,11 +441,11 @@ for(const edition of editions){
    item:{buttonLayouts:[{type:1},{type:5,objects:[]}]}};
   assert.match(controls(),disabled);
   ui.editor.moduleSide=1;
-  assert.match(controls(),/summary class="object-plus"[^]*data-layout-add="text"[^]*MQTT-afbeelding[^]*data-layout-remove="-1" disabled/);
+  assert.match(controls(),/data-layout-remove="-1" disabled[^]*summary class="object-plus"[^]*data-layout-add="text"[^]*MQTT-afbeelding[^]*data-free-multiple[^]*data-duplicate-free-objects[^]*data-back-free-objects/);
   assert.doesNotMatch(controls(),/Weersjablonen/);
   ui.editor.item.buttonLayouts[1].objects.push({type:'text'});
   ui.editor.freeFields=[-1,0];
-  assert.match(controls(),/summary class="object-plus"[^]*data-layout-remove="0"/);
+  assert.match(controls(),/data-layout-remove="0"[^]*summary class="object-plus"[^]*data-free-multiple/);
   ui.editor.freeFields[1]=-1;
   assert.match(controls(),/summary class="object-plus"/);
   for(const group of ['lighting','actions']){

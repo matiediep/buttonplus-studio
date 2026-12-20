@@ -169,7 +169,7 @@ function freeButtonAddMenu(module, side) {
   `<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
  if(!editor.inlineKey)return menu+toggle;
  const index=selectedFreeField(side,layout.objects.length);
- return toggle+menu+`<div class="free-object-tools" data-free-object-tools="${index}">${freeObjectTools(index)}</div>`;
+ return freeTrashButton(index)+menu+toggle+`<div class="free-object-tools" data-free-object-tools="${index}">${freeObjectTools(index)}</div>`;
 }
 
 function defaultFreeObject(type, index) {
@@ -344,15 +344,19 @@ function moveFreeSelectionBack(){
  const focus=moved.length>1?'[data-free-multiple]':`[data-free-field="${moved[0]}"]`;
  redrawEditorAt(canMoveSelectionBack(screen,moved)?'[data-back-free-objects]':focus);
 }
+// Keep the delete control first without rebuilding the add menu on selection changes.
+function freeTrashButton(index){
+ if(index<0&&editor.buttonBackgroundOpen?.[editor.moduleSide??0])return backgroundRemoveButton('data-remove-button-background');
+ return screenTrashButton(index<0?0:1,`data-layout-remove="${index}"`);
+}
 // Render actions for the current button side.
 function freeObjectTools(index) {
  if(editor.inlineKey){
   const side=editor.moduleSide??0;
   const elements=editor.item.buttonLayouts?.[side]?.objects||[];
   const background=index<0&&editor.buttonBackgroundOpen?.[side];
-  const trash=background?backgroundRemoveButton('data-remove-button-background'):screenTrashButton(index<0?0:1,`data-layout-remove="${index}"`);
   const indices=background?[]:freeIndices(side,elements.length);
-  return trash+objectCopyButton(indices.length,'data-duplicate-free-objects')+layerBackButton({elements},indices,'data-back-free-objects');
+  return objectCopyButton(indices.length,'data-duplicate-free-objects')+layerBackButton({elements},indices,'data-back-free-objects');
  }
  if(index<0&&editor.buttonBackgroundOpen?.[editor.moduleSide??0])return backgroundRemoveButton('data-remove-button-background');
  if (index<0) return '';
@@ -394,6 +398,8 @@ function selectFreeField(index,multiple=null) {
  const tools=$('[data-free-object-tools]');
  if(tools&&(hadBackground||previous||multiple||Number(tools.dataset.freeObjectTools)!==index)){
   tools.dataset.freeObjectTools=index;
+  const trash=editor.inlineKey&&$('.compose-foot .screen-trash');
+  if(trash)trash.outerHTML=freeTrashButton(index);
   tools.innerHTML=freeObjectTools(index);
  }
  const prompt=$('[data-free-prompt]');
