@@ -20,11 +20,11 @@ function noticeHarness(path, storage = new Map(), services = {}) {
   const requests = [], dialogs = [], listeners = {}, installed = [];
   const skip = {checked:false,addEventListener(event,listener){listeners[event]=listener;}};
   const install = {addEventListener(event,listener){listeners[event]=listener;}};
-  const close = {}, banner = {dataset:{}};
+  const close = {}, dismissButton = {}, banner = {dataset:{}};
   let now = 0;
   const host = {open:false,results:[],
-    querySelector(selector){return selector.endsWith('skip]') ? skip : install;},
-    querySelectorAll(selector){return selector.includes('close') ? [close] : host.results;},
+    querySelector(selector){return selector === '[data-firmware-notice-dismiss]' ? dismissButton : selector.endsWith('skip]') ? skip : install;},
+    querySelectorAll(selector){return selector.includes('close') ? [close,dismissButton] : host.results;},
     addEventListener(event,listener){listeners[event]=listener;},
     removeEventListener(event){delete listeners[event];},
   };
@@ -52,7 +52,7 @@ function noticeHarness(path, storage = new Map(), services = {}) {
   });
   const run = script => runInContext(script,context);
   run(readFileSync(join(__dirname,path,'firmware-notice-ui.js'),'utf8'));
-  return {run,requests,dialogs,host,banner,installed,listeners,skip,advance:ms=>{now+=ms;},
+  return {run,requests,dialogs,host,banner,dismissButton,installed,listeners,skip,advance:ms=>{now+=ms;},
     dismiss(){host.open=false;listeners.close();}};
 }
 
@@ -104,7 +104,12 @@ for (const path of copies) {
     test.run('refreshFirmwareNoticeCatalogue()');
     await test.run('firmwareNoticeCheck');
     assert.deepEqual(test.installed,[]);
-    await test.listeners.click();
+    assert.match(test.dialogs[0].footer,/data-firmware-notice-dismiss>Later<\/button>/);
+    const updating = test.listeners.click();
+    assert.equal(test.dismissButton.disabled,true);
+    await updating;
+    assert.equal(test.dismissButton.disabled,false);
+    assert.equal(test.dismissButton.textContent,'Sluiten');
     assert.deepEqual(test.installed,[['old','0.3.342'],['other','0.3.342']]);
     assert.equal(test.host.results[0].textContent,'proeffout');
     assert.equal(test.host.results[3].textContent,'bevestigd');
@@ -144,7 +149,12 @@ for (const path of copies) {
     });
     test.run('refreshFirmwareNoticeCatalogue()');
     await test.run('firmwareNoticeCheck');
-    await test.listeners.click();
+    assert.match(test.dialogs[0].footer,/data-firmware-notice-dismiss>Later<\/button>/);
+    const updating = test.listeners.click();
+    assert.equal(test.dismissButton.disabled,true);
+    await updating;
+    assert.equal(test.dismissButton.disabled,false);
+    assert.equal(test.dismissButton.textContent,'Sluiten');
     assert.equal(test.requests.length,5);
     assert.equal(test.requests[1].body.assetId,37);
     assert.equal(test.requests[3].body.panelId,'other');
