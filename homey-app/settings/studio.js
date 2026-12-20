@@ -2373,11 +2373,27 @@ function applyScreenGesture(canvas,members,changes,resizing) {
  });
  updateScreenSelectionFrame(canvas,members.map(member=>member.element));
 }
-function screenObjectsAtPoint(canvas,x,y) {
- const nodes=canvas.ownerDocument.elementsFromPoint(x,y)
-  .map(target=>target.closest('[data-element]'))
-  .filter(node=>node?.parentElement===canvas);
- return [...new Set(nodes)];
+/** Resolve a drag target and the next click target before selection changes the stacking order. */
+function objectPointerTarget(event,canvas,hit,selection,multiple){
+ const handle=event.target.closest('[data-resize-corner]');
+ if(!hit||handle||multiple||event.ctrlKey||event.metaKey||selection.length!==1)return {node:hit,handle};
+ const layers=canvas.ownerDocument.elementsFromPoint(event.clientX,event.clientY);
+ const hits=new Set(layers.map(target=>target.closest('[data-element],[data-free-field]')));
+ // The DOM follows drawing order except that free button shapes always sit behind other fields.
+ const stack=Array.from(canvas.children).filter(node=>hits.has(node)).reverse();
+ if(hit.hasAttribute('data-free-field'))stack.sort((a,b)=>Number(a.classList.contains('free-field-shape'))-Number(b.classList.contains('free-field-shape')));
+ const depth=stack.findIndex(node=>Number(node.dataset.element??node.dataset.freeField)===selection[0]);
+ if(depth<0)return {node:hit};
+ const node=stack[depth];
+ const corner=layers.find(target=>target.parentElement===node&&target.hasAttribute('data-resize-corner'));
+ if(corner)return {node,handle:corner};
+ return {node,next:stack.length>1?stack[(depth+1)%stack.length]:null};
+}
+
+/** Only an uncancelled stationary release may advance a selection. */
+function releasedObjectClick(down,up,moved){
+ return !moved&&up.type==='pointerup'&&up.pointerId===down.pointerId&&
+  Math.hypot(up.clientX-down.clientX,up.clientY-down.clientY)<4;
 }
 document.addEventListener('pointerdown',event=>{
  const menu=$(':is(#modal[open],.compose-foot) .screen-add-menu[open]');
@@ -2401,33 +2417,13 @@ document.addEventListener('keydown',event=>{
  menu.querySelector('summary').focus({preventScroll:true});
 });
 
-document.addEventListener('dblclick',event=>{
- const canvas=event.target.closest('#canvas');
- if(!canvas||editor?.kind!=='screens'||editor.editMainButtons||editor.selectByTap||
-    event.ctrlKey||event.metaKey||event.target.closest('[data-resize-corner]'))return;
- const selection=screenSelection();
- if(selection.length!==1)return;
- const stack=screenObjectsAtPoint(canvas,event.clientX,event.clientY);
- const depth=stack.findIndex(node=>Number(node.dataset.element)===selection[0]);
- const next=depth<0?null:stack[depth+1];
- if(!next)return;
- event.preventDefault();
- setScreenSelection([Number(next.dataset.element)]);
- syncScreenCanvasSelection(canvas);
- next.focus({preventScroll:true});
-});
 document.addEventListener('pointerdown',event=>{
  const canvas=event.target.closest('#canvas');
  if(!canvas||editor?.kind!=='screens'||event.button!==0||!event.isPrimary)return;
  const hit=event.target.closest('[data-element]');
- const handle=event.target.closest('[data-resize-corner]');
+ const {node,handle,next}=objectPointerTarget(event,canvas,hit,screenSelection(),editor.selectByTap||editor.editMainButtons);
  const corner=handle?.dataset.resizeCorner;
  const modifier=event.ctrlKey||event.metaKey;
- const selection=screenSelection();
- // Keep the selected object available for dragging even when another object covers it.
- const node=hit&&!handle&&!modifier&&!editor.selectByTap&&selection.length===1&&Number(hit.dataset.element)!==selection[0]
-  ? screenObjectsAtPoint(canvas,event.clientX,event.clientY).find(object=>Number(object.dataset.element)===selection[0])??hit
-  : hit;
  const index=node?Number(node.dataset.element):null;
  if(editor.editMainButtons){
   if(!node)return;
@@ -2500,7 +2496,11 @@ document.addEventListener('pointerdown',event=>{
    if(corner)$('.editorprops').innerHTML=screenSelectionProps(editor.item);
    else syncPositionFields(members[0].element);
   }
-  if(!moved&&!corner&&node&&up.type==='pointerup'){
+  if(next&&releasedObjectClick(event,up,moved)){
+   setScreenSelection([Number(next.dataset.element)]);
+   syncScreenCanvasSelection(canvas);
+   next.focus({preventScroll:true});
+  }else if(!moved&&!corner&&node&&up.type==='pointerup'){
    if(tapSelect)toggleScreenSelection(canvas,index);
    else if(members.length>1){
     setScreenSelection([index]);

@@ -542,19 +542,20 @@ document.addEventListener('focusin',event=>{
 });
 
 document.addEventListener('pointerdown',event=>{
- const node=event.target.closest('[data-free-field]');
- if (!node || editor?.kind!=='modules' || event.button!==0 || !event.isPrimary) return;
- const objects=editableLayout(editor.item,editor.moduleSide ?? 0).objects;
+ const hit=event.target.closest('[data-free-field]');
+ if (!hit || editor?.kind!=='modules' || event.button!==0 || !event.isPrimary) return;
+ const side=editor.moduleSide??0;
+ const objects=editableLayout(editor.item,side).objects;
+ const canvas=hit.closest('[data-free-canvas]');
+ const {node,handle,next}=objectPointerTarget(event,canvas,hit,freeIndices(side,objects.length),editor.freeSelectByTap);
  const index=Number(node.dataset.freeField);
- if(!event.target.closest('[data-resize-corner]')&&(event.ctrlKey||event.metaKey||editor.freeSelectByTap)){
+ if(!handle&&(event.ctrlKey||event.metaKey||editor.freeSelectByTap)){
   event.preventDefault();
   toggleFreeObject(index);
   return;
  }
  const object=objects[index];
- const canvas=node.closest('[data-free-canvas]');
  const viewport=canvas.getBoundingClientRect();
- const handle=event.target.closest('[data-resize-corner]');
  const track=DisplayModel.buttonLayoutGesture({...object},objects.filter(other=>other!==object),handle?.dataset.resizeCorner);
  const [guideX,guideY]=canvas.querySelectorAll('[data-screen-guide]');
  guideY.classList.remove('text-baseline');
@@ -565,8 +566,10 @@ document.addEventListener('pointerdown',event=>{
  (handle||node).focus({preventScroll:true});
  event.preventDefault();
  node.setPointerCapture(pointerId);
+ let moved=false;
  node.onpointermove=move=>{
-  if (move.pointerId!==pointerId) return;
+  if (move.pointerId!==pointerId||(!moved&&move.clientX===clientX&&move.clientY===clientY)) return;
+  moved=true;
   const result=track(move.clientX-clientX,move.clientY-clientY,viewport);
   magnet?.(result,move.clientY-clientY,viewport,guideY);
   const {geometry,guideX:x,guideY:y}=result;
@@ -577,13 +580,19 @@ document.addEventListener('pointerdown',event=>{
   showScreenGuide(guideX,x);
   showScreenGuide(guideY,y);
  };
- const finish=event=>{
+ const finish=up=>{
+  if(up.pointerId!==pointerId)return;
   guideX.hidden=guideY.hidden=true;
   node.onpointermove=node.onpointerup=node.onpointercancel=node.onlostpointercapture=null;
+  if(next&&releasedObjectClick(event,up,moved)){
+   next.focus({preventScroll:true});
+   showFreeObjectProperties();
+   return;
+  }
   refreshButtonLayoutPreview();
   const size=$(`[data-layout-object="${index}"][data-object-field="size"]`);
   if(handle&&size)size.value=object.size==='auto'?'':object.size;
-  if(selectionChanged&&event.type==='pointerup'&&Math.hypot(event.clientX-clientX,event.clientY-clientY)<5)
+  if(selectionChanged&&up.type==='pointerup'&&Math.hypot(up.clientX-clientX,up.clientY-clientY)<5)
    showFreeObjectProperties();
  };
  node.onpointerup=node.onpointercancel=node.onlostpointercapture=finish;

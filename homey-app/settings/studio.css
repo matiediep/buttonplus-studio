@@ -133,8 +133,8 @@
   outline-offset:-1px;
   pointer-events:none;
 }
-:is(#modal,.compose-screen) .screen-selection-frame > .resize-handle {pointer-events:auto}
-:is(#modal,.compose-screen) .resize-handle {
+:is(#modal,.compose-screen,.free-button-canvas) .screen-selection-frame > .resize-handle {pointer-events:auto}
+:is(#modal,.compose-screen,.free-button-canvas) .resize-handle {
   display:none;
   position:absolute;
   z-index:20;
@@ -149,8 +149,8 @@
   box-shadow:inset 0 0 0 1px #0b473a;
   touch-action:none;
 }
-:is(#modal,.compose-screen) .selected > .resize-handle{display:grid;place-items:center}
-:is(#modal,.compose-screen) .resize-handle svg {
+:is(#modal,.compose-screen,.free-button-canvas) .selected > .resize-handle{display:grid;place-items:center}
+:is(#modal,.compose-screen,.free-button-canvas) .resize-handle svg {
   width:100%;
   height:100%;
   fill:none;
@@ -160,13 +160,13 @@
   stroke-linejoin:round;
   pointer-events:none;
 }
-:is(#modal,.compose-screen) .resize-handle[data-resize-corner="ne"] svg,
-:is(#modal,.compose-screen) .resize-handle[data-resize-corner="sw"] svg{transform:scaleX(-1)}
-:is(#modal,.compose-screen) .resize-handle[data-resize-corner="nw"]{top:0;left:0;cursor:nwse-resize}
-:is(#modal,.compose-screen) .resize-handle[data-resize-corner="ne"]{top:0;right:0;cursor:nesw-resize}
-:is(#modal,.compose-screen) .resize-handle[data-resize-corner="sw"]{bottom:0;left:0;cursor:nesw-resize}
-:is(#modal,.compose-screen) .resize-handle[data-resize-corner="se"]{bottom:0;right:0;cursor:nwse-resize}
-:is(#modal,.compose-screen) .resize-handle:focus-visible{outline:2px solid white;outline-offset:-3px}
+:is(#modal,.compose-screen,.free-button-canvas) .resize-handle[data-resize-corner="ne"] svg,
+:is(#modal,.compose-screen,.free-button-canvas) .resize-handle[data-resize-corner="sw"] svg{transform:scaleX(-1)}
+:is(#modal,.compose-screen,.free-button-canvas) .resize-handle[data-resize-corner="nw"]{top:0;left:0;cursor:nwse-resize}
+:is(#modal,.compose-screen,.free-button-canvas) .resize-handle[data-resize-corner="ne"]{top:0;right:0;cursor:nesw-resize}
+:is(#modal,.compose-screen,.free-button-canvas) .resize-handle[data-resize-corner="sw"]{bottom:0;left:0;cursor:nesw-resize}
+:is(#modal,.compose-screen,.free-button-canvas) .resize-handle[data-resize-corner="se"]{bottom:0;right:0;cursor:nwse-resize}
+:is(#modal,.compose-screen,.free-button-canvas) .resize-handle:focus-visible{outline:2px solid white;outline-offset:-3px}
 #modal [data-unit-preset]{margin-bottom:8px;width:100%}
 
 /* Local SVG icon library */
