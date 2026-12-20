@@ -952,6 +952,10 @@ document.addEventListener('change',event=>{
 });
 
 document.addEventListener('click',event=>{
+ // The editable screen handles its own clicks. Only the housing returns to Actions.
+ if(event.target.closest('.compose-free-key')&&!event.target.closest('.mini-screen')){
+  return leavePanelEditor(()=>inspectDesignKey(panelDesign.slot));
+ }
  if(event.target.closest('[data-map-start]'))return;
  const map=event.target.closest('.page-map');
  const board=map?.querySelector('[data-page-map]');
@@ -1816,6 +1820,23 @@ function focusDesignSettings(){
  if(bounds.top<0||bounds.top+Math.min(260,bounds.height)>window.innerHeight)box.scrollIntoView({block:'start'});
 }
 
+/** Resolve the clicked content before leaving the current editor replaces the preview. */
+function panelButtonField(index,event){
+ const screen=event.target.closest('.mini-screen');
+ if(index<2||!screen)return null;
+ const layer=event.target.closest('[data-preview-object]');
+ if(layer)return Number(layer.dataset.previewObject);
+ const part=panelPart(panel(),page(),index);
+ const {side,slot}=part;
+ const item=editor?.inlineKey&&editor.kind==='modules'&&editor.placement.slot===slot?editor.item:part.design;
+ if(!item)return null;
+ const background=item.backgroundIds?.[side];
+ if(activeFreeButtonLayout(item,side))return background?-1:null;
+ const measurement=ButtonFaces.measurement(item,side);
+ if(!background&&!measurement&&!screen.textContent.trim()&&!screen.querySelector('img'))return null;
+ return fixedButtonHit(screen,event.clientX,event.clientY,background,measurement);
+}
+
 /** Open the clicked layer directly, keeping the key edge available for Actions. */
 function openPanelButtonObject(index,field){
  if(view!=='config'||panelDesign.mode!=='edit'||index<2)return;
@@ -1824,21 +1845,29 @@ function openPanelButtonObject(index,field){
   const part=panelPart(p,pg,index);
   const same=editor?.inlineKey&&editor.kind==='modules'&&editor.placement.slot===part.slot&&editor.moduleSide===part.side;
   const item=same?editor.item:part.design;
-  if(!item||!activeFreeButtonLayout(item,part.side)?.objects[field])return;
+  const free=Number.isInteger(field);
+  if(!item)return;
+  if(free&&field>=0&&!activeFreeButtonLayout(item,part.side)?.objects[field])return;
   if(!same){
    const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
    panelDesign={mode:'edit',slot:index,pending:panelDesign.pending,gesture:link?.gesture||'click'};
    if(!preparePanelPart(p,pg,{...part,group:'display'},false))return;
   }
   editor.moduleGroup='display';
+  if(!free){
+   render();
+   focusFixedButtonPart($('#app'),part.side,field);
+   return;
+  }
   editor.objectGroup=null;
   editor.freeSelectByTap=false;
   if(editor.freeMulti)editor.freeMulti[part.side]=null;
-  if(editor.buttonBackgroundOpen)editor.buttonBackgroundOpen[part.side]=false;
+  (editor.buttonBackgroundOpen??=[false,false])[part.side]=field===-1;
   (editor.freeFields??=[-1,-1])[part.side]=field;
   // Focusing the field uses the same selection handler as keyboard navigation.
   render();
-  $(`[data-compose-canvas] [data-free-field="${field}"]`)?.focus({preventScroll:true});
+  const focus=field===-1?'[data-free-background-back]':`[data-compose-canvas] [data-free-field="${field}"]`;
+  $(focus)?.focus({preventScroll:true});
  };
  if(editor?.inlineKey&&panelDesign.slot===index)return open();
  return leavePanelEditor(open);

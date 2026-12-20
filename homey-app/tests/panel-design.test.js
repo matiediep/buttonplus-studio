@@ -996,6 +996,34 @@ for(const edition of editions){
   draft.buttonLayouts[0].type=99;
   assert.throws(()=>validateState(state),/knopindeling/);
  });
+ test(edition+' opens Hallo and Kleurtoon on Nieuw directly from Actions and LED settings',()=>{
+  const {ui,pg}=fixture();
+  pg.name='Nieuw';
+  pg.modules=[null,'m'];
+  const bar=ui.state.modules[0];
+  Object.assign(bar,{topLabels:['','Hallo'],icons:[null,'color-hue'],buttonLayouts:[null,{type:3,size:50}]});
+  const rect=(top,bottom)=>({getBoundingClientRect:()=>({left:0,right:100,top,bottom})});
+  const icon=rect(20,50);
+  const row={querySelectorAll:()=>[icon],querySelector:()=>icon};
+  const screen={textContent:'Hallo',querySelector:key=>key==='.mini-top'?rect(0,20):row};
+  const hit=clientY=>ui.panelButtonField(5,{clientX:50,clientY,target:{closest:key=>key==='.mini-screen'?screen:null}});
+  ui.activeFreeButtonLayout=()=>null;
+  const draft=ui.editor={inlineKey:true,kind:'modules',item:structuredClone(bar),moduleSide:1,placement:{slot:1}};
+  vm.runInContext("panelDesign={mode:'edit',slot:5}",ui);
+  let opened;
+  ui.focusFixedButtonPart=(_root,side,field)=>{opened=[side,field];};
+  for(const group of ['actions','lighting'])for(const [y,part] of [[10,'label'],[30,'icon']]){
+   draft.moduleGroup=group;
+   opened=null;
+   assert.equal(hit(y),part);
+   ui.openPanelButtonObject(5,hit(y));
+   assert.equal(ui.editor,draft);
+   assert.equal(draft.moduleGroup,'display');
+   assert.deepEqual(opened,[1,part]);
+  }
+  assert.equal(ui.panelButtonField(5,{target:{closest:()=>null}}),null);
+  assert.deepEqual(draft.item,bar);
+ });
  test(edition+' opens a free layer on the first click and keeps an active action draft',()=>{
   const {ui}=fixture();
   const bar=ui.state.modules[0];

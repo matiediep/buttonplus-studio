@@ -201,19 +201,10 @@ function syncFixedButtonSelection(){
 
 const fixedButtonScreen='.default-button-preview .mini-screen, .module-editor-preview [data-module-preview-select][aria-pressed="true"], [data-compose-canvas] .preview-key[data-action="compose-select"][aria-pressed="true"] .mini-screen';
 
-/** Open the matching field before the surrounding button can change the panel selection. */
-document.addEventListener('click',event=>{
- if(editor?.kind!=='modules'||editor.moduleGroup!=='display')return;
- const screen=event.target.closest(fixedButtonScreen);
- const side=buttonActionSide();
- if(!screen||activeFreeButtonLayout(editor.item,side))return;
- const part=fixedButtonHit(screen,event.clientX,event.clientY,editor.item.backgroundIds?.[side],ButtonFaces.measurement(editor.item,side));
- if(!part)return;
- const root=screen.closest('#app,#modal');
+/** Focus the same section for a direct panel click and an already open layout. */
+function focusFixedButtonPart(root,side,part){
  const section=root?.querySelector('details[name="screen-editor-module-'+side+'"][data-screen-section="'+(part==='label'?'text':part)+'"]');
- if(!section)return;
- event.preventDefault();
- event.stopPropagation();
+ if(!section)return false;
  if(editor.placement?.defaultButton)showDefaultButtonTab('style');
  editor.fixedLabel=part==='label';
  section.open=true;
@@ -227,6 +218,19 @@ document.addEventListener('click',event=>{
   target.scrollIntoView({block:'nearest'});
  }
  syncFixedButtonSelection();
+ return true;
+}
+
+/** Handle fixed fields in an open editor before the surrounding button can change the selection. */
+document.addEventListener('click',event=>{
+ if(editor?.kind!=='modules'||editor.moduleGroup!=='display')return;
+ const screen=event.target.closest(fixedButtonScreen);
+ const side=buttonActionSide();
+ if(!screen||activeFreeButtonLayout(editor.item,side))return;
+ const part=fixedButtonHit(screen,event.clientX,event.clientY,editor.item.backgroundIds?.[side],ButtonFaces.measurement(editor.item,side));
+ if(!part||!focusFixedButtonPart(screen.closest('#app,#modal'),side,part))return;
+ event.preventDefault();
+ event.stopPropagation();
 },true);
 
 document.addEventListener('toggle',event=>{
