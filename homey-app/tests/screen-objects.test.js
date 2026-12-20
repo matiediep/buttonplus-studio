@@ -437,9 +437,12 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
  });
 }
 
-for(const root of ['homey-app/settings','standalone-studio/vendor/studio/settings']){
+const alignmentEditors=['homey-app/settings','standalone-studio/vendor/studio/settings'];
+if(process.env.TEST_STAGED_HA)alignmentEditors.push('home-assistant-studio/native/custom_components/buttonplus_studio/www');
+for(const root of alignmentEditors){
  const source=fs.readFileSync(path.resolve(__dirname,'../..',root,'studio.js'),'utf8');
- const context=vm.createContext({studioT:key=>key});
+ const DisplayModel=require(path.resolve(__dirname,'../..',root,'display-model'));
+ const context=vm.createContext({studioT:key=>key,DisplayModel});
  vm.runInContext(source.slice(source.indexOf('function textBaselineOffset'),source.indexOf('function dragBaseline'))+
   source.slice(source.indexOf('function alignmentTools'),source.indexOf('function screenSelectionProps')),context);
  const boxes=[{x:2,y:8,width:20,height:30,baseline:21},{x:40,y:18,width:12,height:20,baseline:13},
@@ -453,13 +456,40 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   assert.deepEqual(align('top','y'),[8,8,8]);
   assert.deepEqual(align('middle','y'),[27,32,31]);
   assert.deepEqual(align('bottom','y'),[46,56,54]);
-  assert.deepEqual(align('spaceX','x'),[2,50,90]);
-  assert.equal(context.alignedPositions(boxes,'spaceY',160,80),null);
+  assert.deepEqual(align('spaceX','x'),[0,72,136]);
+  assert.deepEqual(align('spaceY','y'),[0,34,58]);
   const spread=boxes.map(box=>({...box,height:10}));
-  assert.deepEqual(Array.from(context.alignedPositions(spread,'spaceY',160,80),p=>p.y),[8,31,54]);
+  assert.deepEqual(Array.from(context.alignedPositions(spread,'spaceY',160,80),p=>p.y),[0,35,70]);
   assert.equal(context.alignedPositions([...boxes,{...boxes[0],baseline:null}],'baseline',160,80),null);
   assert.doesNotMatch(context.alignmentTools([{type:'icon'},{type:'text'}]),/baseline|spaceX/);
   assert.match(context.alignmentTools([{type:'value'},{type:'text'}]),/baseline/);
+ });
+ test(root+': distribution uses the full button even for nested and overlapping objects',()=>{
+  const nested=[{x:18,y:5,width:10,height:50},{x:12,y:5,width:80,height:50},{x:15,y:5,width:15,height:50}];
+  const before=structuredClone(nested);
+  assert.deepEqual(Array.from(context.alignedPositions(nested,'spaceX',160,80),p=>p.x),[150,0,108]);
+  assert.deepEqual(Array.from(context.alignedPositions(nested,'spaceY',160,80),p=>p.y),[0,15,30]);
+  assert.deepEqual(nested,before);
+ });
+ test(root+': every multi-object clock and calendar can be spread across either display axis',()=>{
+  const {templates}=require(path.resolve(__dirname,'../..',root,'screen-objects'));
+  const groups=templates.filter(t=>t.elements.length>=3);
+  assert.ok(groups.length);
+  for(const template of groups){
+   const items=template.elements.map(e=>context.alignmentBox({querySelector:()=>null},e,false));
+   for(const [action,axis,size,limit] of [['spaceX','x','width',DisplayModel.WIDTH],['spaceY','y','height',DisplayModel.HEIGHT]]){
+    const changes=context.alignedPositions(items,action,DisplayModel.WIDTH,DisplayModel.HEIGHT);
+    const label=template.name+' '+action;
+    assert.ok(changes,label);
+    const moved=items.map((item,index)=>({...item,...changes[index]}));
+    assert.deepEqual(context.alignedPositions(moved,action,DisplayModel.WIDTH,DisplayModel.HEIGHT),changes,label);
+    const starts=Array.from(changes,delta=>delta[axis]);
+    const ends=starts.map((start,i)=>start+items[i][size]);
+    assert.equal(Math.min(...starts),0,label);
+    assert.equal(Math.max(...ends),limit,label);
+    assert.ok(changes.every(delta=>Object.keys(delta).length===1&&Number.isInteger(delta[axis])),label);
+   }
+  }
  });
  test(root+': baseline takes precedence, holds and releases at either canvas scale',()=>{
   for(const button of [true,false]){

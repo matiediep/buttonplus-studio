@@ -2167,23 +2167,28 @@ function alignmentBox(node,element,button){
  return {x,y,width:size.width,height:size.height,baseline:textBaselineOffset(node,element,size.height)};
 }
 
-// Keep the outside edges fixed when distributing. Never partially apply an impossible alignment.
+// Distribute across the full display. Other alignment actions use the selection bounds.
 function alignedPositions(boxes,action,width,height){
  if(boxes.length<2)return null;
  const horizontal=['left','center','right','spaceX'].includes(action);
  const axis=horizontal?'x':'y',size=horizontal?'width':'height',limit=horizontal?width:height;
- const start=Math.min(...boxes.map(box=>box[axis]));
- const end=Math.max(...boxes.map(box=>box[axis]+box[size]));
  const positions=[];
  if(action==='spaceX'||action==='spaceY'){
   if(boxes.length<3)return null;
-  const order=boxes.map((box,index)=>index).sort((a,b)=>boxes[a][axis]-boxes[b][axis]);
-  const gap=(end-start-boxes.reduce((sum,box)=>sum+box[size],0))/(boxes.length-1);
-  if(gap<0||boxes[order.at(-1)][axis]+boxes[order.at(-1)][size]!==end)return null;
-  let cursor=start;
-  for(const index of order){
-   positions[index]=Math.round(cursor);
-   cursor+=boxes[index][size]+gap;
+  const occupied=boxes.reduce((sum,box)=>sum+box[size],0);
+  const crowded=occupied>limit;
+  // Compare crowded objects by their position within their own range of travel.
+  // This keeps differently sized objects at the same rank on a second click.
+  const order=boxes.map((box,index)=>({
+   index,extent:box[size],offset:crowded?box[axis]/Math.max(1,limit-box[size]):box[axis],
+  })).sort((a,b)=>a.offset-b.offset);
+  let used=0;
+  for(const [rank,{index,extent}] of order.entries()){
+   const fraction=rank/(order.length-1);
+   positions[index]=Math.round(crowded
+    ? (limit-extent)*fraction
+    : used+(limit-occupied)*fraction);
+   used+=extent;
   }
  }else if(action==='baseline'){
   if(boxes.some(box=>box.baseline===null))return null;
@@ -2193,6 +2198,8 @@ function alignedPositions(boxes,action,width,height){
   const target=Math.max(low,Math.min(high,boxes[0].y+boxes[0].baseline));
   for(const box of boxes)positions.push(target-box.baseline);
  }else{
+  const start=Math.min(...boxes.map(box=>box[axis]));
+  const end=Math.max(...boxes.map(box=>box[axis]+box[size]));
   const factor={left:0,top:0,center:0.5,middle:0.5,right:1,bottom:1}[action];
   if(!Number.isFinite(factor))return null;
   for(const box of boxes)positions.push(Math.round(start+(end-start-box[size])*factor));
