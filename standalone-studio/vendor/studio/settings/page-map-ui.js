@@ -1061,7 +1061,7 @@ function panelChangeCount(){
  const name=$('#app [data-compose-library-name]');
  const renaming=name&&name.value.trim()!==name.defaultValue;
  return Math.max(0,designRevision-lastSavedRevision)+Number(Boolean(
-  renaming||inlineDesignChanged()||panelDesign.pending||source?.sourceChanged?.()));
+  renaming||inlineDesignChanged()||panelDesign.draft||panelDesign.pending||source?.sourceChanged?.()));
 }
 
 /** Only a successfully written snapshot becomes the new discard point. */
@@ -1086,8 +1086,9 @@ function discardPanelSession(){
 /** Transfer a valid inline draft to the in-memory design before switching context. */
 async function stagePanelFields(keepEditor=false){
  const host=$('#app [data-compose-devices]');
- const form=host?.sourceChanged?.()?host.querySelector('form'):
+ const form=(panelDesign.draft||host?.sourceChanged?.())?host?.querySelector('form'):
   panelDesign.pending?$('#app [data-compose-options]'):null;
+ if(panelDesign.draft&&!form?.stagePanel)return false;
  if(form){
   if(!form.reportValidity())return false;
   if(host)host.staging=true;
@@ -1162,7 +1163,8 @@ async function guardPanelCommand(event){
  if(sharedPlacement&&!panelChangeCount())return;
  const save=action==='save-panel-draft'||action==='prepare-panel-deploy'||sharedPlacement;
  const change=button.closest('[data-compose-canvas],.compose-top,.compose-picker')||action?.startsWith('compose-');
- if(!exit&&!save&&(!change||!panelDesign.pending&&!$('#app [data-compose-devices]')?.sourceChanged?.()))return;
+ if(panelDesign.draft&&action==='compose-back'&&!$('#app [data-compose-devices]')?.sourceChanged?.())return;
+ if(!exit&&!save&&(!change||!panelDesign.draft&&!panelDesign.pending&&!$('#app [data-compose-devices]')?.sourceChanged?.()))return;
  if(!exit&&!save&&button.closest('[data-compose-devices],[data-compose-options]'))return;
  if(!exit&&!save&&action==='compose-module-tab'&&button.getAttribute('aria-pressed')==='true')return;
  event.preventDefault();
@@ -1335,24 +1337,66 @@ function panelLibraryName(p,pg){
   </div>`;
 }
 
+/** Offer built-in page types even in an empty library. PIN screens belong to links. */
+function panelPageChoices(p){
+ const available=modulePageKinds;
+ const saved=(state.pageTemplates||[]).filter(t=>t.kind!=='pin'&&(t.kind!=='switch'||DevicePages.switchFits(t,p)));
+ return `<h2>${studioT('Pagina toevoegen')}</h2>
+  ${panelCommand('blank',studioT('Lege pagina'),'','primary')}
+  <label class="field"><span>${studioT('Kant-en-klare module')}</span>
+   <select data-compose-module>
+    <option value="">${studioT('Module kiezen')}</option>
+    ${available.map(kind=>actionOption(kind,studioT(pageTemplateTitles[kind]))).join('')}
+    ${saved.length?`<optgroup label="${esc(studioT('Uit bibliotheek'))}">${saved.map(t=>actionOption('saved:'+t.id,t.name)).join('')}</optgroup>`:''}
+   </select>
+  </label>`;
+}
+
+/** Keep an unconfigured page in the inspector until the regular source form validates it. */
+async function startModulePage(input,p,pg){
+ const value=input.value;
+ if(!value||panelDesign.mode!=='add'||p.pages.length>=15)return;
+ const saved=value.startsWith('saved:')&&DevicePages.resolve(state,value.slice(6));
+ if((!saved&&!modulePageKinds.includes(value))||saved?.kind==='pin')return;
+ const kind=saved?saved.kind:value;
+ input.disabled=true;
+ try{
+  if(saved&&moduleSourceKinds.includes(kind)&&!await ensureEditorCatalogue())return;
+  if(!input.isConnected||panel()!==p||page()!==pg||panelDesign.mode!=='add'||p.pages.length>=15)return;
+  if(saved&&DevicePages.resolve(state,saved.id)!==saved)return;
+  const used=new Set(p.pages.map(item=>DevicePages.templateNameKey(item.name)));
+  if(!saved)for(const template of state.pageTemplates||[])used.add(DevicePages.templateNameKey(template.name));
+  const title=saved?saved.name:studioT(pageTemplateTitles[kind]);
+  const name=DevicePages.uniqueTemplateName(used.has(DevicePages.templateNameKey(title))?title.replace(/ \(\d+\)$/,''):title,used);
+  if(saved&&(DevicePages.designTemplate(kind)||moduleSourceKinds.includes(kind))){
+   placeTemplatePage(p,saved,{name});
+   return;
+  }
+  if(!p.count&&!moduleSourceKinds.includes(kind))throw Error('Kies verschillende apparaten en een paneel met minstens één knopmodule.');
+  const template=saved||{id:newStudioUuid(),kind,name};
+  if(!saved&&kind==='lamp')Object.assign(template,{overview:'status',controls:DevicePages.defaultLampControls,fields:DevicePages.defaultLampFields});
+  if(!saved&&kind==='media')template.volumeStep=DevicePages.defaultMediaVolumeStep;
+  const next=newTemplatePage(template,null,name);
+  if(!moduleSourceKinds.includes(kind)&&kind!=='incidents'){
+   const destinations=DevicePages.navigable(state,p);
+   next.returnPage=(destinations.includes(pg)?pg:destinations[0])?.id;
+  }
+  panelDesign={mode:'module',slot:-1,moduleTab:'source',draft:{page:next,template,saved:Boolean(saved)}};
+  render();
+  focusDesignSettings();
+ }catch(error){toast(studioError(error.message));}
+ finally{input.disabled=false;input.value='';}
+}
+
 /** Keep template settings separate from choices for one installed page. */
 function panelInspector(p,pg,editable,manage=false){
  const index=panelDesign.slot,part=panelPart(p,pg,Math.max(0,index));
  const {title,design,template,kind}=part;
  const cmd=panelCommand;
- const newTemplate=()=>`<h2>${studioT('Nieuw sjabloon')}</h2>
-  ${cmd('create',studioT('Kant-en-klare modules'),'modules')}
-  ${cmd('create',studioT('Zelf samenstellen'))}`;
- if(panelDesign.mode==='new-template')return newTemplate()+cmd('edit',studioT('Annuleren'),'','quiet');
  if(panelDesign.mode==='shelf')return designShelf(p,pg,part);
  if(panelDesign.mode==='sides')return copySideChoices(p,pg,part);
- if(panelDesign.mode==='sources')return `<h2>${studioT('Pagina kopiëren')}</h2><div class="compose-list">${p.pages.map(q=>cmd('copy-from',q.name,q.id)).join('')}</div>`;
- if(panelDesign.mode==='add'){
-  return `<h2>${studioT('Pagina toevoegen')}</h2>
-  ${cmd('blank',studioT('Lege pagina'),'','primary')}
-  ${cmd('templates',studioT('Sjabloon gebruiken'),'','',state.pageTemplates?.some(t=>t.kind!=='pin')?'':'disabled')}
-  ${cmd('sources',studioT('Pagina kopiëren'))}<hr>${newTemplate()}`;
- }
+ if(panelDesign.mode==='add')return panelPageChoices(p);
+ if(panelDesign.draft)return moduleInspector(p,panelDesign.draft.page,{template:panelDesign.draft.template});
  if(panelDesign.mode==='manage')return `<div class="compose-caption"><small>${studioT('Pagina beheren')}</small><h2>${esc(pg.name)}</h2></div>
   ${editable?panelLibraryName(p,pg):''}
   <div class="compose-page-actions">
@@ -1675,13 +1719,14 @@ function panelDesignView(p,pg,remote){
  if(mode==='sample')return toolbar+panelSample(p,pg);
  const live=mode==='live',editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
  const shown=mode==='shelf'&&panelDesign.candidate?withPanelPart(pg,panelPart(p,pg,Math.max(0,panelDesign.slot)).slot,panelDesign.candidate):pg;
- const preview=live||!editable?deviceHTML(p,pg,false,live):panelCanvas(p,shown);
+ const draft=panelDesign.draft;
+ const preview=draft?deviceHTML(p,draft.page):live||!editable?deviceHTML(p,pg,false,live):panelCanvas(p,shown);
  return `${toolbar}
-  <div class="compose-work"><section class="box previewbox panel-page-preview">${designPagePicker(p,pg)}
-   <div class="previewwrap" data-compose-canvas>${preview}</div>
+  <div class="compose-work"><section class="box previewbox panel-page-preview">${draft?designPagePicker({...p,pages:[...p.pages,draft.page]},draft.page):designPagePicker(p,pg)}
+   <div class="previewwrap" data-compose-canvas ${draft?'inert':''}>${preview}</div>
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${mode==='edit'?panelTestBar(p,pg):''}
-   ${live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:`<div class="compose-foot">${editor?.inlineScreen&&mode==='edit'?screenMultiSelectButton():''}
+   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:`<div class="compose-foot">${editor?.inlineScreen&&mode==='edit'?screenMultiSelectButton():''}
     ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}
     ${mode==='edit'&&editable?screenTrashButton(editor?.inlineScreen?removableScreenSelection().length:0):''}</div>`}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
@@ -1804,22 +1849,6 @@ function attachPanelPart(placement,id){
  p.dirty=true;
 }
 
-/** Continue placement from a newly saved template without revisiting the library. */
-function offerNewTemplate(template){
- if(view!=='config'||template.kind==='pin'||!panel()||panel().pages.length>=15)return;
- const target=panel();
- modal(studioT('Pagina toevoegen'),template.name,`<div class="page-map-template-preview" inert>${pageTemplatePreview(template)}</div>`,
-  `<button data-action="close">${studioT('Sluiten')}</button><button class="primary" data-compose-place>${studioT('Pagina toevoegen')}</button>`);
- const button=$('[data-compose-place]');
- button.onclick=()=>openWithEditorCatalogue(button,()=>{
-  if(target!==panel())return;
-  try{
-   if(['fixed','switch','weather','energy','charger','waste'].includes(template.kind))placeTemplatePage(target,template);
-   else openPlacePageTemplate({templateId:template.id});
-  }catch(error){toast(studioError(error.message));}
- });
-}
-
 /** Handle only panel workspace commands. Direct device commands stay in the live preview. */
 async function panelDesignAction(b,command,value){
  if(view!=='config'||!panel())return;
@@ -1855,7 +1884,7 @@ async function panelDesignAction(b,command,value){
  }
  const part=panelPart(p,pg,Math.max(0,panelDesign.slot));
  switch(command){
-  case 'back':showPanelDesign(panelDesign.mode==='sample'?'manage':'edit');break;
+  case 'back':showPanelDesign(panelDesign.mode==='sample'?'manage':panelDesign.draft?'add':'edit');break;
   case 'gesture':
    if(DevicePages.navigationGestures.includes(value)){
     panelDesign.gesture=value;
@@ -1875,7 +1904,7 @@ async function panelDesignAction(b,command,value){
     navigatePreviewTo(p,value,false);
    }
    break;
-  case 'shelf':case 'sides':case 'sources':showPanelDesign(command,panelDesign.slot);break;
+  case 'shelf':case 'sides':showPanelDesign(command,panelDesign.slot);break;
   case 'inspect':
    if(!part.template&&state[part.kind].some(item=>item.id===value)){panelDesign.candidate=value;render();}
    break;
@@ -1883,11 +1912,6 @@ async function panelDesignAction(b,command,value){
    if(!part.template&&state[part.kind].some(item=>item.id===panelDesign.candidate))
     commitPanelPages(p,p.pages.map(q=>q===pg?withPanelPart(q,part.slot,panelDesign.candidate):q),pg.id);
    break;
-  case 'copy-from':{
-   const source=p.pages.find(q=>q.id===value);
-   if(source)namePanelPage(p,source,'copy');
-   break;
-  }
   case 'take-side':
    takeDesignSide(p,pg,part,b.dataset.sourcePage,Number(value));break;
   case 'link-new':namePanelPage(p,pg,command);break;
@@ -1902,7 +1926,7 @@ async function panelDesignAction(b,command,value){
   case 'codes':
    showPanelDesign('manage');
    document.querySelector('[data-panel-pin-form]')?.scrollIntoView({block:'center'});break;
-  case 'new-template':case 'live':case 'edit':case 'add':case 'map':showPanelDesign(command);break;
+  case 'live':case 'edit':case 'add':case 'map':showPanelDesign(command);break;
   case 'select':
    if(Number(value)<0){
     if(!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
@@ -1961,32 +1985,21 @@ async function panelDesignAction(b,command,value){
    selectedPageMapWire={panel:p.id,page:pg.id,button:part.button};
    updatePageMapWire(null);
    break;
-  case 'templates':
-   if(state.pageTemplates?.some(template=>template.kind==='charger'))await openWithEditorCatalogue(b,()=>openPageMapTemplatePicker());
-   else openPageMapTemplatePicker();
-   break;
-  case 'create':
-   await ensureVisualExamples().catch(()=>{});
-   if(b.isConnected)await openWithEditorCatalogue(b,()=>{
-    openPageTemplate(undefined,{readyMade:value==='modules'});
-    const form=$('#page-template-form');
-    if(form)form.dataset.composePanel=p.id;
-   });
-   break;
  }
 }
 
 /** Route selection changes through the existing page and wire handlers. */
 function panelDesignChange(input){
- if(input.hasAttribute('data-compose-page')&&(panelDesign.pending||$('#app [data-compose-devices]')?.sourceChanged?.())){
+ if(input.hasAttribute('data-compose-page')&&(panelDesign.draft||panelDesign.pending||$('#app [data-compose-devices]')?.sourceChanged?.())){
   const value=input.value;
-  input.value=page().id;
+  input.value=panelDesign.draft?.page.id||page().id;
   return stagePanelFields().then(ok=>{
    const picker=$('#app [data-compose-page]');
    if(ok&&picker){picker.value=value;panelDesignChange(picker);}
   });
  }
  const p=panel(),pg=page(),value=input.value;
+ if(input.hasAttribute('data-compose-module'))return startModulePage(input,p,pg);
  if(input.hasAttribute('data-compose-library-name')){
   const display=panelPart(p,pg,0).design;
   if(panelDesign.mode!=='manage'||!display||display.id!==input.dataset.composeLibraryName)return;

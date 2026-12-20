@@ -86,7 +86,7 @@ test('actual editor checkbox, save action and previews move shared content betwe
  assert.equal(vm.runInContext('editor.item.elements.length',context),1);
  assert.equal(vm.runInContext('editor.item.elements[0].text',context),'Shared clock');
  const templateEditor=fs.readFileSync(require.resolve('../settings/device-pages-ui.js'),'utf8');
- vm.runInContext(templateEditor.slice(templateEditor.indexOf('function placeTemplatePage('),
+ vm.runInContext(templateEditor.slice(templateEditor.indexOf('function newTemplatePage('),
   templateEditor.indexOf('function bindTemplateDeviceDrag(')),context);
  context.crypto={getRandomValues:require('node:crypto').getRandomValues};
  vm.runInContext(fs.readFileSync(require.resolve('../settings/studio-uuid.js'),'utf8'),context);

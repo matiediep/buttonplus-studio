@@ -411,11 +411,76 @@ for(const edition of editions){
   const before=structuredClone(ui.state);
   await ui.panelDesignAction({},'add');
   const html=ui.panelInspector(p,pg,true);
-  assert.match(html,/Pagina toevoegen[^]*Lege pagina[^]*Sjabloon gebruiken[^]*Pagina kopiëren[^]*Nieuw sjabloon[^]*Kant-en-klare modules[^]*Zelf samenstellen/);
+  assert.match(html,/Pagina toevoegen[^]*Lege pagina[^]*Kant-en-klare module[^]*data-compose-module[^]*Verlichting[^]*Verwarming[^]*Weer/);
+  assert.doesNotMatch(html,/Sjabloon gebruiken|Pagina kopiëren|Nieuw sjabloon|Zelf samenstellen|PIN-scherm/);
   assert.doesNotMatch(html,/Annuleren|compose-edit/);
   ui.inspectDesignKey(0);
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
   assert.deepEqual(ui.state,before);
+ });
+ test(edition+' starts every built-in page in its inline source tab without requiring a library',async()=>{
+  for(const [kind,label] of Object.entries({lamp:'Lampen',heat:'Kamers',media:'Spelers',cover:'Raambekleding',weather:'Weerbron',energy:'Bronnen',waste:'Afvalapp',incidents:'Storingen',charger:'Laadpaal'})){
+   const {ui,p,pg}=fixture();
+   ui.newStudioUuid=require('node:crypto').randomUUID;
+   ui.ensureEditorCatalogue=async()=>true;
+   await ui.panelDesignAction({},'add');
+   await ui.panelDesignChange({value:kind,isConnected:true,hasAttribute:k=>k==='data-compose-module'});
+   const draft=vm.runInContext('panelDesign.draft',ui);
+   assert.equal(draft.template.kind,kind);
+   assert.equal(draft.page.templateId,draft.template.id);
+   assert.ok(ui.panelInspector(p,pg,true).includes('data-compose-devices="'+label+'"'));
+   assert.equal(ui.state.pageTemplates.length,0);
+   assert.equal(p.pages.length,2);
+   await ui.panelDesignAction({},'back');
+   assert.match(ui.panelInspector(p,pg,true),/data-compose-module/);
+  }
+ });
+ test(edition+' adds a validated module and its page together, retaining the previous page on failure',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.newStudioUuid=require('node:crypto').randomUUID;
+  ui.ensureEditorCatalogue=async()=>true;
+  ui.catalog={devices:[]};
+  ui.rememberPanelChange=scope=>assert.equal(scope,'template');
+  let selected;
+  ui.selectPage=id=>{selected=id;};
+  await ui.panelDesignAction({},'add');
+  await ui.startModulePage({value:'energy',isConnected:true},p,pg);
+  const draft=vm.runInContext('panelDesign.draft',ui);
+  assert.throws(()=>ui.placeTemplatePage(p,draft.template,{existing:draft.page}),/netvermogensbron/);
+  assert.equal(ui.state.pageTemplates.length,0);
+  assert.equal(p.pages.length,2);
+  ui.placeTemplatePage(p,{...draft.template,gridSource:'meter|measure_power'},{existing:draft.page});
+  assert.equal(p.pages.length,3);
+  assert.equal(selected,p.pages[2].id);
+  assert.equal(p.pages[2].templateId,ui.state.pageTemplates[0].id);
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
+ });
+ test(edition+' allocates a single suffix across page and library names and keeps saved modules linked',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.newStudioUuid=require('node:crypto').randomUUID;
+  p.pages[1].name='Verlichting';
+  const saved={id:'lights',kind:'lamp',name:'Verlichting (2)',overview:'status',fields:[],controls:ui.DevicePages.defaultLampControls};
+  ui.state.pageTemplates.push(saved);
+  await ui.panelDesignAction({},'add');
+  const pick=value=>ui.startModulePage({value,isConnected:true},p,pg);
+  await pick('lamp');
+  const draft=vm.runInContext('panelDesign.draft',ui);
+  assert.equal(draft.template.name,'Verlichting (3)');
+  assert.equal(draft.page.name,draft.template.name);
+  await ui.panelDesignAction({},'back');
+  await pick('saved:lights');
+  assert.equal(vm.runInContext('panelDesign.draft.template',ui),saved);
+  assert.equal(ui.state.pageTemplates.length,1);
+ });
+ test(edition+' rejects a stale or full module picker without editing the panel',async()=>{
+  const {ui,p,pg}=fixture();
+  await ui.panelDesignAction({},'add');
+  await ui.startModulePage({value:'heat',isConnected:false},p,pg);
+  while(p.pages.length<15)p.pages.push({...pg,id:String(p.pages.length)});
+  await ui.startModulePage({value:'heat',isConnected:true},p,pg);
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'add');
+  assert.equal(p.pages.length,15);
+  assert.equal(ui.state.pageTemplates.length,0);
  });
  test(edition+' offers destinations on an empty key without a cancel bar or any draft changes',async()=>{
   const {ui,p,pg}=fixture();
