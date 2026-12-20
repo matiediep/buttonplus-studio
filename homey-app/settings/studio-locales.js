@@ -2433,6 +2433,84 @@ const StudioMessages = {
     "App Version ⟦1⟧⟦2⟧",
     "Versión de la aplicación ⟦1⟧⟦2⟧"
   ],
+  "Auto’s": [
+    "Cars",
+    "Voitures",
+    "Autos",
+    "Coches"
+  ],
+  "Auto in kleur": [
+    "Car in colour",
+    "Voiture en couleur",
+    "Auto in Farbe",
+    "Coche en color"
+  ],
+  "Auto · Verwarming": [
+    "Car · Heating",
+    "Voiture · Chauffage",
+    "Auto · Heizung",
+    "Coche · Calefacción"
+  ],
+  "Auto · Koeling": [
+    "Car · Cooling",
+    "Voiture · Climatisation",
+    "Auto · Kühlung",
+    "Coche · Refrigeración"
+  ],
+  "Auto · Opladen": [
+    "Car · Charging",
+    "Voiture · Recharge",
+    "Auto · Laden",
+    "Coche · Cargar"
+  ],
+  "Auto · Stekker": [
+    "Car · Plug",
+    "Voiture · Prise",
+    "Auto · Stecker",
+    "Coche · Enchufe"
+  ],
+  "Auto · Vergrendeld": [
+    "Car · Locked",
+    "Voiture · Verrouillée",
+    "Auto · Verriegelt",
+    "Coche · Cerrado"
+  ],
+  "Auto · Ontgrendeld": [
+    "Car · Unlocked",
+    "Voiture · Déverrouillée",
+    "Auto · Entriegelt",
+    "Coche · Abierto"
+  ],
+  "Auto · Vertrektijd": [
+    "Car · Departure time",
+    "Voiture · Heure de départ",
+    "Auto · Abfahrtszeit",
+    "Coche · Hora de salida"
+  ],
+  "Auto · Agenda": [
+    "Car · Calendar",
+    "Voiture · Calendrier",
+    "Auto · Kalender",
+    "Coche · Calendario"
+  ],
+  "Auto · Accu vol": [
+    "Car · Full battery",
+    "Voiture · Batterie pleine",
+    "Auto · Akku voll",
+    "Coche · Batería llena"
+  ],
+  "Auto · Accu bijna leeg": [
+    "Car · Low battery",
+    "Voiture · Batterie faible",
+    "Auto · Akku fast leer",
+    "Coche · Batería baja"
+  ],
+  "Auto · Locatie": [
+    "Car · Location",
+    "Voiture · Position",
+    "Auto · Standort",
+    "Coche · Ubicación"
+  ],
   "Auto": [
     "Car",
     "Voiture",

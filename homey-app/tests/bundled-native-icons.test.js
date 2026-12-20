@@ -49,8 +49,12 @@ for (const edition of ['homey-app', 'standalone-studio/vendor/studio']) {
     assert(older.wire.includes(encodeIcon({id: icon.legacyId, name: icon.name, svg: icon.svg})));
 
     const vectorIcons = bundled.filter(icon => icon.svgOnly);
-    assert.deepEqual([...new Set(vectorIcons.map(icon => icon.category))], ['Volle kleur', 'Wit met accent']);
-    assert.equal(vectorIcons.length, 19);
+    assert.deepEqual([...new Set(vectorIcons.map(icon => icon.category))], ['Volle kleur', 'Wit met accent', 'Auto’s']);
+    assert.equal(vectorIcons.length, 31);
+    const cars = vectorIcons.filter(icon => icon.category === 'Auto’s');
+    assert.equal(cars.length, 12);
+    assert.equal(new Set(cars.map(icon => icon.legacyId)).size, cars.length);
+    assert(cars.every(icon => library.get(icon.id).svg === icon.svg));
     assert(vectorIcons.every(icon => library.categories.includes(icon.category) && library.isMulticolor(icon.id)));
     assert(vectorIcons.every(icon => library.svg(icon.id, '#000000', 22).includes('width="22" height="22"')));
 

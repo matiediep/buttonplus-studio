@@ -14,7 +14,7 @@ let catalogue;
 const builtins=()=>catalogue??=buildCatalogue();
 
 const categories=['Verlichting','Meubels','Kamers','Weer','Weer in kleur','Klimaat','Deuren en ramen',
-  'Huis en beveiliging','Tuin en water','Media','Stroom','Netwerk','Scènes en routines','Navigatie','Volle kleur','Wit met accent',CustomIcons?.CATEGORY??'Eigen iconen'];
+  'Huis en beveiliging','Tuin en water','Media','Stroom','Netwerk','Scènes en routines','Navigatie','Auto’s','Volle kleur','Wit met accent',CustomIcons?.CATEGORY??'Eigen iconen'];
 let custom=[];
 const setCustom=icons=>{custom=icons.map(icon=>({...icon,category:'Eigen iconen'}));};
 const withCustom=(icons,work)=>{
