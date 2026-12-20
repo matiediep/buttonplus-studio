@@ -40,6 +40,30 @@ function records(wire){
 for(const [name,root] of [['Homey','..'],['Desktop','../../standalone-studio/vendor/studio']]){
  const L=require(root+'/settings/value-layouts');
  const Display=require(root+'/settings/display-model');
+ test(name+' suggests a layout and always allows a single unadorned reading',()=>{
+  const script=require('node:fs').readFileSync(require.resolve(root+'/settings/value-layouts-ui.js'),'utf8');
+  const dialog={showModal(){}};
+  const context=require('node:vm').createContext({ValueLayouts:L,DeviceTemplates:require(root+'/settings/device-templates'),
+   catalog:{devices:[]},editor:{},$:()=>dialog,renderValueLayouts(){},studioT:key=>key,esc:key=>key,
+   actionOption:(id,label)=>`<option value="${id}">${label}</option>`});
+  require('node:vm').runInContext(script.slice(0,script.indexOf('function renderValueLayoutPreview'))+
+   '\nthis.session=()=>valueLayoutSession;',context);
+  for(const [choice,id] of [[room,'temperature'],[battery,'battery'],[humidity,'humidity'],[power,'power'],
+   [dim,'level-segments'],[volume,'volume-waves'],[lock,'status'],[pressure,'plain'],[source('description','','Text'),'plain']]){
+   context.openValueLayouts(choice);
+   const session=context.session();
+   assert.equal(session.id,id);
+   const html=context.renderValueLayoutOptions(choice.capability,session.recommended,id);
+   assert.equal(html.match(/value="plain"/g).length,1);
+   assert.ok(html.includes('<optgroup label="Voorgesteld"><option value="'+id+'">'));
+   Object.assign(session,{id:'plain',showBattery:true,battery,icon:'sun'});
+   const objects=context.draftValueLayout();
+   assert.equal(objects.length,1);
+   assert.equal(objects[0].source,choice.value);
+   assert.equal(objects[0].valueIcon,undefined);
+   assert.equal(objects[0].nativeMedia,undefined);
+  }
+ });
  const {validateState}=require(root+'/lib/StudioCompiler');
  const {compileDesign}=require(root+'/lib/native/CompileDesign');
 
@@ -141,7 +165,7 @@ for(const [name,root] of [['Homey','..'],['Desktop','../../standalone-studio/ven
   const session={choice:pressure,id:'air-quality'};
   const context=vm.createContext({
    ValueLayouts:L,DeviceTemplates:Templates,DisplayModel:Display,SystemValues:{id:'studio-system'},
-   valueLayoutSession:session,catalog:{devices},studioT:value=>value,esc:value=>value,
+   valueLayoutSession:session,pickerDevices:()=>devices,catalog:{devices},studioT:value=>value,esc:value=>value,
    actionOption:(id,label)=>`<option value="${id}">${label}</option>`
   });
   vm.runInContext(script.slice(script.indexOf('function deviceTemplateFields'),script.indexOf('function renderValueLayoutPreview')),context);

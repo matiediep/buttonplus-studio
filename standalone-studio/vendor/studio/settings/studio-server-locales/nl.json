@@ -920,6 +920,7 @@
   "Vandaag": true,
   "Morgen": true,
   "Apparaten": true,
+  "Alleen waarde": true,
   "Kies een apparaatwaarde": true,
   "Er zijn geen leesbare Homey-apparaatwaarden.": true,
   "Indeling": true,

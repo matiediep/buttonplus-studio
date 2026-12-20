@@ -102,8 +102,10 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   assert.doesNotMatch(source,/data-action="media-images"/);
   const preview=()=>context.screenEditorWorkspace(item), fields=()=>context.screenEditorFields(item);
   assert.match(preview(),/<details class="screen-add-menu">[\s\S]*?<summary[^>]*>Toevoegen/);
-  assert.equal((preview().match(/data-action="add-element"/g)||[]).length,2);
-  assert.match(preview(),/data-value="text"[\s\S]*data-value="value"[\s\S]*data-action="pick-icon"/);
+  assert.equal((preview().match(/data-action="add-element"/g)||[]).length,1);
+  assert.equal((preview().match(/data-open-value-layouts/g)||[]).length,1);
+  assert.doesNotMatch(preview(),/Apparaten|data-value="value"/);
+  assert.match(preview(),/data-value="text"[\s\S]*data-open-value-layouts[\s\S]*data-action="pick-icon"/);
   assert.match(preview(),/data-open-value-layouts[\s\S]*data-action="open-date-time-templates"[\s\S]*data-action="open-weather-templates"/);
   assert.match(preview(),/data-action="upload-image"[\s\S]*data-action="upload-background"/);
   assert.match(preview(),/data-action="screen-multiselect"[\s\S]*data-action="screen-button-actions"/);

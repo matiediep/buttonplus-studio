@@ -22,14 +22,6 @@ for(const file of ['sidebar.js','native-browser.js','native-editor.js']){
 const sidebar=path.join(output,'sidebar.js');
 fs.writeFileSync(sidebar,fs.readFileSync(sidebar,'utf8').replace('index.html',`index.html?ha=${version}`));
 fs.copyFileSync(path.join(__dirname,'../buttonplus_studio/ha-editor.js'),path.join(output,'ha-editor.js'));
-const layouts=path.join(output,'value-layouts-ui.js');
-const layoutEditor=fs.readFileSync(layouts,'utf8');
-const desktopSourceFilter='catalog.homey===false?[]:catalog.devices';
-const desktopCatalogueLoader='if(catalog.homey===false)pickLayoutSource(button,openValueLayouts);\n  else await openWithEditorCatalogue';
-if(!layoutEditor.includes(desktopSourceFilter)||!layoutEditor.includes(desktopCatalogueLoader))
- throw new Error('Update the Home Assistant value layout adapter for the shared editor.');
-fs.writeFileSync(layouts,layoutEditor.replace(desktopSourceFilter,'catalog.devices')
- .replace(desktopCatalogueLoader,'await openWithEditorCatalogue'));
 const seed=requireStudio('./src/runtime.cjs').seed();
 seed.screens[0].elements=seed.screens[0].elements.filter(item=>!String(item.source).startsWith('mqtt|'));
 seed.modules[0].actions=['none','none'];

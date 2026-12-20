@@ -30,14 +30,19 @@ function setMqttEditorValue(target,value) {
  }
  return true;
 }
+// Use the same broker eligibility for new and existing fields.
+function mqttValueBroker(target) {
+ return configuration?.brokers?.find(b=>b.enabled &&
+  (target.startsWith('free-value-') || !b.protected && b.brokerid!=='homey'));
+}
+// Render source controls for the selected value.
 function studioValueSourceEditor(kind,source) {
  const locked=studioLockedSourceField(source);
  if(locked)return locked;
  const target=kind==='screen-value'?'screen':kind==='module-value'?'module':kind;
  const mqtt=MqttModel.isMqtt(source);
  const origin=studioSourceBadges(source);
- const canChooseMqtt=configuration?.brokers?.some(b=>b.enabled &&
-  (target.startsWith('free-value-') || !b.protected && b.brokerid!=='homey'));
+ const canChooseMqtt=mqttValueBroker(target);
  const choice=canChooseMqtt?`<label class="field"><span>${studioT('Bron')}</span><select data-mqtt-source-kind="${target}">${actionOption('homey',studioT('Apparaatwaarden'),mqtt?'mqtt':'homey')}${actionOption('mqtt','MQTT',mqtt?'mqtt':'homey')}</select></label>`:'';
  // Keep an existing MQTT binding repairable if its server is removed or disabled.
  return (mqtt&&canChooseMqtt?'':origin)+choice+(mqtt?mqttFields(target,source)+(!canChooseMqtt?`<button type="button" class="small" data-mqtt-use-homey="${target}">${studioT('Apparaatwaarde kiezen')}</button>`:''):deviceChoiceField(kind,source,studioT('Gegevensbron')));

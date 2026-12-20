@@ -923,6 +923,7 @@ const StudioMessages = {
   "Morgen": ["Tomorrow", "Demain", "Morgen", "Mañana"],
 
   "Apparaten": ["Devices", "Appareils", "Geräte", "Dispositivos"],
+  "Alleen waarde": ["Value only", "Valeur seule", "Nur Wert", "Solo valor"],
   "Kies een apparaatwaarde": ["Choose a device reading", "Choisir une valeur d’appareil", "Wählen Sie ein Device Reading", "Elija una lectura del dispositivo"],
   "Er zijn geen leesbare Homey-apparaatwaarden.": ["No readable Homey device values are available.", "Aucune valeur d’appareil Homey lisible n’est disponible.", "Es sind keine lesbaren Homey-Gerätewerte verfügbar.", "No hay valores legibles de dispositivo Homey disponibles."],
   "Indeling": ["Layout", "Disposition", "Layout", "- ¿Qué?"],

@@ -920,6 +920,7 @@
   "Vandaag": "Today",
   "Morgen": "Tomorrow",
   "Apparaten": "Devices",
+  "Alleen waarde": "Value only",
   "Kies een apparaatwaarde": "Choose a device reading",
   "Er zijn geen leesbare Homey-apparaatwaarden.": "No readable Homey device values are available.",
   "Indeling": "Layout",

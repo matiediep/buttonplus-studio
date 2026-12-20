@@ -1386,11 +1386,10 @@ function screenEditorWorkspace(screen) {
  const editingSide=editor.editMainButtons ? buttonActionSide() : -1;
  return designEditorWorkspace(`<div class="object-toolbar">${screenAddMenu(`
      ${screenAddButton('text','Tekst','data-action="add-element" data-value="text"')}
-     ${screenAddButton('value','Waarde','data-action="add-element" data-value="value"')}
+     ${screenAddButton('value','Waarde','data-open-value-layouts aria-haspopup="dialog"')}
      ${screenAddButton('icon','Icoon','data-action="pick-icon" data-value="new"')}
      ${screenAddButton('shape','Rechthoek','data-action="add-rectangle"')}
      ${screenAddButton('circle','Cirkel','data-action="add-circle"')}
-     ${screenAddButton('devices','Apparaten','data-open-value-layouts aria-haspopup="dialog"')}
      ${screenAddButton('date','Datum- en tijdsjablonen','data-action="open-date-time-templates" aria-haspopup="dialog"')}
      ${screenAddButton('weather','Weersjablonen','data-action="open-weather-templates" aria-haspopup="dialog"')}
      ${artworkMenu()}
@@ -1883,7 +1882,7 @@ case'remove-text-icon':{
   const font=DisplayModel.fontFamily({fontFamily});
   try{await document.fonts.load(`600 16px "${font.family}"`);}catch{}
  }
- if(editor===draft)addScreenElement({type:v,...(v==='text'?{textFit:DisplayModel.defaultTextFit('fixed'),boxHeight:52}:v==='value'?{boxHeight:52}:{}),text:v==='text'?studioT("Nieuwe tekst"):v==='value'?'12,8 °C':studioT("Mijn knop"),
+ if(editor===draft)addScreenElement({type:v,textFit:DisplayModel.defaultTextFit('fixed'),boxHeight:52,text:studioT("Nieuwe tekst"),
   x:10,y:45,fontSize:1,fontPixels:'auto',fontFamily,width:45,align:1,showUnit:true,source:'',action:studioT("Geen actie")});
  break;
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
