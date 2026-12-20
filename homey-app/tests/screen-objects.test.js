@@ -104,7 +104,10 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   assert.match(preview(),/<details class="screen-add-menu">[\s\S]*?<summary[^>]*>Toevoegen/);
   assert.equal((preview().match(/data-action="add-element"/g)||[]).length,2);
   assert.match(preview(),/data-value="text"[\s\S]*data-value="value"[\s\S]*data-action="pick-icon"/);
-  assert.match(preview(),/data-open-value-layouts[\s\S]*data-action="open-date-time-templates"[\s\S]*data-action="open-weather-templates"/);
+  const options=context.screenObjectToolbar(item).split('class="screen-add-options">')[1];
+  assert.deepEqual(Array.from(options.matchAll(/<button[^>]*data-action="([^"]+)"/g),match=>match[1]).slice(0,3),
+   ['open-date-time-templates','open-weather-templates','add-element']);
+  assert.match(options,/data-value="text"[^]*data-open-value-layouts/);
   assert.match(preview(),/data-action="upload-image"[\s\S]*data-action="upload-background"/);
   assert.match(preview(),/data-action="screen-multiselect"[\s\S]*data-action="screen-button-actions"/);
   assert.doesNotMatch(fields(),/data-action="(?:duplicate-screen-object|remove-element)"/);

@@ -1518,14 +1518,14 @@ function screenMultiSelectButton(){
 function screenObjectToolbar(screen) {
  const background=screen.backgroundId||screen.background;
  return `<div class="object-toolbar">${screenAddMenu(`
+     ${screenAddButton('date','Datum- en tijdsjablonen','data-action="open-date-time-templates" aria-haspopup="dialog"')}
+     ${screenAddButton('weather','Weersjablonen','data-action="open-weather-templates" aria-haspopup="dialog"')}
      ${screenAddButton('text','Tekst','data-action="add-element" data-value="text"')}
      ${screenAddButton('value','Waarde','data-action="add-element" data-value="value"')}
      ${screenAddButton('icon','Icoon','data-action="pick-icon" data-value="new"')}
      ${screenAddButton('shape','Rechthoek','data-action="add-rectangle"')}
      ${screenAddButton('circle','Cirkel','data-action="add-circle"')}
      ${screenAddButton('devices','Apparaten','data-open-value-layouts aria-haspopup="dialog"')}
-     ${screenAddButton('date','Datum- en tijdsjablonen','data-action="open-date-time-templates" aria-haspopup="dialog"')}
-     ${screenAddButton('weather','Weersjablonen','data-action="open-weather-templates" aria-haspopup="dialog"')}
      ${artworkMenu()}
      ${screenAddButton('image','SVG-afbeelding','data-action="upload-image"')}
      ${background?'':screenAddButton('background','Achtergrondafbeelding','data-action="upload-background"')}
