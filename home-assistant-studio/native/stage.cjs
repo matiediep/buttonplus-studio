@@ -11,7 +11,9 @@ fs.rmSync(output,{recursive:true,force:true});
 fs.cpSync(settings,output,{recursive:true});
 const index=path.join(output,'index.html');
 let html=fs.readFileSync(index,'utf8').replace("<title>Button+ Studio Desktop</title>","<title>Button+ Studio voor Home Assistant</title>");
-html=html.replace("connect-src 'none'","connect-src 'self'").replace("script-src 'self'","script-src 'self' 'wasm-unsafe-eval'");
+// Only Quick Start reads the public Desktop release catalogue and stable release.
+const releases='https://api.github.com/repos/matiediep/buttonplus-studio/releases';
+html=html.replace("connect-src 'none'",`connect-src 'self' ${releases} ${releases}/latest`).replace("script-src 'self'","script-src 'self' 'wasm-unsafe-eval'");
 html=html.replace('</head>','<script src="home-assistant-starter.js"></script><script src="native-browser.js"></script><script src="native-compiler.js"></script></head>');
 html=html.replace('</body>','<script src="ha-editor.js"></script><script src="native-editor.js"></script></body>');
 html=html.replace(/((?:src|href)="[^"?#]+\.(?:js|css))(?:\?[^"]*)?"/g,`$1?ha=${version}"`);
