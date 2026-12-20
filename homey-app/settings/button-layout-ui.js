@@ -77,6 +77,7 @@ function layoutSample(type) {
  return `<span class="layout-sample-free">${icon}<span>Aa</span><small>21,5</small></span>`;
 }
 
+/** Show the current face and reuse its preview in the module and page button picker. */
 function buttonLayoutChoice(module, side) {
  const selected=buttonMeasurementLayout(module,side)??ButtonFaces.layout(module,side).type;
  const layouts=[
@@ -86,17 +87,62 @@ function buttonLayoutChoice(module, side) {
   ButtonFaces.layouts.find(option=>option.id===5),
  ];
  const housing = side ? 'mini-button mini-button-right' : 'mini-button';
+ const rows=layouts.map(option=>{
+  const preview=`<span class="${housing} layout-thumbnail" aria-hidden="true">
+   <span class="button-led-preview is-lit"></span>
+   <span class="mini-screen layout-sample-face">${layoutSample(option.id)}</span>
+  </span><span class="button-layout-name">${esc(studioT(option.name))}</span>`;
+  return {id:option.id,preview};
+ });
  return `<fieldset class="button-layout-choice"><legend>${studioT('Indeling knopscherm')}</legend>
-  <div class="button-layout-options">${layouts.map(option =>
-   `<label><input type="radio" name="button-layout" data-button-layout="${side}" value="${option.id}"
-    ${selected===option.id?'checked':''}>
-    <span class="button-layout-name">${studioT(option.name)}</span>
-    <span class="${housing} layout-thumbnail" aria-hidden="true">
-     <span class="button-led-preview is-lit"></span>
-     <span class="mini-screen layout-sample-face">${layoutSample(option.id)}</span>
-    </span></label>`).join('')}</div>
+  <details class="button-layout-picker">
+   <summary>${rows.find(row=>row.id===selected).preview}</summary>
+   <div class="button-layout-options">${rows.map(({id,preview})=>
+    `<label><input type="radio" name="button-layout" data-button-layout="${side}" value="${id}"
+     ${selected===id?'checked':''}>${preview}</label>`).join('')}</div>
+  </details>
  </fieldset>`;
 }
+
+/** Reveal the enclosing section without reopening the picker around its summary. */
+function redrawButtonLayoutChoice() {
+ redrawEditorAt('.button-layout-choice');
+ $('.button-layout-picker > summary')?.focus({preventScroll:true});
+}
+
+/** Dismiss an open list when the user leaves it by pointer or keyboard. */
+function dismissButtonLayout(event) {
+ if(editor?.kind!=='modules')return;
+ const picker=document.querySelector('.button-layout-picker[open]');
+ if(picker&&!picker.contains(event.target))picker.open=false;
+}
+document.addEventListener('pointerdown',dismissButtonLayout);
+document.addEventListener('focusin',dismissButtonLayout);
+
+// Move focus without applying intermediate layouts or replacing their fields.
+document.addEventListener('keydown',event=>{
+ const picker=event.target.closest('.button-layout-picker');
+ if(!picker||event.altKey||event.ctrlKey||event.metaKey)return;
+ const summary=picker.querySelector('summary');
+ if(event.key==='Escape'&&picker.open){
+  event.preventDefault();
+  event.stopPropagation();
+  picker.open=false;
+  summary.focus();
+ }else if(event.key==='Enter'&&event.target.closest('[data-button-layout]')){
+  event.preventDefault();
+  event.target.click();
+ }else if(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
+  event.preventDefault();
+  picker.open=true;
+  const options=[...picker.querySelectorAll('[data-button-layout]')];
+  const index=options.indexOf(event.target);
+  const step=event.key==='ArrowDown'||event.key==='ArrowRight'?1:-1;
+  const next=event.key==='Home'?options[0]:event.key==='End'?options.at(-1):
+   index<0?options.find(option=>option.checked):options[(index+step+options.length)%options.length];
+  next.focus();
+ }
+},true);
 
 function fixedButtonFaceFields(faces,render) {
  if(faces.length===1)return render(faces[0]);
@@ -445,7 +491,7 @@ document.addEventListener('change',event=>{
   const side=Number(input.dataset.buttonLayout);
   if(input.value==='value'||input.value==='value-with-label') {
    setButtonMeasurementLayout(editor.item,side,input.value==='value-with-label');
-   redrawEditorAt('[data-button-layout]:checked');
+   redrawButtonLayoutChoice();
    return;
   }
   clearButtonMeasurementLayout(editor.item,side);
@@ -461,12 +507,19 @@ document.addEventListener('change',event=>{
    (editor.freeFields??=[-1,-1])[side]=-1;
    if(editor.freeMulti)editor.freeMulti[side]=null;
   }
-  redrawEditorAt('[data-button-layout]:checked');
+  redrawButtonLayoutChoice();
  }
 });
 
 document.addEventListener('click',event=>{
  if (editor?.kind!=='modules') return;
+ // Selecting the current radio emits no change event, so close on click too.
+ if(event.target.closest('[data-button-layout]')){
+  const picker=event.target.closest('.button-layout-picker');
+  picker.open=false;
+  picker.querySelector('summary').focus();
+  return;
+ }
  const toggle=event.target.closest('[data-free-multiple]');
  if(toggle){
   editor.freeSelectByTap=!editor.freeSelectByTap;
