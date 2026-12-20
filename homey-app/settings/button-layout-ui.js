@@ -110,14 +110,20 @@ function redrawButtonLayoutChoice() {
  $('.button-layout-picker > summary')?.focus({preventScroll:true});
 }
 
-/** Dismiss an open list when the user leaves it by pointer or keyboard. */
+// Keep Blink from starting text selection on a label that will disappear on activation.
+// The native click still activates the radio, including clicks on its preview or name.
+document.addEventListener('mousedown',event=>{
+ if(event.button===0&&event.target.closest('.button-layout-options label'))event.preventDefault();
+});
+
+/** Finish the press before collapsing details so the hit target stays visible. */
 function dismissButtonLayout(event) {
- if(editor?.kind!=='modules')return;
+ if(editor?.kind!=='modules'||(event.type==='keyup'&&event.key!=='Tab'))return;
  const picker=document.querySelector('.button-layout-picker[open]');
  if(picker&&!picker.contains(event.target))picker.open=false;
 }
-document.addEventListener('pointerdown',dismissButtonLayout);
-document.addEventListener('focusin',dismissButtonLayout);
+document.addEventListener('click',dismissButtonLayout,true);
+document.addEventListener('keyup',dismissButtonLayout);
 
 // Move focus without applying intermediate layouts or replacing their fields.
 document.addEventListener('keydown',event=>{

@@ -130,6 +130,14 @@ The [three-edition verification](../Docs/README.md#studio-verificatie-over-drie-
 covers the same design, preview, firmware boundary and placement confirmation
 in Desktop, Homey and Home Assistant.
 
+### Button layout selection and renderer diagnostics
+
+Keep the button layout list mounted through mouse press. The label activates its radio on click.
+Closing the list on press can invalidate Chromium’s text selection target. Check the preview,
+name and radio with a mouse, and keyboard navigation with Tab, Escape and Enter.
+If a renderer stops, the main process records the reason and exit code through the opt-in
+diagnostic log. The Desktop log appends synchronously and needs no separate flush.
+
 ### Desktop editor performance
 
 One runtime response derives the saved and active revisions from the same
