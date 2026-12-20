@@ -17,7 +17,7 @@ for(const edition of editions){
   const pg={id:'a',name:'Thuis',enabled:true,modules:['m',null]};
   const p={id:'p',count:2,barSlots:[1,3],pages:[pg,{...pg,id:'b',name:'Zolder',modules:[]}]};
   const state={panels:[p],screens:[],modules:[{id:'m',name:'Keuken'}],pageTemplates:[]};
-  const ui=vm.createContext({DevicePages,DisplayModel,structuredClone,state,selected:-1,ScreenObjects:require(file('screen-objects')),
+  const ui=vm.createContext({DevicePages,DisplayModel,TextEncoder,TextDecoder,structuredClone,state,selected:-1,ScreenObjects:require(file('screen-objects')),
    ButtonFaces:require(file('button-faces')),studioActionLocked:()=>false,studioT:key=>key,view:'config',editor:null,api(){},
    screen:()=>null,moduleBy:id=>state.modules.find(x=>x.id===id),panel:()=>p,page:()=>pg,
    document:{addEventListener(){}},render(){},mark(){},selectPage(){},$:()=>null,
@@ -831,6 +831,54 @@ for(const edition of editions){
   ui.freeButtonFields=()=>'Objectvelden';
   ui.editor.defaultButton=true;
   assert.match(fields(),/Schermindeling[\s\S]*Objectvelden/);
+ });
+ test(edition+' fits the default page name and supplies both rows when changing layouts',()=>{
+  const {ui,pg}=fixture();
+  pg.name='Media-afbeelding';
+  const draft=ui.editor=ui.defaultButtonEditor(pg);
+  const item=draft.item,layout=item.buttonLayouts[0];
+  assert.equal(layout.textFit.mode,'shrink');
+  const choose=type=>{
+   ui.prepareDefaultButtonLayout(layout,type);
+   layout.type=type;
+   assert.equal(ui.ButtonFaces.checkLayout(layout,item.topLabels[0],[item.left]),'');
+  };
+  choose(2);
+  assert.equal(ui.ButtonFaces.topLabel(item,0),'');
+  choose(3);
+  assert.equal(ui.ButtonFaces.topLabel(item,0),pg.name);
+  assert.equal(layout.labelFit.mode,'shrink');
+  choose(4);
+  assert.equal(ui.ButtonFaces.topLabel(item,0),'Bovenlabel');
+  assert.equal(item.left,pg.name);
+  item.topLabels[0]='Eigen label';
+  item.left='Eigen tekst';
+  layout.labelSize=14;
+  layout.labelFit={mode:'ellipsis'};
+  choose(1);choose(3);choose(4);
+  assert.equal(ui.ButtonFaces.topLabel(item,0),'Eigen label');
+  assert.equal(item.left,'Eigen tekst');
+  assert.equal(layout.labelSize,14);
+  assert.equal(layout.labelFit.mode,'ellipsis');
+  assert.equal(pg.defaultButton,undefined);
+ });
+ test(edition+' fits long and accented titles within the panel byte limits',()=>{
+  const {ui,pg}=fixture();
+  pg.name='Verlichting van de woonkamer';
+  const item=ui.defaultButtonDraft(pg);
+  assert.equal(item.left,pg.name);
+  assert.equal(item.buttonLayouts[0].textFit.mode,'wrapShrink');
+  pg.name='é'.repeat(40);
+  const long=ui.defaultButtonDraft(pg);
+  assert.ok(Buffer.byteLength(long.left)<=48);
+  assert.match(long.left,/^é+…$/);
+  const template={name:'Verlichting beneden',kind:'lamp'};
+  ui.editor=ui.defaultButtonEditor(pg,template);
+  const face=ui.editor.item;
+  assert.equal(face.buttonLayouts[0].labelFit.mode,'shrink');
+  ui.prepareDefaultButtonLayout(face.buttonLayouts[0],4);
+  assert.equal(face.left,template.name);
+  assert.ok(face.topLabels[0]);
  });
  test(edition+' edits one default button and returns to the screen object list',async()=>{
   const {ui,p,pg}=fixture();

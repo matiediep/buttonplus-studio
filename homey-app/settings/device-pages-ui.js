@@ -1475,7 +1475,7 @@ function bindTemplateShortcut(form,item,name){
    dialog.querySelector('[data-cancel-default]').onclick=()=>restore(false);
    dialog.querySelector('[data-apply-default]').onclick=()=>restore(true);
   };
-  editor={...buttonAppearanceEditor(defaultButtonDraft(template,template)),drawTemplateButton:draw,cancelTemplateButton:()=>restore(false)};
+  editor={...defaultButtonEditor(template,template),drawTemplateButton:draw,cancelTemplateButton:()=>restore(false)};
   draw();
  };
  return {apply(template){

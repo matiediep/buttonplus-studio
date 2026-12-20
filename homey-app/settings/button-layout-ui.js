@@ -522,8 +522,9 @@ document.addEventListener('change',event=>{
   const next=editableLayout(editor.item,side);
   const type=Number(input.value);
   if (next.type!==type && previous.size!=='auto' && previous.size>ButtonFaces.maxSize(type)) next.size='auto';
-  if(ButtonFaces.hasLabel(type)&&!ButtonFaces.hasLabel(next.type))next.labelFit??=DisplayModel.defaultTextFit('label');
-  if([1,4].includes(type)&&![1,4].includes(next.type))next.textFit??=DisplayModel.defaultTextFit('fixed');
+  if(editor.defaultButton&&type!==5)prepareDefaultButtonLayout(next,type);
+  else if(ButtonFaces.hasLabel(type)&&!ButtonFaces.hasLabel(next.type))next.labelFit??=DisplayModel.defaultTextFit('label');
+  if(!editor.defaultButton&&[1,4].includes(type)&&![1,4].includes(next.type))next.textFit??=DisplayModel.defaultTextFit('fixed');
   next.type=type;
   if (type===5) {
    if (!Array.isArray(next.objects)) next.objects=[defaultFreeObject('text',0)];

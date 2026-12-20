@@ -319,10 +319,12 @@ function setButtonMeasurementLayout(module,side,withLabel) {
  const current=ButtonFaces.measurement(module,side);
  const draft=(editor.usageDrafts??=[{},{}])[side];
  const value=current??draft.measurement??ButtonFaces.measurementDraft('',withLabel?ButtonFaces.topLabel(module,side):'');
- if(withLabel&&!value.showTopLabel&&!value.topLabel)value.labelFit??=DisplayModel.defaultTextFit('label');
+ if(withLabel&&editor.defaultButton)fitDefaultButtonLabel(value);
+ else if(withLabel&&!value.showTopLabel&&!value.topLabel)value.labelFit??=DisplayModel.defaultTextFit('label');
  const label=current?ButtonFaces.topLabel(module,side):value.topLabel;
  if(withLabel) {
   value.topLabel=(value.showTopLabel?label:label||draft.topLabel)||'';
+  if(editor.defaultButton&&!value.topLabel)value.topLabel=DevicePages.shortcutLabel(editor.defaultName)||'→';
   value.showTopLabel=true;
  } else {
   if(label || value.showTopLabel)draft.topLabel=label;

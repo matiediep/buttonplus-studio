@@ -1302,12 +1302,65 @@ function screenOverviewTabs(settings){
   ${panelCommand('object-list',studioT('Objectenlijst'),'','',`aria-pressed="${!settings}"`)}</div>`;
 }
 
+/** Keep the full page name when the 48-byte main line allows it, including accented characters. */
+function defaultFaceText(name){
+ const text=name.normalize('NFC').replace(/[^\u0020-\uD7FF\uE000-\uFFFD]/gu,'').trim();
+ const bytes=new TextEncoder().encode(text);
+ if(bytes.length<=48)return text||'→';
+ return new TextDecoder().decode(bytes.subarray(0,45),{stream:true}).trimEnd()+'…';
+}
+
+/** Fit one short name on a line and allow a second line for longer page names. */
+function defaultFaceFit(text){
+ return DevicePages.shortcutLabel(text)===text?{mode:'shrink',min:6}:{mode:'wrapShrink',lines:2,min:6};
+}
+
+/** Give generated labels the same single-line sizing for icons, text and values. */
+function fitDefaultButtonLabel(layout){
+ layout.labelSize??='auto';
+ if(layout.labelSize==='auto')layout.labelFit??={mode:'shrink',min:6};
+}
+
+/** Populate the visible slots of a default key without replacing a user's text or typography. */
+function prepareDefaultButtonLayout(layout,type){
+ const {item,defaultName}=editor;
+ const name=defaultFaceText(defaultName);
+ if(type===1||type===4){
+  if(!item.left?.trim())item.left=name;
+  if(layout.size==='auto')layout.textFit??=defaultFaceFit(item.left);
+ }
+ if(!ButtonFaces.hasLabel(type))return;
+ const label=DevicePages.shortcutLabel(name)||'→';
+ const existing=item.topLabels[0];
+ if(!existing?.trim()||existing===editor.generatedTop){
+  editor.generatedTop=type===4&&item.left===name?studioT('Bovenlabel'):label;
+  item.topLabels[0]=editor.generatedTop;
+ }
+ if(!existing?.trim()&&layout.labelFit?.mode==='ellipsis'&&layout.labelSize===undefined)delete layout.labelFit;
+ fitDefaultButtonLabel(layout);
+}
+
 /** Start with the existing template shortcut, or the page title on an ordinary screen. */
 function defaultButtonDraft(pg,template){
- if(template?.defaultButton||pg.defaultButton)return structuredClone(template?.defaultButton||pg.defaultButton);
- const label=DevicePages.shortcutLabel(template?.buttonName||template?.name||pg.name)||'→';
+ const name=template?.buttonName||template?.name||pg.name;
+ const saved=template?.defaultButton||pg.defaultButton;
+ if(saved){
+  const copy=structuredClone(saved);
+  const layout=copy.buttonLayouts?.[0];
+  // Older drafts kept the default wrap setting even when the page name was hidden.
+  if(layout?.size==='auto'&&copy.left===defaultFaceText(name)){
+   const hidden=![1,4].includes(layout.type);
+   if(!layout.textFit||hidden&&layout.textFit.mode==='wrap'&&Object.keys(layout.textFit).length===1)
+    layout.textFit=defaultFaceFit(copy.left);
+  }
+  return copy;
+ }
+ const label=template?DevicePages.shortcutLabel(name)||'→':defaultFaceText(name);
+ const layout=ButtonFaces.newLayout(template?3:1);
+ if(template)fitDefaultButtonLabel(layout);
+ else layout.textFit=defaultFaceFit(label);
  const item={id:'default',name:studioT('Standaardknop'),left:template?'':label,right:'',topLabels:[template?label:'',''],
-  actions:['none','none'],buttonLayouts:[ButtonFaces.newLayout(template?3:1),null]};
+  actions:['none','none'],buttonLayouts:[layout,null]};
  if(template)item.icons=[template.buttonIcon||DevicePages.shortcutIcons[template.kind]||'next',null];
  return item;
 }
@@ -1318,11 +1371,17 @@ function buttonAppearanceEditor(item){
   original:JSON.stringify(item),ledPreview:'auto'};
 }
 
+/** Track generated labels only during editing, outside the stored button. */
+function defaultButtonEditor(pg,template){
+ const item=defaultButtonDraft(pg,template);
+ return {...buttonAppearanceEditor(item),defaultName:template?.buttonName||template?.name||pg.name,
+  generatedTop:template&&!template.defaultButton&&!pg.defaultButton?item.topLabels[0]:undefined};
+}
+
 /** Edit only the appearance. Navigation belongs to each source page. */
 function openDefaultButton(p,pg){
  const template=DevicePages.resolve(state,pg.templateId);
- const item=defaultButtonDraft(pg,template);
- editor={...buttonAppearanceEditor(item),placement:{panel:p.id,page:pg.id,template:pg.templateId,slot:-1,defaultButton:true}};
+ editor={...defaultButtonEditor(pg,template),placement:{panel:p.id,page:pg.id,template:pg.templateId,slot:-1,defaultButton:true}};
  panelDesign={mode:'edit',slot:-1};
  render();
  focusDesignSettings();
@@ -2186,8 +2245,10 @@ function panelDesignChange(input){
   const error=panelPagesError(p,{...p,pages:p.pages.map(q=>q===pg?{...q,name}:q)});
   if(error)return toast(studioError(error));
   rememberPanelChange();
+  if(!pg.templateId)editor.defaultName=name;
   if(!pg.templateId&&!pg.defaultButton&&!inlineDesignChanged()){
-   editor.item.left=DevicePages.shortcutLabel(name)||'→';
+   editor.item.left=defaultFaceText(name);
+   editor.item.buttonLayouts[0].textFit=defaultFaceFit(editor.item.left);
    editor.original=JSON.stringify(editor.item);
    const label=$('[data-face-text]');
    if(label)label.value=editor.item.left;
