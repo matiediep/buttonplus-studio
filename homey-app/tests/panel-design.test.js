@@ -302,7 +302,7 @@ for(const edition of editions){
   assert.equal(calls.length,4);
  });
  test(edition+' keeps the PIN interstitial on navigation tests and ignores disconnected buttons',async()=>{
-  const {ui,p,pg}=fixture();
+  const {ui,pg}=fixture();
   pg.navigation={8:{page:'b',gesture:'triple',pin:{templateId:'pin'}}};
   ui.inspectDesignKey(5);
   const seen=[];

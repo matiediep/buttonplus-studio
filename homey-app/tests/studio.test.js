@@ -1420,3 +1420,31 @@ test('status and revision reuse a small summary and a save immediately invalidat
  assert.equal(studio.status().syncRevision,saved.syncRevision);
  assert.throws(()=>studio.save(edited,first.syncRevision),{code:'CONFIGURATION_CONFLICT'});
 });
+test('missing icons identify the page, library display or specific button without changing the draft',()=>{
+  for(const root of ['..','../../standalone-studio/vendor/studio']){
+    const {validateState}=require(root+'/lib/StudioDesignModel');
+    const language=require(root+'/settings/studio-language');
+    const state=fixture(),screen=state.screens[0],page=state.panels[0].pages[0];
+    screen.name='Vandaag';
+    const icon={type:'icon',icon:'car-battery-full',x:10,y:20,width:25};
+    screen.elements.push(icon);
+    validateState(state);
+    icon.icon='future-car';
+    const message='Onbekend icoon “future-car” op “Keuken → Weer → Vandaag”.';
+    assert.throws(()=>validateState(state),{message});
+    assert.equal(language.message(message,'en'),'Unknown icon “future-car” on “Keuken → Weer → Vandaag”.');
+    assert.equal(icon.icon,'future-car');
+    screen.elements.pop();
+    state.screens.push({id:'extra',name:'Vandaag',elements:[icon]});
+    assert.throws(()=>validateState(state),/future-car.*bibliotheekscherm.*Vandaag \(2\)/);
+    state.screens.pop();
+    state.modules[0].iconsOn=[null,'missing-on'];
+    assert.throws(()=>validateState(state),/missing-on.*rechts.*Keuken → Weer → Licht/);
+    delete state.modules[0].iconsOn;
+    const object={...icon,x:0,y:0,width:80,height:80,size:'auto',color:'#FFFFFF'};
+    page.defaultButton={left:'Test',actions:['none','none'],buttonLayouts:[{type:5,size:'auto',objects:[object]},null]};
+    assert.throws(()=>validateState(state),/future-car.*standaardknop.*Keuken → Weer/);
+    object.icon='audio-shuffle-on';
+    validateState(state);
+  }
+});

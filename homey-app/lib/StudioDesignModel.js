@@ -63,19 +63,43 @@ function validateMainButtons(state,buttons) {
   validateButtonActions(state,buttons);
 }
 
+/** Locate a missing icon only on failure, including unplaced library items and page defaults. */
+function missingIcon(state,owner,id,side) {
+  const clean=value=>typeof value==='string'?value.replace(/[<>\p{Cc}\p{Cf}]/gu,'').trim().slice(0,100):'';
+  const icon=clean(id)||'?';
+  const matches=page=>page?.defaultButton===owner||owner.id&&(
+    side===undefined?page?.screen===owner.id:
+      Array.isArray(page?.modules)&&page.modules.includes(owner.id)||Object.values(page?.parkedModules||{}).includes(owner.id));
+  const panel=state.panels.find(p=>Array.isArray(p.pages)&&p.pages.some(matches));
+  const page=panel?.pages.find(matches);
+  const template=Array.isArray(state.pageTemplates)&&state.pageTemplates.find(t=>t===owner||t?.defaultButton===owner);
+  const isDefault=page?.defaultButton===owner||template;
+  // The library may contain a detached copy with the same name as a linked display.
+  const entries=side===undefined?state.screens:state.modules;
+  const duplicate=!panel&&!isDefault&&entries.some(item=>item!==owner&&item.name===owner.name);
+  const name=isDefault?'':clean(owner.name)+(duplicate?' ('+(entries.indexOf(owner)+1)+')':'');
+  const location=[clean(panel?.name),clean(page?.name)||clean(template?.name),name].filter(Boolean).join(' → ');
+  if(!location)throw new Error(`Onbekend icoon “${icon}” op alle schermen.`);
+  if(isDefault)throw new Error(`Onbekend icoon “${icon}” op de standaardknop van “${location}”.`);
+  if(!panel&&side===undefined)throw new Error(`Onbekend icoon “${icon}” op bibliotheekscherm “${location}”.`);
+  if(side===undefined)throw new Error(`Onbekend icoon “${icon}” op “${location}”.`);
+  if(side===0)throw new Error(`Onbekend knopicoon “${icon}” links op “${location}”.`);
+  throw new Error(`Onbekend knopicoon “${icon}” rechts op “${location}”.`);
+}
+
 /** Checks the optional value colors and icon. */
-function validateValueColor(state,object) {
+function validateValueColor(state,object,owner,side) {
   const error=ColorScale.check(ColorPalette.scaleColors(state,object.colorScale));
   required(!error,error);
-  if (object.valueIcon !== undefined)
-    required(IconLibrary.get(object.valueIcon),
-      'Kies een geldig icoon bij de waarde.');
+  if (object.valueIcon !== undefined&&!IconLibrary.get(object.valueIcon))
+    missingIcon(state,owner,object.valueIcon,side);
   required(object.colorLabel===undefined || typeof object.colorLabel==='boolean','Ongeldige labelkleurinstelling.');
 }
 /** Checks the icon and its position for a text element. */
-function validateTextIcon(object) {
+function validateTextIcon(state,object,owner,side) {
   if (object.textIcon === undefined) return;
-  required(object.type==='text' && IconLibrary.get(object.textIcon) && !IconLibrary.isMulticolor(object.textIcon),
+  if(!IconLibrary.get(object.textIcon))missingIcon(state,owner,object.textIcon,side);
+  required(object.type==='text' && !IconLibrary.isMulticolor(object.textIcon),
     'Kies een eenkleurig icoon naast de tekst.');
   required(object.textIconPosition===undefined || ['before','after'].includes(object.textIconPosition),
     'Kies vóór of achter de tekst.');
@@ -187,7 +211,7 @@ function validateState(state) {
         'Ongeldige onderlijninstelling.');
       required(e.valueFormat===undefined || (['raw','local-time','grid-power','grid-positive','grid-negative','solar-today','media-time'].includes(e.valueFormat)||DisplayModel.isChargingPlanFormat(e.valueFormat)||/^weather-day-[0-4]-(short|long|relative)$/.test(e.valueFormat)),'Onbekende waardeweergave.');
       required(e.unitMode===undefined || e.type==='value' && e.unitMode==='clock','Onbekende eenheidsmodus.');
-      if (e.type === 'icon') { required(!!IconLibrary.get(e.icon), 'Onbekend icoon.'); required(e.iconColor === undefined || /^#[0-9a-f]{6}$/i.test(e.iconColor), 'Ongeldige icoonkleur.'); }
+      if (e.type === 'icon') { if(!IconLibrary.get(e.icon))missingIcon(state,s,e.icon); required(e.iconColor === undefined || /^#[0-9a-f]{6}$/i.test(e.iconColor), 'Ongeldige icoonkleur.'); }
       if (e.type === 'rectangle') {
         required(Number.isInteger(e.radius ?? 0) && (e.radius ?? 0) >= 0 && (e.radius ?? 0) <= 120,
           'Gebruik 0–120 pixels voor de hoekradius.');
@@ -204,12 +228,12 @@ function validateState(state) {
       required(e.trendChart===undefined || e.trendChart===true && e.type==='value' &&
         !e.rainChart && !e.nativeMedia && !e.valueIcon && !e.colorScale && e.width>=8 && e.fontBoxHeight>=8,
         'Ongeldig trendgrafiekvak.');
-      validateValueColor(state,e);
-      validateTextIcon(e);
+      validateValueColor(state,e,s);
+      validateTextIcon(state,e,s);
       if(e.type==='value'&&e.nativeMedia) {
         const error=DisplayModel.checkIconValues(e.nativeMedia,choice=>choice &&
           ['icon','image','imageId'].filter(key=>choice[key]!==undefined).length===1 &&
-          (Boolean(IconLibrary.get(choice.icon))||nativeMedia.images.includes(choice.image)||
+          ((choice.icon!==undefined&&(IconLibrary.get(choice.icon)||missingIcon(state,s,choice.icon)))||nativeMedia.images.includes(choice.image)||
            Number.isInteger(choice.imageId)&&choice.imageId>=128&&choice.imageId<=159));
         required(!error,error);
       }
@@ -236,8 +260,11 @@ function validateState(state) {
       required(Array.isArray(m.topLabels) && m.topLabels.length === 2 && m.topLabels.every(label => typeof label === 'string'), 'Gebruik twee tekstvelden voor de bovenlabels.');
     }
     for (const field of ['icons','iconsOn','iconColors','iconColorsOn']) if (m[field] !== undefined) required(Array.isArray(m[field]) && m[field].length === 2, 'Een knopmodule heeft twee icoonvelden.');
-    for (const id of m.icons || []) required(id == null || !!IconLibrary.get(id), 'Onbekend knopicoon.');
-    for (const id of m.iconsOn || []) required(id == null || id === '' || !!IconLibrary.get(id), 'Onbekend knopicoon.');
+    for (const side of [0,1]) {
+      const off=m.icons?.[side],on=m.iconsOn?.[side];
+      if(off!=null&&!IconLibrary.get(off))missingIcon(state,m,off,side);
+      if(on!=null&&on!==''&&!IconLibrary.get(on))missingIcon(state,m,on,side);
+    }
     for (const color of [...(m.iconColors || []), ...(m.iconColorsOn || [])]) required(color == null || /^#[0-9a-f]{6}$/i.test(color), 'Ongeldige icoonkleur.');
     required(Array.isArray(m.actions) && m.actions.length === 2, 'Een knopmodule heeft twee acties.');
     if(m.actionTemplates!==undefined) {
@@ -266,18 +293,25 @@ function validateState(state) {
       if (measure !== null) {
         const error = ButtonFaces.checkMeasurement(measure);
         required(!error, error);
-        validateValueColor(state,measure);
+        validateValueColor(state,measure,m,side);
       }
       const layout = m.buttonLayouts?.[side];
       if (layout != null && !measure) {
         const off = String(m[side ? 'right' : 'left'] ?? '');
         const texts = [off,m.textsOn?.[side] ?? off];
         const error = ButtonFaces.checkLayout(layout, ButtonFaces.topLabel(m,side), texts);
+        // Preserve the layout validator's other errors and avoid rescanning valid layouts.
+        if(error&&layout.type===5&&Array.isArray(layout.objects)){
+          for(const object of layout.objects){
+            const id=object?.type==='icon'?object.icon:object?.type==='value'?object.valueIcon:undefined;
+            if(id&&!IconLibrary.get(id))missingIcon(state,m,id,side);
+          }
+        }
         required(!error,error);
         if (layout.type===5) for (const object of layout.objects) {
           if(object.type==='artwork')required(DevicePages.validMediaImage(DevicePages.artworkTarget(object,1,DisplayModel),1),'Controleer de bron, positie en afmetingen.');
-          validateTextIcon(object);
-          if (object.type==='value') validateValueColor(state,object);
+          validateTextIcon(state,object,m,side);
+          if (object.type==='value') validateValueColor(state,object,m,side);
         }
       }
       for (const id of ButtonFaces.colorRefs(m, side)) {
@@ -322,6 +356,11 @@ function validateState(state) {
     }
   }
   const pageError=DevicePages.check(state);
+  if(pageError&&Array.isArray(state.pageTemplates)){
+    for(const template of state.pageTemplates){
+      if(template?.buttonIcon&&!IconLibrary.get(template.buttonIcon))missingIcon(state,template,template.buttonIcon,0);
+    }
+  }
   required(!pageError,pageError);
   // This is the Studio workspace limit. The compiled design has its own panel limit.
   required(new TextEncoder().encode(JSON.stringify(state)).length <= 4 * 1024 * 1024, 'De configuratie is te groot.');

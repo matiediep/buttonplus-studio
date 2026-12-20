@@ -15,6 +15,10 @@ Volg bij ontwerp, refactoring en review ook de [actuele Homey Apps SDK-eisen](#h
 
 De firmware-update bevat het ondertekende paneelpakket 0.3.340. De ondertekende overgangsbuilds 0.3.240 en 0.3.280 bedienen panelen met slots van 2 MiB.
 
+## Ontwerp opslaan met iconen
+
+Studio controleert ook iconen in ongekoppelde bibliotheekonderdelen. Bij een onbekend icoon vermeldt de melding de icooncode en het scherm of de knop. Bij hergebruik toont Studio de eerste gekoppelde pagina. De controle zoekt deze locatie pas bij een fout. Werk bij verschillende versies eerst de editie bij die het ontwerp ontvangt. Het ontwerp en de icoonverwijzing blijven bij een validatiefout ongewijzigd.
+
 ## Homey platform and permissions
 
 Button+ Studio is an independently developed app for Homey Pro. Homey is an Athom B.V. product. Button+ Studio uses the platform's Apps SDK and Web API. The Homey runtime and the CLI's `homey-api` client are provided separately by Athom.

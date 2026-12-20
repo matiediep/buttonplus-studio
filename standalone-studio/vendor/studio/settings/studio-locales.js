@@ -1,5 +1,12 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Onbekend icoon “⟦0⟧” op bibliotheekscherm “⟦1⟧”.": ["Unknown icon “⟦0⟧” on library screen “⟦1⟧”.", "Icône inconnue « ⟦0⟧ » sur l’écran « ⟦1⟧ » de la bibliothèque.", "Unbekanntes Symbol „⟦0⟧“ auf dem Bibliotheksbildschirm „⟦1⟧“.", "Icono desconocido «⟦0⟧» en la pantalla «⟦1⟧» de la biblioteca."],
+  "Onbekend icoon “⟦0⟧” op de standaardknop van “⟦1⟧”.": ["Unknown icon “⟦0⟧” on the default button of “⟦1⟧”.", "Icône inconnue « ⟦0⟧ » sur le bouton par défaut de « ⟦1⟧ ».", "Unbekanntes Symbol „⟦0⟧“ auf der Standardtaste von „⟦1⟧“.", "Icono desconocido «⟦0⟧» en el botón predeterminado de «⟦1⟧»."],
+  "Onbekend icoon “⟦0⟧” op alle schermen.": ["Unknown icon “⟦0⟧” on all screens.", "Icône inconnue « ⟦0⟧ » sur tous les écrans.", "Unbekanntes Symbol „⟦0⟧“ auf allen Bildschirmen.", "Icono desconocido «⟦0⟧» en todas las pantallas."],
+  "Onbekend icoon “⟦0⟧” op “⟦1⟧”.": ["Unknown icon “⟦0⟧” on “⟦1⟧”.", "Icône inconnue « ⟦0⟧ » sur « ⟦1⟧ ».", "Unbekanntes Symbol „⟦0⟧“ auf „⟦1⟧“.", "Icono desconocido «⟦0⟧» en «⟦1⟧»."],
+  "Onbekend knopicoon “⟦0⟧” links op “⟦1⟧”.": ["Unknown icon “⟦0⟧” on the left button of “⟦1⟧”.", "Icône inconnue « ⟦0⟧ » sur le bouton de gauche de « ⟦1⟧ ».", "Unbekanntes Tastensymbol „⟦0⟧“ links auf „⟦1⟧“.", "Icono desconocido «⟦0⟧» en el botón izquierdo de «⟦1⟧»."],
+  "Onbekend knopicoon “⟦0⟧” rechts op “⟦1⟧”.": ["Unknown icon “⟦0⟧” on the right button of “⟦1⟧”.", "Icône inconnue « ⟦0⟧ » sur le bouton de droite de « ⟦1⟧ ».", "Unbekanntes Tastensymbol „⟦0⟧“ rechts auf „⟦1⟧“.", "Icono desconocido «⟦0⟧» en el botón derecho de «⟦1⟧»."],
+
   "Paneelontwerp verlaten?": ["Leave panel design?", "Quitter la conception du panneau ?", "Panelentwurf verlassen?", "¿Salir del diseño del panel?"],
   "Wil je de wijzigingen aan ⟦0⟧ opslaan?": ["Save your changes to ⟦0⟧?", "Enregistrer les modifications de ⟦0⟧ ?", "Änderungen an ⟦0⟧ speichern?", "¿Guardar los cambios en ⟦0⟧?"],
   "Opslaan + plaatsen op ⟦0⟧": ["Save + deploy to ⟦0⟧", "Enregistrer + déployer sur ⟦0⟧", "Speichern + auf ⟦0⟧ übertragen", "Guardar + enviar a ⟦0⟧"],
