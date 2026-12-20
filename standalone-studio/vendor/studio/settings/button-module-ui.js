@@ -100,6 +100,15 @@ function copyButtonFields(from,source,to,target,appearanceOnly=false){
  }
 }
 
+/** Use the panel return arrow without replacing the primary face for an extra gesture. */
+function applyBackButtonAppearance(bar,side,gesture){
+ if(gesture!=='click'&&(ButtonFaces.action(bar,side)!=='none'||bar[side?'right':'left']||
+    bar.icons?.[side]||ButtonFaces.topLabel(bar,side)||bar.buttonLayouts?.[side]?.type===5||
+    bar.measurements?.[side]||bar.backgroundIds?.[side]))return;
+ const arrow={icons:['back'],iconColors:['#FFC38D'],topLabels:[''],buttonLayouts:[ButtonFaces.newLayout(2)]};
+ copyButtonFields(arrow,0,bar,side,true);
+}
+
 function copySelectedModuleSide() {
  const source = editor.moduleSide ?? 0;
  const target = 1-source;

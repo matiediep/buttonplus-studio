@@ -1754,10 +1754,8 @@ function testSelectedKey(p,pg,gesture,button){
   if(current.link?.pin)return testPanelPin(node,p,pg,current.link,action);
   return testPreviewButton(node,action);
  };
- if(editor?.inlineKey)return leavePanelEditor(()=>{
-  render();
-  return follow();
- });
+ // Rendering the source again would reopen its assigned action over the destination.
+ if(editor?.inlineKey)return leavePanelEditor(follow);
  return follow();
 }
 
@@ -2092,7 +2090,9 @@ function preparePanelPart(p,pg,part,copy){
  const {design,slot,kind,side,index,template}=part;
  if(panel()!==p||page()!==pg||template&&(!design||copy))return;
  const fresh=copy||!design;
- prepareDesignDraft(design?.id,kind,fresh);
+ // A new panel bar has no sample text on either physical key.
+ const blank=kind==='modules'&&!design?{left:'',right:''}:null;
+ prepareDesignDraft(design?.id,kind,fresh,blank);
  if(fresh){
   const id=editor.item.id;
   if(copy)editor.item=structuredClone({...design,id});

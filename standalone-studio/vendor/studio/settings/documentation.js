@@ -454,9 +454,9 @@ const deviceOverviewNavigationGuide={
 };
 for(const [lang,guide] of Object.entries(deviceOverviewNavigationGuide)) content[lang].design.push(guide);
 const panelSettingsGuide={
- nl:'De groene groepen bij Paneelinstellingen zijn eerst ingeklapt. Klik op een kop om de instellingen te openen. Kies voor het verwijderen van de huidige pagina <strong>Pagina-instellingen → Algemeen → Pagina verwijderen</strong> en bevestig.',
- en:'Panel settings opens with all groups collapsed. Select a green heading to expand a group. To remove the current page, choose <strong>Page settings → General → Delete page</strong> and confirm.',
- fr:'Dans les réglages du panneau, tous les groupes sont initialement repliés. Sélectionnez un titre vert pour ouvrir un groupe. Pour supprimer la page actuelle, choisissez <strong>Réglages de la page → Général → Supprimer la page</strong> et confirmez.',
+ nl:'Kies bij eenmaal indrukken Terug naar herkomstpagina om de geselecteerde knop een terugpijl te geven. De groene groepen bij Paneelinstellingen zijn eerst ingeklapt. Klik op een kop om de instellingen te openen. Kies voor het verwijderen van de huidige pagina <strong>Pagina-instellingen → Algemeen → Pagina verwijderen</strong> en bevestig.',
+ en:'Assign the return action to a single press to give the selected button a back arrow. Panel settings opens with all groups collapsed. Select a green heading to expand a group. To remove the current page, choose <strong>Page settings → General → Delete page</strong> and confirm.',
+ fr:'Associez le retour à la page d’origine à un appui simple pour afficher une flèche de retour sur la touche sélectionnée. Dans les réglages du panneau, tous les groupes sont initialement repliés. Sélectionnez un titre vert pour ouvrir un groupe. Pour supprimer la page actuelle, choisissez <strong>Réglages de la page → Général → Supprimer la page</strong> et confirmez.',
  de:'Die Gruppen in den Paneleinstellungen sind zunächst eingeklappt. Klicken Sie zum Öffnen auf eine grüne Überschrift. Wählen Sie zum Löschen der aktuellen Seite <strong>Seiteneinstellungen → Allgemein → Seite löschen</strong> und bestätigen Sie.',
  es:'Los grupos de ajustes del panel se muestran plegados. Selecciona un encabezado verde para abrir un grupo. Para eliminar la página actual, elige <strong>Ajustes de página → General → Eliminar página</strong> y confirma.'
 };

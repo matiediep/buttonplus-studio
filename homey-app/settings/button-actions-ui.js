@@ -274,6 +274,8 @@ document.addEventListener('change', event=>{
    const next=mode==='mqtt' ? MqttModel.encode(mqttDefault(true)) :
     ['toggle','on','off'].includes(mode) ? `${mode}|${switchTarget}` : mode;
    ButtonFaces.setAction(buttons,side,next,gesture);
+   if(next==='back'&&savedAction!=='back'&&editor.kind==='modules')
+    applyBackButtonAppearance(buttons,Number(side),gesture);
   }
  } else if (screenSide!==undefined) {
   const target=ButtonFaces.screenTarget(savedAction);

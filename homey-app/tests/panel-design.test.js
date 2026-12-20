@@ -22,7 +22,9 @@ for(const edition of editions){
    screen:()=>null,moduleBy:id=>state.modules.find(x=>x.id===id),panel:()=>p,page:()=>pg,
    document:{addEventListener(){}},render(){},mark(){},selectPage(){},$:()=>null,
    deviceHTML:panel=>String(panel.count),esc:String,actionOption:id=>id,studioError:String,toast:assert.fail});
+  ui.document.addEventListener=(type,listener)=>{if(type==='change'&&!ui.actionChange)ui.actionChange=listener;};
   vm.runInContext(readFileSync(file('button-actions-ui'),'utf8'),ui);
+  ui.document.addEventListener=()=>{};
   vm.runInContext(readFileSync(file('device-pages-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
@@ -326,6 +328,53 @@ for(const edition of editions){
   assert.equal((bar().match(/disabled/g)||[]).length,4);
   await press('click');
   assert.equal(calls.length,4);
+ });
+ test(edition+' assigns the back arrow only to the chosen key and leaves empty neighbours blank',()=>{
+  for(const side of [0,1]){
+   const {ui,p,pg}=fixture();
+   const studio=readFileSync(file('studio'),'utf8');
+   vm.runInContext(studio.slice(studio.indexOf('function prepareDesignDraft'),studio.indexOf('function redrawEditorAt')),ui);
+   Object.assign(ui,{catalog:{devices:[]},NumericActions:require(file('numeric-actions')),redrawEditorAt(){}});
+   const index=4+side;
+   ui.inspectDesignKey(index);
+   ui.preparePanelPart(p,pg,ui.panelPart(p,pg,index),false);
+   const item=ui.editor.item;
+   const change=gesture=>ui.actionChange({target:{dataset:{buttonActionMode:side+'-'+gesture},value:'back'}});
+   change('click');
+   assert.equal(item.left,'');
+   assert.equal(item.right,'');
+   assert.equal(item.actions[side],'back');
+   assert.equal(item.actions[1-side],'none');
+   assert.equal(ui.ButtonFaces.layoutFace(ui.state,item,side,false).icon,'back');
+   assert.equal(ui.ButtonFaces.layoutFace(ui.state,item,1-side,false).icon,null);
+   item.icons[side]='home';
+   change('double');
+   assert.equal(item.icons[side],'home');
+   assert.equal(item.doubleActions[side],'back');
+   ui.actionChange({target:{dataset:{buttonActionMode:(1-side)+'-click'},value:'back'}});
+   assert.equal(item.icons[side],'home');
+   assert.equal(item.icons[1-side],'back');
+  }
+ });
+ test(edition+' returns to the origin without reopening the previous bar over its own keys',async()=>{
+  const {ui,p,pg}=fixture();
+  const origin=p.pages[1];
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function prepareDesignDraft'),studio.indexOf('function redrawEditorAt'))+
+   studio.slice(studio.indexOf('function selectPage(id,'),studio.indexOf('// Apply the same coordinates')),ui);
+  Object.assign(ui,{catalog:{devices:[]},pageId:pg.id,page:()=>p.pages.find(q=>q.id===ui.pageId),
+   MqttModel:require(file('mqtt-model')),NumericActions:require(file('numeric-actions')),actionLabel:String,
+   panelKeyNodes:()=>Array(6).fill({getAttribute:()=>null,closest:()=>null}),fixedGestureKeys:()=>[]});
+  ui.state.modules[0].actions=['none','back'];
+  const original=structuredClone(p.pages);
+  ui.rememberPreviewLocation(p,origin,false);
+  ui.render=()=>ui.prepareAssignedPanelAction(p,ui.page());
+  ui.inspectDesignKey(3);
+  assert.equal(ui.editor.placement.page,pg.id);
+  await ui.panelDesignAction({isConnected:true},'test-key','click');
+  assert.equal(ui.page(),origin);
+  assert.equal(ui.editor,null);
+  assert.deepEqual(p.pages,original);
  });
  test(edition+' keeps the PIN interstitial on navigation tests and ignores disconnected buttons',async()=>{
   const {ui,pg}=fixture();
