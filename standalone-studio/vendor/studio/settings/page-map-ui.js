@@ -1310,9 +1310,11 @@ function defaultFaceText(name){
  return new TextDecoder().decode(bytes.subarray(0,45),{stream:true}).trimEnd()+'…';
 }
 
-/** Fit one short name on a line and allow a second line for longer page names. */
-function defaultFaceFit(text){
- return DevicePages.shortcutLabel(text)===text?{mode:'shrink',min:6}:{mode:'wrapShrink',lines:2,min:6};
+/** Prefer a readable second row over tiny type. Keep a single word intact a little longer. */
+function defaultFaceFit(text,layout){
+ const single=autoValueFontSize(text,160,ButtonFaces.hasLabel(layout.type)?57:80,layout);
+ const readable=/\s/u.test(text)?22:16;
+ return single>=readable?{mode:'shrink',min:6}:{mode:'wrapShrink',lines:2,min:6};
 }
 
 /** Give generated labels the same single-line sizing for icons, text and values. */
@@ -1327,7 +1329,7 @@ function prepareDefaultButtonLayout(layout,type){
  const name=defaultFaceText(defaultName);
  if(type===1||type===4){
   if(!item.left?.trim())item.left=name;
-  if(layout.size==='auto')layout.textFit??=defaultFaceFit(item.left);
+  if(layout.size==='auto')layout.textFit??=defaultFaceFit(item.left,layout);
  }
  if(!ButtonFaces.hasLabel(type))return;
  const label=DevicePages.shortcutLabel(name)||'→';
@@ -1351,14 +1353,14 @@ function defaultButtonDraft(pg,template){
   if(layout?.size==='auto'&&copy.left===defaultFaceText(name)){
    const hidden=![1,4].includes(layout.type);
    if(!layout.textFit||hidden&&layout.textFit.mode==='wrap'&&Object.keys(layout.textFit).length===1)
-    layout.textFit=defaultFaceFit(copy.left);
+    layout.textFit=defaultFaceFit(copy.left,layout);
   }
   return copy;
  }
  const label=template?DevicePages.shortcutLabel(name)||'→':defaultFaceText(name);
  const layout=ButtonFaces.newLayout(template?3:1);
  if(template)fitDefaultButtonLabel(layout);
- else layout.textFit=defaultFaceFit(label);
+ else layout.textFit=defaultFaceFit(label,layout);
  const item={id:'default',name:studioT('Standaardknop'),left:template?'':label,right:'',topLabels:[template?label:'',''],
   actions:['none','none'],buttonLayouts:[layout,null]};
  if(template)item.icons=[template.buttonIcon||DevicePages.shortcutIcons[template.kind]||'next',null];
@@ -2248,7 +2250,8 @@ function panelDesignChange(input){
   if(!pg.templateId)editor.defaultName=name;
   if(!pg.templateId&&!pg.defaultButton&&!inlineDesignChanged()){
    editor.item.left=defaultFaceText(name);
-   editor.item.buttonLayouts[0].textFit=defaultFaceFit(editor.item.left);
+   const layout=editor.item.buttonLayouts[0];
+   layout.textFit=defaultFaceFit(editor.item.left,layout);
    editor.original=JSON.stringify(editor.item);
    const label=$('[data-face-text]');
    if(label)label.value=editor.item.left;

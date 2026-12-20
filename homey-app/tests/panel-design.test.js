@@ -29,6 +29,7 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
   ui.newStudioUuid=require('node:crypto').randomUUID;
   const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext('let valueFontContext;'+studio.slice(studio.indexOf('function autoValueFontSize('),studio.indexOf('function measurePanelText(')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function hasSelectedScreenObject()'),studio.indexOf('function syncScreenObjectTools()')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function inlineDesignChanged()'),studio.indexOf('function closeModal()')),ui);
   vm.runInContext(studio.slice(studio.indexOf('const screenAddGlyphs'),studio.indexOf('function designEditorWorkspace'))+
@@ -861,6 +862,29 @@ for(const edition of editions){
   assert.equal(layout.labelSize,14);
   assert.equal(layout.labelFit.mode,'ellipsis');
   assert.equal(pg.defaultButton,undefined);
+ });
+ test(edition+' uses the measured width for a new text key and carries its fit to a page link',()=>{
+  const {ui,p,pg}=fixture();
+  const target=p.pages[1];
+  const measure=text=>({actualBoundingBoxLeft:0,actualBoundingBoxRight:[...text].reduce((n,c)=>n+(c==='i'?20:70),0),
+   actualBoundingBoxAscent:72,actualBoundingBoxDescent:20});
+  ui.document.createElement=()=>({getContext:()=>({measureText:measure})});
+  target.name='i'.repeat(18);
+  assert.equal(ui.defaultButtonDraft(target).buttonLayouts[0].textFit.mode,'shrink');
+  target.name='Verlichting keuken';
+  assert.equal(target.name.length,18);
+  const button=DevicePages.navigationKeys(p)[4];
+  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  const saved=ui.moduleBy(pg.modules[1]);
+  assert.equal(saved.left,target.name);
+  const {textFit,size}=saved.buttonLayouts[0];
+  assert.equal(textFit.mode,'wrapShrink');
+  assert.equal(textFit.lines,2);
+  const em=DisplayModel.fontFamily(saved.buttonLayouts[0]).em;
+  const fit=DisplayModel.fitTextRows(saved.left,160,80,size,textFit,(line,n)=>({width:measure(line).actualBoundingBoxRight*n*em/100,height:n}));
+  assert.deepEqual(fit.lines,['Verlichting','keuken']);
+  assert.ok(fit.complete);
+  assert.ok(fit.size>ui.autoValueFontSize(saved.left,160,80,saved.buttonLayouts[0]));
  });
  test(edition+' fits long and accented titles within the panel byte limits',()=>{
   const {ui,pg}=fixture();
