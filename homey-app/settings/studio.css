@@ -1203,9 +1203,15 @@ button.publish-needed{color:#8a4b0b;background:#fff0d6;border-color:#d9b16b}
   cursor: grab;
 }
 .free-button-canvas > .free-canvas-field.selected {
-  z-index: 1;
   overflow: visible;
-  background: #3d474d;
+}
+/* Only the selection frame and handles rise above overlapping objects. */
+.free-button-canvas > .free-canvas-field.selected::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 19;
   box-shadow: inset 0 0 0 1px #71e7b2;
 }
 .free-field-content {
@@ -2236,9 +2242,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 
 #module-display > .screen-editor-sections {margin-block-end:8px}
 
-.free-button-preview > div:not(.free-field-shape){z-index:1}
-.free-button-preview > .free-field-shape,.free-button-canvas > .free-field-shape.selected{z-index:0}
-.free-button-canvas > .free-canvas-field.selected:not(.free-field-shape){z-index:2}
 .free-shape-content{display:block;width:100%;height:100%}
 
 #modal [data-incident-topics]{display:grid;gap:12px;margin:12px 0}

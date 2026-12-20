@@ -128,7 +128,7 @@ for(const edition of editions)for(const free of [false,true]){
  });
  if(free)test(name+' keeps a shape behind text regardless of its index',()=>{
   const f=fixture(edition,true),[first,second,shape]=f.nodes;
-  shape.classList.contains=key=>key==='free-field-shape';
+  f.canvas.children=[shape,first,second];
   f.hit([second,first,shape]);
   assert.deepEqual([f.press(),f.press(),f.press(),f.press()],[1,0,2,1]);
  });

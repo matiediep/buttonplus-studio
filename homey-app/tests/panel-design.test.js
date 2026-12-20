@@ -96,6 +96,32 @@ for(const edition of editions){
   assert.deepEqual(Array.from(ui.editor.freeMulti[1]),[2,0]);
   assert.match(ui.freeObjectTools(-1),/data-back-free-objects[^>]* disabled>/);
  });
+ test(edition+' keeps the selected button content in preview order after single and multiple layer moves',()=>{
+  const {ui}=fixture();
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  Object.assign(ui,{BackgroundAssets:{get:()=>null},freeFieldContent:o=>'item-'+o.id,
+   freeFieldStyle:()=>'',resizeHandlesHTML:()=>'',screenDragGuidesHTML:()=>'',redrawEditorAt(){}});
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  for(const selection of [[2],[2,3]]){
+   const objects=['icon','rectangle','artwork','text','circle'].map((type,id)=>({type,id}));
+   const layout={type:5,objects};
+   ui.editor={kind:'modules',inlineKey:true,moduleSide:0,freeFields:[2],freeMulti:[selection.length>1?selection:null],
+    item:{buttonLayouts:[layout]}};
+   ui.selectFreeField=(index,multi)=>{ui.editor.freeFields[0]=index;ui.editor.freeMulti[0]=multi;};
+   ui.moveFreeSelectionBack();
+   const canvas=ui.freeButtonEditorCanvas(ui.editor.item,0);
+   const preview=ui.freeButtonPreview(layout);
+   const order=markup=>markup.match(/item-\d/g);
+   assert.deepEqual(order(canvas),selection.length===1?['item-1','item-4','item-2','item-0','item-3']:
+    ['item-1','item-4','item-2','item-3','item-0']);
+   assert.deepEqual(order(canvas),order(preview));
+   assert.equal(canvas.match(/free-canvas-field selected/g).length,selection.length);
+   for(const match of canvas.matchAll(/data-free-field="(\d+)"[^>]*>\s*<span[^>]*>item-(\d+)/g))
+    assert.equal(objects[Number(match[1])].id,Number(match[2]));
+  }
+  assert.equal(/\.free-canvas-field\.selected(?!::)[^{}]*\{[^}]*z-index\s*:/.test(css),false);
+  assert.match(css,/\.free-canvas-field\.selected::after\s*\{[^}]*pointer-events: none;[^}]*z-index: 19;/);
+ });
  test(edition+' copies selected objects in layer order as one operation',()=>{
   const {ui}=fixture();
   const studio=readFileSync(file('studio'),'utf8');

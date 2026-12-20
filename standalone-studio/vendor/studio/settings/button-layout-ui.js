@@ -235,6 +235,13 @@ function moduleEditorScreenPreview(module,side) {
  </div>`;
 }
 
+// Paint shapes first, retaining the original editing index and order within each layer.
+function freeDrawingOrder(objects){
+ return objects.map((object,index)=>({object,index})).sort((a,b)=>
+  Number(DisplayModel.isShape(b.object))-Number(DisplayModel.isShape(a.object)));
+}
+
+// Render in the same order as the unselected button preview.
 function freeButtonEditorCanvas(module,side) {
  const layout=activeFreeButtonLayout(module,side);
  if (!layout) return '';
@@ -244,8 +251,8 @@ function freeButtonEditorCanvas(module,side) {
  const backgroundControl=background?`<button type="button" class="free-canvas-background" data-free-background
   aria-controls="free-button-background-panel" aria-label="${studioT('Achtergrond')}" aria-expanded="${Boolean(editor.buttonBackgroundOpen?.[side])}">
   ${backgroundImage(background,'mini-screen-background')}</button>`:'';
- return `<div data-free-canvas class="free-button-preview free-button-canvas${indices.length>1?' multiple':''}">${backgroundControl}${objects.map((object,index)=>
-  `<div class="free-canvas-field${indices.includes(index)?' selected':''}${isFreeShape(object)?' free-field-shape':''}" style="${esc(freeFieldStyle(object))}" data-free-field="${index}"
+ return `<div data-free-canvas class="free-button-preview free-button-canvas${indices.length>1?' multiple':''}">${backgroundControl}${freeDrawingOrder(objects).map(({object,index})=>
+  `<div class="free-canvas-field${indices.includes(index)?' selected':''}" style="${esc(freeFieldStyle(object))}" data-free-field="${index}"
     tabindex="0" aria-label="${esc(studioT(object.type==='artwork'&&object.preference==='mqtt'?'MQTT-afbeelding':freeFieldNames[object.type]))} ${index+1}">
     <span class="free-field-content">${freeFieldContent(object)}</span>
     ${resizeHandlesHTML()}
@@ -710,13 +717,9 @@ function freeFieldStyle(object) {
  return `left:${x/1.6}%;top:${y/0.8}%;width:${width/1.6}%;height:${height/0.8}%;--face-size:${px/1.6}cqw;${DisplayModel.fontStyle(object)};color:${color}`;
 }
 
-function isFreeShape(object) {
- return object.type==='rectangle'||object.type==='circle';
-}
-
 function freeFieldContent(object) {
  if(object.type==='artwork')return artworkPreview(object);
- if(isFreeShape(object)){
+ if(DisplayModel.isShape(object)){
   const fill=ColorPalette.fieldColor(state,object,'color','#27343C');
   return `<svg class="free-shape-content" viewBox="0 0 ${object.width} ${object.height}" aria-hidden="true">${BackgroundAssets.shapeMarkup(object,{...object,x:0,y:0},fill)}</svg>`;
  }
@@ -731,7 +734,8 @@ function freeFieldContent(object) {
   ? `<img draggable="false" alt="" src="${esc('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(object.svg))}">` : '';
 }
 
+// Preview the same content without the selection frame and resize handles.
 function freeButtonPreview(layout) {
- return `<div class="free-button-preview">${layout.objects.map(object =>
-  `<div class="${isFreeShape(object)?'free-field-shape':''}" style="${esc(freeFieldStyle(object))}">${freeFieldContent(object)}</div>`).join('')}</div>`;
+ return `<div class="free-button-preview">${freeDrawingOrder(layout.objects).map(({object}) =>
+  `<div style="${esc(freeFieldStyle(object))}">${freeFieldContent(object)}</div>`).join('')}</div>`;
 }

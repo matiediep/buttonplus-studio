@@ -2483,9 +2483,8 @@ function objectPointerTarget(event,canvas,hit,selection,multiple){
  if(!hit||handle||multiple||event.ctrlKey||event.metaKey||selection.length!==1)return {node:hit,handle};
  const layers=canvas.ownerDocument.elementsFromPoint(event.clientX,event.clientY);
  const hits=new Set(layers.map(target=>target.closest('[data-element],[data-free-field]')));
- // The DOM follows drawing order except that free button shapes always sit behind other fields.
+ // Both canvases emit objects in drawing order, independently of selection.
  const stack=Array.from(canvas.children).filter(node=>hits.has(node)).reverse();
- if(hit.hasAttribute('data-free-field'))stack.sort((a,b)=>Number(a.classList.contains('free-field-shape'))-Number(b.classList.contains('free-field-shape')));
  const depth=stack.findIndex(node=>Number(node.dataset.element??node.dataset.freeField)===selection[0]);
  if(depth<0)return {node:hit};
  const node=stack[depth];
