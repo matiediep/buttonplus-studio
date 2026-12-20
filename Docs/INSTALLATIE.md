@@ -118,6 +118,8 @@ Een aantoonbaar ongewijzigde Desktop-startindeling maakt plaats voor een Home As
 
 ## Button+ Studio Desktop installeren en bijwerken
 
+In de **Snelstartgids** van Homey en Home Assistant vind je bij stap 2 de directe download voor Mac (Apple Silicon) of Windows (x64). Op een telefoon of bij een onbekend platform zie je beide opties. De gids kiest de nieuwste stabiele versie voor jouw platform. Ontbreekt die, dan krijg je de nieuwste beschikbare bèta met het versienummer en de aanduiding **beta**. Kan Studio de versies niet ophalen, dan blijft de link naar de releasepagina beschikbaar.
+
 Open de [openbare releases voor Studio Desktop](https://github.com/matiediep/buttonplus-studio/releases) en kies de release die je wilt installeren. Een versie met **Pre-release** is een bèta. Controleer het downloadbestand met `SHA256SUMS.txt` bij die release.
 
 - **Mac met Apple Silicon**. Open de DMG en sleep Button+ Studio Desktop naar **Programma’s**. Start daar de app. De release-opmerkingen vermelden de ondertekening en notarisatie.
