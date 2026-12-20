@@ -1390,7 +1390,11 @@ function designPagePicker(p,pg){
   ${['live','sample'].includes(panelDesign.mode)?'':`<button type="button" class="compose-add" data-action="compose-add"
    aria-label="${studioT('Pagina toevoegen')}" title="${studioT('Pagina toevoegen')}" ${p.pages.length>=15?'disabled':''}>
    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>`}
-  <button type="button" class="compose-manage" data-action="compose-manage" aria-expanded="${panelDesign.mode==='manage'}" title="${studioT('Pagina beheren')}" aria-label="${studioT('Pagina beheren')}">•••</button>
+  <button type="button" class="compose-manage" data-action="compose-manage" aria-expanded="${panelDesign.mode==='manage'}" title="${studioT('Pagina beheren')}" aria-label="${studioT('Pagina beheren')}">
+   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+    <path d="M10 1h4l.5 2.5 1.6.7 2.2-1.4 2.9 2.9-1.4 2.2.7 1.6L23 10v4l-2.5.5-.7 1.6 1.4 2.2-2.9 2.9-2.2-1.4-1.6.7L14 23h-4l-.5-2.5-1.6-.7-2.2 1.4-2.9-2.9 1.4-2.2-.7-1.6L1 14v-4l2.5-.5.7-1.6-1.4-2.2 2.9-2.9 2.2 1.4 1.6-.7Z"/>
+    <circle cx="12" cy="12" r="3.5"/>
+   </svg></button>
  </div>`;
 }
 

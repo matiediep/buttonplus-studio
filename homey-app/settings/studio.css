@@ -2450,7 +2450,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-picker{display:flex;align-items:center;gap:10px;padding:13px 16px;flex-wrap:wrap}
 #app .compose-picker label{flex:1 1 152px;flex-wrap:nowrap;gap:10px;font-weight:600}
 #app .compose-picker select{flex:1;width:0;min-width:100px;padding-block:8px}
-#app .compose-work .compose-picker button:is(.compose-add,.compose-manage),#modal .compose-picker button.compose-add{
+#app .compose-work .compose-picker button:is(.compose-add,.compose-manage),#modal .compose-picker button:is(.compose-add,.compose-manage){
  display:inline-grid;place-items:center;min-height:36px;min-width:36px;padding:6px;border-radius:9px;color:#146453
 }
 #app .compose-work .compose-picker button.compose-add{background:#e8f5ee;border-color:#bddbcb}
@@ -2463,7 +2463,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-screen .object-title{font-size:15px;min-width:0;flex:1}
 #app .compose-screen:has(.editorprops>.compose-tabs)>.object-toolbar{display:none}
 #app .compose-screen .editorprops>.compose-tabs{margin-bottom:10px}
-:is(#app,#modal) button.compose-manage{padding:5px 10px;min-height:36px;color:#146453;letter-spacing:2px}
+.compose-picker button svg{pointer-events:none}
 /* Compact test strip, separate from the inspector's gesture selection. */
 #app .compose-tests{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;padding:8px;border-block:1px solid #dfe9e5;background:#f6faf8}
 #app .compose-work .compose-tests button.compose-preview-start{display:inline-flex;min-height:32px;padding:4px 6px;border:0;background:transparent;align-items:center;gap:5px;margin-right:4px;color:#465e57;font-size:13px;font-weight:600}

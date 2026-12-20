@@ -230,7 +230,9 @@ for(const edition of editions){
    studio.slice(studio.indexOf('function screenMultiSelectButton()'),studio.indexOf('function screenObjectToolbar')),ui);
   const html=()=>ui.panelDesignView(p,pg,false);
   assert.match(html(),/data-compose-page[\s\S]*compose-add[\s\S]*compose-manage/);
-  assert.doesNotMatch(ui.designPagePicker(p,pg),/Startpagina/);
+  const picker=ui.designPagePicker(p,pg);
+  assert.doesNotMatch(picker,/Startpagina|•••/);
+  assert.match(picker,/data-action="compose-manage"[^>]*aria-label="Pagina beheren">\s*<svg[^>]*aria-hidden="true"/);
   assert.doesNotMatch(html(),/screen-multiselect|Naam in de bibliotheek/);
   assert.match(html(),/compose-tests[^]*compose-copy[^]*data-action="remove-element" disabled/);
   ui.editor={kind:'screens',inlineKey:true,inlineScreen:true,item:structuredClone(original),screenSelection:[]};
