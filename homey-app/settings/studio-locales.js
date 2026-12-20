@@ -7771,6 +7771,7 @@ const StudioMessages = {
   "geselecteerd object": ["selected object","objet sélectionné","Ausgewähltes Objekt","objeto seleccionado"],
   "Op alle pagina’s zichtbaar": ["Visible on all pages","Visible sur toutes les pages","Sichtbar auf allen Seiten","Visible en todas las páginas"],
   "Verbergen op de huidige pagina": ["Hide on the current page","Masquer sur la page actuelle","Verstecken auf der aktuellen Seite","Ocultar en la página actual"],
+  "Waardeopmaak": ["Value formatting","Mise en forme de la valeur","Wertformatierung","Formato del valor"],
   "Waardeweergave": ["Value display","Affichage de la valeur","Wertanzeige","Visualización del valor"],
   "Icoon toevoegen": ["Add icon","Ajouter une icône","Icon hinzufügen","Agregar icono"],
   "Links": ["Left","Gauche","Links","Izquierda"],

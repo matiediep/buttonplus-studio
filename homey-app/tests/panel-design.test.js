@@ -1001,6 +1001,34 @@ for(const edition of editions){
   assert.match(inspect(),/data-default-section="objects" >Voorbeeld/);
   assert.equal(inspect().match(/Voorbeeld/g).length,1);
  });
+ test(edition+' separates value settings and formatting on displays and free buttons',()=>{
+  const {ui}=fixture();
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('const readingValueFormats ='),studio.indexOf('function objectTextIconFields('))+
+   studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf('async function selectScreenButton(')),ui);
+  const blank=()=>'';
+  Object.assign(ui,{editor:{},valueSourceEditor:()=>'SOURCE',capabilityFor:e=>({type:e.kind||'number'}),
+   MqttModel:{isMqtt:s=>s==='mqtt'},iconValueDrafts:new WeakMap(),elementFontField:blank,readingAlignmentField:blank,
+   elementUnderlineField:blank,elementUnderlineColorField:blank,textFitFields:blank,valueIconFields:blank,
+   colorScaleFields:blank,unitOptions:blank,actionOption:blank,textFontFields:blank,designColorField:blank,
+   screenEditorSections:(_id,fields)=>fields.map(([,label,body])=>label+body).join(''),elementPageFields:blank,screenPositionFields:blank});
+  const value={type:'value',source:'device',unit:'kW',rounding:2,decimals:2};
+  for(const mode of ['screen','button','page']){
+   ui.editor.placement={defaultButton:mode==='page'};
+   const render=e=>mode==='screen'?ui.objectPropertyTabs(e,ui.screenMeasurementFields(e)):ui.freeSelectedFields(e,0);
+   const html=render(value);
+   const [content,style]=html.split('data-object-group="style"');
+   assert.match(content,/Waarde-instellingenSOURCE[^]*kW/);
+   assert.doesNotMatch(content,/Afronding|Waardeweergave/);
+   assert.match(style,/Waardeopmaak[^]*Afronding[^]*Waardeweergave[^]*Tekstopmaak/);
+   assert.match(style,mode==='screen'?/data-prop="rounding"/:/data-object-field="decimals"/);
+   const mqtt=render({...value,source:'mqtt'});
+   assert.match(mqtt,/Waardeopmaak[^]*Afronding/);
+   assert.doesNotMatch(mqtt,/Waardeweergave/);
+   assert.doesNotMatch(render({...value,source:'mqtt',kind:'text'}),/Waardeopmaak|Waardeweergave|Afronding/);
+  }
+ });
  test(edition+' uses the display property tabs with button pixel bounds for a free default button',async()=>{
   const {ui}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);

@@ -785,7 +785,7 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=page-button-name').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=value-style').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
    if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=wifi-hourly'));
@@ -1882,6 +1882,14 @@ function readingUnitFields(element, presetAttributes, inputAttributes, includeCl
  </label>`;
 }
 
+// Keep source and unit in Content and omit Formatting when neither control applies.
+function measurementSections(content,rounding,format){
+ const sections=[['settings','Waarde-instellingen',content]];
+ if(rounding||format)sections.push(['value-format','Waardeopmaak',rounding+format]);
+ return sections;
+}
+
+/** Assemble the available fields for a display value or chart. */
 function screenMeasurementFields(e) {
  const secondary=[...new Set([e.nativeMedia?.source,e.nativeMedia?.meter?.reference])]
   .filter(source=>source&&source!==e.source);
@@ -1894,29 +1902,31 @@ function screenMeasurementFields(e) {
   ['color','Kleur',designColorField('Kleur','data-prop="colorId"',e)]
  ];
  const capability = capabilityFor(e);
- const mqtt = MqttModel.isMqtt(e.source);
- const unitFields = !mqtt || capability?.type==='number' ?
-  readingUnitFields(e,'data-unit-preset','data-prop="unit"') +
-  readingRoundingField(e.rounding,'data-prop="rounding"') : `<label class="field"><span>${studioT("Eenheid kiezen")}</span>
-  <select data-unit-preset>${unitOptions(e,true)}</select></label>
-  <p class="muted">${studioT("Eigen eenheden en afronding zijn beschikbaar voor numerieke MQTT-waarden.")}</p>`;
- const valueFormat = mqtt ? '' : readingValueFormatField(e,'data-prop="valueFormat"');
- const sections=[['settings','Waarde-instellingen',sources+(e.nativeMedia?'':unitFields+valueFormat)]];
  if(!e.nativeMedia){
+  const mqtt=MqttModel.isMqtt(e.source);
+  const numeric=!mqtt||capability?.type==='number';
+  const unit=numeric?readingUnitFields(e,'data-unit-preset','data-prop="unit"'):
+   `<label class="field"><span>${studioT("Eenheid kiezen")}</span>
+    <select data-unit-preset>${unitOptions(e,true)}</select></label>
+    <p class="muted">${studioT("Eigen eenheden en afronding zijn beschikbaar voor numerieke MQTT-waarden.")}</p>`;
+  const sections=measurementSections(sources+unit,
+   numeric?readingRoundingField(e.rounding,'data-prop="rounding"'):'',
+   mqtt?'':readingValueFormatField(e,'data-prop="valueFormat"'));
   sections.push(
    ['text','Tekstopmaak',elementFontField(e)+readingAlignmentField(e.textAlign||'left','data-prop="textAlign"')+elementUnderlineField(e)+(e.unitMode==='clock'?'':textFitFields(e,'screen'))],
    ['icon','Icoon',valueIconFields(e,true,{screen:true})],
    ['color','Kleur',colorScaleFields(e,capability,{includeIcon:false,screen:true})+elementUnderlineColorField(e)]
   );
- } else {
-  sections.push(['value-media','Indeling',iconValueFields(e,e.nativeMedia.source ? capabilityFor({source:e.nativeMedia.source}) : capability)]);
-  if(!e.nativeMedia.meter)sections.push(['text','Tekstopmaak',elementFontField(e)]);
-  const color=e.nativeMedia.meter ?
-   (e.nativeMedia.meter.style==='bars'?colorScaleFields(e,capability,{includeIcon:false,percentage:true,screen:true}):designColorField('Kleur','data-prop="colorId"',e)) :
-   designColorField('Icoonkleur','data-prop="iconColorId"',e,'iconColor');
-  sections.push(['color','Kleur',color]);
+  if(iconValueDrafts.has(e))sections.push(['value-media','Indeling',iconValueFields(e,capability)]);
+  return sections;
  }
- if(!e.nativeMedia&&iconValueDrafts.has(e))sections.push(['value-media','Indeling',iconValueFields(e,capability)]);
+ const sections=[['settings','Waarde-instellingen',sources]];
+ sections.push(['value-media','Indeling',iconValueFields(e,e.nativeMedia.source ? capabilityFor({source:e.nativeMedia.source}) : capability)]);
+ if(!e.nativeMedia.meter)sections.push(['text','Tekstopmaak',elementFontField(e)]);
+ const color=e.nativeMedia.meter ?
+  (e.nativeMedia.meter.style==='bars'?colorScaleFields(e,capability,{includeIcon:false,percentage:true,screen:true}):designColorField('Kleur','data-prop="colorId"',e)) :
+  designColorField('Icoonkleur','data-prop="iconColorId"',e,'iconColor');
+ sections.push(['color','Kleur',color]);
  return sections;
 }
 
@@ -1966,7 +1976,7 @@ function elementProps(e) {
  return objectPropertyTabs(e,fields);
 }
 
-/** Group the same property sections on the display and the free default button. */
+/** Group the same property sections on the display and free button layouts. */
 function objectPropertyTabs(e,fields,button=false){
  const content=fields.filter(([id])=>id==='settings'||id==='shape'||id==='image'||id==='icon'&&e.type==='icon');
  const style=fields.filter(field=>!content.includes(field));
@@ -1981,7 +1991,7 @@ function objectPropertyTabs(e,fields,button=false){
 function screenPropertyTabs(e,groups){
  const active=groups.some(([id])=>id===editor.objectGroup)?editor.objectGroup:groups[0][0];
  const heading=editor.inlineScreen?`<div class="object-heading"><h3 class="object-title">${esc(screenObjectInfo(e).name)}</h3>${screenObjectsBack()}</div>`:'';
- return `<div class="${editor.inlineScreen||editor.placement?.defaultButton?'compose-tabs':'module-groups'}" role="group" aria-label="${studioT('Eigenschappen')}">${groups.map(([id,label])=>
+ return `<div class="${editor.inlineScreen||editor.inlineKey&&!editor.drawTemplateButton?'compose-tabs':'module-groups'}" role="group" aria-label="${studioT('Eigenschappen')}">${groups.map(([id,label])=>
   `<button type="button" data-action="object-group" data-value="${id}" aria-pressed="${id===active}" aria-controls="object-${id}">${studioT(label)}</button>`).join('')}</div>
   ${heading}
   ${groups.map(([id,,items])=>`<div id="object-${id}" data-object-group="${id}" ${active===id?'':'hidden'}>${screenEditorSections('object-'+id,items)}</div>`).join('')}`;
@@ -2210,8 +2220,9 @@ function selectPage(id, fromPreview = false) {
 function updateObjectPosition(input){
  const axis=input.dataset?.positionAxis;
  if(!['x','y'].includes(axis))return;
- if(editor?.placement?.defaultButton){
-  const index=Number(input.closest('[data-free-object]')?.dataset.freeObject);
+ const free=input.closest?.('[data-free-object]');
+ if(free?.dataset?.freeObject!==undefined){
+  const index=Number(free.dataset.freeObject);
   const object=freeMeasurement(index);
   if(!object)return;
   object[axis]=input.valueAsNumber;

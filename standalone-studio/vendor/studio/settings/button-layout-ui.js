@@ -281,6 +281,7 @@ function freeSelectedFields(object,index) {
  if(object?.type==='artwork')return `<div data-free-object="${index}">${artworkFields(object,true)}</div>`;
  if(!object)return '';
  const field=key=>`data-layout-object="${index}" data-object-field="${key}"${key==='text'?' maxlength="48"':''}`;
+ const capability=object.type==='value'?capabilityFor(object):null;
  const hasText=object.type==='text'||object.type==='value';
  const align=hasText&&readingAlignmentField(object.textAlign||'center',field('textAlign'));
  const typography=hasText&&textFontFields(object,160,field('size'),field('fontFamily'))+textFitFields(object,index);
@@ -289,10 +290,10 @@ function freeSelectedFields(object,index) {
  const fields=object.type==='text'?textObjectSections(object,field,{
   target:`free-text-icon-${index}`,typography:typography+(object.textIcon||object.textFit?align:''),color
  }):object.type==='value'?[
-  ['settings','Waarde-instellingen',freeMeasurementFields(object,index,field)],
+  ...freeMeasurementFields(object,index,field,capability),
   ['text','Tekstopmaak',typography+align],
   ['icon','Icoon',valueIconFields(object,true,{screen:true,target:`free-value-icon-${index}`,field})],
-  ['color','Kleur',color+colorScaleFields(object,capabilityFor(object),{includeIcon:false,selected:true})]
+  ['color','Kleur',color+colorScaleFields(object,capability,{includeIcon:false,selected:true})]
  ]:object.type==='icon'?iconObjectSections(object,field,{
   target:`layout-object-${index}`,colorKey:'color',size:layoutSizeField(object.size,160,field('size'))
  }):shape?[
@@ -301,7 +302,7 @@ function freeSelectedFields(object,index) {
  ]:[
   ['image','SVG-afbeelding',`<button type="button" class="primary" data-layout-svg="${index}">${studioT('SVG-afbeelding vervangen')}</button>`]
  ];
- const properties=editor.placement?.defaultButton?objectPropertyTabs(object,fields,true):
+ const properties=editor.placement?.defaultButton||object.type==='value'?objectPropertyTabs(object,fields,true):
   screenEditorSections(`free-${editor.moduleSide??0}-${object.type}`,fields);
  return `<div data-free-object="${index}">${properties}</div>`;
 }
@@ -386,14 +387,13 @@ function freeMeasurement(index) {
  return editor?.item.buttonLayouts?.[editor.moduleSide ?? 0]?.objects?.[index];
 }
 
-function freeMeasurementFields(object,index,field) {
- const capability=capabilityFor(object);
- const mqtt=MqttModel.isMqtt(object.source);
- return valueSourceEditor(`free-value-${index}`,object.source)+
-  (!capability||capability.type==='number' ?
-   readingUnitFields(object,`data-free-unit-preset="${index}"`,field('unit')+' maxlength="16"',false)+
-   readingRoundingField(object.decimals,field('decimals')):'')+
-  (mqtt?'':readingValueFormatField(object,field('valueFormat')));
+/** Share display value groups while retaining the free button's field bindings. */
+function freeMeasurementFields(object,index,field,capability) {
+ const numeric=!capability||capability.type==='number';
+ const unit=numeric?readingUnitFields(object,`data-free-unit-preset="${index}"`,field('unit')+' maxlength="16"',false):'';
+ return measurementSections(valueSourceEditor(`free-value-${index}`,object.source)+unit,
+  numeric?readingRoundingField(object.decimals,field('decimals')):'',
+  MqttModel.isMqtt(object.source)?'':readingValueFormatField(object,field('valueFormat')));
 }
 
 // Only the separate library dialog should scroll to the selected object's fields.
@@ -427,10 +427,8 @@ function selectFreeField(index,multiple=null) {
  (editor.freeFields??=[-1,-1])[side]=index;
  selectModuleGroup('display');
  const properties=$('[data-free-selected-object]');
- if(editor.placement?.defaultButton&&(index>=0||multiple)){
-  if(Number(properties?.dataset?.freeSelectedObject)!==index)editor.objectGroup=null;
-  showDefaultButtonTab('style');
- }
+ if(Number(properties?.dataset?.freeSelectedObject)!==index)editor.objectGroup=null;
+ if(editor.placement?.defaultButton&&(index>=0||multiple))showDefaultButtonTab('style');
  const tools=$('[data-free-object-tools]');
  if(tools&&(hadBackground||previous||multiple||Number(tools.dataset.freeObjectTools)!==index)){
   tools.dataset.freeObjectTools=index;
@@ -667,7 +665,7 @@ document.addEventListener('pointerdown',event=>{
   const {geometry,guideX:x,guideY:y}=result;
   Object.assign(object,geometry);
   if(object.type==='artwork')syncArtworkGeometry(object,true);
-  else if(editor.placement?.defaultButton)syncPositionFields(object,true);
+  else if(editor.placement?.defaultButton||object.type==='value')syncPositionFields(object,true);
   if(handle)refreshFreeField(node,object);
   else node.setAttribute('style',freeFieldStyle(object));
   showScreenGuide(guideX,x);
@@ -714,7 +712,7 @@ document.addEventListener('keydown',event=>{
   object.x=Math.min(160-object.width,Math.max(0,object.x+delta[0]));
   object.y=Math.min(80-object.height,Math.max(0,object.y+delta[1]));
  }
- if(editor.placement?.defaultButton&&object.type!=='artwork')syncPositionFields(object,true);
+ if((editor.placement?.defaultButton||object.type==='value')&&object.type!=='artwork')syncPositionFields(object,true);
  refreshFreeField(node,object);
  refreshButtonLayoutPreview();
 });
