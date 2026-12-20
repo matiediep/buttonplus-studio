@@ -4381,11 +4381,11 @@ const StudioMessages = {
     "Kilowattstunde",
     "Kilowatt-hour"
   ],
-  "Kleine knoppen gebruiken iconen van 48 × 48 pixels op een scherm van 160 × 80 pixels. De ingestelde knopactie blijft behouden.": [
-    "Buttons use 48 × 48 icons on 160 × 80 displays. Button actions stay the same.",
-    "Les boutons utilisent des icônes de 48 × 48 px sur des écrans de 160 × 80 px. Les actions restent en place.",
-    "Tasten verwenden 48 × 48 Symbole auf 160 × 80 Displays. Tastenaktionen bleiben gleich.",
-    "Los botones utilizan 48 × 48 iconos en 160 × 80 pantallas. Las acciones de los botones siguen siendo las mismas."
+  "Bij een vaste indeling is een icoon maximaal 50 px met bovenlabel en 72 px zonder bovenlabel. De knopactie blijft behouden.": [
+    "In a fixed layout, icons can be up to 50 px with a label or 72 px without one. The button action stays the same.",
+    "Dans une disposition fixe, la taille maximale des icônes est de 50 px avec un libellé et de 72 px sans libellé. L’action du bouton reste inchangée.",
+    "Bei festem Layout sind Symbole mit Beschriftung bis zu 50 px groß, ohne Beschriftung bis zu 72 px. Die Tastenaktion bleibt erhalten.",
+    "En un diseño fijo, los iconos admiten hasta 50 px con etiqueta y 72 px sin ella. La acción del botón se conserva."
   ],
   "Kleur": [
     "Color",

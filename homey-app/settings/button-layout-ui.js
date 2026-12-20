@@ -130,7 +130,7 @@ function fixedButtonLayoutSections(module,side) {
  if(icon){
   const iconFields=fixedButtonFaceFields(faces,face=>iconTile(face.icon||'sun',face.color,
    `module-${side}-${face.mode}`,'Icoon wijzigen',true));
-  sections.push(['icon','Icoon',iconFields+layoutSizeField(selected.size,ButtonFaces.maxSize(type),'data-layout-field="size"')]);
+  sections.push(['icon','Icoon',iconFields+layoutSizeField(selected.size,ButtonFaces.maxSize(type),'data-layout-field="size" data-button-icon-size')]);
  }
 
  const faceColor=icon?fixedButtonFaceFields(faces,face=>IconLibrary.isMulticolor(face.icon||'sun')?'':paletteColorField(
@@ -295,7 +295,7 @@ function freeSelectedFields(object,index) {
   ['icon','Icoon',valueIconFields(object,true,{screen:true,target:`free-value-icon-${index}`,field})],
   ['color','Kleur',color+colorScaleFields(object,capability,{includeIcon:false,selected:true})]
  ]:object.type==='icon'?iconObjectSections(object,field,{
-  target:`layout-object-${index}`,colorKey:'color',size:layoutSizeField(object.size,160,field('size'))
+  target:`layout-object-${index}`,colorKey:'color',size:layoutSizeField(object.size,160,field('size')+' data-button-icon-size')
  }):shape?[
   ['shape',freeFieldNames[object.type],designColorField('Vulkleur',field('colorId'),object)+
    (object.type==='rectangle'?`<label class="field"><span>${studioT('Hoekradius (px)')}</span><input ${field('radius')} type="number" min="0" max="40" required value="${object.radius??0}"></label>`:'')]
@@ -507,6 +507,8 @@ function refreshFreeField(node,object) {
 function applyButtonLayoutInput(input) {
  const side = editor.moduleSide ?? 0;
  const measure = ButtonFaces.measurement(editor.item,side);
+ // Apply the same maximum for typing and pasting as for the number spinner.
+ if (input.dataset.buttonIconSize!==undefined && input.validity.rangeOverflow) input.value=input.max;
  if (!input.checkValidity()) return false;
  if (input.dataset.measureStyle) {
   const key = input.dataset.measureStyle;
