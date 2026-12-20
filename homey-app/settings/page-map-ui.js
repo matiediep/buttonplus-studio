@@ -1361,7 +1361,7 @@ function defaultButtonDraft(pg,template){
  const layout=ButtonFaces.newLayout(template?3:1);
  if(template)fitDefaultButtonLabel(layout);
  else layout.textFit=defaultFaceFit(label,layout);
- const item={id:'default',name:studioT('Standaardknop'),left:template?'':label,right:'',topLabels:[template?label:'',''],
+ const item={id:'default',name:studioT('Paginaknop'),left:template?'':label,right:'',topLabels:[template?label:'',''],
   actions:['none','none'],buttonLayouts:[layout,null]};
  if(template)item.icons=[template.buttonIcon||DevicePages.shortcutIcons[template.kind]||'next',null];
  return item;
@@ -1423,7 +1423,7 @@ function showDefaultButtonTab(tab){
 function defaultButtonInspector(pg,template){
  const title=panelCaption(studioT('Pagina-instellingen'),pg.name,template,true);
  const free=activeFreeButtonLayout(editor.item,0);
- const tabs=[['general','Algemeen'],['style','Standaardknop']];
+ const tabs=[['general','Algemeen'],['style','Paginaknop']];
  if(free)tabs.push(['objects','Objectenlijst']);
  const active=tabs.some(([id])=>id===editor.defaultTab)?editor.defaultTab:'general';
  const group=id=>`data-default-section="${id}" ${active===id?'':'hidden'}`;
@@ -1433,7 +1433,7 @@ function defaultButtonInspector(pg,template){
    <p id="module-settings-error" role="alert" hidden></p>
    <div ${group('general')}>
     <label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>
-    ${screenEditorSections('default-layout',[['display','Standaardknopindeling',buttonLayoutChoice(editor.item,0)]])}
+    ${screenEditorSections('default-layout',[['display','Indeling paginaknop',buttonLayoutChoice(editor.item,0)]])}
    </div>
    <div ${group('style')}>${moduleEditor(editor.item)}</div>
    ${free?`<div ${group('objects')}>${active==='objects'?defaultButtonList(free):''}</div>`:''}
@@ -1872,7 +1872,7 @@ function moduleInspector(p,pg,part){
  const fields=look?moduleAppearanceFields(values):moduleActionFields(values);
  const fallback=!look&&pg.returnPage?
   `<div class="page-appearance" data-compose-return>${returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage)}</div>`:'';
- return header+(look?cmd('screen-settings',studioT('Standaardknop')):result)+fallback+(fields||panelDesign.pending?`<form data-compose-options>
+ return header+(look?cmd('screen-settings',studioT('Paginaknop')):result)+fallback+(fields||panelDesign.pending?`<form data-compose-options>
  <input type="hidden" name="kind" value="${esc(kind)}">${fields}
  <div class="compose-apply" hidden><small>${studioT('Deze indeling geldt voor alle pagina’s met dit sjabloon.')}</small>
  <strong data-layout-warning ${template.lampLayout&&values.lampPress==='toggle'?'':'hidden'}>${studioT('Direct schakelen verwijdert de aangepaste indeling van de detailpagina.')}</strong>

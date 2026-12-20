@@ -260,7 +260,7 @@ function moduleEditor(module) {
   free?[]:fixedButtonLayoutSections(module,side);
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
  const sections=[...valueSettings,...layoutSettings];
- if(!pageDefault)sections.unshift(['display','Schermindeling',buttonLayoutChoice(module,side)]);
+ if(!pageDefault)sections.unshift(['display',editor.drawTemplateButton?'Indeling paginaknop':'Schermindeling',buttonLayoutChoice(module,side)]);
  const display=(sections.length?screenEditorSections(`module-${side}`,sections):'')+
   (free?freeButtonFields(free,side):'');
  if(editor.inlineKey)return (free&&!editor.defaultButton?moduleEditorScreenPreview(module,side):'')+display;

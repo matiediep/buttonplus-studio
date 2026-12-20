@@ -1439,7 +1439,7 @@ function detailTemplateField(item){
 
 /** Launch the same one-button editor from the template library. */
 function templateShortcutFields(){
- return `<div data-template-shortcut><button type="button" data-edit-default>${studioT('Standaardknop')}</button></div>`;
+ return `<div data-template-shortcut><button type="button" data-edit-default>${studioT('Paginaknop')}</button></div>`;
 }
 
 /** Keep the original form and its listeners alive while the button is edited. */
@@ -1464,7 +1464,7 @@ function bindTemplateShortcut(form,item,name){
    trigger.focus({preventScroll:true});
   };
   const draw=()=>{
-   modal(studioT('Standaardknop'),template.name,
+   modal(studioT('Paginaknop'),template.name,
     `<div class="compose-work"><section class="box previewbox">
      <div data-compose-canvas>${defaultButtonPreview()}</div>
      <div class="compose-foot">${freeButtonAddMenu(editor.item,0)||fixedButtonTrash()}</div></section>

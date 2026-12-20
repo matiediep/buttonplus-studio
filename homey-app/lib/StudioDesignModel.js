@@ -80,7 +80,7 @@ function missingIcon(state,owner,id,side) {
   const name=isDefault?'':clean(owner.name)+(duplicate?' ('+(entries.indexOf(owner)+1)+')':'');
   const location=[clean(panel?.name),clean(page?.name)||clean(template?.name),name].filter(Boolean).join(' → ');
   if(!location)throw new Error(`Onbekend icoon “${icon}” op alle schermen.`);
-  if(isDefault)throw new Error(`Onbekend icoon “${icon}” op de standaardknop van “${location}”.`);
+  if(isDefault)throw new Error(`Onbekend icoon “${icon}” op de paginaknop van “${location}”.`);
   if(!panel&&side===undefined)throw new Error(`Onbekend icoon “${icon}” op bibliotheekscherm “${location}”.`);
   if(side===undefined)throw new Error(`Onbekend icoon “${icon}” op “${location}”.`);
   if(side===0)throw new Error(`Onbekend knopicoon “${icon}” links op “${location}”.`);

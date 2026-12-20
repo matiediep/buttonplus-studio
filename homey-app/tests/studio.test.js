@@ -1443,7 +1443,7 @@ test('missing icons identify the page, library display or specific button withou
     delete state.modules[0].iconsOn;
     const object={...icon,x:0,y:0,width:80,height:80,size:'auto',color:'#FFFFFF'};
     page.defaultButton={left:'Test',actions:['none','none'],buttonLayouts:[{type:5,size:'auto',objects:[object]},null]};
-    assert.throws(()=>validateState(state),/future-car.*standaardknop.*Keuken → Weer/);
+    assert.throws(()=>validateState(state),/future-car.*paginaknop.*Keuken → Weer/);
     object.icon='audio-shuffle-on';
     validateState(state);
   }

@@ -970,11 +970,11 @@ for(const edition of editions){
   const moduleSettings=ui.defaultButtonInspector(pg,{name:'Lampen',kind:'lamp'});
   assert.equal(moduleSettings.match(/← Terug/g).length,1);
   assert.match(moduleSettings,/module-caption[^]*<small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*Sjabloon[^]*Paginanaam/);
-  assert.match(html,/aria-pressed="true">Algemeen[^]*aria-pressed="false">Standaardknop/);
+  assert.match(html,/aria-pressed="true">Algemeen[^]*aria-pressed="false">Paginaknop/);
   assert.doesNotMatch(html,/Objectenlijst/);
   assert.doesNotMatch(moduleSettings,/Objectenlijst/);
   assert.match(html,/data-compose-title/);
-  assert.match(html,/data-compose-title[^]*Standaardknopindeling[^]*Layout[^]*data-default-section="style"[^]*Tekst/);
+  assert.match(html,/data-compose-title[^]*Indeling paginaknop[^]*Layout[^]*data-default-section="style"[^]*Tekst/);
   assert.doesNotMatch(html,/compose-gestures|Statuslampje/);
   assert.equal(ui.inlineDesignChanged(),false);
   ui.editor.item.left='Naar huis';
@@ -995,7 +995,7 @@ for(const edition of editions){
   ui.moduleEditor=()=>ui.freeButtonFields(layout,0);
   ui.screenObjectList=({elements},free)=>free?elements[0].text:'wrong list';
   const inspect=()=>ui.defaultButtonInspector(pg,null);
-  assert.match(inspect(),/>Algemeen<[^]*>Standaardknop<[^]*>Objectenlijst</);
+  assert.match(inspect(),/>Algemeen<[^]*>Paginaknop<[^]*>Objectenlijst</);
   assert.doesNotMatch(inspect(),/Voorbeeld|Eigenschappen/);
   ui.editor.defaultTab='objects';
   assert.match(inspect(),/data-default-section="objects" >Voorbeeld/);
