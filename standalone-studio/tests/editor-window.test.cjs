@@ -29,3 +29,23 @@ test('only the main editor frame of the current window can invoke Studio IPC',()
  assert.equal(isStudioEditorSender({sender:contents,senderFrame:null},contents,editorPath),false);
  assert.equal(isStudioEditorSender({sender:contents,senderFrame:frame},undefined,editorPath),false);
 });
+
+test('renderer termination records the reason without calling a second diagnostic writer',()=>{
+ const source=require('node:fs').readFileSync(require.resolve('../src/main.cjs'),'utf8');
+ const start=source.indexOf("window.webContents.on('render-process-gone'");
+ const end=source.indexOf("window.webContents.on('console-message'",start);
+ assert.ok(start>=0&&end>start);
+ const events=new (require('node:events').EventEmitter)();
+ const StudioDiagnostics=require('../vendor/studio/lib/StudioDiagnostics');
+ const entries=[];
+ const diagnostics=new StudioDiagnostics({log:{append:entry=>entries.push(entry)}});
+ require('node:vm').runInNewContext(source.slice(start,end),{window:{webContents:events},runtime:{diagnostics}});
+ const stop=()=>events.emit('render-process-gone',{}, {reason:'crashed',exitCode:5});
+ stop();
+ assert.equal(entries.length,0);
+ diagnostics.enabled=true;
+ stop();
+ assert.equal(entries.length,1);
+ const {event,reason,exitCode}=entries[0];
+ assert.deepEqual({event,reason,exitCode},{event:'renderer-stopped',reason:'crashed',exitCode:5});
+});

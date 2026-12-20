@@ -422,7 +422,6 @@ else {
     window.webContents.on('will-navigate',(event,url)=>{if(!isStudioEditorUrl(url,renderer))event.preventDefault();});
     window.webContents.on('render-process-gone',(_event,{reason,exitCode})=>{
       runtime.diagnostics.record('renderer-stopped',{reason,exitCode});
-      runtime.diagnostics.flush();
     });
     window.webContents.on('console-message',(_event,...args)=>console.log('[renderer]',...args));
     await window.loadFile(renderer);
