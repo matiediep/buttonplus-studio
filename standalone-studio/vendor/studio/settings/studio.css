@@ -2693,9 +2693,10 @@ dialog.panel-exit::backdrop{background:#112a2666}
 #copy-page-form>[role=status],#copy-page-form>[data-copy-empty]{padding:0 20px 12px;color:#8f3504}
 
 /* Keep the single destination button at the scale of the free-layout canvas. */
-:is(#app,#modal) .default-button-preview{width:min(100%,360px);margin:auto}
-:is(#app,#modal) .default-button-preview>.mini-button{width:100%;display:block;background:#182020;padding:12px;border-radius:16px}
-:is(#app,#modal) .default-button-preview .button-led-preview{display:none}
+:is(#app,#modal) .default-button-preview{width:min(100%,424px);margin:auto}
+:is(#app,#modal) .default-button-preview>.mini-button{width:100%;grid-template-columns:11% minmax(0,1fr);background:#182020;padding:12px;border-radius:16px}
+:is(#app,#modal) .default-button-preview .button-led-preview{width:80%;max-width:36px;border-radius:24%}
+:is(#app,#modal) .default-button-preview .free-button-canvas{height:auto}
 :is(#app,#modal) .default-button-preview .mini-screen{border-radius:8px}
 #app .compose-foot .object-overview[aria-pressed=true]{background:var(--green);color:white}
 #app .compose-screen .editorprops>.compose-tabs{margin-bottom:14px}

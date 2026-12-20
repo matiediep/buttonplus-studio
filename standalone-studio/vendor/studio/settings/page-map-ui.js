@@ -1328,10 +1328,12 @@ function openDefaultButton(p,pg){
  focusDesignSettings();
 }
 
-/** Show one interactive canvas for free layouts and one live key for fixed layouts. */
+/** Show the left hardware key beside either the editable canvas or the fixed display. */
 function defaultButtonPreview(){
  const item=editor.item;
- return `<div class="default-button-preview">${freeButtonEditorCanvas(item,0)||miniScreenHTML(item,0)}</div>`;
+ const canvas=freeButtonEditorCanvas(item,0);
+ const preview=canvas?`<div class="mini-button"><span class="button-led-preview" aria-hidden="true"></span>${canvas}</div>`:miniScreenHTML(item,0);
+ return `<div class="default-button-preview">${preview}</div>`;
 }
 
 /** Reuse the full display inspector, without operation or gesture controls. */

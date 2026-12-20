@@ -843,6 +843,10 @@ for(const edition of editions){
   ui.persist=()=>{};
   await ui.panelDesignAction({},'screen-settings');
   assert.match(ui.panelCanvas(p,pg),/default-button-preview.*Thuis/);
+  ui.freeButtonEditorCanvas=()=>'<div data-free-canvas></div>';
+  const free=ui.panelCanvas(p,pg);
+  assert.match(free,/default-button-preview.*mini-button.*button-led-preview.*data-free-canvas/);
+  assert.equal(free.match(/button-led-preview/g).length,1);
   const html=ui.panelInspector(p,pg,true);
   assert.match(html,/aria-pressed="true">Instellingen/);
   assert.match(html,/Objectenlijst/);
