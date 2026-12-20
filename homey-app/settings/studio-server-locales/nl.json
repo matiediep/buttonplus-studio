@@ -2197,7 +2197,7 @@
   "Kilopascal": true,
   "Kilowatt": true,
   "Kilowattuur": true,
-  "Kleine knoppen gebruiken iconen van 48 × 48 pixels op een scherm van 160 × 80 pixels. De ingestelde knopactie blijft behouden.": true,
+  "Bij een vaste indeling is een icoon maximaal 50 px met bovenlabel en 72 px zonder bovenlabel. De knopactie blijft behouden.": true,
   "Kleur": true,
   "Kleur bij aan": true,
   "Kleur bij uit": true,
