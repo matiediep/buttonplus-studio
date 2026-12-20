@@ -1405,7 +1405,6 @@ const StudioMessages = {
   "Zachte, heldere en felle kleuren per kleurfamilie": ["Soft, clear and vivid colors grouped by family", "Tons doux, francs et vifs par famille de couleurs", "Weiche, klare und lebendige Farben nach Familie gruppiert", "Colores suaves, claros y vivos agrupados por la familia"],
   "Een ontwerp verwijst naar een ontbrekende paletkleur.": ["A design references a missing palette color.", "Une composition utilise une couleur absente de la palette.", "Ein Design verweist auf eine fehlende Palettenfarbe.", "Un diseño hace referencia a un color de paleta perdido."],
   "Veld vergroten of verkleinen": ["Resize field", "Redimensionner le champ", "Größenänderungsfeld", "Redimensione el campo"],
-  "Objecten toevoegen": ["Add items", "Ajouter des objets", "Artikel hinzufügen", "Agregar elementos"],
   "Sjablonen": ["Templates", "Modèles", "Vorlagen", "Plantillas"],
   "Knopacties": ["Button actions", "Actions des boutons", "Knopfaktionen", "Acciones de botón"],
   "Afbeeldingen": ["Images", "Images", "Bilder", "Imágenes"],

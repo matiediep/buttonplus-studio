@@ -1287,7 +1287,7 @@ function screenObjectList(screen) {
   </button>`;
  }).filter(Boolean);
  return `<div class="object-heading"><h3>${studioT('Objecten op dit scherm')}</h3><small>${rows.length}</small></div>
-  ${rows.length?`<div class="object-list">${rows.join('')}</div>`:`<button type="button" data-action="screen-add-first">${studioT('Objecten toevoegen')}</button>`}
+  ${rows.length?`<div class="object-list">${rows.join('')}</div>`:''}
   ${hiddenScreenElementsHTML(screen)}`;
 }
 
@@ -1453,7 +1453,7 @@ function removeScreenElement(){
   ? screen.elements.findLastIndex((element,index)=>index<indices[0]&&DisplayModel.visibleOn(element,screen.id))
   : -1;
  setScreenSelection(previous<0?[]:[previous]);
- redrawEditorAt(selected<0?'[data-action="add-element"]':`[data-element="${selected}"]`);
+ redrawEditorAt(selected<0?':is(#modal[open],.compose-screen) .screen-add-menu > summary':`[data-element="${selected}"]`);
  return true;
 }
 
@@ -1960,12 +1960,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='screen-button-actions'&&editor?.placement)return leavePanelEditor(()=>inspectDesignKey(Number(v)));
  if(a==='screen-button-actions')return selectScreenButton(b);
  if(a==='object-group'){showObjectGroup(v);return;}
- if(a==='screen-add-first'){
-  const menu=$(':is(#modal[open],.compose-screen) .screen-add-menu');
-  menu.open=true;
-  menu.querySelector('summary').focus();
-  return;
- }
  if(a==='screen-overview'){
   editor.editMainButtons=false;
   editor.selectByTap=false;
@@ -2352,7 +2346,6 @@ document.addEventListener('click',event=>{
  const menu=$(':is(#modal[open],.compose-screen) .screen-add-menu[open]');
  if(!menu)return;
  const item=event.target.closest('.screen-add-options button');
- if(event.target.closest('[data-action="screen-add-first"]'))return;
  if(item||!menu.contains(event.target))menu.open=false;
  if(item)menu.querySelector('summary').focus({preventScroll:true});
 });

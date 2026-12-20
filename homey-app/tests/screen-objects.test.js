@@ -80,7 +80,9 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   assert.equal(run('editor.item.elements[2].x'),25);
   assert.equal(run('editor.item.elements[0].x'),10);
   assert.equal(run('setScreenSelection([]);editor.objectGroup'),null);
-  assert.match(run("screenObjectList({id:'s',elements:[]})"),/data-action="screen-add-first"/);
+  const empty=run("screenObjectList({id:'s',elements:[]})");
+  assert.match(empty,/Objecten op dit scherm<\/h3><small>0<\/small>/);
+  assert.doesNotMatch(empty,/<button|screen-add-first/);
  });
  test(root+': the add menu and selection-specific object controls use their own groups',()=>{
   const read=file=>fs.readFileSync(path.resolve(__dirname,'../..',root,file),'utf8');
@@ -155,7 +157,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   assert.equal(context.removeScreenElement(),true);
   assert.deepEqual(item.elements.map(object=>object.text),['b','e']);
   assert.equal(editor.screenSelection.length,0);
-  assert.equal(focus.at(-1),'[data-action="add-element"]');
+  assert.equal(focus.at(-1),':is(#modal[open],.compose-screen) .screen-add-menu > summary');
   assert.equal(context.removeScreenElement(),false);
   context.setScreenSelection([1]);
   assert.equal(context.removeScreenElement(),true);
