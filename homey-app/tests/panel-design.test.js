@@ -35,6 +35,37 @@ for(const edition of editions){
   vm.runInContext(source,ui);
   return {ui,p,pg};
  }
+ test(edition+' moves selected layers back together and disables the icon at the back',()=>{
+  const {ui}=fixture();
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function screenSelection()'),studio.indexOf('function screenSelectionFrameHTML')),ui);
+  const layers=()=>['text','rectangle','text','icon','circle','text'].map((type,id)=>({type,id}));
+  const elements=layers();
+  let draws=0;
+  ui.redrawEditorAt=()=>draws++;
+  ui.editor={kind:'screens',item:{elements}};
+  assert.match(ui.screenObjectBackButton(),/ disabled>/);
+  ui.setScreenSelection([3,4,2]);
+  assert.doesNotMatch(ui.screenObjectBackButton(),/disabled|<span/);
+  assert.match(ui.screenObjectBackButton(),/aria-label="Object naar achteren \(3\)">\s*<svg/);
+  ui.moveScreenObjectBack();
+  assert.deepEqual(elements.map(e=>e.id),[2,4,3,0,1,5]);
+  assert.deepEqual(Array.from(ui.editor.screenSelection),[2,1,0]);
+  assert.match(ui.screenObjectBackButton(),/ disabled>/);
+  ui.moveScreenObjectBack();
+  assert.equal(draws,1);
+  ui.setScreenSelection([0,5]);
+  ui.moveScreenObjectBack();
+  assert.deepEqual(elements.map(e=>e.id),[2,4,3,5,1,0]);
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  const objects=layers();
+  ui.editor={kind:'modules',inlineKey:true,moduleSide:1,freeMulti:[null,[3,2]],item:{buttonLayouts:[null,{type:5,objects}]}};
+  ui.selectFreeField=(index,group)=>{ui.editor.freeMulti[1]=group;};
+  ui.moveFreeSelectionBack();
+  assert.deepEqual(objects.map(e=>e.id),[2,1,3,0,4,5]);
+  assert.deepEqual(Array.from(ui.editor.freeMulti[1]),[2,0]);
+  assert.match(ui.freeObjectTools(-1),/data-back-free-objects[^>]* disabled>/);
+ });
  test(edition+' copies selected objects in layer order as one operation',()=>{
   const {ui}=fixture();
   const studio=readFileSync(file('studio'),'utf8');
@@ -280,7 +311,7 @@ for(const edition of editions){
   assert.match(html(),/compose-foot[^]*summary class="object-plus"[^]*Datum- en tijdsjablonen[^]*Weersjablonen[^]*screen-trash/);
   assert.doesNotMatch(html().split('compose-inspector')[1],/screen-add-menu/);
   assert.match(html(),/data-action="duplicate-screen-object"[^>]* disabled>/);
-  assert.doesNotMatch(html(),/back-screen-object/);
+  assert.match(html(),/data-action="back-screen-object"[^>]* disabled>/);
   ui.setScreenSelection([0]);
   assert.match(html(),/compose-foot[^]*screen-trash[^]*duplicate-screen-object[^]*back-screen-object[^>]*disabled[^]*compose-inspector/);
   ui.editor.item.elements[0].text='Pending';

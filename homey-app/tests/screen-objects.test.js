@@ -119,7 +119,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   item.elements.push({type:'icon',icon:'sun'});
   context.editor.screenSelection=[0,1];
   assert.match(preview(),/data-action="duplicate-screen-object"[^>]*aria-label="Dupliceren \(2\)"/);
-  assert.doesNotMatch(preview(),/data-action="back-screen-object"/);
+  assert.match(preview(),/data-action="back-screen-object"[^>]* disabled>/);
   assert.match(preview(),/data-action="remove-element"[^>]+aria-label="Geselecteerde onderdelen verwijderen"/);
   assert.match(fields(),/role="status">⟦0⟧ onderdelen geselecteerd/);
   context.editor.editMainButtons=true;

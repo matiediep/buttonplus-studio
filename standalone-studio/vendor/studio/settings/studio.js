@@ -1345,21 +1345,46 @@ function objectCopyButton(count,command){
 function screenObjectDuplicateButton(){
  return objectCopyButton(removableScreenSelection().length,'data-action="duplicate-screen-object"');
 }
-function screenObjectBackButton(){
- if(!hasSelectedScreenObject())return '';
- const label=esc(studioT('Object naar achteren'));
- const disabled=ScreenObjects.previousLayerIndex(editor.item,selected)<0;
- return `<button type="button" class="back-screen-object" data-action="back-screen-object" title="${label}" ${disabled?'disabled':''}>
-  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5zM3 16l9 5 9-5M12 14v4m-2-2 2 2 2-2"/></svg><span>${label}</span>
- </button>`;
+// A selection can only pass an unselected object in the same rendering layer.
+function canMoveSelectionBack(screen,indices){
+ const selectedIndices=new Set(indices);
+ return indices.some(index=>{
+  const previous=ScreenObjects.previousLayerIndex(screen,index);
+  return previous>=0&&!selectedIndices.has(previous);
+ });
 }
+// Move from back to front so adjacent objects follow each other without swapping places.
+function moveSelectionBack(screen,indices){
+ const occupied=new Set();
+ const moved=new Map();
+ for(const index of [...indices].sort((a,b)=>a-b)){
+  const previous=ScreenObjects.previousLayerIndex(screen,index);
+  const target=previous<0||occupied.has(previous)?index:ScreenObjects.moveBack(screen,index);
+  occupied.add(target);
+  moved.set(index,target);
+ }
+ return indices.map(index=>moved.get(index));
+}
+// Use the same accessible layer control for both canvases.
+function layerBackButton(screen,indices,command){
+ const label=esc(studioT('Object naar achteren')+(indices.length>1?' ('+indices.length+')':''));
+ return `<button type="button" class="back-screen-object" ${command} title="${label}" aria-label="${label}"${canMoveSelectionBack(screen,indices)?'':' disabled'}>
+  <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <path d="m3 8 9-6 9 6m-14 3-4 3 4 2.5m10-5.5 4 3-4 2.5M12 7v15m-4-3 4 3 4-3"/>
+  </svg></button>`;
+}
+// Disable the command when no movable screen objects are selected.
+function screenObjectBackButton(){
+ return layerBackButton(editor.item,removableScreenSelection(),'data-action="back-screen-object"');
+}
+// Keep the selection and focus on the moved objects when no further step is possible.
 function moveScreenObjectBack(){
- if(!hasSelectedScreenObject())return;
- const index=ScreenObjects.moveBack(editor.item,selected);
- if(index===selected)return;
- setScreenSelection([index]);
- const canMoveAgain=ScreenObjects.previousLayerIndex(editor.item,index)>=0;
- redrawEditorAt(canMoveAgain?'[data-action="back-screen-object"]':`[data-element="${index}"]`);
+ const indices=removableScreenSelection();
+ if(!indices.length||!canMoveSelectionBack(editor.item,indices))return;
+ const moved=moveSelectionBack(editor.item,indices);
+ setScreenSelection(moved);
+ const focus=moved.length>1?'[data-screen-selection-frame]':`[data-element="${selected}"]`;
+ redrawEditorAt(canMoveSelectionBack(editor.item,moved)?'[data-action="back-screen-object"]':focus);
 }
 function removableScreenSelection(){
  if(editor?.kind!=='screens'||editor.editMainButtons)return [];

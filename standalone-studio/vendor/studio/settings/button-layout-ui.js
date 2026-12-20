@@ -331,14 +331,28 @@ function duplicateFreeObjects(){
  selectFreeField(added.length===1?added[0]:-1,added.length>1?added:null);
  redrawEditorAt(added.length>1?'[data-free-multiple]':`[data-free-field="${added[0]}"]`);
 }
+// Reorder only the active free layout and follow the selected objects.
+function moveFreeSelectionBack(){
+ const side=editor.moduleSide??0;
+ if(!editor.inlineKey||!activeFreeButtonLayout(editor.item,side))return;
+ const {objects}=editableLayout(editor.item,side);
+ const screen={elements:objects};
+ const indices=freeIndices(side,objects.length);
+ if(!canMoveSelectionBack(screen,indices))return;
+ const moved=moveSelectionBack(screen,indices);
+ selectFreeField(moved.length===1?moved[0]:-1,moved.length>1?moved:null);
+ const focus=moved.length>1?'[data-free-multiple]':`[data-free-field="${moved[0]}"]`;
+ redrawEditorAt(canMoveSelectionBack(screen,moved)?'[data-back-free-objects]':focus);
+}
 // Render actions for the current button side.
 function freeObjectTools(index) {
  if(editor.inlineKey){
   const side=editor.moduleSide??0;
-  const count=freeIndices(side,editor.item.buttonLayouts?.[side]?.objects?.length||0).length;
+  const elements=editor.item.buttonLayouts?.[side]?.objects||[];
   const background=index<0&&editor.buttonBackgroundOpen?.[side];
   const trash=background?backgroundRemoveButton('data-remove-button-background'):screenTrashButton(index<0?0:1,`data-layout-remove="${index}"`);
-  return trash+objectCopyButton(background?0:count,'data-duplicate-free-objects');
+  const indices=background?[]:freeIndices(side,elements.length);
+  return trash+objectCopyButton(indices.length,'data-duplicate-free-objects')+layerBackButton({elements},indices,'data-back-free-objects');
  }
  if(index<0&&editor.buttonBackgroundOpen?.[editor.moduleSide??0])return backgroundRemoveButton('data-remove-button-background');
  if (index<0) return '';
@@ -515,6 +529,7 @@ document.addEventListener('change',event=>{
 
 document.addEventListener('click',event=>{
  if (editor?.kind!=='modules') return;
+ if(event.target.closest('[data-back-free-objects]:not(:disabled)'))return moveFreeSelectionBack();
  if(event.target.closest('[data-duplicate-free-objects]:not(:disabled)'))return duplicateFreeObjects();
  const toggle=event.target.closest('[data-free-multiple]');
  if(toggle){
