@@ -1376,7 +1376,7 @@ function panelInspector(p,pg,editable,manage=false){
  const reusable=state[kind].length&&!template;
  const active=editor?.inlineScreen;
  return `${template?templateCaption(template,labels):`<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>`}
-  ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):index<0&&(design||!template)?cmd('select',studioT('Hoofdscherm'),-1):''}
+  ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):''}
   ${index>=0&&!design&&template?designGestures()+panelLinkControls(p,pg,part):''}
   ${index<0&&!template?`${design?cmd('clone',studioT('Eigen kopie bewerken')):''}
    ${reusable?cmd('shelf',studioT('Uit bibliotheek')):''}
@@ -1731,8 +1731,22 @@ function withPanelPart(pg,slot,id){
  return {...pg,modules};
 }
 
-/** Open the production editor with its validators and a deferred placement on Save. */
-function editPanelPart(p,pg,part,copy){
+/** Open the main display on the first render, without resetting a selection or an existing draft. */
+function prepareDefaultPanelScreen(p,pg){
+ if(editor||panelDesign.mode!=='edit'||panelDesign.slot!==-1||!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
+ preparePanelPart(p,pg,{...panelPart(p,pg,0),index:-1},false);
+}
+
+/** Refresh source names without replacing the user's selected object or stealing focus. */
+async function refreshPanelObjectNames(draft){
+ if(!catalog.selectiveLive||catalog.complete||!draft.item.elements.some(element=>element.source))return;
+ if(!await ensureEditorCatalogue()||editor!==draft||draft.screenSelection||draft.selectByTap)return;
+ const props=$('.compose-screen .editorprops');
+ if(props&&!props.contains(document.activeElement))props.innerHTML=screenSelectionProps(draft.item);
+}
+
+/** Attach the validated editor to the current panel without triggering another render. */
+function preparePanelPart(p,pg,part,copy){
  const {design,slot,kind,side,index,template}=part;
  if(panel()!==p||page()!==pg||template&&(!design||copy))return;
  const fresh=copy||!design;
@@ -1751,6 +1765,7 @@ function editPanelPart(p,pg,part,copy){
   editor.inlineKey=true;
   editor.inlineScreen=true;
   panelDesign={mode:'edit',slot:-1};
+  void refreshPanelObjectNames(editor);
  }
  if(index>=0){
   editor.inlineKey=true;
@@ -1761,7 +1776,12 @@ function editPanelPart(p,pg,part,copy){
   editor.screenSections={...editor.screenSections,['module-actions-'+side]:gesture,keys:part.group==='lighting'?'lighting':gesture};
  }
  if(kind==='screens'&&index>=0){editor.editMainButtons=true;editor.mainButtonSide=side;}
- editorRender();
+ return true;
+}
+
+/** Render a part selected explicitly in the panel preview. */
+function editPanelPart(p,pg,part,copy){
+ if(preparePanelPart(p,pg,part,copy))editorRender();
 }
 
 /** Check the target again before committing a pending editor to a panel. */
@@ -1882,13 +1902,6 @@ async function panelDesignAction(b,command,value){
     if(!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
     editPanelPart(p,pg,{...panelPart(p,pg,0),index:-1},false);
     focusDesignSettings();
-    if(editor?.inlineScreen&&catalog.selectiveLive&&!catalog.complete&&editor.item.elements.some(element=>element.source)){
-     const draft=editor;
-     if(await ensureEditorCatalogue()&&editor===draft&&!draft.screenSelection&&!draft.selectByTap){
-      const props=$('.compose-screen .editorprops');
-      if(props&&!props.contains(document.activeElement))props.innerHTML=screenSelectionProps(draft.item);
-     }
-    }
    }
    else inspectDesignKey(Number(value));
    break;

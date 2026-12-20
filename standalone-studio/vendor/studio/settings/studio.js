@@ -966,6 +966,7 @@ function panelPublicationHeader(p){
 }
 function configView(){
  const p=panel(),pg=page();
+ prepareDefaultPanelScreen(p,pg);
  const remote=typeof sharedPanelEditor!=='undefined'&&!!sharedPanelEditor;
  return `${panelAvailabilityView()}
   ${panelDesignView(p,pg,remote)}`;

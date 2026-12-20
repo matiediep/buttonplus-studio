@@ -434,6 +434,46 @@ for(const edition of editions){
   assert.equal(pg.navigation,undefined);
   assert.equal(p.pages[2].id,'c');
  });
+ test(edition+' opens the start display in place and preserves its selection across metadata refreshes',async()=>{
+  const {ui,p,pg}=fixture();
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('async function openLocalDesignPanel'),studio.indexOf('function pageUsesDesign'))+
+   studio.slice(studio.indexOf('function prepareDesignDraft'),studio.indexOf('function redrawEditorAt'))+
+   studio.slice(studio.indexOf('function screenSelection()'),studio.indexOf('function screenSelectionFrameHTML'))+
+   studio.slice(studio.indexOf('function screenMultiSelectButton()'),studio.indexOf('function screenObjectToolbar')),ui);
+  ui.catalog={};
+  ui.panelAvailabilityView=()=>'';
+  ui.panelCanvas=()=>ui.editor?.inlineScreen?'editable-canvas':'preview';
+  ui.inlineScreenFields=item=>'object-list-'+item.elements.length;
+  ui.screen=id=>ui.state.screens.find(s=>s.id===id);
+  ui.state.screens.push({id:'s',name:'Home',elements:[{type:'text',text:'Value'}]});
+  pg.screen='s';
+  const original=structuredClone(ui.state);
+  let draft;
+  ui.render=()=>{
+   const html=ui.configView();
+   assert.match(html,/editable-canvas[^]*object-list-1/);
+   assert.doesNotMatch(html,/data-action="compose-select"[^>]*>Hoofdscherm</);
+   if(draft)assert.equal(ui.editor,draft);
+   draft=ui.editor;
+  };
+  ui.refreshPanelMetadata=async()=>{draft.screenSelection=[0];};
+  await ui.openLocalDesignPanel(p.id);
+  assert.deepEqual(ui.editor.screenSelection,[0]);
+  assert.equal(ui.inlineDesignChanged(),false);
+  assert.deepEqual(ui.state,original);
+  ui.editor=null;
+  pg.screen=null;
+  assert.match(ui.configView(),/editable-canvas[^]*object-list-0/);
+  assert.equal(ui.inlineDesignChanged(),false);
+  assert.equal(pg.screen,null);
+  ui.editor=null;
+  ui.state.pageTemplates.push({id:'lighting',kind:'lamp'});
+  pg.templateId='lighting';
+  ui.moduleInspector=()=>'lamp-fields';
+  assert.match(ui.configView(),/lamp-fields/);
+  assert.equal(ui.editor,null);
+ });
  test(edition+' edits the main display in place and leaves button and module selection intact',async()=>{
   const {ui,p,pg}=fixture();
   ui.catalog={};
