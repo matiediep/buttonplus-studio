@@ -39,7 +39,8 @@ for(const edition of editions){
    assert.doesNotMatch(toolbar,/data-compose-panel|← Panelen/);
    if(!inside)assert.doesNotMatch(toolbar,/data-compose-page/);
    const html=toolbar+(inside?'':ui.designPagePicker(p,pg));
-   for(const text of ['Paneel ontwerpen','Bewerken','Live testen','data-compose-page','Pagina beheren'])
+   assert.doesNotMatch(toolbar,/compose-modes|compose-live|compose-edit|Bewerken|Live testen/);
+   for(const text of ['Paneel ontwerpen','data-compose-page','Pagina beheren'])
     assert.ok(html.includes(text),text);
    if(inside)assert.match(html,/← Terug/);
   }
@@ -283,7 +284,9 @@ for(const edition of editions){
   ui.showPanelDesign('live');
   const absent=/Navigatiekaart|Indeling vervangen|Paneelinstellingen|compose-nav/;
   assert.doesNotMatch(view(),absent);
-  ui.showPanelDesign('edit');
+  assert.match(view(),/compose-foot[^]*data-action="compose-edit"[^]*← Terug/);
+  await ui.panelDesignAction({},'edit');
+  assert.match(view(),/compose-tests[^]*data-action="compose-live"[^]*data-action="compose-test-key"/);
   assert.doesNotMatch(view(),absent);
   assert.equal(settings,0);
   ui.state.pageTemplates.push({id:'home',name:'Home',kind:'fixed',modules:['m',null]});

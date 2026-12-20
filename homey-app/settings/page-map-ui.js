@@ -1395,17 +1395,13 @@ function designPagePicker(p,pg){
  </div>`;
 }
 
-/** Keep mode switching prominent and leave panel navigation in the breadcrumb. */
+/** Keep the title and save controls together. Preview actions belong below the panel. */
 function panelDesignToolbar(p,pg,inside=false){
- const live=!inside&&panelDesign.mode==='live';
  const back=inside||!['edit','live'].includes(panelDesign.mode)?panelCommand('back','← '+studioT('Terug')):'';
  return `<div class="compose-toolbar">
   <div class="compose-top"><div class="row">${back}<h2>${studioT('Paneel ontwerpen')}</h2></div>
   ${!inside&&typeof panelSendControl==='function'?((typeof sharedPanelSaveControl==='function'&&sharedPanelSaveControl())||panelSendControl(p)):''}
-  <div class="compose-modes">
-   ${panelCommand('edit',studioT('Bewerken'),'','',`aria-pressed="${!live}"`)}
-   ${panelCommand('live',studioT('Live testen'),'','',`aria-pressed="${live}"`)}
-  </div></div>
+ </div>
   ${inside?designPagePicker(p,pg):''}</div>`;
 }
 
@@ -1452,7 +1448,7 @@ function panelTestBar(p,pg){
    `title="${esc(hint)}" aria-label="${esc(hint)}" ${test?'':'disabled'}`);
  });
  return `<div class="compose-tests" role="group" aria-label="${studioT('Live testen')}">
-  <span><svg width="13" height="13" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2v12l11-6z"/></svg>${studioT('Live testen')}</span>
+  <button type="button" class="compose-preview-start" data-action="compose-live"><svg width="13" height="13" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2v12l11-6z"/></svg>${studioT('Live testen')}</button>
   ${buttons.join('')}</div>`;
 }
 
@@ -1679,7 +1675,7 @@ function panelDesignView(p,pg,remote){
    <div class="previewwrap" data-compose-canvas>${preview}</div>
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${mode==='edit'?panelTestBar(p,pg):''}
-   ${live?'':`<div class="compose-foot">${editor?.inlineScreen&&mode==='edit'?screenMultiSelectButton():''}
+   ${live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:`<div class="compose-foot">${editor?.inlineScreen&&mode==='edit'?screenMultiSelectButton():''}
     ${cmd('copy',studioT('Pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}
     ${mode==='edit'&&editable?screenTrashButton(editor?.inlineScreen?removableScreenSelection().length:0):''}</div>`}
   </section><section class="box compose-inspector" tabindex="-1">${panelInspector(p,pg,editable,manage)}
