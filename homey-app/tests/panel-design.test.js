@@ -885,7 +885,9 @@ for(const edition of editions){
  test(edition+' cancels module creation back to the empty key and guards the page limit',async()=>{
   const {ui,p,pg}=fixture();
   ui.inspectDesignKey(5);
-  assert.match(ui.panelObjectControls(),/class="primary" data-action="compose-link-module"/);
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  assert.match(css,/button\[data-action="compose-link-module"\]:enabled\{[^}]*color:#000;/);
+  assert.match(ui.panelObjectControls(),/data-action="compose-link-module"[^>]*>Kant-en-klare module toevoegen/);
   await ui.panelDesignAction({},'link-module');
   ui.startModulePage({value:'weather',isConnected:true},p,pg);
   await ui.panelDesignAction({},'back');
@@ -893,7 +895,7 @@ for(const edition of editions){
   assert.equal(p.pages.length,2);
   assert.equal(pg.navigation,undefined);
   while(p.pages.length<15)p.pages.push({...pg,id:String(p.pages.length)});
-  assert.match(ui.panelObjectControls(),/class="" data-action="compose-link-module"[^>]+disabled/);
+  assert.match(ui.panelObjectControls(),/data-action="compose-link-module"[^>]+disabled/);
   await ui.panelDesignAction({},'link-module');
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
   pg.navigation={8:{page:'b',gesture:'click'}};

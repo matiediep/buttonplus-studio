@@ -2514,6 +2514,12 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
  grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))
 }
 #app .compose-work .compose-foot .screen-add-options button{padding:7px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#app .compose-foot .screen-add-options button[data-action="compose-link-module"]:enabled{
+ background:#c7f1dc;color:#000;border-color:#80c9a7;font-weight:600
+}
+#app .compose-foot .screen-add-options button[data-action="compose-link-module"]:enabled:is(:hover,:focus-visible){
+ background:#a1e5c4;border-color:var(--green)
+}
 #app .compose-work .compose-foot button.screen-trash{width:44px;min-height:42px;padding:7px}
 #app .compose-foot button.screen-trash:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
 #app .compose-foot:has(>.screen-trash){justify-content:flex-start;padding-inline:16px}

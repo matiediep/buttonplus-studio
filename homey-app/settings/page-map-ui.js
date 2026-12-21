@@ -2174,8 +2174,7 @@ function panelObjectControls(){
  const empty=!editor&&panelDesign.mode==='edit'&&vacantPanelKey(panel(),page(),panelDesign.slot);
  if(empty){
   const main=empty.slot<0;
-  const full=panel().pages.length>=15;
-  const items=panelCommand('link-module',studioT('Kant-en-klare module toevoegen'),'',full?'':'primary',full?'disabled':'')+
+  const items=panelCommand('link-module',studioT('Kant-en-klare module toevoegen'),'','',panel().pages.length>=15?'disabled':'')+
    panelActionChoices(main,panelDesign.gesture||'click',main?empty.design?.mainButtons:empty.design,empty.side);
   return screenTrashButton(0)+studioAddMenu(items,studioT('Actie kiezen'),true);
  }
