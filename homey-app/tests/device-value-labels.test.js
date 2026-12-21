@@ -49,10 +49,10 @@ for(const root of ['../settings','../../standalone-studio/vendor/studio/settings
   const ButtonFaces=require(root+'/button-faces');
   const language=require(root+'/studio-language');
   let session,lang='nl';
-  const source=['button-actions-ui','device-picker'].map(file=>readFileSync(require.resolve(root+'/'+file),'utf8')).join('\n');
+  const source=['button-actions-ui','button-module-ui','device-picker'].map(file=>readFileSync(require.resolve(root+'/'+file),'utf8')).join('\n');
   const ui=runInNewContext(source+'\nshowDevicePicker=capture; ({openDevicePicker,availableModuleLayouts,deviceChoiceField,supportsSwitchAction})',{
    $:()=>({addEventListener(){}}),document:{addEventListener(){}},studioT:key=>language.text(key,lang),
-   catalog:{devices:[lamp]},editor,ButtonFaces,NumericActions:require(root+'/numeric-actions'),
+   catalog:{devices:[lamp]},editor,ButtonFaces,structuredClone,DevicePages:require(root+'/device-pages'),NumericActions:require(root+'/numeric-actions'),
    DisplayModel:require(root+'/display-model'),SystemValues:{id:'panel'},esc:String,
    studioSourceLocked:()=>false,studioActionLocked:()=>false,capture:value=>{session=value;},
   });
