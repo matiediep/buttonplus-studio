@@ -2392,13 +2392,14 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
    }finally{templateButton.disabled=false;}
   });
  }
- /** Read the same selections for passive preview and validated placement. */
- const readPlacement=()=>{
+ /** Ignore empty selectors only in the preview. Saving and navigation require every row. */
+ const readPlacement=({preview=false}={})=>{
    const orderedRows=deviceRows();
    const devices=orderedRows.map(row=>{
     if(retainedDevices.has(row))return retainedDevices.get(row);
     if(!usesCatalogue)return mqttPageDevice(row);
     const id=row.querySelector('[name=device]').value;
+    if(preview&&!id)return null;
     const source=(!plugs&&!hueRooms&&DevicePages.isLightRoom(id)?rooms:selectable).find(device=>device.id===id)||existing?.devices?.find(device=>device.id===id)||model.devices?.find(device=>device.id===id);
     if(!source)throw Error(model.kind==='lamp'?'Kies een lamp.':'Kies een apparaat.');
     const name=row.querySelector('[name=device-name]').value.trim();
@@ -2415,13 +2416,22 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
     }
     return {...source,name:name||source.name};
    });
-   const ids=new Map(orderedRows.map((row,index)=>[row,devices[index].id]));
-   const deviceGroups=groupRows().map(group=>({id:group.dataset.deviceGroup,
-    name:group.querySelector('[name=group-name]').value.trim()||studioT('Groep'),members:[...group.lastElementChild.children].map(row=>ids.get(row))}));
-   return {devices,deviceGroups};
+   const groups=groupRows();
+   const deviceGroups=[];
+   if(groups.length){
+    const ids=new Map(orderedRows.map((row,index)=>[row,devices[index]?.id]));
+    for(const group of groups){
+     const members=Array.from(group.lastElementChild.children,row=>ids.get(row));
+     const selected=preview?members.filter(Boolean):members;
+     if(preview&&selected.length<2)continue;
+     deviceGroups.push({id:group.dataset.deviceGroup,
+      name:group.querySelector('[name=group-name]').value.trim()||studioT('Groep'),members:selected});
+    }
+   }
+   return {devices:preview?devices.filter(Boolean):devices,deviceGroups};
  };
  watchPlacementPreview(form,()=>{
-  const {devices,deviceGroups}=readPlacement();
+  const {devices,deviceGroups}=readPlacement({preview:true});
   if(!devices.length)return adding?'':pageTemplatePreview(model);
   return deviceHTML({...target,id:'draft:'+target.id},{...existing,devices,deviceGroups,
    id:existing?.id||'draft',templateId:model.id,name:form.elements.namedItem('name').value.trim()||model.name},false,false);
