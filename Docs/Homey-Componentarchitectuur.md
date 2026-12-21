@@ -54,6 +54,10 @@ De editor past deze regel toe bij de functiekeuze, bij het veranderen van de act
 
 De media-integratie verwerkt groepsmeldingen van de gekozen spelers en kamers, deelt de uitlezing per verversing en levert gewijzigde bronwaarden. Live bindings koppelt die bronwaarden aan de waarde-ID’s van het bevestigde ontwerp. Dezelfde verzendwachtrij geeft live wijzigingen voorrang tijdens het versturen van beginwaarden. Een afgeronde uitlezing van een gestopt ontwerp kan geen waarden meer publiceren.
 
+Bij een mislukte uitlezing blijft een geplaatste speler in de volumelijst als een andere speler de groep bevestigt. De eigen koppelstatus blijft onbekend. Studio verwijdert de oude uitlezing en gebruikt het bestaande groepsnummer uit de overige meldingen. Zodra geen speler de koppeling meer bevestigt, vervalt dat nummer.
+
+Na een ontbrekende of onvolledige groepsuitlezing volgt na twee seconden één gezamenlijke leespoging per paneel via de bestaande apparaatselectie. Studio herhaalt geen opdrachten. Bij blijvende uitval wacht Studio daarna op de volgende normale verversing. Stoppen van het ontwerp annuleert de timer.
+
 ## De grens toepassen bij een wijziging
 
 - **Een nieuw schermobject** krijgt zijn eigenschappen en validatie in het ontwerpmodel, zijn bediening in de editor en zijn binaire weergave in de compiler. Dezelfde validatieregel hoort op één plek thuis en kan via de publieke interface worden hergebruikt.
@@ -62,6 +66,10 @@ De media-integratie verwerkt groepsmeldingen van de gekozen spelers en kamers, d
 - **Een aanroeper heeft toegang nodig tot iets wat de interface nog niet biedt.** Bepaal welke component eigenaar is, stel de benodigde contractwijziging voor en vraag vooraf toestemming. Implementeer de logica bij die component zodra de wijziging is goedgekeurd.
 
 Bij wijzigingen aan gedeelde eigenschappen van de editor, het ontwerpmodel, de compiler of het paneelprotocol gelden ook de afspraken voor [Studio Desktop en de native Home Assistant-integratie](MAINTAINING.md#maintain-and-build-all-three-studio-editions). De Homey SDK, Homey-opslag en Flow-kaarten blijven verantwoordelijkheden van de Homey-adapters.
+
+### Mediaspeler van een bestaande afbeelding
+
+De eigenschappen in `settings/artwork-ui.js` laden bij openen de spelers voor hoofdschermen en vrije knopschermen, onafhankelijk van de afbeelding. De compacte lijst met actuele waarden is onvoldoende voor deze keuze. Homey en Home Assistant delen het bestaande catalogusverzoek. Desktop zonder controller deelt één lokale zoekactie bij gelijktijdig tekenen. De editor bewaart de bron tijdens het laden en bij een fout. Opnieuw proberen vraagt de lijst opnieuw op. Alleen een volledig geladen lijst kan aangeven dat de speler ontbreekt. Een gesloten veld of een andere werkruimte krijgt geen verlate resultaten. Deze leesactie verandert geen apparaat, opslagformaat of paneelprotocol.
 
 ### Apparaatwaarden kiezen
 

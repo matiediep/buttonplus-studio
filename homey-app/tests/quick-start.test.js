@@ -196,3 +196,60 @@ test('lazy guides use the Home Assistant editor version in their asset URLs',asy
   assert.equal(loaded,'http://127.0.0.1:8123/buttonplus_studio_assets/quick-start.js?v=guide&ha=0.1.181');
  }
 });
+
+const macFile='ButtonPlus-Studio-Desktop-Mac-arm64.dmg';
+const winFile='ButtonPlus-Studio-Desktop-Setup-Windows-x64.exe';
+
+// Model published GitHub assets without relying on download URLs supplied by the feed.
+function desktopRelease(version,prerelease,files=[macFile,winFile]){
+ return {tag_name:'desktop-v'+version,draft:false,prerelease,
+  assets:files.map(name=>({name,state:'uploaded',browser_download_url:'https://example.invalid/'}))};
+}
+
+// Render the guide twice to check that the asynchronous result survives a redraw.
+async function guideDownloads(navigator,latest,recent,edition='homey'){
+ const calls=[];
+ const runtime={navigator,AbortSignal,document:{querySelector:()=>null},fetch:async(url,options)=>{
+  calls.push(url);
+  assert.equal(options.credentials,'omit');
+  assert.equal(options.referrerPolicy,'no-referrer');
+  const data=url.endsWith('/latest')?latest:recent;
+  return {ok:!!data,json:async()=>data};
+ }};
+ vm.runInNewContext(source,runtime);
+ runtime.StudioQuickStart.view(edition,'nl');
+ await new Promise(resolve=>setImmediate(resolve));
+ return {html:runtime.StudioQuickStart.view(edition,'nl'),calls};
+}
+
+test('stable installer takes priority and avoids loading the beta list',async()=>{
+ const {calls,html}=await guideDownloads({platform:'MacIntel'},desktopRelease('1.0.0',false),[desktopRelease('2.0.0',true)]);
+ assert.equal(calls.length,1);
+ assert.match(calls[0],/releases\/latest$/);
+ assert(html.includes('/download/desktop-v1.0.0/'+macFile));
+ assert(!html.includes(winFile));
+});
+
+test('without stable, Home Assistant offers the newest published Windows setup beta',async()=>{
+ const {html}=await guideDownloads({userAgentData:{platform:'Windows'}},null,[
+  desktopRelease('0.3.9',true),desktopRelease('0.3.10',true),desktopRelease('0.3.11',true,[macFile]),
+  {...desktopRelease('0.3.12',false),draft:true},desktopRelease('1.0.0" onclick="bad',false)
+ ],'ha');
+ assert(html.includes('/download/desktop-v0.3.10/'+winFile));
+ assert(html.includes('0.3.10 beta'));
+ assert(!html.includes(macFile)&&!html.includes('example.invalid')&&!html.includes('onclick'));
+});
+
+test('touch Macs and unknown platforms can choose either installer with independent stable preference',async()=>{
+ for(const nav of [{platform:'MacIntel',maxTouchPoints:5},{platform:'Linux'},{userAgent:'Android'}]){
+  const {html}=await guideDownloads(nav,desktopRelease('1.0.0',false,[macFile]),[desktopRelease('1.1.0',true)]);
+  assert(html.includes('/download/desktop-v1.0.0/'+macFile));
+  assert(html.includes('/download/desktop-v1.1.0/'+winFile));
+ }
+});
+
+test('unavailable feed leaves the release list and Desktop itself makes no request',async()=>{
+ const {html}=await guideDownloads({},null,null);
+ assert(html.includes('Desktop-downloads op GitHub'));
+ assert.equal((await guideDownloads({},null,null,'desktop')).calls.length,0);
+});

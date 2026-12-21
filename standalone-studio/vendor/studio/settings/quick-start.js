@@ -23,7 +23,7 @@ globalThis.StudioQuickStart=(()=>{
    desktopTarget:'Kies <strong>Button+ Studio Desktop</strong> als de wizard om een controller vraagt.',
    haInstall:'Installeer Button+ Studio via de Marktplaats (Home Assistant 2026.11 of nieuwer). Kies <strong>Toevoegen → Installeren → Instellen</strong>.',
    haAddFromLink:'Toevoegen via link',
-   releases:'Desktop-downloads op GitHub',
+   installer:'Download voor',releases:'Desktop-downloads op GitHub',
    haInstallLink:'Open Button+ Studio in Home Assistant',
   },
   en:{
@@ -44,7 +44,7 @@ globalThis.StudioQuickStart=(()=>{
    desktopTarget:'Choose <strong>Button+ Studio Desktop</strong> when the wizard asks for a controller.',
    haInstall:'Install Button+ Studio from Marketplace (Home Assistant 2026.11 or later). Choose <strong>Add → Install → Set up</strong>.',
    haAddFromLink:'Add from link',
-   releases:'Desktop downloads on GitHub',
+   installer:'Download for',releases:'Desktop downloads on GitHub',
    haInstallLink:'Open Button+ Studio in Home Assistant',
   },
   de:{
@@ -65,7 +65,7 @@ globalThis.StudioQuickStart=(()=>{
    desktopTarget:'Wähle <strong>Button+ Studio Desktop</strong>, wenn der Assistent nach der Steuerung fragt.',
    haInstall:'Installiere Button+ Studio über den Marketplace (Home Assistant 2026.11 oder neuer). Wähle <strong>Hinzufügen → Installieren → Einrichten</strong>.',
    haAddFromLink:'Über Link hinzufügen',
-   releases:'Desktop-Downloads auf GitHub',
+   installer:'Download für',releases:'Desktop-Downloads auf GitHub',
    haInstallLink:'Button+ Studio in Home Assistant öffnen',
   },
   es:{
@@ -86,7 +86,7 @@ globalThis.StudioQuickStart=(()=>{
    desktopTarget:'Elige <strong>Button+ Studio Desktop</strong> cuando el asistente pida un controlador.',
    haInstall:'Instala Button+ Studio desde Marketplace (Home Assistant 2026.11 o posterior). Elige <strong>Añadir → Instalar → Configurar</strong>.',
    haAddFromLink:'Añadir mediante enlace',
-   releases:'Descargas de Desktop en GitHub',
+   installer:'Descargar para',releases:'Descargas de Desktop en GitHub',
    haInstallLink:'Abrir Button+ Studio en Home Assistant',
   },
  };
@@ -139,6 +139,67 @@ globalThis.StudioQuickStart=(()=>{
    <label class="field"><span>${escape(copy.linkLabel)}</span><input readonly value="${escape(link)}" autocomplete="off"></label>`};
  }
  const external='target="_blank" rel="noopener noreferrer"';
+ const installers=[
+  {label:'Mac (Apple Silicon)',file:'ButtonPlus-Studio-Desktop-Mac-arm64.dmg'},
+  {label:'Windows (x64)',file:'ButtonPlus-Studio-Desktop-Setup-Windows-x64.exe'}
+ ];
+ let downloads;
+ // Keep both options on phones, iPads in desktop mode and unidentified browsers.
+ function platformInstallers(){
+  const browser=globalThis.navigator||{};
+  const platform=browser.userAgentData?.platform||browser.platform||browser.userAgent||'';
+  if(browser.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(browser.userAgent))return installers;
+  if(/^Mac|Macintosh/i.test(platform))return browser.maxTouchPoints>1?installers:[installers[0]];
+  if(/^Win|Windows NT/i.test(platform))return [installers[1]];
+  return installers;
+ }
+ // Accept only published Desktop tags and the fixed installer names from this repository.
+ function selectInstallers(entries,targets){
+  const published=entries.filter(item=>item?.draft===false&&typeof item.prerelease==='boolean'&&
+   typeof item.tag_name==='string'&&/^desktop-v\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(item.tag_name)&&Array.isArray(item.assets))
+   .sort((a,b)=>a.prerelease-b.prerelease||b.tag_name.localeCompare(a.tag_name,'en',{numeric:true}));
+  return targets.flatMap(({file,label})=>{
+   const release=published.find(item=>item.assets.some(asset=>asset?.name===file&&asset.state==='uploaded'));
+   if(!release)return [];
+   const tag=release.tag_name;
+   return [{url:releases+'/download/'+tag+'/'+file,label:label+' · '+tag.slice(9)+(release.prerelease?' beta':'')}];
+  });
+ }
+ // Prefer the stable release even when it predates the recent list of betas.
+ async function loadInstallers(){
+  const api='https://api.github.com/repos/matiediep/buttonplus-studio/releases';
+  const options={credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(6000)};
+  const targets=platformInstallers();
+  const latest=await fetch(api+'/latest',options);
+  const stable=latest.ok?[await latest.json()]:[];
+  const available=selectInstallers(stable,targets);
+  if(available.length===targets.length)return available;
+  const recent=await fetch(api+'?per_page=10',options);
+  return recent.ok?selectInstallers(stable.concat(await recent.json()),targets):available;
+ }
+ // Update the visible link in place so keyboard focus and the USB action are preserved.
+ function showInstallers(result,d){
+  downloads=result;
+  if(!result.length||globalThis.StudioQuickStart?.view!==view)return;
+  const link=document.querySelector('.quick-start-downloads a');
+  if(!link)return;
+  for(const [index,{url,label}] of result.entries()){
+   const anchor=index?link.cloneNode(false):link;
+   anchor.href=url;
+   anchor.textContent=d.installer+' '+label;
+   if(index)link.after(anchor);
+  }
+ }
+ // Keep the release list usable while loading or if GitHub is unavailable.
+ function downloadLinks(d){
+  if(!downloads&&globalThis.fetch){
+   downloads=[];
+   void loadInstallers().catch(()=>[]).then(result=>showInstallers(result,d));
+  }
+  if(!downloads?.length)return `<a class="quick-start-download" href="${releases}" ${external}>${d.releases}</a>`;
+  return downloads.map(({url,label})=>
+   `<a class="quick-start-download" href="${url}" ${external}>${d.installer} ${label}</a>`).join('');
+ }
  // Renders only the steps required to install and open a first panel.
  function view(hostEdition,language,desktopEdition='desktop'){
   const desktop=hostEdition==='desktop';
@@ -149,7 +210,7 @@ globalThis.StudioQuickStart=(()=>{
   const step=([heading,body],extra='',visual='')=>
    `<li><div class="quick-start-copy"><h3>${heading}</h3><p>${body}</p>${extra}</div>${visual}</li>`;
   const controllerUsb=desktop?'':`<div class="quick-start-downloads">
-   <a class="quick-start-download" href="${releases}" ${external}>${d.releases}</a>
+   ${downloadLinks(d)}
    <button type="button" class="primary" data-action="${edition==='homey'?'controller-usb-access':'ha-usb-access'}">${d.usbController}</button>
   </div>`;
   const controller=desktop&&(edition==='homey'||ha)

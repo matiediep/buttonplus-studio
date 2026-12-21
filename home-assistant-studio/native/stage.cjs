@@ -11,7 +11,9 @@ fs.rmSync(output,{recursive:true,force:true});
 fs.cpSync(settings,output,{recursive:true});
 const index=path.join(output,'index.html');
 let html=fs.readFileSync(index,'utf8').replace("<title>Button+ Studio Desktop</title>","<title>Button+ Studio voor Home Assistant</title>");
-html=html.replace("connect-src 'none'","connect-src 'self'").replace("script-src 'self'","script-src 'self' 'wasm-unsafe-eval'");
+// Only Quick Start reads the public Desktop release catalogue and stable release.
+const releases='https://api.github.com/repos/matiediep/buttonplus-studio/releases';
+html=html.replace("connect-src 'none'",`connect-src 'self' ${releases} ${releases}/latest`).replace("script-src 'self'","script-src 'self' 'wasm-unsafe-eval'");
 html=html.replace('</head>','<script src="home-assistant-starter.js"></script><script src="native-browser.js"></script><script src="native-compiler.js"></script></head>');
 html=html.replace('</body>','<script src="ha-editor.js"></script><script src="native-editor.js"></script></body>');
 html=html.replace(/((?:src|href)="[^"?#]+\.(?:js|css))(?:\?[^"]*)?"/g,`$1?ha=${version}"`);
@@ -22,14 +24,6 @@ for(const file of ['sidebar.js','native-browser.js','native-editor.js']){
 const sidebar=path.join(output,'sidebar.js');
 fs.writeFileSync(sidebar,fs.readFileSync(sidebar,'utf8').replace('index.html',`index.html?ha=${version}`));
 fs.copyFileSync(path.join(__dirname,'../buttonplus_studio/ha-editor.js'),path.join(output,'ha-editor.js'));
-const layouts=path.join(output,'value-layouts-ui.js');
-const layoutEditor=fs.readFileSync(layouts,'utf8');
-const desktopSourceFilter='catalog.homey===false?[]:catalog.devices';
-const desktopCatalogueLoader='if(catalog.homey===false)pickLayoutSource(button,openValueLayouts);\n  else await openWithEditorCatalogue';
-if(!layoutEditor.includes(desktopSourceFilter)||!layoutEditor.includes(desktopCatalogueLoader))
- throw new Error('Update the Home Assistant value layout adapter for the shared editor.');
-fs.writeFileSync(layouts,layoutEditor.replace(desktopSourceFilter,'catalog.devices')
- .replace(desktopCatalogueLoader,'await openWithEditorCatalogue'));
 const seed=requireStudio('./src/runtime.cjs').seed();
 seed.screens[0].elements=seed.screens[0].elements.filter(item=>!String(item.source).startsWith('mqtt|'));
 seed.modules[0].actions=['none','none'];
