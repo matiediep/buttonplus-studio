@@ -11,6 +11,15 @@ for(const edition of ['../settings','../../standalone-studio/vendor/studio/setti
  const configurationSource=readFileSync(resolve(__dirname,edition,'configuration.js'),'utf8');
  const DevicePages=require(resolve(__dirname,edition,'device-pages.js'));
 
+ test(edition+' includes every solar and battery control in the integrated source FormData',()=>{
+  const editor=readFileSync(resolve(__dirname,edition,'device-pages-ui.js'),'utf8');
+  const controls=editor.match(/<(?:input|select) [^>]*data-(?:solar-|battery-field)[^>]*>/g);
+  assert.equal(controls.length,8);
+  const names=controls.map(control=>control.match(/\bname="([^"]+)"/)?.[1]);
+  assert.ok(names.every(Boolean),'Unnamed controls are skipped when saving or switching sections');
+  assert.equal(new Set(names).size,controls.length);
+ });
+
  test(edition+' offers one edit action on each waste page in the page map',()=>{
   const waste={id:'waste-template',kind:'waste'};
   const pages=[

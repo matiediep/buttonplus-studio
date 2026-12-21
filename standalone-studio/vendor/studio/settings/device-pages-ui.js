@@ -1147,6 +1147,7 @@ function energySourceOptions(accept){
 function energySourceChoices(choices,current){
  return current&&!choices.some(option=>option.id===current)?[...choices,{id:current,name:current}]:choices;
 }
+/** Name each repeated solar control so FormData tracks row edits, additions and removals. */
 function bindSolarTemplate(form,item,refresh){
  const rows=form.querySelector('[data-energy-solar-rows]');
  const add=form.querySelector('[data-energy-solar-add]');
@@ -1158,9 +1159,9 @@ function bindSolarTemplate(form,item,refresh){
   node.className='row energy-solar-source';
   node.dataset.solarPower=installation.power||'';
   node.innerHTML=`
-   ${pageTemplateField('Naam',`<input data-solar-name maxlength="60" value="${esc(installation.name||'')}">`)}
-   ${pageTemplateField('Opwek nu',`<select data-solar-power>${templateSourceOptions(energySourceChoices(power,installation.power),installation.power,'Kies een vermogenssensor')}</select>`)}
-   ${pageTemplateField('Opwek vandaag',`<select data-solar-today>${templateSourceOptions(energySourceChoices(today,installation.today),installation.today)}</select>`)}
+   ${pageTemplateField('Naam',`<input name="solar-name" data-solar-name maxlength="60" value="${esc(installation.name||'')}">`)}
+   ${pageTemplateField('Opwek nu',`<select name="solar-power" data-solar-power>${templateSourceOptions(energySourceChoices(power,installation.power),installation.power,'Kies een vermogenssensor')}</select>`)}
+   ${pageTemplateField('Opwek vandaag',`<select name="solar-today" data-solar-today>${templateSourceOptions(energySourceChoices(today,installation.today),installation.today)}</select>`)}
    <button type="button" class="danger" data-solar-remove aria-label="${esc(studioT('Verwijderen'))}">${studioTrashIcon()}</button>`;
   rows.append(node);
   for(const select of node.querySelectorAll('select'))bindTemplateSourceSelect(select);
@@ -1203,6 +1204,7 @@ function bindSolarTemplate(form,item,refresh){
  })).filter(item=>item.power);
 }
 
+/** Include battery settings in the same form comparison as the grid source. */
 function batteryTemplateFields(item){
  const current=item.battery||{};
  const supportsEnergy=catalog.homey!==false||catalog.nativeHomeAssistant===true||current.mode==='auto';
@@ -1213,16 +1215,16 @@ function batteryTemplateFields(item){
  const level=energySourceOptions(cap=>String(cap.units||'').trim()==='%');
  const choices=(options,value,placeholder)=>templateSourceOptions(energySourceChoices(options,value),value,placeholder);
  return `<fieldset data-energy-battery><legend>${studioT('Accu’s')}</legend>
-  ${pageTemplateField('Accubron',`<select data-battery-field="mode">${modes.map(mode=>
+  ${pageTemplateField('Accubron',`<select name="battery-mode" data-battery-field="mode">${modes.map(mode=>
    `<option value="${mode.id}" ${mode.id===(current.mode||'')?'selected':''}>${esc(mode.name)}</option>`).join('')}</select>`)}
   <div class="energy-battery-fields" data-battery-manual hidden>
-   ${pageTemplateField('Totaal accuvermogen',`<select data-battery-field="power">${choices(power,current.power,'Kies een vermogenssensor')}</select>`)}
-   ${pageTemplateField('Aparte bron voor ontladen',`<select data-battery-field="dischargePower">${choices(power,current.dischargePower)}</select>`)}
-   <label class="toggleline"><input type="checkbox" data-battery-field="reverse" ${current.reverse?'checked':''}>
+   ${pageTemplateField('Totaal accuvermogen',`<select name="battery-power" data-battery-field="power">${choices(power,current.power,'Kies een vermogenssensor')}</select>`)}
+   ${pageTemplateField('Aparte bron voor ontladen',`<select name="battery-discharge-power" data-battery-field="dischargePower">${choices(power,current.dischargePower)}</select>`)}
+   <label class="toggleline"><input type="checkbox" name="battery-reverse" data-battery-field="reverse" ${current.reverse?'checked':''}>
     ${studioT('Negatief vermogen is laden')}</label>
   </div>
   <div data-battery-level hidden>
-   ${pageTemplateField('Totaal laadpercentage',`<select data-battery-field="level">${choices(level,current.level)}</select>`)}
+   ${pageTemplateField('Totaal laadpercentage',`<select name="battery-level" data-battery-field="level">${choices(level,current.level)}</select>`)}
   </div>
  </fieldset>`;
 }
