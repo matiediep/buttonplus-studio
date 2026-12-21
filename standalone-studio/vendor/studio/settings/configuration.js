@@ -917,7 +917,7 @@ function panelPinSettings(p){
  const config=p.pinSettings;
  const length=DevicePages.panelPinLength(config)??4;
  const lengths=DevicePages.pinLengths.map(value=>`<option value="${value}" ${value===length?'selected':''}>${value}</option>`).join('');
- return configurationCard(iconImage('lock'),studioT('PIN-scherm'),studioT('Gebruik dezelfde pincodes voor de beveiligde verbindingen van dit paneel.'),`
+ return configurationCard(iconImage('lock'),studioT('Pincodes beheren'),studioT('Gebruik dezelfde pincodes voor de beveiligde verbindingen van dit paneel.'),`
   <form data-panel-pin-form>
    ${pageTemplateField('Aantal cijfers per pincode',`<select name="pin-length" required>${lengths}</select>`)}
    ${pageTemplateField('Schermtekst',`<input name="instruction" maxlength="80"
