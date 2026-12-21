@@ -1840,7 +1840,6 @@ function placeTemplatePage(target,template,{existing,name,devices,deviceGroups,r
  if(incidentBannerMode!==undefined)updatedPanel.incidentBannerMode=incidentBannerMode;
  const error=panelPagesError(target,updatedPanel,design);
  if(error)throw Error(error);
- if(typeof rememberPanelChange==='function')rememberPanelChange(copyShortcut?'page-copy':creating?'template':'pages');
  if(copyShortcut)copyShortcut();
  if(creating)state.pageTemplates=design.pageTemplates;
  Object.assign(target,updatedPanel);
@@ -2048,7 +2047,6 @@ function bindReturnPage(select,target,pg){
    select.value=pg.returnPage;
    return toast(studioError(error));
   }
-  rememberPanelChange();
   pg.returnPage=next.returnPage;
   mark();
  };
@@ -2476,7 +2474,6 @@ function confirmRemovePanelPage(id){
  const removeModule=module&&modulePageKinds.includes(module.kind)&&
   !state.panels.some(other=>(other===p?pages:other.pages).some(pg=>pg.templateId===module.id))&&
   !(typeof configuration!=='undefined'&&configuration?.panels?.some(other=>other.appliedTemplateIds?.includes(module.id)));
- if(typeof rememberPanelChange==='function')rememberPanelChange(removeModule?'template':DevicePages.isSwitch(state,page())?'switch':'pages');
  if(removeModule)state.pageTemplates=state.pageTemplates.filter(t=>t!==module);
  if(DevicePages.isSwitch(state,page())){
   const removed='switch|'+id;
@@ -3632,7 +3629,6 @@ async function saveTemplateForm(template,existing,form,saveButtons,showError,pg=
    if(error){showError(error);return;}
   }
   saveButtons.forEach(button=>{button.disabled=true;});
-  if(typeof rememberPanelChange==='function')rememberPanelChange('template');
   state=candidate;
   try{
    persist();

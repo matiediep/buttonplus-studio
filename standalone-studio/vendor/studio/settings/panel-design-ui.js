@@ -14,7 +14,6 @@ function applyLinkPin(pg,button,templateId){
   return false;
  }
  const {pin,...route}=link;
- rememberPanelChange(create?'pin':'pages');
  if(create)(state.pageTemplates??=[]).push(template);
  pg.navigation[button]=templateId?{...route,pin:{...pin,templateId}}:route;
  return true;
@@ -27,7 +26,6 @@ function updatePanelLink(page,button,gesture){
  if(!link||gesture&&link.templateButton)return;
  const reset=gesture?undefined:prepareShortcutReset(panel(),page,button,link);
  if(reset===false)return;
- rememberPanelChange(reset?'button':'pages');
  if(gesture){
   page.navigation[button]={...link,gesture};
  }else{
@@ -85,7 +83,7 @@ function stagePanelButton(p,from,slot,side,original,to,template){
  };
 }
 
-/** Connect a key and apply its initial appearance in the same undo step. */
+/** Connect a key and apply its initial appearance in the same step. */
 function linkPanelButton(source,destination){
  const p=panel();
  const from=p.pages.find(item=>item.id===source?.page);
@@ -98,7 +96,6 @@ function linkPanelButton(source,destination){
  const gesture=shortcut||previous?.templateButton?'click':previous?.gesture??source.gesture??'click';
  const appearance=gesture==='click'&&previous?.page!==to.id?prepareShortcutCopy(p,from,source.button,to,targetTemplate):undefined;
  if(appearance===false)return false;
- rememberPanelChange(appearance?'button':'pages');
  if(appearance)appearance();
  (from.navigation??={})[source.button]={page:to.id,gesture,...(previous?.pin&&!DevicePages.isSwitch(state,to)?{pin:previous.pin}:{}),...(appearance||previous?.page===to.id&&previous.localButton?{localButton:true}:shortcut?{templateButton:true}:{})};
  mark();
@@ -117,7 +114,6 @@ function panelStartPageField(p){
 /** Keep the current editor open and reset only the panel overview's preview history. */
 function choosePanelStartPage(p,id){
  if(!p||DevicePages.startPage(p,state)?.id===id||!DevicePages.navigable(state,p).some(pg=>pg.id===id))return;
- rememberPanelChange();
  p.startPageId=id;
  panelPreviewPages.delete(p.id);
  resetPreviewHistory(p,true);
@@ -164,7 +160,6 @@ function discardPanelSession(){
  state=panelSession.baseline;
  designRevision=lastSavedRevision;
  editor=null;
- panelUndo=null;
  panelDesign={mode:'edit',slot:-1};
  resetPreviewHistory(panel(),false);
  panelPreviewPages.delete(panelId);
@@ -551,14 +546,12 @@ function saveDefaultButton(item){
  if(template&&modulePageKinds.includes(template.kind)){
   const change=pageModuleChange(pg,template,{...template,defaultButton},message=>toast(studioError(message)));
   if(!change)return false;
-  rememberPanelChange('template');
   state.pageTemplates=change.pageTemplates;
   pg.templateId=change.item.id;
   editor.placement.template=pg.templateId;
   panel().dirty=true;
   return true;
  }
- rememberPanelChange(template?'template':'pages');
  (template||pg).defaultButton=defaultButton;
  panel().dirty=true;
  if(template)for(const p of state.panels)if(p.pages.some(q=>q.templateId===template.id))p.dirty=true;
@@ -1112,14 +1105,13 @@ function selectedPanelButton(p,pg){
     Object.values(design.ledColors?.[side]||{}).some(Boolean)))return part;
 }
 
-/** Clear one key and its route in one undoable change, preserving the adjacent key. */
+/** Clear one key and its route together, preserving the adjacent key. */
 function clearPanelButton(p,pg){
  const part=selectedPanelButton(p,pg);
  if(!part)return;
  const {slot,side,design,button,index}=part;
  const reset=design&&stagePanelButton(p,pg,slot,side,design);
  if(reset===false)return;
- rememberPanelChange(reset?'button':'pages');
  if(reset)reset();
  if(pg.navigation){
   delete pg.navigation[button];
@@ -1177,8 +1169,7 @@ function panelDesignView(p,pg,remote){
    ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}
   </section><section class="box compose-inspector" tabindex="-1">
    ${mode==='manage'?panelOptions(p,remote):panelInspector(p,pg,editable)}
-   </section></div>
-  ${!live&&canUndoPanel()?`<div class="compose-nav">${cmd('undo','↶ '+studioT('Ongedaan maken'))}</div>`:''}`;
+   </section></div>`;
 }
 
 /** Validate changes with the same model used for placing a template, including shared incident pages. */
@@ -1186,7 +1177,6 @@ function commitPanelPages(p,pages,selected,layout={},applyAppearance){
  const candidate={...p,...layout,pages};
  const error=panelPagesError(p,candidate);
  if(error){toast(studioError(error));return false;}
- rememberPanelChange(applyAppearance?'button':'pages');
  if(applyAppearance)applyAppearance();
  Object.assign(p,candidate);
  panelDesign={mode:panelDesign.mode==='manage'&&layout.count!==undefined?'manage':'edit',slot:-1};
@@ -1383,7 +1373,6 @@ async function panelDesignAction(b,command,value){
   case 'exercise':panelDesign.exercise=!panelDesign.exercise;panelDesign.sheet=0;render();break;
   case 'previous-sheet':case 'more':stepPanelSheet(command==='more'?1:-1);break;
   case 'earlier':case 'later':moveDesignPage(p,pg,command==='earlier'?-1:1);break;
-  case 'undo':undoPanelChange();break;
   case 'open':
    if(p.pages.some(q=>q.id===value)){
     panelDesign={mode:'edit',slot:-1};
@@ -1473,7 +1462,6 @@ function panelDesignChange(input){
   if(!name||name===pg.name||name.length>80)return;
   const error=panelPagesError(p,{...p,pages:p.pages.map(q=>q===pg?{...q,name}:q)});
   if(error)return toast(studioError(error));
-  rememberPanelChange();
   if(!pg.templateId)editor.defaultName=name;
   if(!pg.templateId&&!pg.defaultButton&&!inlineDesignChanged()){
    editor.item.left=defaultFaceText(name);
@@ -1535,54 +1523,6 @@ function panelDesignChange(input){
   panelDesign.gesture=value;
   updatePanelLink(pg,part.button,value);
  }
-}
-
-// An undo entry belongs to one workspace and expires on any intervening write.
-let panelUndo=null;
-
-/** Capture only the affected design collections. Controller credentials and hardware stay outside undo. */
-function rememberPanelChange(scope='pages'){
- if(typeof view==='undefined'||view!=='config'||typeof designRevision==='undefined'||!panel())return;
- const fields=scope==='screen'?['screens','globalElements']:scope==='button'?['modules']:
-  scope==='switch'?['screens','modules']:scope==='template'?['pageTemplates']:[];
- const panels=scope==='template'?state.panels:[panel()];
- const before=structuredClone({
-  layouts:panels.map(({id,pages,startPageId,count,barSlots})=>({id,pages,startPageId,count,barSlots})),
-  values:Object.fromEntries(fields.map(key=>[key,state[key]]))
- });
- // The first PIN link only appends a design. Preserve the previous list for undo.
- if(scope==='pin')before.values.pageTemplates=[...(state.pageTemplates||[])];
- // Page copies only append new items. Retain the original arrays without cloning image data.
- if(scope==='page-copy')for(const key of pageCopyFields)before.values[key]=state[key];
- panelUndo={before,panel:panel().id,page:page().id,revision:designRevision+1,workspace:sharedPanelEditor?new WeakRef(sharedPanelEditor):null};
-}
-
-/** Reject stale history after switching workspaces or replacing the underlying panel layout. */
-function canUndoPanel(){
- return panelUndo&&panelUndo.panel===panel()?.id&&(panelUndo.workspace?panelUndo.workspace.deref()===sharedPanelEditor:!sharedPanelEditor)&&
-  panelUndo.revision===designRevision&&panelUndo.before.layouts.every(layout=>state.panels.some(p=>p.id===layout.id&&
-   (p.demo||p.count===layout.count&&String(p.barSlots)===String(layout.barSlots))));
-}
-
-/** Apply one validated inverse change through the usual Studio draft path. */
-function undoPanelChange(){
- if(!canUndoPanel())return;
- const {before,page:id}=panelUndo;
- const candidate={...state,...before.values,panels:state.panels.map(p=>{
-  const layout=before.layouts.find(old=>old.id===p.id);
-  if(!layout)return p;
-  const next={...p,...layout,dirty:true};
-  for(const key of ['startPageId','barSlots'])if(next[key]===undefined)delete next[key];
-  return next;
- })};
- const error=panelPagesError(panel(),candidate.panels.find(p=>p.id===panel().id),candidate);
- if(error){toast(studioError(error));return;}
- panelUndo=null;
- state=candidate;
- resetPreviewHistory(panel(),false);
- panelDesign={mode:'edit',slot:-1};
- mark();
- selectPage(panel().pages.some(p=>p.id===id)?id:DevicePages.startPage(panel(),state).id);
 }
 
 /** Change the order used by navigation, preserving IDs and links. */

@@ -771,12 +771,8 @@ for(const edition of editions){
   assert.equal(ui.page(),pg);
   assert.equal(p.homeReturnSeconds,90);
   assert.match(html(),/value="b" selected>Zolder/);
-  ui.undoPanelChange();
-  const restored=ui.state.panels[0];
-  assert.equal(restored.startPageId,undefined);
-  assert.equal(DevicePages.startPage(restored,ui.state).id,'a');
  });
- test(edition+' retains start, links and selection on reorder and rejects stale undo',()=>{
+ test(edition+' retains start and links without showing undo after a page reorder',()=>{
   const {ui,p,pg}=fixture();
   ui.designRevision=4;
   ui.mark=()=>ui.designRevision++;
@@ -785,12 +781,14 @@ for(const edition of editions){
   ui.moveDesignPage(p,pg,1);
   assert.equal(p.startPageId,'a');
   assert.equal(p.pages[1],pg);
-  assert.equal(ui.canUndoPanel(),true);
-  ui.undoPanelChange();
-  assert.equal(ui.state.panels[0].pages[0].navigation[3].page,'b');
-  ui.rememberPanelChange();
-  ui.designRevision+=2;
-  assert.equal(ui.canUndoPanel(),false);
+  assert.equal(pg.navigation[3].page,'b');
+  assert.equal(ui.designRevision,5);
+  ui.panelCanvas=()=>'<div>preview</div>';
+  ui.livePreviewHint=()=>'';
+  ui.showPanelDesign('edit');
+  for(const current of p.pages){
+   assert.doesNotMatch(ui.panelDesignView(p,current,false),/compose-undo|compose-nav|Ongedaan maken/);
+  }
  });
  test(edition+' resolves the actual destination for each gesture without touching other assignments',()=>{
   const {ui,p,pg}=fixture();
@@ -849,7 +847,6 @@ for(const edition of editions){
   ui.newStudioUuid=require('node:crypto').randomUUID;
   ui.ensureEditorCatalogue=async()=>true;
   ui.catalog={devices:[]};
-  ui.rememberPanelChange=scope=>assert.equal(scope,'template');
   let selected;
   ui.selectPage=id=>{selected=id;};
   await ui.panelDesignAction({},'add');
@@ -939,7 +936,7 @@ for(const edition of editions){
   assert.notEqual(ui.panelPinTemplate({...p,id:'other'}).id,standard.id);
   assert.equal(p.pinSettings,undefined);
  });
- test(edition+' undoes the first PIN link and does not create dangling links at the template limit',()=>{
+ test(edition+' creates the first PIN link and does not create dangling links at the template limit',()=>{
   const {ui,pg}=fixture();
   ui.designRevision=4;
   ui.mark=()=>ui.designRevision++;
@@ -957,9 +954,8 @@ for(const edition of editions){
   ui.state.pageTemplates=[];
   enable();
   assert.ok(pg.navigation[3].pin);
-  ui.undoPanelChange();
-  assert.equal(ui.state.panels[0].pages[0].navigation[3].pin,undefined);
-  assert.equal(ui.state.pageTemplates.length,0);
+  assert.equal(ui.state.pageTemplates.length,1);
+  assert.equal(pg.navigation[3].pin.templateId,ui.state.pageTemplates[0].id);
  });
  test(edition+' changes a destination with its PIN intact and offers actual actions on other presses',async()=>{
   const {ui,p,pg}=fixture();
@@ -1458,9 +1454,8 @@ for(const edition of editions){
    assert.doesNotMatch(ui.panelObjectControls(),/compose-clear-button/);
    await ui.panelDesignAction({},'clear-button');
    assert.equal(ui.designRevision,3);
-   ui.undoPanelChange();
-   assert.equal(ui.state.panels[0].pages[0].modules[1],'m');
-   assert.equal(ui.state.modules.length,1);
+   assert.equal(p.pages[1].modules[0],'m');
+   assert.equal(ui.state.modules.length,2);
   }
  });
  test(edition+' clears gestures and the local link together and protects fixed keys and object editing',async()=>{
@@ -1489,7 +1484,7 @@ for(const edition of editions){
   ui.inspectDesignKey(0);
   assert.doesNotMatch(ui.panelObjectControls(),/compose-clear-button/);
  });
- test(edition+' restores a removed face and its link together on undo',async()=>{
+ test(edition+' removes the face and link together while keeping the target page',async()=>{
   const {ui,p,pg}=fixture();
   ui.designRevision=4;
   ui.mark=()=>ui.designRevision++;
@@ -1500,9 +1495,8 @@ for(const edition of editions){
   ui.inspectDesignKey(3);
   await ui.panelDesignAction({},'unlink');
   assert.equal(ui.moduleBy('m').right,'');
-  ui.undoPanelChange();
-  assert.equal(ui.state.modules[0].right,'Zolder');
-  assert.equal(ui.state.panels[0].pages[0].navigation[4].page,target.id);
+  assert.equal(pg.navigation?.[4],undefined);
+  assert.equal(p.pages[1],target);
  });
  test(edition+' shares a legacy top label only when the bar has no individual layouts',()=>{
   const bar={topLabels:['','Keuken']};

@@ -221,7 +221,7 @@ function copyPageParts(design,source,routes){
  return library;
 }
 
-/** Prepare the entire subtree as one validated, undoable draft change. */
+/** Prepare the entire subtree as one validated draft change. */
 function preparePageCopy(design,source,original,target){
  if(!source.pages.includes(original)||target.pages.length>=15)throw Error('Gebruik één tot vijftien pagina’s per paneel.');
  const routes=copyPageRoutes(design,source,original,target);
@@ -456,7 +456,6 @@ async function openPageCopy(target){
   const error=panelPagesError(target,{...target,pages},library);
   if(error)return report(studioError(error));
   submit.disabled=true;
-  rememberPanelChange('page-copy');
   for(const field of pageCopyFields)if(library[field]!==state[field])state[field]=library[field];
   target.pages=pages;
   editor=null;

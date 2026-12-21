@@ -996,7 +996,6 @@ function applyDesignEditor(){
  if(kind==='screens'&&item.mainButtons)delete item.mainButtons.actionTemplates;
  if(kind==='modules')item.topLabels??=DisplayModel.topLabels(item);
  if(placement?.defaultButton)return saveDefaultButton(item);
- if(placement)rememberPanelChange(kind==='screens'?'screen':'button');
  if(kind==='screens'&&editor.objectCopies?.length){
   try{ScreenObjects.commit(state,editor);}
   catch(error){toast(studioError(error.message));return false;}

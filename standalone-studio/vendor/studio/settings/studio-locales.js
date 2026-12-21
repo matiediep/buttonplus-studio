@@ -47,7 +47,6 @@ const StudioMessages = {
   "Eerder": ["Earlier","Plus tôt","Früher","Antes"],
   "Vast in sjabloon": ["Fixed in template","Fixé dans le modèle","In der Vorlage festgelegt","Fijo en la plantilla"],
   "Knop kopiëren": ["Copy button","Copier le bouton","Taste kopieren","Copiar botón"],
-  "Ongedaan maken": ["Undo","Annuler la modification","Rückgängig","Deshacer"],
   "Voorbeeld openen": ["Open preview","Ouvrir l’aperçu","Vorschau öffnen","Abrir vista previa"],
   "Koppeling bewerken": ["Edit link","Modifier le lien","Verknüpfung bearbeiten","Editar vínculo"],
   "Zonder koppeling": ["Without link","Sans lien","Ohne Verknüpfung","Sin vínculo"],

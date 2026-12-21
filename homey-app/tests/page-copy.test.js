@@ -238,7 +238,7 @@ for(const edition of editions){
   let selected,watched=0;
   Object.assign(ui,{view:'config',sharedPanelIndex:[],workspaceEnvironment:()=>desktop?'desktop':'homey',panel:()=>target,
    modal(){},$:key=>key==='#modal'?dialog:form,esc:String,studioError:String,designRevision:1,editor:null,panelDesign:{},
-   rememberPanelChange:scope=>assert.equal(scope,'page-copy'),mark(){},selectPage:id=>{selected=id;},
+   mark(){},selectPage:id=>{selected=id;},
    IntersectionObserver:class{observe(){watched++;}},
    document:{createElement(tag){
     if(tag==='section')return {lastElementChild:{replaceWith(grid){this.grid=grid;}},
