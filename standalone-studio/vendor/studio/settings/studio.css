@@ -2299,6 +2299,10 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 /* Template actions, instance choices and appearance share the existing panel inspector. */
 #app .compose-caption.module-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .module-caption>div{min-width:0;display:grid;gap:4px}
+/* Keep the return action distinct from the green page settings sections. */
+#app .module-caption > button[data-action="compose-close-settings"]{color:#703408;background:#ffdbb0;border-color:#dc954b;font-weight:650}
+#app .module-caption > button[data-action="compose-close-settings"]:hover{background:#ffc785}
+#app .module-caption > button[data-action="compose-close-settings"]:focus-visible{outline:2px solid #914306;outline-offset:2px}
 .module-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #bddbd0;background:#fff;color:#15634e;border-radius:20px;padding:5px 10px;font-size:13px;font-weight:650}
 .module-assignments{display:grid;gap:0;min-width:0}
 .module-assignments>small{font-weight:600;color:#47675e;margin-bottom:4px}
