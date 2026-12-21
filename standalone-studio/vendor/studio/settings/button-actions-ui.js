@@ -300,12 +300,15 @@ document.addEventListener('change', event=>{
  redrawEditorAt(`[data-button-action-${attribute}="${field}"]`);
 });
 
+/** Bind a selected device and initialise only a new button's appearance. */
 function setButtonDeviceTarget(side, target, capability, gesture='click') {
  const buttons=editor.kind==='screens' ? buttonActionDraft(true) : editor.item;
  const template=gesture==='click' && buttons.actionTemplates?.[side];
  const savedAction=ButtonFaces.action(buttons,side,gesture);
  if(studioActionLocked(savedAction))return;
- const [type,,,amount] = savedAction.split('|');
+ const [type,previousId,,amount] = savedAction.split('|');
+ if(editor.kind==='modules'&&!previousId&&!editor.defaultButton)
+  applyDeviceButtonAppearance(buttons,side,gesture,target,capability,type);
  const suffix = NumericActions.isType(type) ? `|${type === 'adjust' ? amount || '1' : template ? amount : numericDefault(capability)}` : '';
  ButtonFaces.setAction(buttons,side,`${type}|${target}${suffix}`,gesture);
 }

@@ -101,6 +101,56 @@ function copyButtonFields(from,source,to,target,appearanceOnly=false){
  }
 }
 
+/** Match the selected HA entity before considering the class of its parent device. */
+function deviceButtonIcon(device,capability){
+ const [kind,domain,entity]=capability.id.split('.');
+ const ha=entity&&/^ha-(device|entity):/.test(device.id);
+ if(ha&&domain==='media_player'){
+  const status=device.capabilities.find(item=>item.id==='state.media_player.'+entity);
+  return status?.mediaClass==='tv'?'tv':'speaker';
+ }
+ const category=ha?domain:DevicePages.deviceClass(device);
+ const icons={
+  light:'bulb','hue-room':'bulb',socket:'plug',switch:'power',input_boolean:'power',fan:'fan',
+  speaker:'speaker',receiver:'speaker',amplifier:'speaker',mediaplayer:'speaker',tv:'tv',settopbox:'tv',
+  thermostat:'temperature',climate:'temperature',heater:'heat',airconditioning:'airco',
+  vacuumcleaner:'robot-vacuum',cover:'blinds',window_coverings:'blinds',blinds:'blinds',
+  curtains:'curtains-open',shutter:'shutter-open',shade:'roller-shade',sunshade:'awning-half',
+  evcharger:'charging',camera:'camera',lock:'lock',alarm:'alarm',
+ };
+ if(Object.hasOwn(icons,category))return icons[category];
+ if(DevicePages.isLightRoom(device.id)||device.capabilities.some(item=>/^(dim|light_hue|light_temperature)(\.|$)/.test(item.id)))return 'bulb';
+ if(kind==='volume_set'||kind.startsWith('speaker_'))return 'speaker';
+ if(kind.startsWith('windowcoverings_'))return 'blinds';
+ return kind==='target_temperature'?'temperature':'power';
+}
+
+/** Initialise an empty bar key once. Keep existing artwork, other gestures and the adjacent key intact. */
+function applyDeviceButtonAppearance(bar,side,gesture,target,capability,type){
+ const layout=bar.buttonLayouts?.[side];
+ if(bar[side?'right':'left']||bar.topLabels?.[side]||ButtonFaces.topLabel(bar,side)||
+    layout&&(layout.type!==1||layout.color||layout.size&&layout.size!=='auto'||
+     layout.fontFamily&&layout.fontFamily!==ButtonFaces.defaultFontFamily)||
+    ['textsOn','icons','iconsOn','iconColors','iconColorsOn','faceColors','faceColorsOn','facePulseColors',
+     'measurements','nativeViews','backgroundIds'].some(field=>bar[field]?.[side])||
+    mainClickTypes.some(([key])=>key!==gesture&&ButtonFaces.action(bar,side,key)!=='none'))return;
+ const id=target.split('|')[0];
+ const device=catalog.devices.find(item=>item.id===id);
+ if(!device||!capability)return;
+ const label=DevicePages.shortcutLabel(String(device.name||''))||DevicePages.shortcutLabel(String(capability.title||''));
+ const icon=deviceButtonIcon(device,capability);
+ const active=icon==='bulb'?'bulb-on':icon;
+ const onColor=icon==='bulb'?'#FFDE65':'#87F1A5';
+ const face={topLabels:[label],icons:[type==='on'?active:icon],
+  iconColors:[type==='on'?onColor:icon==='power'?'#FF8C86':'#83D9FF'],
+  buttonLayouts:[label?{...ButtonFaces.newLayout(3),labelSize:'auto'}:ButtonFaces.newLayout(2)]};
+ if(type==='toggle'){
+  face.iconsOn=[active];
+  face.iconColorsOn=[onColor];
+ }
+ copyButtonFields(face,0,bar,side,true);
+}
+
 /** Use the panel return arrow without replacing the primary face for an extra gesture. */
 function applyBackButtonAppearance(bar,side,gesture){
  if(gesture!=='click'&&(ButtonFaces.action(bar,side)!=='none'||bar[side?'right':'left']||
