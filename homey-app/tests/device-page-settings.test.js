@@ -12,6 +12,15 @@ for(const edition of editions){
  const configurationSource=readFileSync(resolve(__dirname,edition,'configuration.js'),'utf8');
  const DevicePages=require(resolve(__dirname,edition,'device-pages.js'));
 
+ test(edition+' includes every solar and battery control in the integrated source FormData',()=>{
+  const editor=readFileSync(resolve(__dirname,edition,'device-pages-ui.js'),'utf8');
+  const controls=editor.match(/<(?:input|select) [^>]*data-(?:solar-|battery-field)[^>]*>/g);
+  assert.equal(controls.length,8);
+  const names=controls.map(control=>control.match(/\bname="([^"]+)"/)?.[1]);
+  assert.ok(names.every(Boolean),'Unnamed controls are skipped when saving or switching sections');
+  assert.equal(new Set(names).size,controls.length);
+ });
+
  test(edition+' requires one panel PIN length and removes incompatible PINs only on confirmation',()=>{
   const configured={name:'Matching',length:4,salt:'a'.repeat(32),hash:'b'.repeat(64)};
   const outdated={...configured,name:'Old',length:5};
