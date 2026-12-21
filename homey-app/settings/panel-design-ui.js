@@ -884,6 +884,7 @@ function inspectDesignKey(index,face='',deviceId=''){
  const part=panelPart(panel(),page(),index);
  const link=DevicePages.activeNavigationEntry(state,panel(),page(),part.button);
  panelDesign={mode:'edit',slot:index,face,deviceId,pending:panelDesign.pending,gesture:link?.gesture||'click'};
+ if(index>=0&&part.template?.kind==='lamp')panelDesign.moduleTab='source';
  render();
  focusDesignSettings();
 }
@@ -985,27 +986,34 @@ function moduleInspector(p,pg,part){
  const template=part.template,kind=template.kind,cmd=panelCommand;
  const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
  const selected=panelDesign.slot>=0;
- const device=selected&&pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId);
- const heading=selected?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
- const linkable=selected&&(DevicePages.shortcutSlot(state,p,pg,part.button)||DevicePages.navigationEntry(pg,part.button));
  const tab=panelDesign.moduleTab||'actions';
- const controls=tab==='actions'&&linkable?panelLinkControls(p,pg,part):'';
+ const lighting=kind==='lamp';
+ const showKey=selected&&!(lighting&&tab==='actions');
+ const heading=showKey?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
  const source=moduleSourceTitle(template);
- const subtitle=selected?pg.name:modulePageKinds.includes(kind)||template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
- const tabs=[['actions','Acties'],['source',source],['look','Weergave']];
- const header=panelCaption(heading,subtitle,template)+
+ const subtitle=showKey?pg.name:modulePageKinds.includes(kind)||template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
+ const tabs=[['actions',lighting?'Instellingen':'Acties'],['source',source],['look','Weergave']];
+ const header=panelCaption(heading,lighting&&heading===subtitle?'':subtitle,template)+
   `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
  if(tab==='source')return header+`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
- const summary=tab==='actions'&&selected?moduleKeySummary(p,pg,values,part,device,'click'):'';
+ if(tab==='look')return header+cmd('screen-settings',studioT('Paginaknop'))+moduleOptionsForm(template,values,moduleAppearanceFields(values));
+ const linkable=selected&&(DevicePages.shortcutSlot(state,p,pg,part.button)||DevicePages.navigationEntry(pg,part.button));
+ const controls=linkable?panelLinkControls(p,pg,part):'';
+ const fallback=pg.returnPage?returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage):'';
+ if(lighting){
+  const sections=lampSettingsSections(values);
+  if(fallback)sections.unshift(['return','Terugkeerpagina',`<div data-compose-return>${fallback}</div>`]);
+  if(controls)sections.push(['link','Naar pagina',controls]);
+  return header+moduleOptionsForm(template,values,screenEditorSections('lamp-settings',sections,{openFirst:false}));
+ }
+ const device=selected&&pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId);
+ const summary=selected?moduleKeySummary(p,pg,values,part,device,'click'):'';
  const result=selected?`<div class="compose-result"><strong>${esc(device?.name||panelDesign.face||pg.name)}</strong>
   ${summary!==panelDesign.face&&!controls?`<span>${esc(summary)}</span>`:''}
   ${!controls||kind==='incidents'||device?`<small>${studioT('Vast in sjabloon')}</small>`:''}</div>${controls}`:
   '<div class="module-assignments" data-module-assignments></div>';
- const look=tab==='look';
- const fields=look?moduleAppearanceFields(values):moduleActionFields(values);
- const fallback=!look&&pg.returnPage?
-  `<div class="page-appearance" data-compose-return>${returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage)}</div>`:'';
- return header+(look?cmd('screen-settings',studioT('Paginaknop')):result)+fallback+moduleOptionsForm(template,values,fields);
+ const navigation=fallback?`<div class="page-appearance" data-compose-return>${fallback}</div>`:'';
+ return header+result+navigation+moduleOptionsForm(template,values,moduleActionFields(values));
 }
 
 /** Render the same controls for module shortcuts and page settings. */
@@ -1654,7 +1662,7 @@ function bindPanelKey(node,handler){
 /** Use the module's existing appearance fields without making built-in actions editable. */
 function inspectTemplateButton(index,label,id,event){
  const target=event.target;
- if(index<2||panelDesign.slot!==index||!target?.closest('.mini-screen')){
+ if(index<2||panelDesign.slot!==index||DevicePages.pageKind(state,page())==='lamp'||!target?.closest('.mini-screen')){
   return inspectDesignKey(index,label,id);
  }
  const text=target.closest('.mini-top,.mini-device-overview-label');

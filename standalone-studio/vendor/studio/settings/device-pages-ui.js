@@ -3644,8 +3644,6 @@ async function saveTemplateForm(template,existing,form,saveButtons,showError,pg=
 /** Use the library's behaviour fields without rendering the example devices. */
 function moduleActionFields(item){
  switch(item.kind){
-  case 'lamp':return item.deviceType==='socket'?`<strong>${studioT('Direct aan/uit schakelen')}</strong>`:
-   lampPressField(item)+`<details data-lamp-layout ${item.lampPress==='toggle'?'hidden':''}><summary>${studioT('Detailpagina')}</summary>${lampLayoutControls()}</details>`;
   case 'media':return mediaVolumeStepField('Standaard volumestap (%)','media-default-volume-step',item.volumeStep??DevicePages.defaultMediaVolumeStep);
   case 'incidents':return incidentDismissField(item);
   case 'detail':return detailLevelField(item);
@@ -3654,15 +3652,23 @@ function moduleActionFields(item){
  }
 }
 
+/** Share lighting behaviour and layout between the inspector and page settings. */
+function lampSettingsSections(item){
+ const socket=item.deviceType==='socket';
+ const press=socket?`<strong>${studioT('Direct aan/uit schakelen')}</strong>`:lampPressField(item);
+ const sections=[['actions','Lampbediening',press]];
+ if(!socket)sections.push(['detail','Detailpagina',`<div data-lamp-layout>${lampLayoutControls()}</div>`]);
+ return sections;
+}
+
 /** Present module-specific controls in the same accordion as object properties. */
 function moduleSettingsFields(item){
- const sections=[];
- const lamp=item.kind==='lamp'&&item.deviceType!=='socket';
- const action=lamp?lampPressField(item):moduleActionFields(item);
- if(action)sections.push(['actions','Acties',action]);
- if(lamp){
-  sections.push(['detail','Detailpagina',`<div data-lamp-layout>${lampLayoutControls()}</div>`]);
-  sections.push(['overview','Weergave',lampReadingField(item)]);
+ const sections=item.kind==='lamp'?lampSettingsSections(item):[];
+ if(item.kind==='lamp'){
+  if(item.deviceType!=='socket')sections.push(['overview','Weergave',lampReadingField(item)]);
+ }else{
+  const action=moduleActionFields(item);
+  if(action)sections.push(['actions','Acties',action]);
  }
  const appearance=DevicePages.templateAppearance(item.kind)?'<div data-template-appearance data-module-sections></div>':'';
  return (sections.length?screenEditorSections('template',sections):'')+appearance;
@@ -3828,7 +3834,7 @@ function bindDesignOptions(){
  // Palette and layout controls already notify us after updating their internal values.
  const fieldChanged=event=>{
   const field=event?.target;
-  if(field?.closest('[data-template-appearance],[data-lamp-layout]'))return;
+  if(field?.closest('[data-template-appearance],[data-lamp-layout],[data-compose-return],.compose-links'))return;
   if(event?.type==='input'&&field?.tagName==='SELECT')return;
   changed();
  };

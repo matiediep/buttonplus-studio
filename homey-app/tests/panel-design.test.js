@@ -31,6 +31,7 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
   ui.newStudioUuid=require('node:crypto').randomUUID;
   const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
   vm.runInContext('let valueFontContext;'+studio.slice(studio.indexOf('function autoValueFontSize('),studio.indexOf('function measurePanelText(')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function hasSelectedScreenObject()'),studio.indexOf('function syncScreenObjectTools()')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function inlineDesignChanged()'),studio.indexOf('function closeModal()')),ui);
@@ -1762,7 +1763,7 @@ for(const edition of editions){
    const html=()=>ui.panelInspector(p,pg,false);
    assert.equal(html().includes('name="return-page"'),hasReturn);
    assert.match(html(),/module-badge[\s\S]*Sjabloon/);
-   assert.match(html(),new RegExp('>Acties</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
+   assert.match(html(),new RegExp('>'+(kind==='lamp'?'Instellingen':'Acties')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
    assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
    await ui.panelDesignAction({},'module-tab','source');
    assert.doesNotMatch(html(),/return-page/);
@@ -1798,7 +1799,15 @@ for(const edition of editions){
   Object.assign(pg,{templateId:model.id,modules:[],devices:[lamp]});
   ui.inspectDesignKey(2,lamp.name,lamp.id);
   const html=()=>ui.panelInspector(p,pg,false);
-  for(const text of ['Staande lamp','Detailpagina','Vast in sjabloon','Actie van de lampknop','Startfunctie','data-layout-slots'])assert.ok(html().includes(text),text);
+  assert.match(html(),/data-compose-devices="Lampen"/);
+  pg.returnPage='b';
+  await ui.panelDesignAction({},'module-tab','actions');
+  assert.doesNotMatch(html(),/Staande lamp|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
+  for(const text of ['Terugkeerpagina','Lampbediening','Detailpagina'])assert.ok(html().includes('<summary>'+text+'</summary>'),text);
+  ui.inspectTemplateButton(2,lamp.name,lamp.id,{target:{closest:()=>true}});
+  assert.match(html(),/data-compose-devices="Lampen"/);
+  await ui.panelDesignAction({},'module-tab','actions');
+  for(const text of ['Detailpagina','Actie van de lampknop','Startfunctie','data-layout-slots'])assert.ok(html().includes(text),text);
   assert.doesNotMatch(html(),/compose-gestures|data-action="compose-device"/);
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'double'),'Aan / uit');
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'longpress'),'Dimmen');
