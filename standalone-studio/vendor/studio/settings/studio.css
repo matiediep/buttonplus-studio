@@ -2648,6 +2648,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-panel-options .panel-settings{margin-top:0}
 .compose-panel-options .configuration-cards{grid-template-columns:minmax(0,1fr);gap:8px}
 .compose-panel-options .panel-settings>.configuration-cards+.configuration-cards,
+.compose-panel-options .panel-settings>.screen-editor-sections,
 .compose-panel-options [data-ethernet-panel]:not(:empty){margin-top:8px}
 .compose-panel-options :is(.configuration-card,.rear-lighting){min-width:0;background:#f0f8f2;border:none;box-shadow:none;border-radius:0}
 .compose-panel-options .configuration-card-body>p:first-child{margin:0 0 12px;color:var(--muted);font-size:13px}
