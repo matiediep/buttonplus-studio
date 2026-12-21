@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from . import panel_workspace
-from .design_compiler import validate_draft
+from .design_compiler import separate_legacy_pages, validate_draft
 from .design_snapshot import ACTION_FIELDS, compact, panel_archive_state, panel_template_ids
 from .energy_prices import PRICE_FIELDS, price_template_id, tariffs
 from .template_names import normalize_template_names, require_unique_template_names
@@ -41,6 +41,20 @@ class Designs:
             data["revision"] += 1
             return True
         return False
+
+    async def upgrade_pages(self):
+        """Keep the original workspace in the previous-backup slot alongside the new draft."""
+        data = self.studio.data
+        if data.get("independentPagesV1"):
+            return False
+        state = data["state"]
+        if any(panel.get("pages") for panel in state["panels"]):
+            state = await separate_legacy_pages(state, data["icons"])
+        previous = self.studio.backups.export()
+        if state != data["state"]:
+            data["revision"] += 1
+        data.update(state=state, beforeConfigurationImport=previous, independentPagesV1=True)
+        return True
 
     def check(self, body):
         """Reject a stale Studio revision before mutating live state."""

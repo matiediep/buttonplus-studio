@@ -29,7 +29,7 @@ class StudioStorage:
             return json.loads(seed.read_text())
 
         state = await self.hass.async_add_executor_job(read_seed)
-        return {"state": state, "panels": {}, "applied": {}, "icons": [], "revision": 1, "settings": {}}
+        return {"independentPagesV1": True, "state": state, "panels": {}, "applied": {}, "icons": [], "revision": 1, "settings": {}}
 
     async def save(self, data):
         """Persist the index before collecting obsolete design versions."""

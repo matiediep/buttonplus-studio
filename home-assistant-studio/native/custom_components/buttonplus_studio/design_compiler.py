@@ -24,6 +24,11 @@ async def compile_saved_design(panel, snapshot, inventory, read):
                                     panel=panel, read=read)
 
 
+async def separate_legacy_pages(state, icons):
+    """Run the same ownership conversion as the two Node controllers in the isolated worker."""
+    return await _run_design_worker({"state": state, "customIcons": icons, "separatePages": True})
+
+
 async def validate_draft(state, icons):
     return await _run_design_worker({"state": state, "customIcons": icons})
 

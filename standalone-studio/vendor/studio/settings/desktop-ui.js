@@ -59,7 +59,7 @@ managementConfigurationView=function(){
 const desktopBackupAction=backupAction;
 backupAction=async function(action,value){
  if(action==='export-designs'||action==='export-before-import'){
-  try{await queueSave();const result=await window.desktopStudio.saveBackup(action==='export-before-import');if(result.saved)toast(studioT("Backup saved."));}catch(error){toast(studioError(error.message));}return true;
+  try{if(action==='export-designs')await queueSave();const result=await window.desktopStudio.saveBackup(action==='export-before-import');if(result.saved)toast(studioT("Backup saved."));}catch(error){toast(studioError(error.message));}return true;
  }
  return desktopBackupAction(action,value);
 };

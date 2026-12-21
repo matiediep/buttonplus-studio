@@ -51,7 +51,8 @@ async function main() {
     const request = await receive();
     if (request.state) {
       setCustomIcons(request.customIcons);
-      await send({validatedState:validateState(request.state)});
+      const design=request.separatePages===true?require('./www/page-ownership').separate(request.state):request.state;
+      await send({validatedState:validateState(design)});
       return;
     }
     const {snapshot, inventory, panel} = request;

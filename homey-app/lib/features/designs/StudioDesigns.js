@@ -27,7 +27,7 @@ class StudioDesigns {
     const settings=studio.homey.settings;
     const current=AppliedDesigns.draft(settings);
     const before=studio.sync.revision(current);
-    const state=DesignModel.normalizeRetiredGroups(current?clone(current):studio.seed());
+    let state=DesignModel.normalizeRetiredGroups(current?clone(current):studio.seed());
     removeRetiredDiagnostics(state);
     state.palette??=ColorPalette.defaults();
     DevicePages.normalizeTemplateNames(state,{preferredIds:state.panels.flatMap(panel=>studio.placedTemplateIds(panel.id))});
@@ -47,9 +47,37 @@ class StudioDesigns {
       completed.push('studioLibraryPresetsVersion');
     }
     DesignModel.normalizeEditorElements(state);
+    const migration='studioIndependentPagesV1';
+    const progress=settings.get(migration);
+    if(progress!==1){
+      if(current){
+        try{
+          const candidate=require('../../../settings/page-ownership').separate(state);
+          if(candidate!==state)DesignModel.validateState(candidate);
+          studio.sync.check(before);
+          // A stopped process may already have written the replacement draft.
+          if(progress?.destination!==before){
+            const backup=studio.backup.export();
+            studio.backup.prepare(backup);
+            require('../../StudioImageStore').write(settings,'studioBeforeImport',backup);
+            settings.set(migration,{destination:studio.sync.revision(candidate)});
+          }
+          state=candidate;
+          completed.push(migration);
+        }catch{
+          studio.app.error?.('Studio kon het ontwerp nog niet omzetten naar zelfstandige pagina’s.');
+        }
+      }else completed.push(migration);
+    }
     if(studio.sync.revision(state)!==before){
       studio.sync.check(before);
-      studio.sync.writeDraft(state);
+      try{studio.sync.writeDraft(state);}
+      catch(error){
+        if(!current||progress===1)throw error;
+        studio.sync.invalidate();
+        studio.app.error?.('Studio kon de zelfstandige pagina’s nog niet opslaan.');
+        return;
+      }
     }
     for(const key of completed)settings.set(key,1);
   }
