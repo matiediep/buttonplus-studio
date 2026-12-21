@@ -6,6 +6,8 @@ De componenten hieronder zijn verantwoordelijkheidsgebieden. Elke component is v
 
 ## Ingangen en Homey-integratie
 
+Wanneer de editor op de achtergrond zijn apparaten en Flows vrijgeeft, markeert hij de catalogus als onvolledig. Bij terugkeer laden alleen de zichtbare waarden. De eerstvolgende kiezer die alle apparaten nodig heeft, haalt de volledige catalogus op via de bestaande Studio-API. Zo blijven ook apparaten beschikbaar die nog nergens in het ontwerp staan.
+
 | Component | Functionaliteit die hier thuishoort | Publieke grens en huidige bron |
 |---|---|---|
 | **Studio-editor** | Toont de bibliotheek, pagina-indeling, bronkeuze en previews. Beheert tijdelijke scherm- en bewerkstatus, gebruikersinteractie en vertaling van schermteksten. | Werkt via de Studio-API. Een preview mag lokaal worden getoond. De regels voor een geldig ontwerp horen bij het ontwerpmodel. [Editor](../homey-app/settings/studio.js) |

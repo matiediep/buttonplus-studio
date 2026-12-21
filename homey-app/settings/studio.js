@@ -18,13 +18,14 @@ function updateStudioPolling(active){
 function checkStudioRelease(){if(!studioVisible()&&homeyBridge)setTimeout(syncStudioVisibility,0);}
 let studioPageActive=true, studioCatalogReleased=false;
 function studioVisible(){return studioPageActive&&!document.hidden;}
+/** Release the catalogue while hidden. Live values alone cannot restore all editor choices. */
 function syncStudioVisibility(){
  const visible=studioVisible();
  updateStudioPolling(visible);
  if(!visible){
   releaseUnusedInfoAssets();
   if(homeyReady&&!studioCatalogReleased){
-   catalog={...catalog,devices:[],flows:[]};
+   catalog={...catalog,complete:false,devices:[],flows:[]};
    studioCatalogReleased=true;
   }
   // The shared editor uses the mounted design as its bootstrap response on return.

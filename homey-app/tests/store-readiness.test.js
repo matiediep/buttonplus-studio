@@ -171,23 +171,31 @@ test('the Homey webview is shown even while Studio bootstrap is pending',()=>{
  assert.deepEqual(calls,['ready','start']);
 });
 
-test('returning to a shared panel keeps its mounted design and refreshes the UI without booting again',async()=>{
+test('returning to a shared panel reloads unseen covers only when the device picker needs them',async()=>{
  const vm=require('node:vm');
  for(const edition of ['../settings','../../standalone-studio/vendor/studio/settings']){
   const source=fs.readFileSync(path.resolve(__dirname,edition,'studio.js'),'utf8');
   const script=source.slice(source.indexOf('let homeyBridge'),source.indexOf('function api'));
   const document={hidden:true,querySelectorAll:()=>[]};
   const calls=[];
+  const covers=['bath','right','bedroom','left'].map(id=>({id,name:id,capabilities:[
+   {id:'windowcoverings_set',type:'number',getable:true,setable:true},
+  ]}));
+  const sync=fs.readFileSync(path.resolve(__dirname,edition,'controller-sync-ui.js'),'utf8');
+  const pages=require(path.resolve(__dirname,edition,'device-pages.js'));
   const design={panels:[{id:'p',name:'Panel 1'}]};
   const context=vm.createContext({
    document,setInterval,clearInterval,homeyReady:true,state:design,configuration:{},
-   sharedPanelEditor:{},catalog:{devices:[{}],flows:[{}]},releaseUnusedInfoAssets(){},
+   sharedPanelEditor:{},catalog:{selectiveLive:true,complete:true,devices:covers,flows:[{}]},releaseUnusedInfoAssets(){},
    configurationSaving:false,publishingPanelId:null,customIconsBusy:false,editor:null,
    configurationEdits:new Map(),rearLightingDrafts:new Map(),hasPaletteEdits:()=>false,$:()=>null,
-   refreshControllerValues:async()=>calls.push('values'),refreshPanelMetadata:async()=>calls.push('metadata'),
+   refreshControllerValues:async()=>{context.catalog.devices=covers.slice(0,3);calls.push('values');},
+   api:async(method,route)=>{calls.push(route);return {devices:covers,flows:[]};},
+   refreshPanelMetadata:async()=>calls.push('metadata'),
    render:()=>calls.push('render'),boot:async()=>assert.fail('shared workspace should not boot again'),
   });
   vm.runInContext(script,context);
+  vm.runInContext(sync.slice(sync.indexOf('let catalogueLoad;'),sync.indexOf('async function openWithEditorCatalogue')),context);
   vm.runInContext('homeyBridge={};syncStudioVisibility();',context);
   assert.equal(context.state,design);
   assert.equal(context.catalog.devices.length,0);
@@ -195,6 +203,12 @@ test('returning to a shared panel keeps its mounted design and refreshes the UI 
   document.hidden=false;
   await vm.runInContext('syncStudioVisibility();studioOpening',context);
   assert.deepEqual(calls,['values','metadata','render']);
+  await vm.runInContext('ensureEditorCatalogue()',context);
+  const used=new Set(pages.coverDevices(covers.slice(0,3)).map(device=>device.id));
+  const available=pages.coverDevices(context.catalog.devices).filter(device=>!used.has(device.id));
+  assert.deepEqual(available.map(device=>device.name),['left']);
+  await vm.runInContext('ensureEditorCatalogue()',context);
+  assert.deepEqual(calls,['values','metadata','render','/studio/editor/catalogue']);
   assert.equal(context.state,design);
  }
 });
