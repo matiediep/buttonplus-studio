@@ -422,7 +422,15 @@ for(const edition of editions){
   ui.moduleInspector=()=>'<h2>Instellingen</h2>';
   ui.inspectDesignKey(2,'Badkamer','room');
   const button={isConnected:true,closest:()=>null,click:()=>ui.navigateDevicePagePreview('room',button)};
-  ui.panelKeyNodes=()=>[null,null,button];
+  const form={sourcePage:pg,selection:vm.runInContext('panelDesign',ui)};
+  const preview={innerHTML:'',querySelector:()=>preview.innerHTML.includes('compose-end-test')};
+  const studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(studio.slice(studio.indexOf('function render(){'),studio.indexOf('let infoGuide=')),ui);
+  ui.document.querySelector=selector=>selector==='#app [data-compose-devices]'?form:preview;
+  ui.trackPanelSession=()=>{};
+  ui.mountDesignKeys=()=>{};
+  ui.deviceHTML=(_p,_pg,_compact,interactive)=>interactive?'interactive':'selectable';
+  ui.panelKeyNodes=()=>[null,null,preview.innerHTML.includes('interactive')?button:null];
   vm.runInContext("devicePagePreviewState={id:'p:a',sheet:0,selected:null}",ui);
   await ui.panelDesignAction(button,'test-key','click');
   const selected=()=>vm.runInContext('devicePagePreviewState.selected',ui);
@@ -434,6 +442,9 @@ for(const edition of editions){
   assert.equal(selected(),'room');
   await ui.navigateDevicePagePreview('back',button);
   assert.equal(selected(),null);
+  assert.match(preview.innerHTML,/selectable/);
+  assert.match(preview.innerHTML,/compose-test-key/);
+  assert.equal(form.selection,vm.runInContext('panelDesign',ui));
   const html=ui.panelDesignView(p,pg,false);
   assert.match(html,/compose-add/);
   assert.match(html,/compose-test-key/);
@@ -2086,6 +2097,7 @@ for(const edition of editions){
    elements:{namedItem:name=>name==='cover-overview'?select:null},
    closest:()=>({querySelector:()=>canvas}),querySelector:()=>({querySelector:()=>({})})};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
+  ui.trackPanelSession=()=>{};
   ui.mountDesignKeys=()=>{};
   ui.deviceHTML=()=>ui.previewDeviceTemplate(p,pg,false,false).overview;
   ui.panelPagesError=()=>null;

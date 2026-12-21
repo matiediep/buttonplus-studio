@@ -659,7 +659,10 @@ function render(){
  if(typeof trackPanelSession==='function')trackPanelSession();
  // Keep the unsaved device rows intact during live controller refreshes.
  const devices=document.querySelector?.('#app [data-compose-devices]');
- if(devices&&view==='config'&&devices.sourcePage===page()&&devices.selection===panelDesign)return;
+ if(devices&&view==='config'&&devices.sourcePage===page()&&devices.selection===panelDesign){
+  refreshPanelTestPreview(panel(),page());
+  return;
+ }
  const showQuickStart=showQuickStartInSidebar();
  if(studioAutoQuickStart&&!showQuickStart){
   studioAutoQuickStart=false;
