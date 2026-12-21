@@ -30,27 +30,16 @@ for(const controller of ['desktop','home-assistant','homey']){
  });
 }
 
-test('general library shows a cached panel only once and keeps identical IDs isolated',async()=>{
+test('panel previews keep identical IDs isolated without a separate library',async()=>{
  const state={panels:[{id:'btn_123456'}],pageTemplates:[{id:'same',name:'Primary'}]};
  const target={id:'abcdef',controller:'desktop',name:'Test'};
  const snapshot={owner:{kind:'desktop'},panelId:target.id,state:{panels:[{...target,pages:[{templateId:'same'}]}],
   pageTemplates:[{id:'same',name:'Weather (2)'},{id:'other',name:'Unused'}]}};
- const sections=[];
- const host={parentElement:{querySelector(){}},isConnected:true,append:item=>sections.push(item)};
- const grid={dataset:{},children:[{}],querySelectorAll:()=>[]};
- let html;
- const context={api:()=>assert.fail('unexpected request'),target,snapshot,state,view:'library',tab:'pages',
-  configuration:{},catalog:{},panelId:'btn_123456',DevicePages:Pages,IconLibrary:{withCustom:(_,render)=>render()},
-  ensureVisualExamples:async()=>{},$:()=>host,esc:value=>value,studioT:value=>value,
-  pageTemplatesLibrary:()=>context.state.pageTemplates.map(item=>item.name).join(','),
-  document:{addEventListener(){},createElement:tag=>tag==='template'
-   ?{set innerHTML(value){html=value;},content:{querySelector:()=>grid}}:{append(item){this.grid=item;}}}};
+ const context={api:assert.fail,state,configuration:{},catalog:{},panelId:'btn_123456',DevicePages:Pages,
+  IconLibrary:{withCustom:(_,render)=>render()},document:{addEventListener(){}}};
  runInNewContext(code,context);
- runInNewContext("desktopPanelLogos=()=>'';sharedPanelIndex=[{id:'123456'},target];sharedPanelPreviews.set(target,{snapshot})",context);
- await context.mountDesktopPanelLibraries();
- assert.equal(html,'Weather (2)');
- assert.equal(sections.length,1);
- assert.equal(sections[0].grid.dataset.libraryPanel,target.id);
+ assert.equal(context.mountDesktopPanelLibraries,undefined);
+ assert.equal(context.withWorkspaceDesign({snapshot},target,()=>context.state.pageTemplates[0].name),'Weather (2)');
  assert.equal(snapshot.state.pageTemplates.length,2);
  assert.equal(context.state,state);
  assert.throws(()=>context.withWorkspaceDesign({snapshot},target,()=>{throw Error('preview');}),/preview/);

@@ -10,36 +10,17 @@ for(const base of ['../settings','../../standalone-studio/vendor/studio/settings
  // Run the same view functions as the editor with an empty local library.
  const file=name=>path.resolve(__dirname,base,name+'.js');
  const source=name=>fs.readFileSync(file(name),'utf8');
- test(base+' opens Pages first and keeps both routes after closing the introduction',()=>{
+ test(base+' has no library route or template launcher in the menu or panel overview',()=>{
   const context=vm.createContext({
    document:{addEventListener(){},querySelector:()=>({addEventListener(){}})},window:{},setInterval(){},studioT:key=>key,
    panelAvailabilityView:()=>'',DisplayModel:require(file('display-model')),DevicePages:require(file('device-pages')),localStorage:{getItem:()=>null,setItem(){}},
   });
   for(const name of ['studio','device-pages-ui','quick-start','screen-groups-ui'])vm.runInContext(source(name),context);
   const render=expression=>vm.runInContext(expression,context);
-  assert.equal(render('tab'),'pages');
-  for(const kind of render('Object.keys(pageTemplateTitles)')){
-   const custom=['fixed','switch'].includes(kind);
-   assert.equal(context.belongsToPageRoute(kind,false),custom);
-   assert.equal(context.belongsToPageRoute(kind,true),kind==='pin');
-  }
-  const first=render('libraryView()');
-  assert.match(first,/data-studio-tip="panel-library-intro"/);
-  assert.match(first,/Sjablonen[\s\S]*Onderdelen beheren/);
-  assert.doesNotMatch(first,/role="tablist"/);
-  assert.match(render("tab='screens';libraryView()"),/Hoofdschermen[\s\S]*Knopschermen/);
-  render("tab='pages'");
-  assert.match(first,/data-value="custom"/);
-  assert.match(first,/data-value="pin"/);
-  assert.doesNotMatch(first,/data-value="modules"/);
-  render("state.pageTemplates=[{id:'energy',kind:'energy',name:'Mijn energiepagina'}]");
-  assert.doesNotMatch(render('libraryView()'),/Mijn energiepagina/);
-  render("dismissStudioTip('panel-library-intro')");
-  const next=render('libraryView()');
-  assert.doesNotMatch(next,/class="library-help"/);
-  assert.match(next,/Hoe werkt het\?/);
-  assert.match(next,/Zelf samenstellen[\s\S]*PIN-scherm/);
-  assert.match(render('panelLibraryIntro(true)'),/Begrepen/);
+  assert.doesNotMatch(source('studio'),/libraryView|library-help|data-value="library"|panel-library-intro/);
+  assert.doesNotMatch(source('panel-workspace-ui'),/workspaceLibraryGrid|data-library-workspace/);
+  assert.match(source('panel-design-ui'),/Kant-en-klare module toevoegen/);
+  assert.match(source('panel-design-ui'),/Bestaande pagina kopiëren/);
   const panels=render('panelsView()');
   assert.doesNotMatch(panels,/library-routes|footnote|addcard/);
   assert.equal(panels.match(/data-action="new-panel"/g).length,1);

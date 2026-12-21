@@ -1594,17 +1594,14 @@ for(const edition of editions){
   assert.equal(draft.icons[0],'bulb');
   assert.equal(DevicePages.activeNavigationEntry(state,p,pg,button).gesture,'click');
  });
- test(edition+' omits the separate copy command from page management and library choices',()=>{
-  const {ui,p,pg}=fixture();
-  ui.libraryGroups=()=>[];
+ test(edition+' keeps page copying in Add page and removes the design shelf',()=>{
+  const {ui,p}=fixture();
   ui.showPanelDesign('manage',2);
   ui.panelSettingsView=()=>'<section>Paneelinstellingen</section>';
   const management=ui.panelOptions(p,false);
   assert.doesNotMatch(management,/compose-shelf|compose-clone/);
-  ui.showPanelDesign('shelf',2);
-  const library=ui.panelInspector(p,pg,true);
-  assert.match(library,/compose-inspect/);
-  assert.doesNotMatch(library,/compose-clone/);
+  assert.equal(ui.designShelf,undefined);
+  assert.match(ui.panelPageChoices(p),/Bestaande pagina kopiëren/);
  });
  test(edition+' edits the main display in place and leaves button and module selection intact',async()=>{
   const {ui,p,pg}=fixture();

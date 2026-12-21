@@ -2086,26 +2086,12 @@ dialog[open], dialog .modalbody {
   vertical-align:middle;
 }
 
-/* Keep the first-use illustration readable in the library and Quick Start. */
-.library-help{background:#edf6f1;border:1px solid #d5e7db;border-radius:12px;padding:18px;margin:12px 0}
-.library-routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px;margin:12px 0}
-.library-routes>div,#app .library-routes>button{display:grid;align-content:start;justify-items:center;gap:4px;padding:12px;border-radius:10px;background:white;text-align:center;font-size:14px;font-weight:400;color:#425650;white-space:normal}
-.library-art{display:flex;align-items:center;gap:8px;min-height:65px;color:var(--green)}
-.library-art i{display:block;width:70px;height:48px;background:#071014;border:6px solid #20282d;border-radius:5px;box-shadow:0 2px 3px #16272425}
-.library-art .pair,.library-art .complete{background:linear-gradient(to right,#071014 47%,#20282d 47% 53%,#071014 53%);height:26px}
-.library-art .complete{height:65px;background:linear-gradient(#071014 61%,#20282d 61% 70%,transparent 70%),linear-gradient(to right,#071014 47%,#20282d 47% 53%,#071014 53%)}
-.library-art i:not(.pair):after{content:"14:45";font:600 14px/35px sans-serif;color:#d0def5}
-#app .library-routes>button:hover{border-color:var(--green)}
-.library-help~.library-panel [data-action="new-page-template"]{display:none}
 #app .panelgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,335px),1fr))}
 #app .panelgrid .panelhero{height:auto;min-height:180px;padding:12px}
 #app .panelgrid .panelcardhead{padding:14px 16px;align-items:flex-start}
 #app .panelgrid .panelcardfoot{padding:12px 16px}
 #app .panelgrid .panelcardfoot p{margin-bottom:6px}
 #app .panelgrid .panel-card-actions{flex-basis:100%;flex-direction:row-reverse}
-.library-steps{font-weight:600;color:var(--green);margin:10px 0}
-#app [data-action="library-help"] svg{width:18px;height:18px;vertical-align:middle;margin-right:6px}
-#app .first-page-help{color:var(--green);background:transparent;border:0;margin-bottom:12px}
 #app .panel-card-actions{flex-wrap:wrap;flex:1 1 auto;justify-content:space-between}
 #app .panelcardfoot .row.spread{flex-wrap:wrap;gap:10px}
 #app .panel-more summary{cursor:pointer;color:var(--green);font-size:14px;padding:10px 0}

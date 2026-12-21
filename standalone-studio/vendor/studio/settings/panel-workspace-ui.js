@@ -228,80 +228,6 @@ function workspaceCardHTML(entry,target,index,environment){
  return target.peerId?html.replace('data-action="send-panel"','disabled data-peer-placement'):html;
 }
 
-/** Renders only assets referenced by this panel, without importing them into another library. */
-function workspaceLibraryGrid(entry,target,index){
- const html=withWorkspaceDesign(entry,target,panel=>{
-  if(tab==='pages'){
-   const ids=DevicePages.templateIdsForPanel(state,panel.id);
-   state={...state,pageTemplates:(state.pageTemplates||[]).filter(item=>ids.has(item.id))};
-   return pageTemplatesLibrary();
-  }
-  return `<div class="librarygrid${tab==='modules'?' librarygrid--modules':''}">${(state[tab]||[]).map(item=>libraryDesignCard(item)).join('')}</div>`;
- });
- const template=document.createElement('template');
- template.innerHTML=html;
- const grid=template.content.querySelector('.librarygrid');
- if(!grid?.children.length)return null;
- grid.dataset.libraryWorkspace=index;
- grid.dataset.libraryPanel=target.id;
- // Only the owning editor may handle commands or refresh previews by asset ID.
- for(const preview of grid.querySelectorAll('.libpreview')){
-  preview.inert=true;
-  preview.removeAttribute('data-lamp-template-preview');
- }
- for(const button of grid.querySelectorAll('.libactions button[data-action]')){
-  button.dataset.workspaceLibraryAction=button.dataset.action;
-  delete button.dataset.action;
-  const usage=button.getAttribute('aria-describedby');
-  if(usage){
-   const label=button.closest('.libbody').querySelector('p[id]');
-   label.id=`workspace-${index}-${usage}`;
-   button.setAttribute('aria-describedby',label.id);
-  }
- }
- return grid;
-}
-
-/** Reuses panel previews, loading missing designs sequentially while this tab is visible. */
-async function mountDesktopPanelLibraries(){
- const host=$('#library-panel');
- if(!host)return;
- const heading=host.parentElement.querySelector('.heading');
- if(sharedPanelEditor){
-  heading.querySelector('.eyebrow').textContent=panel().name;
-  const back=document.createElement('button');
-  back.textContent=studioT('Terug')+' · '+studioT('Bibliotheek');
-  back.dataset.allPanelLibraries='';
-  heading.append(back);
-  return;
- }
- if(!sharedPanelIndex)return refreshSharedPanelIndex('desktop');
- const selected=tab;
- const localIds=new Set(state.panels.map(item=>item.id.replace(/^btn_/,'')));
- const panels=sharedPanelIndex;
- const current=()=>host.isConnected&&view==='library'&&selected===tab&&!sharedPanelEditor&&panels===sharedPanelIndex;
- if(!panels.some(item=>!localIds.has(item.id.replace(/^btn_/,''))))return;
- if(tab==='pages')await ensureVisualExamples().catch(()=>{});
- for(const [index,target] of panels.entries()){
-  if(!current())return;
-  if(localIds.has(target.id.replace(/^btn_/,'')))continue;
-  const section=document.createElement('section');
-  section.innerHTML=`<div class="library-section-heading"><h2>${esc(target.name)} ${desktopPanelLogos(target,target.controller)}</h2></div>`;
-  try{
-   const cached=sharedPanelPreviews.get(target);
-   const entry=cached?.snapshot?cached:await readSharedPanel('desktop',target);
-   if(!current())return;
-   const grid=workspaceLibraryGrid(entry,target,index);
-   if(!grid)continue;
-   section.append(grid);
-  }catch{
-   if(!current())return;
-   section.append(studioT('Het ontwerp van dit paneel kon niet worden geopend.'));
-  }
-  host.append(section);
- }
-}
-
 /** Loads one saved card at a time and ignores results that belong to an outdated list. */
 function sharedPanelPreview(panel,index,environment){
  const current=()=>view==='panels'&&sharedPanelIndex?.[index]===panel;
@@ -352,7 +278,7 @@ function refreshSharedPanelIndex(environment=workspaceEnvironment(),afterPending
   desktopAssistantIds=assistantIds;
   sharedPanelIndex=panels;
   const desktopFirmware=environment==='desktop'&&view==='configuration'&&configurationSection==='firmware';
-  if((view==='panels'||view==='info'||desktopFirmware||environment==='desktop'&&view==='library')&&!sharedPanelEditor)render();
+  if((view==='panels'||view==='info'||desktopFirmware)&&!sharedPanelEditor)render();
  }).catch(()=>{
   const previous=controllerConnections['home-assistant'].details();
   sharedPanelPeerConnected=false;
@@ -469,7 +395,7 @@ async function openSharedPanel(target,environment){
  designRevision=localDraft?.state?1:0;
  lastSavedRevision=0;
  if(typeof panelDesign!=='undefined')panelDesign={mode:'edit',slot:-1};
- if(view!=='library')view='config';
+ view='config';
  panelId=snapshot.panelId;
  pageId=DevicePages.startPage(panel(),state)?.id||panel().pages[0].id;
  editor=null;
@@ -638,11 +564,8 @@ document.addEventListener('click',async event=>{
  const card=button.closest('[data-workspace-card]');
  const place=card&&button.dataset.action==='send-panel';
  const remove=card&&button.hasAttribute('data-remove-workspace');
- const library=button.closest('[data-library-workspace]');
- const command=button.dataset.workspaceLibraryAction;
- const allLibraries=button.hasAttribute('data-all-panel-libraries');
- const index=command?library?.dataset.libraryWorkspace:place||remove?card.dataset.workspaceCard:button.dataset.openSharedPanel;
- const navigation=allLibraries||button.dataset.action==='nav'&&button.dataset.value!=='library';
+ const index=place||remove?card.dataset.workspaceCard:button.dataset.openSharedPanel;
+ const navigation=button.dataset.action==='nav';
  const connections=button.dataset.action==='controller-connection';
  if(navigation&&button.dataset.value==='panels'&&!sharedPanelEditor)sharedPanelIndex=null;
  if(index===undefined&&!(sharedPanelEditor&&(navigation||connections)))return;
@@ -654,23 +577,15 @@ document.addEventListener('click',async event=>{
  try{
   if(index!==undefined){
    const target=sharedPanelIndex?.[Number(index)];
-   if(command&&(!target||target.id!==library.dataset.libraryPanel||sharedPanelEditor))return;
    if(!target||card&&button.dataset.value!==target.id)return;
    if(remove)return confirmWorkspaceRemoval(target,sharedPanelPreviews.get(target).snapshot);
-   const selectedTab=tab;
    await openSharedPanel(target,workspaceEnvironment());
-   if(command&&!designConflictChoice&&view==='library'&&selectedTab===tab){
-    const original=[...document.querySelectorAll('#library-panel .libactions button[data-action]')]
-     .find(item=>item.dataset.action===command&&item.dataset.value===button.dataset.value);
-    if(original)original.click();
-    else toast(studioT('Het ontwerp van dit paneel kon niet worden geopend.'));
-   }
    if(place&&!designConflictChoice)confirmDesktopWorkspacePlacement(sharedPanelEditor);
   }
   else if(connections){
    await closeSharedPanel('configuration');
    navigateControllerConnection(button.dataset.value);
-  }else await closeSharedPanel(allLibraries?'library':button.dataset.value);
+  }else await closeSharedPanel(button.dataset.value);
  }catch(error){toast(error.message);}
  finally{sharedPanelSwitching=false;button.disabled=false;}
 },true);

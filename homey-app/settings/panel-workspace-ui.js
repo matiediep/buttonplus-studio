@@ -426,7 +426,7 @@ document.addEventListener('click',async event=>{
  const button=event.target.closest('button');
  if(!button)return;
  const index=button.dataset.openSharedPanel;
- const navigation=button.dataset.action==='nav'&&button.dataset.value!=='library';
+ const navigation=button.dataset.action==='nav';
  const connections=button.dataset.action==='controller-connection';
  if(navigation&&button.dataset.value==='panels'&&!sharedPanelEditor)sharedPanelIndex=null;
  if(index===undefined&&!(sharedPanelEditor&&(navigation||connections)))return;

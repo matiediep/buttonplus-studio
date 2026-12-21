@@ -226,8 +226,6 @@ test('library deletion clears linked main screens and preserves their pages and 
  `,context);
  const click=(action,kind,value)=>onClick({target:{closest:selector=>selector==='[data-action]'?
   {dataset:{action,kind,value}}:null}});
- assert.match(vm.runInContext("tab='screens';libraryView()",context),/data-action="delete-design" data-kind="screens"/);
- assert.match(vm.runInContext("tab='modules';libraryView()",context),/data-action="delete-design" data-kind="modules"/);
 
  await click('delete-design','screens','unused');
  assert.doesNotMatch(node('#modal').innerHTML,/delete-design-replacement/);

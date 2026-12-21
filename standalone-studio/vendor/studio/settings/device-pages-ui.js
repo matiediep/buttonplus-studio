@@ -153,29 +153,6 @@ function pageTemplateUsage(id){
  return pending?label+' · '+studioT('Paneelontwerp wacht op plaatsing'):label;
 }
 
-/** Offer both creation routes above the same saved pages. */
-function pageTemplatesLibrary(){
- const cards=(state.pageTemplates||[]).filter(item=>!modulePageKinds.includes(item.kind)&&
-  !(item.kind==='pin'&&item.id.startsWith(panelPinPrefix))).map((item,index)=>{
-  const usage=pageTemplateUsage(item.id);
-  const usageId=`page-template-usage-${index}`;
-  return `<article class="libcard">
-  <div class="libpreview page-template-preview" aria-hidden="true" ${['lamp','media','weather'].includes(item.kind)?`data-lamp-template-preview="${esc(item.id)}"`:''}>${pageTemplatePreview(item)}</div>
-  <div class="libbody">
-  <h3>${esc(item.name)}</h3><p>${esc(studioT(item.deviceType==='socket'?'Slimme stekkers':item.deviceType==='room'?'Kamers':Object.hasOwn(pageTemplateTitles,item.kind)?pageTemplateTitles[item.kind]:'Paginasjabloon'))}${
-   item.kind==='lamp'?' · '+esc(studioT(item.lampPress==='toggle'?'Direct aan/uit schakelen':'Subscherm met lampbediening')):''}</p>
-  <p id="${usageId}">${esc(usage)}</p>
-  <div class="libactions"><button type="button" data-action="edit-page-template" data-value="${esc(item.id)}" aria-describedby="${usageId}">${studioT('Bewerken')}</button>
-  <button type="button" class="danger" data-action="delete-design" data-kind="pageTemplates" data-value="${esc(item.id)}">${studioT('Verwijderen')}</button>
-  </div></div></article>`;
- }).join('');
- return `<div class="library-section-heading"><h2>${studioT('Sjablonen')}</h2>
-  <div class="library-section-actions">
-   <button type="button" data-action="new-page-template">${studioT('Zelf samenstellen')}</button>
-   <button type="button" data-action="new-page-template" data-value="pin">${studioT('PIN-scherm')}</button></div></div>
-  <div class="librarygrid">${cards}</div>`;
-}
-
 function showPageTemplateDeletion(id){
  const design=DevicePages.resolve(state,id);
  if(!design)return;
@@ -230,10 +207,10 @@ function fixedSlotSummary(kind,value){
  const choose=`<span class="fixed-slot-choose">${studioT(design?replaceLabel:'Kiezen')}</span>`;
  if(kind==='screens')return `<div class="slot-preview" aria-hidden="true">${screenHTML(design)}</div>
   <div class="slotbottom"><div><strong>${design?esc(design.name):studioT('Geen hoofdscherm')}</strong>
-   <small>${studioT(design?'Uit je gedeelde bibliotheek':'Het hoofdscherm blijft leeg op deze pagina.')}</small></div>${choose}</div>`;
+   <small>${studioT(design?'Hoofdscherm':'Het hoofdscherm blijft leeg op deze pagina.')}</small></div>${choose}</div>`;
  return `<div class="slot-preview module-slot-preview" aria-hidden="true">${barHTML(design)}</div>
   <div class="module-slot"><div class="details"><strong>${design?esc(design.name):studioT('Lege module')}</strong>
-   ${design?'':`<small>${studioT('Kies uit je bibliotheek')}</small>`}</div>${choose}</div>`;
+   ${design?'':`<small>${studioT('Knopscherm')}</small>`}</div>${choose}</div>`;
 }
 
 function pageTemplateChoices(kind,value){
@@ -2526,15 +2503,14 @@ function askRemovePanelPage(id){
  const connected=Object.keys(pg.navigation||{}).length||pg.deviceLinks?.some(Boolean)||
   p.pages.some(item=>item.id!==id&&(Object.keys(item.navigation||{}).some(key=>DevicePages.navigationEntry(item,key)?.page===id)||
    item.deviceLinks?.some(link=>link?.page===id)));
- const body=connected?[studioT('De geplaatste pagina ‘⟦0⟧’ en de verbindingen van en naar die pagina worden verwijderd.',{0:pg.name}),
-  studioT('De ontwerpen blijven in de bibliotheek.')]:[];
+ const body=connected?[studioT('De geplaatste pagina ‘⟦0⟧’ en de verbindingen van en naar die pagina worden verwijderd.',{0:pg.name})]:[];
  for(const next of pages){
   const previous=p.pages.find(item=>item.id===next.id);
   if(previous.returnPage!==next.returnPage)
    body.push(studioT('Zonder herkomst gaat Terug op ⟦0⟧ voortaan naar ⟦1⟧.',{0:next.name,1:pages.find(item=>item.id===next.returnPage).name}));
  }
  modal(studioT('Pagina verwijderen?'),
-  connected?p.name:studioT('⟦0⟧ wordt uit ⟦1⟧ verwijderd. De ontwerpen blijven in de bibliotheek.',{0:pg.name,1:p.name}),
+  connected?p.name:studioT('⟦0⟧ wordt uit ⟦1⟧ verwijderd.',{0:pg.name,1:p.name}),
   body.map(line=>`<p>${esc(line)}</p>`).join(''),
   `<button type="button" data-action="close" autofocus>${studioT('Annuleren')}</button>
    <button type="button" class="danger" data-action="confirm-remove" data-value="${esc(id)}">${studioT('Verwijderen')}</button>`);

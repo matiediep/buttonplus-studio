@@ -4,7 +4,6 @@ const desktopTranslation=studioT;
 studioT=function(message,values){
  const replacements={
   'Verbinden met Homey…':"Starting Studio…",
-  'De opgeslagen indeling van dit paneel wordt verwijderd. Hoofdschermen en knopmodules blijven in de bibliotheek.':"Remove this panel from this computer. Library designs and the physical panel stay unchanged. This does not restore a previous Homey connection.",
   'Test directe apparaatbediening en paginanavigatie met de voorbeeldknoppen. Koppel fysieke knoppen aan Flows in Homey.':"Test MQTT actions and page navigation in the preview.",
   'Configuratie geplaatst':"Design compiled",
   'Waarschuwing':"Preview mode",
@@ -73,7 +72,7 @@ document.addEventListener('click',async event=>{
   event.stopImmediatePropagation();
   try{await queueSave();const result=await api('POST','/desktop/panels',{name:$('#desktop-panel-name').value,count:Number($('#desktop-panel-count').value)});adoptStudioState(result);configuration=result.configuration;$('#modal').close();render();}catch(error){toast(studioError(error.message));}
  }else if(button.dataset.action==='unused-old-desktop-help'){
-  event.stopImmediatePropagation();modal(studioT("Welcome to Studio"),studioT("Design locally."),`<ol><li>${studioT("Open a demo panel and add pages.")}</li><li>${studioT("Edit screens and buttons in the library.")}</li><li>${studioT("Demo buttons control the local MQTT lamp.")}</li><li>${studioT("Find sample topics in Settings → MQTT.")}</li><li>${studioT("Load your design in the preview.")}</li></ol><p>${studioT("Designs stay saved when Studio closes.")}</p>`,`<button class="primary" data-action="close">${studioT("Get started")}</button>`);
+  event.stopImmediatePropagation();modal(studioT("Welcome to Studio"),studioT("Design locally."),`<ol><li>${studioT("Open a demo panel and add pages.")}</li><li>${studioT("Demo buttons control the local MQTT lamp.")}</li><li>${studioT("Find sample topics in Settings → MQTT.")}</li><li>${studioT("Load your design in the preview.")}</li></ol><p>${studioT("Designs stay saved when Studio closes.")}</p>`,`<button class="primary" data-action="close">${studioT("Get started")}</button>`);
  }
 },true);
 let desktopPollBusy=false;

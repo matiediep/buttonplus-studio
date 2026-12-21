@@ -10,7 +10,7 @@ Gebruik voor [lokale testbuilds](../standalone-studio/README.md#local-desktop-te
 
 ## Ontwerpdocumenten en applicatieprofielen
 
-Zie [Studio-terminologie voor fase 1](Studio-terminologie.md) voor de afgesproken namen in de bibliotheek, de editors en de paneelbediening.
+Zie [Studio-terminologie voor fase 1](Studio-terminologie.md) voor de afgesproken namen in de editors en de paneelbediening.
 
 - [Codeontwerp](../ontwerprichtlijnen/README-codeontwerp.md) voor architectuur, wijzigingspaden, libraries, prestaties en releasecontrole.
 - [Databaseontwerp](../ontwerprichtlijnen/README-databaseontwerp.md) voor opslag, transacties, query’s en migraties.
@@ -346,7 +346,7 @@ Roep bij herstel `buttonplus_studio.withdraw_incident` aan met alleen
 `incident_id: pomp-uitval`. Voeg voor beide acties hetzelfde `device_id` toe als
 je **Homey-paneel** selecteert in Home Assistant.
 
-Open bovenaan **Bibliotheek → Pagina’s / sjablonen → MQTT-meldingsbronnen**
+Open bovenaan **Instellingen → MQTT → Storingsmeldingen**
 om een bron toe te voegen. Selecteer de naam van de bewaarde bron bij de
 categorieën van je storingssjabloon en plaats je ontwerp. In Homey en
 Desktop voeg je zo nodig eerst een extra server toe via **Configuratie → MQTT**.
@@ -429,6 +429,20 @@ Op een paneel met een knopmodule en geschikte firmware krijgt het standaardontwe
 ### Typografie van Storingen
 
 De normale storingskaart gebruikt voor de naam dezelfde Roboto SemiBold van 17 beeldpunten als Verlichting. Compacte kaarten en de knoplabels gebruiken Roboto Condensed SemiBold. De paneelkop en de teller gebruiken de Condensed-stijl van het verlichtingsoverzicht. Het batterijdetail heeft een grotere waarde en lange apparaatnamen behouden hun twee regels met zo nodig een ellips.
+
+## Een pagina kopiëren
+
+Kies **Pagina toevoegen → Bestaande pagina kopiëren**. Kies een bronpagina op
+dit of een ander paneel. Controleer de lijst met onderliggende pagina’s en
+geef de kopie een naam. Eén keer toevoegen maakt het hele ontwerp zelfstandig,
+met eigen schermen, knopmodules, instellingen en onderlinge koppelingen.
+Gedeelde subpagina’s komen één keer mee. Terug verwijst naar de nieuwe
+herkomst. Dezelfde apparaten blijven gekoppeld. De grens van 15 pagina’s
+geldt voor het hele paneel. Bij onvoldoende ruimte wordt niets toegevoegd.
+
+Kies **Kant-en-klare module toevoegen** voor een nieuwe module. Bestaande
+ontwerpen blijven bewaard. Studio gebruikt hun gegevens intern en biedt
+geen afzonderlijke bibliotheek meer aan.
 
 ## PIN-scherm
 
@@ -518,7 +532,7 @@ revisiecontrole en paneelbevestiging.
 
 ## Afvalbeheer
 
-Kies in de bibliotheek het sjabloon **Afvalbeheer**, selecteer één actieve
+Kies bij **Pagina toevoegen → Kant-en-klare module toevoegen** de optie **Afvalbeheer**, selecteer één actieve
 afvalapp en locatie en plaats de pagina op een paneel met firmware 0.3.329 of
 nieuwer. De controller verwerkt alleen geselecteerde bronnen van geplaatste
 ontwerpen. De pagina toont bekende ophaalmomenten voor morgen tot zeven dagen
@@ -535,7 +549,7 @@ Vaste pagina’s en wisselpagina’s gebruiken de kleuren uit hun gekoppelde
 hoofdschermen en knopmodules.
 Op paneelfirmware met ondersteuning voor
 verborgen navigatieknoppen opent drukken op een lege knop geen tweede pagina.
-In **Bibliotheek → Pagina’s en sjablonen → Afvalbeheer** kies je bij
+In **Afvalbeheer → Pagina-instellingen** kies je bij
 **Toon notificatie** voor alleen de dag ervoor, alleen op de ophaaldag of beide
 dagen. Bestaande sjablonen gebruiken de dag ervoor. Plaats het bijgewerkte
 ontwerp opnieuw op elk paneel dat het sjabloon gebruikt. De planning op de

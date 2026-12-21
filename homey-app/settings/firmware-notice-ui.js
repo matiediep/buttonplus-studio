@@ -147,7 +147,7 @@ function renderStudioUpdateBanner() {
 function showFirmwareNotice(catalogueChanged = false) {
   if (!homeyReady || !configuration || !studioVisible()) return;
   const screen = JSON.stringify([view, view === 'config' ? [panelId,pageId] : '',
-    view === 'configuration' ? configurationSection : '', view === 'library' ? tab : '',
+    view === 'configuration' ? configurationSection : '',
     view === 'info' ? infoGuide : '']);
   if (!catalogueChanged && screen === firmwareNoticeScreen) return;
   if (document.querySelector('dialog[open]')) return;
