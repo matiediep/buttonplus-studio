@@ -683,7 +683,8 @@ for(const edition of editions){
   assert.doesNotMatch(html,/data-panel-section="page"|Naam wijzigen|Als startpagina instellen|Indeling vervangen|Pagina verwijderen|data-action="remove-page"/);
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
-  assert.match(view(true),/data-compose-start-page/);
+  ui.panelPinSettings=()=>'<form data-panel-pin-form></form>';
+  assert.match(view(true),/data-compose-start-page[^]*data-panel-pin-form/);
   assert.doesNotMatch(html,/Paneelopbouw|data-compose-bars|Voorbeeld openen|Paneelhardware|data-compose-sample|Navigatiekaart|Eerder|Later|Sjabloon bewerken|Knop kopiëren|Rechterknop|compose-nav/);
   assert.doesNotMatch(view(true),absent);
   assert.equal(settings,1);
@@ -906,6 +907,56 @@ for(const edition of editions){
    assert.deepEqual(ui.state,before);
   }
  });
+ test(edition+' secures a link immediately without a library and reuses the panel default',()=>{
+  const {ui,p,pg}=fixture();
+  pg.navigation={3:{page:'b',gesture:'click'},4:{page:'b',gesture:'click'}};
+  ui.iconImage=()=>'<i></i>';
+  const toggle=(key,checked)=>{
+   ui.inspectDesignKey(key);
+   ui.panelDesignChange({checked,hasAttribute:name=>name==='data-compose-pin'});
+  };
+  toggle(2,true);
+  assert.equal(ui.state.pageTemplates.length,1);
+  const [standard]=ui.state.pageTemplates;
+  assert.equal(standard.kind,'pin');
+  assert.equal(pg.navigation[3].pin.templateId,standard.id);
+  assert.equal(pg.navigation[4].pin,undefined);
+  const html=ui.panelInspector(p,pg,true);
+  assert.match(html,/data-compose-pin checked[^]*pin-screen-preview[^]*Zolder[^]*PIN-scherm instellen/);
+  assert.doesNotMatch(html,/data-compose-pin-template|bibliotheek/);
+  assert.match(html,/ten minste één pincode/);
+  toggle(3,true);
+  toggle(2,false);
+  assert.equal(pg.navigation[3].pin,undefined);
+  assert.equal(pg.navigation[4].pin.templateId,standard.id);
+  toggle(2,true);
+  assert.equal(ui.state.pageTemplates.length,1);
+  assert.equal(pg.navigation[3].pin.templateId,standard.id);
+  assert.notEqual(ui.panelPinTemplate({...p,id:'other'}).id,standard.id);
+  assert.equal(p.pinSettings,undefined);
+ });
+ test(edition+' undoes the first PIN link and does not create dangling links at the template limit',()=>{
+  const {ui,pg}=fixture();
+  ui.designRevision=4;
+  ui.mark=()=>ui.designRevision++;
+  ui.resetPreviewHistory=()=>{};
+  pg.navigation={3:{page:'b',gesture:'click'}};
+  ui.inspectDesignKey(2);
+  const enable=()=>ui.panelDesignChange({checked:true,hasAttribute:name=>name==='data-compose-pin'});
+  ui.state.pageTemplates=Array.from({length:100},(_,i)=>({id:String(i),kind:'pin',name:String(i)}));
+  let warning='';
+  ui.toast=message=>{warning=message;};
+  enable();
+  assert.match(warning,/Geen ruimte/);
+  assert.equal(pg.navigation[3].pin,undefined);
+  assert.equal(ui.designRevision,4);
+  ui.state.pageTemplates=[];
+  enable();
+  assert.ok(pg.navigation[3].pin);
+  ui.undoPanelChange();
+  assert.equal(ui.state.panels[0].pages[0].navigation[3].pin,undefined);
+  assert.equal(ui.state.pageTemplates.length,0);
+ });
  test(edition+' changes a destination with its PIN intact and offers actual actions on other presses',async()=>{
   const {ui,p,pg}=fixture();
   ui.state.pageTemplates.push({id:'pin',name:'Klassiek',kind:'pin'});
@@ -916,6 +967,7 @@ for(const edition of editions){
   const input=(key,value,checked)=>ui.panelDesignChange({value,checked,hasAttribute:name=>name==='data-compose-'+key});
   const html=()=>ui.panelInspector(p,pg,true);
   input('pin','',true);
+  assert.equal(pg.navigation[3].pin.templateId,'panel-pin-p');
   assert.match(html(),/data-compose-pin-template/);
   input('pin-template','pin');
   await ui.panelDesignAction({},'destination');

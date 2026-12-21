@@ -2266,9 +2266,9 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
   align-content: space-between;
   text-align: center;
 }
-.pin-screen-destination { display: flex; gap: 6px; align-items: center; color: #ffd28b; }
+.pin-screen-destination { max-width: 100%; overflow-wrap: anywhere; display: flex; gap: 6px; align-items: center; color: #ffd28b; }
 .pin-screen-instruction { font-size: 1.3rem; overflow-wrap: anywhere; }
-.pin-screen-slots { display: flex; gap: 8px; }
+.pin-screen-slots { display: flex; gap: 8px; max-width: 100%; }
 .pin-screen-slots span {
   width: 34px;
   height: 38px;
@@ -2287,6 +2287,20 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
   background: #ffd28b;
 }
 .pin-screen-actions { justify-self: start; font-size: .85rem; }
+[data-panel-pin-form] > .field + .field { margin-top: 10px; }
+.panel-pin-appearance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr));
+  gap: 16px;
+  min-width: 0;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line,#dbe4e8);
+  border-radius: 10px;
+}
+.panel-pin-appearance legend { font-weight: 600; padding: 0 6px; }
+.panel-pin-controls { display: grid; align-content: center; gap: 8px; min-width: 0; }
+.panel-pin-appearance [data-panel-pin-preview] { display: grid; place-items: center; min-width: 0; }
 .panel-pin-table { overflow-x: auto; margin-block: 10px; }
 .panel-pin-table table { width: 100%; border-collapse: collapse; text-align: left; }
 .panel-pin-table :is(th,td) { padding: 4px; }

@@ -432,8 +432,16 @@ De normale storingskaart gebruikt voor de naam dezelfde Roboto SemiBold van 17 b
 
 ## PIN-scherm
 
-Maak een **PIN-scherm** onder Bibliotheek → Pagina’s / sjablonen. Daar kies
-je de standaardtekst, kleuren en het icoon. Open **Paneelinstellingen**
+Selecteer een knop met een paginakoppeling en vink bij **Acties** de optie
+**Pincode vragen** aan. Studio koppelt meteen het standaard PIN-scherm
+van dit paneel. Kies **PIN-scherm instellen** om de harmonica
+**Paneelinstellingen → PIN-scherm** te openen. Onder **Vormgeving**
+kies je het icoon, de achtergrond en de tekstkleur. Het voorbeeld toont
+de instructie en het aantal cijfers met fictieve invoer. De vormgeving
+geldt voor alle koppelingen met het standaardscherm van dit paneel.
+Bestaande eigen PIN-sjablonen blijven gekoppeld.
+
+Open **Paneelinstellingen → PIN-scherm**
 en kies eerst **Aantal cijfers per pincode**. **3, 4, 5 of 6** geldt voor
 iedereen op dit paneel. Voeg daarna per persoon een naam en een unieke
 pincode toe en geef eventueel eigen schermtekst op. Een lege schermtekst
@@ -443,8 +451,7 @@ de code bij gelijke lengte te behouden. Bij het bewaren van een andere
 lengte vraagt Studio bevestiging om afwijkende codes te wissen. Voer
 eventuele vervangende codes in en plaats daarna het ontwerp.
 
-Kies op het paginavlak de pijl die je wilt beveiligen en koppel het
-PIN-sjabloon. Plaats daarna het ontwerp. Het paneel toont de naam van de
+Het paneel toont de naam van de
 bestemmingspagina boven de instructie en opent de pagina na een geldige
 PIN. Controleer ook de overige routes naar die pagina. Een beveiligde
 verbinding zonder geldige PIN moet eerst een nieuwe code krijgen voordat
