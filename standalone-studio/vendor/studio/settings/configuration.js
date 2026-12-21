@@ -174,7 +174,7 @@ function showPanelReplacementDialog(id,reset=false){
     </select>
    </label>
    <p>${studioT('Studio overschrijft de pagina’s, paginakoppelingen en ontwerpinstellingen op dit paneel.')}</p>
-   ${reset?`<p>${studioT('Ook je huidige concept en de pincodes van dit paneel vervallen.')} ${studioT('De koppeling, het netwerk en je eigen bibliotheekitems blijven behouden.')}</p>
+   ${reset?`<p>${studioT('Ook je huidige concept en de pincodes van dit paneel vervallen.')} ${studioT('De koppeling en het netwerk blijven behouden.')}</p>
     <p><strong>${studioT('Weet je zeker dat je de huidige configuratie wilt vervangen?')}</strong></p>`:''}`,
   `<button type="button" data-action="close">${studioT('Annuleren')}</button>
    <button type="button" class="primary" data-action="${reset?'confirm-panel-reset':'confirm-replace-panel-layout'}" data-value="${esc(id)}">${studioT('Vervangen en plaatsen')}</button>`);
@@ -1186,7 +1186,7 @@ function panelSettingsView(p){
   ${panelTimeAndAccessSettings(p)}
   ${panelWifiAndFirmwareSettings(p)}
   ${panelEthernetSettings(p)}
-  ${configurationCard('↺',studioT('Reset'),studioT('De koppeling, het netwerk en je eigen bibliotheekitems blijven behouden.'),
+  ${configurationCard('↺',studioT('Reset'),studioT('De koppeling en het netwerk blijven behouden.'),
    `<button type="button" data-action="reset-panel" data-value="${esc(p.id)}" aria-haspopup="dialog" ${panelReplacementDisabled(p)?'disabled':''}>${studioT('Configuratie resetten')}</button>`)}
  </section>`;
 }
@@ -1409,7 +1409,7 @@ document.addEventListener('drop',event=>{
 /** Shares the confirmation layout without sharing a deletion target between controllers. */
 function panelRemovalDialog(p,detachHomey,note,workspace=false){
  modal(studioT('Paneel verwijderen?'),p.name,
-  `<p>${studioT('De opgeslagen indeling van dit paneel wordt verwijderd. Hoofdschermen en knopmodules blijven in de bibliotheek.')}</p>${note?`<p>${note}</p>`:''}
+  `<p>${studioT('De opgeslagen indeling van dit paneel wordt verwijderd.')}</p>${note?`<p>${note}</p>`:''}
    <p role="alert" data-remove-panel-error></p>`,
   `<button type="button" data-action="close" autofocus>${studioT('Annuleren')}</button>
    <button type="button" class="danger" ${workspace?'data-confirm-workspace-remove':'data-action="confirm-remove-panel"'} data-value="${esc(p.id)}" data-detach-homey="${detachHomey}">${studioT('Paneel verwijderen')}</button>`);

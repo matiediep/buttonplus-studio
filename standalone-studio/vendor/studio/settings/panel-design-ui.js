@@ -245,8 +245,8 @@ async function guardPanelCommand(event){
  const button=event.target.closest?.('button,[role="button"]');
  if(!button||button.disabled||!button.closest('#app'))return;
  const action=button.dataset.action;
- const exit=['nav','controller-connection','open-quick-start','library-help','info-guide','open-panel','panel-firmware-open'].includes(action)||
-  button.hasAttribute('data-studio-update-firmware')||button.hasAttribute('data-all-panel-libraries');
+ const exit=['nav','controller-connection','open-quick-start','info-guide','open-panel','panel-firmware-open'].includes(action)||
+  button.hasAttribute('data-studio-update-firmware');
  const sharedPlacement=button.matches('[data-place-desktop-assistant-design],[data-place-peer-workspace]');
  if(sharedPlacement&&!panelChangeCount())return;
  const save=action==='save-panel-draft'||action==='prepare-panel-deploy'||sharedPlacement;
@@ -706,7 +706,6 @@ function panelInspector(p,pg,editable){
  const {title,design,template}=part;
  const cmd=panelCommand;
  if(editor?.defaultButton||panelDesign.mode==='template-settings'&&template&&modulePageKinds.includes(template.kind))return defaultButtonInspector(pg,template);
- if(panelDesign.mode==='shelf')return designShelf(p,pg,part);
  if(panelDesign.mode==='sides')return copySideChoices(p,pg,part);
  if(panelDesign.mode==='add')return panelPageChoices(p);
  if(panelDesign.draft)return moduleInspector(p,panelDesign.draft.page,{template:panelDesign.draft.template});
@@ -1212,14 +1211,12 @@ function panelDesignView(p,pg,remote){
  if(mode==='sample')return toolbar+panelSample(p,pg);
  const live=mode==='live',editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
  if(editable)prepareAssignedPanelAction(p,pg);
- const shown=mode==='shelf'&&panelDesign.candidate?withPanelPart(pg,panelPart(p,pg,Math.max(0,panelDesign.slot)).slot,panelDesign.candidate):pg;
  const draft=panelDesign.draft;
  const tools=!draft&&mode==='edit'?(editable||editor?.defaultButton?panelObjectControls():selectedPanelLink(p,pg)?panelLinkTools():''):'';
- const preview=editor?.defaultButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):live||!editable?deviceHTML(p,pg,false,live):panelCanvas(p,shown);
+ const preview=editor?.defaultButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):live||!editable?deviceHTML(p,pg,false,live):panelCanvas(p,pg);
  return `${toolbar}
   <div class="compose-work"><section class="box previewbox panel-page-preview">${draft?designPagePicker({...p,pages:[...p.pages,draft.page]},draft.page):designPagePicker(p,pg)}
    <div class="previewwrap" data-compose-canvas ${draft||mode==='template-settings'?'inert':''}>${preview}</div>
-   ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${mode==='edit'&&!editor?.defaultButton?panelTestBar(p,pg):''}
    ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}
   </section><section class="box compose-inspector" tabindex="-1">
@@ -1445,14 +1442,7 @@ async function panelDesignAction(b,command,value){
     navigatePreviewTo(p,value,false);
    }
    break;
-  case 'shelf':case 'sides':showPanelDesign(command,panelDesign.slot);break;
-  case 'inspect':
-   if(!part.template&&state[part.kind].some(item=>item.id===value)){panelDesign.candidate=value;render();}
-   break;
-  case 'apply':
-   if(!part.template&&state[part.kind].some(item=>item.id===panelDesign.candidate))
-    commitPanelPages(p,p.pages.map(q=>q===pg?withPanelPart(q,part.slot,panelDesign.candidate):q),pg.id);
-   break;
+  case 'sides':showPanelDesign(command,panelDesign.slot);break;
   case 'take-side':
    takeDesignSide(p,pg,part,b.dataset.sourcePage,Number(value));break;
   case 'link-new':namePanelPage(p,pg,command);break;
@@ -1560,9 +1550,6 @@ function panelDesignChange(input){
   input.value=DevicePages.startPage(p,state)?.id||'';
   return;
  }
- if(input.hasAttribute('data-compose-filter')){
-  panelDesign.filter=value;panelDesign.candidate=null;render();return;
- }
  if(input.hasAttribute('data-compose-page')){
   input.value=pg.id;
 
@@ -1588,9 +1575,7 @@ function panelDesignChange(input){
   return;
  }
  const part=panelPart(p,pg,Math.max(0,panelDesign.slot));
- if(input.hasAttribute('data-compose-design')&&!part.template&&state[part.kind].some(d=>d.id===value)){
-  commitPanelPages(p,p.pages.map(q=>q===pg?withPanelPart(pg,part.slot,value):q),pg.id);
- }else if(input.hasAttribute('data-compose-link')){
+ if(input.hasAttribute('data-compose-link')){
   panelDesign.destination=false;
   linkPanelButton({page:pg.id,button:part.button,gesture:panelDesign.gesture},value);
  }else if(input.hasAttribute('data-compose-pin')||input.hasAttribute('data-compose-pin-template')){
@@ -1660,21 +1645,6 @@ function moveDesignPage(p,pg,step){
  pages.splice(i+step,0,pg);
  const startPageId=DevicePages.startPage(p,state).id;
  if(commitPanelPages(p,pages,pg.id,{startPageId}))showPanelDesign('manage');
-}
-
-/** Select a library design without changing the saved page until Apply. */
-function designShelf(p,pg,part){
- const {kind}=part,groups=libraryGroups(kind);
- const items=state[kind].filter(item=>!panelDesign.filter||libraryGroupFor(kind,item.id)?.id===panelDesign.filter);
- const list=items.map(item=>panelCommand('inspect',item.name,item.id,'',`aria-pressed="${item.id===panelDesign.candidate}"`)).join('');
- const chosen=items.find(item=>item.id===panelDesign.candidate);
- return `<h2>${studioT(kind==='screens'?'Hoofdschermen':'Knopschermen')}</h2>
-  <label class="field"><span>${studioT('Groep')}</span><select data-compose-filter>
-  ${actionOption('',studioT('Alle groepen'),panelDesign.filter||'')}
-  ${groups.map(group=>actionOption(group.id,group.name,panelDesign.filter)).join('')}</select></label>
-  <div class="compose-list">${list}</div>
-  ${chosen?panelCommand('apply',studioT('Toepassen')+' · '+chosen.name,'','primary'):''}
-  ${panelCommand('edit',studioT('Annuleren'))}`;
 }
 
 /** Offer one side of another button pair, without copying unrelated routes or PIN settings. */

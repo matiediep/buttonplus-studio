@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
  swapDirection:'<path stroke-linecap="round" stroke-linejoin="round" d="M20 6v5h-5m5 0A8 8 0 0 0 6 6M4 18v-5h5m-5 0a8 8 0 0 0 14 5"/>',
- trash:'<path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v1"/>',guide:'<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v15m0-15C9 4 6 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 1Z"/>',settings:'<path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M9 15v6"/>',panels:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 14h10M7 17h4m2 0h4"/>',library:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'};
+ trash:'<path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v1"/>',guide:'<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v15m0-15C9 4 6 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 1Z"/>',settings:'<path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M9 15v6"/>',panels:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 14h10M7 17h4m2 0h4"/>'};
 const svg=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${icons[id]}</svg>`;
 let state={version:1,screens:[],modules:[],panels:[]}, catalog={devices:[],flows:[]}, homeyReady=false, savePromise=Promise.resolve(), saveTimer;
 let homeyBridge, studioOpening, studioRequests=0;
@@ -113,7 +113,7 @@ function queueSave({notifyError=true,replacement}={}){
  });
  return savePromise;
 }
-async function boot(){try{const [data]=await Promise.all([api('GET','/studio/editor'),restoreStudioTip('panel-library-intro'),typeof restoreSkippedFirmware==='function'&&restoreSkippedFirmware()]);if(!studioVisible()){homeyBridge.ready();return;}studioCatalogReleased=false;adoptStudioState(data);IconLibrary.setCustom(data.customIcons||[]);designRevision=0;lastSavedRevision=0;ColorPalette.addTemplateColors(state);catalog=data.catalog;configuration=data.configuration||{schema:ConfigSchema,brokers:[],panels:[],logEnabled:false,defaultBroker:'homey'};homeyReady=true;if(!state.panels.some(p=>p.id===panelId))panelId=state.panels[0]?.id||'';if(panelId&&!panel().pages.some(p=>p.id===pageId))pageId=DevicePages.startPage(panel(),state)?.id||panel().pages[0].id;
+async function boot(){try{const [data]=await Promise.all([api('GET','/studio/editor'),typeof restoreSkippedFirmware==='function'&&restoreSkippedFirmware()]);if(!studioVisible()){homeyBridge.ready();return;}studioCatalogReleased=false;adoptStudioState(data);IconLibrary.setCustom(data.customIcons||[]);designRevision=0;lastSavedRevision=0;ColorPalette.addTemplateColors(state);catalog=data.catalog;configuration=data.configuration||{schema:ConfigSchema,brokers:[],panels:[],logEnabled:false,defaultBroker:'homey'};homeyReady=true;if(!state.panels.some(p=>p.id===panelId))panelId=state.panels[0]?.id||'';if(panelId&&!panel().pages.some(p=>p.id===pageId))pageId=DevicePages.startPage(panel(),state)?.id||panel().pages[0].id;
  if(studioInitialViewPending){
   if(view==='panels'&&showQuickStartInSidebar()&&!sharedPanelIndex){
    await refreshSharedPanelIndex();
@@ -665,8 +665,8 @@ function render(){
   data-action="open-quick-start" aria-label="${guideLabel}" title="${guideLabel}" ${quickStartActive?'aria-current="page"':''}>
   ${svg('guide')}<span class="nav-text">${guideLabel}</span></button>`:'';
 
- const viewTitle=view==='config'?panel().name:studioT({panels:"Panelen",library:"Bibliotheek",configuration:"Instellingen",info:"Informatie"}[view]);
- document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" ${['panels','config'].includes(view)?'aria-current="page"':''} aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='library'?'active':''}" data-action="nav" data-value="library" ${view==='library'?'aria-current="page"':''} aria-label="${esc(studioT("Bibliotheek"))}">${svg('library')}<span class="nav-text">${studioT("Bibliotheek")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" ${view==='configuration'?'aria-current="page"':''} aria-label="${esc(studioT("Instellingen"))}">${svg('settings')}<span class="nav-text">${studioT("Instellingen")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div>${view==='config'?panelPublicationHeader(panel()):`<header class="topbar"><div class="crumb">${view==='configuration' &&configuration?settingsTrail(viewTitle):`<button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>`}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header>`}<div id="studio-update-banner" class="studio-update-banner" role="status" hidden></div><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():view==='info'?infoView():libraryView()}</main></div></div>`
+ const viewTitle=view==='config'?panel().name:studioT({panels:"Panelen",configuration:"Instellingen",info:"Informatie"}[view]);
+ document.title=`${studioAppTitle} · ${viewTitle}`;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><a class="brand" href="https://button.plus/" target="_blank" rel="noopener noreferrer"><img src="buttonplus-wordmark.svg" alt="Button+"><span>Studio</span></a><div class="navlabel">${studioT("Je omgeving")}</div><button class="nav ${['panels','config'].includes(view)?'active':''}" data-action="nav" data-value="panels" ${['panels','config'].includes(view)?'aria-current="page"':''} aria-label="${esc(studioT("Panelen"))}">${svg('panels')}<span class="nav-text">${studioT("Panelen")}</span></button><button class="nav ${view==='configuration'?'active':''}" data-action="nav" data-value="configuration" ${view==='configuration'?'aria-current="page"':''} aria-label="${esc(studioT("Instellingen"))}">${svg('settings')}<span class="nav-text">${studioT("Instellingen")}</span></button><button class="nav ${infoActive?'active':''}" data-action="nav" data-value="info" aria-label="${esc(studioT("Informatie"))}" ${infoActive?'aria-current="page"':''}>${svg('info')}<span class="nav-text">${studioT("Informatie")}</span></button>${quickStartButton}${controllerConnectionsNavigation()}</aside><div>${view==='config'?panelPublicationHeader(panel()):`<header class="topbar"><div class="crumb">${view==='configuration' &&configuration?settingsTrail(viewTitle):`<button class="home-link" data-action="nav" data-value="panels">${studioT("Mijn huis")}</button><span class="muted">/</span><strong>${esc(viewTitle)}</strong>`}</div><span class="avatar" aria-hidden="true"><img src="buttonplus-mark.svg" alt=""></span></header>`}<div id="studio-update-banner" class="studio-update-banner" role="status" hidden></div><main class="content">${view==='panels'?panelsView():view==='config'?configView():view==='configuration'?configurationView():infoView()}</main></div></div>`
  if(view==='config'){
   if(typeof refreshPanelButtons==='function')refreshPanelButtons();
   if(typeof bindDesignOptions==='function')bindDesignOptions();
@@ -701,7 +701,7 @@ function visualExamplesReady(){
 function examplesInUse(keepLoadingPreview=false){
  const livePreview=(view==='panels'||view==='config')&&
   (keepLoadingPreview||devicePagePreviewState.selected);
- return studioVisible()&&(view==='info'&&infoGuide==='examples'||livePreview||view==='library'&&tab==='pages');
+ return studioVisible()&&(view==='info'&&infoGuide==='examples'||livePreview);
 }
 
 function releaseUnusedInfoAssets(keepLoadingPreview=false){
@@ -728,28 +728,15 @@ async function ensureVisualExamples(){
  }finally{releaseUnusedInfoAssets(true);}
 }
 
-function selectLibraryTab(next,focus=false){
- tab=next;
- render();
- if(focus)$(`#library-tab-${tab}`)?.focus();
-}
-
 function loadVisiblePreviewExamples(){
  if(!studioVisible()||previewExamplesLoading||visualExamplesReady())return;
- const libraryPages=view==='library'&&tab==='pages'&&
-  state.pageTemplates?.some(template=>['lamp','media','weather'].includes(template.kind));
  const deviceDetail=(view==='panels'||view==='config')&&
   document.querySelector('[data-device-page-preview]')&&devicePagePreviewState.selected;
- if(!libraryPages&&!deviceDetail)return;
+ if(!deviceDetail)return;
  previewExamplesLoading=true;
  ensureVisualExamples().then(()=>{
   if(!studioVisible()||!visualExamplesReady())return;
-  if(libraryPages&&view==='library'&&tab==='pages'){
-   for(const card of document.querySelectorAll('[data-lamp-template-preview]')){
-    const template=DevicePages.resolve(state,card.dataset.lampTemplatePreview);
-    if(template)card.innerHTML=pageTemplatePreview(template);
-   }
-  }else if(deviceDetail&&(view==='panels'||view==='config'))render();
+  if(deviceDetail&&(view==='panels'||view==='config'))render();
  }).catch(()=>{}).finally(()=>{previewExamplesLoading=false;});
 }
 
@@ -875,59 +862,6 @@ function infoView(){
   </div></section>
  </div>`;
 }
-const dismissedStudioTips=new Set();
-const studioTipStorageKey=id=>`buttonplus.studio.dismissed-tip.${id}`;
-function studioTipDismissed(id){
- if(dismissedStudioTips.has(id))return true;
- try{return localStorage.getItem(studioTipStorageKey(id))==='1';}
- catch{return false;}
-}
-function restoreStudioTip(id){
- // The Homey settings iframe can be denied access to browser storage.
- if(!homeyBridge?.get||studioTipDismissed(id))return;
- return new Promise(resolve=>{
-  const timer=setTimeout(resolve,3000);
-  try{
-   homeyBridge.get(studioTipStorageKey(id),(error,dismissed)=>{
-    clearTimeout(timer);
-    if(!error&&dismissed===true){
-     dismissedStudioTips.add(id);
-     document.querySelector(`[data-studio-tip="${id}"]`)?.remove();
-    }
-    resolve();
-   });
-  }catch{clearTimeout(timer);resolve();}
- });
-}
-function dismissStudioTip(id){
- dismissedStudioTips.add(id);
- const key=studioTipStorageKey(id);
- const reportError=error=>{if(error)toast(studioT('Niet opgeslagen:')+' '+studioError(error.message||String(error)));};
- try{
-  if(homeyBridge?.set)homeyBridge.set(key,true,reportError);
-  else localStorage.setItem(key,'1');
- }catch(error){reportError(error);}
-}
-/** Only reusable layouts and PIN screens are authored in the library. */
-function libraryRoutes(t=studioT,interactive=false){
- const route=(title,example,kind)=>interactive?
-  `<button type="button" data-action="new-page-template" data-value="${kind}">${example}<strong>${t(title)}</strong></button>`:
-  `<div>${example}<strong>${t(title)}</strong></div>`;
- return `<div class="library-routes">
-  ${route('Zelf samenstellen','<span class="library-art" aria-hidden="true"><i></i> + <i class="pair"></i></span>','custom')}
-  ${route('PIN-scherm','<span class="library-art" aria-hidden="true"><i class="complete"></i></span>','pin')}
- </div>`;
-}
-/** Keep the original dismissal preference when moving the tip to the library. */
-function panelLibraryIntro(force=false){
- const tipId='panel-library-intro';
- if(!force&&studioTipDismissed(tipId))return '';
- return `<section class="library-help" data-studio-tip="${tipId}">
-  <strong>${studioT('Ontwerp één keer en gebruik je pagina op meerdere panelen.')}</strong>
-  ${libraryRoutes(studioT,true)}
-  <button type="button" class="small" data-action="dismiss-studio-tip">${studioT('Begrepen')}</button>
- </section>`;
-}
 /** Renders every Desktop panel with the same status, preview, details and action order. */
 function panelCard(p,workspace){
  const count=DevicePages.navigable(state,p).length;
@@ -945,7 +879,7 @@ function panelCard(p,workspace){
 
 /** Show editable panels before any optional guidance. */
 function panelsView(){
- return `<div class="heading panels-heading"><div><h1>${studioT("Je panelen")}</h1></div><button class="primary" data-action="new-panel">${studioT("+ Paneel toevoegen")}</button></div>${panelAvailabilityView()}${state.panels.length&&(!state.pageTemplates?.length||state.panels.some(p=>p.initialDeployPending))?`<button class="small first-page-help" data-action="library-help">${studioT('Hoe maak ik mijn eerste pagina?')}</button>`:''}<div class="panelgrid">${state.panels.map(p=>panelCard(p)).join('')}${typeof sharedPanelCards==='function'?sharedPanelCards():''}</div>`}
+ return `<div class="heading panels-heading"><div><h1>${studioT("Je panelen")}</h1></div><button class="primary" data-action="new-panel">${studioT("+ Paneel toevoegen")}</button></div>${panelAvailabilityView()}<div class="panelgrid">${state.panels.map(p=>panelCard(p)).join('')}${typeof sharedPanelCards==='function'?sharedPanelCards():''}</div>`}
 
 // Open a local panel from its card or from either design selector.
 async function openLocalDesignPanel(v){
@@ -1040,48 +974,6 @@ function deleteLibraryDesign(kind,id) {
  persist();
  $('#modal').close();
  render();
-}
-/** Indexes which panels use each main screen, including button targets and parked modules. */
-function libraryScreenUsage() {
- const usage=new Map();
- for(const panel of state.panels){
-  const screenIds=new Set(panel.pages.flatMap(page=>ButtonFaces.pageScreenIds(state,page,true)));
-  for(const id of screenIds){
-   if(!usage.has(id))usage.set(id,[]);
-   usage.get(id).push(panel.name);
-  }
- }
- return usage;
-}
-/** Renders a library card using its panel usage from the current library render when available. */
-function libraryDesignCard(x,groupId,used=useCount(x.id,tab)) {
- return `<article class="libcard"><div class="libpreview">${groupId!==undefined?`<span class="library-group-grip" draggable="true" data-library-group-drag="${esc(x.id)}" aria-hidden="true" title="${studioT("Versleep naar een groep")}">⠿</span>`:''}${tab==='screens'?screenHTML(x):modulePreview(x)}</div><div class="libbody"><h3>${esc(x.name)}</h3><p>${used.length?(studioT("Gebruikt op") + " ")+used.map(esc).join(', '):studioT("Nog niet aan een paneel gekoppeld")}</p>${libraryGroupControl(tab,x,groupId)}<div class="libactions"><button data-action="edit-design" data-value="${esc(x.id)}">${studioT("Bewerken")}</button><button data-action="duplicate-design" data-value="${esc(x.id)}">${studioT("Dupliceren")}</button><button type="button" class="danger" data-action="delete-design" data-kind="${tab}" data-value="${esc(x.id)}">${studioT("Verwijderen")}</button></div></div></article>`;
-}
-/** Group complete pages and reusable parts in one keyboard-accessible tab list. */
-function libraryView(){
- const templates=tab==='pages';
- const tools=templates?'<button type="button" data-action="library-help">'+svg('info')+studioT('Hoe werkt het?')+'</button>':
-  '<button type="button" data-action="tab" data-value="pages">'+studioT('Terug')+'</button>';
- const heading=`<div class="heading"><h1>${studioT(templates?'Bibliotheek':'Losse onderdelen')}</h1>${tools}</div>`;
- if(templates)return heading+panelLibraryIntro()+pageTemplatesLibrary()+
-  `<button type="button" class="quiet" data-action="tab" data-value="screens">${studioT('Onderdelen beheren')}</button>`;
- return heading+`<div class="row">${['screens','modules'].map(id=>
-  `<button id="library-tab-${id}" data-action="tab" data-value="${id}" aria-pressed="${tab===id}" class="${tab===id?'primary':''}">${studioT(id==='screens'?'Hoofdschermen':'Knopschermen')}</button>`).join('')}</div>
-  <section class="library-panel" id="library-panel">${libraryDesigns()}</section>`;
-}
-/** Renders the active design tab and shares the same screen usage across its cards. */
-function libraryDesigns(){
- const isScreen=tab==='screens';
- const screenUsage=isScreen&&state.screens.length?libraryScreenUsage():null;
- const title=studioT(isScreen?"Hoofdschermen":"Knopschermen");
- const description=isScreen?studioT("Stel de inhoud van het hoofdscherm samen."):livePreviewHint();
- const addDesign=studioT("+ ⟦4⟧ toevoegen",{4:studioT(isScreen?"Hoofdscherm":"Knopscherm")});
- return `<div class="library-section-heading"><div><h2>${title}</h2><p>${description}</p></div>
-  <div class="library-section-actions">
-   <button type="button" data-library-group-action="add" ${libraryGroups(tab).length>=100?'disabled':''}>${studioT("Groep toevoegen")}</button>
-   <button class="primary" data-action="new-design">${addDesign}</button>
-  </div></div>${libraryGroupGrid(tab,(design,groupId)=>
-   libraryDesignCard(design,groupId,screenUsage?(screenUsage.get(design.id)??[]):undefined))}`;
 }
 function modulePreview(module, interactive = true) {
  const editing = editor?.kind === 'modules' && editor.item === module;
@@ -1231,7 +1123,7 @@ function editorRender() {
  if(kind==='screens'&&!x.elements)x.elements=defaultElements(x);
  const save=`<button class="primary" data-action="save-design">${studioT("Opslaan")}</button>`;
  const cancel=`<button data-action="close">${studioT("Annuleren")}</button>`;
- const name = `<label class="field"><span>${studioT("Naam in de bibliotheek")}</span><input id="design-name" value="${esc(x.name)}" maxlength="50"></label>`;
+ const name = `<label class="field"><span>${studioT("Naam")}</span><input id="design-name" value="${esc(x.name)}" maxlength="50"></label>`;
  const screen = kind==='screens';
  const workspace=screen ? screenEditorWorkspace(x) : designEditorWorkspace(moduleEditorPreview(x),moduleEditor(x));
  modal(screen?studioT("Hoofdscherm ontwerpen"):studioT("Knopscherm ontwerpen"),'',workspace,save+cancel,{nameField:name});
@@ -2072,25 +1964,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
     !a.startsWith('compose-')&&!b.closest('.compose-foot,.default-button-preview')){
   return leavePanelEditor(()=>{if(b.isConnected)b.click();else render();});
  }
- if(a==='library-help'){
-  const current=document.querySelector('[data-studio-tip="panel-library-intro"]');
-  if(current&&view==='library'){current.querySelector('button').focus();return;}
-  if(view!=='library'||tab!=='pages'){infoGuide='';view='library';tab='pages';render();}
-  const trigger=$('[data-action="library-help"]');
-  if(!trigger)return;
-  if(!document.querySelector('[data-studio-tip="panel-library-intro"]'))trigger.closest('.heading').insertAdjacentHTML('afterend',panelLibraryIntro(true));
-  $('[data-action="dismiss-studio-tip"]')?.focus();
-  return;
- }
- if(a==='dismiss-studio-tip'){
-  const tip=b.closest('[data-studio-tip]');
-  if(!tip)return;
-  dismissStudioTip(tip.dataset.studioTip);
-  const nextButton=$('[data-action="library-help"]');
-  tip.remove();
-  nextButton?.focus({preventScroll:true});
-  return;
- }
  if(a==='open-quick-start'){
   view='info';
   openInfoGuide('quick-start');
@@ -2116,11 +1989,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   return openWithEditorCatalogue(b,()=>addArtwork(v));
  }
  if(a==='duplicate-artwork')return duplicateButtonArtwork(Number(v));
- if(a==='new-page-template'||a==='edit-page-template'){
-  await ensureVisualExamples().catch(()=>{});
-  if(b.isConnected)await openWithEditorCatalogue(b,()=>openPageTemplate(a==='edit-page-template'?v:undefined,{focusPrices:b.hasAttribute('data-focus-prices'),readyMade:a==='new-page-template'&&v==='pin'}));
-  return;
- }
  if(a==='device-page-preview'){await navigateDevicePagePreview(v,b);return;}
  if(a==='delete-design'){showDesignDeletion(b.dataset.kind,v);return;}
  if(a==='confirm-delete-design'){deleteLibraryDesign(b.dataset.kind,v);return;}
@@ -2157,8 +2025,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   }
   return;
  }
- if(a==='open-weather-templates'||(['edit-design','new-design'].includes(a)&&tab==='modules'))await ensureEditorCatalogue();
- if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';if(v==='library')tab='pages';if(v==='configuration')settingsOverview=compactSettings();view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':{const inline=editor?.inlineKey;editor=null;$('#modal').close();if(inline&&!b.afterClose)render();await b.afterClose?.();}break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
+ if(a==='open-weather-templates')await ensureEditorCatalogue();
+ if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';if(!['panels','configuration','info'].includes(v))return;if(v==='configuration')settingsOverview=compactSettings();view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':{const inline=editor?.inlineKey;editor=null;$('#modal').close();if(inline&&!b.afterClose)render();await b.afterClose?.();}break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
  navigateBrowserPreview(b,+v);
  break;
 }case'simulate-button':await testPreviewButton(b);break;case'save-panel-draft':await savePanelDraft();break;case'prepare-panel-deploy':await preparePanelDeployment(panelId);break;
@@ -2195,7 +2063,7 @@ case'remove-text-icon':{
  editor.item.elements[selected].nativeMedia.options.splice(Number(v),1);
  redrawEditorAt('[data-action="add-icon-value"]');
  break;
-}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'tab':selectLibraryTab(v);break;case'new-design':if(tab==='modules'&&catalog.homey)openNewModuleChoice();else editDesign(null,tab,true);break;case'edit-design':editDesign(v,tab);break;case'duplicate-design':{let x=structuredClone(state[tab].find(x=>x.id===v));x.id='d'+Date.now();x.name+=' '+studioT('(kopie)');state[tab].push(x);duplicateLibraryGroupMember(tab,v,x.id);persist();render();toast(studioT("Kopie toegevoegd aan de bibliotheek."));break}case'screen-multiselect':if(!editor)return;editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection(editor.inlineScreen?[screenSelection().at(-1)]:[]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
+}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'screen-multiselect':if(!editor)return;editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection(editor.inlineScreen?[screenSelection().at(-1)]:[]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
  const draft=editor;
  const fontFamily='roboto';
  if(document.fonts){
@@ -2213,7 +2081,7 @@ editor=null;persist();$('#modal').close();render();
 if(view==='config')break;
 try{
  await queueSave();
- toast(studioT("Ontwerp bewaard in de gedeelde bibliotheek."));
+ toast(studioT("Opgeslagen"));
  if(b.afterClose&&view==='config'&&!editor&&panelId===savedPanel&&pageId===savedPage)await b.afterClose();
 }catch{break; /* The save reports the error. */}break}case'new-panel':modal(studioT("Een fysiek paneel koppelen"),studioT("Koppel elk paneel één keer aan Button+ Studio."),("<p>" + studioT("Open in Homey") + " <strong>" + studioT("Apparaten → Toevoegen → Button+ Studio → Button+ panel") + "</strong>. Open de MQTT-koppelmodus op het paneel en voer het lokale IP-adres in.</p>"),("<button data-action=\"close\">" + studioT("Sluiten") + "</button><button class=\"primary\" data-action=\"refresh\">" + studioT("Panelen vernieuwen") + "</button>"));break;
 case'refresh':$('#modal').close();await boot();break;}});
@@ -2333,7 +2201,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-filter],[data-compose-module],[data-compose-page],[data-compose-link],[data-compose-design],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-module],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();
@@ -2928,7 +2796,6 @@ function chooseIcon(id){
 }
 
 // Standard tab keyboard navigation keeps the selected library and focus together.
-document.addEventListener('keydown',e=>{const t=e.target.closest('[role="tab"][data-action="tab"]');if(!t||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const tabs=[...t.closest('[role=tablist]').querySelectorAll('[role=tab]')].map(item=>item.dataset.value);selectLibraryTab(e.key==='Home'?tabs[0]:e.key==='End'?tabs.at(-1):tabs[(tabs.indexOf(tab)+tabs.length+(e.key==='ArrowRight'?1:-1))%tabs.length],true)});
 
 // Copy only into an empty opposite field once the edited label is committed.
 document.addEventListener('input', event => {

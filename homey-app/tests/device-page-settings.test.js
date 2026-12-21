@@ -380,16 +380,9 @@ for(const edition of editions){
   ]);
  });
 
- test(edition+' opens the library when the controller has a newer template type',()=>{
+ test(edition+' keeps unrecognised stored templates out of the page creation menu',()=>{
   const editor=readFileSync(resolve(__dirname,edition,'device-pages-ui.js'),'utf8');
-  const context=vm.createContext({DevicePages,configuration:null,esc:text=>text,studioT:text=>{
-   assert.equal(typeof text,'string');
-   return text;
-  },state:{panels:[],pageTemplates:[{id:'newer',name:'New template',kind:'unknown'}]},studioTrashIcon:()=>''});
-  vm.runInContext(editor.slice(0,editor.indexOf('function showPageTemplateDeletion')),context);
-  const markup=vm.runInContext('pageTemplatesLibrary()',context);
-  assert.match(markup,/New template/);
-  assert.match(markup,/<p>Paginasjabloon<\/p>/);
+  assert.doesNotMatch(editor,/function pageTemplatesLibrary|data-action="new-page-template"/);
  });
 
  test(edition+' labels retained screen and module positions in swap previews',()=>{

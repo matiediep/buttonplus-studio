@@ -31,7 +31,7 @@ test('the first visible startup opens Quick Start only when its sidebar shortcut
   [[], [{id:'shared-panel',controller:'homey'}], 'panels', 'panels'],
   [[], [{id:'shared-offline-panel',controller:'home-assistant',available:false}], 'panels', 'panels'],
   [[], [{demo:true},{missing:true}], 'panels', 'info'],
-  [[], [], 'library', 'library'],
+  [[], [], 'configuration', 'configuration'],
  ]){
   let visible=false;
   let indexRequests=0;
@@ -42,7 +42,6 @@ test('the first visible startup opens Quick Start only when its sidebar shortcut
    refreshSharedPanelIndex:async()=>{indexRequests++;ctx.sharedPanelIndex=sharedPanels;},
    studioVisible:()=>visible,
    api:async()=>({state:{panels:[]},catalog:{},configuration:{panels}}),
-   restoreStudioTip:async id=>assert.equal(id,'panel-library-intro'),
    IconLibrary:{setCustom(){}},ColorPalette:{addTemplateColors(){}},
    homeyBridge:{ready(){}},render:()=>rendered.push(ctx.view),
   });

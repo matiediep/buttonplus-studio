@@ -39,7 +39,7 @@ render=function(){
  if(isHomeyController())controllerEditor.render();else independentRender();
  const sidebar=document.querySelector('.sidebar');
  if(sidebar&&hasDesktopConnections())desktopHueShortcut(sidebar);
- if(view==='library'&&hasDesktopConnections())void mountDesktopPanelLibraries();
+
  if(sidebar&&desktopAppVersion){
   const version=document.createElement('div');
   version.className='desktop-sidebar-version';

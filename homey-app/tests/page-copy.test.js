@@ -35,31 +35,93 @@ for(const edition of editions){
    assert.equal(pg.defaultButton.buttonLayouts[0].objects[0].text,'Hi');
   }
  });
- test(edition+' lists the draft first and preserves links on the same panel',()=>{
+ test(edition+' clones nested pages, shared descendants, cycles, screens and settings once per copy',()=>{
   const {ui,state,source,pg,target}=fixture();
   assert.deepEqual(Array.from(ui.copyPageSources(target),item=>(item.panel||item.target).id),['to','from','remote']);
-  const {library,next}=ui.preparePageCopy(state,source,pg,source);
-  assert.equal(library,state);
-  assert.notEqual(next.id,pg.id);
-  assert.deepEqual(next.navigation,pg.navigation);
-  assert.equal(next.screen,pg.screen);
+  const [,left,right]=source.pages;
+  const leaf={id:'leaf',name:'Detail',modules:[null],enabled:true,screen:null,navigation:{1:pg.id}};
+  source.pages.push(leaf);
+  left.navigation={2:leaf.id};
+  right.navigation={1:{page:leaf.id,gesture:'longpress'}};
+  state.screens[1].mainButtons={actions:['page|leaf','none']};
+  const before=structuredClone(state);
+  const {library,next,pages}=ui.preparePageCopy(state,source,pg,source);
+  const [root,a,b,c]=pages.slice(4);
+  assert.equal(pages.length,8);
+  assert.equal(next,root);
+  assert.equal(root.navigation[1].page,a.id);
+  assert.equal(root.navigation[2],b.id);
+  assert.equal(a.navigation[2],c.id);
+  assert.equal(b.navigation[1].page,c.id);
+  assert.equal(c.navigation[1],root.id);
+  assert.notEqual(root.screen,pg.screen);
+  assert.notEqual(root.modules[0],pg.modules[0]);
+  assert.equal(library.screens.at(-1).mainButtons.actions[0],'page|'+c.id);
+  assert.equal(library.modules.at(-1).actions[0],'page|'+a.id);
+  library.modules.at(-1).actions[0]='none';
+  library.screens.at(-1).elements.push({});
+  a.navigation[2]=root.id;
+  assert.deepEqual(state,before);
  });
- test(edition+' transfers nested screens, parks missing bars and resolves only unique routes without writes',()=>{
+ test(edition+' returns to the new origin without importing ancestors or siblings',()=>{
+  const {ui,state,source,target,pg}=fixture();
+  const child=source.pages[1];
+  child.navigation={1:pg.id,2:'leaf'};
+  source.pages.push({id:'leaf',name:'Detail',modules:[null],screen:null,enabled:true,navigation:{1:child.id}});
+  target.pages.push({...target.pages[0],id:'origin',name:'Hal'});
+  ui.pageId='origin';
+  const {pages,next}=ui.preparePageCopy(state,source,child,target);
+  assert.equal(pages.length,4);
+  assert.equal(next.navigation[1],'origin');
+  assert.equal(next.navigation[2],pages[3].id);
+  assert.equal(pages[3].navigation[1],next.id);
+  assert.notEqual(next.name,target.pages[0].name);
+ });
+ test(edition+' transfers nested screens, parks missing bars and never links by name',()=>{
   const {ui,state,source,target,pg}=fixture();
   const before=structuredClone(state);
-  const {library,next,missing}=ui.preparePageCopy(state,source,pg,target);
+  const {library,next,pages}=ui.preparePageCopy(state,source,pg,target);
   assert.deepEqual(state,before);
   assert.notEqual(next.screen,'s');
   assert.equal(next.modules[0],null);
   assert.equal(next.parkedModules[1],library.modules.at(-1).id);
-  assert.equal(library.modules.at(-1).actions[0],'page|l');
+  assert.equal(library.modules.at(-1).actions[0],'page|'+pages[2].id);
   assert.equal(library.screens.at(-2).mainButtons.actions[0],'screen|'+library.screens.at(-1).id);
-  assert.equal(next.navigation[1].page,'l');
+  assert.equal(next.navigation[1].page,pages[2].id);
   assert.equal(next.navigation[1].gesture,'double');
-  assert.equal(next.navigation[2],undefined);
-  assert.deepEqual([...missing],['Overig']);
-  target.pages.push({...target.pages[0],id:'dup'});
-  assert.equal(ui.preparePageCopy(state,source,pg,target).next.navigation[1],undefined);
+  assert.equal(next.navigation[2],pages[3].id);
+  assert.notEqual(pages[2].id,'l');
+  while(target.pages.length<13)target.pages.push({...target.pages[0],id:String(target.pages.length)});
+  assert.throws(()=>ui.preparePageCopy(state,source,pg,target),/vijftien/);
+  assert.equal(target.pages.length,13);
+  assert.equal(state.modules.length,1);
+ });
+ test(edition+' resolves fixed layouts and rewrites routes found only on alternate displays and gestures',()=>{
+  const {ui,state,source,pg}=fixture();
+  const fixed={id:'old',name:'Old',kind:'fixed',screen:'s',modules:['m'],defaultButton:{left:'A'}};
+  state.pageTemplates.push(fixed);
+  Object.assign(pg,{templateId:fixed.id,screen:null,modules:[null],navigation:{}});
+  state.modules[0].actions=['none','none'];
+  state.modules[0].tripleActions=['page|d','none'];
+  state.screens[1].mainButtons={longpressActions:['none','page|x']};
+  const {library,next,pages}=ui.preparePageCopy(state,source,pg,source);
+  assert.equal(pages.length,6);
+  assert.equal(next.templateId,undefined);
+  assert.equal(next.defaultButton.left,'A');
+  assert.equal(next.screen,library.screens.at(-2).id);
+  assert.equal(next.modules[0],library.modules.at(-1).id);
+  assert.equal(library.modules.at(-1).tripleActions[0],'page|'+pages[4].id);
+  assert.equal(library.screens.at(-1).mainButtons.longpressActions[1],'page|'+pages[5].id);
+ });
+ test(edition+' copies PIN appearance, leaving the original and panel credentials untouched',()=>{
+  const {ui,state,source,pg}=fixture();
+  state.pageTemplates.push({id:'panel-pin-from',kind:'pin',name:'PIN'});
+  pg.navigation[1].pin={templateId:'panel-pin-from'};
+  const {library,next}=ui.preparePageCopy(state,source,pg,source);
+  const pin=next.navigation[1].pin;
+  assert.notEqual(pin.templateId,pg.navigation[1].pin.templateId);
+  assert.equal(DevicePages.resolve(library,pin.templateId).kind,'pin');
+  assert.equal(state.pageTemplates.length,1);
  });
  test(edition+' copies a module with its own settings and respects the page limit',()=>{
   const {ui,state,source,target,pg}=fixture();
@@ -175,9 +237,9 @@ for(const edition of editions){
   assert.equal(target.pages.length,1);
   name.value='Nieuwe naam';
   form.onsubmit({preventDefault(){}});
-  assert.equal(target.pages.length,2);
-  assert.equal(target.pages.at(-1).id,selected);
-  assert.equal(target.pages.at(-1).name,'Nieuwe naam');
+  assert.equal(target.pages.length,4);
+  assert.equal(target.pages[1].id,selected);
+  assert.equal(target.pages[1].name,'Nieuwe naam');
   assert.equal(source.pages[0].name,'Thuis');
  });
 }

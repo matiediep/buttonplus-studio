@@ -27,27 +27,25 @@ test('selective Homey preview only reads requested devices and capabilities',asy
 });
 
 for(const root of ['../settings','../../standalone-studio/vendor/studio/settings']){
- test(root+' opens Pages when the initial HTML did not load the example module',async()=>{
+ test(root+' loads previews only for a visible device detail',async()=>{
   const folder=path.resolve(__dirname,root);
   const source=fs.readFileSync(path.join(folder,'studio.js'),'utf8');
   const script=source.slice(source.indexOf("let infoGuide=''",source.indexOf('function render()')),source.indexOf('function infoGuideReady'));
-  const card={dataset:{lampTemplatePreview:'lamp'},innerHTML:''};
-  const lamp={id:'lamp',kind:'lamp'};
+  let renders=0;
   const context=vm.createContext({
-   view:'library',tab:'screens',state:{pageTemplates:[lamp]},studioVisible:()=>true,studioT:s=>s,
-   render(){vm.runInContext('loadVisiblePreviewExamples()',context);},
-   DevicePages:{resolve:(_state,id)=>id===lamp.id?lamp:null},
-   pageTemplatePreview:template=>template.id,
-   document:{querySelectorAll:()=>[card]}
+   view:'config',studioVisible:()=>true,studioT:s=>s,devicePagePreviewState:{selected:false},
+   render(){renders++;},document:{querySelector:()=>({})}
   });
   context.loadStudioAsset=async name=>{
    assert.match(name,/^visual-examples\.js\?v=/);
    context.StudioVisualExamples={templateLampOverview(){},dispose(){}};
   };
-  vm.runInContext(script+'; selectLibraryTab("pages")',context);
+  vm.runInContext(script+'; loadVisiblePreviewExamples()',context);
+  assert.equal(context.StudioVisualExamples,undefined);
+  context.devicePagePreviewState.selected=true;
+  context.loadVisiblePreviewExamples();
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(context.tab,'pages');
-  assert.equal(card.innerHTML,lamp.id);
+  assert.equal(renders,1);
  });
  test(root+' releases a guide when its scripts finish loading after leaving Info',async()=>{
   const source=fs.readFileSync(path.resolve(__dirname,root,'studio.js'),'utf8');
@@ -170,7 +168,7 @@ test('editor catalogue reads only relative cards for numeric writable functions 
  assert.deepEqual(result.devices.find(device=>device.id==='room').capabilities[0].relative,{min:-1,max:1});
 });
 
-test('both library renderers count direct and button-linked screens once per panel',()=>{
+test('both editors discover direct, button-linked and parked screens on a panel',()=>{
  const state={
   screens:[
    {id:'main',mainButtons:{actions:['screen|target']}},
@@ -189,15 +187,8 @@ test('both library renderers count direct and button-linked screens once per pan
  };
  for(const settings of ['../settings','../../standalone-studio/vendor/studio/settings']){
   const ButtonFaces=require(settings+'/button-faces.js');
-  const source=fs.readFileSync(path.join(__dirname,settings,'studio.js'),'utf8');
-  const start=source.indexOf('function libraryScreenUsage()');
-  const end=source.indexOf('function libraryDesignCard(',start);
-  const context={ButtonFaces,state};
-  vm.createContext(context);
-  const usage=vm.runInContext(source.slice(start,end)+'\nlibraryScreenUsage()',context);
-  assert.deepEqual(Array.from(usage.get('main')),['Kitchen']);
-  assert.deepEqual(Array.from(usage.get('target')),['Kitchen','Hall']);
-  assert.deepEqual(Array.from(usage.get('parked-target')),['Kitchen']);
-  assert.equal(usage.has('unused'),false);
+  const references=state.panels.map(panel=>new Set(panel.pages.flatMap(pg=>ButtonFaces.pageScreenIds(state,pg,true)).filter(Boolean)));
+  assert.deepEqual([...references[0]].sort(),['main','parked-target','target']);
+  assert.deepEqual([...references[1]],['target']);
  }
 });

@@ -1,43 +1,86 @@
-/* Copy one page into the current panel draft without editing its source. */
+/* Copy a page and its descendants into the current panel draft without editing its source. */
 'use strict';
 const pageCopyFields=['screens','modules','pageTemplates','palette','backgroundAssets'];
 
-/** Match only unambiguous active destinations on the receiving panel. */
-function copyPageRoutes(source,original,target,next,design){
- const missing=new Set();
- const destinations=new Map();
- for(const page of source.pages){
-  if(source===target){destinations.set(page.id,page);continue;}
-  const choices=target.pages.filter(item=>item.enabled&&DevicePages.templateNameKey(item.name)===DevicePages.templateNameKey(page.name)&&
-   DevicePages.pageKind(state,item)===DevicePages.pageKind(design,page));
-  if(choices.length===1)destinations.set(page.id,choices[0]);
- }
- const lost=id=>missing.add(source.pages.find(page=>page.id===id)?.name||studioT('Pagina'));
- const destination=id=>{
-  const match=destinations.get(id);
-  if(!match)lost(id);
-  return match?.id;
- };
- if(source!==target){
-  if(original.returnPage)next.returnPage=destination(original.returnPage)||DevicePages.startPage(target,state)?.id;
-  for(const [key,link] of Object.entries(original.navigation||{})){
-   const id=typeof link==='string'?link:link.page;
-   const page=destination(id);
-   if(!page||link.templateButton&&!destinations.get(id).templateId){
-    lost(id);
-    delete next.navigation[key];
-   }else if(typeof link==='string')next.navigation[key]=page;
-   else next.navigation[key].page=page;
+// A switch target and an ordinary page target use the same panel-local IDs.
+function copyActionPage(action){
+ return action?.startsWith('switch|')?action.slice(7):ButtonFaces.pageTarget(action);
+}
+
+/** Collect all outgoing links, including gestures on alternate screens and parked bars. */
+function copyPageLinks(design,pg){
+ const links=new Set();
+ for(const key of Object.keys(pg.navigation||{}))links.add(DevicePages.navigationEntry(pg,key).page);
+ for(const link of pg.deviceLinks||[])if(link)links.add(link.page);
+ const screens=new Set();
+ const read=buttons=>{
+  if(!buttons)return;
+  for(const action of ButtonFaces.screenActions(buttons))screens.add(action.target);
+  for(const side of [0,1])for(const gesture of DevicePages.navigationGestures){
+   const id=copyActionPage(ButtonFaces.action(buttons,side,gesture));
+   if(id)links.add(id);
   }
-  if(next.deviceLinks)next.deviceLinks=next.deviceLinks.map(link=>{
-   if(!link)return null;
-   const page=destinations.get(link.page);
-   if(page?.devices?.some(item=>item.id===link.device))return {...link,page:page.id};
-   lost(link.page);
-   return null;
-  });
+ };
+ const template=DevicePages.resolve(design,pg.templateId);
+ for(const layout of [pg,template]){
+  if(!layout)continue;
+  if(layout.screen)screens.add(layout.screen);
+  for(const id of [...(layout.modules||[]),...Object.values(layout.parkedModules||{})]){
+   if(id)read(design.modules.find(item=>item.id===id));
+  }
  }
- return {missing,destination};
+ for(const id of screens)read(design.screens.find(item=>item.id===id)?.mainButtons);
+ return links;
+}
+
+/** Find the path from Home before descending, so a link back cannot import siblings. */
+function copyPageRoutes(design,source,original,target){
+ const home=DevicePages.startPage(source,design);
+ const byId=new Map(source.pages.map(pg=>[pg.id,pg]));
+ const links=new Map();
+ const outgoing=pg=>{
+  if(!links.has(pg))links.set(pg,copyPageLinks(design,pg));
+  return links.get(pg);
+ };
+ const parents=new Map();
+ if(home)parents.set(home,null);
+ for(const pg of parents.keys()){
+  if(parents.has(original))break;
+  for(const id of outgoing(pg)){
+   const child=byId.get(id);
+   if(child&&!parents.has(child))parents.set(child,pg);
+  }
+ }
+ const ancestors=new Set();
+ for(let pg=parents.get(original)||home;pg&&pg!==original;pg=parents.get(pg))ancestors.add(pg.id);
+ const origin=DevicePages.navigable(state,target).find(pg=>typeof pageId!=='undefined'&&pg.id===pageId&&pg!==original)
+  ||DevicePages.startPage(target,state);
+ const copies=new Map([[original.id,structuredClone(original)]]);
+ const incoming=new Map();
+ for(const [id,copy] of copies){
+  if(target.pages.length+copies.size>15)throw Error('Gebruik één tot vijftien pagina’s per paneel.');
+  copy.id=newStudioUuid();
+  delete copy.canvasPosition;
+  for(const child of outgoing(byId.get(id))){
+   if(copies.has(child)||ancestors.has(child))continue;
+   if(!byId.has(child))throw Error('Kies een actieve bestemmingspagina op hetzelfde paneel.');
+   incoming.set(child,copy.id);
+   copies.set(child,structuredClone(byId.get(child)));
+  }
+ }
+ const destination=id=>copies.get(id)?.id||origin?.id;
+ for(const [id,copy] of copies){
+  if(copy.returnPage)copy.returnPage=copies.get(copy.returnPage)?.id||incoming.get(id)||origin?.id;
+  for(const [key,link] of Object.entries(copy.navigation||{})){
+   if(typeof link==='string')copy.navigation[key]=destination(link);
+   else{
+    if(!copies.has(link.page)&&!origin?.templateId)delete link.templateButton;
+    link.page=destination(link.page);
+   }
+  }
+  for(const link of copy.deviceLinks||[])if(link)link.page=destination(link.page);
+ }
+ return {copies:[...copies.values()],destination};
 }
 
 /** Remap palette references without importing unrelated colors or changing existing definitions. */
@@ -67,7 +110,7 @@ function copyPageColors(design,library,parts){
   if(object[key+'Id'])object[key+'Id']=color(object[key+'Id']);
  }
  for(const module of parts.modules){
-  for(const field of ['faceColors','faceColorsOn'])if(module[field])module[field]=module[field].map(color);
+  for(const field of ['faceColors','faceColorsOn','facePulseColors'])if(module[field])module[field]=module[field].map(color);
   for(const led of module.ledColors||[])for(const field of ['on','off','pulseColor'])if(led?.[field])led[field]=color(led[field]);
  }
  for(const template of parts.pageTemplates){
@@ -101,14 +144,15 @@ function copyPageAssets(design,library,parts){
  for(const module of parts.modules)if(module.backgroundIds)module.backgroundIds=module.backgroundIds.map(id=>id?ids.get(id):id);
 }
 
-/** Clone just the selected layout and its transitively referenced screens into the target library. */
-function copyPageParts(design,source,next,routes){
+/** Clone each referenced design once per copy, preserving sharing inside the new pages. */
+function copyPageParts(design,source,routes){
+ const {copies}=routes;
  const library={...state};
- const scope={...design,panels:[{...source,pages:[next]}]};
+ const scope={...design,panels:[{...source,pages:copies}]};
  const templateIds=DevicePages.templateIdsForPanel(scope,source.id);
  const templates=(design.pageTemplates||[]).filter(item=>templateIds.has(item.id));
- const screens=new Set(ButtonFaces.pageScreenIds(design,next,true).filter(Boolean));
- const modules=new Set([...next.modules,...Object.values(next.parkedModules||{})].filter(Boolean));
+ const screens=new Set(copies.map(pg=>pg.screen).filter(Boolean));
+ const modules=new Set(copies.flatMap(pg=>[...pg.modules,...Object.values(pg.parkedModules||{})]).filter(Boolean));
  for(const template of templates)if(DevicePages.designTemplate(template.kind)){
   if(template.screen)screens.add(template.screen);
   for(const id of template.modules)if(id)modules.add(id);
@@ -127,10 +171,11 @@ function copyPageParts(design,source,next,routes){
   if(!buttons)return;
   ButtonFaces.remapScreenActions(buttons,screenIds);
   for(const side of [0,1])for(const gesture of DevicePages.navigationGestures){
-   const id=ButtonFaces.pageTarget(ButtonFaces.action(buttons,side,gesture));
+   const action=ButtonFaces.action(buttons,side,gesture);
+   const id=copyActionPage(action);
    if(!id)continue;
    const page=routes.destination(id);
-   ButtonFaces.setAction(buttons,side,page?'page|'+page:'none',gesture);
+   ButtonFaces.setAction(buttons,side,action.slice(0,action.indexOf('|')+1)+page,gesture);
   }
  };
  for(const item of parts.screens){
@@ -143,14 +188,17 @@ function copyPageParts(design,source,next,routes){
   item.modules=item.modules.map(id=>id?moduleIds.get(id):null);
   for(const [slot,id] of Object.entries(item.parkedModules||{}))item.parkedModules[slot]=moduleIds.get(id);
  };
- layout(next);
+
  for(const item of parts.pageTemplates){
   item.id=pageIds.get(item.id);
   if(DevicePages.designTemplate(item.kind))layout(item);
   if(item.kind==='list')item.detail=pageIds.get(item.detail);
  }
- if(next.templateId)next.templateId=pageIds.get(next.templateId);
- for(const link of Object.values(next.navigation||{}))if(link?.pin?.templateId)link.pin.templateId=pageIds.get(link.pin.templateId);
+ for(const next of copies){
+  layout(next);
+  if(next.templateId)next.templateId=pageIds.get(next.templateId);
+  for(const link of Object.values(next.navigation||{}))if(link?.pin?.templateId)link.pin.templateId=pageIds.get(link.pin.templateId);
+ }
  DevicePages.normalizeTemplateNames({pageTemplates:parts.pageTemplates},{existing:state.pageTemplates||[]});
  if(design!==state){
   // A controller owns its custom icons. Never replace a missing one silently.
@@ -159,9 +207,9 @@ function copyPageParts(design,source,next,routes){
    if(value&&typeof value==='object')for(const child of Object.values(value))checkIcons(child);
   };
   checkIcons(parts);
-  checkIcons(next);
+  checkIcons(copies);
   // Include embedded appearances in resource remapping without adding them to the library.
-  const defaults=[next,...parts.pageTemplates].map(item=>item.defaultButton).filter(Boolean);
+  const defaults=[...copies,...parts.pageTemplates].map(item=>item.defaultButton).filter(Boolean);
   const resources={...parts,modules:[...parts.modules,...defaults]};
   copyPageColors(design,library,resources);
   copyPageAssets(design,library,resources);
@@ -173,39 +221,43 @@ function copyPageParts(design,source,next,routes){
  return library;
 }
 
-/** Copy module settings even on the same panel. Keep ordinary same-panel design links intact. */
+/** Prepare the entire subtree as one validated, undoable draft change. */
 function preparePageCopy(design,source,original,target){
  if(!source.pages.includes(original)||target.pages.length>=15)throw Error('Gebruik één tot vijftien pagina’s per paneel.');
- const next=structuredClone(original);
- next.id=newStudioUuid();
- delete next.canvasPosition;
- if(DevicePages.pageKind(design,original)==='fixed'){
-  const template=DevicePages.resolve(design,original.templateId);
-  if(template?.defaultButton)next.defaultButton=structuredClone(template.defaultButton);
-  delete next.templateId;
- }
- const routes=copyPageRoutes(source,original,target,next,design);
- let library=state;
- if(source!==target){
+ const routes=copyPageRoutes(design,source,original,target);
+ const {copies}=routes;
+ const used=new Set(target.pages.map(pg=>DevicePages.templateNameKey(pg.name)));
+ // A legacy shortcut needs its destination template to render the button face.
+ const shortcuts=new Set(copies.flatMap(pg=>Object.values(pg.navigation||{}).filter(link=>link?.templateButton).map(link=>link.page)));
+ const suffix=' · '+studioT('Kopie');
+ for(const next of copies){
+  const suggested=used.has(DevicePages.templateNameKey(next.name))?
+   next.name.slice(0,80-suffix.length).trimEnd()+suffix:next.name;
+  next.name=DevicePages.uniqueTemplateName(suggested,used);
+  used.add(DevicePages.templateNameKey(next.name));
   const template=DevicePages.resolve(design,next.templateId);
+  if(template?.kind==='fixed'){
+   // Resolve local button overrides before detaching an old fixed layout for inline editing.
+   const [placed]=DevicePages.applyFixed(design,{...source,pages:[next]}).pages;
+   next.screen=placed.screen;
+   next.modules=placed.modules;
+   if(!shortcuts.has(next.id)){
+    if(!next.defaultButton&&template.defaultButton)next.defaultButton=structuredClone(template.defaultButton);
+    delete next.templateId;
+   }
+  }
+  if(source===target)continue;
   if(template?.kind==='switch'&&!DevicePages.switchFits(template,target))throw Error(DevicePages.SWITCH_COUNT);
-  if(!template){
+  if(!template||template.kind==='fixed'){
    const slots=target.barSlots||Array.from({length:target.count},(_,i)=>i+1);
    DisplayModel.syncPanelBars({count:source.count,barSlots:source.barSlots,pages:[next]},slots);
   }
-  library=copyPageParts(design,source,next,routes);
- }else{
-  const module=DevicePages.resolve(design,next.templateId);
-  if(module&&modulePageKinds.includes(module.kind)){
-   const copy=copyModuleSettings(module,state.pageTemplates);
-   next.templateId=copy.id;
-   library={...state,pageTemplates:[...state.pageTemplates,copy]};
-  }
  }
- const pages=[...target.pages,next];
+ const library=copyPageParts(design,source,routes);
+ const pages=[...target.pages,...copies];
  const error=panelPagesError(target,{...target,pages},library);
  if(error)throw Error(error);
- return {library,next,pages,missing:[...routes.missing]};
+ return {library,next:copies[0],pages};
 }
 
 /** Render with the source panel's library without switching the active editor. */
@@ -324,13 +376,10 @@ async function openPageCopy(target){
    if(!original||revision!==full.remote?.snapshot.revision)throw Error('Dit paneelontwerp is intussen elders opgeslagen.');
    const copy=preparePageCopy(full.design,full.panel,original,target);
    prepared={...copy,revision:designRevision};
-   const suffix=' · '+studioT('Kopie');
-   const used=new Set(target.pages.map(pg=>DevicePages.templateNameKey(pg.name)));
-   const suggested=used.has(DevicePages.templateNameKey(original.name))?
-    original.name.slice(0,80-suffix.length).trimEnd()+suffix:original.name;
-   name.value=DevicePages.uniqueTemplateName(suggested,used);
+   name.value=copy.next.name;
    name.disabled=submit.disabled=false;
-   if(copy.missing.length)report(studioT('Niet gekoppeld op dit paneel: ⟦0⟧',{0:copy.missing.join(', ')}));
+   const added=copy.pages.slice(target.pages.length+1);
+   if(added.length)report(studioT('Inclusief onderliggende pagina’s: ⟦0⟧',{0:added.map(pg=>pg.name).join(', ')}));
    name.focus({preventScroll:true});
    name.select();
   }catch(error){if(current()&&active===button)report(studioError(error.message));}
@@ -346,7 +395,7 @@ async function openPageCopy(target){
   const error=panelPagesError(target,{...target,pages},library);
   if(error)return report(studioError(error));
   submit.disabled=true;
-  rememberPanelChange(library===state?'pages':'page-copy');
+  rememberPanelChange('page-copy');
   for(const field of pageCopyFields)if(library[field]!==state[field])state[field]=library[field];
   target.pages=pages;
   editor=null;
