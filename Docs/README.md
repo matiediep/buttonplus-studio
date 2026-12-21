@@ -451,7 +451,10 @@ Bestaande groepsgegevens blijven onderdeel van opgeslagen ontwerpen en
 back-ups. De editor laadt hiervoor geen apart beheerscherm.
 
 Bij **Paneelinstellingen → Reset** kies je een lege configuratie of de
-fabrieksconfiguratie. Gebruik **Bestaande pagina kopiëren** om een pagina
+fabrieksconfiguratie. De lege configuratie begint met één pagina die net als
+in het standaardontwerp **Thuis** heet in het Nederlands en **Home** in het Engels.
+De naam volgt bij het aanmaken de taal van de editor en blijft daarna bewerkbaar.
+Gebruik **Bestaande pagina kopiëren** om een pagina
 van een ander paneel over te nemen.
 
 ### Overstappen vanuit de oude Bibliotheek

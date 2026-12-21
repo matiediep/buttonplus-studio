@@ -321,7 +321,7 @@ async function publishSelectedPanel(button,{resetMode='',resetDefault=resetMode=
  try {
   if(saveReplacement&&!button.dataset.copySaved){
    const source=copyFrom?panelLayoutSources(id).find(item=>item.id===copyFrom):{
-    count:0,pages:[{name:studioT('Pagina 1'),enabled:true,screen:null,modules:[]}]
+    count:0,pages:[{name:studioT('Thuis'),enabled:true,screen:null,modules:[]}]
    };
    if(!source)throw new Error(studioT('Het bronpaneel is niet meer beschikbaar.'));
    const slots=panelPresence(id).barSlots||targetPanel.barSlots||
