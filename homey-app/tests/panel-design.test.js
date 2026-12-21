@@ -237,9 +237,6 @@ for(const edition of editions){
   ui.selectPage=id=>{selected=id;};
   ui.panelDesignChange({value:'b',hasAttribute:k=>k==='data-compose-page'});
   assert.equal(selected,'b');
-  ui.editor={placement:{}};
-  await ui.panelDesignAction({},'live');
-  assert.equal(vm.runInContext('panelDesign.mode',ui),'live');
  });
  test(edition+' identifies a template and follows its fixed return arrow without sending actions',async()=>{
   const {ui,p,pg}=fixture();
@@ -286,24 +283,23 @@ for(const edition of editions){
   assert.equal(current,home);
   current=target;
   target.returnPage='deleted';
-  ui.showPanelDesign('live');
   await ui.testPreviewButton({getAttribute:()=>null,closest:()=>null},'back');
   assert.equal(current,home);
   assert.equal(p.dirty,undefined);
  });
- test(edition+' carries changes to Live without saving, and blocks invalid fields without discarding them',async()=>{
+ test(edition+' carries changes to page choices without saving, and blocks invalid fields without discarding them',async()=>{
   const {ui}=fixture();
   ui.editor={inlineKey:true,placement:{},item:{name:'Updated'},original:'{}'};
   let staged=0;
   ui.persist=()=>staged++;
   ui.closeModal=()=>assert.fail('unexpected discard prompt');
   ui.applyDesignEditor=()=>false;
-  await ui.panelDesignAction({},'live');
+  await ui.panelDesignAction({},'add');
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
   assert.ok(ui.editor);
   ui.applyDesignEditor=()=>true;
-  await ui.panelDesignAction({},'live');
-  assert.equal(vm.runInContext('panelDesign.mode',ui),'live');
+  await ui.panelDesignAction({},'add');
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'add');
   assert.equal(staged,1);
   assert.equal(ui.editor,null);
  });
@@ -364,7 +360,8 @@ for(const edition of editions){
   module.tripleActions=['none','toggle|lamp|onoff'];
   module.longpressActions=['none','off|lamp|onoff'];
   const bar=()=>ui.panelTestBar(p,pg);
-  assert.match(bar(),/data-action="compose-live">Knoptesten<svg[^>]*aria-hidden="true"[^]*?<\/svg><\/button>/);
+  assert.doesNotMatch(bar(),/compose-live/);
+  assert.match(bar(),/>Knoptesten<\/span>/);
   assert.doesNotMatch(bar(),/Live testen/);
   assert.equal((bar().match(/disabled/g)||[]).length,4);
   ui.inspectDesignKey(3);
@@ -409,6 +406,39 @@ for(const edition of editions){
    assert.equal(item.icons[side],'home');
    assert.equal(item.icons[1-side],'back');
   }
+ });
+ test(edition+' keeps the designer while testing a media key and returns through favorites to the editable overview',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.state.pageTemplates.push({id:'music',kind:'media',name:'Media'});
+  pg.templateId='music';
+  pg.devices=[{id:'room',name:'Badkamer',status:'room|playing'}];
+  ui.catalog={complete:true};
+  ui.visualExamplesReady=()=>true;
+  ui.document.querySelectorAll=()=>[];
+  ui.refreshControllerValues=async()=>{};
+  ui.audioPreviewFavorites=()=>({items:[]});
+  ui.liveAudioOverview=()=>({entries:[]});
+  ui.moduleKeySummary=()=>'Detailpagina';
+  ui.moduleInspector=()=>'<h2>Instellingen</h2>';
+  ui.inspectDesignKey(2,'Badkamer','room');
+  const button={isConnected:true,closest:()=>null,click:()=>ui.navigateDevicePagePreview('room',button)};
+  ui.panelKeyNodes=()=>[null,null,button];
+  vm.runInContext("devicePagePreviewState={id:'p:a',sheet:0,selected:null}",ui);
+  await ui.panelDesignAction(button,'test-key','click');
+  const selected=()=>vm.runInContext('devicePagePreviewState.selected',ui);
+  assert.equal(selected(),'room');
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
+  assert.match(ui.panelDesignView(p,pg,false),/Instellingen/);
+  vm.runInContext('devicePagePreviewState.favorite=0',ui);
+  await ui.navigateDevicePagePreview('back',button);
+  assert.equal(selected(),'room');
+  await ui.navigateDevicePagePreview('back',button);
+  assert.equal(selected(),null);
+  const html=ui.panelDesignView(p,pg,false);
+  assert.match(html,/compose-add/);
+  assert.match(html,/compose-test-key/);
+  assert.match(html,/Instellingen/);
+  assert.doesNotMatch(html,/compose-live|compose-edit/);
  });
  test(edition+' returns to the origin without reopening the previous bar over its own keys',async()=>{
   const {ui,p,pg}=fixture();
@@ -681,14 +711,11 @@ for(const edition of editions){
   let settings=0;
   ui.panelCanvas=()=>'<div>preview</div>';
   ui.panelSettingsView=()=>{settings++;return '<section>Paneelinstellingen</section>';};
-  ui.livePreviewHint=()=>'';
   const view=(remote=false)=>ui.panelDesignView(p,pg,remote,'');
-  ui.showPanelDesign('live');
   const absent=/Navigatiekaart|Indeling vervangen|<section>Paneelinstellingen|compose-nav/;
   assert.doesNotMatch(view(),absent);
-  assert.match(view(),/compose-foot[^]*data-action="compose-edit"[^]*← Terug/);
-  await ui.panelDesignAction({},'edit');
-  assert.match(view(),/compose-tests[^]*data-action="compose-live"[^]*data-action="compose-test-key"/);
+  assert.doesNotMatch(view(),/compose-live/);
+  assert.match(view(),/compose-tests[^]*data-action="compose-test-key"/);
   assert.doesNotMatch(view(),absent);
   assert.equal(settings,0);
   ui.state.pageTemplates.push({id:'home',name:'Home',kind:'fixed',modules:['m',null]});
@@ -716,7 +743,7 @@ for(const edition of editions){
  test(edition+' switching modes preserves the draft and stale bar selections cannot change physical panels',()=>{
   const {ui,p}=fixture();
   const original=structuredClone(p);
-  for(const mode of ['edit','live','add','manage'])ui.showPanelDesign(mode);
+  for(const mode of ['edit','add','manage'])ui.showPanelDesign(mode);
   ui.panelDesignChange({value:'5',hasAttribute:name=>name==='data-compose-bars'});
   assert.deepEqual(p,original);
  });
@@ -804,7 +831,6 @@ for(const edition of editions){
   assert.equal(pg.navigation[3].page,'b');
   assert.equal(ui.designRevision,5);
   ui.panelCanvas=()=>'<div>preview</div>';
-  ui.livePreviewHint=()=>'';
   ui.showPanelDesign('edit');
   for(const current of p.pages){
    assert.doesNotMatch(ui.panelDesignView(p,current,false),/compose-undo|compose-nav|Ongedaan maken/);

@@ -2112,9 +2112,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-picker button svg{pointer-events:none}
 /* Compact test strip, separate from the inspector's gesture selection. */
 #app .compose-tests{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;padding:8px;border-block:1px solid #dfe9e5;background:#f6faf8}
-#app .compose-work .compose-tests button.compose-preview-start{display:inline-flex;min-height:32px;padding:4px 6px;border:0;background:transparent;align-items:center;gap:5px;margin-right:4px;color:#465e57;font-size:13px;font-weight:600}
-#app .compose-work .compose-tests button.compose-preview-start:hover{background:#e3efea}
-#app .compose-tests .compose-preview-start svg{color:#bc5316}
+#app .compose-tests .compose-tests-label{padding:4px 6px;margin-right:4px;color:#465e57;font-size:13px;font-weight:600}
 #app .compose-work .compose-tests button[data-action="compose-test-key"]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:32px;padding:5px 8px;border-radius:9px;font-size:13px;font-weight:650;color:#873702;background:#fff0df;border:1px solid #eaa76d}
 #app .compose-tests button[data-action="compose-test-key"]::before{content:"";height:6px;width:6px;border-radius:50%;background:#df650a;box-shadow:0 0 0 2px #ffd9b7}
 #app .compose-work .compose-tests button[data-action="compose-test-key"]:disabled{opacity:1;color:#788580;background:#eef2f0;border-color:#dde5e1;cursor:default}

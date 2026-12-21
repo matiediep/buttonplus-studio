@@ -2928,7 +2928,7 @@ function previewOverviewPrimary(target){
 function overviewPreviewTarget(event){
  const button=event.target.closest(overviewPreviewSelector);
  if(!button)return;
- if(typeof panelDesign!=='undefined'&&panelDesign.mode==='live'&&panelDesign.gesture&&panelDesign.gesture!=='click'&&button.closest('[data-compose-canvas]'))return;
+ if(typeof panelDesign!=='undefined'&&panelDesign.testGesture&&panelDesign.testGesture!=='click'&&button.closest('[data-compose-canvas]'))return;
  const preview=button.closest('[data-device-page-preview]');
  const p=state.panels.find(panel=>panel.id===preview?.dataset.devicePreviewPanel)||panel();
  const pg=p?.pages.find(page=>page.id===preview?.dataset.devicePreviewPage)||page();

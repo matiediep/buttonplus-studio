@@ -144,14 +144,14 @@ function returnFromPreviewPage(panel,overview) {
  const history=panelPreviewHistory.get(previewHistoryKey(panel,overview));
  while(history?.length){
   const location=history.pop();
-  if(current&&panelDesign.mode!=='live'&&location.page===current.id)continue;
+  if(current&&!activePreviewSubview(panel,current)&&location.page===current.id)continue;
   if(panel.pages.some(page=>page.enabled&&page.id===location.page)){
    showPreviewLocation(panel,location,overview);
    return true;
   }
  }
  if(current&&DevicePages.resolve(state,current.templateId)&&!DevicePages.designTemplate(DevicePages.pageKind(state,current))&&
-    (panelDesign.mode!=='live'||!activePreviewSubview(panel,current))){
+    !activePreviewSubview(panel,current)){
   const target=panel.pages.find(q=>q.id===current.returnPage&&q.enabled&&q!==current&&!DevicePages.isSwitch(state,q))||
    DevicePages.startPage(panel,state);
   if(target&&target!==current){
@@ -161,7 +161,6 @@ function returnFromPreviewPage(panel,overview) {
  }
  return false;
 }
-const livePreviewHint = () => studioT("Test directe apparaatbediening en paginanavigatie met de voorbeeldknoppen. Koppel fysieke knoppen aan Flows in Homey.");
 let previewToastTimer;
 
 function previewActionAttributes(module, side, route, label) {

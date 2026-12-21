@@ -699,10 +699,6 @@ function panelInspector(p,pg,editable){
  if(panelDesign.mode==='sides')return copySideChoices(p,pg,part);
  if(panelDesign.mode==='add')return panelPageChoices(p);
  if(panelDesign.draft)return moduleInspector(p,panelDesign.draft.page,{template:panelDesign.draft.template});
- if(panelDesign.mode==='live')return `<h2>${esc(pg.name)}</h2>
-  ${designGestures()}
-  <p>${livePreviewHint()}</p>
-  ${cmd('home',studioT('Startpagina'))}`;
  if(!editable)return moduleInspector(p,pg,part);
  const labels=index<0?title:title+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
  const active=editor?.inlineScreen;
@@ -716,7 +712,7 @@ function designPagePicker(p,pg){
  const options=p.pages.map(q=>actionOption(q.id,q.name,pg.id)).join('');
  return `<div class="compose-picker">
   <label>${studioT('Pagina')}<select data-compose-page>${options}</select></label>
-  ${['live','sample'].includes(panelDesign.mode)?'':`<button type="button" class="compose-add" data-action="compose-add"
+  ${panelDesign.mode==='sample'?'':`<button type="button" class="compose-add" data-action="compose-add"
    aria-label="${studioT('Pagina toevoegen')}" title="${studioT('Pagina toevoegen')}" ${p.pages.length>=15?'disabled':''}>
    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9L13 2Zm0 0v7h7"/>
@@ -728,7 +724,7 @@ function designPagePicker(p,pg){
 
 /** Keep the title and save controls together. Preview actions belong below the panel. */
 function panelDesignToolbar(p,pg,inside=false){
- const back=inside||!['edit','live','template-settings'].includes(panelDesign.mode)?panelCommand('back','← '+studioT('Terug')):'';
+ const back=inside||!['edit','template-settings'].includes(panelDesign.mode)?panelCommand('back','← '+studioT('Terug')):'';
  return `<div class="compose-toolbar">
   <div class="compose-top"><div class="row">${back}<h2>${studioT('Paneel ontwerpen')}</h2>${designSettingsButton(true)}</div>
   ${!inside&&typeof panelSendControl==='function'?((typeof sharedPanelSaveControl==='function'&&sharedPanelSaveControl())||panelSendControl(p)):''}
@@ -779,7 +775,7 @@ function panelTestBar(p,pg){
    `title="${esc(hint)}" aria-label="${esc(hint)}" ${test?'':'disabled'}`);
  });
  return `<div class="compose-tests" role="group" aria-label="${studioT('Knoptesten')}">
-  <button type="button" class="compose-preview-start" data-action="compose-live">${studioT('Knoptesten')}<svg width="13" height="13" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2v12l11-6z"/></svg></button>
+  <span class="compose-tests-label">${studioT('Knoptesten')}</span>
   ${buttons.join('')}</div>`;
 }
 
@@ -806,13 +802,23 @@ function testSelectedKey(p,pg,gesture,button){
   if(p!==panel()||pg!==page()||panelDesign.slot!==index)return;
   const current=selectedKeyTest(p,pg,gesture,fixedGestureKeys(p,pg));
   if(!current||current.action!==action||current.native!==native)return render();
-  if(native||alternate){
-   panelDesign={mode:'live',slot:-1,gesture};
-   render();
+  // Expose the simulated key only for this dispatch. Subsequent clicks edit the design again.
+  if(native){
+   const selection=panelDesign;
+   selection.testPage=pg.id;
+   selection.testGesture=gesture;
+   try{
+    render();
+    const node=key();
+    return node?.click();
+   }finally{
+    delete selection.testGesture;
+    if(panelDesign===selection&&pg===page())render();
+   }
   }
   const node=key();
   if(!node)return;
-  if(native)return node.click();
+  if(alternate)panelDesign={mode:'edit',slot:-1,testPage:pg.id};
   if(current.link?.pin)return testPanelPin(node,p,pg,current.link,action);
   return testPreviewButton(node,action);
  };
@@ -952,7 +958,7 @@ async function completePanelActionFields(draft,action,side,gesture){
  while(next.nextSibling)root.append(next.nextSibling);
 }
 
-/** Use the hardware gesture order in the inspector and in live mode. */
+/** Use the hardware gesture order in the inspector and in button tests. */
 function moduleKeySummary(p,pg,template,part,device,gesture){
  const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
  if(link?.gesture===gesture)return studioT('Naar pagina')+' · '+(p.pages.find(q=>q.id===link.page)?.name||'');
@@ -1200,21 +1206,29 @@ function panelObjectControls(){
  return (selected?studioTrashButton(1,'data-action="compose-clear-button"',studioT('Knop leegmaken')):screenTrashButton(0))+screenAddMenu('');
 }
 
+/** Keep only the tested detail interactive. Returning to the overview restores key selection. */
+function panelTestDetail(p,pg){
+ if(panelDesign.mode!=='edit'||panelDesign.testPage!==pg.id)return false;
+ if(panelDesign.testGesture||activePreviewSubview(p,pg,false)||panelPreviewParts.has(previewHistoryKey(p,false)))return true;
+ if(DevicePages.pageKind(state,pg)==='incidents')return Boolean(incidentPreviewCursors.get(pg)?.category);
+ return Boolean(pg.devices?.length&&devicePagePreviewState.id===p.id+':'+pg.id&&devicePagePreviewState.selected);
+}
+
 /** Show only controls relevant to the selection below the shared toolbar. */
 function panelDesignView(p,pg,remote){
  const mode=panelDesign.mode,cmd=panelCommand;
  const toolbar=panelDesignToolbar(p,pg);
  if(mode==='sample')return toolbar+panelSample(p,pg);
- const live=mode==='live',editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
+ const detail=panelTestDetail(p,pg),editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
  if(editable)prepareAssignedPanelAction(p,pg);
  const draft=panelDesign.draft;
  const tools=!draft&&mode==='edit'?(editable||editor?.defaultButton?panelObjectControls():selectedPanelLink(p,pg)?panelLinkTools():''):'';
- const preview=editor?.defaultButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):live||!editable?deviceHTML(p,pg,false,live):panelCanvas(p,pg);
+ const preview=editor?.defaultButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):detail||!editable?deviceHTML(p,pg,false,detail):panelCanvas(p,pg);
  return `${toolbar}
   <div class="compose-work"><section class="box previewbox panel-page-preview">${draft?designPagePicker({...p,pages:[...p.pages,draft.page]},draft.page):designPagePicker(p,pg)}
    <div class="previewwrap" data-compose-canvas ${draft||mode==='template-settings'?'inert':''}>${preview}</div>
-   ${mode==='edit'&&!editor?.defaultButton?panelTestBar(p,pg):''}
-   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}
+   ${mode==='edit'&&!detail&&!editor?.defaultButton?panelTestBar(p,pg):''}
+   ${draft?'':detail?`<div class="compose-foot">${cmd('end-test','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}
   </section><section class="box compose-inspector" tabindex="-1">
    ${mode==='manage'?panelOptions(p,remote):panelInspector(p,pg,editable)}
    </section></div>`;
@@ -1469,7 +1483,20 @@ async function panelDesignAction(b,command,value){
    showPanelDesign('manage');
    revealPanelPinSettings();break;
   case 'add':showPanelDesign(command);focusDesignSettings();break;
-  case 'live':case 'edit':showPanelDesign(command);break;
+  case 'end-test':{
+   if(!panelTestDetail(p,pg))return;
+   if(devicePagePreviewState.id===p.id+':'+pg.id)devicePagePreviewState={id:null,sheet:0,selected:null,mode:null};
+   if(DevicePages.pageKind(state,pg)==='incidents')incidentPreviewCursors.delete(pg);
+   const key=previewHistoryKey(p,false);
+   panelPreviewParts.delete(key);
+   panelPreviewLocations.delete(key);
+   const history=panelPreviewHistory.get(key);
+   while(history?.length&&history.at(-1).page===pg.id)history.pop();
+   delete panelDesign.testPage;
+   render();
+   break;
+  }
+  case 'edit':showPanelDesign(command);break;
   case 'select':
    if(Number(value)<0){
     if(!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
@@ -1501,7 +1528,6 @@ async function panelDesignAction(b,command,value){
   case 'module':return startModulePage(b,p,pg);
   case 'copy':return openPageCopy(p);
   case 'blank':case 'rename':namePanelPage(p,pg,command);break;
-  case 'home':selectPage(DevicePages.startPage(p,state).id);break;
   case 'clear-button':clearPanelButton(p,pg);break;
   case 'clear':
    if(!part.template)commitPanelPages(p,p.pages.map(q=>q===pg?withPanelPart(pg,part.slot,null):q),pg.id);
@@ -1562,7 +1588,7 @@ function panelDesignChange(input){
   return leavePanelEditor(()=>{
    panelDesign.slot=-1;
    if(panelDesign.mode==='sample'){panelDesign.sheet=0;panelDesign.exercise=false;}
-   else if(panelDesign.mode!=='live')panelDesign={mode:'edit',slot:-1};
+   else panelDesign={mode:'edit',slot:-1};
    if(panelDesign.mode==='sample'||value===pg.id)selectPage(value);
    else navigatePreviewTo(p,value,false);
   });
@@ -1755,14 +1781,15 @@ function mountDesignKeys(){
  if(!root||editor?.defaultButton||panelDesign.mode==='template-settings')return;
  const p=panel(),pg=page(),sample=root.classList.contains('compose-sample');
  // Incident keys already dispatch their current list, detail or confirmation action.
- if(!sample&&panelDesign.mode==='live'&&DevicePages.pageKind(state,pg)==='incidents')return;
+ const detail=!sample&&panelTestDetail(p,pg);
+ if(detail&&DevicePages.pageKind(state,pg)==='incidents')return;
  const keys=DevicePages.navigationKeys(p);
  const extra=fixedGestureKeys(p,pg);
- const gesture=panelDesign.gesture||'click';
+ const gesture=panelDesign.testGesture||'click';
  const nodes=panelKeyNodes(root);
- if(!sample&&panelDesign.mode==='edit')showModuleAssignments(p,pg,nodes,keys,extra);
- const passiveLamps=!sample&&panelDesign.mode!=='live'&&DevicePages.pageKind(state,pg)==='lamp';
- if(!sample&&panelDesign.mode!=='live'&&!passiveLamps){
+ if(!sample&&!detail&&panelDesign.mode==='edit')showModuleAssignments(p,pg,nodes,keys,extra);
+ const passiveLamps=!sample&&!detail&&DevicePages.pageKind(state,pg)==='lamp';
+ if(!sample&&!detail&&!passiveLamps){
   const layout=DevicePages.layout(p);
   const display=root.querySelector?.('.display-housing > .screen');
   if(display&&!DevicePages.designTemplate(DevicePages.pageKind(state,pg))){
@@ -1792,8 +1819,8 @@ function mountDesignKeys(){
    }
    return;
   }
-  if(panelDesign.mode==='live'){
-   bindLiveDesignKey(node,p,pg,i,gesture,extra);
+  if(detail){
+   bindTestDesignKey(node,p,pg,i,gesture,extra);
    return;
   }
   if(node.dataset.action==='compose-select'||node.classList?.contains('compose-free-key'))return;
@@ -1829,7 +1856,7 @@ function stepPanelSheet(delta){
 }
 
 /** Follow the effective gesture for the part actually shown, including temporary replacements. */
-function bindLiveDesignKey(node,p,pg,i,gesture,extra){
+function bindTestDesignKey(node,p,pg,i,gesture,extra){
  const button=DevicePages.navigationKeys(p)[i];
  const fixed=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
  const parts=fixed?previewPageParts(p,pg):null;
