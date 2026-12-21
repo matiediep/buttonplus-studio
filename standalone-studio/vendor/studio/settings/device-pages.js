@@ -2327,7 +2327,7 @@
      return 'Meldingscategorieën horen bij Storingsmeldingen.';
     if(page.canvasPosition!==undefined&&(!page.canvasPosition||
      !['x','y'].every(axis=>Number.isInteger(page.canvasPosition[axis])&&page.canvasPosition[axis]>=0&&page.canvasPosition[axis]<=4000)))
-     return 'Kies een geldige positie op het paginavlak.';
+     return 'De opgeslagen paginapositie is ongeldig.';
     if(page.navigation!==undefined&&(!page.navigation||typeof page.navigation!=='object'||Array.isArray(page.navigation)||
      Object.keys(page.navigation).some(key=>{
       const link=navigationEntry(page,key);

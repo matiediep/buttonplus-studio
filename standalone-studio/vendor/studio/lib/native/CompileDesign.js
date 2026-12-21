@@ -415,7 +415,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         key.view==='overview'&&firmwareBuild>=DevicePages.SCREEN_LED_BUILD?baseRoute:alternate(energy[key.view]);
     const connections=Object.keys(page.navigation||{}).filter(button=>activeNavigation(page,button));
     if(connections.length&&!(firmwareBuild>=160))
-      throw new Error('Voor verbindingen op het paginavlak is paneelfirmware 0.3.160 of nieuwer nodig.');
+      throw new Error('Voor paginakoppelingen is paneelfirmware 0.3.160 of nieuwer nodig.');
     for(const button of connections) {
       const connector=(Number(button)-1)>>1;
       if(!mainConnectors.some(item=>item.id===connector)&&!bars.some(item=>item.id===connector))continue;

@@ -18,7 +18,7 @@ Maak een klikbaar voorbeeld met fictieve gegevens. Begin bij **Panelen**. Bekijk
 ## 3. Panelen en plaatsing
 
 - Zet naam, verbinding, voorbeeld en **Paneel bewerken** voorop. Houd één zichtbare ingang voor **Paneel toevoegen**. Zet verwijderen en standaardconfiguratie herstellen in het menu **Meer** van het juiste paneel. Behoud de bevestigingen.
-- Maak **Pagina toevoegen** zichtbaar bij de paginalijst. De kiezer toont opgeslagen pagina’s. Bied bij een lege bibliotheek een ingang naar de bibliotheek. Houd het bestaande paginavlak en de navigatie intact.
+- Maak **Pagina toevoegen** zichtbaar bij de paginalijst. De kiezer toont opgeslagen pagina’s. Bied bij een lege bibliotheek een ingang naar de bibliotheek. Beheer paginakoppelingen via de geselecteerde knop onder Acties.
 - Gebruik voor een lege plek in een passief voorbeeld een neutraal teken. Reserveer opdrachten als **Knopscherm kiezen** voor een bedienbare plek.
 - Toon de status van opslaan in Studio apart van de status op het paneel. Bij **Op paneel plaatsen** blijven de bestaande opslagcontrole, paneelnaam en bevestiging behouden. Toon succes pas als de betreffende versie is bevestigd. Toon bij een fout of een offline paneel de feitelijke status en behoud het ontwerp.
 
@@ -35,7 +35,7 @@ Maak een klikbaar voorbeeld met fictieve gegevens. Begin bij **Panelen**. Bekijk
 
 ## 5. Technische uitvoering en besluit over uitrol
 
-Werk in samenhangende commits op de featurebranch. Begin bij de bestaande schermen in studio.js, de paginakeuze in page-map-ui.js en device-pages-ui.js, de plaatsingsstatus in configuration.js en de bestaande knopeditor. Gebruik het bestaande vertaalmechanisme en de gedeelde introductie. Vergelijk de Homey-editor met de Desktop-kopie per wijziging. Controleer ook het native Home Assistant-pakket dat de Desktop-editor als bron gebruikt.
+Werk in samenhangende commits op de featurebranch. Begin bij de bestaande schermen in studio.js, de paginakeuze in panel-design-ui.js en device-pages-ui.js, de plaatsingsstatus in configuration.js en de bestaande knopeditor. Gebruik het bestaande vertaalmechanisme en de gedeelde introductie. Vergelijk de Homey-editor met de Desktop-kopie per wijziging. Controleer ook het native Home Assistant-pakket dat de Desktop-editor als bron gebruikt.
 
 Voer vóór de eindtests de ontwerp-, optimalisatie- en beveiligingscontrole uit. Voeg regressietests toe voor beide routes, de introductie, de bediening en de statusovergangen. Werk de gedeelde handleidingen bij, synchroniseer ze en controleer de firmwaredocumentatie. Test daarna in de echte Homey-, Desktop- en Home Assistant-omgeving. Leg per editie dezelfde schermen vast voor vergelijking. Gebruik voor plaatsing op hardware alleen een afgesproken testpaneel en testontwerp.
 

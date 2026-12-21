@@ -42,7 +42,7 @@ Linking or refreshing Home Assistant saves the current Studio design only when i
 
 When discovery has no verified result, Desktop tries the Home Assistant WebSocket over HTTP on port 8123. It uses the same [local subnet selection](src/local-networks.cjs) as panel discovery, limits the search to four directly connected private IPv4 networks and at most 254 neighboring addresses per network, and runs up to 48 probes at a time with a 400 ms limit per probe. It does this only on request, reuses results from the current search and retains any HTTPS addresses awaiting user selection. For a server reachable only through a proxy or a different port, enter the URL if no usable address appears.
 
-Use **Edit** below the **WASTE COLLECTION** page in the panel’s page map to choose a configured source from its owning controller. Desktop saves the page and shows the controller’s forecast. The owner places the design and maintains the green reminder even after Desktop closes. For a Home Assistant panel, connect Desktop directly to that Home Assistant instance.
+Select **WASTE COLLECTION** above the panel and open the waste app tab to choose a configured source from its owning controller. Desktop saves the page and shows the controller’s forecast. The owner places the design and maintains the green reminder even after Desktop closes. For a Home Assistant panel, connect Desktop directly to that Home Assistant instance.
 
 The orange update banner is visible below the header across Studio screens when
 panel firmware or a linked controller app has a newer release. Desktop reads
