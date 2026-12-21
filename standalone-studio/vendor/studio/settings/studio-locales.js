@@ -587,7 +587,6 @@ const StudioMessages = {
   "Vul geldige bedragen in cent per kWh in.": ["Enter valid amounts in cents per kWh.", "Saisissez des montants valides en centimes par kWh.", "Anzugeben sind gültige Beträge in Cent pro kWh.", "Ingrese cantidades válidas en centavos por kWh."],
   "Dubbeldruk € voor morgen": ["Double-press € for tomorrow", "Double-appui € pour demain", "Doppelpresse € für morgen", "Doble presión para mañana"],
   "Druk € voor vandaag": ["Press € for today", "Appuyer sur € pour aujourd’hui", "Drücken € für heute", "Prensa € para hoy"],
-  "Indeling vervangen": ["Replace layout", "Remplacer la disposition", "Layout ersetzen", "Cambiar diseño"],
   "Nieuwe indeling": ["New layout", "Nouvelle disposition", "Neues Layout", "Nuevo diseño"],
   "Ook je huidige concept en de pincodes van dit paneel vervallen.": ["Your current draft and the PINs for this panel will also be removed.", "Le brouillon actuel et les codes PIN de ce panneau seront également supprimés.", "Auch dein aktueller Entwurf und die PINs dieses Panels werden gelöscht.", "También se eliminarán el borrador actual y los códigos PIN de este panel."],
   "Reset": ["Reset", "Réinitialisation", "Zurücksetzen", "Restablecer"],
@@ -596,7 +595,6 @@ const StudioMessages = {
   "Fabrieksconfiguratie (startontwerp van Studio)": ["Factory configuration (Studio starter design)", "Configuration d’usine (modèle initial de Studio)", "Werkskonfiguration (Startdesign von Studio)", "Configuración de fábrica (diseño inicial de Studio)"],
   "Weet je zeker dat je de huidige configuratie wilt vervangen?": ["Are you sure you want to replace the current configuration?", "Voulez-vous vraiment remplacer la configuration actuelle ?", "Möchtest du die aktuelle Konfiguration wirklich ersetzen?", "¿Seguro que quieres sustituir la configuración actual?"],
   "Pagina 1": ["Page 1", "Page 1", "Seite 1", "Página 1"],
-  "Standaardconfiguratie": ["Default configuration", "Configuration par défaut", "Standardkonfiguration", "Configuración predeterminada"],
   "Studio overschrijft de pagina’s, paginakoppelingen en ontwerpinstellingen op dit paneel.": ["Studio replaces the pages, page links and design settings on this panel.", "Studio remplace les pages, les liens entre les pages et les réglages de conception de ce panneau.", "Studio ersetzt die Seiten, Seitenverknüpfungen und Designeinstellungen dieses Panels.", "Studio sustituye las páginas, los enlaces entre páginas y los ajustes de diseño de este panel."],
   "Vervangen en plaatsen": ["Replace and deploy", "Remplacer et déployer", "Ersetzen und bereitstellen", "Sustituir y aplicar"],
   "Het bronpaneel is niet meer beschikbaar.": ["The source panel is no longer available.", "Le panneau source n’est plus disponible.", "Das Quellpanel ist nicht mehr verfügbar.", "El panel de origen ya no está disponible."],
@@ -2330,12 +2328,6 @@ const StudioMessages = {
     "Choisir une autre icône",
     "Wählen Sie ein anderes Icon",
     "Elija otro icono"
-  ],
-  "Ander paneel": [
-    "Switch panel",
-    "Changer de panneau",
-    "Schalttafel",
-    "Panel de conmutación"
   ],
   "Ankerpunt": [
     "Anchor",

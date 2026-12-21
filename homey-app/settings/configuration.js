@@ -149,36 +149,28 @@ function panelSendControl(p) {
 function panelReplacementDisabled(panel){
  return panel.demo||panelSendStatus(panel).disabled;
 }
-/** Opens the same layout chooser on each edition. */
-function panelReplacementControl(panel){
- return `<button type="button" class="primary" data-action="replace-panel-layout" data-value="${esc(panel.id)}" ${panelReplacementDisabled(panel)?'disabled':''}>${studioT('Indeling vervangen')}</button>`;
-}
 /** Returns the other editable designs in this controller's workspace. */
 function panelLayoutSources(targetId){
  return state.panels.filter(panel=>panel.id!==targetId&&!panel.demo&&!panelPresence(panel.id).missing&&
   panel.pages.some(page=>page.enabled));
 }
-/** Confirms a reset or a layout replacement for the named target panel. */
-function showPanelReplacementDialog(id,reset=false){
+/** Confirm a blank or factory reset for the selected panel. */
+function showPanelResetDialog(id){
  const target=state.panels.find(panel=>panel.id===id);
  if(!target||panelReplacementDisabled(target))return;
- const sources=reset?[]:panelLayoutSources(id);
- const options=sources.map(panel=>`<option value="${esc(panel.id)}">${esc(panel.name)}</option>`).join('');
- modal(studioT(reset?'Configuratie resetten':'Indeling vervangen'),studioT('Bestemming: ⟦0⟧',{0:target.name}),
+ modal(studioT('Configuratie resetten'),studioT('Bestemming: ⟦0⟧',{0:target.name}),
   `<p class="placement-error" data-placement-error role="alert" hidden></p>
    <label class="field"><span>${studioT('Nieuwe indeling')}</span>
     <select id="panel-layout-source">
-     ${reset?`<option value="empty">${studioT('Lege configuratie (één lege pagina)')}</option>
-      <option value="default">${studioT('Fabrieksconfiguratie (startontwerp van Studio)')}</option>`:
-      `<option value="">${studioT('Standaardconfiguratie')}</option>`}
-     ${options?`<optgroup label="${studioT('Ander paneel')}">${options}</optgroup>`:''}
+     <option value="empty">${studioT('Lege configuratie (één lege pagina)')}</option>
+     <option value="default">${studioT('Fabrieksconfiguratie (startontwerp van Studio)')}</option>
     </select>
    </label>
    <p>${studioT('Studio overschrijft de pagina’s, paginakoppelingen en ontwerpinstellingen op dit paneel.')}</p>
-   ${reset?`<p>${studioT('Ook je huidige concept en de pincodes van dit paneel vervallen.')} ${studioT('De koppeling en het netwerk blijven behouden.')}</p>
-    <p><strong>${studioT('Weet je zeker dat je de huidige configuratie wilt vervangen?')}</strong></p>`:''}`,
+   <p>${studioT('Ook je huidige concept en de pincodes van dit paneel vervallen.')} ${studioT('De koppeling en het netwerk blijven behouden.')}</p>
+    <p><strong>${studioT('Weet je zeker dat je de huidige configuratie wilt vervangen?')}</strong></p>`,
   `<button type="button" data-action="close">${studioT('Annuleren')}</button>
-   <button type="button" class="primary" data-action="${reset?'confirm-panel-reset':'confirm-replace-panel-layout'}" data-value="${esc(id)}">${studioT('Vervangen en plaatsen')}</button>`);
+   <button type="button" class="primary" data-action="confirm-panel-reset" data-value="${esc(id)}">${studioT('Vervangen en plaatsen')}</button>`);
 }
 /** Copies the design and rewrites page links for the target without changing the source or library. */
 function copyPanelLayout(source,target,slots,operationId){
@@ -215,8 +207,6 @@ function updatePublicationControls(){
  const selectedPanel=sendControl&&state.panels.find(p=>p.id===sendControl.dataset.panelSend);
  if(selectedPanel){
   const status=panelSendStatus(selectedPanel);
-  const replace=document.querySelector('[data-action="replace-panel-layout"]');
-  if(replace)replace.disabled=panelReplacementDisabled(selectedPanel);
   sendControl.querySelector('[data-action="save-panel-draft"]').disabled=savingPanelDraft;
   sendControl.querySelector('[data-action="prepare-panel-deploy"]').disabled=status.disabled;
   const difference=sendControl.querySelector('[data-panel-difference]');

@@ -449,7 +449,6 @@ for(const edition of editions){
   ui.state.screens.push(original);
   ui.screen=id=>ui.state.screens.find(s=>s.id===id);
   ui.panelCanvas=()=>'<div>preview</div>';
-  ui.panelReplacementControl=()=>'<button>Indeling vervangen</button>';
   ui.panelSettingsView=()=>'<section>Paneelinstellingen</section>';
   ui.inlineScreenFields=()=>'<div>Objectvelden</div>';
   ui.inlineScreenActions=()=>'<button>Opslaan</button>';
@@ -661,7 +660,6 @@ for(const edition of editions){
   const {ui,p,pg}=fixture();
   let settings=0;
   ui.panelCanvas=()=>'<div>preview</div>';
-  ui.panelReplacementControl=()=>'<button>Indeling vervangen</button>';
   ui.panelSettingsView=()=>{settings++;return '<section>Paneelinstellingen</section>';};
   ui.livePreviewHint=()=>'';
   const view=(remote=false)=>ui.panelDesignView(p,pg,remote,'');

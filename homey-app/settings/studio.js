@@ -1872,16 +1872,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  break;
 }case'simulate-button':await testPreviewButton(b);break;case'save-panel-draft':await savePanelDraft();break;case'prepare-panel-deploy':await preparePanelDeployment(panelId);break;
 case'confirm-save':await publishSelectedPanel(b);break;
-case'reset-panel':showPanelReplacementDialog(v,true);break;
+case'reset-panel':showPanelResetDialog(v);break;
 case'confirm-panel-reset':{
  const mode=$('#panel-layout-source').value;
  if(mode==='empty'||mode==='default')await publishSelectedPanel(b,{id:v,resetMode:mode});
- break;
-}
-case'replace-panel-layout':showPanelReplacementDialog(v);break;
-case'confirm-replace-panel-layout':{
- const copyFrom=$('#panel-layout-source').value;
- await publishSelectedPanel(b,{resetDefault:!copyFrom,copyFrom,id:v});
  break;
 }
 case'restore':modal('Vorig Button+ Studio-ontwerp herstellen',panel().name,'<p>Het laatst vervangen Button+ Studio-ontwerp wordt opnieuw toegepast op dit paneel.</p>',

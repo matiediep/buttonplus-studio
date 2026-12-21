@@ -413,42 +413,20 @@ for(const [edition,file] of [
  ['Homey','../settings/configuration.js'],
  ['Desktop and Home Assistant','../../standalone-studio/vendor/studio/settings/configuration.js'],
 ]){
- test(edition+' offers a green replacement button with standard and other-panel choices',()=>{
-  const {context}=ui(file);
-  context.esc=value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;');
-  const target={id:'panel',name:'Panel 1',pages:[{id:'home',enabled:true}]};
-  const source={id:'kitchen',name:'<Keuken>',pages:[{id:'home-kitchen',enabled:true}]};
-  const demo={...source,id:'demo',demo:true};
-  context.example={panels:[target,source,demo]};
-  let chooser;
-  context.modal=(...args)=>{chooser=args;};
-  vm.runInContext(`
-   state=example;
-   configuration={panels:[{id:'panel',available:true},{id:'kitchen',available:false},{id:'demo',available:true}]};
-   showPanelReplacementDialog('panel')
-  `,context);
-  assert.match(vm.runInContext('panelReplacementControl(state.panels[0])',context),/class="primary".*>Indeling vervangen</);
-  assert.equal(chooser[0],'Indeling vervangen');
-  assert.match(chooser[1],/Panel 1/);
-  assert.match(chooser[2],/<option value="">Standaardconfiguratie/);
-  assert.match(chooser[2],/&lt;Keuken&gt;/);
-  assert.doesNotMatch(chooser[2],/value="(?:demo|panel)"/);
-  assert.match(chooser[3],/Vervangen en plaatsen/);
- });
-
  test(edition+' confirms only blank or factory reset and blocks unavailable panels',()=>{
   const {context}=ui(file);
   let popup;
   context.modal=(...args)=>{popup=args;};
-  vm.runInContext("showPanelReplacementDialog('panel',true)",context);
+  vm.runInContext("showPanelResetDialog('panel')",context);
   assert.equal(popup,undefined);
-  vm.runInContext("configuration.panels[0].available=true;showPanelReplacementDialog('panel',true)",context);
+  vm.runInContext("configuration.panels[0].available=true;showPanelResetDialog('panel')",context);
   assert.match(popup[1],/Keuken/);
   assert.deepEqual([...popup[2].matchAll(/<option value="([^"]+)"/g)].map(match=>match[1]),['empty','default']);
   assert.match(popup[2],/concept en de pincodes/);
   assert.match(popup[2],/Weet je zeker/);
   assert.match(popup[3],/Annuleren/);
   assert.match(popup[3],/confirm-panel-reset/);
+  assert.doesNotMatch(fs.readFileSync(path.resolve(__dirname,file),'utf8'),/replace-panel-layout/);
  });
 
  for(const mode of ['empty','default'])test(edition+' places the confirmed '+mode+' reset once',async()=>{

@@ -447,6 +447,10 @@ direct in het paneel. Home Assistant gebruikt dezelfde editor als Desktop.
 Bestaande groepsgegevens blijven onderdeel van opgeslagen ontwerpen en
 back-ups. De editor laadt hiervoor geen apart beheerscherm.
 
+Bij **Paneelinstellingen → Reset** kies je een lege configuratie of de
+fabrieksconfiguratie. Gebruik **Bestaande pagina kopiëren** om een pagina
+van een ander paneel over te nemen.
+
 ### Overstappen vanuit de oude Bibliotheek
 
 Bij de eerste start na de update maakt de eigenaar van de ontwerpen een
