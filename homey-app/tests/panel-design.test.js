@@ -11,7 +11,7 @@ for(const edition of editions){
  const file=name=>resolve(__dirname,edition,name+'.js');
  const DevicePages=require(file('device-pages'));
  const DisplayModel=require(file('display-model'));
- const source=readFileSync(file('page-map-ui'),'utf8');
+ const source=readFileSync(file('panel-design-ui'),'utf8');
  /** Load the editor with a real panel model and no connected hardware. */
  function fixture(){
   const pg={id:'a',name:'Thuis',enabled:true,modules:['m',null]};
@@ -726,7 +726,13 @@ for(const edition of editions){
   assert.equal(ui.placementCurrent(placement),false);
   assert.equal(p.dirty,true);
  });
- test(edition+' edits a single link with the existing map gestures and leaves the other side alone',()=>{
+ test(edition+' edits destinations without mounting a page diagram or handling its events',()=>{
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  assert.doesNotMatch(source+css+readFileSync(file('studio'),'utf8')+readFileSync(file('device-pages-ui'),'utf8'),
+   /page-map-|data-map-wire|data-page-map|mountPageMap|pageMapView|mapPort|compose-map/);
+  assert.match(readFileSync(resolve(__dirname,edition,'index.html'),'utf8'),/panel-design-ui\.js/);
+ });
+ test(edition+' edits a single link from the selected key and leaves the other side alone',async()=>{
   const {ui,pg}=fixture();
   ui.showPanelDesign('edit',5);
   const input=(key,value)=>ui.panelDesignChange({value,hasAttribute:name=>name==='data-compose-'+key});
@@ -735,7 +741,7 @@ for(const edition of editions){
   assert.equal(pg.navigation[7],undefined);
   input('gesture','double');
   assert.equal(pg.navigation[8].gesture,'double');
-  ui.updatePageMapWire(null);
+  await ui.panelDesignAction({},'unlink');
   assert.equal(pg.navigation,undefined);
  });
  test(edition+' picks the first eligible start page and changes it without switching the editor',()=>{
@@ -1172,7 +1178,7 @@ for(const edition of editions){
   target.name='Verlichting keuken';
   assert.equal(target.name.length,18);
   const button=DevicePages.navigationKeys(p)[4];
-  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  assert.ok(ui.linkPanelButton({page:pg.id,button},target.id));
   const saved=ui.moduleBy(pg.modules[1]);
   assert.equal(saved.left,target.name);
   const {textFit,size}=saved.buttonLayouts[0];
@@ -1359,7 +1365,7 @@ for(const edition of editions){
    target.templateId=template.id;
    ui.state.pageTemplates.push(template);
    const button=DevicePages.navigationKeys(p)[4+side];
-   assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+   assert.ok(ui.linkPanelButton({page:pg.id,button},target.id));
    const bar=()=>ui.moduleBy(pg.modules[1]);
    assert.equal(ui.ButtonFaces.topLabel(bar(),side),'Verwarming');
    assert.equal(ui.ButtonFaces.topLabel(bar(),1-side),'');
@@ -1442,7 +1448,7 @@ for(const edition of editions){
   ui.resetPreviewHistory=()=>{};
   const target=p.pages[1];
   target.defaultButton=ui.defaultButtonDraft(target);
-  assert.ok(ui.linkPageMap({page:pg.id,button:4},target.id));
+  assert.ok(ui.linkPanelButton({page:pg.id,button:4},target.id));
   ui.inspectDesignKey(3);
   await ui.panelDesignAction({},'unlink');
   assert.equal(ui.moduleBy('m').right,'');
@@ -1463,7 +1469,7 @@ for(const edition of editions){
   pg.templateId=menu.id;
   const target=p.pages[1];
   target.defaultButton=ui.defaultButtonDraft(target);
-  for(const button of [3,4])assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  for(const button of [3,4])assert.ok(ui.linkPanelButton({page:pg.id,button},target.id));
   const shared=ui.moduleBy(pg.modules[0]);
   target.modules=[shared.id,null];
   ui.inspectDesignKey(3);
@@ -1488,7 +1494,7 @@ for(const edition of editions){
   target.defaultButton=ui.defaultButtonDraft(target);
   target.defaultButton.buttonLayouts[0].size=24;
   const button=DevicePages.navigationKeys(p)[3];
-  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  assert.ok(ui.linkPanelButton({page:pg.id,button},target.id));
   const copy=ui.moduleBy(pg.modules[0]);
   assert.notEqual(copy.id,original.id);
   assert.equal(copy.left,'Left');
@@ -1498,7 +1504,7 @@ for(const edition of editions){
   assert.equal(DevicePages.activeNavigationEntry(state,p,pg,button).page,target.id);
   copy.buttonLayouts[1].size=36;
   assert.equal(target.defaultButton.buttonLayouts[0].size,24);
-  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  assert.ok(ui.linkPanelButton({page:pg.id,button},target.id));
   assert.equal(copy.buttonLayouts[1].size,36);
  });
  test(edition+' keeps a copied key on a fixed menu local during template application',()=>{
@@ -1509,7 +1515,7 @@ for(const edition of editions){
   const target=p.pages[1];
   target.defaultButton=ui.defaultButtonDraft(target);
   const button=DevicePages.navigationKeys(p)[2];
-  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  assert.ok(ui.linkPanelButton({page:pg.id,button},target.id));
   const copy=pg.modules[0];
   assert.notEqual(copy,'m');
   assert.equal(menu.modules[0],'m');
@@ -1528,7 +1534,7 @@ for(const edition of editions){
   assert.equal(draft.icons[0],'bulb');
   template.defaultButton=draft;
   const button=DevicePages.navigationKeys(p)[4];
-  assert.ok(ui.linkPageMap({page:pg.id,button},target.id));
+  assert.ok(ui.linkPanelButton({page:pg.id,button},target.id));
   const copy=ui.moduleBy(pg.modules[1]);
   assert.equal(copy.topLabels[0],'Licht');
   copy.icons[0]='sun';

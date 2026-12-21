@@ -211,7 +211,7 @@ Voor een knop met aparte aan- en uitweergaven kies je bij de knopmodule **Appara
 
 Bestaande automatiseringen kunnen het event `buttonplus_studio_click` blijven gebruiken. Daarnaast bestaan de events `buttonplus_studio_button`, `buttonplus_studio_button_state_changed`, `buttonplus_studio_page_changed` en `buttonplus_studio_sleep_changed`. Een directe Studio-knopactie en een automatisering voor dezelfde klik worden beide uitgevoerd. Voor **Ontwerp plaatsen** kies je het Button+-paneel. Bij een gedeeld paneel voert Homey de plaatsing uit met de afzonderlijke plaatsingsmachtiging. De actie gebruikt het laatst opgeslagen ontwerp inclusief bibliotheekonderdelen. Sla wijzigingen eerst op in Studio. Home Assistant controleert de firmware, modules en actieve ontwerpversie en meldt een fout als het ontwerp intussen is gewijzigd of het paneel de plaatsing niet bevestigt. De actie gebruikt dezelfde paneelfirmware als plaatsing vanuit de editor.
 
-Kies in het **Paginavlak** onder een geplaatste pagina **Startpagina** en plaats het ontwerp opnieuw op het paneel. Een andere pagina dan de eerste actieve pagina vereist paneelfirmware 0.3.170 of nieuwer. Het paneel gebruikt die keuze bij opstarten en bij ontwaken uit slaapstand. Vanaf paneelfirmware 0.3.173 opent die pagina ook na het succesvol plaatsen van een ontwerp.
+Kies onder **Paneelinstellingen → Startpagina** de gewenste pagina en plaats het ontwerp opnieuw op het paneel. Een andere pagina dan de eerste actieve pagina vereist paneelfirmware 0.3.170 of nieuwer. Het paneel gebruikt die keuze bij opstarten en bij ontwaken uit slaapstand. Vanaf paneelfirmware 0.3.173 opent die pagina ook na het succesvol plaatsen van een ontwerp.
 
 ### Apparaatsjablonen uitproberen
 
