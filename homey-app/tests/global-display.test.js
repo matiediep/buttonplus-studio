@@ -37,14 +37,14 @@ test('backup preserves shared elements and strips imported image URLs',()=>{
  store.studioState.globalElements=[{type:'image',svg:'<svg viewBox="0 0 2 2"><path d="M0 0L2 2"/></svg>',src:'https://invalid.example/image',hiddenOnScreens:['b'],allScreens:true,x:0,y:0}];
  studio.backup.import(studio.backup.export());const loaded=storedDraft(store);assert.equal(loaded.globalElements.length,1);assert.equal(loaded.globalElements[0].src,undefined);assert.equal(D.elements(loaded,loaded.screens[1]).length,0);assert.deepEqual(loaded.globalElements[0].hiddenOnScreens,['b']);
 });
-test('actual editor checkbox, save action and previews move shared content between screens',async()=>{
+test('actual editor checkbox, draft commit and previews move shared content between screens',async()=>{
  const vm=require('node:vm'),fs=require('node:fs'),handlers={},nodes=new Map();
  const node=selector=>{if(!nodes.has(selector))nodes.set(selector,{innerHTML:'',outerHTML:'',matches:()=>false,closest:()=>null,focus(options){this.focusOptions=options;},addEventListener(){},classList:{add(){},remove(){},toggle(){}},close(){},showModal(){},scrollTop:0});return nodes.get(selector);};
  const context={structuredClone,DevicePages:require('../settings/device-pages'),ButtonFaces:require('../settings/button-faces'),ColorPalette:require('../settings/color-palette'),DisplayModel:D,BackgroundAssets:require('../settings/background-assets'),IconLibrary:require('../settings/icon-library'),SystemValues:require('../settings/system-values'),MqttModel:require('../settings/mqtt-model'),document:{addEventListener:(event,fn)=>{(handlers[event]??=[]).push(fn);},querySelector:node,querySelectorAll:()=>[]},window:{setTimeout(){},clearTimeout(){}},setInterval(){},setTimeout(){},clearTimeout(){},studioT:s=>s,designColorField:()=>'',actionOption:()=>'',configuration:{},updatePublicationControls(){},backupAction:async()=>false,paletteAction:async()=>false,configurationAction:async()=>false};
  vm.createContext(context);
  for(const file of ['studio.js','background-library-ui.js','button-layout-ui.js','preview-actions.js','artwork-ui.js'])
   vm.runInContext(fs.readFileSync(require.resolve('../settings/'+file),'utf8'),context);
- context.fixture=fixture();vm.runInContext("state=fixture;editorRender=()=>{};render=()=>{};editDesign('a','screens')",context);
+ context.fixture=fixture();vm.runInContext("state=fixture;editorRender=()=>{};render=()=>{};prepareDesignDraft('a','screens')",context);
  vm.runInContext('selected=0',context);
  context.resetEditorScroll=()=>{for(const selector of ['#modal','#modal .modalbody'])node(selector).scrollTop=0;};
  vm.runInContext('editorRender=resetEditorScroll',context);
@@ -63,26 +63,29 @@ test('actual editor checkbox, save action and previews move shared content betwe
 
  await handlers.input[0]({target:{id:'',dataset:{prop:'allScreens'},checked:true,matches:()=>false}});
  assert.match(vm.runInContext('elementProps(editor.item.elements[0])',context),/data-prop="allScreens" checked/);
- const click=()=>handlers.click[0]({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'save-design'}}:null}});
- await click();vm.runInContext("editDesign('b','screens');selected=0",context);
+ const save=()=>{
+  assert.equal(vm.runInContext('applyDesignEditor()',context),true);
+  vm.runInContext('editor=null',context);
+ };
+ save();vm.runInContext("prepareDesignDraft('b','screens');selected=0",context);
  assert.equal(vm.runInContext('editor.item.elements[0].text',context),'Previous');
  assert.match(vm.runInContext('screenHTML(state.screens[1])',context),/Previous/);
  await handlers.input[0]({target:{id:'',dataset:{prop:'hiddenOnScreen'},checked:true,matches:()=>false}});
  assert.match(vm.runInContext('elementProps(editor.item.elements[0])',context),/data-prop="hiddenOnScreen" checked/);
  assert.doesNotMatch(vm.runInContext('screenHTML(editor.item,undefined,{editing:true})',context),/Previous/);
  assert.match(vm.runInContext('hiddenScreenElementsHTML(editor.item)',context),/Previous/);
- await click();
+ save();
  assert.doesNotMatch(vm.runInContext('screenHTML(state.screens[1])',context),/Previous/);
  assert.match(vm.runInContext('screenHTML(state.screens[0])',context),/Previous/);
- vm.runInContext("editDesign('b','screens')",context);
+ vm.runInContext("prepareDesignDraft('b','screens')",context);
  await handlers.click[0]({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'select-hidden-element',value:'0'}}:null}});
  await handlers.input[0]({target:{id:'',dataset:{prop:'hiddenOnScreen'},checked:false,matches:()=>false}});
  assert.match(vm.runInContext('screenHTML(editor.item,undefined,{editing:true})',context),/Previous/);
 
- await handlers.input[0]({target:{id:'',dataset:{prop:'allScreens'},checked:false,matches:()=>false}});await click();
+ await handlers.input[0]({target:{id:'',dataset:{prop:'allScreens'},checked:false,matches:()=>false}});save();
  assert.equal(vm.runInContext('state.globalElements.length',context),0);
  assert.equal(vm.runInContext('state.screens[1].elements[0].text',context),'Previous');
- vm.runInContext("panelId='panel';pageId='p1';state.globalElements=[{type:'text',text:'Shared clock',allScreens:true,x:0,y:0}];editDesign(null,'screens',true)",context);
+ vm.runInContext("panelId='panel';pageId='p1';state.globalElements=[{type:'text',text:'Shared clock',allScreens:true,x:0,y:0}];prepareDesignDraft(null,'screens',true)",context);
  assert.equal(vm.runInContext('editor.item.elements.length',context),1);
  assert.equal(vm.runInContext('editor.item.elements[0].text',context),'Shared clock');
  const templateEditor=fs.readFileSync(require.resolve('../settings/device-pages-ui.js'),'utf8');
@@ -91,7 +94,7 @@ test('actual editor checkbox, save action and previews move shared content betwe
  context.crypto={getRandomValues:require('node:crypto').getRandomValues};
  vm.runInContext(fs.readFileSync(require.resolve('../settings/studio-uuid.js'),'utf8'),context);
  vm.runInContext("blankScreen=editor.item.id;editor.item.name='Blank screen'",context);
- await click();
+ save();
  vm.runInContext(`
   state.pageTemplates=[{id:'blank-page',kind:'fixed',name:'Blank page',screen:blankScreen,modules:[]}];
   placeTemplatePage(panel(),state.pageTemplates[0])
@@ -191,71 +194,6 @@ test('invalid exclusions are rejected before publishing or importing',()=>{
   assert.throws(()=>validateState(s),/schermuitzonderingen/);
  }
  const s=fixture();s.screens[0].elements[0].hiddenOnScreens=['a'];assert.throws(()=>validateState(s),/schermuitzonderingen/);
-});
-
-test('library deletion clears linked main screens and preserves their pages and module assignments',async()=>{
- const vm=require('node:vm'),fs=require('node:fs');
- const nodes=new Map(),saves=[];
- const node=selector=>{
-  if (!nodes.has(selector)) nodes.set(selector,{
-   innerHTML:'',value:'',open:false,focus(){},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},
-   classList:{toggle(){},add(){},remove(){}},
-  });
-  return nodes.get(selector);
- };
- let onClick;
- const context=vm.createContext({structuredClone,ButtonFaces:require('../settings/button-faces'),DisplayModel:D,fixture:fixture(),
-  document:{querySelector:node,addEventListener:(event,handler)=>{if(event==='click'&&!onClick)onClick=handler;}},
-  studioT:text=>text,window:{},setInterval(){},setTimeout(){},clearTimeout(){},mergePanelPublication(){},
-  livePreviewHint(){return '';},actionOption(){return '';},DevicePages:require('../settings/device-pages'),
-  bridge:{api(method,path,body,callback){saves.push({method,path,state:validateState(body.state)});callback(null,{});}},
- });
- vm.runInContext(fs.readFileSync(require.resolve('../settings/studio.js'),'utf8'),context);
- for(const file of ['screen-groups-ui.js','preview-actions.js'])
-  vm.runInContext(fs.readFileSync(require.resolve('../settings/'+file),'utf8'),context);
- vm.runInContext(`
-  state=fixture;homeyReady=true;homeyBridge=bridge;render=()=>{};
-  screenHTML=modulePreview=()=>'';view='library';
-  state.modules.push({id:'bar',name:'Bar',left:'A',right:'B',actions:['none','none']});
-  state.screenGroups=[{id:'home',name:'Home',screenIds:['a','b']}];
-  state.moduleGroups=[{id:'home',name:'Home',moduleIds:['bar']}];
-  state.panels[0].count=1;
-  state.panels[0].pages[0].modules=['bar'];
-  state.panels[0].pages[1].parkedModules={2:'bar'};
-  state.screens.push({id:'unused',name:'Unused',elements:[]});
- `,context);
- const click=(action,kind,value)=>onClick({target:{closest:selector=>selector==='[data-action]'?
-  {dataset:{action,kind,value}}:null}});
-
- await click('delete-design','screens','unused');
- assert.doesNotMatch(node('#modal').innerHTML,/delete-design-replacement/);
- await click('confirm-delete-design','screens','unused');
- await click('delete-design','screens','a');
- assert.match(node('#modal').innerHTML,/Gebruikt op Panel/);
- assert.match(node('#modal').innerHTML,/ook van de gekoppelde paneelpagina’s verwijderd/);
- assert.doesNotMatch(node('#modal').innerHTML,/delete-design-replacement/);
- await click('confirm-delete-design','screens','a');
- assert.equal(context.fixture.panels[0].pages[0].screen,null);
- assert.equal(context.fixture.panels[0].pages[0].modules[0],'bar');
- await click('delete-design','screens','b');
- await click('confirm-delete-design','screens','b');
- assert.equal(context.fixture.panels[0].pages[1].parkedModules[2],'bar');
-
- await click('delete-design','modules','bar');
- assert.match(node('#modal').innerHTML,/plekken voor dit knopscherm worden leeggemaakt/);
- await click('confirm-delete-design','modules','bar');
- await vm.runInContext('queueSave()',context);
- assert.equal(saves.length,1);
- const {method,path,state}=saves[0];
- assert.equal(method,'POST');
- assert.equal(path,'/studio/state');
- assert.equal(state.screens.length,0);
- assert.equal(state.modules.length,0);
- assert.equal(state.screenGroups[0].screenIds.length,0);
- assert.equal(state.moduleGroups[0].moduleIds.length,0);
- assert.deepEqual(Array.from(state.panels[0].pages,page=>[page.id,page.screen]),[['p1',null],['p2',null]]);
- assert.equal(state.panels[0].pages[0].modules[0],null);
- assert.equal(Object.keys(state.panels[0].pages[1].parkedModules).length,0);
 });
 
 test('panel compilation blanks the deleted display including shared fields and keeps the button bar',async()=>{

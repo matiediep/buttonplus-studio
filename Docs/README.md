@@ -442,7 +442,10 @@ geldt voor het hele paneel. Bij onvoldoende ruimte wordt niets toegevoegd.
 
 Kies **Kant-en-klare module toevoegen** voor een nieuwe module. Bestaande
 ontwerpen blijven bewaard. Studio gebruikt hun gegevens intern en biedt
-geen afzonderlijke bibliotheek meer aan.
+geen afzonderlijke bibliotheek meer aan. Homey en Desktop bewerken schermen
+direct in het paneel. Home Assistant gebruikt dezelfde editor als Desktop.
+Bestaande groepsgegevens blijven onderdeel van opgeslagen ontwerpen en
+back-ups. De editor laadt hiervoor geen apart beheerscherm.
 
 ### Overstappen vanuit de oude Bibliotheek
 

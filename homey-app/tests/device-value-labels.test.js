@@ -50,7 +50,7 @@ for(const root of ['../settings','../../standalone-studio/vendor/studio/settings
   const language=require(root+'/studio-language');
   let session,lang='nl';
   const source=['button-actions-ui','device-picker'].map(file=>readFileSync(require.resolve(root+'/'+file),'utf8')).join('\n');
-  const ui=runInNewContext(source+'\nshowDevicePicker=capture; ({openDevicePicker,availableModuleLayouts,deviceChoiceField,supportsSwitchAction})',{
+  const ui=runInNewContext(source+'\nshowDevicePicker=capture; ({openDevicePicker,deviceChoiceField,supportsSwitchAction})',{
    $:()=>({addEventListener(){}}),document:{addEventListener(){}},studioT:key=>language.text(key,lang),
    catalog:{devices:[lamp]},editor,ButtonFaces,NumericActions:require(root+'/numeric-actions'),
    DisplayModel:require(root+'/display-model'),SystemValues:{id:'panel'},esc:String,
@@ -69,8 +69,8 @@ for(const root of ['../settings','../../standalone-studio/vendor/studio/settings
     assert.ok(ui.deviceChoiceField(kind,choice.value,'').includes(choice.title));
    }
   }
-  assert.equal(ui.availableModuleLayouts(command).length,0);
-  assert.ok(ui.availableModuleLayouts(power).includes('switch-pair'));
+  assert.equal(ui.supportsSwitchAction(command,'off'),false);
+  assert.equal(ui.supportsSwitchAction(power,'off'),true);
   assert.equal(ui.supportsSwitchAction({...power,id:'speaker_muted'},'toggle'),true);
   assert.equal(ui.supportsSwitchAction({...power,setable:false},'off'),false);
   assert.equal(ui.supportsSwitchAction({...command,id:'speaker_next'},'on'),false);

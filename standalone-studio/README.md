@@ -69,7 +69,7 @@ Incident pages use a [dedicated Desktop component](src/features/incidents/Deskto
 | User task | Entry point and owner |
 | --- | --- |
 | Open Studio, use native menus or open a file | [Electron main](src/main.cjs) and [preload](src/preload.cjs) own the window, native dialogs, trusted IPC and app lifecycle. The [runtime](src/runtime.cjs) wires the services and dispatches Studio requests. |
-| Edit a library design, page or panel workspace | The [editor](vendor/studio/settings/studio.js) owns temporary edit and preview state. The [shared design model](vendor/studio/lib/StudioDesignModel.js) owns validity. [Desktop storage](src/features/storage/DesktopStorage.cjs) applies revision checks and coordinates validation and saving. [Panel workspace](src/panel-workspace.cjs) checks the selected controller and revision for remote edits. |
+| Edit a panel or page | The [editor](vendor/studio/settings/studio.js) owns temporary edit and preview state. The [shared design model](vendor/studio/lib/StudioDesignModel.js) owns validity. [Desktop storage](src/features/storage/DesktopStorage.cjs) applies revision checks and coordinates validation and saving. [Panel workspace](src/panel-workspace.cjs) checks the selected controller and revision for remote edits. |
 | Save, export or restore a configuration | The runtime dispatches the existing routes to [Desktop storage](src/features/storage/DesktopStorage.cjs). Storage owns the local profile, backup validation, the commit of `studio.json` and the saved pre-import backup. [Design versions](src/design-versions.cjs) owns the referenced design files. The runtime supplies the panel firmware read-back and applies broker and editor updates after a restore. |
 | Discover, pair, reconnect or remove a Desktop panel | [Desktop panel connection](src/features/panel-connection/DesktopPanelConnection.cjs) owns registration, discovery, network binding and availability. The existing Desktop and Studio routes use the [Panels entry points](src/panels.cjs). The [panel transport](vendor/studio/lib/native/PanelHttp.js) owns authenticated protocol operations. |
 | Place or recover a design | [Desktop placement](src/features/placement/DesktopPlacement.cjs) owns placement requests, confirmed designs and archive recovery. The [compiler](vendor/studio/lib/native/CompileDesign.js) owns binary design generation. The [runtime](src/runtime.cjs) and [Panels](src/panels.cjs) retain the existing route and adapter entry points. |
@@ -125,7 +125,7 @@ same.
 | --- | --- | --- |
 | 1. Placement and read-back | Give Desktop placement one owner for requests, progress, initial and default layouts, confirmed designs and configuration archive recovery. Keep the existing Studio routes, compiler, panel transport and profile storage. | Exercise demo and authenticated simulated placement, repeated operation IDs, failed confirmation, edits during an upload and archive recovery. Verify compatibility with a previously saved profile. |
 | 2. Live values and button actions | Extract live bindings and button input from the Panels adapter. Use the confirmed design for subscriptions and actions. Keep transport and controller routing at their existing boundaries. | Verify initial value order, live updates during initialization, cleanup after reconnect and the existing short, repeated and long-press actions. Compare with the Homey and Home Assistant paths. |
-| 3. Editor performance | Measure from launch to a usable Panels or Library view, first-response size, editor opening and save time. Use small and large libraries, cold and warm starts, standalone and Homey-connected modes. Optimize the measured bottlenecks first. | Compare the same profiles and scenarios before and after each change. Check late responses, available controls during loading and the save and placement workflows. |
+| 3. Editor performance | Measure from launch to a usable Panels view, first-response size, editor opening and save time. Use small and large libraries, cold and warm starts, standalone and Homey-connected modes. Optimize the measured bottlenecks first. | Compare the same profiles and scenarios before and after each change. Check late responses, available controls during loading and the save and placement workflows. |
 | 4. Verification across editions | Add shared examples for design validation, compiler output, previews, placement confirmation and supported firmware capabilities. Exercise each edition through its normal adapters. | Run the same examples in Desktop, Homey and Home Assistant and document intentional platform differences. Record Windows and physical-panel checks separately from automated and simulated results. |
 
 The [three-edition verification](../Docs/README.md#studio-verificatie-over-drie-edities)
@@ -160,17 +160,9 @@ storage. First responses stayed the same size, about 17 kB and 166 kB
 respectively. Startup in a new runtime process and save timings showed
 no consistent change across the four scenarios.
 
-The shared editor determines which panels use each main screen once per
-library render. It uses the same page and button links as the individual screen
-editor. Each render reads the current draft. In an isolated Electron
-measurement with 96 screens and 64 panel pages, the number of page
-lookups per library render fell from 5,920 to 64 and median HTML
-generation took 10.0 → 3.2 ms. Homey shares this implementation and the
-native Home Assistant package stages the Desktop editor assets.
-
 ### Desktop UI profile
 
-The shared editor layout and icon set cover Panels, Library and Configuration.
+The shared editor layout and icon set cover Panels and Configuration.
 The desktop window supports sizes from 1000 × 720, with native dialogs for
 file selection and critical USB or firmware actions. Verify the affected route
 with keyboard and pointer, at the minimum window size and with longer

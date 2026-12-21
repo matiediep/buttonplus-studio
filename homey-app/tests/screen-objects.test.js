@@ -91,19 +91,19 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   const rgb=actions.slice(actions.indexOf('function mainButtonRgbAvailable()'),actions.indexOf('function mainButtonFields()'));
   const item={id:'one',elements:[{type:'text',text:'hello'}]};
   const context=vm.createContext({
-   editor:{kind:'screens',item}, selected:-1, view:'library', sharedPanelEditor:null, state:{panels:[]},
+   editor:{kind:'screens',item,inlineKey:true,inlineScreen:true}, selected:-1, view:'config', sharedPanelEditor:null, state:{panels:[]},
    studioT:x=>x, esc:x=>x, screenHTML:()=>'<div>preview</div>',
    document:{addEventListener(){}},
    ScreenObjects:require(path.resolve(__dirname,'../..',root,'screen-objects')),
    DisplayModel:require(path.resolve(__dirname,'../..',root,'display-model')),
    IconLibrary:require(path.resolve(__dirname,'../..',root,'icon-library')),
-   iconDisplayName:icon=>icon.name,iconImage:()=>'',hiddenScreenElementsHTML:()=>'', screenBackgroundProperties:()=>'', mainButtonFields:()=>'', elementProps:()=>'',
+   screenOverviewTabs:()=>'',iconDisplayName:icon=>icon.name,iconImage:()=>'',hiddenScreenElementsHTML:()=>'', screenBackgroundProperties:()=>'', mainButtonFields:()=>'', elementProps:()=>'',
   });
   vm.runInContext(read('artwork-ui.js')+rgb+snippet,context);
-  assert.match(context.screenEditorWorkspace(item),/MQTT-afbeelding[\s\S]*Streammedia-afbeelding/);
+  assert.match(context.screenObjectToolbar(item),/MQTT-afbeelding[\s\S]*Streammedia-afbeelding/);
   assert.doesNotMatch(source,/data-action="media-images"/);
-  const preview=()=>context.screenEditorWorkspace(item), fields=()=>context.screenEditorFields(item);
-  assert.match(preview(),/<details class="screen-add-menu">[\s\S]*?<summary[^>]*>Toevoegen/);
+  const preview=()=>context.screenObjectToolbar(item)+context.screenMultiSelectButton()+context.screenLayerControls()+context.mainScreenTrashButton(), fields=()=>context.screenEditorFields(item);
+  assert.match(preview(),/<details class="screen-add-menu">[\s\S]*?<summary[^>]*aria-label="Object toevoegen"/);
   assert.equal((preview().match(/data-action="add-element"/g)||[]).length,1);
   assert.equal((preview().match(/data-open-value-layouts/g)||[]).length,1);
   assert.doesNotMatch(preview(),/Apparaten|data-value="value"/);
@@ -113,11 +113,11 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
    ['open-date-time-templates','open-weather-templates','add-element']);
   assert.match(options,/data-value="text"[^]*data-open-value-layouts/);
   assert.match(preview(),/data-action="upload-image"[\s\S]*data-action="upload-background"/);
-  assert.match(preview(),/data-action="screen-multiselect"[\s\S]*data-action="screen-button-actions"/);
+  assert.match(preview(),/data-action="screen-multiselect"/);
   assert.doesNotMatch(fields(),/data-action="(?:duplicate-screen-object|remove-element)"/);
   context.selected=0;
   assert.doesNotMatch(fields(),/duplicate-screen-object|back-screen-object|remove-element/);
-  assert.match(preview(),/screen-workspace-canvas[^]*data-action="duplicate-screen-object"[\s\S]*data-action="back-screen-object"[\s\S]*data-action="remove-element"/);
+  assert.match(preview(),/data-action="duplicate-screen-object"[\s\S]*data-action="back-screen-object"[\s\S]*data-action="remove-element"/);
   item.elements.push({type:'icon',icon:'sun'});
   context.editor.screenSelection=[0,1];
   assert.match(preview(),/data-action="duplicate-screen-object"[^>]*aria-label="Dupliceren \(2\)"/);
@@ -157,7 +157,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   const editor={kind:'screens',item,screenSelection:[3,0,2]};
   const focus=[];
   const context=vm.createContext({editor,selected:2,DisplayModel:require('../settings/display-model'),redrawEditorAt:selector=>focus.push(selector)});
-  vm.runInContext(source.slice(source.indexOf('function screenSelection()'),source.indexOf('function screenEditorPreview')),context);
+  vm.runInContext(source.slice(source.indexOf('function screenSelection()'),source.indexOf('const screenAddGlyphs')),context);
   assert.equal(context.removeScreenElement(),true);
   assert.deepEqual(item.elements.map(object=>object.text),['b','e']);
   assert.equal(editor.screenSelection.length,0);
@@ -179,7 +179,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
  });
 }
 for(const root of ['homey-app/settings','standalone-studio/vendor/studio/settings']){
- test(root+': actual Save design commits cross-screen copies together with the source draft',async()=>{
+ test(root+': applying the panel draft commits cross-screen copies together with the source draft',async()=>{
   const handlers={},nodes=new Map(),node=selector=>{if(!nodes.has(selector))nodes.set(selector,{innerHTML:'',focus(){},addEventListener(){},classList:{add(){},remove(){},toggle(){}},close(){},showModal(){}});return nodes.get(selector);};
   const context=vm.createContext({structuredClone,ButtonFaces:require('../settings/button-faces'),ScreenObjects:require('../settings/screen-objects'),ColorPalette:require('../settings/color-palette'),DisplayModel:require('../settings/display-model'),IconLibrary:require('../settings/icon-library'),SystemValues:require('../settings/system-values'),MqttModel:require('../settings/mqtt-model'),document:{addEventListener:(name,fn)=>{(handlers[name]??=[]).push(fn);},querySelector:node,querySelectorAll:()=>[]},window:{setTimeout(){},clearTimeout(){}},setInterval(){},setTimeout(){},clearTimeout(){},studioT:s=>s,backupAction:async()=>false,paletteAction:async()=>false,configurationAction:async()=>false});
   context.ValueColorScale=require('../settings/value-color-scale');
@@ -189,10 +189,10 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   const reading=context.ScreenObjects.templates.find(template=>template.id==='calendar-clock-columns').elements
    .find(element=>element.source==='studio-system|panel_temperature');
   context.fixture={screens:[{id:'a',name:'Source',elements:[reading]},{id:'b',name:'Destination',elements:[]}],modules:[],panels:[{pages:[{screen:'b'}]}]};
-  vm.runInContext("state=fixture;editorRender=()=>{};render=()=>{};persist=()=>{savedState=structuredClone(state)};editDesign('a','screens');selected=0;ScreenObjects.duplicate(state,editor,selected,'b')",context);
+  vm.runInContext("state=fixture;editorRender=()=>{};render=()=>{};prepareDesignDraft('a','screens');selected=0;ScreenObjects.duplicate(state,editor,selected,'b')",context);
   assert.equal(context.fixture.screens[1].elements.length,0);
-  await handlers.click[0]({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'save-design'}}:null}});
-  assert.equal(context.savedState.screens[1].elements.length,1);assert.deepEqual(context.savedState.screens[1].elements[0],context.DisplayModel.normalize(reading));assert.equal(context.savedState.panels[0].dirty,true);assert.equal(context.savedState.screens[0].elements.length,1);
+  assert.equal(vm.runInContext('applyDesignEditor()',context),true);
+  assert.equal(context.fixture.screens[1].elements.length,1);assert.deepEqual(context.fixture.screens[1].elements[0],context.DisplayModel.normalize(reading));assert.equal(context.fixture.panels[0].dirty,true);assert.equal(context.fixture.screens[0].elements.length,1);
  });
 }
 

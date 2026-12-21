@@ -218,9 +218,7 @@ function freeButtonAddMenu(module, side) {
   add('text','text')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
   (background?'':screenAddButton('background','Achtergrondafbeelding','data-open-button-background'))
  );
- const toggle=editor.inlineKey?panelSelectionToggle('data-free-multiple',editor.freeSelectByTap):
-  `<button type="button" class="screen-multiselect-toggle" data-free-multiple aria-pressed="${!!editor.freeSelectByTap}">${studioT('Meerdere objecten selecteren')}</button>`;
- if(!editor.inlineKey)return menu+toggle;
+ const toggle=panelSelectionToggle('data-free-multiple',editor.freeSelectByTap);
  const index=selectedFreeField(side,layout.objects.length);
  const list=panelObjectListButton('data-free-overview');
  const tools=freeTrashButton(index)+menu;
@@ -270,22 +268,6 @@ function toggleFreeObject(index){
 function selectedFreeField(side,count) {
  const selected=editor.freeFields?.[side]??-1;
  return selected>=0&&selected<count?selected:-1;
-}
-
-function moduleEditorScreenPreview(module,side) {
- const display=`<div class="libpreview module-editor-preview">${modulePreview(module)}</div>`;
- const preview=editor?.inlineKey?'':editor?.placement?panelEditorContext(display):display;
- const canvas=freeButtonEditorCanvas(module,side);
- if(!canvas)return preview;
- return `<div class="module-preview-stack" data-zoom-side="${side}">
-  <div class="module-preview-zoom" role="group" aria-labelledby="module-preview-zoom-label">
-   <div id="module-preview-zoom-label" class="module-preview-zoom-label">
-    <span class="module-preview-zoom-icon" aria-hidden="true"></span>${studioT('Vergrote weergave')}
-   </div>
-   ${canvas}
-  </div>
-  ${preview}
- </div>`;
 }
 
 // Paint shapes first, retaining the original editing index and order within each layer.

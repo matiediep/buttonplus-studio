@@ -140,13 +140,6 @@ function deviceChoiceField(kind, current, label) {
  </div>`;
 }
 
-// Offer the same switch targets for new modules and individual button gestures.
-function availableModuleLayouts(capability) {
- const layouts = ButtonFaces.deviceModuleLayouts(capability);
- if (capability.type!=='boolean'||supportsSwitchAction(capability,'off')) return layouts;
- return layouts.filter(layout=>layout==='read-left'||layout==='read-right');
-}
-
 // Exclude the two sources that have their own picker tabs.
 function pickerDevices(){
  return catalog.devices.filter(device=>![DisplayModel.VARIABLE_SOURCE_ID,SystemValues.id].includes(device.id));
@@ -164,21 +157,6 @@ function variableChoices() {
 
 // Choose a source for an existing field or button.
 function openDevicePicker(kind, opener) {
- if (kind === 'new-module-device') {
-  const zones = new Map((catalog.zones || []).map(zone => [zone.id, zone.name]));
-  const choices = catalog.devices.flatMap(device => {
-   if ([SystemValues.id,DisplayModel.VARIABLE_SOURCE_ID].includes(device.id)) return [];
-   const functions = device.capabilities.filter(cap => availableModuleLayouts(cap).length);
-   if (!functions.length) return [];
-   const title = zones.get(device.zone) || '';
-   const name = pickerDeviceName(device);
-   const search = [name,title,...functions.flatMap(cap => [pickerFunctionTitle(device,cap,false),cap.id.replace(/[._-]/g,' ')])];
-   return [{value:device.id,name,zone:device.zone ?? null,title,search:deviceSearchText(search.join(' '))}];
-  });
-  showDevicePicker({kind, opener, editor, choices, sourceKind:'devices', deviceOnly:true,
-   title:studioT('Kies een Homey-apparaat'), applyChoice:choice=>configureDeviceModule(choice.value)});
-  return;
- }
  if (!editor) return;
  const side = buttonActionSide();
  let title = studioT("Kies een waarde");
@@ -226,7 +204,7 @@ function openDevicePicker(kind, opener) {
 }
 
 function showDevicePicker(session) {
- const {choices, title, reading, deviceOnly} = session;
+ const {choices, title, reading} = session;
  const variableId = DisplayModel.VARIABLE_SOURCE_ID;
  const zones = [...(catalog.zones || [])].sort((a, b) => deviceChoiceCollator.compare(a.name, b.name));
  const zoneOptions = [
@@ -249,7 +227,7 @@ function showDevicePicker(session) {
   </div>` : ''}
   <label class="field device-picker-search"><span>${studioT("Zoeken")}</span><input type="search" id="device-search" placeholder="${studioT("Bijv. Keuken, temperatuur of volume")}" autocomplete="off"></label>
   <label class="field" data-device-filter><span>${studioT("Ruimte")}</span><select id="device-zone">${zoneOptions}</select></label>
-  <label class="field" data-device-filter><span>${studioT("Sorteren op")}</span><select id="device-sort">${actionOption('device',studioT("Apparaat A–Z"),devicePickerSort)}${actionOption('function',studioT(deviceOnly ? "Ruimte A–Z" : "Functie A–Z"),devicePickerSort)}</select></label>
+  <label class="field" data-device-filter><span>${studioT("Sorteren op")}</span><select id="device-sort">${actionOption('device',studioT("Apparaat A–Z"),devicePickerSort)}${actionOption('function',studioT("Functie A–Z"),devicePickerSort)}</select></label>
  </div>
  <div class="device-picker-columns" aria-hidden="true"><span>${studioT("Apparaat")}</span><span>${studioT("Functie")}</span></div>
  <div class="device-picker-list" id="device-picker-list"></div>
@@ -273,7 +251,7 @@ function renderDeviceChoices(increment = false) {
  for (const field of devicePicker.querySelectorAll('[data-device-filter]')) field.hidden=isVariables||isPanel;
  const columns=devicePicker.querySelectorAll('.device-picker-columns span');
  columns[0].textContent=studioT(isPanel?'Waarde':isVariables?'Variabele':'Apparaat');
- columns[1].textContent=studioT(isPanel?'Actueel':isVariables?'Type':devicePickerSession.deviceOnly?'Ruimte':'Functie');
+ columns[1].textContent=studioT(isPanel?'Actueel':isVariables?'Type':'Functie');
  $('#device-search').placeholder=studioT(isPanel?'Zoek een paneelwaarde…':isVariables?'Zoek een Homey-variabele…':'Bijv. Keuken, temperatuur of volume');
  const words=deviceSearchText(query).trim().split(/\s+/).filter(Boolean);
  const results = isPanel ? devicePickerSession.panelValues.filter(choice=>words.every(word=>choice.search.includes(word))) :
@@ -311,7 +289,7 @@ async function chooseDeviceSource(index) {
  $('#device-picker').close();
  if (choice.value === session.current) return;
  session.applyChoice(choice);
- if (!session.deviceOnly && session.redrawOnChoose!==false) redrawEditorAt(`[data-device-picker="${session.kind}"]`);
+ if (session.redrawOnChoose!==false) redrawEditorAt(`[data-device-picker="${session.kind}"]`);
 }
 
 const devicePicker = $('#device-picker');

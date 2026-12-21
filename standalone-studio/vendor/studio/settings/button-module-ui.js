@@ -1,82 +1,6 @@
-function openNewModuleChoice() {
- modal(studioT('Nieuw knopscherm'), '',
-  '<div class="choices"><button type="button" data-module-create-manual>' +
-   studioT('Handmatig maken') + '</button><button type="button" data-device-picker="new-module-device">' +
-   studioT('Vanuit een Homey-apparaat') + '</button></div>',
-  '<button type="button" data-action="close">' + studioT('Annuleren') + '</button>');
-}
-
-// Present the supported functions and layouts for the chosen device.
-function configureDeviceModule(deviceId, capabilityId) {
- const device = catalog.devices.find(item => item.id === deviceId);
- const capabilities = device?.capabilities.filter(item => availableModuleLayouts(item).length);
- if (!capabilities?.length) return;
- const switchCapability = capabilities.find(item => item.id === 'onoff' && supportsSwitchAction(item,'off'));
- const capability = capabilities.find(item => item.id === capabilityId) ?? switchCapability ?? capabilities[0];
- const layouts = availableModuleLayouts(capability);
- const captions = {
-  left:'Wisselen met de linkerknop',
-  right:'Wisselen met de rechterknop',
-  'switch-pair':'Links aan, rechts uit',
-  'adjust-pair':'Twee knoppen voor verlagen en verhogen',
-  'cover-pair':'Links openen, rechts sluiten',
-  'read-left':'Waarde links tonen',
-  'read-right':'Waarde rechts tonen',
- };
- const form = '<label class="field"><span>' + studioT('Apparaatfunctie') + '</span>' +
-  '<select data-module-create-capability>' +
-  capabilities.map(item => actionOption(item.id,pickerFunctionTitle(device,item,false),capability.id)).join('') + '</select></label>' +
-  '<label class="field"><span>' + studioT('Knopindeling') + '</span>' +
-  '<select data-module-create-layout>' +
-  layouts.map(layout => actionOption(layout,studioT(captions[layout]),layouts[0])).join('') + '</select></label>';
- const zone = catalog.zones?.find(item => item.id === device.zone)?.name;
- modal(studioT('Knopscherm vanuit apparaat'), [device.name,zone].filter(Boolean).join(' · '), form,
-  '<button type="button" data-device-picker="new-module-device">' + studioT('Ander apparaat kiezen') + '</button>' +
-  '<button type="button" class="primary" data-module-create-review="' + esc(deviceId) + '">' +
-   studioT('Verder') + '</button>');
- const choice = $('[data-module-create-capability]');
- choice.addEventListener('change', () => {
-  configureDeviceModule(deviceId,choice.value);
- });
- choice.focus();
-}
-
-document.addEventListener('click', event => {
- const button = event.target.closest('[data-module-create-manual],[data-module-create-review]');
- if (!button) return;
- if (button.hasAttribute('data-module-create-manual')) {
-  editDesign(null,'modules',true);
-  return;
- }
- const device = catalog.devices.find(item => item.id === button.dataset.moduleCreateReview);
- const capability = device?.capabilities.find(item => item.id === $('[data-module-create-capability]')?.value);
- const layout = $('[data-module-create-layout]')?.value;
- const zone = catalog.zones?.find(item => item.id === device?.zone)?.name;
- const draft = capability && ButtonFaces.deviceModuleDraft(device,capability,layout,zone,studioT);
- if (!draft) return;
- // Only an empty pair selected in the panel can receive a new device design.
- const inPanel=typeof view!=='undefined'&&view==='config';
- if(inPanel){
-  const part=panelPart(panel(),page(),panelDesign.slot);
-  if(part.slot<0||part.template||part.design)return;
-  prepareDesignDraft(null,'modules',true,draft);
-  editor.placement={panel:panel().id,page:page().id,slot:part.slot};
-  editor.inlineKey=true;
-  editor.moduleGroup='display';
-  panelDesign.mode='edit';
-  panelDesign.slot=2+part.slot*2+buttonActionSide();
-  editorRender();
- }else editDesign(null,'modules',true,draft);
-});
-
 function canSimulateModuleState(module) {
  const side = editor.moduleSide ?? 0;
  return !ButtonFaces.isMeasurement(module,side) && ButtonFaces.hasStates(module,side);
-}
-
-function moduleCopyButton() {
- const toRight = (editor.moduleSide ?? 0) === 0;
- return `<button type="button" data-copy-module-side>${studioT(toRight ? "Kopieer naar rechts" : "Kopieer naar links")}</button>`;
 }
 
 const moduleSideDefaults = {
@@ -110,15 +34,6 @@ function applyBackButtonAppearance(bar,side,gesture){
  copyButtonFields(arrow,0,bar,side,true);
 }
 
-function copySelectedModuleSide() {
- const source = editor.moduleSide ?? 0;
- const target = 1-source;
- const module = editor.item;
- copyButtonFields(module,source,module,target);
- if (editor.usageDrafts) editor.usageDrafts[target] = structuredClone(editor.usageDrafts[source]);
- redrawEditorAt('[data-copy-module-side]');
-}
-
 /** Restore every field of one physical button without changing the adjacent button. */
 function resetModuleSide(module,side) {
  const legacyLabel = module.top ?? '';
@@ -130,17 +45,6 @@ function resetModuleSide(module,side) {
   if (module[field]) module[field][side] = structuredClone(value);
  }
  module.buttonLayouts[side] = ButtonFaces.newLayout();
-}
-
-/** Reset the selected side to a new button with the layout chooser open. */
-function clearSelectedModuleSide() {
- const side = editor.moduleSide ?? 0;
- const module = editor.item;
- resetModuleSide(module,side);
- if (editor.usageDrafts) editor.usageDrafts[side] = {};
- if (editor.screenSections) delete editor.screenSections[`module-${side}`];
- editor.ledPreview = 'auto';
- redrawEditorAt('[data-clear-module-side]');
 }
 
 /** Keep the optional background as the only removable layer in a fixed layout. */
@@ -236,23 +140,6 @@ document.addEventListener('click',event=>{
 document.addEventListener('toggle',event=>{
  if(event.target.matches?.('details[name^="screen-editor-module-"]')&&event.target.isConnected)syncFixedButtonSelection();
 },true);
-
-function moduleEditorPreview(module) {
- const side = buttonActionSide();
- return `${freeButtonAddMenu(module,side)}
- <div class="module-editor-workspace">
-  ${moduleEditorScreenPreview(module,side)}
-  ${activeFreeButtonLayout(module,side)?'':fixedButtonTrash()}
-  <div class="screen-side-links" role="group" aria-label="${studioT('Knop kiezen')}">
-   ${[0,1].map(index=>`<button type="button" data-module-side="${index}" aria-controls="module-settings"
-    aria-pressed="${index===side}">${studioT(index?'Rechterknop':'Linkerknop')}</button>`).join('')}
-  </div>
-  <details class="module-options"><summary>${studioT('Meer opties')}</summary>
-  <div class="module-side-tools">
-   ${moduleCopyButton()}<button type="button" class="danger" data-clear-module-side>${studioT("Knop leegmaken")}</button>
-  </div></details>
- </div>`;
-}
 
 // Keep the selected controls visible when selecting an object or revealing an invalid field.
 function selectModuleGroup(group) {
@@ -370,7 +257,7 @@ function setSideField(module, field, side, value) {
  module[field][side] = value;
 }
 
-function selectModuleSide(side, control) {
+function selectModuleSide(side) {
  const free=activeFreeButtonLayout(editor.item,side);
  if (buttonActionSide()===side && !free) return;
  editor.moduleSide=side;
@@ -378,33 +265,24 @@ function selectModuleSide(side, control) {
   (editor.freeFields??=[-1,-1])[side]=-1;
   if(editor.freeMulti)editor.freeMulti[side]=null;
  }
- const selector=control.hasAttribute('data-module-side')?'data-module-side':'data-module-preview-select';
- redrawEditorAt(`[${selector}="${side}"]`);
+ redrawEditorAt(`[data-module-preview-select="${side}"]`);
 }
 
 document.addEventListener('click', event => {
  if (editor?.kind !== 'modules') return;
  const group=event.target.closest('[data-module-group]');
  if(group){selectModuleGroup(group.dataset.moduleGroup);return;}
- if (event.target.closest('[data-copy-module-side]')) {
-  copySelectedModuleSide();
-  return;
- }
- if (event.target.closest('[data-clear-module-side]')) {
-  clearSelectedModuleSide();
-  return;
- }
- const button = event.target.closest('[data-module-preview-select],[data-module-side]');
- if (button) selectModuleSide(Number(button.dataset.moduleSide ?? button.dataset.modulePreviewSelect),button);
+ const button = event.target.closest('[data-module-preview-select]');
+ if (button) selectModuleSide(Number(button.dataset.modulePreviewSelect));
 });
 
 document.addEventListener('keydown', event => {
- const button = event.target.closest('[data-module-preview-select],[data-module-side]');
+ const button = event.target.closest('[data-module-preview-select]');
  if (!button || editor?.kind !== 'modules') return;
  const side = {ArrowLeft:0,Home:0,ArrowRight:1,End:1}[event.key];
  if (side === undefined) return;
  event.preventDefault();
- selectModuleSide(side,button);
+ selectModuleSide(side);
 });
 
 document.addEventListener('change', event => {

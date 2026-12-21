@@ -461,7 +461,7 @@ function defaultButtonDraft(pg,template){
  return item;
 }
 
-/** Share one presentation-only draft across library and panel settings. */
+/** Share one presentation-only draft across template and panel settings. */
 function buttonAppearanceEditor(item){
  return {inlineKey:true,defaultButton:true,kind:'modules',moduleSide:0,moduleGroup:'display',item,
   original:JSON.stringify(item),ledPreview:'auto'};
@@ -602,16 +602,6 @@ function panelCanvas(p,pg){
   return key(i,body,!item&&!shortcut?'preview-key compose-vacant':'preview-key');
  }).join('')}</div>`).join('');
  return `<div class="device compose-device${inline?.inlineScreen?' compose-screen':''}"${displayPreviewRgbAttribute(p)}>${display}${bars}</div>`;
-}
-
-/** Keep the real main screen and all other bars around the native editing canvas. */
-function panelEditorContext(preview){
- if(!editor?.placement)return preview;
- const p=panel(),pg=page(),{slot}=editor.placement;
- const inactive=i=>barHTML(panelPart(p,pg,2+2*i).design,false,pg.id);
- const above=slot<0?'':screenHTML(panelPart(p,pg,0).design)+Array.from({length:slot},(_,i)=>inactive(i)).join('');
- const below=Array.from({length:p.count-slot-1},(_,i)=>inactive(slot+i+1)).join('');
- return `<div class="device compose-context"${displayPreviewRgbAttribute(p)}>${above}${preview}${below}</div>`;
 }
 
 /** Keep shortcuts and ordinary navigation subject to the existing eligibility rules. */

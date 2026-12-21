@@ -15,7 +15,11 @@ for(const base of ['../settings','../../standalone-studio/vendor/studio/settings
    document:{addEventListener(){},querySelector:()=>({addEventListener(){}})},window:{},setInterval(){},studioT:key=>key,
    panelAvailabilityView:()=>'',DisplayModel:require(file('display-model')),DevicePages:require(file('device-pages')),localStorage:{getItem:()=>null,setItem(){}},
   });
-  for(const name of ['studio','device-pages-ui','quick-start','screen-groups-ui'])vm.runInContext(source(name),context);
+  for(const name of ['studio','device-pages-ui','quick-start'])vm.runInContext(source(name),context);
+  assert.doesNotMatch(fs.readFileSync(path.resolve(__dirname,base,'index.html'),'utf8'),/screen-groups-ui/);
+  assert.doesNotMatch(fs.readFileSync(path.resolve(__dirname,base,'studio.css'),'utf8'),/librarygrid|library-tab|library-group|libcard/);
+  assert.doesNotMatch(source('studio')+source('device-pages-ui'),/delete-design|deleteLibraryDesign|save-design|screenEditorWorkspace|design-workspace/);
+  assert.doesNotMatch(source('device-picker')+source('button-module-ui'),/new-module-device|module-create-review/);
   const render=expression=>vm.runInContext(expression,context);
   assert.doesNotMatch(source('studio'),/libraryView|library-help|data-value="library"|panel-library-intro/);
   assert.doesNotMatch(source('panel-workspace-ui'),/workspaceLibraryGrid|data-library-workspace/);

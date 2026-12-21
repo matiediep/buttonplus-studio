@@ -321,10 +321,6 @@ function sharedPanelCards(){
  return (sharedPanelIndex||[]).map((panel,index)=>localIds.has(panel.id.replace(/^btn_/,''))?'':sharedPanelPreview(panel,index,environment)).join('');
 }
 
-function mountedSharedPanel(id){
- return !!sharedPanelIndex?.some(panel=>panel.id.replace(/^btn_/,'')===id.replace(/^btn_/,''));
-}
-
 function sharedPanelDraftKey(target,snapshot){
  return 'buttonplus-studio/panel-draft/'+snapshot.owner.kind+'/'+encodeURIComponent(snapshot.owner.id)+'/'+target.id;
 }

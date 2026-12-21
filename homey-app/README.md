@@ -1,6 +1,6 @@
 # Button+ Studio voor Homey
 
-De Homey-app voor Button+ Studio-paneelfirmware, met editor, bibliotheek, apparaten en Flows. Zie de [projectstartpagina](../README.md) voor Desktop, firmware en downloads. Publicatie naar GitHub staat beschreven in de [publicatiehandleiding](../Docs/GITHUB-PUBLICATION.md).
+De Homey-app voor Button+ Studio-paneelfirmware, met paneelontwerper, apparaten en Flows. Zie de [projectstartpagina](../README.md) voor Desktop, firmware en downloads. Publicatie naar GitHub staat beschreven in de [publicatiehandleiding](../Docs/GITHUB-PUBLICATION.md).
 
 ## Applicatieprofiel
 
@@ -212,7 +212,7 @@ De hoofdschermeditor biedt Weersjablonen met bronkeuze per KNMI-app/apparaat. We
 
 This release also includes 14 weather layouts, Roboto Condensed defaults, full or short weekday labels in Dutch/English/French, four-day columns, a five-day bottom strip and larger today blocks.
 
-Open Weather templates in the main-screen library editor, search a town or postcode, select the region/country and choose a layout. Open-Meteo provides current conditions and five forecast days without an account, API key or extra Homey weather app. Both clients use the same provider and source adapter; Desktop connected to Homey uses the Homey source. Locations survive restarts and backups. Forecasts are shared and refreshed every fifteen minutes; after two hours without successful updates, stale values are cleared. Place-local dates prevent yesterday being labelled today. Save the design, assign it to a panel page and deploy when ready. No firmware change or physical deployment is performed by this app update. The free provider is for personal/non-commercial use. Data: [Open-Meteo](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Shared NL/EN/FR user guides and English developer reference are updated.
+Open Weather templates in the main-screen editor, search a town or postcode, select the region/country and choose a layout. Open-Meteo provides current conditions and five forecast days without an account, API key or extra Homey weather app. Both clients use the same provider and source adapter; Desktop connected to Homey uses the Homey source. Locations survive restarts and backups. Forecasts are shared and refreshed every fifteen minutes; after two hours without successful updates, stale values are cleared. Place-local dates prevent yesterday being labelled today. Save the design, assign it to a panel page and deploy when ready. No firmware change or physical deployment is performed by this app update. The free provider is for personal/non-commercial use. Data: [Open-Meteo](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Shared NL/EN/FR user guides and English developer reference are updated.
 
 
 ## Vandaag volledig weer (Homey 0.1.208)

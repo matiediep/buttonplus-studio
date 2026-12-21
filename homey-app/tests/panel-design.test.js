@@ -34,7 +34,7 @@ for(const edition of editions){
   vm.runInContext('let valueFontContext;'+studio.slice(studio.indexOf('function autoValueFontSize('),studio.indexOf('function measurePanelText(')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function hasSelectedScreenObject()'),studio.indexOf('function syncScreenObjectTools()')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function inlineDesignChanged()'),studio.indexOf('function closeModal()')),ui);
-  vm.runInContext(studio.slice(studio.indexOf('const screenAddGlyphs'),studio.indexOf('function designEditorWorkspace'))+
+  vm.runInContext(studio.slice(studio.indexOf('const screenAddGlyphs'),studio.indexOf('function screenMultiSelectButton'))+
    studio.slice(studio.indexOf('function screenObjectToolbar'),studio.indexOf('function inlineScreenFields')),ui);
   vm.runInContext(readFileSync(file('artwork-ui'),'utf8'),ui);
   vm.runInContext(source,ui);
@@ -1182,8 +1182,6 @@ for(const edition of editions){
   assert.match(fields(),/data-screen-section="display" open>[\s\S]*Schermindeling[\s\S]*data-screen-section="text"/);
   ui.editor.screenSections={'module-0':'text'};
   assert.match(fields(),/data-screen-section="text" open>/);
-  ui.clearSelectedModuleSide();
-  assert.match(fields(),/data-screen-section="display" open>/);
   ui.activeFreeButtonLayout=()=>({objects:[]});
   ui.freeButtonFields=()=>'Objectvelden';
   ui.editor.defaultButton=true;
@@ -1323,7 +1321,7 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('const readingValueFormats ='),studio.indexOf('function objectTextIconFields('))+
-   studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf('async function selectScreenButton(')),ui);
+   studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf('function options(arr,')),ui);
   const blank=()=>'';
   Object.assign(ui,{editor:{},valueSourceEditor:()=>'SOURCE',capabilityFor:e=>({type:e.kind||'number'}),
    MqttModel:{isMqtt:s=>s==='mqtt'},iconValueDrafts:new WeakMap(),elementFontField:blank,readingAlignmentField:blank,
@@ -1351,7 +1349,7 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const studio=readFileSync(file('studio'),'utf8');
   const start=studio.indexOf('function updateObjectPosition(');
-  vm.runInContext(studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf('async function selectScreenButton('))+studio.slice(start,studio.indexOf("document.addEventListener('input'",start)),ui);
+  vm.runInContext(studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf('function options(arr,'))+studio.slice(start,studio.indexOf("document.addEventListener('input'",start)),ui);
   await ui.panelDesignAction({},'screen-settings');
   ui.screenEditorSections=(_group,fields)=>fields.map(([,label,body])=>label+body).join('');
   ui.$=()=>null;

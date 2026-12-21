@@ -1306,7 +1306,6 @@ test('the action dropdown uses plain options with distinct names for the two nav
 
 test('the selected button copies to the opposite side with independent settings',()=>{
  const fs=require('node:fs'),vm=require('node:vm');
- const clicks=new Map(),focus=[];
  const module={
   name:'Volume',left:'Harder',right:'Zachter',
   actions:['adjust|speaker|volume_set|20','adjust|speaker|volume_set|-15'],
@@ -1315,12 +1314,10 @@ test('the selected button copies to the opposite side with independent settings'
   ledColors:[{on:'soft-blue'},{off:'bright-white'}],
   buttonLayouts:[{type:5,objects:[{type:'text',text:'Harder'}]},null],
  };
- const editor={kind:'modules',item:module,moduleSide:0,usageDrafts:[{measurement:{unit:'%'}},{}]};
- const context=vm.createContext({editor,structuredClone,studioT:text=>text,
-  redrawEditorAt:target=>focus.push(target),document:{addEventListener:(event,handler)=>clicks.set(event,handler)}});
+ const editor={kind:'modules',item:module,moduleSide:0};
+ const context=vm.createContext({editor,structuredClone,document:{addEventListener(){}}});
  vm.runInContext(fs.readFileSync(require.resolve('../settings/button-module-ui.js'),'utf8'),context);
- const copy=()=>clicks.get('click')({target:{closest:s=>s==='[data-copy-module-side]'?{}:null}});
- assert.match(vm.runInContext('moduleCopyButton()',context),/Kopieer naar rechts/);
+ const copy=()=>vm.runInContext('copyButtonFields(editor.item,editor.moduleSide,editor.item,1-editor.moduleSide)',context);
  copy();
  assert.equal(module.right,'Harder');
  assert.deepEqual(module.actions,['adjust|speaker|volume_set|20','adjust|speaker|volume_set|20']);
@@ -1329,18 +1326,14 @@ test('the selected button copies to the opposite side with independent settings'
  assert.deepEqual(module.tripleActions,['none','none']);
  assert.deepEqual(module.ledColors,[{on:'soft-blue'},{on:'soft-blue'}]);
  module.buttonLayouts[1].objects[0].text='Zachter';
- editor.usageDrafts[1].measurement.unit='dB';
  assert.equal(module.buttonLayouts[0].objects[0].text,'Harder');
- assert.equal(editor.usageDrafts[0].measurement.unit,'%');
  assert.equal(module.name,'Volume');
  assert.equal(editor.moduleSide,0);
- assert.equal(focus.at(-1),'[data-copy-module-side]');
 
  editor.moduleSide=1;
  module.right='Zachter';
  module.actions[1]='none';
  module.measurements=[null,{source:'sensor|measure_power',unit:'W'}];
- assert.match(vm.runInContext('moduleCopyButton()',context),/Kopieer naar links/);
  copy();
  assert.equal(module.left,'Zachter');
  assert.deepEqual(module.measurements[0],module.measurements[1]);
@@ -1366,7 +1359,7 @@ for(const [name,root] of [['Homey','..'],['Desktop','../../standalone-studio/ven
    ButtonFaces:require(root+'/settings/button-faces'),
    document:{addEventListener:(event,handler)=>handlers.set(event,handler)}});
   vm.runInContext(fs.readFileSync(require.resolve(root+'/settings/button-module-ui.js'),'utf8'),context);
-  handlers.get('click')({target:{closest:selector=>selector==='[data-clear-module-side]'?{}:null}});
+  vm.runInContext('resetModuleSide(editor.item,1)',context);
   assert.equal(module.right,'');
   assert.equal(module.buttonLayouts[1].fontFamily,'roboto');
   assert.equal(module.buttonLayouts[1].labelFontFamily,'roboto');
@@ -1377,7 +1370,6 @@ for(const [name,root] of [['Homey','..'],['Desktop','../../standalone-studio/ven
   assert.equal(module.icons[1],null);
   assert.equal(module.iconsOn[1],null);
   assert.equal(module.nativeViews[1],null);
-  assert.equal(Object.keys(editor.usageDrafts[1]).length,0);
   validateState(state);
   const button=compile(state,'a',{}).buttons[0][1];
   assert.deepEqual(Object.entries(button).filter(([key])=>key.startsWith('left')),oldLeft);

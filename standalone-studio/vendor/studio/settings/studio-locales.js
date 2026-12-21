@@ -31,7 +31,6 @@ const StudioMessages = {
   "Pincodes beheren": ["Manage PINs","Gérer les codes PIN","PINs verwalten","Gestionar PIN"],
   "Kiezen…": ["Choose…","Choisir…","Auswählen…","Elegir…"],
   "Bestemming voor alle exemplaren van deze knop": ["Destination for all uses of this button","Destination pour toutes les utilisations de ce bouton","Ziel für alle Instanzen dieser Taste","Destino para todas las instancias de este botón"],
-  "Voeg eerst een PIN-scherm toe in de bibliotheek.": ["Add a PIN screen in the library first.","Ajoutez d’abord un écran PIN à la bibliothèque.","Fügen Sie zuerst einen PIN-Bildschirm in der Bibliothek hinzu.","Añade primero una pantalla de PIN en la biblioteca."],
   "Afspelen / pauzeren": ["Play / pause","Lecture / pause","Wiedergabe / Pause","Reproducir / pausar"],
   "Openen / sluiten": ["Open / close","Ouvrir / fermer","Öffnen / schließen","Abrir / cerrar"],
   "Spelers": ["Players","Lecteurs","Player","Reproductores"],
@@ -73,7 +72,6 @@ const StudioMessages = {
   "Sjabloon bewerken": ["Edit template","Modifier le modèle","Vorlage bearbeiten","Editar plantilla"],
   "Snelkoppelingen": ["Shortcuts","Raccourcis","Verknüpfungen","Accesos directos"],
   "Knop bewerken": ["Edit button","Modifier le bouton","Taste bearbeiten","Editar botón"],
-  "Uit bibliotheek": ["From library","Depuis la bibliothèque","Aus der Bibliothek","Desde la biblioteca"],
   "Kies een ontwerp": ["Choose a design","Choisir un design","Entwurf auswählen","Elegir un diseño"],
   "Onderdeel losmaken": ["Detach component","Détacher le composant","Komponente lösen","Desvincular componente"],
   "Paneel ontwerpen": ["Design panel","Concevoir le panneau","Panel gestalten","Diseñar panel"],
@@ -92,7 +90,6 @@ const StudioMessages = {
   "Alleen voorbeeld": ["Preview only","Aperçu uniquement","Nur Vorschau","Solo vista previa"],
   "Kopie": ["Copy","Copie","Kopie","Copia"],
   "Gedeelde onderdelen blijven gekoppeld.": ["Shared components stay linked.","Les composants partagés restent liés.","Gemeinsame Komponenten bleiben verknüpft.","Los componentes compartidos siguen vinculados."],
-  "Onderdelen beheren": ["Manage components","Gérer les composants","Komponenten verwalten","Gestionar componentes"],
   "De pagina is gewijzigd. Open de pagina opnieuw.": ["The page has changed. Reopen it.","La page a changé. Rouvrez-la.","Die Seite wurde geändert. Öffne sie erneut.","La página ha cambiado. Vuelve a abrirla."],
   "Verbindingen": ["Connections", "Connexions", "Verbindungen", "Conexiones"],
   "Systeem": ["System", "Système", "System", "Sistema"],
@@ -113,29 +110,19 @@ const StudioMessages = {
   "⟦0⟧ van 4 ingesteld": ["⟦0⟧ of 4 assigned", "⟦0⟧ sur 4 configurées", "⟦0⟧ von 4 zugewiesen", "⟦0⟧ de 4 configuradas"],
   "Kant-en-klare module toevoegen": ["Add ready-made module", "Ajouter un module prêt à l’emploi", "Fertiges Modul hinzufügen", "Añadir módulo prediseñado"],
   "Kant-en-klare modules": ["Ready-made modules", "Modules prêts à l’emploi", "Fertige Module", "Módulos prediseñados"],
-  "Losse onderdelen": ["Individual parts", "Éléments séparés", "Einzelteile", "Elementos individuales"],
   "Complete pagina’s": ["Complete pages", "Pages complètes", "Ganze Seiten", "Páginas completas"],
   "Pagina’s": ["Pages", "Pages", "Seiten", "Páginas"],
   "Hoe werkt het?": ["How does it work?", "Comment ça marche ?", "Wie funktioniert das?", "¿Cómo funciona?"],
-  "Hoe maak ik mijn eerste pagina?": ["How do I create my first page?", "Comment créer ma première page ?", "Wie erstelle ich meine erste Seite?", "¿Cómo creo mi primera página?"],
-  "Ontwerp één keer en gebruik je pagina op meerdere panelen.": ["Design once and use your page on multiple panels.", "Créez une page et utilisez-la sur plusieurs panneaux.", "Gestalte eine Seite für mehrere Panels.", "Diseña una página y úsala en varios paneles."],
   "Hoofdscherm + knopscherm": ["Main screen + button display", "Écran principal + écran des boutons", "Hauptbildschirm + Tastendisplay", "Pantalla principal + pantalla de botones"],
   "Bij Verlichting kies je de lampen wanneer je de pagina toevoegt.": ["For Lighting, select the lights when adding the page.", "Pour Éclairage, sélectionnez les lampes en ajoutant la page.", "Bei Beleuchtung wählst du die Lampen beim Hinzufügen der Seite.", "En Iluminación, selecciona las luces al añadir la página."],
-  "Sleep een knopscherm hierheen.": ["Drag a button display here.", "Glissez un écran de boutons ici.", "Ziehe ein Tastendisplay hierher.", "Arrastra una pantalla de botones aquí."],
-  "De knopschermen uit deze groep gaan terug naar het algemene overzicht in je bibliotheek.": ["Button displays in this group will return to the library overview.", "Les écrans de boutons de ce groupe reviendront dans la bibliothèque.", "Die Tastendisplays dieser Gruppe erscheinen wieder in der Bibliothek.", "Las pantallas de botones de este grupo volverán a la biblioteca."],
   "Zelf samengestelde pagina · Onderdelen wisselen": ["Custom page · Swap parts", "Page personnalisée · Échanger des éléments", "Eigene Seite · Teile wechseln", "Página personalizada · Intercambiar elementos"],
-  "Maak eerst een PIN-scherm in Bibliotheek → Pagina’s → Kant-en-klare modules.": ["Create a PIN screen in Library → Pages → Ready-made modules first.", "Créez un écran PIN dans Bibliothèque → Pages → Modules prêts à l’emploi.", "Erstelle zuerst einen PIN-Bildschirm unter Bibliothek → Seiten → Fertige Module.", "Crea una pantalla PIN en Biblioteca → Páginas → Módulos prediseñados."],
   "Begrepen": ["Got it", "Compris", "Verstanden", "Entendido"],
   "Paneel bewerken": ["Edit panel", "Modifier le panneau", "Panel bearbeiten", "Editar panel"],
   "Meer opties": ["More options", "Plus d’options", "Weitere Optionen", "Más opciones"],
   "1 actieve pagina": ["1 active page", "1 page active", "1 aktive Seite", "1 página activa"],
   "Knopschermen": ["Button displays", "Écrans des boutons", "Tastendisplays", "Pantallas de botones"],
-  "Knopscherm ontwerpen": ["Design button display", "Créer un écran de boutons", "Tastendisplay gestalten", "Diseñar pantalla de botones"],
   "Knopscherm vervangen": ["Replace button display", "Remplacer l’écran des boutons", "Tastendisplay ersetzen", "Reemplazar pantalla de botones"],
-  "Knopscherm verwijderen?": ["Delete button display?", "Supprimer l’écran des boutons ?", "Tastendisplay löschen?", "¿Eliminar pantalla de botones?"],
   "Nieuw knopscherm": ["New button display", "Nouvel écran de boutons", "Neues Tastendisplay", "Nueva pantalla de botones"],
-  "Knopscherm vanuit apparaat": ["Button display from device", "Écran de boutons à partir d’un appareil", "Tastendisplay aus Gerät", "Pantalla de botones desde un dispositivo"],
-  "De plekken voor dit knopscherm worden leeggemaakt.": ["The slots for this button display will be cleared.", "Les emplacements de cet écran seront vidés.", "Die Plätze für dieses Tastendisplay werden geleert.", "Se vaciarán las posiciones de esta pantalla de botones."],
   "Hoofdscherm vervangen": ["Replace main screen", "Remplacer l’écran principal", "Hauptbildschirm ersetzen", "Reemplazar pantalla principal"],
   "Zelf samengestelde pagina": ["Custom page", "Page personnalisée", "Eigene Seite", "Página personalizada"],
   "Pagina samenstellen": ["Build a page", "Composer une page", "Seite gestalten", "Crear página"],
@@ -412,8 +399,6 @@ const StudioMessages = {
   "Bedrag inclusief btw": ["Amount including VAT", "Montant TVA comprise", "Betrag inkl. MwSt.", "Importe con IVA"],
   "Laat alle bedragen en het btw-percentage leeg voor de kale marktprijs. Bij ingevulde kosten gebruikt Studio standaard 21% btw. De btw geldt voor de marktprijs en voor energiebelasting die je exclusief btw invoert.": ["Leave all amounts and the VAT rate empty for the base market price. When you enter charges, Studio defaults to 21% VAT. VAT applies to the market price and to energy tax entered excluding VAT.", "Laissez les montants et le taux de TVA vides pour afficher le prix de marché hors taxes. Si vous saisissez des frais, Studio applique par défaut une TVA de 21 %. La TVA s’applique au prix de marché et à la taxe sur l’énergie saisie hors TVA.", "Lassen Sie alle Beträge und den MwSt.-Satz für den reinen Marktpreis leer. Bei eingetragenen Kosten verwendet Studio standardmäßig 21 % MwSt. Die MwSt. gilt für den Marktpreis und für die ohne MwSt. eingegebene Energiesteuer.", "Deja los importes y el tipo de IVA en blanco para ver el precio base de mercado. Si indicas costes, Studio aplica un IVA del 21 % por defecto. El IVA se aplica al precio de mercado y al impuesto energético introducido sin IVA."],
   "Vul geldige bedragen en een btw-percentage van 0 tot 100 in.": ["Enter valid amounts and a VAT rate from 0 to 100.", "Saisissez des montants valides et un taux de TVA de 0 à 100.", "Geben Sie gültige Beträge und einen MwSt.-Satz von 0 bis 100 ein.", "Introduce importes válidos y un tipo de IVA de 0 a 100."],
-  "Sleep een knopmodule hierheen.": ["Drop a button module here.", "Déposez un module de boutons ici.", "Ziehen Sie ein Tastenmodul hierher.", "Arrastra aquí un módulo de botones."],
-  "De knopmodules uit deze groep gaan terug naar het algemene overzicht in je bibliotheek.": ["The button modules in this group will return to the general library view.", "Les modules de boutons de ce groupe reviendront dans la vue générale de votre bibliothèque.", "Die Tastenmodule aus dieser Gruppe werden wieder in der allgemeinen Bibliotheksübersicht angezeigt.", "Los módulos de botones de este grupo volverán a la vista general de la biblioteca."],
   "Ongeldige knopmodulegroepen.": ["Invalid button module groups.", "Groupes de modules de boutons non valides.", "Ungültige Tastenmodulgruppen.", "Grupos de módulos de botones no válidos."],
   "Ongeldige knopmodulegroep.": ["Invalid button module group.", "Groupe de modules de boutons non valide.", "Ungültige Tastenmodulgruppe.", "Grupo de módulos de botones no válido."],
   "Een knopmodule kan in één bestaande groep staan.": ["A button module can belong to one existing group.", "Un module de boutons peut appartenir à un seul groupe existant.", "Ein Tastenmodul kann zu einer bestehenden Gruppe gehören.", "Un módulo de botones puede pertenecer a un grupo existente."],
@@ -439,7 +424,6 @@ const StudioMessages = {
   "Vaste tekst met vast bovenlabel": ["Static text with a fixed top label", "Texte fixe avec libellé supérieur fixe", "Fester Text mit fester oberer Beschriftung", "Texto fijo con etiqueta superior fija"],
   "Uitgelezen waarde met vast bovenlabel": ["Reading with a fixed top label", "Valeur lue avec libellé supérieur fixe", "Ausgelesener Wert mit fester oberer Beschriftung", "Valor leído con etiqueta superior fija"],
   "Alleen uitgelezen waarde": ["Reading only", "Valeur lue uniquement", "Nur ausgelesener Wert", "Solo valor leído"],
-  "Vergrote weergave": ["Magnified view", "Vue agrandie", "Vergrößerte Ansicht", "Vista ampliada"],
   "USB-installatielink plakken…": ["Paste USB installation link…", "Coller le lien d’installation USB…", "USB-Installationslink einfügen…", "Pegar enlace de instalación USB…"],
   "USB-installatielink": ["USB installation link", "Lien d’installation USB", "USB-Installationslink", "Enlace de instalación USB"],
   "Kies een paneelcontroller": ["Choose a panel controller", "Choisir un contrôleur de panneau", "Einen Panel-Controller wählen", "Elegir un controlador para el panel"],
@@ -543,7 +527,6 @@ const StudioMessages = {
   "Dit wisselsjabloon moet hetzelfde aantal knopmodules hebben als het paneel.": ["This swap template must have the same number of button modules as the panel.", "Ce modèle doit comporter autant de modules de boutons que le panneau.", "Diese Swap-Vorlage muss die gleiche Anzahl von Schaltflächenmodulen wie das Panel haben.", "Esta plantilla de swap debe tener el mismo número de módulos de botones que el panel."],
   "Voor Onderdelen wisselen is paneelfirmware 0.3.212 of nieuwer nodig.": ["Swap parts requires panel firmware 0.3.212 or later.", "Le remplacement nécessite le micrologiciel 0.3.212 ou ultérieur.", "Swap-Teile erfordern Panel-Firmware 0,3.212 oder höher.", "Las partes de las compresas requieren firmware de panel 0.3.212 o posterior."],
   "Kies een onderdeel dat fysiek op dit paneel is aangesloten.": ["Choose a part that is physically connected to this panel.", "Choisissez un élément physiquement connecté à ce panneau.", "Wählen Sie ein Teil, das physisch mit diesem Panel verbunden ist.", "Elija una parte que esté físicamente conectada a este panel."],
-  "Vervang eerst dit onderdeel in elk wisselsjabloon dat alleen dit onderdeel gebruikt.": ["First replace this part in any swap template that uses it as its only part.", "Remplacez d’abord cet élément dans chaque modèle qui l’utilise comme seul élément.", "Ersetzen Sie diesen Teil zuerst in einer Swap-Vorlage, die ihn als einzigen Teil verwendet.", "Reemplaza primero esta parte en cualquier plantilla de swap que la utilice como su única parte."],
   "Raambekledingbeheer": ["Coverings", "Gestion des stores et rideaux", "Abdeckungen", "Coberturas"],
   "Raambekleding toevoegen": ["Add covering", "Ajouter un équipement", "Deckschicht hinzufügen", "Añadir cobertura"],
   "Kies een raambekleding": ["Select a window covering", "Sélectionner un équipement", "Wählen Sie eine Fensterabdeckung", "Seleccione una ventana"],
@@ -612,7 +595,6 @@ const StudioMessages = {
   "Lege configuratie (één lege pagina)": ["Empty configuration (one blank page)", "Configuration vide (une page vierge)", "Leere Konfiguration (eine leere Seite)", "Configuración vacía (una página en blanco)"],
   "Fabrieksconfiguratie (startontwerp van Studio)": ["Factory configuration (Studio starter design)", "Configuration d’usine (modèle initial de Studio)", "Werkskonfiguration (Startdesign von Studio)", "Configuración de fábrica (diseño inicial de Studio)"],
   "Weet je zeker dat je de huidige configuratie wilt vervangen?": ["Are you sure you want to replace the current configuration?", "Voulez-vous vraiment remplacer la configuration actuelle ?", "Möchtest du die aktuelle Konfiguration wirklich ersetzen?", "¿Seguro que quieres sustituir la configuración actual?"],
-  "De koppeling, het netwerk en je eigen bibliotheekitems blijven behouden.": ["Pairing, network settings and your own library items are preserved.", "L’appairage, le réseau et vos créations en bibliothèque sont conservés.", "Kopplung, Netzwerk und deine eigenen Bibliothekseinträge bleiben erhalten.", "Se conservan la vinculación, la red y tus propios elementos de la biblioteca."],
   "Pagina 1": ["Page 1", "Page 1", "Seite 1", "Página 1"],
   "Standaardconfiguratie": ["Default configuration", "Configuration par défaut", "Standardkonfiguration", "Configuración predeterminada"],
   "Studio overschrijft de pagina’s, paginakoppelingen en ontwerpinstellingen op dit paneel.": ["Studio replaces the pages, page links and design settings on this panel.", "Studio remplace les pages, les liens entre les pages et les réglages de conception de ce panneau.", "Studio ersetzt die Seiten, Seitenverknüpfungen und Designeinstellungen dieses Panels.", "Studio sustituye las páginas, los enlaces entre páginas y los ajustes de diseño de este panel."],
@@ -620,7 +602,6 @@ const StudioMessages = {
   "Het bronpaneel is niet meer beschikbaar.": ["The source panel is no longer available.", "Le panneau source n’est plus disponible.", "Das Quellpanel ist nicht mehr verfügbar.", "El panel de origen ya no está disponible."],
   "Standaardconfiguratie herstellen": ["Reset to default", "Rétablir la configuration par défaut", "Zurücksetzen auf Standard", "Reiniciar por defecto"],
   "Studio vervangt alle pagina’s, paginakoppelingen en ontwerpinstellingen van dit paneel door de standaardindeling die het bij de eerste installatie aanmaakt.": ["Studio replaces all pages, page links and design settings for this panel with the default layout it creates during first setup.", "Studio remplace toutes les pages, leurs liens et les réglages de conception de ce panneau par la disposition créée lors de la première installation.", "Studio ersetzt alle Seiten, Seitenlinks und Designeinstellungen für dieses Panel durch das Standardlayout, das es beim ersten Setup erstellt.", "Studio reemplaza todas las páginas, enlaces de página y configuraciones de diseño para este panel con el diseño predeterminado que crea durante la primera configuración."],
-  "Studio vervangt de eerder aangemaakte standaardontwerpen van dit paneel die nergens anders worden gebruikt. Je eigen ontwerpen blijven in de bibliotheek.": ["Studio replaces the default designs it previously created for this panel that are unused elsewhere. Your own designs stay in the library.", "Studio remplace les modèles par défaut déjà créés pour ce panneau qui ne sont utilisés nulle part ailleurs. Vos propres modèles restent dans la bibliothèque.", "Studio ersetzt die standardmäßigen Designs, die es zuvor für dieses Panel erstellt hat und die an anderer Stelle nicht verwendet werden.", "Studio reemplaza los diseños predeterminados creados anteriormente para este panel que no se utilizan en otro lugar. Sus propios diseños permanecen en la biblioteca."],
   "Dit kan enkele minuten duren.": ["This can take a few minutes.", "Cela peut prendre quelques minutes.", "Das kann einige Minuten dauern.", "Esto puede tardar unos minutos."],
   "Herstellen en plaatsen": ["Reset and deploy", "Réinitialiser et déployer", "Zurücksetzen und Deployment", "Reiniciar y desplegar"],
   "Voor het herstellen van de standaardconfiguratie is paneelfirmware 0.3.195 of hoger nodig. Werk het paneel bij en probeer opnieuw.": ["Reset to default requires panel firmware 0.3.195 or later. Update the panel and try again.", "Le rétablissement de la configuration par défaut nécessite la version 0.3.195 ou ultérieure du micrologiciel. Mettez le panneau à jour et réessayez.", "Zurücksetzen auf Standard erfordert Panel-Firmware 0.3.195 oder höher. aktualisieren Sie das Panel und versuchen Sie es erneut.", "Reiniciar por defecto requiere firmware de panel 0.3.195 o posterior. Actualizar el panel e intentar de nuevo."],
@@ -762,14 +743,8 @@ const StudioMessages = {
   "Vast paginasjabloon": ["Fixed page template", "Modèle de page fixe", "Feste Seitenvorlage", "Plantilla de página fija"],
   "Voeg toe bij Panelen": ["Add in Panels", "Ajoutez dans Panneaux", "Unter Panels hinzufügen", "Añade en Paneles"],
   "Plaats op je Button+": ["Deploy to your Button+", "Déployez sur votre Button+", "Auf dem Button+ installieren", "Instala en tu Button+"],
-  "Stel je paneel samen met paginasjablonen uit de bibliotheek.": ["Build your panel with page templates from the library.", "Composez votre panneau avec les modèles de page de la bibliothèque.", "Erstellen Sie Ihr Panel mit Seitenvorlagen aus der Bibliothek.", "Construya su panel con plantillas de página de la biblioteca."],
-  "Maak eerst een paginasjabloon in de bibliotheek.": ["Create a page template in the library first.", "Créez d’abord un modèle de page dans la bibliothèque.", "Erstellen Sie zuerst eine Seitenvorlage in der Bibliothek.", "Crear una plantilla de página en la biblioteca primero."],
   "Kies elke lamp maar één keer.": ["Choose each light only once.", "Choisissez chaque lampe une seule fois.", "Wählen Sie jedes Licht nur einmal.", "Elige cada luz una sola vez."],
   "Pagina’s / sjablonen": ["Pages / Templates", "Pages / modèles", "Seiten/Vorlagen", "Páginas / Plantillas"],
-  "Paginasjabloon verwijderen?": ["Remove page template?", "Supprimer le modèle de page ?", "Seite Template entfernen?", "¿Retirar la plantilla de página?"],
-  "Paginasjabloon in gebruik": ["Page template in use", "Modèle de page utilisé", "Seitenvorlage im Einsatz", "Plantilla de página en uso"],
-  "Gebruikt in paginasjablonen": ["Used in page templates", "Utilisé dans les modèles de page", "Verwendet in Seitenvorlagen", "Utilizado en plantillas de página"],
-  "Wijzig eerst de pagina’s of sjablonen die dit paginasjabloon gebruiken.": ["First change the pages or templates that use this page template.", "Modifiez d’abord les pages ou les modèles qui utilisent ce modèle de page.", "Ändern Sie zuerst die Seiten oder Vorlagen, die diese Seitenvorlage verwenden.", "Primero cambia las páginas o plantillas que usan esta plantilla de página."],
   "Verlichtingsbeheer": ["Light Management", "Gestion de l’éclairage", "Lichtsteuerung", "Control de luces"],
   "Apparaattype": ["Device type", "Type d’appareil", "Art des Produkts", "Tipo de dispositivo"],
   "Toon per lamp": ["Show for each light", "Afficher pour chaque lampe", "Zeigen Sie für jedes Licht", "Mostrar por cada luz"],
@@ -803,7 +778,6 @@ const StudioMessages = {
   "+ Paginasjabloon toevoegen": ["+ Add page template", "+ Ajouter un modèle de page", "+ Seitenvorlage hinzufügen", "+ Agregar plantilla de página"],
   "Paginasjabloon toevoegen": ["Add page template", "Ajouter un modèle de page", "Seitenvorlage hinzufügen", "Agregar plantilla de página"],
   "Paginasjabloon bewerken": ["Edit page template", "Modifier le modèle de page", "Vorlage für die Bearbeitung der Seite", "Editar plantilla de página"],
-  "Paginasjablonen": ["Page templates", "Modèles de page", "Seitenvorlagen", "Plantillas de página"],
   "Geselecteerde pagina": ["Selected page", "Page sélectionnée", "Ausgewählte Seite", "Página seleccionada"],
   "Kies een actieve startpagina op dit paneel.": ["Choose an enabled start page on this panel.", "Choisissez une page de démarrage active sur ce panneau.", "Wählen Sie eine aktivierte Startseite in diesem Panel.", "Elija una página de inicio activada en este panel."],
   "Voor een andere startpagina is paneelfirmware 0.3.170 of nieuwer nodig.": ["A different start page requires panel firmware 0.3.170 or later.", "Une autre page de démarrage nécessite le micrologiciel 0.3.170 ou ultérieur.", "Eine andere Startseite erfordert Panel-Firmware 0.3.170 oder höher.", "Una página de inicio diferente requiere firmware de panel 0.3.170 o posterior."],
@@ -813,10 +787,8 @@ const StudioMessages = {
   "Vul 0 in om automatisch teruggaan uit te schakelen.": ["Enter 0 to disable automatic return.", "Saisissez 0 pour désactiver le retour automatique.", "Geben Sie 0 ein, um die automatische Rückkehr zu deaktivieren.", "Introdúzcase 0 para desactivar el retorno automático."],
   "Vul een heel aantal seconden tussen 0 en 86400 in.": ["Enter a whole number of seconds between 0 and 86400.", "Saisissez un nombre entier de secondes compris entre 0 et 86400.", "Geben Sie eine ganze Anzahl von Sekunden zwischen 0 und 86400 ein.", "Introduzca todo un número de segundos entre 0 y 86400."],
   "Voor automatisch teruggaan naar de startpagina is paneelfirmware 0.3.175 of nieuwer nodig.": ["Automatic return to the start page requires panel firmware 0.3.175 or later.", "Le retour automatique à la page de démarrage nécessite le micrologiciel du panneau 0.3.175 ou ultérieur.", "Die automatische Rückkehr zur Startseite erfordert Panel-Firmware 0.3.175 oder höher.", "Retorno automático a la página de inicio requiere firmware de panel 0.3.175 o posterior."],
-  "Paginasjablonen uit de bibliotheek": ["Page templates from the library", "Modèles de page de la bibliothèque", "Seitenvorlagen aus der Bibliothek", "Plantillas de página de la biblioteca"],
   "Er moet een actieve pagina en een geldige terugkeerpagina overblijven.": ["An active page and a valid return page must remain.", "Une page active et une page de retour valide doivent rester.", "Eine aktive Seite und eine gültige Rücksendeseite müssen verbleiben.", "Debe permanecer una página activa y una página de devolución válida."],
   "De geplaatste pagina ‘⟦0⟧’ en de verbindingen van en naar die pagina worden verwijderd.": ["The placed page ‘⟦0⟧’ and its incoming and outgoing connections will be removed.", "La page placée « ⟦0⟧ » et ses liens entrants et sortants seront supprimés.", "Die platzierte Seite „⟦0⟧ und ihre eingehenden und ausgehenden Verbindungen werden entfernt.", "La página colocada \"⟦0⟧\" y sus conexiones entrantes y salientes serán eliminadas."],
-  "De ontwerpen blijven in de bibliotheek.": ["The designs stay in the library.", "Les compositions restent dans la bibliothèque.", "Die Entwürfe bleiben in der Bibliothek.", "Los diseños permanecen en la biblioteca."],
   "Zonder herkomst gaat Terug op ⟦0⟧ voortaan naar ⟦1⟧.": ["With no previous page, Back on ⟦0⟧ will now open ⟦1⟧.", "Sans page précédente, Retour sur ⟦0⟧ ouvrira désormais ⟦1⟧.", "Ohne vorherige Seite öffnet Zurück auf ⟦0⟧ jetzt ⟦1⟧.", "Sin página anterior, Volver a ⟦0⟧ abrirá ⟦1⟧."],
   "Kliktype": ["Click type", "Type de clic", "Klicktyp", "Tipo de clic"],
   "Apparaten kiezen": ["Choose devices", "Choisir les appareils", "Wählen Sie die Geräte", "Elija dispositivos"],
@@ -1201,21 +1173,8 @@ const StudioMessages = {
   "Kleurverzadiging": ["Colour saturation", "Saturation des couleurs", "Farbsättigung", "Saturación de color"],
   "Dicht": ["Close", "Fermer", "Schließen", "Cerrar"],
   "Open": ["Open", "Ouvrir", "Öffnen", "Abrir"],
-  "Handmatig maken": ["Create manually", "Créer manuellement", "Erstellen Sie manuell", "Crear manualmente"],
-  "Vanuit een Homey-apparaat": ["From a Homey device", "À partir d’un appareil Homey", "Von einem Homey-Gerät", "De un dispositivo Homey"],
-  "Kies een Homey-apparaat": ["Choose a Homey device", "Choisir un appareil Homey", "Wählen Sie ein Homey-Gerät", "Elija un dispositivo Homey"],
-  "Ruimte A–Z": ["Room A–Z", "Pièce A–Z", "Raum A-Z", "Sala A–Z"],
   "Knopmodule vanuit apparaat": ["Button module from device", "Module de boutons depuis un appareil", "Knopfmodul aus Gerät", "Módulo de botón desde el dispositivo"],
-  "Apparaatfunctie": ["Device function", "Fonction de l’appareil", "Gerätefunktion", "Función del dispositivo"],
   "Knopindeling": ["Button assignment", "Affectation des boutons", "Knopfzuweisung", "Asignación de botones"],
-  "Wisselen met de linkerknop": ["Toggle with the left button", "Basculer avec le bouton gauche", "Umschalten mit dem linken Button", "Toggle con el botón izquierdo"],
-  "Wisselen met de rechterknop": ["Toggle with the right button", "Basculer avec le bouton droit", "Umschalten mit dem rechten Knopf", "Toggle con el botón derecho"],
-  "Waarde links tonen": ["Show reading on the left", "Afficher la valeur à gauche", "Zeigen Sie die Lesung auf der linken Seite", "Mostrar la lectura a la izquierda"],
-  "Waarde rechts tonen": ["Show reading on the right", "Afficher la valeur à droite", "Show Reading auf der rechten Seite", "Mostrar la lectura a la derecha"],
-  "Links aan, rechts uit": ["On left, off right", "Allumer à gauche, éteindre à droite", "Links, abseits von rechts", "A la izquierda, a la derecha"],
-  "Twee knoppen voor verlagen en verhogen": ["Two buttons for down and up", "Deux boutons pour diminuer et augmenter", "Zwei Buttons für Down und Up", "Dos botones para abajo y arriba"],
-  "Links openen, rechts sluiten": ["Open left, close right", "Ouvrir à gauche, fermer à droite", "Links offen, rechts dicht", "A la izquierda, cerca a la derecha"],
-  "Ander apparaat kiezen": ["Choose another device", "Choisir un autre appareil", "Wählen Sie ein anderes Gerät", "Elija otro dispositivo"],
   "Compatibiliteit": ["Compatibility", "Compatibilité", "Kompatibilität", "Compatibilidad"],
   "De Button+ Studio-firmware is uitsluitend geschikt voor Button+ V2 en voor Button+ V1 met de V1 to V2 Base PCB Upgrade.": ["The Button+ Studio firmware is only compatible with Button+ V2 and Button+ V1 fitted with the V1 to V2 Base PCB Upgrade.", "Le micrologiciel Button+ Studio est uniquement compatible avec le Button+ V2 et le Button+ V1 équipé de la carte V1 to V2 Base PCB Upgrade.", "Die Button+ Studio-Firmware ist ausschließlich mit Button+ V2 und Button+ V1 mit der V1 to V2 Base PCB Upgrade-Platine kompatibel.", "El firmware de Button+ Studio solo es compatible con Button+ V2 y con Button+ V1 equipado con la placa V1 to V2 Base PCB Upgrade."],
   "Homey-integratie": ["Homey integration", "Intégration Homey", "Homey Integration", "Integración Homey"],
@@ -1782,7 +1741,6 @@ const StudioMessages = {
 "Deze paneelconfiguratie bestaat niet meer.": ["This panel configuration no longer exists.", "Cette configuration de panneau n’existe plus.", "Diese Panel-Konfiguration existiert nicht mehr.", "Esta configuración del panel ya no existe."],
 "Dit paneel is nog gekoppeld aan Homey. Verwijder eerst het apparaat in Homey.": ["This panel is still paired with Homey. Remove the device in Homey first.", "Ce panneau est toujours associé à Homey. Supprimez d’abord l’appareil dans Homey.", "Dieses Panel ist immer noch mit Homey gekoppelt. Entfernen Sie das Gerät zuerst in Homey.", "Este panel todavía está emparejado con Homey. Quitar el dispositivo en Homey primero."],
 "Paneelconfiguratie verwijderd.": ["Panel configuration removed.", "Configuration du panneau supprimée.", "Panel-Konfiguration entfernt.", "Se retira la configuración del panel."],
-"De opgeslagen indeling van dit paneel wordt verwijderd. Hoofdschermen en knopmodules blijven in de bibliotheek.": ["This panel’s saved layout will be removed. Main screens and button modules remain in the library.", "La disposition enregistrée de ce panneau sera supprimée. Les écrans et modules de boutons restent dans la bibliothèque.", "Das gespeicherte Layout dieses Panels wird entfernt. Hauptbildschirme und Schaltflächenmodule verbleiben in der Bibliothek.", "El diseño guardado de este panel se eliminará. Las pantallas principales y los módulos de botones permanecen en la biblioteca."],
 "Kies een gekoppeld paneel of verwijder hierboven de opgeslagen paneelconfiguratie.": ["Choose a paired panel or remove the saved panel configuration above.", "Choisissez un panneau associé ou supprimez sa configuration enregistrée ci-dessus.", "Wählen Sie ein gepaartes Panel aus oder entfernen Sie die gespeicherte Panel-Konfiguration oben.", "Elija un panel pareado o elimine la configuración del panel guardado arriba."],
 "Opnieuw controleren": ["Check again", "Vérifier à nouveau", "Nochmals prüfen", "Mira otra vez."],
 "Paneel verwijderen?": ["Remove panel?", "Supprimer le panneau ?", "Panel entfernen?", "¿Retirar el panel?"],
@@ -1999,12 +1957,6 @@ const StudioMessages = {
     "⟦0⟧ von ⟦1⟧ Ergebnissen",
     "Resultados ⟦0⟧ de ⟦1⟧"
   ],
-  "⟦0⟧ wordt uit ⟦1⟧ verwijderd. De ontwerpen blijven in de bibliotheek.": [
-    "⟦0⟧ will be removed from ⟦1⟧. Designs stay in the library.",
-    "⟦0⟧ sera retirée de ⟦1⟧. Les modèles restent dans la bibliothèque.",
-    "⟦0⟧ wird aus ⟦1⟧ entfernt. Designs bleiben in der Bibliothek.",
-    "⟦0⟧ será eliminado de ⟦1⟧. Los diseños permanecen en la biblioteca."
-  ],
   "⟦1⟧ · Firmware ⟦2⟧": [
     "⟦1⟧ · Firmware ⟦2⟧",
     "⟦1⟧ · Micrologiciel ⟦2⟧",
@@ -2040,12 +1992,6 @@ const StudioMessages = {
     "Choisir ⟦3⟧",
     "Wählen Sie ⟦3⟧",
     "Elija ⟦3⟧"
-  ],
-  "⟦3⟧Bibliotheek": [
-    "⟦3⟧Library",
-    "⟦3⟧Bibliothèque",
-    "⟦3⟧Bibliothek",
-    "⟦3⟧Biblioteca"
   ],
   "⟦5⟧ · Hoofdscherm⟦6⟧": [
     "⟦5⟧ · Main screen⟦6⟧",
@@ -2088,12 +2034,6 @@ const StudioMessages = {
     "+ ⟦0⟧ modules de boutons",
     "+ ⟦0⟧ Tastenmodule",
     "+ módulos de botones ⟦0⟧"
-  ],
-  "+ ⟦4⟧ toevoegen": [
-    "+ Add ⟦4⟧",
-    "+ Ajouter : ⟦4⟧",
-    "+ ⟦4⟧ hinzufügen",
-    "+ Añadir ⟦4⟧"
   ],
   "+ Bereik": [
     "+ Range",
@@ -3249,19 +3189,7 @@ const StudioMessages = {
     "Duplikat",
     "Duplicar"
   ],
-  "Kopieer naar links": [
-    "Copy to left",
-    "Copier vers la gauche",
-    "Kopie nach links",
-    "Copiado a la izquierda"
-  ],
   "Knop leegmaken": ["Clear button", "Vider le bouton", "Klarknopf", "Botón despejado"],
-  "Kopieer naar rechts": [
-    "Copy to right",
-    "Copier vers la droite",
-    "Kopieren nach rechts",
-    "Copiado a la derecha"
-  ],
   "Eén bibliotheek voor je hele huis.": [
     "One library for your home.",
     "Une bibliothèque pour toute la maison.",
@@ -3958,12 +3886,7 @@ const StudioMessages = {
   "Groep toevoegen": ["Add group", "Ajouter un groupe", "Add-Gruppe", "Agregar grupo"],
   "Groepsnaam": ["Group name", "Nom du groupe", "Name der Gruppe", "Nombre del grupo"],
   "Naam wijzigen": ["Rename", "Renommer", "Umbenennung", "Rename"],
-  "Groep verwijderen": ["Remove group", "Supprimer le groupe", "Entfernt Gruppe", "Quitar grupo"],
-  "Zonder groep": ["Ungrouped", "Sans groupe", "Nicht gruppiert", "Ungrouped"],
   "Groep": ["Group", "Groupe", "Gruppe", "Grupo"],
-  "Groep voor ⟦0⟧": ["Group for ⟦0⟧", "Groupe pour ⟦0⟧", "Gruppe für ⟦0⟧", "Grupo para ⟦0⟧"],
-  "Versleep naar een groep": ["Drag to a group", "Faire glisser vers un groupe", "Ziehen Sie zu einer Gruppe", "Arrastre a un grupo"],
-  "Sleep een hoofdscherm hierheen.": ["Drop a main screen here.", "Déposez un écran principal ici.", "Lassen Sie hier einen Hauptbildschirm fallen.", "Deja una pantalla principal aquí."],
   "De hoofdschermen komen in Zonder groep te staan.": ["The main screens move to Ungrouped.", "Les écrans principaux passent dans Sans groupe.", "Die Hauptbildschirme wechseln zu Ungrouped.", "Las pantallas principales se mueven a Ungrouped."],
   "Ongeldige hoofdschermgroepen.": ["Invalid main screen groups.", "Groupes d’écrans principaux non valides.", "Ungültige Hauptbildschirmgruppen.", "Grupos de pantalla principal inválidos."],
   "Ongeldige hoofdschermgroep.": ["Invalid main screen group.", "Groupe d’écrans principaux non valide.", "Ungültige Hauptbildschirmgruppe.", "Grupo de pantalla principal inválido."],
@@ -3990,12 +3913,6 @@ const StudioMessages = {
     "Reemplazar la pantalla grande"
   ],
   "Groot scherm ontwerpen": ["Design large screen", "Créer un grand écran", "Großes Display gestalten", "Diseñar pantalla grande"],
-  "Hoofdscherm ontwerpen": [
-    "Design main screen",
-    "Créer un écran principal",
-    "Entwurf des Hauptbildschirms",
-    "Pantalla principal de diseño"
-  ],
   "Hoofdscherm⟦1⟧ · ⟦2⟧": [
     "Main screen⟦1⟧ · ⟦2⟧",
     "Écran principal⟦1⟧ · ⟦2⟧",
@@ -4325,12 +4242,6 @@ const StudioMessages = {
     "Choisissez les couleurs LED des deux boutons.",
     "Wählen Sie LED-Farben für zwei Tasten.",
     "Elija los colores LED para dos botones."
-  ],
-  "Kies uit je bibliotheek": [
-    "Choose from library",
-    "Choisir dans la bibliothèque",
-    "Wählen Sie aus der Bibliothek",
-    "Elija de la biblioteca"
   ],
   "Kiezen": [
     "Choose",
@@ -4800,12 +4711,6 @@ const StudioMessages = {
     "Le texte du bouton est limité à 80 caractères.",
     "Knopftext kann bis zu 80 Zeichen enthalten.",
     "El texto de botón puede contener hasta 80 caracteres."
-  ],
-  "Kopie toegevoegd aan de bibliotheek.": [
-    "Copy added to the library.",
-    "Copie ajoutée à la bibliothèque.",
-    "Kopie, die der Bibliothek hinzugefügt wurde.",
-    "Copia añadida a la biblioteca."
   ],
   "Rechtstreeks bijwerken via Home Assistant vereist paneelfirmware 0.3.242 of nieuwer.": ["Direct updates from Home Assistant require panel firmware 0.3.242 or later.", "La mise à jour directe depuis Home Assistant exige le micrologiciel 0.3.242 ou ultérieur.", "Direkte Updates aus Home Assistant erfordern Panel-Firmware 0.3.242 oder neuer.", "Las actualizaciones directas desde Home Assistant requieren firmware 0.3.242 o posterior."],
   "Koppel eerst een paneel via Panelen.": [
@@ -5584,12 +5489,6 @@ const StudioMessages = {
     "Visibilité du libellé ou de l’unité invalide.",
     "Ungültige Sichtbarkeit des Etiketts oder der Einheit.",
     "Etiqueta inválida o visibilidad de la unidad."
-  ],
-  "Ontwerp bewaard in de gedeelde bibliotheek.": [
-    "Design saved to the library.",
-    "Modèle enregistré.",
-    "Design in der Bibliothek gespeichert.",
-    "Diseño guardado en la biblioteca."
   ],
   "Ontwerp bewaren": [
     "Save design",
@@ -6502,12 +6401,6 @@ const StudioMessages = {
     "Ausgeschaltet",
     "Fuera."
   ],
-  "Uit je gedeelde bibliotheek": [
-    "From your library",
-    "De votre bibliothèque",
-    "Aus Ihrer Bibliothek",
-    "De tu biblioteca"
-  ],
   "Uiterlijk en helderheid": [
     "Appearance and brightness",
     "Apparence et luminosité",
@@ -6694,23 +6587,11 @@ const StudioMessages = {
     "Entfernen",
     "Retirar"
   ],
-  "Hoofdscherm verwijderen?": [
-    "Remove main screen?",
-    "Supprimer l’écran principal ?",
-    "Hauptbildschirm entfernen?",
-    "¿Retirar la pantalla principal?"
-  ],
   "Knopmodule verwijderen?": [
     "Remove button module?",
     "Supprimer le module de boutons ?",
     "Knopfmodul entfernen?",
     "¿Retirar el módulo de botón?"
-  ],
-  "Dit hoofdscherm wordt ook van de gekoppelde paneelpagina’s verwijderd. De knoppenbalken blijven op die pagina’s staan.": [
-    "This main screen will also be removed from the linked panel pages. The button bars will stay on those pages.",
-    "Cet écran principal sera aussi supprimé des pages de panneau liées. Les barres de boutons resteront sur ces pages.",
-    "Dieser Hauptbildschirm wird auch von den verlinkten Panelseiten entfernt, die Tastenleisten bleiben auf diesen Seiten.",
-    "Esta pantalla principal también se eliminará de las páginas de paneles enlazados. Las barras de botones permanecerán en esas páginas."
   ],
   "Geen hoofdscherm": [
     "No main screen",
@@ -6724,29 +6605,11 @@ const StudioMessages = {
     "Der Hauptbildschirm bleibt auf dieser Seite leer.",
     "La pantalla principal permanecerá en blanco en esta página."
   ],
-  "Voeg een hoofdscherm toe in de ontwerpbibliotheek.": [
-    "Add a main screen in the design library.",
-    "Ajoutez un écran principal dans la bibliothèque de designs.",
-    "Fügen Sie einen Hauptbildschirm in der Designbibliothek hinzu.",
-    "Añadir una pantalla principal en la biblioteca de diseño."
-  ],
   "De plekken voor deze knopmodule worden leeggemaakt.": [
     "Slots using this button module will be cleared.",
     "Les emplacements de ce module de boutons seront libérés.",
     "Slots, die dieses button-modul verwenden, werden gelöscht.",
     "Las ranuras usando este módulo de botón serán limpiadas."
-  ],
-  "De wijziging wordt actief op het paneel zodra je het ontwerp verstuurt.": [
-    "The change takes effect on the panel when you send the design.",
-    "La modification s’applique au panneau lorsque vous envoyez le design.",
-    "Die Änderung wirkt sich auf das Panel aus, wenn Sie das Design senden.",
-    "El cambio tiene efecto en el panel cuando envía el diseño."
-  ],
-  "Dit ontwerp wordt uit de ontwerpbibliotheek verwijderd.": [
-    "This design will be removed from the design library.",
-    "Ce design sera supprimé de la bibliothèque.",
-    "Dieses Design wird aus der Designbibliothek entfernt.",
-    "Este diseño se eliminará de la biblioteca de diseño."
   ],
   "Vet": [
     "Bold",
@@ -7723,7 +7586,6 @@ const StudioMessages = {
     "⟦0⟧ Tastenmodule",
     "Módulos de botones ⟦0⟧"
   ],
-  "Ga naar de bibliotheek": ["Go to the library","Ouvrir la bibliothèque","Gehen Sie in die Bibliothek","Vaya a la biblioteca"],
   "Achtergrond": ["Background","Arrière-plan","Hintergrund","Antecedentes"],
   "Test": ["Test","Tester","Test","Prueba"],
   "Knopverlichting": ["Button lighting","Éclairage du bouton","Knopfbeleuchtung","Iluminación de botones"],
@@ -7838,7 +7700,6 @@ const StudioMessages = {
   "Verbind eerst de MQTT-integratie van Home Assistant met een broker.": ["Connect the Home Assistant MQTT integration to a broker first.", "Connectez d’abord l’intégration MQTT de Home Assistant à un broker.", "Verbinde zuerst die MQTT-Integration von Home Assistant mit einem Broker.", "Conecta primero la integración MQTT de Home Assistant a un bróker."],
   "Integraties in Home Assistant": ["Integrations in Home Assistant", "Intégrations dans Home Assistant", "Integrationen in Home Assistant", "Integraciones en Home Assistant"],
   "PIN-scherm": ["PIN screen", "Écran PIN", "PIN-Bildschirm", "Pantalla de PIN"],
-  "Maak eerst een PIN-scherm in Bibliotheek → Pagina’s / sjablonen.": ["First create a PIN screen in Library → Pages / templates.", "Créez d’abord un écran PIN dans Bibliothèque → Pages / modèles.", "Erstelle zuerst einen PIN-Bildschirm unter Bibliothek → Seiten / Vorlagen.", "Crea primero una pantalla de PIN en Biblioteca → Páginas / plantillas."],
   "Schermtekst": ["Prompt text", "Texte de saisie", "Eingabeaufforderung", "Texto de entrada"],
   "Voer je pincode in": ["Enter your PIN", "Saisissez votre code PIN", "PIN eingeben", "Introduce tu PIN"],
   "Pincode": ["PIN", "Code PIN", "PIN", "PIN"],

@@ -153,54 +153,6 @@ function pageTemplateUsage(id){
  return pending?label+' · '+studioT('Paneelontwerp wacht op plaatsing'):label;
 }
 
-function showPageTemplateDeletion(id){
- const design=DevicePages.resolve(state,id);
- if(!design)return;
- const {panels,templates}=DevicePages.references(state,id,configuration?.panels);
- const inUse=panels.length||templates.length;
- const body=inUse?`<p>${studioT('Wijzig eerst de pagina’s of sjablonen die dit paginasjabloon gebruiken.')}</p>
-  ${panels.length?`<p>${studioT('Gebruikt op')} ${panels.map(panel=>esc(panel.name)).join(', ')}</p>`:''}
-  ${templates.length?`<p>${studioT('Gebruikt in paginasjablonen')} ${templates.map(template=>esc(template.name)).join(', ')}</p>`:''}`:
-  `<p>${studioT('Dit ontwerp wordt uit de ontwerpbibliotheek verwijderd.')}</p>
-   <p id="page-template-delete-error" role="alert" hidden></p>`;
- const footer=inUse?`<button type="button" data-action="close">${studioT('Sluiten')}</button>`:
-  `<button type="button" data-action="close">${studioT('Annuleren')}</button>
-   <button type="button" class="danger" data-action="confirm-delete-design" data-kind="pageTemplates" data-value="${esc(id)}">${studioT('Verwijderen')}</button>`;
- modal(studioT(inUse?'Paginasjabloon in gebruik':'Paginasjabloon verwijderen?'),design.name,body,footer);
-}
-
-async function deletePageTemplate(id){
- const design=DevicePages.resolve(state,id);
- if(!design)return;
- const {panels,templates}=DevicePages.references(state,id,configuration?.panels);
- if(panels.length||templates.length){showPageTemplateDeletion(id);return;}
- const confirm=$('#modal [data-action="confirm-delete-design"]');
- const errorBox=$('#page-template-delete-error');
- if(!confirm||confirm.disabled)return;
- confirm.disabled=true;
- errorBox.hidden=true;
- const previous=state.pageTemplates;
- const remaining=previous.filter(template=>template.id!==id);
- const previousRevision=designRevision;
- state.pageTemplates=remaining;
- persist();
- const deletionRevision=designRevision;
- try{
-  await queueSave({notifyError:false});
- }catch(error){
-  if(state.pageTemplates===remaining)state.pageTemplates=previous;
-  if(designRevision===deletionRevision)designRevision=previousRevision;
-  const message=studioT('Niet opgeslagen:')+' '+error.message;
-  if(errorBox.isConnected&&$('#modal').open){
-   errorBox.textContent=message;
-   errorBox.hidden=false;
-  }else toast(message);
-  return;
- }finally{confirm.disabled=false;}
- if(confirm.isConnected&&$('#modal').open)closeModal();
- render();
-}
-
 function fixedSlotSummary(kind,value){
  const design=state[kind].find(item=>item.id===value);
  const replaceLabel=kind==='screens'?'Hoofdscherm vervangen':'Knopscherm vervangen';

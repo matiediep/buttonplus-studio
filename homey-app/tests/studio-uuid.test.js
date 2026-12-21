@@ -26,28 +26,10 @@ for(const [edition,root] of [
   }
  });
 
- test(edition+' creates screen and module groups with only getRandomValues',()=>{
-  const state={},listeners={},persisted=[];
-  const dialog={close(){}};
-  const browser=vm.createContext({
-   state,crypto:{getRandomValues:webcrypto.getRandomValues.bind(webcrypto)},
-   document:{addEventListener:(type,listener)=>{listeners[type]=listener;}},
-   $:selector=>selector==='#modal'?dialog:null,render(){},
-   persist:()=>persisted.push(structuredClone(state)),
-  });
-  for(const script of ['studio-uuid.js','screen-groups-ui.js'])
-   vm.runInContext(read(script),browser);
-  for(const kind of ['screens','modules']){
-   const form={elements:{groupName:{value:'Local group'}},dataset:{kind}};
-   listeners.submit({target:{closest:()=>form},preventDefault(){}});
-  }
-  assert.equal(persisted.length,2);
-  const [screens]=persisted[1].screenGroups;
-  const [modules]=persisted[1].moduleGroups;
-  for(const group of [screens,modules])
-   assert.match(group.id,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
-  assert.notEqual(screens.id,modules.id);
-  assert.deepEqual(screens.screenIds,[]);
-  assert.deepEqual(modules.moduleIds,[]);
+ test(edition+' creates distinct UUIDs with only getRandomValues',()=>{
+  const browser=vm.createContext({crypto:{getRandomValues:webcrypto.getRandomValues.bind(webcrypto)}});
+  const ids=vm.runInContext(read('studio-uuid.js')+'\n[newStudioUuid(),newStudioUuid()]',browser);
+  for(const id of ids)assert.match(id,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+  assert.notEqual(ids[0],ids[1]);
  });
 }

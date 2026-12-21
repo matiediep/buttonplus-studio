@@ -140,7 +140,7 @@ async function boot(){try{const [data]=await Promise.all([api('GET','/studio/edi
 function startStudio(homey){homey.ready();homeyBridge=homey;studioHostLocale=homey.__?.('studio.language');setStudioLanguage(StudioLanguage.resolve([studioHostLocale,...(navigator.languages||[]),navigator.language]));const loading=$('#studio-loading');if(loading)loading.textContent=studioT("Verbinden met Homey…");syncStudioVisibility()}
 const studioAppTitle=document.title;
 let studioInitialViewPending=true,studioAutoQuickStart=false;
-let view='panels',panelId='kitchen',pageId='p1',tab='pages',editor=null,selected=0;
+let view='panels',panelId='kitchen',pageId='p1',editor=null,selected=0;
 const panel=()=>state.panels.find(p=>p.id===panelId), page=()=>panel().pages.find(p=>p.id===pageId)||panel().pages[0];
 const screen=id=>state.screens.find(s=>s.id===id), moduleBy=id=>state.modules.find(m=>m.id===id);
 
@@ -912,69 +912,6 @@ function pageUsesDesign(page,kind,id) {
 function panelUsesDesign(page,kind,id) {
  return kind==='screens' ? ButtonFaces.pageScreenIds(state,page,true).includes(id) : pageUsesDesign(page,kind,id);
 }
-function useCount(id,kind){return state.panels.filter(p=>p.pages.some(pg=>panelUsesDesign(pg,kind,id))).map(p=>p.name)}
-function showDesignDeletion(kind,id) {
- if (kind==='pageTemplates') return showPageTemplateDeletion(id);
- if (!['screens','modules'].includes(kind)) return;
- const design=state[kind].find(item=>item.id===id);
- if (!design) return;
- const isScreen=kind==='screens';
- if((state.pageTemplates||[]).some(template=>template.kind==='switch'&&
-   !DevicePages.switchError(template)&&DevicePages.switchError({
-    screen:isScreen&&template.screen===id?null:template.screen,
-    modules:isScreen?template.modules:template.modules.map(module=>module===id?null:module),
-   }))){
-  toast(studioT('Vervang eerst dit onderdeel in elk wisselsjabloon dat alleen dit onderdeel gebruikt.'));
-  return;
- }
- const used=useCount(id,kind);
- const title=isScreen ? studioT("Hoofdscherm verwijderen?") : studioT("Knopscherm verwijderen?");
- let body='';
- const linked = isScreen && [...state.screens.map(screen=>screen.mainButtons),...state.modules]
-  .some(buttons=>ButtonFaces.screenActions(buttons).some(action=>action.target===id));
- if (used.length) {
-  body=`<p>${studioT("Gebruikt op")} ${used.map(esc).join(', ')}</p>`;
-  if (isScreen && state.panels.some(panel=>panel.pages.some(page=>page.screen===id))) body+=`<p>${studioT("Dit hoofdscherm wordt ook van de gekoppelde paneelpagina’s verwijderd. De knoppenbalken blijven op die pagina’s staan.")}</p>`;
-  if (!isScreen) body+=`<p>${studioT("De plekken voor dit knopscherm worden leeggemaakt.")}</p>`;
-  body+=`<p>${studioT("De wijziging wordt actief op het paneel zodra je het ontwerp verstuurt.")}</p>`;
- } else {
-  body=`<p>${studioT("Dit ontwerp wordt uit de ontwerpbibliotheek verwijderd.")}</p>`;
- }
- if (linked) body+=`<p>${studioT("Knopacties die dit scherm tonen worden gewist.")}</p>`;
- const confirm=`<button type="button" class="danger" data-action="confirm-delete-design" data-kind="${kind}" data-value="${esc(id)}">${studioT("Verwijderen")}</button>`;
- modal(title,design.name,body,`<button type="button" data-action="close">${studioT("Annuleren")}</button>${confirm}`);
-}
-function deleteLibraryDesign(kind,id) {
- if (kind==='pageTemplates') return deletePageTemplate(id);
- if (!['screens','modules'].includes(kind) || !state[kind].some(item=>item.id===id)) return;
- for (const p of state.panels) {
-  if (p.pages.some(pg=>panelUsesDesign(pg,kind,id))) p.dirty=true;
-  for (const pg of p.pages.filter(pg=>pageUsesDesign(pg,kind,id))) {
-   if (kind==='screens') pg.screen=null;
-   else {
-    pg.modules=pg.modules.map(moduleId=>moduleId===id ? null : moduleId);
-    for (const [slot,moduleId] of Object.entries(pg.parkedModules||{})) {
-     if (moduleId===id) delete pg.parkedModules[slot];
-    }
-   }
-  }
- }
- removeLibraryGroupMember(kind,id);
- if (kind==='screens') {
-  const removed = new Map([[id,null]]);
-  for (const buttons of [...state.screens.map(screen=>screen.mainButtons),...state.modules])
-   ButtonFaces.remapScreenActions(buttons,removed);
- }
- for(const template of state.pageTemplates||[]){
-  if(!DevicePages.designTemplate(template.kind))continue;
-  if(kind==='screens'&&template.screen===id)template.screen=null;
-  if(kind==='modules')template.modules=template.modules.map(module=>module===id?null:module);
- }
- state[kind]=state[kind].filter(item=>item.id!==id);
- persist();
- $('#modal').close();
- render();
-}
 function modulePreview(module, interactive = true) {
  const editing = editor?.kind === 'modules' && editor.item === module;
  const sides = [0,1].map(side => editing ?
@@ -983,10 +920,8 @@ function modulePreview(module, interactive = true) {
  return `<div class="module-preview" data-preview-module="${esc(module.id)}">${sides.join('')}</div>`;
 }
 /** Keep the current panel beside native placement and template controls. */
-function modal(title,subtitle,body,foot='',{fullScreen=false,nameField='',headerActions=''}={}){
+function modal(title,subtitle,body,foot='',{fullScreen=false,headerActions=''}={}){
  const d=$('#modal');
- const workspace=Boolean(nameField);
- const scrollTop=workspace && d.open ? $('#modal .modalbody')?.scrollTop : undefined;
  const configuring=view==='config'&&/id="(place-page-template|place-incident-template|page-template-form)"/.test(body);
  d.classList.toggle('compose-module',configuring);
  if(configuring){
@@ -996,18 +931,13 @@ function modal(title,subtitle,body,foot='',{fullScreen=false,nameField='',header
    <div class="previewwrap" inert>${deviceHTML(current,selected,false,false)}</div></aside>
    <div class="compose-module-fields">${body}</div></div>`;
  }
- d.classList.toggle('design-editor',fullScreen||workspace||configuring);
- d.classList.toggle('design-workspace',workspace);
+ d.classList.toggle('design-editor',fullScreen||configuring);
  const heading=`<h2 id="studio-modal-title">${esc(title)}</h2>${subtitle?`<p>${esc(subtitle)}</p>`:''}`;
  const close=configuring?`<button data-action="close">← ${studioT('Terug')}</button>`:`<button class="quiet" data-action="close" aria-label="${studioT("Venster sluiten")}">✕</button>`;
- const header=workspace
-  ? `<div class="modalhead screen-workspace-header"><div>${heading}${nameField}</div><div class="design-editor-actions">${foot}</div></div>`
-  : `<div class="modalhead"><div>${heading}</div>${headerActions?`<div class="modalhead-actions">${headerActions}</div>`:''}${close}</div>`;
- const footer=foot && !workspace ? `<div class="modalfoot">${foot}</div>` : '';
- const toolbar=workspace&&editor?.placement?panelDesignToolbar(panel(),page(),true):'';
- d.innerHTML=`${toolbar}${header}<div class="modalbody">${body}</div>${footer}`;
+ const header=`<div class="modalhead"><div>${heading}</div>${headerActions?`<div class="modalhead-actions">${headerActions}</div>`:''}${close}</div>`;
+ const footer=foot ? `<div class="modalfoot">${foot}</div>` : '';
+ d.innerHTML=`${header}<div class="modalbody">${body}</div>${footer}`;
  if(!d.open)d.showModal();
- if(scrollTop!==undefined)$('#modal .modalbody').scrollTop=scrollTop;
 }
 /** Ignore pure selection and presentation changes in the inspector. */
 function inlineDesignChanged(){
@@ -1091,12 +1021,7 @@ function designPickerPreview(kind, design, interactive = false) {
  return kind==='screens'?screenHTML(design):modulePreview(design,interactive);
 }
 function defaultElements(x){return [{type:'text',text:x.title,x:6,y:8,size:18,color:'#adc5c5'},{type:'value',text:x.value+' '+x.unit,x:6,y:32,size:38,color:'#ffffff',source:x.type==='weather'?studioT("Weerstation · Buitentemperatuur"):studioT("Voorbeeldwaarde")},{type:'text',text:x.note,x:6,y:70,size:14,color:'#7be1b2'}]}
-/** Open the selected main or button display in the library. */
-function editDesign(id,kind,isNew=false,preset=null){
- prepareDesignDraft(id,kind,isNew,preset);
- editorRender();
-}
-/** Build the same draft for the library and panel before rendering the selected side. */
+/** Prepare the selected panel display for editing. */
 function prepareDesignDraft(id,kind,isNew=false,preset=null){const x=isNew?(kind==='screens'?{id:'s'+Date.now(),name:studioT("Nieuw hoofdscherm"),elements:[]}:{id:'m'+Date.now(),name:studioT("Nieuw knopscherm"),left:studioT("Linker knop"),right:studioT("Rechter knop"),topLabels:['',''],actions:['none','none'],buttonLayouts:[0,1].map(()=>({...ButtonFaces.newLayout(),textFit:DisplayModel.defaultTextFit('fixed')})),...preset}):structuredClone(state[kind].find(x=>x.id===id));if(kind==='screens'){x.elements=DisplayModel.editScreen(state,{...x,elements:x.elements||defaultElements(x)}).elements;}else {x.topLabels=DisplayModel.topLabels(x);delete x.top;}editor={kind,item:x,isNew,original:JSON.stringify(x),ledPreview:'auto'};if(preset&&x.actions[0]==='none'&&!ButtonFaces.isMeasurement(x,0))editor.moduleSide=1;selected=kind==='screens'?-1:0;}
 function redrawEditorAt(focus) {
  const positions = ['#modal', '#modal .modalbody'].map(selector => ({
@@ -1115,18 +1040,10 @@ function redrawEditorAt(focus) {
  }
 }
 
-/** Render the current design in its panel or the library workspace. */
+/** Redraw the panel or the default button inside its template dialog. */
 function editorRender() {
  if(editor.drawTemplateButton)return editor.drawTemplateButton();
- if(editor.inlineKey){render();return;}
- const {kind,item:x}=editor;
- if(kind==='screens'&&!x.elements)x.elements=defaultElements(x);
- const save=`<button class="primary" data-action="save-design">${studioT("Opslaan")}</button>`;
- const cancel=`<button data-action="close">${studioT("Annuleren")}</button>`;
- const name = `<label class="field"><span>${studioT("Naam")}</span><input id="design-name" value="${esc(x.name)}" maxlength="50"></label>`;
- const screen = kind==='screens';
- const workspace=screen ? screenEditorWorkspace(x) : designEditorWorkspace(moduleEditorPreview(x),moduleEditor(x));
- modal(screen?studioT("Hoofdscherm ontwerpen"):studioT("Knopscherm ontwerpen"),'',workspace,save+cancel,{nameField:name});
+ render();
 }
 function screenSelection() {
  return editor?.screenSelection ?? (selected<0 ? [] : [selected]);
@@ -1303,14 +1220,6 @@ function removableScreenSelection(){
 function studioTrashIcon(){
  return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>';
 }
-/** Keep the library control contextual and use the panel footer for inline editing. */
-function screenObjectRemoveButton(){
- if(editor?.inlineScreen)return '';
- if(editor?.backgroundSelected&&!editor.editMainButtons)return backgroundRemoveButton('data-action="remove-background"');
- const count=removableScreenSelection().length;
- return count?screenTrashButton(count):'';
-}
-
 /** Target the fixed background separately so its removal never changes the object array. */
 function mainScreenTrashButton(){
  return editor.backgroundSelected?backgroundRemoveButton('data-action="remove-background"'):
@@ -1344,9 +1253,7 @@ function syncScreenObjectTools(){
   }
  }
  const duplicate=$('#screen-object-duplicate-control');
- const remove=$('#screen-object-remove-control');
  if(duplicate)duplicate.innerHTML=screenObjectDuplicateButton()+screenObjectBackButton();
- if(remove)remove.innerHTML=screenObjectRemoveButton();
 }
 function screenObjectError(e){return e?.type==='artwork'?artworkError({elements:[e]},'screens'):e?.type==='value'?(checkScreenIconValues(e)||checkStudioColorScale(e.colorScale)||(MqttModel.isMqtt(e.source)?MqttModel.check(MqttModel.decode(e.source)):e.source?'':'Selecteer een echte Homey-gegevensbron bij iedere waarde.')):'';}
 function openScreenObjectDuplicate(){
@@ -1475,12 +1382,6 @@ function screenEditorButton(side, ring, keyClass) {
   aria-label="${esc(label)}" aria-pressed="${!!pressed}"${color?` style="--button-led-color:${esc(color)}"`:''}>${ring}</button>`;
 }
 
-function screenEditorPreview(screen) {
- const actions=editor.editMainButtons;
- if(actions)delete editor.mainButtonPreviewIndex;
- return `<div class="screen-editor-preview${actions?' is-editing-button-actions':''}">${screenHTML(screen,undefined,{editing:true,mapKey:screenEditorButton})}</div>`;
-}
-
 const screenAddGlyphs = {
  text:'<path d="M4 5h16M12 5v14m-4 0h8"/>',
  value:'<path d="M9 4 6 20M18 4l-3 16M4 9h17M3 15h17"/>',
@@ -1499,13 +1400,12 @@ function screenAddButton(icon,label,attributes) {
   stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg><span>${studioT(label)}</span></button>`;
 }
 
-/** Show a plain plus in the panel footer and the existing text menu in the library. */
+/** Use the same add button for display and button objects. */
 function screenAddMenu(items) {
  const label=esc(studioT('Object toevoegen'));
  const icon='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
  if(!items)return `<button type="button" class="object-plus" aria-label="${label}" title="${label}" disabled>${icon}</button>`;
- const trigger=editor?.inlineKey?`<summary class="object-plus" aria-label="${label}" title="${label}">${icon}</summary>`:
-  `<summary class="primary">${studioT('Toevoegen')}</summary>`;
+ const trigger=`<summary class="object-plus" aria-label="${label}" title="${label}">${icon}</summary>`;
  return `<details class="screen-add-menu">
   ${trigger}
   <div class="screen-add-options">${items}</div>
@@ -1523,23 +1423,12 @@ function panelSelectionToggle(action,pressed,hidden=false){
   </svg></button>`;
 }
 
-function designEditorWorkspace(preview, properties) {
- return `<div class="screen-workspace">
-  <div class="screen-workspace-canvas">${preview}</div>
-  <div class="screen-workspace-properties">${properties}</div>
- </div>`;
-}
-
-/** Keep the same multi-selection mode in the panel footer and the library toolbar. */
+/** Toggle multiple selection in the panel footer. */
 function screenMultiSelectButton(){
- if(editor.inlineScreen)return panelSelectionToggle('data-action="screen-multiselect"',editor.selectByTap,!screenSelection().length);
- return `<button type="button" class="screen-multiselect-toggle" data-action="screen-multiselect"
-     aria-pressed="${!!editor.selectByTap}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-     <path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M8 12l3 3 5-6"/>
-    </svg><span>${studioT('Meerdere selecteren')}</span></button>`;
+ return panelSelectionToggle('data-action="screen-multiselect"',editor.selectByTap,!screenSelection().length);
 }
 
-/** Shared object tools for panel and library editing. */
+/** Show the available object types in the panel footer. */
 function screenObjectToolbar(screen) {
  const background=screen.backgroundId||screen.background;
  const menu=screenAddMenu(`
@@ -1554,8 +1443,7 @@ function screenObjectToolbar(screen) {
      ${screenAddButton('image','SVG-afbeelding','data-action="upload-image"')}
      ${background?'':screenAddButton('background','Achtergrondafbeelding','data-action="upload-background"')}
    `);
- return editor.inlineScreen?menu:`<div class="object-toolbar">${menu}
-   <div class="screen-editor-controls">${screenMultiSelectButton()}</div></div>`;
+ return menu;
 }
 
 /** Keep all object controls beside the mounted display and reuse the normal draft. */
@@ -1564,21 +1452,6 @@ function inlineScreenFields(screen){
   ${screenEditorFields(screen)}
 
  </div>`;
-}
-
-/** Arrange the same controls around the standalone library preview. */
-function screenEditorWorkspace(screen) {
- const editingSide=editor.editMainButtons ? buttonActionSide() : -1;
- return designEditorWorkspace(`${screenObjectToolbar(screen)}
-   ${editor.placement?panelEditorContext(screenEditorPreview(screen)):screenEditorPreview(screen)}
-   <div class="screen-object-tools">
-    ${screenLayerControls()}
-    <span id="screen-object-remove-control">${screenObjectRemoveButton()}</span>
-   </div>
-   <div class="screen-side-links" role="group" aria-label="${studioT('Knop kiezen')}">
-    ${[0,1].map(side=>`<button type="button" data-action="screen-button-actions" data-value="${side}" aria-pressed="${side===editingSide}">${studioT(side?'Rechterknop':'Linkerknop')}</button>`).join('')}
-   </div>
-  `,screenEditorFields(screen));
 }
 
 function screenEditorFields(screen) {
@@ -1936,23 +1809,6 @@ function showObjectGroup(group){
 
 }
 
-async function selectScreenButton(button) {
- if(editor?.kind!=='screens'||!button.closest('#modal[open]'))return;
- const draft=editor,side=Number(button.dataset.value);
- draft.editMainButtons=!draft.editMainButtons||buttonActionSide()!==side;
- draft.mainButtonSide=side;
- const focus=button.matches('.display-key')?'.screen-editor-preview':'.screen-side-links';
- redrawEditorAt(`${focus} [data-action="screen-button-actions"][data-value="${side}"]`);
- if(!draft.editMainButtons||!catalog.selectiveLive||catalog.complete)return;
-
- // Open the side immediately. Loading devices and Flows must not queue clicks.
- const properties=$('#modal .screen-workspace-properties');
- const fields=properties.firstElementChild;
- if(await ensureEditorCatalogue()&&editor===draft&&draft.editMainButtons&&draft.mainButtonSide===side&&
-    properties.isConnected&&properties.firstElementChild===fields&&!properties.contains(document.activeElement))
-  properties.innerHTML=screenEditorFields(draft.item);
-}
-
 function options(arr,current){return arr.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled||handleTemplateBackClick(e,b))return;const a=b.dataset.action,v=b.dataset.value;
  if(editor?.inlineKey&&b.closest('#app')&&(!b.closest('.compose-inspector')||b.closest('.compose-panel-options'))&&
@@ -1978,10 +1834,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  }
  if(a==='duplicate-artwork')return duplicateButtonArtwork(Number(v));
  if(a==='device-page-preview'){await navigateDevicePagePreview(v,b);return;}
- if(a==='delete-design'){showDesignDeletion(b.dataset.kind,v);return;}
- if(a==='confirm-delete-design'){deleteLibraryDesign(b.dataset.kind,v);return;}
  if(a==='screen-button-actions'&&editor?.placement)return leavePanelEditor(()=>inspectDesignKey(Number(v)));
- if(a==='screen-button-actions')return selectScreenButton(b);
  if(a==='object-group'){showObjectGroup(v);return;}
  if(a==='screen-background'){
   if(editor?.kind!=='screens'||!mainBackgroundAsset(editor.item))return;
@@ -2063,15 +1916,7 @@ case'remove-text-icon':{
  break;
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
-case'remove-background':removeScreenBackground();break;case'save-design':{const savedPanel=panelId,savedPage=pageId;
-if(!applyDesignEditor())break;
-editor=null;persist();$('#modal').close();render();
-if(view==='config')break;
-try{
- await queueSave();
- toast(studioT("Opgeslagen"));
- if(b.afterClose&&view==='config'&&!editor&&panelId===savedPanel&&pageId===savedPage)await b.afterClose();
-}catch{break; /* The save reports the error. */}break}case'new-panel':modal(studioT("Een fysiek paneel koppelen"),studioT("Koppel elk paneel één keer aan Button+ Studio."),("<p>" + studioT("Open in Homey") + " <strong>" + studioT("Apparaten → Toevoegen → Button+ Studio → Button+ panel") + "</strong>. Open de MQTT-koppelmodus op het paneel en voer het lokale IP-adres in.</p>"),("<button data-action=\"close\">" + studioT("Sluiten") + "</button><button class=\"primary\" data-action=\"refresh\">" + studioT("Panelen vernieuwen") + "</button>"));break;
+case'remove-background':removeScreenBackground();break;case'new-panel':modal(studioT("Een fysiek paneel koppelen"),studioT("Koppel elk paneel één keer aan Button+ Studio."),("<p>" + studioT("Open in Homey") + " <strong>" + studioT("Apparaten → Toevoegen → Button+ Studio → Button+ panel") + "</strong>. Open de MQTT-koppelmodus op het paneel en voer het lokale IP-adres in.</p>"),("<button data-action=\"close\">" + studioT("Sluiten") + "</button><button class=\"primary\" data-action=\"refresh\">" + studioT("Panelen vernieuwen") + "</button>"));break;
 case'refresh':$('#modal').close();await boot();break;}});
 function navigatePanelPage(direction) {
  const pages = panel().pages;
@@ -2148,7 +1993,7 @@ document.addEventListener('input',e=>{let t=e.target;
   if(node)node.outerHTML=elementHTML(element,selected);
  }
  return;
-}if(t.matches('[data-unit-preset]')&&editor){updateUnitSelection(t.value,editor.item.elements[selected]);return}if(t.id==='design-name'&&editor)editor.item.name=t.value;if(t.dataset.prop&&editor){const el=editor.item.elements[selected],key=t.dataset.prop;
+}if(t.matches('[data-unit-preset]')&&editor){updateUnitSelection(t.value,editor.item.elements[selected]);return}if(t.dataset.prop&&editor){const el=editor.item.elements[selected],key=t.dataset.prop;
  if(key==='text'){
   applyTextBreak(t,el,'screen');
   const title=$('.object-title');
@@ -2589,7 +2434,6 @@ $('#modal').addEventListener('cancel',e=>{
 
 
 function actionLabel(value){if(MqttModel.isMqtt(value))return studioT('MQTT-bericht versturen');const [type,id,cap]=value.split('|');const numeric=NumericActions.parse(value);if(numeric){const title=numericTarget(id,cap)?.title||cap;return studioT(type==='set'?'⟦0⟧ instellen':numeric.value>0?'⟦0⟧ verhogen':'⟦0⟧ verlagen',{0:title});}if(type==='none')return studioT("Geen actie");if(type==='screen')return screen(ButtonFaces.screenTarget(value))?.name || studioT("Ander hoofdscherm tonen");if(type==='switch')return state.panels.flatMap(panel=>panel.pages).find(page=>page.id===id)?.name || studioT('Scherm of knopbalken vervangen');if(type==='page')return state.panels.flatMap(panel=>panel.pages).find(page=>page.id===id)?.name || studioT('Naar gekozen paneelpagina');if(type==='next')return studioT("Volgende pagina");if(type==='previous')return studioT("Vorige pagina");if(type==='back')return studioT('Terug naar herkomstpagina');if(['toggle','on','off'].includes(type)){const device=catalog.devices.find(d=>d.id===id)?.name||id;return studioT({toggle:'⟦0⟧ aan/uit',on:'⟦0⟧ inschakelen',off:'⟦0⟧ uitschakelen'}[type],{0:device});}return (studioT("Start Flow:") + " ")+(catalog.flows.find(f=>f.id===id)?.name||id)}
-function liveValue(e){const[id,cap]=String(e.source||'').split('|');const c=catalog.devices.find(d=>d.id===id)?.capabilities.find(c=>c.id===cap);return c?String(c.value??'—')+' '+(e.unit||c.units||''):studioT("Kies gegevensbron")}
 
 // Icons use the same SVG bytes in the preview and hardware compiler.
 let iconTarget=null, iconChoiceCallback=null;
@@ -2782,8 +2626,6 @@ function chooseIcon(id){
  }
  $('#icon-picker').close();editorRender();
 }
-
-// Standard tab keyboard navigation keeps the selected library and focus together.
 
 // Copy only into an empty opposite field once the edited label is committed.
 document.addEventListener('input', event => {

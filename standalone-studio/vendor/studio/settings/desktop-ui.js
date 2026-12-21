@@ -63,18 +63,6 @@ backupAction=async function(action,value){
  }
  return desktopBackupAction(action,value);
 };
-document.addEventListener('click',async event=>{
- const button=event.target.closest('[data-action]');if(!button)return;
- if(button.dataset.action==='unused-old-demo-panel-dialog'){
-  event.stopImmediatePropagation();event.preventDefault();
-  modal(studioT("Try a demo panel"),studioT("Add a local preview."),`<label class="field"><span>${studioT("Panel name")}</span><input id="desktop-panel-name" maxlength="40" value="${esc(studioT("My Button+"))}"></label><label class="field"><span>${studioT("Button modules")}</span><select id="desktop-panel-count"><option>1</option><option selected>2</option><option>3</option></select></label><p>${studioT("Use Add panel to connect hardware.")}</p>`,`<button data-action="close">${studioT("Back")}</button><button class="primary" data-action="desktop-add-panel">${studioT("Add demo")}</button>`);
- }else if(button.dataset.action==='desktop-add-panel'){
-  event.stopImmediatePropagation();
-  try{await queueSave();const result=await api('POST','/desktop/panels',{name:$('#desktop-panel-name').value,count:Number($('#desktop-panel-count').value)});adoptStudioState(result);configuration=result.configuration;$('#modal').close();render();}catch(error){toast(studioError(error.message));}
- }else if(button.dataset.action==='unused-old-desktop-help'){
-  event.stopImmediatePropagation();modal(studioT("Welcome to Studio"),studioT("Design locally."),`<ol><li>${studioT("Open a demo panel and add pages.")}</li><li>${studioT("Demo buttons control the local MQTT lamp.")}</li><li>${studioT("Find sample topics in Settings → MQTT.")}</li><li>${studioT("Load your design in the preview.")}</li></ol><p>${studioT("Designs stay saved when Studio closes.")}</p>`,`<button class="primary" data-action="close">${studioT("Get started")}</button>`);
- }
-},true);
 let desktopPollBusy=false;
 studioPoll(async()=>{
  if(!homeyReady||!studioVisible()||studioOpening||desktopPollBusy)return;desktopPollBusy=true;
