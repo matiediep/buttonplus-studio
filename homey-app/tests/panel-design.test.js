@@ -1430,6 +1430,9 @@ for(const edition of editions){
   const html=ui.panelInspector(p,pg,true);
   assert.match(html,/^<div class="compose-caption module-caption"><div><small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*data-action="compose-close-settings"[^>]*>← Terug<\/button><\/div>[^]*<div class="compose-tabs">/);
   assert.match(ui.designPagePicker(p,pg),/data-action="compose-close-settings" aria-pressed="true"/);
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  const backSelector='#app .module-caption > button[data-action="compose-close-settings"]';
+  for(const state of ['',':hover',':focus-visible'])assert.ok(css.includes(backSelector+state+'{'));
   const moduleSettings=ui.defaultButtonInspector(pg,{name:'Lampen',kind:'lamp'});
   assert.equal(moduleSettings.match(/← Terug/g).length,1);
   assert.match(moduleSettings,/module-caption[^]*<small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*Sjabloon[^]*Paginanaam/);
