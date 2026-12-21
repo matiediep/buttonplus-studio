@@ -146,6 +146,26 @@ for (const sourceRoot of roots) {
   assert.equal(Pages.overviewShortcutAction(savedPage.devices[index],Pages.overviewShortcuts.primary),closing);
  });
 
+ test(title+' sends tile states only on request and keeps the original position binding',async()=>{
+  for(const slots of [[1,2,3],[1,2,3,4,5]]){
+   const firmware='0.3.363';
+   const options={id:'tile-panel',name:'Panel',slots,firmware,catalog:{devices:[homey[1]]},weather:[],clock:climate,t:key=>key};
+   const state=Starter.create(structuredClone(base),options);
+   const template=state.pageTemplates.find(item=>item.kind==='cover');
+   const info={firmware,connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]};
+   const compile=()=>compileDesign(validateState(structuredClone(state)),options.id,{info},undefined,undefined,{...climate,langCode:'nl'});
+   const original=await compile();
+   template.overview='percentage';
+   assert.ok(original.wire.equals((await compile()).wire));
+   template.overview='status';
+   const status=await compile();
+   assert.ok(!original.wire.equals(status.wire));
+   assert.ok(status.wire.includes(Buffer.from('Half open')));
+   assert.deepEqual(status.values,original.values);
+   template.overview='other';
+   assert.throws(()=>validateState(state),/tegel/i);
+  }
+ });
  test(title+' compiles Coverings after install and reset for all available button layouts',async()=>{
   const firmware='0.3.211';
   const coverShortcut=load('settings/icon-library').get('home-color-cover');
