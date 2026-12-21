@@ -636,24 +636,28 @@ function panelLinkControls(p,pg,part){
     ${cmd('codes',studioT('PIN-scherm instellen'),'','quiet')}`:''}`:''}`}</div>`;
 }
 
-/** Offer equally weighted page actions. Only built-in modules start a fresh design. */
+/** Show each built-in module with the same icon as its default page button. */
 function panelPageChoices(p){
- const label=studioT('Kant-en-klare module toevoegen');
+ const disabled=p.pages.length>=15?'disabled':'';
+ const modules=modulePageKinds.map(kind=>{
+  const icon=iconImage(DevicePages.shortcutIcons[kind],'#126c58');
+  const label=esc(studioT(pageTemplateTitles[kind]));
+  return `<button type="button" class="compose-module-option" data-action="compose-module" data-value="${esc(kind)}" ${disabled}>
+   <span aria-hidden="true">${icon}</span>${label}</button>`;
+ });
  return `<h2>${studioT('Pagina toevoegen')}</h2>
-  ${panelCommand('blank',studioT('Lege pagina'))}
-  ${panelCommand('copy',studioT('Bestaande pagina kopiëren'),'','',p.pages.length>=15?'disabled':'')}
-  <div class="compose-module-choice">
-   <select data-compose-module aria-label="${esc(label)}">
-    <option value="">${esc(label)}</option>
-    ${modulePageKinds.map(kind=>actionOption(kind,studioT(pageTemplateTitles[kind]))).join('')}
-   </select>
-  </div>`;
+  ${panelCommand('blank',studioT('Lege pagina'),'','',disabled)}
+  ${panelCommand('copy',studioT('Bestaande pagina kopiëren'),'','',disabled)}
+  <section class="compose-module-list" aria-labelledby="compose-module-title">
+   <h3 id="compose-module-title">${esc(studioT('Kant-en-klare module toevoegen'))}</h3>
+   ${modules.join('')}
+  </section>`;
 }
 
 /** Keep a fresh module in the inspector until the source form validates it. */
-function startModulePage(input,p,pg){
- const kind=input.value;
- if(!input.isConnected||panel()!==p||page()!==pg||panelDesign.mode!=='add'||p.pages.length>=15||!modulePageKinds.includes(kind))return;
+function startModulePage(button,p,pg){
+ const kind=button.dataset.value;
+ if(!button.isConnected||panel()!==p||page()!==pg||panelDesign.mode!=='add'||p.pages.length>=15||!modulePageKinds.includes(kind))return;
  try{
   const used=new Set(p.pages.map(item=>DevicePages.templateNameKey(item.name)));
   const title=studioT(pageTemplateTitles[kind]);
@@ -672,7 +676,6 @@ function startModulePage(input,p,pg){
   render();
   focusDesignSettings();
  }catch(error){toast(studioError(error.message));}
- finally{input.value='';}
 }
 
 /** PIN prompts and the start page belong to the shared design. Hardware stays with the owner. */
@@ -1394,7 +1397,8 @@ async function panelDesignAction(b,command,value){
   case 'codes':
    showPanelDesign('manage');
    revealPanelPinSettings();break;
-  case 'live':case 'edit':case 'add':showPanelDesign(command);break;
+  case 'add':showPanelDesign(command);focusDesignSettings();break;
+  case 'live':case 'edit':showPanelDesign(command);break;
   case 'select':
    if(Number(value)<0){
     if(!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
@@ -1430,6 +1434,7 @@ async function panelDesignAction(b,command,value){
     else open();
    }
    break;
+  case 'module':return startModulePage(b,p,pg);
   case 'copy':return openPageCopy(p);
   case 'blank':case 'rename':namePanelPage(p,pg,command);break;
   case 'home':selectPage(DevicePages.startPage(p,state).id);break;
@@ -1480,7 +1485,6 @@ function panelDesignChange(input){
   mark();
   return;
  }
- if(input.hasAttribute('data-compose-module'))return startModulePage(input,p,pg);
  if(input.hasAttribute('data-compose-start-page')){
   if(panelDesign.mode==='manage')choosePanelStartPage(p,value);
   input.value=DevicePages.startPage(p,state)?.id||'';

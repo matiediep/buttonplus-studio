@@ -19,7 +19,7 @@ for(const edition of editions){
   const state={panels:[p],screens:[],modules:[{id:'m',name:'Keuken'}],pageTemplates:[]};
   const ui=vm.createContext({DevicePages,DisplayModel,TextEncoder,TextDecoder,structuredClone,state,selected:-1,ScreenObjects:require(file('screen-objects')),
    ButtonFaces:require(file('button-faces')),studioActionLocked:()=>false,studioT:key=>key,view:'config',editor:null,api(){},
-   screen:()=>null,moduleBy:id=>state.modules.find(x=>x.id===id),panel:()=>p,page:()=>pg,
+   iconImage:id=>`<img data-icon="${id}">`,screen:()=>null,moduleBy:id=>state.modules.find(x=>x.id===id),panel:()=>p,page:()=>pg,
    document:{addEventListener(){}},render(){},mark(){},selectPage(){},$:()=>null,
    deviceHTML:panel=>String(panel.count),esc:String,actionOption:id=>id,studioError:String,toast:assert.fail});
   ui.document.addEventListener=(type,listener)=>{if(type==='change'&&!ui.actionChange)ui.actionChange=listener;};
@@ -815,12 +815,20 @@ for(const edition of editions){
  test(edition+' opens the plus menu without a cancel bar or draft changes',async()=>{
   const {ui,p,pg}=fixture();
   const before=structuredClone(ui.state);
+  ui.esc=value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;');
   await ui.panelDesignAction({},'add');
   const html=ui.panelInspector(p,pg,true);
-  assert.match(html,/Pagina toevoegen[^]*Lege pagina[^]*compose-copy[^]*Bestaande pagina kopiëren[^]*data-compose-module[^]*<option value="">Kant-en-klare module toevoegen<[^]*Verlichting[^]*Verwarming[^]*Weer/);
+  assert.match(html,/Pagina toevoegen[^]*Lege pagina[^]*compose-copy[^]*Bestaande pagina kopiëren[^]*Kant-en-klare module toevoegen<[^]*Verlichting[^]*Verwarming[^]*Weer/);
   assert.doesNotMatch(html,/Sjabloon gebruiken|Pagina kopiëren|Nieuw sjabloon|Zelf samenstellen|PIN-scherm/);
   assert.doesNotMatch(html,/Annuleren|compose-edit|primary|Module kiezen|<span>Kant-en-klare module/);
-  assert.match(html,/data-compose-module aria-label="Kant-en-klare module toevoegen"/);
+  assert.doesNotMatch(html,/<select|data-compose-module/);
+  const buttons=[...html.matchAll(/data-action="compose-module" data-value="([^"]+)"[^>]*>\s*<span aria-hidden="true"><img data-icon="([^"]+)"><\/span>([^<]+)<\/button>/g)];
+  const kinds=vm.runInContext('modulePageKinds',ui);
+  assert.deepEqual(buttons.map(match=>match[1]),Array.from(kinds));
+  for(const [,kind,icon,title] of buttons){
+   assert.equal(icon,ui.defaultButtonDraft(pg,{kind,name:title}).icons[0]);
+   assert.ok(require(file('icon-library')).get(icon));
+  }
   ui.inspectDesignKey(0);
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
   assert.deepEqual(ui.state,before);
@@ -831,7 +839,7 @@ for(const edition of editions){
    ui.newStudioUuid=require('node:crypto').randomUUID;
    ui.ensureEditorCatalogue=async()=>true;
    await ui.panelDesignAction({},'add');
-   await ui.panelDesignChange({value:kind,isConnected:true,hasAttribute:k=>k==='data-compose-module'});
+   await ui.panelDesignAction({dataset:{value:kind},isConnected:true},'module',kind);
    const draft=vm.runInContext('panelDesign.draft',ui);
    assert.equal(draft.template.kind,kind);
    assert.equal(draft.page.templateId,draft.template.id);
@@ -839,7 +847,7 @@ for(const edition of editions){
    assert.equal(ui.state.pageTemplates.length,0);
    assert.equal(p.pages.length,2);
    await ui.panelDesignAction({},'back');
-   assert.match(ui.panelInspector(p,pg,true),/data-compose-module/);
+   assert.match(ui.panelInspector(p,pg,true),/data-action="compose-module"/);
   }
  });
  test(edition+' adds a validated module and its page together, retaining the previous page on failure',async()=>{
@@ -850,7 +858,7 @@ for(const edition of editions){
   let selected;
   ui.selectPage=id=>{selected=id;};
   await ui.panelDesignAction({},'add');
-  await ui.startModulePage({value:'energy',isConnected:true},p,pg);
+  await ui.startModulePage({dataset:{value:'energy'},isConnected:true},p,pg);
   const draft=vm.runInContext('panelDesign.draft',ui);
   assert.throws(()=>ui.placeTemplatePage(p,draft.template,{existing:draft.page}),/netvermogensbron/);
   assert.equal(ui.state.pageTemplates.length,0);
@@ -868,7 +876,7 @@ for(const edition of editions){
   const saved={id:'lights',kind:'lamp',name:'Verlichting (2)',overview:'status',fields:[],controls:ui.DevicePages.defaultLampControls};
   ui.state.pageTemplates.push(saved);
   await ui.panelDesignAction({},'add');
-  const pick=value=>ui.startModulePage({value,isConnected:true},p,pg);
+  const pick=value=>ui.startModulePage({dataset:{value},isConnected:true},p,pg);
   assert.doesNotMatch(ui.panelPageChoices(p),/saved:|Uit bibliotheek|optgroup|Verlichting \(2\)/);
   await pick('lamp');
   const draft=vm.runInContext('panelDesign.draft',ui);
@@ -883,9 +891,9 @@ for(const edition of editions){
  test(edition+' rejects a stale or full module picker without editing the panel',async()=>{
   const {ui,p,pg}=fixture();
   await ui.panelDesignAction({},'add');
-  await ui.startModulePage({value:'heat',isConnected:false},p,pg);
+  await ui.startModulePage({dataset:{value:'heat'},isConnected:false},p,pg);
   while(p.pages.length<15)p.pages.push({...pg,id:String(p.pages.length)});
-  await ui.startModulePage({value:'heat',isConnected:true},p,pg);
+  await ui.startModulePage({dataset:{value:'heat'},isConnected:true},p,pg);
   assert.equal(vm.runInContext('panelDesign.mode',ui),'add');
   assert.equal(p.pages.length,15);
   assert.equal(ui.state.pageTemplates.length,0);

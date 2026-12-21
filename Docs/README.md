@@ -440,7 +440,8 @@ Gedeelde subpagina’s komen één keer mee. Terug verwijst naar de nieuwe
 herkomst. Dezelfde apparaten blijven gekoppeld. De grens van 15 pagina’s
 geldt voor het hele paneel. Bij onvoldoende ruimte wordt niets toegevoegd.
 
-Kies **Kant-en-klare module toevoegen** voor een nieuwe module. Bestaande
+Klik onder **Kant-en-klare module toevoegen** op de gewenste module. Het
+icoon komt overeen met dat van de standaardpaginaknop. Bestaande
 ontwerpen blijven bewaard. Studio gebruikt hun gegevens intern en biedt
 geen afzonderlijke bibliotheek meer aan. Homey en Desktop bewerken schermen
 direct in het paneel. Home Assistant gebruikt dezelfde editor als Desktop.

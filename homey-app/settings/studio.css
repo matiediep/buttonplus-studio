@@ -2144,16 +2144,20 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
  background:#126c58;border-color:#126c58;color:white
 }
 #app .compose-work button:not(.display-key,.preview-key,.mini-button,.compose-display-hit,.resize-handle){font-size:14px;min-height:36px;padding:8px 12px}
-.compose-module-choice{position:relative;min-width:0}
-#app .compose-module-choice select{
- appearance:none;display:block;width:100%;min-height:36px;margin:0;padding:8px 24px;border:1px solid var(--line);border-radius:9px;
- background:white;color:inherit;font:inherit;font-size:14px;font-weight:600;text-align:center;text-align-last:center;cursor:pointer
+.compose-module-list{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;border-top:1px solid var(--line);padding-top:16px}
+.compose-module-list h3{margin-bottom:4px}
+#app .compose-work .compose-module-list button{
+ display:grid;grid-template-columns:32px minmax(0,1fr) 12px;align-items:center;gap:12px;
+ min-height:46px;padding:6px 15px 6px 9px;border:1px solid var(--line);border-radius:9px;
+ background:white;text-align:left;color:inherit;font-weight:600;white-space:normal
 }
-#app .compose-module-choice select:hover{border-color:#8da79f;background:#f0f7f4}
-.compose-module-choice::after{
- content:"";position:absolute;top:50%;right:14px;width:7px;height:7px;border:solid currentColor;
- border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none
+.compose-module-option>span{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#e8f5ee}
+.compose-module-option .builtin-icon{width:24px;height:24px}
+.compose-module-option::after{
+ content:"";justify-self:center;width:7px;height:7px;border:solid #608179;border-width:2px 2px 0 0;transform:rotate(45deg)
 }
+#app .compose-module-list button:enabled:hover{border-color:#8da79f;background:#f0f7f4}
+#app .compose-module-list button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 #app .compose-inspector{padding:18px;gap:14px;scroll-margin-top:12px}
 #app .compose-inspector:focus{outline:none}
 #app .compose-caption{margin:-18px -18px 0;padding:14px 18px;background:#edf5f2;border-bottom:1px solid #d2e0dc;display:grid;gap:4px}
