@@ -874,6 +874,13 @@ for(const edition of editions){
    ui.mark=()=>ui.designRevision++;
    ui.resetPreviewHistory=()=>{};
    ui.inspectDesignKey(index);
+   const gesture=DevicePages.navigationGestures[index%4];
+   ui.mainButtonRgbAvailable=()=>true;
+   await ui.panelDesignAction({},'gesture',gesture);
+   const html=ui.panelInspector(p,pg,true);
+   const menu=ui.panelObjectControls().slice(ui.panelObjectControls().indexOf('<details'));
+   assert.ok(html.includes(menu));
+   assert.doesNotMatch(html,/compose-action-list/);
    assert.match(ui.panelObjectControls(),/summary class="object-plus"[\s\S]*compose-link-module[\s\S]*compose-choose-action/);
    await ui.panelDesignAction({},'link-module');
    assert.doesNotMatch(ui.panelPageChoices(p),/compose-blank|compose-copy/);
@@ -892,7 +899,7 @@ for(const edition of editions){
    place();
    const route=p.pages[0].navigation[button];
    assert.equal(route.page,p.pages[2].id);
-   assert.equal(route.gesture,'click');
+   assert.equal(route.gesture,gesture);
    assert.equal(Object.keys(p.pages[0].navigation).length,1);
    if(index>=2){
     assert.equal(route.localButton,true);
@@ -1674,6 +1681,10 @@ for(const edition of editions){
   assert.equal(DevicePages.shortcutFace(state,p,pg,button),undefined);
   assert.equal(draft.icons[0],'bulb');
   assert.equal(DevicePages.activeNavigationEntry(state,p,pg,button).gesture,'click');
+  const other=DevicePages.navigationKeys(p)[5];
+  assert.ok(ui.linkPanelButton({page:pg.id,button:other,gesture:'double'},target.id));
+  assert.equal(DevicePages.activeNavigationEntry(state,p,pg,other).gesture,'double');
+  assert.equal(copy.icons[0],'sun');
  });
  test(edition+' keeps page copying in Add page and removes the design shelf',()=>{
   const {ui,p}=fixture();
@@ -1766,7 +1777,12 @@ for(const edition of editions){
     assert.match(ui.panelInspector(p,pg,true),/editing-on\|\|/);
    }
    await ui.panelDesignAction({},'gesture','double');
-   assert.match(ui.panelInspector(p,pg,true),/editing-none/);
+   assert.match(ui.panelInspector(p,pg,true),/summary class="object-plus"/);
+   ui.numericTarget=()=>null;
+   ui.redrawEditorAt=()=>{};
+   await ui.panelDesignAction({dataset:{}},'choose-action','screen');
+   assert.equal(ui.ButtonFaces.action(ui.buttonActionDraft(),side,'double'),'screen');
+   ui.ButtonFaces.setAction(ui.buttonActionDraft(),side,'none','double');
    await ui.panelDesignAction({},'gesture','click');
    assert.match(ui.panelInspector(p,pg,true),/editing-on\|\|/);
    assert.equal(ui.editor,draft);
@@ -1790,7 +1806,11 @@ for(const edition of editions){
   ui.moduleEditor=()=>ui.editor.moduleGroup;
   ui.inspectDesignKey(3);
   await ui.panelDesignAction({},'gesture','double');
-  await ui.panelDesignAction({},'choose-action','mqtt');
+  ui.NumericActions=require(file('numeric-actions'));
+  ui.numericTarget=()=>null;
+  ui.redrawEditorAt=()=>{};
+  await ui.panelDesignAction({dataset:{}},'choose-action','screen');
+  assert.equal(ui.ButtonFaces.action(ui.buttonActionDraft(),1,'double'),'screen');
   assert.match(ui.panelInspector(p,pg,true),/inline-1-double/);
   assert.equal(ui.editor.placement.slot,0);
   assert.equal(ui.editor.moduleSide,1);

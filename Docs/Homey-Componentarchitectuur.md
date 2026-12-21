@@ -14,6 +14,10 @@ De componenten hieronder zijn verantwoordelijkheidsgebieden. Elke component is v
 | **Homey-paneeladapter** | Registreert gekoppelde panelen als Homey-apparaat. Beheert de Homey-koppel- en reparatiestappen, koppelt fysieke identiteit aan het Homey-device en vertaalt paneelstatus naar beschikbaarheid en capabilities. Gebruikt detectie om adreswijzigingen te verwerken. | Geeft het geregistreerde paneel en zijn Homey-status door en vertaalt capability-wijzigingen naar paneelopdrachten. De beveiligde koppeling en het draadprotocol horen bij de paneelverbinding. [Driver](../homey-app/drivers/panel_hardware/driver.js), [device](../homey-app/drivers/panel_hardware/device.js), [detectie](../homey-app/lib/StudioPanelDiscovery.js) |
 | **Homey-integratie** | Leest Homey-apparaten, capabilities, zones, logische variabelen en beschikbare Flows. Beheert SDK-abonnementen, voert Homey-opdrachten uit en registreert de Studio Flow-kaarten, hun argumenten en triggers. | Biedt bronwaarden, abonnementen, apparaatopdrachten en Flow-acties. Een Flow-kaart voor paneelbediening gebruikt dezelfde bedieningsfunctie als de editor. [Homey API](../homey-app/lib/StudioHomeyApi.js), [Flow-kaarten](../homey-app/lib/StudioFlows.js) |
 
+### Een knopactie toevoegen
+
+De Studio-editor gebruikt hetzelfde plusmenu onder het paneel en bij een leeg kliktype in **Acties**. De keuze geldt voor 1×, 2×, 3× of lang indrukken. Een kant-en-klare module is alleen beschikbaar op een volledig vrije knop. De koppeling gebruikt het gekozen kliktype. Het openen van het menu vraagt geen apparaatgegevens op. Een keuze bewerkt het lopende ontwerp en laat acties bij andere kliktypen staan.
+
 ### Schakelacties kiezen
 
 De gedeelde editor toont bij inschakelen, uitschakelen en wisselen alleen schrijfbare ja/nee-functies met een uitleesbare stand. De standaardfunctie `onoff` en haar subkanalen kunnen ook zonder terugmelding expliciet aan of uit. Wisselen vereist altijd terugmelding. Een drukknop (`button` of `button.*`) geeft een eenmalige opdracht en hoort niet bij deze keuzes.

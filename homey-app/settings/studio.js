@@ -1504,7 +1504,7 @@ function screenAddMenu(items) {
  return studioAddMenu(items,studioT('Object toevoegen'),editor?.inlineKey);
 }
 
-/** Share the footer menu between object editing and empty panel keys. */
+/** Share the add menu between object editing and empty panel actions. */
 function studioAddMenu(items,title,compact){
  const label=esc(title);
  const icon='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -2428,12 +2428,12 @@ function releasedObjectClick(down,up,moved){
   Math.hypot(up.clientX-down.clientX,up.clientY-down.clientY)<4;
 }
 document.addEventListener('pointerdown',event=>{
- const menu=$(':is(#modal[open],.compose-foot) .screen-add-menu[open]');
+ const menu=$(':is(#modal[open],.compose-foot,.compose-inspector) .screen-add-menu[open]');
  if(menu&&!menu.contains(event.target))menu.open=false;
 });
 
 document.addEventListener('click',event=>{
- const menu=$(':is(#modal[open],.compose-foot) .screen-add-menu[open]');
+ const menu=$(':is(#modal[open],.compose-foot,.compose-inspector) .screen-add-menu[open]');
  if(!menu)return;
  const item=event.target.closest('.screen-add-options button');
  if(item||!menu.contains(event.target))menu.open=false;
@@ -2442,7 +2442,7 @@ document.addEventListener('click',event=>{
 
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
- const menu=$(':is(#modal[open],.compose-foot) .screen-add-menu[open]');
+ const menu=$(':is(#modal[open],.compose-foot,.compose-inspector) .screen-add-menu[open]');
  if(!menu)return;
  event.preventDefault();
  menu.open=false;
