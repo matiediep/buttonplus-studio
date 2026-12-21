@@ -2401,7 +2401,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-free-key .free-canvas-field > .resize-handle{width:min(6px,30%);height:min(6px,30%)}
 .compose-free-key .free-canvas-field:focus-visible{outline:1px solid #71e7b2;outline-offset:-1px}
 .compose-vacant .mini-bottom{visibility:hidden}
-.compose-vacant .mini-screen:after{content:'＋';position:absolute;inset:0;display:grid;place-items:center;color:#bcd3d2;font-size:18px}
 /* The editable canvas is present from the first render, even without keyboard focus. */
 #app .compose-device > .display-housing > .canvas,
 #app .compose-device [aria-pressed=true],#app .compose-device .preview-key:hover{outline:2px solid #65caa7}
