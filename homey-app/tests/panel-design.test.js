@@ -509,6 +509,13 @@ for(const edition of editions){
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
   assert.doesNotMatch(css,/\.compose-vacant[^{]*\{[^}]*content:\s*['"][＋+]/);
  });
+ test(edition+' spaces standalone panel sections like grouped settings with or without Ethernet',()=>{
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  const gap=css.match(/\.compose-panel-options \.configuration-cards\{[^}]*gap:([\d.]+px)/)[1];
+  const rule=css.split('}').find(block=>block.includes('.compose-panel-options .panel-settings>.screen-editor-sections'));
+  assert.ok(rule?.includes('margin-top:'+gap));
+  assert.ok(rule.includes('[data-ethernet-panel]:not(:empty)'));
+ });
 
  test(edition+' sizes source buttons to their labels and wraps narrow picker rows',()=>{
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
