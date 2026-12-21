@@ -146,7 +146,22 @@ function availableModuleLayouts(capability) {
  return layouts.filter(layout=>layout==='read-left'||layout==='read-right');
 }
 
-// Open the source list for the current gesture or value.
+// Exclude the two sources that have their own picker tabs.
+function pickerDevices(){
+ return catalog.devices.filter(device=>![DisplayModel.VARIABLE_SOURCE_ID,SystemValues.id].includes(device.id));
+}
+
+// Share the variable list between insertion and editing.
+function variableChoices() {
+ const variableId=DisplayModel.VARIABLE_SOURCE_ID;
+ return (catalog.devices.find(device=>device.id===variableId)?.capabilities || []).map(capability=>({
+  value:`${variableId}|${capability.id}`, name:capability.title, zone:null, capability,
+  title:studioT({number:'Getal',string:'Tekst',boolean:'Ja/nee'}[capability.type]),
+  search:deviceSearchText(capability.title),
+ }));
+}
+
+// Choose a source for an existing field or button.
 function openDevicePicker(kind, opener) {
  if (kind === 'new-module-device') {
   const zones = new Map((catalog.zones || []).map(zone => [zone.id, zone.name]));
@@ -199,13 +214,9 @@ function openDevicePicker(kind, opener) {
  if(studioSourceLocked(current))return;
  const reading = !gesture;
  const variableId = DisplayModel.VARIABLE_SOURCE_ID;
- const choices = deviceChoices(catalog.devices.filter(device=>![variableId,SystemValues.id].includes(device.id)), accepts, reading);
+ const choices = deviceChoices(pickerDevices(), accepts, reading);
  const panelValues = reading ? panelValueChoices(accepts) : [];
- const variables = reading ? (catalog.devices.find(device=>device.id===variableId)?.capabilities || []).map(capability=>({
-  value:`${variableId}|${capability.id}`, name:capability.title, zone:null, capability,
-  title:studioT({number:'Getal',string:'Tekst',boolean:'Ja/nee'}[capability.type]),
-  search:deviceSearchText(capability.title),
- })) : [];
+ const variables = reading ? variableChoices() : [];
  const sourceKind = !reading ? 'devices' :
   current?.startsWith(SystemValues.id+'|') ? 'panel' :
   current?.startsWith(variableId+'|') ? 'variables' : choices.length ? 'devices' : 'panel';
@@ -233,6 +244,7 @@ function showDevicePicker(session) {
    <button type="button" data-picker-source-kind="panel">Button+</button>
    ${choices.length ? `<button type="button" data-picker-source-kind="devices">${studioT("Apparaatwaarden")}</button>` : ''}
    ${catalog.devices.some(device=>device.id===variableId) ? `<button type="button" data-picker-source-kind="variables">${studioT("Homey-variabelen")}</button>` : ''}
+   ${session.addMqtt ? '<button type="button" data-new-mqtt-value>MQTT</button>' : ''}
   </div>` : ''}
   <label class="field device-picker-search"><span>${studioT("Zoeken")}</span><input type="search" id="device-search" placeholder="${studioT("Bijv. Keuken, temperatuur of volume")}" autocomplete="off"></label>
   <label class="field" data-device-filter><span>${studioT("Ruimte")}</span><select id="device-zone">${zoneOptions}</select></label>
@@ -266,9 +278,6 @@ function renderDeviceChoices(increment = false) {
  const results = isPanel ? devicePickerSession.panelValues.filter(choice=>words.every(word=>choice.search.includes(word))) :
   searchDeviceChoices(isVariables ? devicePickerSession.variables : devicePickerSession.choices,
    query, isVariables ? 'device' : devicePickerSort, zone);
- if(!isPanel&&!isVariables&&!zone&&devicePickerSession.pinnedChoices){
-  results.unshift(...devicePickerSession.pinnedChoices.filter(choice=>words.every(word=>choice.search.includes(word))));
- }
  const shown = results.slice(0, devicePickerSession.limit);
  devicePickerSession.shown = shown;
  list.innerHTML = shown.map((choice, index) => {
@@ -315,6 +324,10 @@ devicePicker.addEventListener('click', event => {
  const button = event.target.closest('button');
  if (!button) return;
  if (button.hasAttribute('data-close-device-picker')) devicePicker.close();
+ else if (button.hasAttribute('data-new-mqtt-value') && devicePickerSession?.editor===editor) {
+  devicePicker.close();
+  devicePickerSession.addMqtt?.();
+ }
  else if (button.dataset.pickerSourceKind && button.dataset.pickerSourceKind!==devicePickerSession.sourceKind) {
   devicePickerSession.sourceKind=button.dataset.pickerSourceKind;
   $('#device-search').value='';

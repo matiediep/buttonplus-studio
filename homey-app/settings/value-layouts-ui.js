@@ -2,27 +2,42 @@
 
 let valueLayoutSession;
 
+// Offer all readable sources before choosing the presentation.
 function pickLayoutSource(opener, applyChoice) {
- const devices=catalog.homey===false?[]:catalog.devices.filter(device=>![DisplayModel.VARIABLE_SOURCE_ID,SystemValues.id].includes(device.id));
- const choices=deviceChoices(devices,capability=>capability.getable,true);
+ const choices=deviceChoices(pickerDevices(),capability=>capability.getable,true);
  for(const choice of choices){
   const templates=DeviceTemplates.available(choice.capability);
   if(templates.length)choice.search+=' '+deviceSearchText(templates.map(({name})=>name+' '+studioT(name)).join(' '));
  }
- const pinnedChoices=[['date','Datum'],['time','Tijd']].map(([kind,label])=>{
-  const title=studioT(label);
-  return {local:kind,value:SystemValues.id+'|'+kind,name:'Button+',title,
-   capability:{id:kind,type:'string'},search:deviceSearchText('Button+ '+title)};
- });
- showDevicePicker({opener,editor,choices,pinnedChoices,sourceKind:'devices',title:studioT('Kies een apparaatwaarde'),
-  applyChoice,redrawOnChoose:false});
+ const panelValues=panelValueChoices(capability=>capability.getable);
+ for(const entry of panelValues){
+  if(['date','time'].includes(entry.capability.id))entry.local=entry.capability.id;
+ }
+ showDevicePicker({opener,editor,choices,reading:true,kind:'screen-value',variables:variableChoices(),panelValues,
+  sourceKind:choices.length?'devices':'panel',title:studioT('Kies een waarde'),
+  addMqtt:mqttValueBroker('screen')?addScreenMqttValue:null,applyChoice,redrawOnChoose:false});
 }
 
+// A bare reading uses the same dimensions for every source.
+function plainScreenValue(source){
+ return {type:'value',source,text:'',x:10,y:45,width:45,boxHeight:52,fontFamily:'roboto',fontPixels:'auto',align:1,showUnit:true};
+}
+
+// MQTT topics are configured in the object editor before a reading is available.
+function addScreenMqttValue(){
+ const broker=mqttValueBroker('screen');
+ if(!broker)return;
+ const config={...mqttDefault(),broker:broker.brokerid};
+ addScreenElement({...plainScreenValue(MqttModel.encode(config)),valueFormat:'raw',textFit:DisplayModel.defaultTextFit(config.type)});
+}
+
+// Keep the initial suggestion marked when the user changes the layout.
 function openValueLayouts(choice) {
  const device=catalog.devices.find(entry=>choice.value.startsWith(entry.id+'|'));
  const template=DeviceTemplates.available(choice.capability).find(layout=>['shade-position','now-playing'].includes(layout.id));
- valueLayoutSession={choice,battery:ValueLayouts.batterySource(device,choice),
-  id:choice.local||template?.id||ValueLayouts.recommend(choice.capability),editor};
+ const layout=ValueLayouts.recommend(choice.capability);
+ const recommended=choice.local||template?.id||(layout==='generic'?'plain':layout);
+ valueLayoutSession={choice,battery:ValueLayouts.batterySource(device,choice),recommended,id:recommended,editor};
  let dialog=$('#value-layout-picker');
  if(!dialog){
   dialog=document.createElement('dialog');
@@ -49,6 +64,7 @@ function valueLayoutObjects() {
 // Build a template without changing the saved design.
 function draftValueLayout() {
  const {id,choice,settings,icon,battery,showBattery,batteryBands,barAppearance}=valueLayoutSession;
+ if(id==='plain')return [plainScreenValue(choice.value)];
  if(choice.local){
   const source=settings?.clockFormat||SystemValues.clockLineFormats[choice.local][0][0];
   return ScreenObjects.dateTimeLine(choice.local,source,icon);
@@ -70,7 +86,7 @@ function valueLayoutBands(kind) {
 
 function deviceTemplateFields(){
  const {id,choice,settings}=valueLayoutSession;
- const devices=catalog.devices.filter(device=>![DisplayModel.VARIABLE_SOURCE_ID,SystemValues.id].includes(device.id));
+ const devices=pickerDevices();
  const primary=DeviceTemplates.primaryField(id,choice,devices,settings?.templateSources?.primary);
  return [primary,...(primary.value?DeviceTemplates.fields(id,primary.value,devices,settings?.templateSources):[])];
 }
@@ -93,14 +109,14 @@ function deviceTemplateValid(){
 }
 
 function renderValueLayoutOptions(capability,recommended,id){
- const available=ValueLayouts.available(capability);
+ const available=[{id:'plain',name:'Alleen waarde'},...ValueLayouts.available(capability),...DeviceTemplates.layouts];
  const layouts=available.filter(layout=>layout.id!==recommended);
  const groups=[
   ['Voorgesteld',available.filter(layout=>layout.id===recommended)],
-  ['Meetwaarden',layouts.filter(layout=>['temperature','battery','humidity','power','generic'].includes(layout.id))],
+  ['Meetwaarden',layouts.filter(layout=>['plain','temperature','battery','humidity','power','generic'].includes(layout.id))],
   ['Niveaus',layouts.filter(layout=>ValueLayouts.isMeterLayout(layout.id))],
   ['Status en signalen',layouts.filter(layout=>['status','traffic','traffic-exact','countdown','trend'].includes(layout.id))],
-  ['Apparaatsjablonen',DeviceTemplates.layouts],
+  ['Apparaatsjablonen',layouts.filter(layout=>Object.hasOwn(DeviceTemplates.titles,layout.id))],
  ];
  return groups.filter(([,entries])=>entries.length).map(([title,entries])=>
   `<optgroup label="${esc(studioT(title))}">${entries.map(layout=>actionOption(layout.id,studioT(layout.name),id)).join('')}</optgroup>`).join('');
@@ -149,7 +165,7 @@ function renderValueLayoutPreview() {
 
 function renderValueLayouts() {
  const {choice,id,settings,icon,battery,showBattery}=valueLayoutSession,c=choice.capability;
- const recommended=ValueLayouts.recommend(c);
+ const {recommended}=valueLayoutSession;
  const limits={...ValueLayouts.defaults(id,c),...settings};
  const bounded=id==='countdown'||ValueLayouts.isMeterLayout(id);
  const barAppearance=id==='level-bars'?(valueLayoutSession.barAppearance??={colorScale:ValueLayouts.barColorScale(),color:'#65D9D1'}):null;
@@ -208,28 +224,31 @@ function renderValueLayouts() {
   <button type="button" data-value-layout-icon aria-haspopup="dialog">${studioT('Icoon wijzigen')}</button>
   ${icon?`<button type="button" data-value-layout-reset-icon>${studioT('Standaardicoon herstellen')}</button>`:''}
  </div>`;
- $('#value-layout-picker').innerHTML=`<div class="modalhead"><div><h2 id="value-layout-title">${studioT('Apparaten')}</h2>
+ $('#value-layout-picker').innerHTML=`<div class="modalhead"><div><h2 id="value-layout-title">${studioT('Waarde')}</h2>
   <p>${esc(subtitle)}</p></div>
   <button type="button" data-value-layout-close aria-label="${studioT('Venster sluiten')}">✕</button></div>
  <div class="modalbody value-layout-body">
   <div class="date-time-template value-layout-preview-wrapper"><div id="value-layout-preview" class="date-time-template-lcd firmware-display" role="img"
     aria-label="${studioT('Voorbeeld hoofdscherm')}"></div>${id==='energy-flow'?`<p data-energy-flow-example hidden>${studioT('Voorbeeldwaarden')}</p>`:''}</div>
   <div class="value-layout-fields">
-   ${formats?`<label class="field"><span>${studioT('Weergave')}</span><select data-value-layout-clock-format>
+   ${formats?`<label class="field"><span>${studioT('Indeling')}</span><select data-value-layout-kind>
+    ${actionOption(choice.local,studioT(choice.local==='date'?'Datum':'Tijd'),id)}${actionOption('plain',studioT('Alleen waarde'),id)}
+   </select></label>`:''}
+   ${formats?id==='plain'?'':`<label class="field"><span>${studioT('Weergave')}</span><select data-value-layout-clock-format>
     ${formats.map(([source,label])=>actionOption(source,studioT(label),settings?.clockFormat||formats[0][0])).join('')}
    </select></label>`:`<label class="field"><span>${studioT('Indeling')}</span><select data-value-layout-kind>
     ${renderValueLayoutOptions(c,recommended,id)}
    </select></label>`}
-   ${template?templateFields():traffic?trafficFields():id==='power'?bandFields('power'):id==='battery'?'':iconField()}
+   ${template?templateFields():traffic?trafficFields():id==='power'?bandFields('power'):id==='battery'||id==='plain'?'':iconField()}
    ${['energy-flow','now-playing'].includes(id)?iconField():''}
    ${id==='air-quality'?`<div class="value-layout-limits">
     ${(settings?.thresholds||[800,1000,1400]).map((threshold,i)=>`<label class="field"><span>${studioT('Grens ⟦0⟧ (ppm)',{0:i+1})}</span>
      <input type="number" min="1" step="any" value="${Number.isFinite(threshold)?threshold:''}" data-device-template-threshold="${i}"></label>`).join('')}
     </div>`:''}
    ${template?`<p class="error" role="alert" hidden data-device-template-error></p>`:''}
-   ${!template&&id!=='battery'&&battery?`<label class="toggleline"><input type="checkbox" data-value-layout-battery ${showBattery?'checked':''}>
+   ${id!=='plain'&&!template&&id!=='battery'&&battery?`<label class="toggleline"><input type="checkbox" data-value-layout-battery ${showBattery?'checked':''}>
     ${studioT('Accuniveau toevoegen')}</label>`:''}
-   ${!template&&(id==='battery'||showBattery&&battery)?bandFields('battery'):''}
+   ${id!=='plain'&&!template&&(id==='battery'||showBattery&&battery)?bandFields('battery'):''}
    ${bounded?`<div class="value-layout-limits">${id==='countdown'?'':field('min','Ondergrens')}${field('max',
     id==='countdown'?'Totale duur (optioneel)':'Bovengrens')}</div>`:''}
    ${barAppearance?colorScaleFields(barAppearance,c,{includeIcon:false,percentage:true})+
@@ -265,7 +284,7 @@ function setTrafficRow(index,fields) {
 function insertValueLayout() {
  if(valueLayoutSession?.editor!==editor||!deviceTemplateValid())return;
  const objects=valueLayoutObjects(),items=editor.item.elements;
- const total=items.filter(entry=>!entry.allScreens).length+objects.length;
+ const total=items.filter(entry=>!entry.allScreens).length+objects.length+(editor.item.backgroundId||editor.item.background?1:0);
  if(total>40){
   const message=$('#value-layout-picker .value-layout-message');
   message.textContent=studioT('Maximaal 40 onderdelen per hoofdscherm.');
@@ -282,8 +301,7 @@ document.addEventListener('click',async event=>{
  const button=event.target.closest('[data-open-value-layouts],[data-value-layout-close],[data-value-layout-icon],[data-value-layout-reset-icon],[data-value-band-icon],#add-value-layout');
  if(!button||button.disabled)return;
  if(button.hasAttribute('data-open-value-layouts')){
-  if(catalog.homey===false)pickLayoutSource(button,openValueLayouts);
-  else await openWithEditorCatalogue(button,()=>pickLayoutSource(button,openValueLayouts));
+  await openWithEditorCatalogue(button,()=>pickLayoutSource(button,openValueLayouts));
  }else if(button.hasAttribute('data-value-layout-close'))$('#value-layout-picker').close();
  else if(button.hasAttribute('data-value-layout-icon')){
   const session=valueLayoutSession;
