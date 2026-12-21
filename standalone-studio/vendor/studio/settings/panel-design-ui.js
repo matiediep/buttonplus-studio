@@ -1216,22 +1216,36 @@ function panelTestDetail(p,pg){
 
 /** Show only controls relevant to the selection below the shared toolbar. */
 function panelDesignView(p,pg,remote){
- const mode=panelDesign.mode,cmd=panelCommand;
+ const mode=panelDesign.mode;
  const toolbar=panelDesignToolbar(p,pg);
  if(mode==='sample')return toolbar+panelSample(p,pg);
- const detail=panelTestDetail(p,pg),editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
+ const editable=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
  if(editable)prepareAssignedPanelAction(p,pg);
- const draft=panelDesign.draft;
- const tools=!draft&&mode==='edit'?(editable||editor?.defaultButton?panelObjectControls():selectedPanelLink(p,pg)?panelLinkTools():''):'';
- const preview=editor?.defaultButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):detail||!editable?deviceHTML(p,pg,false,detail):panelCanvas(p,pg);
  return `${toolbar}
-  <div class="compose-work"><section class="box previewbox panel-page-preview">${draft?designPagePicker({...p,pages:[...p.pages,draft.page]},draft.page):designPagePicker(p,pg)}
-   <div class="previewwrap" data-compose-canvas ${draft||mode==='template-settings'?'inert':''}>${preview}</div>
-   ${mode==='edit'&&!detail&&!editor?.defaultButton?panelTestBar(p,pg):''}
-   ${draft?'':detail?`<div class="compose-foot">${cmd('end-test','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}
+  <div class="compose-work"><section class="box previewbox panel-page-preview">${panelDesignPreview(p,pg,editable)}
   </section><section class="box compose-inspector" tabindex="-1">
    ${mode==='manage'?panelOptions(p,remote):panelInspector(p,pg,editable)}
    </section></div>`;
+}
+
+/** Redraw just the test surface when the active device form must keep its rows and focus. */
+function refreshPanelTestPreview(p,pg){
+ const preview=document.querySelector('#app .panel-page-preview');
+ if(!preview||!panelTestDetail(p,pg)&&!preview.querySelector('[data-action="compose-end-test"]'))return;
+ preview.innerHTML=panelDesignPreview(p,pg,DevicePages.designTemplate(DevicePages.pageKind(state,pg)));
+ mountDesignKeys();
+}
+
+/** Render the same page picker, simulated keys and test controls with or without an open device form. */
+function panelDesignPreview(p,pg,editable){
+ const mode=panelDesign.mode,cmd=panelCommand,detail=panelTestDetail(p,pg);
+ const draft=panelDesign.draft;
+ const tools=!draft&&mode==='edit'?(editable||editor?.defaultButton?panelObjectControls():selectedPanelLink(p,pg)?panelLinkTools():''):'';
+ const preview=editor?.defaultButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):detail||!editable?deviceHTML(p,pg,false,detail):panelCanvas(p,pg);
+ return `${draft?designPagePicker({...p,pages:[...p.pages,draft.page]},draft.page):designPagePicker(p,pg)}
+   <div class="previewwrap" data-compose-canvas ${draft||mode==='template-settings'?'inert':''}>${preview}</div>
+   ${mode==='edit'&&!detail&&!editor?.defaultButton?panelTestBar(p,pg):''}
+   ${draft?'':detail?`<div class="compose-foot">${cmd('end-test','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}`;
 }
 
 /** Validate changes with the same model used for placing a template, including shared incident pages. */
