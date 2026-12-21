@@ -545,7 +545,7 @@ async function check() {
       ['-Dmain=toggle_test','-Dmain_views_show=test_main_views_show',
         '-Dmain_views_alternate=test_main_views_alternate','-c','tests/button-toggle.c','-o',stubs],
       ['tests/design-firmware.c',...['panel_pin','panel_media_overview','panel_notifications','panel_incidents_render','panel_http_incidents','main_view_format','button_view_format','panel_design','panel_design_format','panel_http_design','main_views','panel_clock','button_views','panel_core','panel_navigation','panel_buttons','panel_lighting','panel_device_page',
-        'panel_sleep','panel_auth','panel_model','panel_incidents','shared_values','font_fit','startup_lights'].map(name=>'main/'+name+'.c'),
+        'panel_sleep','panel_model','panel_incidents','shared_values','font_fit','startup_lights'].map(name=>'main/'+name+'.c'),
         'tests/host/design-store-stub.c',stubs,'-lm',...(process.platform==='darwin'?[]:['-lcrypto']),'-o',binary],
     ]) {
       const results = spawnSync('cc',['-std=c11','-Itests/host','-Imain',...args],{cwd,encoding:'utf8'});

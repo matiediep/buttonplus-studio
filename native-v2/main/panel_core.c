@@ -4,7 +4,6 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_memory_utils.h"
-#include "panel_auth.h"
 #include "panel_design.h"
 #include "panel_temperature.h"
 
@@ -28,7 +27,6 @@ esp_err_t panel_core_init(const char *store, unsigned legacy_front) {
     config = heap_caps_calloc_prefer(1, sizeof(*config), 2,
                                     MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_8BIT);
     if (!config) return ESP_ERR_NO_MEM;
-    panel_auth_set_button_source(panel_core_button_page);
     ESP_LOGI(TAG, "Page config: %u bytes in %s", (unsigned)sizeof(*config),
              esp_ptr_external_ram(config) ? "PSRAM" : "internal RAM");
     partition = store;

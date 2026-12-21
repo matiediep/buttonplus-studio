@@ -2,7 +2,6 @@
 #include "device_list.h"
 #include "button_views.h"
 #include "main_views.h"
-#include "panel_auth.h"
 #include "panel_design.h"
 
 #include <string.h>
@@ -123,7 +122,6 @@ bool panel_core_at_home(void) {
 void panel_core_go_home(void) {
     page_history_count = 0;
     select_page(panel_design_start_page());
-    panel_auth_cancel_inputs();
     panel_core_cancel_clicks();
 }
 
@@ -205,7 +203,6 @@ static void switch_parts(uint8_t target) {
     if (!(parts & DESIGN_PARTS_MASK)) {
         if (target == page_number) {
             select_page(target);
-            panel_auth_cancel_inputs();
             panel_core_cancel_clicks();
         } else panel_core_select(target);
         return;

@@ -1310,7 +1310,7 @@ test('the selected button copies to the opposite side with independent settings'
  const module={
   name:'Volume',left:'Harder',right:'Zachter',
   actions:['adjust|speaker|volume_set|20','adjust|speaker|volume_set|-15'],
-  doubleActions:['next','none'],tripleActions:['none','previous'],holdSteps:[5,3],authenticationRequired:[true,false],
+  doubleActions:['next','none'],tripleActions:['none','previous'],holdSteps:[5,3],
   topLabels:['Links','Rechts'],textsOn:['Aan','Uit'],icons:['sun','moon'],iconsOn:['moon','sun'],
   ledColors:[{on:'soft-blue'},{off:'bright-white'}],
   buttonLayouts:[{type:5,objects:[{type:'text',text:'Harder'}]},null],
@@ -1325,7 +1325,6 @@ test('the selected button copies to the opposite side with independent settings'
  assert.equal(module.right,'Harder');
  assert.deepEqual(module.actions,['adjust|speaker|volume_set|20','adjust|speaker|volume_set|20']);
  assert.deepEqual(module.holdSteps,[5,5]);
- assert.deepEqual(module.authenticationRequired,[true,true]);
  assert.deepEqual(module.doubleActions,['next','next']);
  assert.deepEqual(module.tripleActions,['none','none']);
  assert.deepEqual(module.ledColors,[{on:'soft-blue'},{on:'soft-blue'}]);

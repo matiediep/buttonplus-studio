@@ -81,7 +81,7 @@ function moduleCopyButton() {
 
 const moduleSideDefaults = {
  actions:'none',doubleActions:'none',tripleActions:'none',longpressActions:'none',
- actionTemplates:null,holdSteps:null,authenticationRequired:false,
+ actionTemplates:null,holdSteps:null,
  topLabels:'',textsOn:null,icons:null,iconsOn:null,iconColors:null,iconColorsOn:null,
  faceColors:null,faceColorsOn:null,facePulseColors:null,ledColors:{on:null,off:null},
  buttonLayouts:null,measurements:null,nativeViews:null,backgroundIds:null,

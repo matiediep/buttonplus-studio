@@ -13,9 +13,6 @@ const required = (condition, message) => { if (!condition) throw new Error(messa
 
 /** Checks the actions and gesture settings for a button pair. */
 function validateButtonActions(state,buttons) {
-  required(buttons.authenticationRequired===undefined || Array.isArray(buttons.authenticationRequired)&&
-    buttons.authenticationRequired.length===2&&buttons.authenticationRequired.every(value=>typeof value==='boolean'),
-    'Gebruik per knop een geldig authenticatievinkje.');
   if (buttons.longpressActions !== undefined) {
     required(Array.isArray(buttons.longpressActions) && buttons.longpressActions.length===2 &&
       buttons.longpressActions.every((action,side)=>action==='none' ||
@@ -330,7 +327,6 @@ function validateState(state) {
         Object.keys(settings).length===(hasLength?3:2),'Ongeldige paneelpincodes.');
     }
     required(p.backupFirmware===undefined||BackupFirmware.build(p.backupFirmware)>0,'De firmwareversie in de configuratieback-up wordt niet ondersteund.');
-    required(!require('../settings/authentication-model').check(state,p),require('../settings/authentication-model').check(state,p));
     required(p.mainColor === undefined || /^#[0-9a-fA-F]{6}$/.test(p.mainColor), 'Ongeldige paneelkleur.');
     required(Number.isInteger(p.count) && p.count >= 0 && p.count <= DevicePages.MAX_BARS, 'Kies nul tot vijf knopmodules.');
     required(Array.isArray(p.pages) && p.pages.length >= 1 && p.pages.length <= 15, 'Gebruik één tot vijftien pagina’s per paneel.');
@@ -365,6 +361,7 @@ function validateState(state) {
   // This is the Studio workspace limit. The compiled design has its own panel limit.
   required(new TextEncoder().encode(JSON.stringify(state)).length <= 4 * 1024 * 1024, 'De configuratie is te groot.');
   const validated=clone(state);
+  stripRetiredAccess(validated);
   for (const panel of validated.panels) {
     if (panel.deviceSettings) delete panel.deviceSettings.displayButtonEvents;
   }
@@ -378,6 +375,7 @@ function validateState(state) {
 
 /** Normalizes stored screen elements and optionally drops the obsolete backup source field. */
 function normalizeEditorElements(state,{stripSource=false}={}) {
+  stripRetiredAccess(state);
   const normalize=element=>{
     const normalized=DisplayModel.normalize(element);
     if(stripSource)delete normalized.src;
@@ -389,4 +387,16 @@ function normalizeEditorElements(state,{stripSource=false}={}) {
   if(Array.isArray(state.globalElements))state.globalElements=state.globalElements.map(normalize);
 }
 
-module.exports={validateState,normalizeRetiredGroups,normalizeEditorElements};
+/** Removes obsolete physical lock settings from an owned design or archive copy. */
+function stripRetiredAccess(state) {
+  for (const panel of state.panels||[]) {
+    delete panel.authentication;
+    for (const page of panel.pages||[]) if (page.defaultButton) delete page.defaultButton.authenticationRequired;
+  }
+  for (const template of state.pageTemplates||[]) if (template.defaultButton) delete template.defaultButton.authenticationRequired;
+  for (const item of state.modules||[]) delete item.authenticationRequired;
+  for (const screen of state.screens||[]) if (screen.mainButtons) delete screen.mainButtons.authenticationRequired;
+  return state;
+}
+
+module.exports={stripRetiredAccess,validateState,normalizeRetiredGroups,normalizeEditorElements};

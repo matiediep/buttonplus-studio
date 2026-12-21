@@ -52,7 +52,7 @@ async function test() {
         const stubs = path.join(dir, 'stubs.o'), binary = path.join(dir, 'test');
         cc(['-Dmain=button_toggle_test', '-c', 'tests/button-toggle.c', '-o', stubs]);
         cc(['tests/shared-values.c', 'main/shared_values.c', 'main/button_views.c','main/button_view_format.c', 'main/main_views.c','main/main_view_format.c','main/panel_clock.c',
-            'main/panel_core.c','main/panel_navigation.c','main/panel_buttons.c','main/panel_pin.c','main/panel_lighting.c','main/panel_device_page.c','main/panel_incidents.c','main/panel_notifications.c','main/panel_incidents_render.c','main/panel_http_incidents.c','main/startup_lights.c','main/panel_auth.c', 'main/panel_model.c', 'tests/host/design-stub.c', stubs, ...(process.platform==='darwin'?[]:['-lcrypto']), '-o', binary]);
+            'main/panel_core.c','main/panel_navigation.c','main/panel_buttons.c','main/panel_pin.c','main/panel_lighting.c','main/panel_device_page.c','main/panel_media_overview.c','main/panel_incidents.c','main/panel_notifications.c','main/panel_incidents_render.c','main/panel_http_incidents.c','main/startup_lights.c', 'main/panel_model.c', 'tests/host/design-stub.c', stubs, ...(process.platform==='darwin'?[]:['-lcrypto']), '-o', binary]);
 
         const password = fs.readFileSync(path.join(__dirname, '../../mqtt-demo/.env'), 'utf8')
             .match(/^MQTT_PASSWORD=(.*)$/m)?.[1];

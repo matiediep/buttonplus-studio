@@ -2,7 +2,7 @@
 const ColorPalette = require('../../settings/color-palette');
 
 const createSvgRasterizer = require('./SvgRasterizer');
-const {encodeButtons, encodeMain, iconCode} = require('./encode-views');
+const {encodeButtons, encodeMain} = require('./encode-views');
 const {extendedMediaChoice, firstWideImage} = require('./encode-media-map.cjs');
 const {compile,compileValidated,displayItem} = require('../StudioCompiler');
 const Faces = require('../../settings/button-faces');
@@ -693,29 +693,6 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     wire.writeUInt16LE(minutes(standby.start), 1);
     wire.writeUInt16LE(minutes(standby.end), 3);
     records.push(record(7,0,0,wire));
-  }
-  if(panel.authentication?.enabled){
-    if(!(firmwareBuild>=121))throw new Error('Voor bibliotheekknoppen met authenticatie is paneelfirmware 0.3.121 of nieuwer nodig.');
-    const a=panel.authentication,wire=Buffer.alloc(16+a.steps.length*4+1+maskBytes*pages.length);
-    const mainSlot=mainConnectors[0]?.id;
-    if(mainSlot===undefined)throw new Error('Authenticatie vereist de twee knoppen van het grote scherm.');
-    const masks=pages.map(page=>require('../../settings/authentication-model').pageMask(state,panel,page,mainSlot,bars.map(c=>c.id)));
-    if(a.scope==='buttons'&&masks.every(mask=>mask===0))warnings.add('Er zijn nog geen bibliotheekknoppen beveiligd op dit paneel.');
-    if(a.scope==='buttons'&&masks.every(mask=>!mask))warnings.add('Er zijn nog geen bibliotheekknoppen beveiligd op dit paneel.');
-    wire[0]=extended?3:2;wire[1]=masks.reduce((mask,value)=>mask|value,0);
-    const maskOffset=16+a.steps.length*4;wire[maskOffset]=pages.length;Buffer.concat(masks.map(maskWire)).copy(wire,maskOffset+1);
-    wire[2]=mainSlot;wire[3]=a.steps.length;wire.writeUInt32LE(a.seconds,4);
-    for(const [key,offset]of [['denied',8],['success',12]]){
-      const icon=a[key+'Icon']?wireIcon(a[key+'Icon']):null;
-      wire[offset]=icon===null?255:iconCode(icon);
-      rgb(a[key+'Color']).copy(wire,offset+1);
-    }
-    for(const [i,step]of a.steps.entries()){
-      const offset=16+i*4;wire[offset]={left:1,right:2,either:3}[step.key];
-      wire[offset+1]={click:2,double:3,triple:4,longpress:7}[step.gesture];
-      wire.writeUInt16LE(step.gesture==='longpress'?Math.round(step.seconds*1000):0,offset+2);
-    }
-    records.push(record(10,0,0,wire));
   }
   if (shared.length) records.push(record(2,0,0,encodeMain(0,{objects:shared},pages.length)));
   const alternatePayloads=new Map(alternates.map(({id})=>[id,

@@ -51,7 +51,6 @@ void panel_lights_invalidate_highlights(void);
 void panel_lights_clear_pulses(void);
 void panel_lights_clear_part_pulse(unsigned button_index);
 void panel_lights_button_down(uint8_t button, uint8_t origin, uint8_t flags, uint32_t now);
-void panel_lights_authenticated_down(uint8_t button, uint8_t page, uint8_t flags, uint32_t now);
 void panel_lights_expire_pulse(unsigned button_index, uint32_t now);
 bool panel_lights_render_sleep(void);
 void panel_lights_render(uint32_t now);

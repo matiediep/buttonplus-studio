@@ -2097,7 +2097,7 @@ function selectedPanelButton(p,pg){
  const actions=DevicePages.navigationGestures.map(gesture=>ButtonFaces.action(draft||design,side,gesture)).filter(action=>action!=='none');
  if(actions.some(action=>studioActionLocked(action)))return;
  if(link||actions.length||design&&(!DevicePages.shortcutSlot(state,p,pg,button)||design.backgroundIds?.[side]||
-    Object.values(design.ledColors?.[side]||{}).some(Boolean)||design.authenticationRequired?.[side]))return part;
+    Object.values(design.ledColors?.[side]||{}).some(Boolean)))return part;
 }
 
 /** Clear one key and its route in one undoable change, preserving the adjacent key. */

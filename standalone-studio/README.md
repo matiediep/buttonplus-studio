@@ -431,10 +431,6 @@ Een geslaagde huidige back-up blijft bewaarbaar en exporteerbaar als de oorspron
 
 Deze integratie is Desktop-specifiek. De gedeelde handleidingen NL/EN/FR en de Engelstalige referentie zijn bijgewerkt. De firmware en netwerkprotocollen veranderen niet.
 
-## Authenticatie per bibliotheekknop (paneelfirmware 0.3.121)
-
-Bij Per knop via de bibliotheek staan de beveiligingsvinkjes bij de linker- en rechterknop van het hoofdscherm en de knoppenbalk in Bibliotheek. Ze verschijnen zodra minstens een paneel authenticatie per knop gebruikt. De fysieke paneelselectie is verwijderd; oude fysieke keuzes worden niet automatisch naar gedeelde bibliotheekvinkjes vertaald. De compiler bepaalt de beveiliging per actieve pagina en volgt de gebruikte bibliotheekontwerpen en fysieke aansluitingen. Een beveiligde navigatieknop kan pas na authenticatie wisselen. Het hele paneel beveiligen blijft een aparte modus. De aangepaste gedeelde handleidingen en ontwikkelaarsreferentie staan in beide clients. Beide editors, de compiler en de native invoerblokkering zijn getest; fysiek plaatsen van de nieuwe configuratie is nog niet beproefd.
-
 ## 0.3.6 — USB-herstelkopie uitlezen
 
 De USB-pakketparser is hersteld. Bij gesplitste USB-data en opeenvolgende SLIP-scheidingstekens konden ontvangen bytes opnieuw worden verwerkt. Dat kon een onvolledig of beschadigd pakket veroorzaken. De uitlezer laat maximaal vier pakketten (16 KiB) uitstaan en bevestigt elk ontvangen blok. Overbodige wachttijden en duizenden identieke schermupdates zijn verwijderd. De volledige checksumcontrole wordt niet meer ten onrechte na tien seconden afgebroken; annuleren blijft mogelijk. Onvolledige pakketten blijven geblokkeerd; de foutmelding toont nu de flashpositie en het ontvangen aantal bytes. De controles per leesblok en over de volledige 16 MiB blijven verplicht.
@@ -442,10 +438,6 @@ De USB-pakketparser is hersteld. Bij gesplitste USB-data en opeenvolgende SLIP-s
 Na een leesfout herstart Button+ Studio het paneel bewust om de downloadmodus af te sluiten. Deze herstart gebeurt na de fout en betekent niet dat de normale paneelfirmware door geheugengebrek is vastgelopen. Er worden tijdens het maken van de herstelkopie geen flashschrijfopdrachten verstuurd.
 
 Dit is een Desktop-specifieke USB-correctie. Homey heeft geen USB-uitlezer; de gebruikershandleidingen NL/EN/FR en de ontwikkelaarsreferentie zijn in de gedeelde bron bijgewerkt en gesynchroniseerd. Firmware en netwerkprotocol zijn niet gewijzigd. Zie `validation/usb-read-0.3.6.json` voor de fysieke leescontrole.
-
-## 0.3.5 - lokale paneelauthenticatie
-
-Onder Paneelinstellingen staat Toegangsbeveiliging. Beveilig alle fysieke frontknoppen of geselecteerde knoppen, kies een reeks van 1–5 stappen op de hoofdschermknoppen en een vaste geldigheidsduur. De eerste stap moet op alle actieve pagina’s vrij zijn. Lang indrukken wordt bij loslaten gemeten. Dezelfde reeks vergrendelt een open sessie direct. Optionele iconen en kleuren geven 1 seconde terugmelding. De UI, validatie en encoder zijn gelijk in Desktop en Homey. Firmware 0.3.120 is vereist; het opgeslagen ontwerp bevat de beveiliging en begint vergrendeld na herstart of plaatsing. Deze functie beperkt de fysieke bediening; Button+ Studio-, Flow- en MQTT-beheer blijven beschikbaar. De gedeelde NL/EN/FR-handleiding en Engelse ontwikkelaarsreferentie zijn bijgewerkt. Automatische tests en visuele dialoogcontrole met voorbeeldgegevens zijn uitgevoerd; fysieke authenticatie en iconen zijn nog niet beproefd.
 
 ## Tekst en iconen laten mee oplichten
 

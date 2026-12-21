@@ -24,7 +24,7 @@ async function run() {
         const stubs = path.join(dir,'stubs.o'), binary = path.join(dir,'firmware');
         cc(['-Dmain=toggle_test','-c','tests/button-toggle.c','-o',stubs]);
         cc(['tests/design-firmware.c','main/panel_design.c','main/panel_design_format.c','main/panel_http_design.c','main/main_views.c','main/main_view_format.c','main/panel_clock.c','main/button_views.c','main/button_view_format.c',
-            'main/panel_core.c','main/panel_navigation.c','main/panel_buttons.c','main/panel_pin.c','main/panel_lighting.c','main/panel_device_page.c','main/panel_media_overview.c','main/panel_incidents.c','main/panel_notifications.c','main/panel_incidents_render.c','main/panel_http_incidents.c','main/startup_lights.c','main/panel_sleep.c','main/panel_auth.c','main/panel_model.c','main/shared_values.c','main/font_fit.c','tests/host/design-store-stub.c',stubs,'-lm',...(process.platform==='darwin'?[]:['-lcrypto']),'-o',binary]);
+            'main/panel_core.c','main/panel_navigation.c','main/panel_buttons.c','main/panel_pin.c','main/panel_lighting.c','main/panel_device_page.c','main/panel_media_overview.c','main/panel_incidents.c','main/panel_notifications.c','main/panel_incidents_render.c','main/panel_http_incidents.c','main/startup_lights.c','main/panel_sleep.c','main/panel_model.c','main/shared_values.c','main/font_fit.c','tests/host/design-store-stub.c',stubs,'-lm',...(process.platform==='darwin'?[]:['-lcrypto']),'-o',binary]);
         firmware = spawn(binary, {cwd:path.join(__dirname,'..'),stdio:['pipe','pipe','inherit']});
         const output = createInterface({input:firmware.stdout});
         const replies = output[Symbol.asyncIterator]();
@@ -165,6 +165,11 @@ async function run() {
             const token=Buffer.of(1,2,3,4);
             assert.deepEqual(await call('S',Buffer.concat([token,first.wire])),Buffer.of(0));
             assert.equal((await call('C',token))[4],0);
+            // Reject retired record 10 without replacing the active PIN routes.
+            const retiredToken=Buffer.of(5,6,7,8);
+            const retiredRecord=Buffer.of(10,0,0,20,0,0,0,1,4,0,1,1,0,0,0,255,0,0,0,255,0,0,0,3,2,0,0);
+            assert.equal((await call('S',Buffer.concat([retiredToken,first.wire,retiredRecord])))[0],0);
+            assert.notEqual((await call('C',retiredToken))[4],0);
             let time=100;
             const edge=async (button,kind,delay)=>{
                 const data=Buffer.of(button,kind,0,0,0,0);
@@ -220,6 +225,7 @@ async function run() {
                 client.receive('buttonplus/aabbcc/core/pin/ack',await call('p',payload),false);
             }});
             const flows=new Flows({homey:{i18n:{getLanguage:()=>'en'}},runtime:{native:client}});
+            flows.definitions=require('../../homey-app/app.json').flow;
             const results=[];
             flows.cards.set('pin_prompt_result',{trigger:async (panel,tokens,state)=>{
                 assert.equal(panel,testPanel);
@@ -383,10 +389,10 @@ async function run() {
                     {type:'text',text:label,x:4,y:10,width:100,height:25,size:18,color:'#FFFFFF'},
                 ]},null]});
             const base=bar('base','Base bar');
-            const newBar={...bar('new','New bar'),right:'Locked',authenticationRequired:[false,true]};
+            const newBar=bar('new','New bar');
             const replacement={id:'replace',kind:'switch',name:'Change last bar',screen:null,modules:[null,null,null,null,'new']};
             const swapped={...state,modules:[base,newBar],pageTemplates:[replacement],panels:[{
-                ...panel,...layout,authentication:{...require('../../homey-app/settings/authentication-model').defaults(),scope:'buttons'},
+                ...panel,...layout,
                 pages:[{id:'home',name:'Home',enabled:true,screen:null,modules:[null,null,null,null,'base'],navigation:{[next]:'replace'}},
                     {...replacement,templateId:'replace',enabled:true,navigation:{[next]:'home'}}],
             }]};
@@ -401,14 +407,9 @@ async function run() {
             assert.equal(await label(next),'Base bar');
             await click(next);
             assert.equal(await label(next),'New bar');
-            const permission=Buffer.of(1,back,0,0,0,0);
-            permission.writeUInt32LE(time,2);
-            assert.deepEqual(await call('Y',permission),Buffer.of(0));
             await click(next);
             assert.equal(await label(next),'Base bar');
-            permission.writeUInt32LE(time,2);
-            assert.deepEqual(await call('Y',permission),Buffer.of(1));
-            console.log('Extended bars: Homey and Desktop designs, sparse slots, paging, final selections, Back, swaps and authentication passed.');
+            console.log('Extended bars: Homey and Desktop designs, sparse slots, paging, final selections, Back and swaps passed.');
             return;
         }
         if (process.argv.includes('--page-parts')) {
@@ -1754,21 +1755,6 @@ async function run() {
         assert.equal((await edge(3,2,1599))[0],1);
         assert.equal((await edge(3,2,1600))[0],0);
         assert.equal((await edge(3,2,1601))[0],0);
-        // Authentication policy and archive activate atomically and restart locked.
-        cfg.modules[0].authenticationRequired=[true,false];
-        const secondModule=structuredClone(cfg.modules[0]);secondModule.id='auth-second';secondModule.name='Unprotected second page';secondModule.authenticationRequired=[false,false];cfg.modules.push(secondModule);cfg.panels[0].pages[1].modules=[secondModule.id];
-        cfg.panels[0].authentication={...require('../../homey-app/settings/authentication-model').defaults(),scope:'buttons',seconds:2};
-        const protectedDesign=await compileDesign(cfg,'a',{info:{...hw.info,firmware:'0.3.121'}});
-        const authSource=Archive.encode(Archive.create(cfg,'a',{controller:{kind:'homey'},bindings:{values:protectedDesign.values,switches:protectedDesign.switches,pageCount:protectedDesign.pageCount}}),3,pulseToken.toString('hex'));
-        const authToken=Buffer.alloc(4);authToken.writeUInt32LE(204);
-        assert.equal((await call('S',Buffer.concat([authToken,Archive.append(protectedDesign.wire,authSource)])))[0],0);
-        assert.equal((await call('C',authToken))[4],0);
-        const allowed=async(time,page=1)=>{const q=Buffer.alloc(6);q[0]=page;q[1]=3;q.writeUInt32LE(time,2);return (await call('Y',q))[0]===1;};
-        assert.equal(await allowed(2000),false);assert.equal(await allowed(2000,2),true);
-        await edge(1,0,2000);await edge(1,1,2020);await edge(1,0,2070);await edge(1,1,2090);await edge(1,2,2441);
-        assert.equal(await allowed(2441),true);assert.equal(await allowed(4441),false);
-        await call('R');assert.equal(await allowed(4500),false);assert.equal(await allowed(4500,2),true);
-        assert.equal(Archive.decode(await call('Q')).state.panels[0].authentication.enabled,true);
         console.log('Studio-compiler en PanelClient → firmwarecode: ontwerp met SVG, live meetwaarde op het hoofdscherm en een vrije knop met kleurenschaal, tekstuitlijning, onderbroken en ongeldige upload, actieve pagina, delta zonder nieuwe afbeeldingsupload en terugladen geslaagd.');
     } finally {
         firmware?.stdin.end();

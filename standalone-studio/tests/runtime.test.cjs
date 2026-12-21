@@ -275,9 +275,9 @@ test('Desktop rechecks the paired panel firmware before restoring a configuratio
  const {compileDesign}=require('../vendor/studio/lib/native/CompileDesign');
  await assert.rejects(compileDesign(result.state,panel.id,{info:{firmware:'0.3.99',connectors:[]}}),/vereist firmware 0\.3\.216/);
 });
-test('demo designs can compile the current authentication policy without writing hardware',async t=>{
- const r=fixture(t);r.data.state.panels[0].authentication=require('../vendor/studio/settings/authentication-model').defaults();
- r.save(r.bootstrap().state);await r.deploy('desktop-demo','authentication-demo');
+test('demo designs discard obsolete physical locks without writing hardware',async t=>{
+ const r=fixture(t);r.data.state.panels[0].authentication={enabled:true,scope:'panel'};
+ r.save(r.bootstrap().state);assert.equal(r.bootstrap().state.panels[0].authentication,undefined);await r.deploy('desktop-demo','authentication-demo');
  const job=await r.dispatch('GET','/studio/deploy/status/authentication-demo');assert.equal(job.status,'succeeded',job.error);assert(job.result.bytes>0);
 });
 

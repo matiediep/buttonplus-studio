@@ -3,7 +3,6 @@
 #include "button_views.h"
 #include "led_probe.h"
 #include "main_views.h"
-#include "panel_auth.h"
 #include "panel_design.h"
 #include "shared_values.h"
 #include "startup_lights.h"
@@ -196,7 +195,6 @@ void panel_core_set_wifi_setup(bool enabled) {
 void panel_core_set_sleep(bool enabled) {
     if (sleeping == enabled) return;
     sleeping = enabled;
-    panel_auth_cancel_inputs();
     lights_dirty = true;
     panel_core_cancel_clicks();
 }
@@ -233,17 +231,6 @@ void panel_lights_clear_part_pulse(unsigned b) {
     flashing[b] = 0;
 }
 
-// Applies the default pulse for an authorised gesture released by the input restrictions.
-void panel_lights_authenticated_down(uint8_t button, uint8_t page, uint8_t flags, uint32_t now) {
-    if (!(flags & (PANEL_FLASH_FRONT | PANEL_FLASH_REAR))) return;
-    const unsigned b = button - 1;
-    flashing[b] = flags;
-    pulse_started[b] = now;
-    pulse_page[b] = page;
-    pulse_colors[b] = panel_core_config()->pulse;
-    screen_flashing[b] = false;
-    lights_dirty = true;
-}
 
 // Applies the configured local pulse after interpreting a physical button-down edge.
 void panel_lights_button_down(uint8_t button, uint8_t origin, uint8_t flags, uint32_t now) {

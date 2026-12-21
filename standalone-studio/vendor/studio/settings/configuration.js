@@ -1122,7 +1122,6 @@ function panelSettingsView(p){
 function panelTimeAndAccessSettings(p){
  return `<div class="configuration-cards panel-time-access-settings">
   ${panelNtpSettingsCard(p)}
-  ${authenticationCard(p)}
   ${panelPinSettings(p)}
  </div>`;
 }

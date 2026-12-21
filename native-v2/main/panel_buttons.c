@@ -1,7 +1,6 @@
 #include "panel_runtime.h"
 #include "button_views.h"
 #include "main_views.h"
-#include "panel_auth.h"
 #include "panel_design.h"
 #include "panel_incidents.h"
 #include "panel_pin.h"
@@ -33,7 +32,6 @@ void panel_buttons_emit_context(uint8_t page, uint8_t button, uint8_t kind, uint
 
 // Applies input restrictions and dispatches a recognised gesture.
 static void emit_click(uint8_t page, uint8_t button, uint8_t kind) {
-    if (!panel_auth_allow_on_page(page,button,input_now,false)) return;
     if (panel_pin_active() || panel_pin_route(page,button,panel_navigation_gesture_index(kind),input_now)) return;
     if (page==panel_core_page() && panel_incidents_active(page)) {
         if(kind==PANEL_DOUBLE && panel_incidents_is_back_button(page,button)) {
@@ -85,19 +83,6 @@ static void emit_click(uint8_t page, uint8_t button, uint8_t kind) {
     }
 }
 
-// Handles gestures released by the local input restriction layer.
-static void auth_emit(uint8_t page,uint8_t button,uint8_t kind) {
-    if(!panel_auth_allow_on_page(page,button,input_now,false)) return;
-    const uint8_t flags = page && page <= panel_core_config()->count ? panel_runtime_visible_button(page,button)->flags : 0;
-    emit_click(page,button,kind);
-    if (kind == PANEL_DOWN && page && page <= panel_core_config()->count)
-        panel_lights_authenticated_down(button, page, flags, input_now);
-    if (kind == PANEL_SINGLE && page == panel_core_page() && page && page <= panel_core_config()->count &&
-            !panel_pin_active() && !panel_device_active() && !panel_navigation_has_device_link(page, button) &&
-            !panel_navigation_button_context(button) && !panel_navigation_has_part_routes(button)) {
-        panel_core_select(panel_navigation_step_page(page, flags&3));
-    }
-}
 
 #ifdef BUTTONPLUS_DISPLAY_SPI_TEST
 // Routes only the physical start-page keys and consumes both edges of a test press.
@@ -129,7 +114,6 @@ void panel_core_edge(const hardware_button_edge *edge, panel_emit emit) {
         if (edge->down) panel_pin_press(edge->number);
         return;
     }
-    if(panel_auth_edge(edge,panel_core_page(),auth_emit)) return;
 #ifdef BUTTONPLUS_DISPLAY_SPI_TEST
     if (display_spi_test_edge(edge)) return;
 #endif
@@ -158,15 +142,11 @@ void panel_buttons_release(uint8_t button, uint8_t context) {
 // Resets clicks when a new design becomes active.
 void panel_buttons_reset_clicks(void) { memset(clicks, 0, sizeof(clicks)); }
 
-// Processes timed input restrictions and visual predictions before sleep or click expiry.
+// Processes visual predictions before sleep or click expiry.
 void panel_buttons_prepare_tick(uint32_t now, panel_emit emit) {
     input_now=now;event_sink=emit;
     main_views_expire_adjustments(now);
     button_views_expire_playback(now);
-    panel_auth_tick(now,auth_emit);
-    static unsigned auth_session;
-    const unsigned current_session=panel_auth_session_generation();
-    if(auth_session!=current_session){auth_session=current_session;panel_core_cancel_clicks();}
 }
 
 // Expires each button gesture before expiring that button's visual pulse.

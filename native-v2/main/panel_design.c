@@ -9,7 +9,6 @@
 #include "panel_sleep.h"
 #include "panel_clock.h"
 #include "shared_values.h"
-#include "panel_auth.h"
 #include "texture_cache.h"
 #include "button_views.h"
 #include "main_views.h"
@@ -138,7 +137,6 @@ static void activate(uint8_t *wire, size_t size, uint32_t token, design_index *n
         esp_timer_get_time());
     panel_clock_configure(next->clock.data);
     shared_value_local_configure(next->local_sensors.data, next->local_sensors.size);
-    panel_auth_configure(next->authentication.data,next->authentication.size);
     button_views_design_changed();
     main_views_design_changed();
     panel_core_go_home();

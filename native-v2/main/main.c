@@ -33,7 +33,6 @@
 #include "panel_clock.h"
 #include "shared_values.h"
 #include "clock_text.h"
-#include "panel_auth.h"
 #include "mqtt_probe.h"
 #include "mqtt_pair.h"
 #include "memory_status.h"
@@ -213,7 +212,6 @@ static void supervisor(void *arg) {
         if (route_diagnostics && !showing_diagnostics) {
             consumed_buttons |= pressed_buttons;
             panel_core_cancel_clicks();
-            panel_auth_cancel_inputs();
         }
         for (unsigned count = 0; count < 32 && hardware_receive_button(&edge); ++count) {
             const uint8_t bit = 1u << (edge.number - 1);
@@ -315,13 +313,12 @@ static void supervisor(void *arg) {
         const unsigned views = button_views_select(page);
         const unsigned main_generation = main_views_select(panel_core_button_page(page, screen >= 0 ? 2 * screen + 1 : 1));
         const unsigned main_view = main_views_view_generation();
-        static unsigned drawn_auth, drawn_incidents, drawn_pin, drawn_pin_seconds;
+        static unsigned drawn_incidents, drawn_pin, drawn_pin_seconds;
         static bool drawn_pin_active, drawn_banner;
         static unsigned drawn_notifications;
         const unsigned pin_generation=panel_pin_generation(), pin_seconds=panel_pin_lockout_seconds();
         const bool pin_active=panel_pin_active();
         const unsigned incidents_generation=panel_incidents_generation(page,(uint32_t)(esp_timer_get_time()/1000));
-        const unsigned auth_generation=panel_auth_generation();
         const bool confirmation_screen = confirmation.action != CONFIG_BUTTON_IDLE;
         const bool setup_screen = screen >= 0 && !confirmation_screen && (pairing || *setup_code);
         const bool diagnostic_screen = screen >= 0 && !confirmation_screen && !setup_screen &&
@@ -341,7 +338,7 @@ static void supervisor(void *arg) {
         const bool main_transition = draw_main && (leaving_overlay || page_transition || drawn_main_view != main_view || drawn_pin_active != pin_active);
         const bool main_changed = draw_main && (main_transition || drawn_main != main_generation || drawn_pin_seconds != pin_seconds || drawn_notifications != notifications);
         const bool refresh_panel = media_art_dirty(esp_timer_get_time()) || page_transition || drawn_page != page || drawn_views != views ||
-            drawn_sync != sync_pending || drawn_auth != auth_generation || drawn_pin != pin_generation || drawn_incidents != incidents_generation || clock_changed || hardware_shared_values_dirty() || (draw_main && drawn_banner && !banner && !main_views_active());
+            drawn_sync != sync_pending || drawn_pin != pin_generation || drawn_incidents != incidents_generation || clock_changed || hardware_shared_values_dirty() || (draw_main && drawn_banner && !banner && !main_views_active());
         if (show_page && wifi_portal && !wifi_minis_ready)
             wifi_minis_ready = hardware_draw_wifi_setup(panel_core_has_config()) == ESP_OK;
         if (show_page && !wifi_portal && (refresh_panel || main_changed)) {
@@ -368,13 +365,12 @@ static void supervisor(void *arg) {
                 media_art_painted();
                 drawn_page = page;
                 drawn_views = views;
-                drawn_auth=auth_generation;
                 drawn_incidents=incidents_generation;
                 drawn_sync = sync_pending;
             }
         }
         if (show_page && !panel_pin_active() && !diagnostic_screen && !setup_screen && !confirmation_screen &&
-                drawn_main == main_generation && drawn_sync == sync_pending && drawn_auth == auth_generation)
+                drawn_main == main_generation && drawn_sync == sync_pending)
             hardware_tick_main_clock(screen, sync_pending);
         const bool redraw_diagnostics = diagnostic_screen && (!showing_diagnostics || diagnostics_dirty || sample_due);
         const bool redraw_setup = setup_screen && (!showing_setup || setup_dirty);

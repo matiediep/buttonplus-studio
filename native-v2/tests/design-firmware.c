@@ -4,7 +4,6 @@
 #include "panel_core.h"
 #include "panel_media_overview.h"
 #include "panel_pin.h"
-#include "panel_auth.h"
 #include "main_views.h"
 #include "button_views.h"
 #include "shared_values.h"
@@ -121,10 +120,6 @@ int main(void) {
             const uint8_t *setting = panel_design_record(DESIGN_WIFI_AUTO_RECONNECT, 0, 0, &bytes);
             response[0] = setting ? setting[0] : 1;
             reply(response, 1);
-        } else if (line[0] == 'Y') {
-            assert(size==6);
-            const uint32_t now=(uint32_t)data[2]|(uint32_t)data[3]<<8|(uint32_t)data[4]<<16|(uint32_t)data[5]<<24;
-            response[0]=panel_auth_allow_on_page(data[0],data[1],now,false);reply(response,1);
         } else if (line[0] == 'G') {
             design_command("core/design/get", "core/design/state", data, size, false);
         } else if (line[0] == 'g') {

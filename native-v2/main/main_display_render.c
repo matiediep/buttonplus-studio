@@ -14,7 +14,6 @@
 #include "esp_log.h"
 #include "main_scene.h"
 #include "main_static_layer.h"
-#include "panel_auth.h"
 #include "panel_core.h"
 #include "panel_design.h"
 #include "panel_incidents.h"
@@ -201,9 +200,7 @@ static const font_mask *audio_title_mask(const main_object *object, text_job *jo
 
 // Presents only changed portions of scrolling audio labels.
 static void tick_audio_titles(int slot) {
-    uint8_t icon;
-    panel_rgb overlay;
-    if (slot<0 || !main_views_active() || panel_auth_overlay(&icon,&overlay)) return;
+    if (slot<0 || !main_views_active()) return;
     const int64_t now=esp_timer_get_time();
     const uint16_t background=view_color(main_views_background());
     for (unsigned i=0; i<3; ++i) {
@@ -477,14 +474,11 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
     unsigned art_edge, art_top;
     const uint8_t *art=main_views_artwork(&art_edge,&art_top);
     unsigned object_count = ordinary_count + overlay_count;
-    uint8_t active_auth_icon;
-    panel_rgb active_auth_color;
     main_scene *scene = NULL;
     const char *miss = "special-view";
     const unsigned art_page=main_media_status()?page:main_views_base_page();
     const bool live_art=!pin_active && !incident_page && media_art_target(art_page,0);
-    if (!live_art && !full_frame && !pin_active && !incident_page && !art &&
-        !panel_auth_overlay(&active_auth_icon, &active_auth_color))
+    if (!live_art && !full_frame && !pin_active && !incident_page && !art)
         scene = prepare_main_scene(slot, ordinary_count, background, phase % 2 != 0,
             show_sync, incident_objects, overlay_count, &miss);
     if (scene && scene_presented && main_scene_equal(&scene_buffers[presented_scene], scene)) {
@@ -610,14 +604,6 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
     }
     if (error == ESP_OK) {
         if(live_art && !overlay_count) media_art_draw(art_page,0,frame,MAIN_WIDTH);
-        uint8_t auth_icon;
-        panel_rgb auth_color;
-        if (!pin_active && panel_auth_overlay(&auth_icon, &auth_color)) {
-            enum { SIDE=80, LEFT=(MAIN_WIDTH-SIDE)/2, TOP=(MAIN_HEIGHT-SIDE)/2 };
-            for (unsigned y=TOP-8; y<TOP+SIDE+8; ++y)
-                for (unsigned x=LEFT-8; x<LEFT+SIDE+8; ++x) frame[y*MAIN_WIDTH+x]=0;
-            texture_draw_icon_highlight(auth_icon,SIDE,view_color(auth_color),frame+TOP*MAIN_WIDTH+LEFT,MAIN_WIDTH,0,0,SIDE,SIDE);
-        }
         if (show_sync) {
             const bool sync_icon_drawn = display_compose_sync_icon(
                 frame + SYNC_ICON_Y * MAIN_WIDTH + SYNC_ICON_X, MAIN_WIDTH);

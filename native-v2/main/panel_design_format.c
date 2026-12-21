@@ -9,7 +9,6 @@
 #include "esp_heap_caps.h"
 #include "main_views.h"
 #include "main_view_format.h"
-#include "panel_auth.h"
 #include "panel_clock.h"
 #include "panel_incidents.h"
 #include "panel_pin.h"
@@ -30,7 +29,6 @@ record *panel_design_index_record(design_index *design, uint8_t kind, uint8_t pa
     if (kind == DESIGN_FAVORITE_ART && !page && !id) return &design->favorite_art;
     if (kind == DESIGN_PAGE_PARTS && !page && !id) return &design->page_parts;
     if (kind == DESIGN_CORE && page == 0 && id == 0) return &design->core;
-    if (kind == DESIGN_AUTHENTICATION && page == 0 && id == 0) return &design->authentication;
     if (kind == DESIGN_CLOCK && page == 0 && id == 0) return &design->clock;
     if (kind == DESIGN_LOCAL_SENSORS && !page && !id) return &design->local_sensors;
     if (kind == DESIGN_STANDBY && page == 0 && id == 0) return &design->standby;
@@ -241,14 +239,9 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
     if (next->settings.data && (next->settings.size != 1 || next->settings.data[0] > 1)) return false;
     for (unsigned i = 0; i < CUSTOM_ICON_COUNT; ++i)
         if (next->icons[i].data && !custom_icon_valid(next->icons[i])) return false;
-    if(next->authentication.data && !panel_auth_valid(next->authentication.data,next->authentication.size))return false;
-    if(next->authentication.data && next->authentication.data[0]>=2 &&
-        next->authentication.data[PANEL_AUTH_HEADER+next->authentication.data[3]*PANEL_AUTH_STEP_BYTES]!=core->count)return false;
     checking_design = next;
     bool valid = false;
     uint32_t main_refs = 0, device_events = 0;
-    if(next->authentication.data)for(unsigned i=8;i<=12;i+=4)
-        if(next->authentication.data[i]!=255 && !texture_icon_valid(next->authentication.data[i]))goto finished;
     for (unsigned page = 0; page <= PANEL_MAX_PAGES; ++page) {
         record main = next->main[page], buttons = page ? next->buttons[page-1] : (record){0}, highlights = page ? next->highlights[page-1] : (record){0};
         if (highlights.data) {

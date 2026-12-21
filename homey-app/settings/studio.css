@@ -1510,26 +1510,6 @@ dialog[open], dialog .modalbody {
 .panel-standby{grid-column:1/-1;background:#edf7f0;border-color:#a8cdb3}
 .panel-standby .configuration-field-grid{margin:12px 0}
 
-/* Per-panel physical access settings. */
-.auth-fields{border:1px solid var(--border,#dce3e8);border-radius:14px;padding:18px;margin:16px 0;min-width:0}
-.auth-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:16px 0}
-.auth-step{display:grid;grid-template-columns:32px 1fr 1fr 1fr auto;gap:12px;align-items:end;padding:12px 0;border-bottom:1px solid var(--border,#dce3e8)}
-.auth-feedback{display:grid;grid-template-columns:1fr 2fr 90px 64px;gap:14px;align-items:center;padding:18px 0}
-.auth-feedback input[type=color]{width:64px;height:40px;padding:4px}
-.auth-icon-preview img{width:48px;height:48px;background:#18202a;border-radius:10px;padding:6px}
-@media(max-width:680px){.auth-step{grid-template-columns:28px 1fr 1fr}.auth-step .auth-hold{grid-column:2}.auth-feedback{grid-template-columns:1fr 1fr}.auth-feedback>strong{grid-column:1/-1}}
-
-.auth-enable{display:flex;align-items:center;gap:10px;font-weight:600;padding:8px 0}
-.auth-enable input[type=checkbox],.auth-buttons input[type=checkbox]{width:18px!important;height:18px!important;flex:0 0 18px;margin:0 6px 0 0}
-.auth-step{grid-template-columns:28px 1fr 1fr minmax(150px,.8fr) 36px}
-.auth-step>button{grid-column:5;width:36px;min-width:36px;padding:8px}
-@media(max-width:680px){.auth-step{grid-template-columns:28px 1fr 36px}.auth-step>label{grid-column:2}.auth-step>button{grid-column:3;grid-row:1}}
-
-.auth-icon-preview{display:inline-flex;align-items:center;justify-content:center;background:#18202a;border-radius:10px;padding:6px}
-.auth-feedback-vector{display:inline-block;width:48px;height:48px;mask-size:contain;mask-repeat:no-repeat;mask-position:center;-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center}
-
-.auth-section-fields{border:0;padding:0;margin:0;min-width:0}
-
 /* Choice dialogs share the main dialog's close control and keep actions in view. */
 :is(#modal, #icon-picker, #palette-picker, #device-picker, #background-picker, #background-upload-dialog) > .modalhead { gap:16px; }
 :is(#modal, #icon-picker, #palette-picker, #device-picker, #background-picker, #background-upload-dialog) > .modalhead > :first-child { min-width:0; overflow-wrap:anywhere; }

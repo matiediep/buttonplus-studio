@@ -19,7 +19,6 @@ unsigned texture_find_icon(const char *id) {
 #include "panel_runtime.h"
 #include "panel_incidents.h"
 #include "startup_lights.h"
-#include "panel_auth.h"
 #include "led_probe.h"
 #include "shared_values.h"
 #include "esp_partition.h"
@@ -448,42 +447,8 @@ int main(int argc,char **argv) {
     const uint8_t assets[]={2,1,1,0, 0,0,0,0,0,0, 5,1,3,0,0,16,16,0,255,255,255,128,
         0,255,0,0,0,0, 5,1,3,0,0,16,16,0,255,255,255,129, 0,0, 0,0, 0,0, 0,0, 0,0};
     assert(button_views_save(assets,sizeof(assets),2)==ESP_OK); assert(prepared_assets==3);
-    // Physical access control gates MQTT events and local toggles together.
     assert(button_views_save(p1.data,p1.size,2)==ESP_OK);
-    panel_core_select(1);panel_core_cancel_clicks();
-    const uint8_t auth[]={1,4,0,1,1,0,0,0,255,0,0,0,255,0,0,0,3,PANEL_DOUBLE,0,0};
-    panel_auth_configure(auth,sizeof(auth));panel_core_tick(7000,emit);
-    const unsigned before_actions=actions,before_singles=singles;
-    edge=(hardware_button_edge){.number=3,.ms=7100,.down=true};panel_core_edge(&edge,emit);
-    edge.down=false;edge.ms=7120;panel_core_edge(&edge,emit);panel_core_tick(7500,emit);
-    assert(actions==before_actions && singles==before_singles);check_state(1,3,false);
-    edge=(hardware_button_edge){.number=1,.ms=8000,.down=true};panel_core_edge(&edge,emit);
-    edge.down=false;edge.ms=8020;panel_core_edge(&edge,emit);
-    edge.down=true;edge.ms=8070;panel_core_edge(&edge,emit);
-    edge.down=false;edge.ms=8090;panel_core_edge(&edge,emit);panel_core_tick(8441,emit);
-    edge=(hardware_button_edge){.number=3,.ms=8500,.down=true};panel_core_edge(&edge,emit);
-    edge.down=false;edge.ms=8520;panel_core_edge(&edge,emit);panel_core_tick(8900,emit);
-    assert(actions==before_actions+1 && singles==before_singles+1);check_state(1,3,true);
-    panel_core_tick(9500,emit);
-    edge=(hardware_button_edge){.number=3,.ms=9600,.down=true};panel_core_edge(&edge,emit);
-    edge.down=false;edge.ms=9620;panel_core_edge(&edge,emit);panel_core_tick(10000,emit);
-    assert(actions==before_actions+1 && singles==before_singles+1);check_state(1,3,true);
-    // Library page one leaves physical button 3 free; page two protects it.
-    const uint8_t paged_auth[]={2,4,0,1,1,0,0,0,255,0,0,0,255,0,0,0,3,PANEL_DOUBLE,0,0,2,0,4};
-    panel_auth_configure(paged_auth,sizeof(paged_auth));panel_core_tick(11000,emit);panel_core_select(1);
-    const unsigned before_page_actions=actions;
-    edge=(hardware_button_edge){.number=3,.ms=11100,.down=true};panel_core_edge(&edge,emit);edge.ms=11120;edge.down=false;panel_core_edge(&edge,emit);panel_core_tick(11471,emit);
-    assert(actions==before_page_actions+1);
-    panel_core_select(2);edge=(hardware_button_edge){.number=3,.ms=12000,.down=true};panel_core_edge(&edge,emit);edge.ms=12020;edge.down=false;panel_core_edge(&edge,emit);panel_core_tick(12371,emit);
-    assert(actions==before_page_actions+1);
-    // A protected main-display Next button cannot move to page two while locked.
-    config=*panel_core_config();config.pages[0].buttons[1].flags=PANEL_NEXT;panel_core_apply_design(&config,panel_config_size(&config));panel_core_select(1);
-    const uint8_t nav_auth[]={2,2,0,1,10,0,0,0,255,0,0,0,255,0,0,0,3,PANEL_DOUBLE,0,0,2,2,0};
-    panel_auth_configure(nav_auth,sizeof(nav_auth));panel_core_tick(13000,emit);
-    edge=(hardware_button_edge){.number=2,.ms=14000,.down=true};panel_core_edge(&edge,emit);edge.ms=14020;edge.down=false;panel_core_edge(&edge,emit);panel_core_tick(14371,emit);assert(panel_core_page()==1);
-    edge=(hardware_button_edge){.number=1,.ms=14500,.down=true};panel_core_edge(&edge,emit);edge.ms=14520;edge.down=false;panel_core_edge(&edge,emit);edge.ms=14570;edge.down=true;panel_core_edge(&edge,emit);edge.ms=14590;edge.down=false;panel_core_edge(&edge,emit);panel_core_tick(14941,emit);
-    edge=(hardware_button_edge){.number=2,.ms=15000,.down=true};panel_core_edge(&edge,emit);edge.ms=15020;edge.down=false;panel_core_edge(&edge,emit);panel_core_tick(15371,emit);assert(panel_core_page()==2);
-    panel_auth_configure(NULL,0);
+    panel_core_select(2);panel_core_cancel_clicks();
     ambient_scale = 40;
     panel_core_apply_design_dim(true);
     panel_core_tick(15400,emit);

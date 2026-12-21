@@ -2,7 +2,7 @@
 const {createHash,randomUUID}=require('node:crypto');
 const {isDeepStrictEqual:same}=require('node:util');
 const {deflateSync,inflateSync}=require('node:zlib');
-const {validateState}=require('../StudioDesignModel');
+const {validateState,stripRetiredAccess}=require('../StudioDesignModel');
 const Display=require('../../settings/display-model');
 const Faces=require('../../settings/button-faces');
 const Pages=require('../../settings/device-pages');
@@ -12,7 +12,7 @@ const MIN_BUILD=117, KIND=8, HEADER=45, MAX_BYTES=512*1024, MAX_JSON=4*1024*1024
 const hash=bytes=>createHash('sha256').update(bytes).digest();
 function supported(firmware){return Number(/^0\.3\.(\d+)$/.exec(firmware||'')?.[1])>=MIN_BUILD;}
 /** Archive callers may edit their independent copy of the selected library. */
-function selectState(state,id){return structuredClone(panelReferences(state,id));}
+function selectState(state,id){return stripRetiredAccess(structuredClone(panelReferences(state,id)));}
 // Compare panel content, including referenced library entries, independently of save metadata.
 function designFingerprint(state,id){
  const selected=selectState(state,id),panel=selected.panels[0];

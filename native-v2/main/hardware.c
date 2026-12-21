@@ -3,7 +3,6 @@
 #include "panel_notifications.h"
 #include "panel_incidents.h"
 #include "panel_pin.h"
-#include "panel_auth.h"
 #include "hardware.h"
 #include "esp_clk_tree.h"
 #include "esp_psram.h"
