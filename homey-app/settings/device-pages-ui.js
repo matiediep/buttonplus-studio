@@ -985,7 +985,7 @@ function bindPageTemplateAppearance(form,item){
   const reset=prefix?'':`<button type="button" data-reset-appearance>${studioT('Standaardvormgeving herstellen')}</button>`;
   if(group.hasAttribute?.('data-module-sections')){
    const currentSection=group.querySelector('details[open]')?.dataset.screenSection;
-   const firstDraw=!group.firstElementChild&&!form.querySelector('details[open]');
+   const firstDraw=!group.firstElementChild&&!form.querySelector('details');
    group.innerHTML=screenEditorSections('template',grids,{openFirst:firstDraw,initialSection:currentSection});
   }else{
    group.innerHTML=`<legend>${studioT('Vormgeving')}</legend>`+grids.map(([key,label,html])=>
@@ -3682,20 +3682,11 @@ function moduleBehaviorSections(item){
  return sections;
 }
 
-/** Present module-specific controls in the same accordion as object properties. */
-function moduleSettingsFields(item){
- const sections=moduleBehaviorSections(item);
+/** Share the green sections between the module appearance tab and page settings. */
+function moduleOptionSections(item,sections,openFirst){
  if(item.kind==='lamp'&&item.deviceType!=='socket')sections.push(['overview','Weergave',lampReadingField(item)]);
  const appearance=DevicePages.templateAppearance(item.kind)?'<div data-template-appearance data-module-sections></div>':'';
- return (sections.length?screenEditorSections('template',sections):'')+appearance;
-}
-
-/** Build only the appearance controls supported by this kind. */
-function moduleAppearanceFields(item){
- const overview=item.kind==='lamp'&&item.deviceType!=='socket'?
-  `<div class="page-appearance">${lampReadingField(item)}</div>`:'';
- const colors=DevicePages.templateAppearance(item.kind)?'<fieldset class="page-appearance" data-template-appearance></fieldset>':'';
- return overview+colors;
+ return (sections.length?screenEditorSections('template',sections,{openFirst}):'')+appearance;
 }
 
 // A source selection belongs only to the current page.
@@ -3809,6 +3800,14 @@ function bindDesignOptions(){
  const settings=panelDesign.mode==='template-settings';
  const look=settings||panelDesign.moduleTab==='look';
  const behavior=settings||!look;
+ // Render only when expanded, using the same button draft as the appearance editor.
+ if(look&&!settings){
+  const shortcut=form.querySelector('[data-screen-section="shortcut"]');
+  shortcut?.addEventListener('toggle',()=>{
+   const preview=shortcut.querySelector('.default-button-preview');
+   if(shortcut.open&&!preview.firstElementChild)preview.innerHTML=miniScreenHTML(defaultButtonDraft(owner,item),0);
+  });
+ }
  const readAppearance=look&&DevicePages.templateAppearance(item.kind)?bindPageTemplateAppearance(form,item):null;
  const field=name=>form.elements.namedItem(name);
  const detail=behavior&&item.kind==='lamp'&&item.deviceType!=='socket'?form.querySelector('[data-lamp-layout]'):null;

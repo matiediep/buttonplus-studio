@@ -469,11 +469,11 @@ function defaultButtonEditor(pg,template){
   generatedTop:template&&!template.defaultButton&&!pg.defaultButton?item.topLabels[0]:undefined};
 }
 
-/** Edit only the appearance. Navigation belongs to each source page. */
-function openDefaultButton(p,pg){
+/** Open page settings, optionally starting on the button appearance instead of the general tab. */
+function openDefaultButton(p,pg,tab='general'){
  const template=DevicePages.resolve(state,pg.templateId);
- editor={...defaultButtonEditor(pg,template),placement:{panel:p.id,page:pg.id,template:pg.templateId,slot:-1,defaultButton:true}};
- panelDesign={mode:'edit',slot:-1,moduleTab:panelDesign.moduleTab};
+ editor={...defaultButtonEditor(pg,template),defaultTab:tab,placement:{panel:p.id,page:pg.id,template:pg.templateId,slot:-1,defaultButton:true}};
+ panelDesign={mode:'edit',slot:-1,moduleTab:panelDesign.moduleTab,returnToShortcut:tab==='style'};
  render();
  focusDesignSettings();
 }
@@ -530,7 +530,7 @@ function defaultButtonInspector(pg,template){
  if(settings){
   const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
   const source=screenEditorSections('template',[['source',moduleSourceTitle(template),'<div data-module-source></div>']],{openFirst:false});
-  return heading+source+moduleOptionsForm(template,values,moduleSettingsFields(values))+'</div>';
+  return heading+source+moduleOptionsForm(template,values,moduleOptionSections(values,moduleBehaviorSections(values),true))+'</div>';
  }
  return heading+`<div ${group('general')}>
     ${panelPageNameField(pg)}
@@ -1002,7 +1002,13 @@ function moduleInspector(p,pg,part){
  const header=panelCaption(heading,readyMade&&heading===subtitle?'':subtitle,template)+
   `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
  if(tab==='source')return header+`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
- if(tab==='look')return header+cmd('screen-settings',studioT('Paginaknop'))+moduleOptionsForm(template,values,moduleAppearanceFields(values));
+ if(tab==='look'){
+  const shortcut=`<div class="page-button-sample">
+   <div class="default-button-preview" inert></div>
+   ${cmd('screen-settings',studioT('Paginaknop bewerken'),'style')}
+  </div>`;
+  return header+moduleOptionsForm(template,values,moduleOptionSections(values,[['shortcut','Paginaknop',shortcut]],false));
+ }
  const linkable=selected&&(DevicePages.shortcutSlot(state,p,pg,part.button)||DevicePages.navigationEntry(pg,part.button));
  const controls=linkable?panelLinkControls(p,pg,part):'';
  const fallback=pg.returnPage?returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage):'';
@@ -1359,15 +1365,18 @@ async function panelDesignAction(b,command,value){
   if(panelDesign.pending||$('#app [data-compose-devices]')?.sourceChanged?.()){
    if(!await stagePanelFields()||panel()?.id!==p.id||page()?.id!==pg.id)return;
   }
-  return leavePanelEditor(()=>openDefaultButton(panel(),page()));
+  return leavePanelEditor(()=>openDefaultButton(panel(),page(),value==='style'?'style':'general'));
  }
  if(command==='object-list'||command==='close-settings'){
   if(editor?.inlineScreen)return;
   return leavePanelEditor(()=>{
    const fixed=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
+   const returnToShortcut=panelDesign.returnToShortcut;
    panelDesign={mode:'edit',slot:-1,moduleTab:panelDesign.moduleTab||'actions'};
    if(fixed)prepareDefaultPanelScreen(p,pg);
    render();
+   const section=returnToShortcut&&$('[data-compose-options] [data-screen-section="shortcut"]');
+   if(section)section.open=true;
    focusDesignSettings();
   });
  }
@@ -1734,6 +1743,7 @@ function inspectTemplateButton(index,label,id,event){
   field=color?.closest('.palette-select')?.querySelector('[data-palette-open]');
  }
  if(field){
+  revealEditorSection(field);
   field.focus({preventScroll:true});
   field.scrollIntoView({block:'nearest',container:'nearest'});
  }

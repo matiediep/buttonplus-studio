@@ -31,7 +31,7 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
   ui.newStudioUuid=require('node:crypto').randomUUID;
   const studio=readFileSync(file('studio'),'utf8');
-  vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
+  vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf("document.addEventListener('toggle',event=>",studio.indexOf('function revealEditorSection('))),ui);
   vm.runInContext('let valueFontContext;'+studio.slice(studio.indexOf('function autoValueFontSize('),studio.indexOf('function measurePanelText(')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function hasSelectedScreenObject()'),studio.indexOf('function syncScreenObjectTools()')),ui);
   vm.runInContext(studio.slice(studio.indexOf('function inlineDesignChanged()'),studio.indexOf('function closeModal()')),ui);
@@ -1188,7 +1188,9 @@ for(const edition of editions){
   pg.templateId='list';
   ui.state.pageTemplates.push({id:'list',name:'Apparaten',kind:'list'});
   let focused='';
-  const field={dataset:{appearanceIcon:'icon'},focus(){focused='icon';},scrollIntoView(){}};
+  const section={open:false,parentElement:{closest:()=>null}};
+  const field={dataset:{appearanceIcon:'icon'},closest:q=>q.includes('details')||q.includes('compose-options')?section:null,
+   focus(){assert.ok(section.open);focused='icon';},scrollIntoView(){}};
   const form={querySelectorAll:()=>[field]};
   const tab={click(){vm.runInContext("panelDesign.moduleTab='look'",ui);}};
   ui.$=key=>key.includes('data-module-tabs')?tab:key.includes('data-template-appearance')?form:null;
@@ -1940,9 +1942,43 @@ for(const edition of editions){
    assert.doesNotMatch(html(),/return-page/);
    assert.ok(html().includes('data-compose-devices="'+label+'"'));
    await ui.panelDesignAction({},'module-tab','look');
-   assert.match(html(),/data-template-appearance|data-template-shortcut/);
+   assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
+   assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
+   if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
    assert.doesNotMatch(html(),/data-compose-devices/);
   }
+ });
+ test(edition+' previews the current cover shortcut on expand and returns from its appearance editor',async()=>{
+  const {ui,pg}=fixture();
+  const model={id:'blinds',kind:'cover',name:'Raambekleding'};
+  pg.templateId=model.id;
+  ui.state.pageTemplates.push(model);
+  model.defaultButton=structuredClone(ui.defaultButtonDraft(pg,model));
+  model.defaultButton.topLabels[0]='Zonwering';
+  const before=structuredClone(ui.state);
+  await ui.panelDesignAction({},'module-tab','look');
+  const preview={};
+  let toggle;
+  const section={open:false,querySelector:()=>preview,addEventListener:(type,fn)=>{if(type==='toggle')toggle=fn;}};
+  const form={addEventListener(){},querySelector:q=>q.includes('shortcut')?section:{}};
+  ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
+  ui.bindPageTemplateAppearance=()=>()=>({});
+  ui.miniScreenHTML=(item,side)=>item.topLabels[side];
+  ui.bindDesignOptions();
+  assert.equal(preview.innerHTML,undefined);
+  section.open=true;
+  toggle();
+  assert.equal(preview.innerHTML,'Zonwering');
+  await ui.panelDesignAction({},'screen-settings','style');
+  assert.equal(ui.editor.defaultTab,'style');
+  assert.equal(ui.editor.item.topLabels[0],'Zonwering');
+  assert.equal(ui.inlineDesignChanged(),false);
+  section.open=false;
+  ui.$=q=>q.includes('shortcut')?section:null;
+  await ui.panelDesignAction({},'close-settings');
+  assert.equal(section.open,true);
+  assert.equal(vm.runInContext('panelDesign.moduleTab',ui),'look');
+  assert.deepEqual(ui.state,before);
  });
  test(edition+' saves the fallback on just the selected page and rejects invalid destinations',()=>{
   const {ui,p,pg}=fixture();
@@ -1983,7 +2019,7 @@ for(const edition of editions){
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'double'),'Aan / uit');
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'longpress'),'Dimmen');
   await ui.panelDesignAction({},'module-tab','look');
-  assert.match(html(),/class="page-appearance"><label class="field"><span>Verlichtingswaarde op de tegel/);
+  assert.match(html(),/data-screen-section="overview"[^]*<summary>Weergave<\/summary>[^]*Verlichtingswaarde op de tegel/);
   ui.capabilityFor=({source})=>({value:source===lamp.level?0.43:true});
   const reading=(compact=false,live=false)=>ui.lampOverviewRoom(lamp,ui.previewDeviceTemplate(p,pg,compact,live).overview).reading;
   assert.equal(reading(),'Aan');

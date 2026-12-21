@@ -5713,6 +5713,7 @@ const StudioMessages = {
   "Indeling paginaknop": ["Page button layout", "Disposition du bouton de page", "Layout der Seitentaste", "Diseño del botón de página"],
   "Voeg een object toe met de plusknop.": ["Use the plus button to add an object.", "Ajoutez un objet avec le bouton plus.", "Füge mit der Plustaste ein Objekt hinzu.", "Usa el botón más para añadir un objeto."],
   "Objectenlijst": ["Object list", "Liste des objets", "Objektliste", "Lista de objetos"],
+  "Paginaknop bewerken": ["Edit page button", "Modifier le bouton de page", "Seitentaste bearbeiten", "Editar botón de página"],
   "Paginaknop": ["Page button", "Bouton de page", "Seitentaste", "Botón de página"],
   "Paginanaam": [
     "Page name",
