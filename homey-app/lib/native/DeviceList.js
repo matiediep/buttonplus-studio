@@ -157,6 +157,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   fallback:{mode:'text',text:'—'},options:nonPlaybackStatus,
  });
  const coverLabels=Pages.coverLabels[lang]||Pages.coverLabels.en;
+ const showCoverState=cover&&template.overview==='status';
+ const tileLabels=showCoverState?coverLabels.tile:coverLabels;
  // A full-width level fill lets firmware colour each card without consuming an image slot.
  const fullCoverCard=cover?bind(Pages.coverStateSource(page.devices[0]),{
   valueMedia:{text:{choices:[],fallback:'100%'}},
@@ -307,9 +309,10 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   const {main,buttons,hint}=liveOverview?{main:[],buttons:{}}:overviewShell(offset/slots+1,Math.ceil(devices.length/slots));
   for(let slot=0;slot<count;slot++){
    const i=offset+slot,y=56+slot*43;
+   const coverPosition=cover&&!showCoverState?deviceValue(i,2):0;
    if(slots>4){
     const card=Pages.extendedOverviewCard(slot,slots),device=page.devices[i];
-    const valueId=heat?heatSources[i][0]:cover?deviceValue(i,2):overviewReading?.mode?overviewValue(device):deviceValue(i,1);
+    const valueId=heat?heatSources[i][0]:cover?coverPosition:overviewReading?.mode?overviewValue(device):deviceValue(i,1);
     const statusId=deviceValue(i,1);
     if(lamp||media)main.push({...card,type:'mediaMap',valueId:statusId,color:white,size:'auto',
      fallback:{imageId:cardImages[0]},options:[{value:lamp?on:playing,imageId:cardImages[1]}]});
@@ -321,7 +324,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
       card.x+7,card.y+22,style.accent),size:15,width:15,height:15});
     const reading={...text(card.x+27,card.y+21,105,19,'—',style.text,valueId||undefined),size:14};
     main.push(cover&&!valueId?{...reading,type:'mediaMap',valueId:statusId,fallback:{mode:'text',text:'—'},
-     options:Pages.coverStates.map(value=>({value,mode:'text',text:coverLabels[value]}))}:reading);
+     options:Pages.coverStates.map(value=>({value,mode:'text',text:tileLabels[value]}))}:reading);
    }else if(heat){
     const card=Pages.lampCard(slot);
     const [measured,target]=heatSources[i];
@@ -355,7 +358,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
      ...lines.map((line,index)=>positionedText({...label,x:card.x+label.x,y:card.y+label.y+index*label.height},line,style.text)));
     if(groupBadges&&device.groups?.length)main.push(groupBadge(card.x+29,card.y+16,groupValue(device)));
    }else if(cover){
-    const card=Pages.lampCard(slot),device=page.devices[i],valueId=deviceValue(i,1),position=deviceValue(i,2);
+    const card=Pages.lampCard(slot),device=page.devices[i],valueId=deviceValue(i,1);
     const [open]=Pages.coverArtwork(device).map(wireIcon);
     const width=card.width-16;
     const readingBox={...text(card.x+33,card.y+40,card.width-40,29,'—',style.text),size:19};
@@ -363,8 +366,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
      colorScale:{valueId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}},
      {...text(card.x+8,card.y+12,width,23,cardTitle(deviceNames[i],width,18),style.text),size:18},
      {...icon(open,card.x+8,card.y+44,style.off),...coverFace(device,valueId)},
-     position?{...readingBox,valueId:position}:{...readingBox,type:'mediaMap',valueId,fallback:{mode:'text',text:'—'},
-      options:Pages.coverStates.map(value=>({value,mode:'text',text:coverLabels[value],color:Pages.coverStateInk(value,style)}))});
+     coverPosition?{...readingBox,valueId:coverPosition}:{...readingBox,type:'mediaMap',valueId,fallback:{mode:'text',text:'—'},
+      options:Pages.coverStates.map(value=>({value,mode:'text',text:tileLabels[value],color:Pages.coverStateInk(value,style)}))});
    }else if(lamp){
     const card=Pages.lampCard(slot);
     const statusId=deviceValue(i,1);

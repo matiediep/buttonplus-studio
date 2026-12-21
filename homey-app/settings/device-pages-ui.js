@@ -277,6 +277,14 @@ function lampOverviewFields(item){
  return lampReadingField(item)+lampPressField(item);
 }
 
+/** Select the covering overview reading without changing the controls on the detail page. */
+function coverReadingField(item){
+ const current=item.overview??'percentage';
+ return pageTemplateField('Tegeltekst',`<select name="cover-overview">
+  ${actionOption('percentage',studioT('Percentage'),current)}
+  ${actionOption('status',studioT('Stand'),current)}</select>`);
+}
+
 /** Reading displayed on each lamp tile. */
 function lampReadingField(item){
  return pageTemplateField('Verlichtingswaarde op de tegel',`<select name="lamp-overview">
@@ -678,7 +686,7 @@ function deviceTemplateCards(kind,item){
   actionOption(String(i+1),String(i+1),String(count))).join('')}</select>`);
  const volume=kind==='media'?mediaVolumeStepField('Standaard volumestap (%)','media-default-volume-step',item.volumeStep??DevicePages.defaultMediaVolumeStep):'';
  return configurationCard(IconLibrary.svg('menu','#126c58',24),studioT('Overzichtspagina'),studioT(info.overview),`
-  <div class="lamp-layout-editor"><div>${example}
+  <div class="lamp-layout-editor"><div>${example}${kind==='cover'?coverReadingField(item):''}
    <h3>${esc(studioT(info.list))}</h3><div class="template-samples"></div>
    <p class="configuration-hint">${esc(studioT(info.hint))}</p></div>
    <div class="lamp-layout-example" data-example-overview></div></div>`)+
@@ -1574,6 +1582,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
    form.querySelector('[data-pin-template-preview]').innerHTML=pageTemplatePreview(template);
   }
   if(type==='incidents')form.querySelector('[data-incident-template-preview]').innerHTML=pageTemplatePreview(template);
+  if(type==='cover')template.overview=form.elements.namedItem('cover-overview').value;
   if(Object.hasOwn(deviceCardTypes,type))drawDeviceTemplateCards(form.querySelector(`[data-page-template-kind="${type}"]`),template);
   if(type==='energy'){
    const selected=gridSelect.value;
@@ -1607,6 +1616,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
  form.elements.namedItem('name').addEventListener('change',previewLook);
  form.elements.namedItem('pin-instruction')?.addEventListener('input',previewLook);
  form.elements.namedItem('level')?.addEventListener('change',previewLook);
+ form.elements.namedItem('cover-overview')?.addEventListener('change',previewLook);
  wasteSelect?.addEventListener('change',previewLook);
  wasteLargeText?.addEventListener('change',previewLook);
  chargerSelect?.addEventListener('change',previewLook);
@@ -1694,6 +1704,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
    template.volumeStep=mediaDefaultVolume.valueAsNumber;
    if(!DevicePages.validMediaVolumeStep(template.volumeStep)){showError(DevicePages.mediaVolumeStepError);return;}
   }
+  if(template.kind==='cover')template.overview=fields.get('cover-overview');
   if(template.kind==='detail')template.level=fields.get('level')==='on';
   if(template.kind==='list')template.detail=fields.get('detail');
   if(template.kind==='energy'){
@@ -3297,7 +3308,11 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
  const face=device=>status(device)==='partial'&&device.coverType==='shutter'?DevicePages.coverHalfArtwork(device):
   DevicePages.coverArtwork(device)[status(device)==='closed'?1:0];
  const percent=(device,tilt=false)=>DevicePages.coverPercent(readings(device)[tilt?3:1],tilt?device.tilt:device.level,device.coverClosedAtZero);
- const label=(device,tilt=false)=>percent(device,tilt)==null?lang[status(device)]||'—':percent(device,tilt)+'%';
+ const label=(device,tilt=false)=>{
+  if(!item&&template.overview==='status')return lang.tile[status(device)]||'—';
+  const value=percent(device,tilt);
+  return value==null?lang[status(device)]||'—':value+'%';
+ };
  let content,mapKey;
  if(item){
   const tilt=cursor.mode==='tilt';
@@ -3670,6 +3685,7 @@ function moduleActionFields(item){
 
 /** Group page-wide controls identically in the inspector and template settings. */
 function moduleBehaviorSections(item){
+ if(item.kind==='cover')return [['overview','Weergave op tegels',coverReadingField(item)]];
  if(item.kind!=='lamp'){
   const action=moduleActionFields(item);
   const title=({media:'Volume',incidents:'Afmelden'})[item.kind]||'Acties';
@@ -3822,6 +3838,7 @@ function bindDesignOptions(){
  const changed=()=>{
   const values={...item};
   if(behavior){
+   if(item.kind==='cover')values.overview=field('cover-overview').value;
    if(item.kind==='media')values.volumeStep=field('media-default-volume-step').valueAsNumber;
    if(item.kind==='incidents')values.autoDismissDays=incidentDismissDays(form);
    if(item.kind==='list')values.detail=field('detail').value;
@@ -3836,7 +3853,7 @@ function bindDesignOptions(){
   if(look&&item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const previous=panelDesign.pending?.values||item;
-  const redraw=settings||look&&item.kind==='lamp'&&values.overview!==previous.overview;
+  const redraw=settings||values.overview!==previous.overview;
   panelDesign.pending={original:existing,values};
   actions.hidden=false;
   actions.querySelector('[data-layout-warning]').hidden=!(existing.lampLayout&&values.lampPress==='toggle');

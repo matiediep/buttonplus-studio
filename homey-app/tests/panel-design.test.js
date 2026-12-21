@@ -1165,6 +1165,7 @@ for(const edition of editions){
     assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
     assert.match(html(),/screen-editor-sections/);
    }
+   if(kind==='cover')assert.match(html(),/Terugkeerpagina[^]*<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand/);
    if(kind==='media')assert.match(html(),/<summary>Volume<[^]*media-default-volume-step/);
    if(kind==='incidents')assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days/);
    if(['energy','weather','waste','charger'].includes(kind))assert.match(html(),/<summary>Algemeen<[^]*data-compose-title/);
@@ -2009,6 +2010,32 @@ for(const edition of editions){
    assert.match(group.innerHTML,/data-appearance-icon=/);
    assert.doesNotMatch(group.innerHTML,/data-reset-appearance>/);
   }
+ });
+ test(edition+' previews covering text immediately and saves it only for the edited page',async()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'covers',kind:'cover',name:'Raambekleding'};
+  ui.state.pageTemplates.push(model);
+  for(const entry of p.pages)entry.templateId=model.id;
+  const canvas={},listeners={},select={value:'status',tagName:'SELECT',closest:()=>null};
+  const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   elements:{namedItem:name=>name==='cover-overview'?select:null},
+   closest:()=>({querySelector:()=>canvas}),querySelector:()=>({querySelector:()=>({})})};
+  ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
+  ui.mountDesignKeys=()=>{};
+  ui.deviceHTML=()=>ui.previewDeviceTemplate(p,pg,false,false).overview;
+  ui.panelPagesError=()=>null;
+  ui.persist=()=>{};
+  ui.queueSave=async()=>{};
+  vm.runInContext("panelDesign={mode:'edit',moduleTab:'actions',slot:-1}",ui);
+  ui.bindDesignOptions();
+  listeners.change({target:select,type:'change'});
+  assert.equal(canvas.innerHTML,'status');
+  assert.equal(model.overview,undefined);
+  assert.equal(await form.stagePanel(),true);
+  const saved=JSON.parse(JSON.stringify(ui.state));
+  const [first,other]=saved.panels[0].pages;
+  assert.equal(DevicePages.resolve(saved,first.templateId).overview,'status');
+  assert.equal(DevicePages.resolve(saved,other.templateId).overview,undefined);
  });
  test(edition+' stages page options until save and keeps the original on cancel',async()=>{
   const {ui,pg}=fixture();
