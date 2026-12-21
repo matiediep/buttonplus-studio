@@ -311,6 +311,47 @@ function observePageCopies(list,draw){
  return observer;
 }
 
+/** Present unplaced screens and bars as ordinary layouts without storing a temporary panel. */
+function earlierPageSource(target){
+ const items=PageOwnership.earlier(state);
+ if(!items.length)return;
+ const records=new Map();
+ const pages=items.map(({key,item})=>{
+  const pg={id:newStudioUuid(),name:item.name,enabled:true,screen:null,modules:Array(target.count).fill(null)};
+  if(key==='screens')pg.screen=item.id;
+  else if(key==='modules'){
+   if(target.count)pg.modules[0]=item.id;
+   else pg.parkedModules={1:item.id};
+  }else{
+   pg.templateId=item.id;
+   if(DevicePages.designTemplate(item.kind)){
+    pg.screen=item.screen;
+    pg.modules=item.modules.slice();
+   }
+  }
+  records.set(pg.id,{key,item});
+  return pg;
+ });
+ return {design:state,records,panel:{...target,name:studioT('Eerdere ontwerpen'),pages}};
+}
+
+/** Prepare an unplaced template using the same source inspector as a built-in module. */
+function earlierModuleDraft(item,target){
+ const template=copyModuleSettings(item,state.pageTemplates||[]);
+ const used=new Set(target.pages.map(pg=>DevicePages.templateNameKey(pg.name)));
+ const next=newTemplatePage(template,null,DevicePages.uniqueTemplateName(item.name,used));
+ if(!moduleSourceKinds.includes(item.kind)&&item.kind!=='incidents')
+  next.returnPage=DevicePages.navigable(state,target).find(pg=>pg===page())?.id||DevicePages.startPage(target,state)?.id;
+ const extra=[];
+ if(item.kind==='list'){
+  const detail=DevicePages.resolve(state,item.detail);
+  const local=copyModuleSettings(detail,[...state.pageTemplates,template]);
+  template.detail=local.id;
+  extra.push(local);
+ }
+ return {template,page:next,extra};
+}
+
 /** Present the panel groups and a single naming step. No design is written on selection. */
 async function openPageCopy(target){
  if(target.pages.length>=15)return;
@@ -374,7 +415,20 @@ async function openPageCopy(target){
    if(!current()||active!==button)return;
    const original=full.panel.pages.find(item=>item.id===id);
    if(!original||revision!==full.remote?.snapshot.revision)throw Error('Dit paneelontwerp is intussen elders opgeslagen.');
-   const copy=preparePageCopy(full.design,full.panel,original,target);
+   const record=full.records?.get(id);
+   if(record?.key==='pageTemplates'&&!DevicePages.designTemplate(record.item.kind)){
+    if(record.item.kind==='pin')return report(studioT('Kies dit PIN-scherm bij Pincode vragen op een paginakoppeling.'));
+    const draft=earlierModuleDraft(record.item,target);
+    prepared={draft,revision:designRevision};
+    name.value=draft.page.name;
+    name.disabled=submit.disabled=false;
+    report(studioT('Stel de apparaten of bronnen van de kopie in na het toevoegen.'));
+    name.focus({preventScroll:true});
+    name.select();
+    return;
+   }
+   const from=record?{...target,pages:[...target.pages,original]}:full.panel;
+   const copy=preparePageCopy(full.design,from,original,target);
    prepared={...copy,revision:designRevision};
    name.value=copy.next.name;
    name.disabled=submit.disabled=false;
@@ -390,6 +444,13 @@ async function openPageCopy(target){
   if(designRevision!==prepared.revision)return report(studioT('Dit paneelontwerp is intussen elders opgeslagen.'));
   const label=name.value.trim();
   if(!label)return report(studioT('Geef elke pagina een naam.'));
+  if(prepared.draft){
+   prepared.draft.page.name=label;
+   editor=null;
+   panelDesign={mode:'module',slot:-1,moduleTab:'source',draft:prepared.draft};
+   dialog.close();
+   return;
+  }
   const {next,pages,library}=prepared;
   next.name=label;
   const error=panelPagesError(target,{...target,pages},library);
@@ -406,7 +467,10 @@ async function openPageCopy(target){
  };
  search.focus();
  if(!sharedPanelIndex)await refreshSharedPanelIndex(environment);
- for(const entry of copyPageSources(target)){
+ const entries=copyPageSources(target);
+ const earlier=earlierPageSource(target);
+ if(earlier)entries.splice(1,0,earlier);
+ for(const entry of entries){
   if(!current())return;
   const group=document.createElement('section');
   const label=entry.panel?.name||entry.target.name;
@@ -421,8 +485,11 @@ async function openPageCopy(target){
     const button=document.createElement('button');
     button.type='button';
     button.setAttribute('aria-pressed','false');
-    button.dataset.match=(label+' '+pg.name).toLocaleLowerCase();
-    button.innerHTML=(visual?'<div class="copy-page-image" inert aria-hidden="true"></div>':'')+`<span>${esc(pg.name)}</span>`;
+    const record=source.records?.get(pg.id);
+    const kind=record?.key==='screens'?'Hoofdscherm':record?.key==='modules'?'Knoppenbalk':pageTemplateTitles[record?.item.kind];
+    const caption=record?pg.name+' · '+studioT(kind||'Pagina'):pg.name;
+    button.dataset.match=(label+' '+caption).toLocaleLowerCase();
+    button.innerHTML=(visual?'<div class="copy-page-image" inert aria-hidden="true"></div>':'')+`<span>${esc(caption)}</span>`;
     choices.set(button,{source:visual?source:entry,id:pg.id,revision:source.remote?.snapshot.revision});
     grid.append(button);
     if(visual)previews.observe(button.firstElementChild);

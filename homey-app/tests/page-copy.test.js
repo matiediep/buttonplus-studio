@@ -19,12 +19,33 @@ for(const edition of editions){
   const target={id:'to',name:'Panel',count:1,barSlots:[2],pages:[blank('l','Verlichting')]};
   const state={panels:[source,target],screens:[{id:'s',name:'S',elements:[],mainButtons:{actions:['screen|alt','none']}},{id:'alt',name:'Extra',elements:[]}],
    modules:[{id:'m',name:'M',actions:['page|d','none']}],pageTemplates:[]};
-  const ui=vm.createContext({DevicePages,DisplayModel,structuredClone,state,sharedPanelEditor:null,sharedPanelIndex:[{id:'btn_to'},{id:'remote'}],
+  const ui=vm.createContext({PageOwnership:require(file('page-ownership')),DevicePages,DisplayModel,structuredClone,state,sharedPanelEditor:null,sharedPanelIndex:[{id:'btn_to'},{id:'remote'}],
    ButtonFaces:require(file('button-faces')),ColorPalette:require(file('color-palette')),BackgroundAssets:require(file('background-assets')),
    studioT:key=>key,newStudioUuid:require('node:crypto').randomUUID,document:{addEventListener(){}}});
   for(const name of ['device-pages-ui','page-copy-ui'])vm.runInContext(readFileSync(file(name),'utf8'),ui);
   return {state,source,target,pg,ui};
  }
+ test(edition+' reopens unplaced layouts, bars, screens and configured modules without consuming the originals',()=>{
+  const {ui,state,target}=fixture();
+  state.screens.push({id:'s2',name:'Saved display',elements:[]});
+  state.modules.push({id:'bar',name:'Saved bar',actions:['none','none']});
+  state.pageTemplates.push({id:'custom',kind:'fixed',name:'My layout',screen:'s2',modules:['bar']},
+   {id:'old-energy',kind:'energy',name:'Old energy',gridSource:'meter|measure_power'});
+  const before=structuredClone(state);
+  const source=ui.earlierPageSource(target);
+  assert.deepEqual(Array.from(source.records.values(),r=>r.item.id),['s2','bar','custom','old-energy']);
+  for(const pg of source.panel.pages.slice(0,3)){
+   const {next,library}=ui.preparePageCopy(state,{...target,pages:[...target.pages,pg]},pg,target);
+   if(pg.name!=='Saved bar')assert.equal(library.screens.find(s=>s.id===next.screen).name,'Saved display');
+   if(pg.name!=='Saved display')assert.equal(library.modules.find(m=>m.id===next.modules[0]).name,'Saved bar');
+   assert.notEqual(next.screen,'s2');
+   assert.notEqual(next.modules[0],'bar');
+  }
+  const draft=ui.earlierModuleDraft(state.pageTemplates[1],target);
+  assert.equal(draft.template.gridSource,'meter|measure_power');
+  assert.notEqual(draft.template.id,'old-energy');
+  assert.deepEqual(state,before);
+ });
  test(edition+' carries a detached button appearance across panels and page copies',()=>{
   const {ui,state,source,pg,target}=fixture();
   pg.defaultButton={left:'Home',buttonLayouts:[{type:5,objects:[{type:'text',text:'Hi'}]},null]};

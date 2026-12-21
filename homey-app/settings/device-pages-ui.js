@@ -1829,7 +1829,7 @@ function placeTemplatePage(target,template,{existing,name,devices,deviceGroups,r
  if(creating&&(draft.template.id!==template.id||target!==panel()))
   throw Error('Kies een bruikbaar paginasjabloon.');
  if(creating)shortcutSource=draft.shortcutSource;
- const design=creating?{...state,pageTemplates:[...(state.pageTemplates||[]),template]}:state;
+ const design=creating?{...state,pageTemplates:[...(state.pageTemplates||[]),...(draft.extra||[]),template]}:state;
  const next=newTemplatePage(template,existing,name||(creating?existing.name:undefined));
  if(creating)existing=undefined;
  if(DevicePages.designTemplate(template.kind)){

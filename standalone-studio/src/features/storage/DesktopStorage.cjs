@@ -41,7 +41,7 @@ class DesktopStorage {
     const stored=profile ? profile.data : (fs.existsSync(this.file)?JSON.parse(fs.readFileSync(this.file,'utf8')):null);
     if(stored && Object.hasOwn(stored,'protectedCredentials'))throw new Error('Open the protected profile in Studio Desktop.');
     this.data=stored?this.designVersions.load(stored):{
-      format:'buttonplus-desktop',version:1,state:seed(),applied:{},brokers:[],
+      format:'buttonplus-desktop',version:1,independentPagesV1:true,state:seed(),applied:{},brokers:[],
       credential:randomBytes(24).toString('hex'),
     };
   }
@@ -62,6 +62,18 @@ class DesktopStorage {
   /** Removes obsolete startup data after the runtime has wired its services. */
   cleanupLegacyProfile() {
     const removedDefaultPanel=removeUnusedDefaultPanel(this.data,this.seed);
+    if(!this.data.independentPagesV1){
+      try{
+        const state=require('../../../vendor/studio/settings/page-ownership').separate(this.data.state);
+        if(state!==this.data.state)validateState(state);
+        const changed={state,previous:this.exportBackup(),independentPagesV1:true};
+        this.#writeProfile({...this.data,...changed});
+        Object.assign(this.data,changed);
+      }catch(error){
+        // Never activate a partially converted profile or discard the old recovery point.
+        this.onCleanupError(error);
+      }
+    }
     if (removedDefaultPanel||Object.hasOwn(this.data,'mqttTopics')) {
       delete this.data.mqttTopics;
       this.persist();

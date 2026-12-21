@@ -414,3 +414,25 @@ test('a full weather list cannot leave only one of the two starter sources saved
  assert.equal(runtime.weather.list().length,7);
  assert.equal(runtime.data.starterHome,undefined);
 });
+
+test('legacy profile upgrades the draft and previous backup together and keeps them stable on restart',async t=>{
+ const previous=fixture(t);
+ const original=previous.data.state;
+ original.panels[0].name='My customised panel';
+ original.panels[0].pages[1].screen=original.panels[0].pages[0].screen;
+ original.pageTemplates=[{id:'free',name:'Saved layout',kind:'fixed',screen:original.screens[1].id,modules:[null,null]}];
+ delete previous.data.independentPagesV1;
+ previous.persist();
+ const upgraded=new Runtime(previous.directory);
+ const backup=upgraded.exportBackup(true);
+ assert.deepEqual(backup.state,original);
+ const [first,second]=upgraded.data.state.panels[0].pages;
+ assert.notEqual(first.screen,second.screen);
+ assert.notEqual(first.modules[0],second.modules[0]);
+ assert.deepEqual(upgraded.data.state.pageTemplates,original.pageTemplates);
+ const reopened=new Runtime(previous.directory);
+ assert.deepEqual(reopened.data.state,upgraded.data.state);
+ assert.deepEqual(reopened.exportBackup(true),backup);
+ const preview=await reopened.dispatch('POST','/studio/backup/preview',{backup});
+ assert.ok(preview);
+});

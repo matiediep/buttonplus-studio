@@ -902,7 +902,9 @@ function configView(){
  const p=panel(),pg=page();
  prepareDefaultPanelScreen(p,pg);
  const remote=typeof sharedPanelEditor!=='undefined'&&!!sharedPanelEditor;
- return `${panelAvailabilityView()}
+ const warning=typeof PageOwnership!=='undefined'&&PageOwnership.stillShared(state)?
+  `<p class="sim-banner" role="alert">${studioT('Sommige pagina’s delen nog ontwerpen. Een wijziging kan ook een andere pagina aanpassen.')}</p>`:'';
+ return `${panelAvailabilityView()}${warning}
   ${panelDesignView(p,pg,remote)}`;
 }
 function pageUsesDesign(page,kind,id) {

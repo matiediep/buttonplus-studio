@@ -91,7 +91,17 @@ class Studio:
     async def load(self):
         """Load the Studio configuration and normalize existing template names."""
         self.data.update(await self.storage.load())
-        if self.designs.normalize_loaded():
+        normalized = self.designs.normalize_loaded()
+        before = self.data.copy()
+        try:
+            if await self.designs.upgrade_pages():
+                await self.save()
+                return
+        except (ValueError, KeyError, OSError, RuntimeError):
+            self.data.clear()
+            self.data.update(before)
+            LOGGER.warning("Studio page conversion deferred until next startup")
+        if normalized:
             await self.save()
 
     async def close(self):

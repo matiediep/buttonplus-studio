@@ -446,6 +446,32 @@ Kies **Kant-en-klare module toevoegen** voor een nieuwe module. Bestaande
 ontwerpen blijven bewaard. Studio gebruikt hun gegevens intern en biedt
 geen afzonderlijke bibliotheek meer aan.
 
+### Overstappen vanuit de oude Bibliotheek
+
+Bij de eerste start na de update maakt de eigenaar van de ontwerpen een
+reservekopie. Deze vervangt de vorige reservekopie, ook als die van vóór
+een eerdere import was. Kies **Instellingen → Beheer → Vorige reservekopie
+downloaden** om haar te bewaren. Een volgende import gebruikt dezelfde plek.
+
+Onder **Pagina toevoegen → Bestaande pagina kopiëren → Eerdere ontwerpen**
+staan niet-geplaatste hoofdschermen, knoppenbalken en sjablonen. Kies een
+ontwerp om er een pagina mee te maken. Voor apparaatpagina’s vul je daarna
+de bron of apparaten in. Een eerder PIN-scherm kies je bij **Pincode vragen**.
+
+De migratie volgt bestaande pagina’s, inclusief uitgeschakelde pagina’s,
+tijdelijk niet gemonteerde knoppenbalken en via knoppen bereikbare schermen.
+Gedeelde onderdelen krijgen per pagina een eigen exemplaar. Het paneel,
+de pagina-ID’s, navigatie, apparaten, kleurpalet, algemene objecten en
+paneelbrede PIN-instellingen blijven behouden. De omzetting plaatst niets.
+
+De opslag van Homey, Desktop of Home Assistant bewaart de eenmalige
+migratiestatus bij de lokale configuratie. De ontwerpversie op het paneel
+blijft apart. Bij een mislukte omzetting, bijvoorbeeld als er meer dan
+100 schermen, knoppenbalken of sjablonen nodig zijn, blijft het oorspronkelijke
+ontwerp beschikbaar. Studio waarschuwt bij gedeelde onderdelen en probeert
+de omzetting bij een volgende start opnieuw. Een bewust teruggezette
+reservekopie behoudt de oorspronkelijke koppelingen.
+
 ## PIN-scherm
 
 Selecteer een knop met een paginakoppeling en vink bij **Acties** de optie

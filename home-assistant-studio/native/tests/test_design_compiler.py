@@ -19,6 +19,38 @@ from custom_components.buttonplus_studio.studio import Studio
 
 
 class TestDesignCompiler(IsolatedAsyncioTestCase):
+    async def test_upgrade_pages_retries_after_a_failed_save_and_keeps_original_backup(self):
+        """A storage failure must not activate a half-migrated draft or consume the upgrade."""
+        try:
+            node_binary()
+        except ValueError as error:
+            self.skipTest(str(error))
+        web = Path(__file__).parents[1] / "custom_components/buttonplus_studio/www"
+        state = json.loads((web / "seed.json").read_text())
+        state["panels"] = [{"id": "p", "name": "Panel", "count": 1, "demo": True, "pages": [
+            {"id": key, "name": key, "enabled": True, "screen": "welcome", "modules": ["demo-light"]}
+            for key in ("first", "second")
+        ]}]
+        prior = {"state": state, "panels": {}, "applied": {}, "icons": [], "revision": 7, "settings": {}}
+        studio = Studio.__new__(Studio)
+        studio.data = {}
+        studio.storage = SimpleNamespace(load=AsyncMock(return_value=deepcopy(prior)), save=AsyncMock(side_effect=OSError()))
+        with self.assertLogs(level="WARNING"):
+            await studio.load()
+        self.assertEqual(studio.data["state"], state)
+        self.assertNotIn("independentPagesV1", studio.data)
+        studio.storage.save.side_effect = None
+        await studio.load()
+        pages = studio.data["state"]["panels"][0]["pages"]
+        self.assertNotEqual(pages[0]["screen"], pages[1]["screen"])
+        self.assertNotEqual(pages[0]["modules"], pages[1]["modules"])
+        self.assertEqual(studio.data["revision"], 8)
+        self.assertEqual(studio.backups.export(previous=True)["state"], state)
+        studio.storage.load.return_value = deepcopy(studio.data)
+        studio.storage.save.reset_mock()
+        await studio.load()
+        studio.storage.save.assert_not_awaited()
+
     async def test_saved_design_uses_shared_svg_rasterizer_without_browser(self):
         try:
             executable = node_binary()

@@ -93,3 +93,33 @@ test('legacy import normalizes the draft and refuses to replace an edit saved du
   assert.equal(homey.settings.get('studioBeforeImport').data.state.screens[0].name,'Saved during import');
   assert.deepEqual(incoming,backupBefore);
 });
+
+test('upgrade checkpoints the old draft, retries a failed write and leaves deployed pages unchanged',()=>{
+  const {homey,studio,values,writes}=legacyWorkspace();
+  const original=studio.seed();
+  original.panels=[{id:'panel',name:'Panel',count:1,pages:['one','two'].map(id=>({
+    id,name:id,enabled:true,modules:[original.modules[0].id],screen:original.screens[0].id,
+  }))}];
+  values.set('studioState',structuredClone(original));
+  values.set('studioApplied',{panel:{state:structuredClone(original),active:true}});
+  const save=studio.sync.writeDraft.bind(studio.sync);
+  studio.sync.writeDraft=()=>{throw Error('Storage unavailable');};
+  studio.designs.migrateDraft();
+  assert.deepEqual(Designs.draft(homey.settings),original);
+  assert.notEqual(values.get('studioIndependentPagesV1'),1);
+  assert.deepEqual(studio.backup.export(true).data.state.panels[0].pages,original.panels[0].pages);
+  studio.sync.writeDraft=save;
+  studio.designs.migrateDraft();
+  const migrated=Designs.draft(homey.settings);
+  const [a,b]=migrated.panels[0].pages;
+  assert.notEqual(a.screen,b.screen);
+  assert.notEqual(a.modules[0],b.modules[0]);
+  assert.deepEqual(Designs.get(homey.settings).panel.state,original);
+  assert.equal(values.get('studioIndependentPagesV1'),1);
+  const backup=studio.backup.export(true);
+  assert.deepEqual(studio.backup.prepare(backup).state.panels[0].pages,original.panels[0].pages);
+  writes.length=0;
+  studio.designs.migrateDraft();
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(studio.backup.export(true),backup);
+});
