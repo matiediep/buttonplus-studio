@@ -2389,7 +2389,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-free-key .free-canvas-field > .resize-handle{width:min(6px,30%);height:min(6px,30%)}
 .compose-free-key .free-canvas-field:focus-visible{outline:1px solid #71e7b2;outline-offset:-1px}
 .compose-vacant .mini-bottom{visibility:hidden}
-.compose-vacant .mini-screen:after{content:'＋';position:absolute;inset:0;display:grid;place-items:center;color:#bcd3d2;font-size:18px}
 /* The editable canvas is present from the first render, even without keyboard focus. */
 #app .compose-device > .display-housing > .canvas,
 #app .compose-device [aria-pressed=true],#app .compose-device .preview-key:hover{outline:2px solid #65caa7}
@@ -2636,6 +2635,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-panel-options .panel-settings{margin-top:0}
 .compose-panel-options .configuration-cards{grid-template-columns:minmax(0,1fr);gap:8px}
 .compose-panel-options .panel-settings>.configuration-cards+.configuration-cards,
+.compose-panel-options .panel-settings>.screen-editor-sections,
 .compose-panel-options [data-ethernet-panel]:not(:empty){margin-top:8px}
 .compose-panel-options :is(.configuration-card,.rear-lighting){min-width:0;background:#f0f8f2;border:none;box-shadow:none;border-radius:0}
 .compose-panel-options .configuration-card-body>p:first-child{margin:0 0 12px;color:var(--muted);font-size:13px}

@@ -498,6 +498,25 @@ for(const edition of editions){
   p.pages.push(...Array(13).fill(pg));
   assert.match(ui.designPagePicker(p,pg),/compose-add[^>]*disabled/);
  });
+ test(edition+' keeps both empty keys selectable without a plus overlay',()=>{
+  const {ui,p,pg}=fixture();
+  ui.displayPreviewRgbAttribute=ui.screenHTML=ui.pageKeyColor=()=>'';
+  ui.miniScreenHTML=()=>'<span class="mini-screen"></span>';
+  const html=ui.panelCanvas(p,pg);
+  for(const key of [4,5]){
+   assert.ok(html.includes('class="preview-key compose-vacant" data-action="compose-select" data-value="'+key+'"'));
+  }
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  assert.doesNotMatch(css,/\.compose-vacant[^{]*\{[^}]*content:\s*['"][＋+]/);
+ });
+ test(edition+' spaces standalone panel sections like grouped settings with or without Ethernet',()=>{
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  const gap=css.match(/\.compose-panel-options \.configuration-cards\{[^}]*gap:([\d.]+px)/)[1];
+  const rule=css.split('}').find(block=>block.includes('.compose-panel-options .panel-settings>.screen-editor-sections'));
+  assert.ok(rule?.includes('margin-top:'+gap));
+  assert.ok(rule.includes('[data-ethernet-panel]:not(:empty)'));
+ });
+
  test(edition+' sizes source buttons to their labels and wraps narrow picker rows',()=>{
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
   const row=css.match(/\.device-picker-source-kinds\s*\{([^}]+)\}/)[1];
