@@ -248,9 +248,11 @@ function buttonActionEditor(module,side,gesture='click') {
   ${hold ? buttonHoldField(module,side,unit) : ''}`;
 }
 
-document.addEventListener('change', event=>{
- const input = event.target;
- const {buttonActionMode:modeSide,buttonActionTarget:targetSide,buttonActionDirection:directionSide,buttonScreenSideButtons:screenSide} = input.dataset;
+document.addEventListener('change',event=>changeButtonAction(event.target));
+
+/** Update the selected press from either the add menu or an existing action field. */
+function changeButtonAction(input,modeSide=input.dataset.buttonActionMode,mode=input.value){
+ const {buttonActionTarget:targetSide,buttonActionDirection:directionSide,buttonScreenSideButtons:screenSide} = input.dataset;
  const field = modeSide ?? targetSide ?? directionSide ?? screenSide;
  if (field===undefined || !buttonActionDraft()) return;
  const buttons=buttonActionDraft(true);
@@ -259,7 +261,6 @@ document.addEventListener('change', event=>{
  if(studioActionLocked(savedAction))return;
  const [type,id,cap,amount] = savedAction.split('|');
  if (modeSide!==undefined) {
-  const mode = input.value;
   if(mode==='choose-flow'&&editor.inlineKey&&catalog.selectiveLive&&!catalog.complete){
    input.value=buttonActionMode(savedAction);
    void openWithEditorCatalogue(input,()=>{
@@ -297,11 +298,11 @@ document.addEventListener('change', event=>{
   ButtonFaces.setAction(buttons,side,`${type}|${id}|${cap}|${input.value==='-'?'-':''}${amount?.replace(/^-/,'')||''}`,gesture);
  }
  // Start the shared read only when a newly selected action needs a device.
- if(modeSide!==undefined&&(['toggle','on','off'].includes(input.value)||NumericActions.isType(input.value))&&
+ if(modeSide!==undefined&&(['toggle','on','off'].includes(mode)||NumericActions.isType(mode))&&
     catalog.selectiveLive&&!recentActionCatalogue())void refreshEditorCatalogue();
  const attribute = modeSide!==undefined?'mode':targetSide!==undefined?'target':'direction';
  redrawEditorAt(`[data-button-action-${attribute}="${field}"]`);
-});
+}
 
 /** Bind a selected device and initialise only a new button's appearance. */
 function setButtonDeviceTarget(side, target, capability, gesture='click') {

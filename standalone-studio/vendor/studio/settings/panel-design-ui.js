@@ -93,11 +93,11 @@ function linkPanelButton(source,destination){
  const shortcut=targetTemplate&&DevicePages.shortcutSlot(state,p,from,source.button);
  const previous=DevicePages.navigationEntry(from,source.button);
  if(!shortcut&&!DevicePages.designTemplate(DevicePages.pageKind(state,from))&&(!previous||previous.templateButton))return false;
- const gesture=shortcut||previous?.templateButton?'click':previous?.gesture??source.gesture??'click';
- const appearance=gesture==='click'&&previous?.page!==to.id?prepareShortcutCopy(p,from,source.button,to,targetTemplate):undefined;
+ const gesture=previous?.templateButton||shortcut&&from.templateId?'click':previous?.gesture??source.gesture??'click';
+ const appearance=(gesture==='click'||shortcut)&&previous?.page!==to.id?prepareShortcutCopy(p,from,source.button,to,targetTemplate):undefined;
  if(appearance===false)return false;
  if(appearance)appearance();
- (from.navigation??={})[source.button]={page:to.id,gesture,...(previous?.pin&&!DevicePages.isSwitch(state,to)?{pin:previous.pin}:{}),...(appearance||previous?.page===to.id&&previous.localButton?{localButton:true}:shortcut?{templateButton:true}:{})};
+ (from.navigation??={})[source.button]={page:to.id,gesture,...(previous?.pin&&!DevicePages.isSwitch(state,to)?{pin:previous.pin}:{}),...(appearance||previous?.page===to.id&&previous.localButton?{localButton:true}:shortcut&&gesture==='click'?{templateButton:true}:{})};
  mark();
  render();
  return true;
@@ -1051,22 +1051,24 @@ function showModuleAssignments(p,pg,nodes,keys,extra){
  list.hidden=!rows.length;
 }
 
-/** Keep the action list in the inspector and let the existing editor validate each choice. */
+/** Keep assigned actions editable and offer one add menu for an empty gesture. */
 function panelKeyActions(p,pg,part,gesture,face,link){
  const main=part.slot<0,side=part.side;
  if(link?.gesture===gesture||panelDesign.destination)return panelLinkControls(p,pg,part);
  if(gesture==='longpress'&&face&&!ButtonFaces.canAssignLongPress(face,side))
   return `<p>${studioT('Stel herhalen in bij 1× indrukken.')}</p>`;
- if(editor?.inlineKey)return buttonActionEditor(buttonActionDraft(),side,gesture);
- return `<h3>${studioT('Actie kiezen')}</h3><div class="compose-action-list">${panelActionChoices(main,gesture,face,side,link)}</div>`;
+ if(editor?.inlineKey&&ButtonFaces.action(face,side,gesture)!=='none')return buttonActionEditor(face,side,gesture);
+ return panelActionMenu(main,gesture,face,side,link,!editor&&!!vacantPanelKey(p,pg,panelDesign.slot));
 }
 
-/** Keep the same gesture choices in the inspector and the footer. */
-function panelActionChoices(main,gesture,face,side,link){
+/** Share the choices and module eligibility between the inspector and footer. */
+function panelActionMenu(main,gesture,face,side,link,vacant){
  const modes=availableButtonModes(main,gesture).filter(([id])=>id!=='none'&&(link||id!=='page')&&
   !(id==='adjust'&&gesture==='click'&&face&&studioActionLocked(ButtonFaces.action(face,side,'longpress'))));
- return (!link?panelCommand('destination',studioT('Naar pagina')):'')+
+ const items=(vacant?panelCommand('link-module',studioT('Kant-en-klare module toevoegen'),'','',panel().pages.length>=15?'disabled':''):'')+
+  (!link?panelCommand('destination',studioT('Naar pagina')):'')+
   modes.map(([id,label])=>panelCommand('choose-action',studioT(label),id)).join('');
+ return studioAddMenu(items,studioT('Actie kiezen'));
 }
 
 /** Show only the settings for the selected key, tab and press type. */
@@ -1090,14 +1092,6 @@ function inspectButton(p,pg,part){
 function refreshPanelKeyPreview(){
  const box=$(editor?.drawTemplateButton?'#modal [data-compose-canvas]':'[data-compose-canvas]');
  if(box&&editor?.inlineKey)box.innerHTML=panelCanvas(panel(),page());
-}
-
-/** Reuse the native change handler including defaults for MQTT and numeric values. */
-function choosePanelAction(mode){
- const input=$('.compose-inline [data-button-action-mode]');
- if(!input||![...input.options].some(option=>option.value===mode))return;
- input.value=mode;
- input.dispatchEvent(new Event('change',{bubbles:true}));
 }
 
 /** Retain edits across keys, pages and live preview without committing to the controller. */
@@ -1194,9 +1188,7 @@ function panelObjectControls(){
  const empty=!editor&&panelDesign.mode==='edit'&&vacantPanelKey(panel(),page(),panelDesign.slot);
  if(empty){
   const main=empty.slot<0;
-  const items=panelCommand('link-module',studioT('Kant-en-klare module toevoegen'),'','',panel().pages.length>=15?'disabled':'')+
-   panelActionChoices(main,panelDesign.gesture||'click',main?empty.design?.mainButtons:empty.design,empty.side);
-  return screenTrashButton(0)+studioAddMenu(items,studioT('Actie kiezen'));
+  return screenTrashButton(0)+panelActionMenu(main,panelDesign.gesture||'click',main?empty.design?.mainButtons:empty.design,empty.side,null,true);
  }
  const selected=selectedPanelButton(panel(),page());
  return (selected?studioTrashButton(1,'data-action="compose-clear-button"',studioT('Knop leegmaken')):screenTrashButton(0))+screenAddMenu('');
@@ -1390,6 +1382,21 @@ async function panelDesignAction(b,command,value){
   }
   return;
  }
+ // A different press can already have an unfinished action in this same draft.
+ if(command==='choose-action'){
+  const draft=editor,gesture=panelDesign.gesture||'click',slot=panelDesign.slot;
+  const part=panelPart(p,pg,slot);
+  if(!availableButtonModes(part.slot<0,gesture).some(([id])=>id===value))return;
+  const choose=()=>{
+   if(editor!==draft||panelDesign.slot!==slot||(panelDesign.gesture||'click')!==gesture||page()!==pg)return;
+   panelDesign.destination=false;
+   if(!editor)editPanelPart(p,pg,{...part,group:'actions'},false);
+   if(editor?.inlineKey)changeButtonAction(b,gesture==='click'?String(part.side):part.side+'-'+gesture,value);
+  };
+  if(value==='choose-flow')await openWithEditorCatalogue(b,choose);
+  else choose();
+  return;
+ }
  if(editor?.inlineKey){
   // Let the user inspect settings and return to the same selection without closing the draft.
   if(editor.inlineScreen&&(command==='manage'||panelDesign.mode==='manage'&&
@@ -1420,7 +1427,7 @@ async function panelDesignAction(b,command,value){
  switch(command){
   case 'link-module':
    if(p.pages.length>=15||!vacantPanelKey(p,pg,panelDesign.slot))return;
-   panelDesign={mode:'add',slot:-1,shortcutSource:{page:pg.id,button:part.button}};
+   panelDesign={mode:'add',slot:-1,shortcutSource:{page:pg.id,button:part.button,gesture:panelDesign.gesture||'click'}};
    render();
    focusDesignSettings();
    break;
@@ -1469,25 +1476,18 @@ async function panelDesignAction(b,command,value){
    render();
    break;
   }
-  case 'properties':case 'choose-action':
-   if(command==='properties'&&value==='actions'&&panelDesign.destination){
+  case 'properties':
+   if(value==='actions'&&panelDesign.destination){
     panelDesign.destination=false;
     render();
     break;
    }
    panelDesign.destination=false;
-   if(command==='properties'&&value==='actions'){
+   if(value==='actions'){
     const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
     if(link?.gesture===(panelDesign.gesture||'click')||b.getAttribute('aria-pressed')==='true')break;
    }
-   {
-    const open=()=>{
-     editPanelPart(p,pg,{...part,group:command==='properties'?value:'actions'},false);
-     if(command==='choose-action'&&editor?.inlineKey)choosePanelAction(value);
-    };
-    if(value==='choose-flow')await openWithEditorCatalogue(b,open);
-    else open();
-   }
+   editPanelPart(p,pg,{...part,group:value},false);
    break;
   case 'module':return startModulePage(b,p,pg);
   case 'copy':return openPageCopy(p);

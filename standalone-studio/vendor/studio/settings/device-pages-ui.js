@@ -1839,7 +1839,7 @@ function placeTemplatePage(target,template,{existing,name,devices,deviceGroups,r
   const linked={...from,modules:[...from.modules],navigation:{...from.navigation}};
   if(typeof prepareShortcutCopy==='function')copyShortcut=prepareShortcutCopy(target,linked,shortcutSource.button,next,template);
   if(copyShortcut===false)return false;
-  linked.navigation[shortcutSource.button]={page:next.id,gesture:'click',...(copyShortcut?{localButton:true}:creating?{}:{templateButton:true})};
+  linked.navigation[shortcutSource.button]={page:next.id,gesture:shortcutSource.gesture||'click',...(copyShortcut?{localButton:true}:creating?{}:{templateButton:true})};
   pages=pages.map(pg=>pg===from?linked:pg);
  }
  const updatedPanel={...target,pages};

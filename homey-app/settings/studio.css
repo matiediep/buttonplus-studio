@@ -1292,16 +1292,16 @@ dialog[open], dialog .modalbody {
  transform:translateY(-2px) rotate(45deg);
 }
 :is(#modal,.compose-screen) .screen-add-menu[open] > summary::after {transform:translateY(2px) rotate(225deg)}
-:is(#modal,.compose-foot) .screen-add-options {
+:is(#modal,.compose-foot,.compose-inspector) .screen-add-options {
  position:absolute;inset-block-start:calc(100% + 4px);inset-inline-start:0;display:grid;
  width:min(270px,calc(100vw - 42px));max-height:58svh;overflow:auto;padding:5px;
  border:1px solid #bdd8c7;border-radius:8px;background:#fafffb;box-shadow:0 9px 22px #143c2829;
 }
-:is(#modal,.compose-foot) .screen-add-options button {
+:is(#modal,.compose-foot,.compose-inspector) .screen-add-options button {
  display:flex;align-items:center;gap:9px;min-height:36px;border-color:transparent;text-align:start;font-weight:400;
 }
-:is(#modal,.compose-foot) .screen-add-options button svg {width:18px;height:18px;flex:none;color:#256752;pointer-events:none}
-:is(#modal,.compose-foot) .screen-add-options button:hover {border-color:#a8cdb8;background:#dceedf}
+:is(#modal,.compose-foot,.compose-inspector) .screen-add-options button svg {width:18px;height:18px;flex:none;color:#256752;pointer-events:none}
+:is(#modal,.compose-foot,.compose-inspector) .screen-add-options button:hover {border-color:#a8cdb8;background:#dceedf}
 :is(#modal,.compose-screen) .screen-object-tools {
  display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px;max-width:100%;
 }
@@ -1347,7 +1347,7 @@ dialog[open], dialog .modalbody {
 #app .compose-foot :is(.duplicate-screen-object,.back-screen-object) svg{flex:none;pointer-events:none}
 :is(#modal,.compose-screen) .screen-range-caption {grid-column:1/-1;color:#405f53}
 @media (pointer:coarse) {
- :is(#modal,.compose-foot) .screen-add-options button {min-height:44px}
+ :is(#modal,.compose-foot,.compose-inspector) .screen-add-options button {min-height:44px}
 }
 
 #object-duplicate-picker { width:min(440px,calc(100vw - 32px)); }
@@ -1833,8 +1833,8 @@ dialog[open], dialog .modalbody {
  #app .sidebar>button.nav{font-size:11px}
 }
 
-:is(#modal,.compose-foot) .screen-add-options > .configuration-hint {margin:3px 8px 5px}
-:is(#modal,.compose-foot) .screen-add-options button:disabled {background:transparent}
+:is(#modal,.compose-foot,.compose-inspector) .screen-add-options > .configuration-hint {margin:3px 8px 5px}
+:is(#modal,.compose-foot,.compose-inspector) .screen-add-options button:disabled {background:transparent}
 
 #modal .module-heading {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 #modal .module-heading h3 {margin:0}
@@ -2120,24 +2120,27 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-work .compose-tests button[data-action="compose-test-key"]:enabled:hover{background:#ffe0bd}
 #app .compose-work .compose-tests button[data-action="compose-test-key"]:active:enabled,#app .compose-work .compose-tests button[aria-busy=true]{background:#984109;color:white}
 #app .compose-foot .free-object-tools{display:contents}
-#app .compose-foot :is(.object-plus,.object-overview){
+#app :is(.compose-foot,.compose-inspector) :is(.object-plus,.object-overview){
  display:grid;place-items:center;list-style:none;width:44px;min-height:42px;padding:7px;flex:none;
  border-radius:9px;border:1px solid #bddbcb;color:#126c58;background:#e8f5ee;cursor:pointer
 }
-#app .compose-foot .object-plus::-webkit-details-marker{display:none}
-#app .compose-foot .object-plus:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
-#app .compose-foot .object-overview:hover,#app .compose-foot summary.object-plus:hover,#app .compose-foot details[open] .object-plus{background:#126c58;color:white}
-#app .compose-foot .screen-add-options{
+#app :is(.compose-foot,.compose-inspector) .object-plus::-webkit-details-marker{display:none}
+#app :is(.compose-foot,.compose-inspector) .object-plus:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
+#app :is(.compose-foot,.compose-inspector) .object-overview:hover,#app :is(.compose-foot,.compose-inspector) summary.object-plus:hover,#app :is(.compose-foot,.compose-inspector) details[open] .object-plus{background:#126c58;color:white}
+#app :is(.compose-foot,.compose-inspector) .screen-add-options{
  inset: auto 8px 100%;width:auto;z-index:10;max-height:min(50svh,360px);
  grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))
 }
-#app .compose-work .compose-foot .screen-add-options button{padding:7px;min-width:0;white-space:normal;overflow-wrap:anywhere}
-#app .compose-foot .screen-add-options button[data-action="compose-link-module"]:enabled{
+#app .compose-work :is(.compose-foot,.compose-inspector) .screen-add-options button{padding:7px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#app :is(.compose-foot,.compose-inspector) .screen-add-options button[data-action="compose-link-module"]:enabled{
  background:#c7f1dc;color:#000;border-color:#80c9a7;font-weight:600
 }
-#app .compose-foot .screen-add-options button[data-action="compose-link-module"]:enabled:is(:hover,:focus-visible){
+#app :is(.compose-foot,.compose-inspector) .screen-add-options button[data-action="compose-link-module"]:enabled:is(:hover,:focus-visible){
  background:#a1e5c4;border-color:var(--green)
 }
+#app .compose-inspector:has(.screen-add-menu[open]){overflow:visible}
+#app .compose-inspector .screen-add-menu{position:relative;min-width:0}
+#app .compose-inspector .screen-add-options{inset:calc(100% + 4px) 0 auto}
 #app .compose-work .compose-foot button.screen-trash{width:44px;min-height:42px;padding:7px}
 #app .compose-foot button.screen-trash:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
 #app .compose-foot:has(>.screen-trash){justify-content:flex-start;padding-inline:16px}
@@ -2204,11 +2207,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-apply small{width:100%;color:#52666b}
 
 /* The selected key stays in the panel. Only its controls change. */
-.compose-action-list,.compose-inline{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-#app .compose-action-list{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}
-#app .compose-action-list button{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:10px 12px;min-height:44px;background:white;border-color:#d6e2de;color:#174e42;white-space:normal}
-#app .compose-action-list button:hover{background:#e8f4ef;border-color:#649c8d}
-#app .compose-action-list button:after{content:'›';font-size:20px;margin-left:6px;color:#527a70}
+.compose-inline{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 #app .compose-pin-toggle{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;padding:8px 0}
 #app .compose-pin-toggle input{width:18px;height:18px;accent-color:#116957}
 .compose-links .pin-screen-preview{max-width:100%;margin:auto}
