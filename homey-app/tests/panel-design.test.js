@@ -996,6 +996,28 @@ for(const edition of editions){
   draft.buttonLayouts[0].type=99;
   assert.throws(()=>validateState(state),/knopindeling/);
  });
+ test(edition+' selects a module button before focusing its available template setting',()=>{
+  const {ui,pg}=fixture();
+  pg.templateId='weather';
+  ui.state.pageTemplates.push({id:'weather',name:'Weer',kind:'weather'});
+  let focused='';
+  const field={dataset:{appearanceIcon:'todayIcon'},focus(){focused='todayIcon';},scrollIntoView(){}};
+  const form={querySelectorAll:()=>[field]};
+  const tab={click(){vm.runInContext("panelDesign.moduleTab='look'",ui);}};
+  ui.$=key=>key.includes('data-module-tabs')?tab:key.includes('data-template-appearance')?form:null;
+  const event={target:{closest:key=>key.includes('mini-bottom')||key==='.mini-screen'?{}:null}};
+  const click=index=>ui.inspectTemplateButton(index,'Vandaag','weather:today',event);
+  click(2);
+  assert.equal(vm.runInContext('panelDesign.slot',ui),2);
+  assert.equal(focused,'');
+  click(2);
+  assert.equal(focused,'todayIcon');
+  focused='';
+  click(3);
+  assert.equal(focused,'');
+  assert.equal(vm.runInContext('panelDesign.moduleTab',ui),undefined);
+  assert.equal(ui.editor,null);
+ });
  test(edition+' opens Hallo and Kleurtoon on Nieuw directly from Actions and LED settings',()=>{
   const {ui,pg}=fixture();
   pg.name='Nieuw';
@@ -1010,6 +1032,10 @@ for(const edition of editions){
   ui.activeFreeButtonLayout=()=>null;
   const draft=ui.editor={inlineKey:true,kind:'modules',item:structuredClone(bar),moduleSide:1,placement:{slot:1}};
   vm.runInContext("panelDesign={mode:'edit',slot:5}",ui);
+  vm.runInContext('panelDesign.slot=4',ui);
+  assert.equal(hit(10),null);
+  assert.equal(hit(30),null);
+  vm.runInContext('panelDesign.slot=5',ui);
   let opened;
   ui.focusFixedButtonPart=(_root,side,field)=>{opened=[side,field];};
   for(const group of ['actions','lighting'])for(const [y,part] of [[10,'label'],[30,'icon']]){
@@ -1024,7 +1050,7 @@ for(const edition of editions){
   assert.equal(ui.panelButtonField(5,{target:{closest:()=>null}}),null);
   assert.deepEqual(draft.item,bar);
  });
- test(edition+' opens a free layer on the first click and keeps an active action draft',()=>{
+ test(edition+' selects the key before opening a free layer and keeps an active action draft',()=>{
   const {ui}=fixture();
   const bar=ui.state.modules[0];
   bar.buttonLayouts=[0,1].map(()=>({type:5,objects:[{type:'text'},{type:'icon'}]}));
@@ -1033,6 +1059,13 @@ for(const edition of editions){
   for(const side of [0,1]){
    ui.editor=null;
    vm.runInContext("panelDesign={mode:'edit',slot:-1}",ui);
+   const event={target:{closest:key=>key==='.mini-screen'?{}:{dataset:{previewObject:'1'}}}};
+   assert.equal(ui.panelButtonField(2+side,event),null);
+   ui.openPanelButtonObject(2+side,1);
+   assert.equal(ui.editor,null);
+   ui.inspectDesignKey(2+side);
+   assert.equal(ui.panelButtonField(2+side,event),1);
+   assert.equal(ui.panelButtonField(3-side,event),null);
    ui.openPanelButtonObject(2+side,1);
    const draft=ui.editor;
    assert.equal(draft.moduleSide,side);

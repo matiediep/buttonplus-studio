@@ -3291,8 +3291,11 @@ function devicePagePreview(p,pg,compact,interactive,mapPort){
    fontPixels:25,fontFamily:'roboto-condensed',unit:'%',rounding:0,color:look.text});
  }else if(!item){
   currentDevices.forEach((device,index)=>{
-   const face=DevicePages.lampOverviewIcon(isLamp&&lampOverviewRoom(device,'status').on,style);
-   options[layout.select[index]]=[device.id,device.name,face.icon,isLamp?face.color:undefined,isLamp?'lamp-overview':undefined];
+   const on=isLamp&&lampOverviewRoom(device,'status').on;
+   const face=DevicePages.lampOverviewIcon(on,style);
+   const entry=[device.id,device.name,face.icon,isLamp?face.color:undefined,isLamp?'lamp-overview':undefined];
+   if(isLamp)entry.appearanceIcon=on?'iconOn':'iconOff';
+   options[layout.select[index]]=entry;
   });
   if(!isLamp&&sheets>1&&layout.next!==2)options[layout.next]=['next',studioT('Volgende'),'next',slots>4?style.next:undefined];
   if(sheets>1&&layout.next===2&&!isLamp)elements.push({type:'icon',icon:'next',x:6,y:82,width:7,iconColor:look.accent});
@@ -3597,7 +3600,9 @@ function devicePagePreviewBars(p,options,interactive=false,lamp=false,style){
  const face=(button,side)=>{
   const cls='mini-button'+(side?' mini-button-right':'');
   const entry=options[button];
-  const decorate=body=>style?.mapPort?style.mapPort(button,body,cls):`<span class="${cls}" data-face-label="${esc(entry?.[1]||'')}" data-face-id="${esc(entry?.[0]||'')}">${body}</span>`;
+  const iconField=entry?.appearanceIcon||(entry?.[4]==='device-overview'?'icon':'');
+  const field=iconField?` data-face-icon="${esc(iconField)}"`:'';
+  const decorate=body=>style?.mapPort?style.mapPort(button,body,cls):`<span class="${cls}"${field} data-face-label="${esc(entry?.[1]||'')}" data-face-id="${esc(entry?.[0]||'')}">${body}</span>`;
   const background=style?.buttonBackground?` style="background:${esc(style.buttonBackground)}"`:'';
   if(!entry)return decorate(`<span class="button-led-preview"></span><span class="mini-screen"${background}></span>`);
   const [action,label,icon,tone,fitLabel,selectedTab,entryLabelColor]=entry,color=tone||(action==='back'?'#FFC38D':'#9DE8C9');

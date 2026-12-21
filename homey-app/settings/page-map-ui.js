@@ -1822,8 +1822,9 @@ function focusDesignSettings(){
 
 /** Resolve the clicked content before leaving the current editor replaces the preview. */
 function panelButtonField(index,event){
+ if(index<2||panelDesign.slot!==index)return null;
  const screen=event.target.closest('.mini-screen');
- if(index<2||!screen)return null;
+ if(!screen)return null;
  const layer=event.target.closest('[data-preview-object]');
  if(layer)return Number(layer.dataset.previewObject);
  const part=panelPart(panel(),page(),index);
@@ -1839,7 +1840,7 @@ function panelButtonField(index,event){
 
 /** Open the clicked layer directly, keeping the key edge available for Actions. */
 function openPanelButtonObject(index,field){
- if(view!=='config'||panelDesign.mode!=='edit'||index<2)return;
+ if(view!=='config'||panelDesign.mode!=='edit'||index<2||panelDesign.slot!==index)return;
  const p=panel(),pg=page();
  const open=()=>{
   const part=panelPart(p,pg,index);
@@ -2709,7 +2710,39 @@ function bindPanelKey(node,handler){
   };
  }
  node.style.cursor='pointer';
- node.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();handler();},true);
+ node.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();handler(event);},true);
+}
+
+/** Use the module's existing appearance fields without making built-in actions editable. */
+function inspectTemplateButton(index,label,id,event){
+ const target=event.target;
+ if(index<2||panelDesign.slot!==index||!target?.closest('.mini-screen')){
+  return inspectDesignKey(index,label,id);
+ }
+ const text=target.closest('.mini-top,.mini-device-overview-label');
+ const icon=target.closest('img,.mini-bottom,.mini-device-overview-icon');
+ const glyph=target.closest('.energy-price-glyph');
+ const control=id?.split(':')[1];
+ const iconKey=target.closest('[data-face-icon]')?.dataset.faceIcon||
+  (id?.startsWith('weather:')||id?.startsWith('energy:')?(control==='overview'?'title':control)+'Icon':'');
+ const tab=$('[data-module-tabs] [data-value="look"]');
+ if(!tab)return;
+ if(panelDesign.moduleTab!=='look')tab.click();
+ const form=$('[data-compose-options] [data-template-appearance]');
+ if(!form||panelDesign.moduleTab!=='look')return;
+ const iconButton=icon&&iconKey&&Array.from(form.querySelectorAll('[data-appearance-icon]'))
+  .find(button=>button.dataset.appearanceIcon===iconKey);
+ const keys=text?['buttonText','text']:glyph?['prices']:icon?['buttonIcon']:['buttonBackground'];
+ let field=iconButton;
+ for(const key of keys){
+  if(field)break;
+  const color=form.querySelector(`[data-appearance-color="${key}"]`);
+  field=color?.closest('.palette-select')?.querySelector('[data-palette-open]');
+ }
+ if(field){
+  field.focus({preventScroll:true});
+  field.scrollIntoView({block:'nearest',container:'nearest'});
+ }
 }
 
 /** Bind only the central panel, never library thumbnails or the normal overview. */
@@ -2725,7 +2758,6 @@ function mountDesignKeys(){
  const nodes=panelKeyNodes(root);
  if(!sample&&panelDesign.mode==='edit')showModuleAssignments(p,pg,nodes,keys,extra);
  const passiveLamps=!sample&&panelDesign.mode!=='live'&&DevicePages.pageKind(state,pg)==='lamp';
- const lampSlots=passiveLamps?DevicePages.layout(p).select:null;
  if(!sample&&panelDesign.mode!=='live'&&!passiveLamps){
   const layout=DevicePages.layout(p);
   const display=root.querySelector?.('.display-housing > .screen');
@@ -2760,7 +2792,7 @@ function mountDesignKeys(){
    bindLiveDesignKey(node,p,pg,i,gesture,extra);
    return;
   }
-  if(node.dataset.action==='compose-select'||node.classList?.contains('compose-free-key')||lampSlots?.includes(keys[i]))return;
+  if(node.dataset.action==='compose-select'||node.classList?.contains('compose-free-key'))return;
   const key=keys[i],part=panelPart(p,pg,i);
   // Only a template's fixed return control navigates in edit mode.
   const back=['back','weather:back','incident:back'].includes(node.dataset.faceId)||
@@ -2779,9 +2811,7 @@ function mountDesignKeys(){
    extra.filter(item=>item.button===key).map(item=>studioT(item.name)).join(' · ')||studioT('Geen actie');
   node.setAttribute('aria-label',title+' · '+label);
   node.setAttribute('aria-pressed',String(panelDesign.slot===i));
-  bindPanelKey(node,()=>{
-   inspectDesignKey(i,label,node.dataset.faceId);
-  });
+  bindPanelKey(node,event=>inspectTemplateButton(i,label,node.dataset.faceId,event));
  });
 }
 
