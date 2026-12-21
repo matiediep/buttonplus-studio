@@ -21,8 +21,7 @@ enum {
     W5500_PHY = 0x002e << 16, // ESP-IDF W5500 MAC uses the register address followed by the SPI control byte.
     W5500_PHY_SOFTWARE = 0x40, W5500_PHY_RESET_N = 0x80,
     PHY_LINK = 1, PHY_SPEED_100 = 2, PHY_FULL = 4,
-    AUTO_TIMEOUT_US = 4500000, FIXED_TIMEOUT_US = 3300000,
-    TRIAL_TIMEOUT_US = 32000000, RETRY_AUTO_US = 60000000,
+    LINK_RETRY_US = 30000000, TRIAL_TIMEOUT_US = 32000000,
 };
 
 static const char *TAG = "panel-ethernet";
@@ -35,8 +34,7 @@ static atomic_uint ipv4, link_details;
 static atomic_uint applied_mode, requested_mode, request_token, offered_token, confirmed_token;
 static uint32_t trial_token;
 static panel_eth_mode current_mode;
-static int64_t next_mode_at, trial_deadline, switch_at;
-static bool tried_link;
+static int64_t retry_at, trial_deadline, switch_at;
 
 // Probes the common VERSIONR register at a low clock before allocating the driver.
 // Pulling MISO high makes an unpopulated connector read 0xff.
@@ -142,6 +140,7 @@ static esp_err_t save_mode(panel_eth_mode mode) {
     return error;
 }
 
+// Start the saved mode and allow a full retry interval for the initial link.
 esp_err_t panel_ethernet_init(void) {
     const spi_bus_config_t bus = {
         .mosi_io_num = ETH_MOSI, .miso_io_num = ETH_MISO, .sclk_io_num = ETH_CLK,
@@ -198,7 +197,7 @@ esp_err_t panel_ethernet_init(void) {
     if (error == ESP_OK) {
         atomic_store(&applied_mode, mode);
         present = true;
-        next_mode_at = esp_timer_get_time() + AUTO_TIMEOUT_US;
+        retry_at = esp_timer_get_time() + LINK_RETRY_US;
         return ESP_OK;
     }
     if (lost_handler) esp_event_handler_instance_unregister(IP_EVENT, IP_EVENT_ETH_LOST_IP, lost_handler);
@@ -255,28 +254,20 @@ uint32_t panel_ethernet_trial(void) {
     return atomic_load(&offered_token);
 }
 
-// Gives auto-negotiation first choice, then walks the four forced modes.
-static void negotiate(int64_t now, bool linked) {
-    if (linked) {
-        tried_link = true;
+// Restart only the selected mode after 30 seconds of continuous physical link loss.
+static void recover_link(int64_t now) {
+    if (atomic_load(&link)) {
+        retry_at = 0;
         return;
     }
-    if (tried_link) {
-        tried_link = false;
-        next_mode_at = now + AUTO_TIMEOUT_US;
-    }
-    if (now < next_mode_at) return;
+    if (!retry_at) retry_at = now + LINK_RETRY_US;
+    if (now < retry_at) return;
 
-    panel_eth_mode mode = atomic_load(&applied_mode);
-    int64_t wait = RETRY_AUTO_US;
-    if (mode == PANEL_ETH_AUTO && running) {
-        mode = current_mode == PANEL_ETH_10_HALF ? PANEL_ETH_AUTO : current_mode + 1;
-        if (mode != PANEL_ETH_AUTO) wait = FIXED_TIMEOUT_US;
-    }
-    if (start_mode(mode) != ESP_OK) ESP_LOGW(TAG, "Could not restart Ethernet");
-    next_mode_at = now + wait;
+    if (start_mode(atomic_load(&applied_mode)) != ESP_OK) ESP_LOGW(TAG, "Could not restart Ethernet");
+    retry_at = esp_timer_get_time() + LINK_RETRY_US;
 }
 
+// Keep automatic recovery suspended while the owner tests a mode.
 void panel_ethernet_tick(void) {
     if (!present) return;
     const int64_t now = esp_timer_get_time();
@@ -292,7 +283,7 @@ void panel_ethernet_tick(void) {
         }
     }
     if (!trial_token) {
-        negotiate(now, atomic_load(&link));
+        recover_link(now);
         return;
     }
 
@@ -310,8 +301,7 @@ void panel_ethernet_tick(void) {
         ESP_LOGW(TAG, "Ethernet trial failed; restoring mode %u", (unsigned)old);
         if (start_mode(old) != ESP_OK) ESP_LOGW(TAG, "Could not immediately restore Ethernet");
     }
-    next_mode_at = now + AUTO_TIMEOUT_US;
-    tried_link = false;
+    retry_at = 0;
     atomic_store(&offered_token, 0);
     atomic_store(&confirmed_token, 0);
     atomic_store(&request_token, 0);

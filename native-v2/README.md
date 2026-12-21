@@ -432,8 +432,11 @@ reported independently of IPv4. PoE power and a cable in an inactive port
 have no independent signals on this connector.
 
 [The Ethernet component](main/panel_ethernet.c) owns probing, link state, DHCP,
-negotiation and mode trials. Auto first uses PHY negotiation, then tries
-100 full, 100 half, 10 full and 10 half in order if it cannot establish link.
+negotiation and mode trials. Auto always negotiates speed and duplex with the switch.
+After 30 seconds without physical link, the supervisor restarts the Ethernet
+driver in the selected mode and repeats at 30-second intervals while offline.
+A link without an IP address does not trigger a restart. Mode trials keep
+their own timeout. Host tests cover recovery. Hardware verification is pending.
 A missing module leaves no driver, polling task or packet buffers allocated.
 An attached module uses the SDK's Ethernet driver on the spare SPI bus.
 The panel keeps one pending trial in RAM and commits one byte in the existing
