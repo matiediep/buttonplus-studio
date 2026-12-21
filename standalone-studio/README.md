@@ -11,6 +11,8 @@ Homey, and installing signed Button+ Studio firmware over USB.
 
 See the [project overview](../README.md), [publication guide](../Docs/GITHUB-PUBLICATION.md),
 and [USB worker build instructions](native-tools/README.md).
+Desktop packages Espressif esptool with its own runtime. The renderer only
+sends USB requests to Electron and requires no JavaScript flash library.
 
 The app follows the computer's preferred language at startup. The editor, Quick Start, USB setup and app menus are available in Dutch, English, German and Spanish. English is used when the computer has no supported language preference. The panel's clock language and the text saved in designs are separate.
 

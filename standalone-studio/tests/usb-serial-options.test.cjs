@@ -21,6 +21,7 @@ test('bundled official engine responds without a separately installed Python',as
  const {EspToolWorker}=await import('../src/usb-native.mjs');const worker=new EspToolWorker();try{assert(Array.isArray(await worker.request('list')));await assert.rejects(worker.request('read',{address:0,size:4}),/not connected/);}finally{await worker.close();}
 });
 test('renderer only controls native USB and never requests WebSerial or panel HTTP',async()=>{
+ assert.ok(!Object.hasOwn(require('../package.json').dependencies,'esptool-js'));
  const source=fs.readFileSync(path.join(__dirname,'../src/usb-renderer.js'),'utf8');assert(!source.includes('navigator.serial'));assert(!source.includes('ESPLoader'));assert(!source.includes('fetch('));
  let release;const handlers={};const context=vm.createContext({window:{desktopStudio:{onUsbProgress:fn=>handlers.progress=fn,usbStatus:async()=>({busy:false,canCancel:false}),usbConnect:()=>new Promise(r=>release=r),usbInstall:async()=>({success:true}),usbCancel:async()=>{},usbDisconnect:async()=>{}}},document:{querySelector:()=>null}});
  vm.runInContext(source,context);await Promise.resolve();const pending=context.StudioUsb.connect({mode:'restore'});assert(context.StudioUsb.isBusy());assert(context.StudioUsb.canCancel());release({id:'backup'});await pending;assert(!context.StudioUsb.isBusy());assert(!context.StudioUsb.canCancel());
