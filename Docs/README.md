@@ -61,7 +61,9 @@ Vermeld bij afronding kort welke documentatie is bijgewerkt. Als er geen documen
 
 ### Actuele bronnen kiezen
 
-Bij het openen van de bronkiezer of een apparaatsjabloon vraagt Studio de actuele keuzelijst op bij de controller van het ontwerp. Het zoekveld filtert de opgehaalde lijst lokaal. Open de kiezer opnieuw om wijzigingen op te halen die plaatsvonden terwijl de lijst openstond.
+Bij het openen van de bronkiezer voor waarden of een apparaatsjabloon vraagt Studio de actuele keuzelijst op bij de controller van het ontwerp. Het zoekveld filtert de opgehaalde lijst lokaal.
+
+Bij apparaatknoppen begint Studio de lijst op te halen zodra je de actie kiest. Je kunt tijdens het laden al typen. Kies **Vernieuwen** voor pas toegevoegde apparaten of **Opnieuw proberen** bij een fout. Studio deelt gelijktijdige aanvragen en hergebruikt de volledige lijst maximaal één minuut binnen hetzelfde ontwerp. Na vrijgave van de lijst of een wisseling van ontwerp is een nieuwe aanvraag nodig. Studio bewaart hiervoor alleen een tijdstip en zwakke verwijzingen in het werkgeheugen. Het bijwerken van actuele waarden blijft onafhankelijk van de keuzelijst.
 
 Desktop met directe Hue-koppeling leest hiervoor de gekoppelde Hue Bridge. Voeg een nieuwe lamp eerst toe in Philips Hue, kies haar daarna in Studio en plaats het bijgewerkte ontwerp op het paneel.
 
@@ -71,7 +73,7 @@ De apparatenlijst van een pagina voor raambekleding bewaart de volgorde van de b
 
 ### Apparaatgroepen op sjabloonpagina’s
 
-De editor tilt een apparaat of groep op vanaf de vrije ruimte in het blok. Een lijn toont de invoegplek. Een kader met een plusteken toont dat Studio het apparaat in een groep opneemt. De editor wijzigt de volgorde of groep pas bij loslaten en bewaart de indeling via **Bewaren**. Bij een leeg naamveld krijgt de paneeltegel de standaardnaam **Groep**.
+Sleep een apparaat aan de stippen of de vrije ruimte in het blok. Sleep een hele groep aan de stippen naast de groepsnaam. In de zijbalk verschijnen de verplaatsknoppen bij toetsenbordfocus. Een lijn toont de invoegplek. Een kader met een plusteken toont dat Studio het apparaat in een groep opneemt. De editor wijzigt de volgorde of groep pas bij loslaten en bewaart de indeling via **Opslaan**. Bij een leeg naamveld krijgt de paneeltegel de standaardnaam **Groep**.
 
 Een paginagroep bewaart een eigen ID en naam en verwijst naar twee tot dertig bestaande apparaten van dezelfde pagina. Een apparaat kan in één groep staan. De editor, compiler en het bevestigde ontwerp gebruiken dezelfde tegelvolgorde. Bestaande apparaatkoppelingen naar een gegroepeerd lid openen de groep, en verwijzen na ontbinden weer naar het losse apparaat. De eerste lamp, speler, raambekleding of thermostaat levert de waarden en bediening die het paneel toont.
 

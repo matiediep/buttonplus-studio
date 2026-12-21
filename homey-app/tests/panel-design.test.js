@@ -498,6 +498,25 @@ for(const edition of editions){
   p.pages.push(...Array(13).fill(pg));
   assert.match(ui.designPagePicker(p,pg),/compose-add[^>]*disabled/);
  });
+ test(edition+' keeps both empty keys selectable without a plus overlay',()=>{
+  const {ui,p,pg}=fixture();
+  ui.displayPreviewRgbAttribute=ui.screenHTML=ui.pageKeyColor=()=>'';
+  ui.miniScreenHTML=()=>'<span class="mini-screen"></span>';
+  const html=ui.panelCanvas(p,pg);
+  for(const key of [4,5]){
+   assert.ok(html.includes('class="preview-key compose-vacant" data-action="compose-select" data-value="'+key+'"'));
+  }
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  assert.doesNotMatch(css,/\.compose-vacant[^{]*\{[^}]*content:\s*['"][＋+]/);
+ });
+ test(edition+' spaces standalone panel sections like grouped settings with or without Ethernet',()=>{
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  const gap=css.match(/\.compose-panel-options \.configuration-cards\{[^}]*gap:([\d.]+px)/)[1];
+  const rule=css.split('}').find(block=>block.includes('.compose-panel-options .panel-settings>.screen-editor-sections'));
+  assert.ok(rule?.includes('margin-top:'+gap));
+  assert.ok(rule.includes('[data-ethernet-panel]:not(:empty)'));
+ });
+
  test(edition+' sizes source buttons to their labels and wraps narrow picker rows',()=>{
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
   const row=css.match(/\.device-picker-source-kinds\s*\{([^}]+)\}/)[1];
@@ -850,6 +869,66 @@ for(const edition of editions){
    await ui.panelDesignAction({},'back');
    assert.match(ui.panelInspector(p,pg,true),/data-action="compose-module"/);
   }
+ });
+ test(edition+' links a new module from the icon list to the selected empty physical key',async()=>{
+  for(const index of [0,1,2,3,4,5]){
+   const {ui,p,pg}=fixture();
+   vm.runInContext(readFileSync(file('page-copy-ui'),'utf8'),ui);
+   ui.catalog={devices:[]};
+   ui.designRevision=2;
+   ui.mark=()=>ui.designRevision++;
+   ui.resetPreviewHistory=()=>{};
+   ui.inspectDesignKey(index);
+   assert.match(ui.panelObjectControls(),/summary class="object-plus"[\s\S]*compose-link-module[\s\S]*compose-choose-action/);
+   await ui.panelDesignAction({},'link-module');
+   assert.doesNotMatch(ui.panelPageChoices(p),/compose-blank|compose-copy|<select/);
+   assert.match(ui.panelPageChoices(p),/data-action="compose-module" data-value="energy"/);
+   ui.startModulePage({dataset:{value:'energy'},isConnected:true},p,pg);
+   const draft=vm.runInContext('panelDesign.draft',ui);
+   const place=()=>ui.placeTemplatePage(p,{...draft.template,gridSource:'meter|measure_power'},{existing:draft.page});
+   const button=[1,2,3,4,7,8][index];
+   pg.navigation={[button]:{page:'b',gesture:'click'}};
+   assert.throws(place,/vrije knop/);
+   delete pg.navigation;
+   assert.throws(()=>ui.placeTemplatePage(p,draft.template,{existing:draft.page}),/netvermogensbron/);
+   assert.equal(p.pages.length,2);
+   assert.equal(ui.state.pageTemplates.length,0);
+   assert.equal(ui.state.modules.length,1);
+   assert.equal(pg.modules[1],null);
+   place();
+   const route=p.pages[0].navigation[button];
+   assert.equal(route.page,p.pages[2].id);
+   assert.equal(route.gesture,'click');
+   assert.equal(Object.keys(p.pages[0].navigation).length,1);
+   if(index>=2){
+    assert.equal(route.localButton,true);
+    const item=ui.moduleBy(p.pages[0].modules[(index-2)>>1]);
+    assert.equal(item.topLabels[index%2],draft.page.name);
+    assert.equal(item.icons[index%2],DevicePages.shortcutIcons.energy);
+    assert.equal(item.topLabels[1-index%2],'');
+   }else assert.equal(route.templateButton,undefined);
+   assert.equal(ui.designRevision,3);
+   assert.equal(ui.state.pageTemplates.length,1);
+  }
+ });
+ test(edition+' cancels module creation back to the empty key and guards the page limit',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.inspectDesignKey(5);
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  assert.match(css,/button\[data-action="compose-link-module"\]:enabled\{[^}]*color:#000;/);
+  assert.match(ui.panelObjectControls(),/data-action="compose-link-module"[^>]*>Kant-en-klare module toevoegen/);
+  await ui.panelDesignAction({},'link-module');
+  ui.startModulePage({dataset:{value:'weather'},isConnected:true},p,pg);
+  await ui.panelDesignAction({},'back');
+  assert.equal(vm.runInContext('panelDesign.slot',ui),5);
+  assert.equal(p.pages.length,2);
+  assert.equal(pg.navigation,undefined);
+  while(p.pages.length<15)p.pages.push({...pg,id:String(p.pages.length)});
+  assert.match(ui.panelObjectControls(),/data-action="compose-link-module"[^>]+disabled/);
+  await ui.panelDesignAction({},'link-module');
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
+  pg.navigation={8:{page:'b',gesture:'click'}};
+  assert.doesNotMatch(ui.panelObjectControls(),/compose-link-module/);
  });
  test(edition+' adds a validated module and its page together, retaining the previous page on failure',async()=>{
   const {ui,p,pg}=fixture();
@@ -1690,6 +1769,44 @@ for(const edition of editions){
   assert.equal(sources.length,1);
   assert.equal(ui.editor.moduleSide,0);
   assert.equal(original.actions[0],'toggle|speaker|mute');
+ });
+ test(edition+' keeps an incomplete action editable across tabs and press types until leaving the key',async()=>{
+  for(const index of [0,1,2,3]){
+   const {ui,p,pg}=fixture();
+   ui.MqttModel=require(file('mqtt-model'));
+   ui.NumericActions=require(file('numeric-actions'));
+   ui.artworkError=()=>'';
+   ui.mainButtonRgbAvailable=()=>true;
+   ui.moduleEditor=ui.mainKeyLighting=()=>'settings';
+   ui.buttonActionEditor=(item,side,gesture)=>'editing-'+ui.ButtonFaces.action(item,side,gesture);
+   ui.inspectDesignKey(index);
+   const main=index<2,side=index%2;
+   const buttons={actions:['none','none']};
+   const item=main?{name:'Screen',elements:[],mainButtons:buttons}:{name:'Bar',...buttons};
+   const draft=ui.editor={item,kind:main?'screens':'modules',original:JSON.stringify(item),
+    placement:{panel:p.id,page:pg.id,slot:main?-1:0,previous:main?undefined:'m'},
+    inlineKey:true,editMainButtons:main,moduleGroup:'actions',moduleSide:side,mainButtonSide:side};
+   ui.ButtonFaces.setAction(ui.buttonActionDraft(),side,'on||');
+   assert.equal(ui.designSettingsError(draft).message,'Kies een functie bij elke knopactie.');
+   let attempts=0;
+   ui.applyDesignEditor=()=>{attempts++;return false;};
+   for(const tab of main?['lighting']:['display','lighting']){
+    await ui.panelDesignAction({},'properties',tab);
+    await ui.panelDesignAction({},'properties','actions');
+    assert.match(ui.panelInspector(p,pg,true),/editing-on\|\|/);
+   }
+   await ui.panelDesignAction({},'gesture','double');
+   assert.match(ui.panelInspector(p,pg,true),/editing-none/);
+   await ui.panelDesignAction({},'gesture','click');
+   assert.match(ui.panelInspector(p,pg,true),/editing-on\|\|/);
+   assert.equal(ui.editor,draft);
+   assert.equal(attempts,0);
+   await ui.panelDesignAction({},'select','4');
+   assert.equal(attempts,1);
+   assert.equal(ui.editor,draft);
+   ui.ButtonFaces.setAction(ui.buttonActionDraft(),side,'none');
+   assert.equal(ui.designSettingsError(draft).message||'','');
+  }
  });
  test(edition+' edits the chosen gesture in place without calling the workspace dialog',async()=>{
   const {ui,p,pg}=fixture();

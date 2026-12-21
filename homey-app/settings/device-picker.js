@@ -193,26 +193,67 @@ function openDevicePicker(kind, opener) {
  if(studioSourceLocked(current))return;
  const reading = !gesture;
  const variableId = DisplayModel.VARIABLE_SOURCE_ID;
- const choices = deviceChoices(pickerDevices(), accepts, reading);
+ const remoteAction=gesture&&catalog.selectiveLive;
+ const loading=remoteAction&&!recentActionCatalogue();
+ const choices = loading?[]:deviceChoices(pickerDevices(), accepts, reading);
  const panelValues = reading ? panelValueChoices(accepts) : [];
  const variables = reading ? variableChoices() : [];
  const sourceKind = !reading ? 'devices' :
   current?.startsWith(SystemValues.id+'|') ? 'panel' :
   current?.startsWith(variableId+'|') ? 'variables' : choices.length ? 'devices' : 'panel';
  showDevicePicker({kind, current, applyChoice, opener, editor, choices, variables, panelValues, sourceKind, showAdjustmentMethod,
-  title, reading});
+  title, reading, loading, actionFilter:remoteAction?accepts:null});
+ if(loading)void loadActionChoices(devicePickerSession);
 }
 
-function showDevicePicker(session) {
- const {choices, title, reading} = session;
- const variableId = DisplayModel.VARIABLE_SOURCE_ID;
+/** Populate rooms from the same catalogue as the displayed actions. */
+function deviceZoneOptions(choices) {
  const zones = [...(catalog.zones || [])].sort((a, b) => deviceChoiceCollator.compare(a.name, b.name));
- const zoneOptions = [
+ return [
   actionOption('', studioT("Alle ruimtes"), ''),
   ...zones.map(zone => actionOption(zone.id, zone.name, '')),
   ...(choices.some(choice => choice.zone === null) ? [actionOption('__unassigned', studioT("Zonder ruimte"), '')] : []),
  ].join('');
- devicePickerSession = {...session, limit:deviceChoicePageSize};
+}
+
+/** Keep search, focus and sorting in place while the controller fills the action list. */
+async function loadActionChoices(session){
+ const workspace=state;
+ const refresh=$('[data-refresh-action-choices]');
+ session.loading=true;
+ session.shown=[];
+ refresh.disabled=true;
+ $('#device-zone').disabled=true;
+ $('#device-picker-list').replaceChildren();
+ $('#device-picker-count').textContent=studioT('Apparaten laden…');
+ const ready=await refreshEditorCatalogue();
+ if(devicePickerSession!==session||!devicePicker.open)return;
+ if(state!==workspace||editor!==session.editor||!session.opener.isConnected||!studioVisible()){
+  devicePicker.close();
+  return;
+ }
+ refresh.disabled=false;
+ if(!ready){
+  refresh.textContent=studioT('Opnieuw proberen');
+  $('#device-picker-count').textContent=studioT('Apparaten laden mislukt.');
+  return;
+ }
+ session.choices=deviceChoices(pickerDevices(),session.actionFilter);
+ const zones=$('#device-zone'),previous=zones.value;
+ zones.innerHTML=deviceZoneOptions(session.choices);
+ if(previous&&[...zones.options].some(option=>option.value===previous))zones.value=previous;
+ zones.disabled=false;
+ refresh.textContent=studioT('Vernieuwen');
+ session.loading=false;
+ renderDeviceChoices();
+}
+
+/** Open the search field immediately, even when the action list is still loading. */
+function showDevicePicker(session) {
+ const {choices, title, reading, deviceOnly} = session;
+ const variableId = DisplayModel.VARIABLE_SOURCE_ID;
+ const zoneOptions=session.loading?'':deviceZoneOptions(choices);
+ devicePickerSession = {...session, shown:[], limit:deviceChoicePageSize};
  const dialog = $('#device-picker');
  dialog.innerHTML = `<div class="modalhead device-picker-head">
   <h2 id="device-picker-title">${title}</h2>
@@ -231,13 +272,16 @@ function showDevicePicker(session) {
  </div>
  <div class="device-picker-columns" aria-hidden="true"><span>${studioT("Apparaat")}</span><span>${studioT("Functie")}</span></div>
  <div class="device-picker-list" id="device-picker-list"></div>
- <div class="device-picker-footer" id="device-picker-count" role="status"></div>`;
+ <div class="device-picker-footer"><span id="device-picker-count" role="status"></span>
+  ${session.actionFilter?`<button type="button" class="small" data-refresh-action-choices>${studioT('Vernieuwen')}</button>`:''}</div>`;
  renderDeviceChoices();
  dialog.showModal();
  $('#device-search').focus();
 }
 
+// Filter locally once the list is ready, including text entered during loading.
 function renderDeviceChoices(increment = false) {
+ if(devicePickerSession.loading)return;
  const list = $('#device-picker-list');
  const previousLimit = devicePickerSession.limit;
  if (increment) devicePickerSession.limit += deviceChoicePageSize;
@@ -303,6 +347,7 @@ devicePicker.addEventListener('click', event => {
  const button = event.target.closest('button');
  if (!button) return;
  if (button.hasAttribute('data-close-device-picker')) devicePicker.close();
+ else if(button.hasAttribute('data-refresh-action-choices'))void loadActionChoices(devicePickerSession);
  else if (button.hasAttribute('data-new-mqtt-value') && devicePickerSession?.editor===editor) {
   devicePicker.close();
   devicePickerSession.addMqtt?.();
@@ -336,5 +381,7 @@ devicePicker.addEventListener('keydown', event => {
 document.addEventListener('click', async event => {
  const button = event.target.closest('[data-device-picker]');
  if (!button) return;
- await openWithEditorCatalogue(button,()=>openDevicePicker(button.dataset.devicePicker,button));
+ const kind=button.dataset.devicePicker;
+ if(ButtonFaces.actionGesture(kind))openDevicePicker(kind,button);
+ else await openWithEditorCatalogue(button,()=>openDevicePicker(kind,button));
 });

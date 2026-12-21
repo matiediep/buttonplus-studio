@@ -46,13 +46,24 @@ panelFirmwareLabel=function(id){const version=configuration?.panels?.find(p=>p.i
 const controllerEditor={studioT,render,valueSourceEditor,panelSettingsView,showPanelPublishDialog,panelFirmwareLabel,mqttConfigurationView,configurationView,firmwareConfigurationView,managementConfigurationView,panelPublicationControl,buttonActionModes:[...buttonActionModes]};
 
 let catalogueLoad;
+const actionCatalogueAgeMs=60000;
+const catalogueReads=new WeakMap();
+
+/** Reuse the current workspace's complete list briefly, without retaining released devices. */
+function recentActionCatalogue(){
+ const read=catalogueReads.get(catalog.devices);
+ return catalog.complete&&read?.workspace.deref()===state&&Date.now()-read.at<actionCatalogueAgeMs;
+}
+
 // Shares a fresh catalogue request among choices in the same workspace.
 function refreshEditorCatalogue(){
  const currentState=state;
  if(catalogueLoad?.state===currentState)return catalogueLoad.result;
+ catalogueReads.delete(catalog.devices);
  const result=api('GET','/studio/editor/catalogue').then(next=>{
   if(!studioVisible()||state!==currentState)return false;
   catalog={...catalog,...next,complete:true};
+  catalogueReads.set(catalog.devices,{workspace:new WeakRef(currentState),at:Date.now()});
   return true;
  }).catch(error=>{
   if(studioVisible()&&state===currentState)toast(error.message);
