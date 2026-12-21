@@ -349,6 +349,22 @@ for(const edition of editions){
    }
   }
  });
+ test(edition+' shows the current action immediately for each test gesture without native tooltips',()=>{
+  const {ui,p,pg}=fixture();
+  const labels=['Licht aan',null,'Volgende pagina','Volume hoger'];
+  ui.selectedKeyTest=(_p,_pg,gesture)=>{
+   const label=labels[DevicePages.navigationGestures.indexOf(gesture)];
+   return label?{label}:undefined;
+  };
+  const bar=ui.panelTestBar(p,pg);
+  assert.doesNotMatch(bar,/\stitle=/);
+  const tips=[...bar.matchAll(/class="compose-test-tip" aria-hidden="true">([^<]+)</g)];
+  assert.deepEqual(tips.map(match=>match[1]),['Licht aan','Geen actie','Volgende pagina','Volume hoger']);
+  assert.match(bar,/data-value="double"[^>]+aria-label="Knoptesten · 2× indrukken · Geen actie" disabled/);
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
+  assert.match(css,/compose-test-trigger[^{}]*:hover[^{}]*compose-test-tip[^{}]*\{[^}]*visibility:visible/);
+  assert.match(css,/compose-test-trigger[^{}]*:focus-visible[^{}]*compose-test-tip/);
+ });
  test(edition+' enables only runnable test presses and tests the selected side without changing its edit tab',async()=>{
   const {ui,p,pg}=fixture();
   const calls=[];

@@ -1590,17 +1590,17 @@ dialog[open], dialog .modalbody {
 :is(#modal,[data-compose-devices]) .page-device-cover-direction-trigger>button:is(:hover,[aria-pressed="true"]){background:#dff1e6}
 .page-device-cover-direction-trigger>button svg{display:block;width:20px;height:20px}
 .page-device-cover-direction-trigger{position:relative;max-width:100%}
-.page-device-cover-direction-tooltip{
+.page-device-cover-direction-tooltip,.compose-test-tip{
  position:absolute;z-index:2;inset-inline-start:0;bottom:calc(100% + 6px);
  width:max-content;max-width:min(280px,100%);padding:8px 11px;border-radius:8px;
  background:#193a31;color:white;font-size:13px;line-height:1.35;
  box-shadow:0 6px 18px #122c2633;visibility:hidden;opacity:0
 }
-.page-device-cover-direction-tooltip::after{
+.page-device-cover-direction-tooltip::after,.compose-test-tip::after{
  content:"";position:absolute;inset-inline-start:17px;top:100%;width:0;height:0;
  border:6px solid transparent;border-top-color:#193a31;border-bottom:0
 }
-.page-device-cover-direction-tooltip::before{
+.page-device-cover-direction-tooltip::before,.compose-test-tip::before{
  content:"";position:absolute;inset-inline:0;top:100%;height:6px
 }
 .page-device-cover-direction-trigger:not([data-tooltip-dismissed]):is(:hover,:has(button:focus-visible)) .page-device-cover-direction-tooltip{
@@ -2113,6 +2113,18 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 /* Compact test strip, separate from the inspector's gesture selection. */
 #app .compose-tests{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;padding:8px;border-block:1px solid #dfe9e5;background:#f6faf8}
 #app .compose-tests .compose-tests-label{padding:4px 6px;margin-right:4px;color:#465e57;font-size:13px;font-weight:600}
+.compose-test-trigger{position:relative;display:inline-flex}
+.compose-test-tip{
+ z-index:12;inset-inline-start:50%;transform:translateX(-50%);max-width:min(220px,60vw);
+ overflow-wrap:anywhere;white-space:normal;text-align:center;transition:none
+}
+.compose-test-tip::after{inset-inline-start:calc(50% - 6px)}
+.compose-test-trigger:last-child .compose-test-tip{inset-inline-start:auto;inset-inline-end:0;transform:none}
+.compose-test-trigger:last-child .compose-test-tip::after{inset-inline-start:auto;inset-inline-end:22px}
+.compose-test-trigger:not([data-tooltip-dismissed]):hover .compose-test-tip,
+.compose-tests:not(:has(.compose-test-trigger:hover)) .compose-test-trigger:not([data-tooltip-dismissed]):has(button:focus-visible) .compose-test-tip{
+ visibility:visible;opacity:1
+}
 #app .compose-work .compose-tests button[data-action="compose-test-key"]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:32px;padding:5px 8px;border-radius:9px;font-size:13px;font-weight:650;color:#873702;background:#fff0df;border:1px solid #eaa76d}
 #app .compose-tests button[data-action="compose-test-key"]::before{content:"";height:6px;width:6px;border-radius:50%;background:#df650a;box-shadow:0 0 0 2px #ffd9b7}
 #app .compose-work .compose-tests button[data-action="compose-test-key"]:disabled{opacity:1;color:#788580;background:#eef2f0;border-color:#dde5e1;cursor:default}

@@ -770,14 +770,33 @@ function panelTestBar(p,pg){
  const extra=panelDesign.slot>=0?fixedGestureKeys(p,pg):[];
  const buttons=DevicePages.navigationGestures.map((gesture,i)=>{
   const test=selectedKeyTest(p,pg,gesture,extra);
-  const hint=[studioT('Knoptesten'),studioT(panelGestureLabels[gesture]),test?.label||studioT('Geen actie')].join(' · ');
-  return panelCommand('test-key',i===3?studioT('Lang'):(i+1)+'×',gesture,'',
-   `title="${esc(hint)}" aria-label="${esc(hint)}" ${test?'':'disabled'}`);
+  const action=test?.label||studioT('Geen actie');
+  const hint=[studioT('Knoptesten'),studioT(panelGestureLabels[gesture]),action].join(' · ');
+  const button=panelCommand('test-key',i===3?studioT('Lang'):(i+1)+'×',gesture,'',
+   `aria-label="${esc(hint)}" ${test?'':'disabled'}`);
+  return `<span class="compose-test-trigger">${button}<span class="compose-test-tip" aria-hidden="true">${esc(action)}</span></span>`;
  });
  return `<div class="compose-tests" role="group" aria-label="${studioT('Knoptesten')}">
   <span class="compose-tests-label">${studioT('Knoptesten')}</span>
   ${buttons.join('')}</div>`;
 }
+
+/** Dismiss the visible action until the pointer or keyboard returns to its key. */
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape')return;
+ const trigger=document.querySelector('.compose-test-trigger:hover')||
+  document.querySelector('.compose-test-trigger:has(button:focus-visible)');
+ if(!trigger||trigger.dataset.tooltipDismissed)return;
+ event.preventDefault();
+ event.stopPropagation();
+ trigger.dataset.tooltipDismissed='true';
+},true);
+
+/** Restore a dismissed hint on the next visit, including on disabled keys. */
+for(const type of ['pointerenter','focusin'])document.addEventListener(type,event=>{
+ const trigger=type==='focusin'?event.target.parentElement:event.target;
+ if(trigger?.dataset?.tooltipDismissed&&trigger.classList.contains('compose-test-trigger'))delete trigger.dataset.tooltipDismissed;
+},true);
 
 /** Keep the test controls current for fields that edit an action without a full render. */
 document.addEventListener('input',event=>{
