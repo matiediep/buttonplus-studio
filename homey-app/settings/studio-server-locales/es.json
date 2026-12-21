@@ -184,6 +184,8 @@
   "Geen mediaspeler beschikbaar.": "No hay reproductores disponibles.",
   "MQTT-afbeelding": "Imagen MQTT",
   "Streammedia-afbeelding": "Imagen de audio en streaming",
+  "Mediaspelers laden…": "Cargando reproductores multimedia…",
+  "Mediaspelers laden mislukt": "No se pudieron cargar los reproductores multimedia",
   "Mediaspeler": "Reproductor multimedia",
   "Passend": "Ajustar",
   "Vullend": "Rellenar",

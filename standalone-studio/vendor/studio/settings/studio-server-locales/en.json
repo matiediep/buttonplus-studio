@@ -184,6 +184,8 @@
   "Geen mediaspeler beschikbaar.": "No media player available.",
   "MQTT-afbeelding": "MQTT image",
   "Streammedia-afbeelding": "Streaming audio image",
+  "Mediaspelers laden…": "Loading media players…",
+  "Mediaspelers laden mislukt": "Could not load media players",
   "Mediaspeler": "Media player",
   "Passend": "Fit",
   "Vullend": "Fill",
