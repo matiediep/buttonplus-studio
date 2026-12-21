@@ -158,23 +158,27 @@ function panelLayoutSources(targetId){
  return state.panels.filter(panel=>panel.id!==targetId&&!panel.demo&&!panelPresence(panel.id).missing&&
   panel.pages.some(page=>page.enabled));
 }
-/** Lets the user select a starter design or the saved design of another panel. */
-function showPanelReplacementDialog(id){
+/** Confirms a reset or a layout replacement for the named target panel. */
+function showPanelReplacementDialog(id,reset=false){
  const target=state.panels.find(panel=>panel.id===id);
  if(!target||panelReplacementDisabled(target))return;
- const sources=panelLayoutSources(id);
+ const sources=reset?[]:panelLayoutSources(id);
  const options=sources.map(panel=>`<option value="${esc(panel.id)}">${esc(panel.name)}</option>`).join('');
- modal(studioT('Indeling vervangen'),studioT('Bestemming: ⟦0⟧',{0:target.name}),
+ modal(studioT(reset?'Configuratie resetten':'Indeling vervangen'),studioT('Bestemming: ⟦0⟧',{0:target.name}),
   `<p class="placement-error" data-placement-error role="alert" hidden></p>
    <label class="field"><span>${studioT('Nieuwe indeling')}</span>
     <select id="panel-layout-source">
-     <option value="">${studioT('Standaardconfiguratie')}</option>
+     ${reset?`<option value="empty">${studioT('Lege configuratie (één lege pagina)')}</option>
+      <option value="default">${studioT('Fabrieksconfiguratie (startontwerp van Studio)')}</option>`:
+      `<option value="">${studioT('Standaardconfiguratie')}</option>`}
      ${options?`<optgroup label="${studioT('Ander paneel')}">${options}</optgroup>`:''}
     </select>
    </label>
-   <p>${studioT('Studio overschrijft de pagina’s, paginakoppelingen en ontwerpinstellingen op dit paneel.')}</p>`,
+   <p>${studioT('Studio overschrijft de pagina’s, paginakoppelingen en ontwerpinstellingen op dit paneel.')}</p>
+   ${reset?`<p>${studioT('Ook je huidige concept en de pincodes van dit paneel vervallen.')} ${studioT('De koppeling, het netwerk en je eigen bibliotheekitems blijven behouden.')}</p>
+    <p><strong>${studioT('Weet je zeker dat je de huidige configuratie wilt vervangen?')}</strong></p>`:''}`,
   `<button type="button" data-action="close">${studioT('Annuleren')}</button>
-   <button type="button" class="primary" data-action="confirm-replace-panel-layout" data-value="${esc(id)}">${studioT('Vervangen en plaatsen')}</button>`);
+   <button type="button" class="primary" data-action="${reset?'confirm-panel-reset':'confirm-replace-panel-layout'}" data-value="${esc(id)}">${studioT('Vervangen en plaatsen')}</button>`);
 }
 /** Copies the design and rewrites page links for the target without changing the source or library. */
 function copyPanelLayout(source,target,slots,operationId){
@@ -202,6 +206,11 @@ function mergePanelPublication(items,revision){
  updatePublicationControls();
 }
 function updatePublicationControls(){
+ const reset=document.querySelector('[data-action="reset-panel"]');
+ if(reset){
+  const target=state.panels.find(p=>p.id===reset.dataset.value);
+  reset.disabled=!target||panelReplacementDisabled(target);
+ }
  const sendControl=document.querySelector('[data-panel-send]');
  const selectedPanel=sendControl&&state.panels.find(p=>p.id===sendControl.dataset.panelSend);
  if(selectedPanel){
@@ -298,17 +307,18 @@ async function waitForPlacement(operationId,onProgress){
  }
  throw new Error(studioT("Het plaatsen duurt langer dan verwacht. Open de configuratie opnieuw om de status te controleren."));
 }
-/** Saves any copy and verifies placement through the normal editor routes. */
-async function publishSelectedPanel(button,{resetDefault=false,copyFrom='',id=panelId}={}){
+/** Saves a blank or copied layout, or lets the controller build the starter, then verifies placement. */
+async function publishSelectedPanel(button,{resetMode='',resetDefault=resetMode==='default',copyFrom='',id=panelId}={}){
  if(publishingPanelId)return;
- const replacing=resetDefault||Boolean(copyFrom);
+ const saveReplacement=resetMode==='empty'||Boolean(copyFrom);
+ const replacing=resetDefault||saveReplacement;
  const targetPanel=replacing&&state.panels.find(item=>item.id===id);
  if(replacing&&(!targetPanel||panelReplacementDisabled(targetPanel)))return;
  const operationId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
  button.disabled=true;button.textContent=studioT("Plaatsen en controleren…");publishingPanelId=id;publicationEpoch++;updatePublicationControls();
  const dialog=$('#modal');
  const errorBox=dialog.querySelector?.('[data-placement-error]');
- const chooser=copyFrom?dialog.querySelector?.('#panel-layout-source'):null;
+ const chooser=copyFrom||resetMode?dialog.querySelector?.('#panel-layout-source'):null;
  const closeButtons=chooser?dialog.querySelectorAll('[data-action="close"]'):[];
  const preventClosing=event=>event.preventDefault();
  if(chooser){
@@ -319,10 +329,14 @@ async function publishSelectedPanel(button,{resetDefault=false,copyFrom='',id=pa
  if(errorBox){errorBox.hidden=true;errorBox.textContent='';}
  let draftSaved=false;
  try {
-  if(copyFrom&&!button.dataset.copySaved){
-   const source=panelLayoutSources(id).find(item=>item.id===copyFrom);
+  if(saveReplacement&&!button.dataset.copySaved){
+   const source=copyFrom?panelLayoutSources(id).find(item=>item.id===copyFrom):{
+    count:0,pages:[{name:studioT('Pagina 1'),enabled:true,screen:null,modules:[]}]
+   };
    if(!source)throw new Error(studioT('Het bronpaneel is niet meer beschikbaar.'));
-   const replacement=copyPanelLayout(source,targetPanel,panelPresence(id).barSlots||targetPanel.barSlots,operationId);
+   const slots=panelPresence(id).barSlots||targetPanel.barSlots||
+    Array.from({length:targetPanel.count},(_,i)=>i+1);
+   const replacement=copyPanelLayout(source,targetPanel,slots,operationId);
    await queueSave({notifyError:false,replacement});
    button.dataset.copySaved='true';
   }else if(lastSavedRevision!==designRevision)await queueSave({notifyError:false});
@@ -330,7 +344,7 @@ async function publishSelectedPanel(button,{resetDefault=false,copyFrom='',id=pa
   draftSaved=true;
   let acknowledgement;
   try{acknowledgement=await api('POST','/studio/deploy/start',{panelId:id,operationId,
-   ...(resetDefault?{resetDefault:true}:{}),...(copyFrom?{expectedRevision:controllerRevision}:{})});}
+   ...(resetDefault?{resetDefault:true}:{}),...(replacing?{expectedRevision:controllerRevision}:{})});}
   catch(error){try{await api('GET','/studio/deploy/status/'+operationId);}catch{throw error;}}
   const result=await waitForPlacement(acknowledgement?.operationId||operationId,progress=>{
    const live=configuration?.panels.find(p=>p.id===id);
@@ -1104,6 +1118,8 @@ function panelSettingsView(p){
   ${panelTimeAndAccessSettings(p)}
   ${panelWifiAndFirmwareSettings(p)}
   ${panelEthernetSettings(p)}
+  ${configurationCard('↺',studioT('Reset'),studioT('De koppeling, het netwerk en je eigen bibliotheekitems blijven behouden.'),
+   `<button type="button" data-action="reset-panel" data-value="${esc(p.id)}" aria-haspopup="dialog" ${panelReplacementDisabled(p)?'disabled':''}>${studioT('Configuratie resetten')}</button>`)}
  </section>`;
 }
 function panelTimeAndAccessSettings(p){
