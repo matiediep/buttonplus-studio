@@ -1601,14 +1601,14 @@ dialog[open], dialog .modalbody {
 }
 #modal .screen-workspace .screen-editor-fields > h3,
 #modal .screen-side-properties > h3 {margin:0 0 10px}
-#modal .screen-editor-sections {border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
+:is(#modal,.panel-settings) .screen-editor-sections {border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
 #modal .screen-editor-sections > details + details {border-top:1px solid #bad6c4}
-#modal .screen-editor-sections > details > summary {
+:is(#modal,.panel-settings) .screen-editor-sections > details > summary {
  min-height:44px;padding:11px 13px;cursor:pointer;font-weight:650;
  color:#184535;background:#cbe3d3;overflow-wrap:anywhere;
 }
-#modal .screen-editor-sections > details > summary:hover {background:#bcdac7}
-#modal .screen-section-fields {padding:12px;background:#f0f8f2;min-width:0}
+:is(#modal,.panel-settings) .screen-editor-sections > details > summary:hover {background:#bcdac7}
+:is(#modal,.panel-settings) .screen-section-fields {padding:12px;background:#f0f8f2;min-width:0}
 #modal .screen-object-tools {margin-top:10px}
 #modal #screen-object-duplicate-control {display:contents}
 #modal .screen-object-tools :is(.duplicate-screen-object,.back-screen-object) {

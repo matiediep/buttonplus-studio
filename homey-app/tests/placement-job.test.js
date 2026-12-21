@@ -436,6 +436,65 @@ for(const [edition,file] of [
   assert.match(chooser[3],/Vervangen en plaatsen/);
  });
 
+ test(edition+' confirms only blank or factory reset and blocks unavailable panels',()=>{
+  const {context}=ui(file);
+  let popup;
+  context.modal=(...args)=>{popup=args;};
+  vm.runInContext("showPanelReplacementDialog('panel',true)",context);
+  assert.equal(popup,undefined);
+  vm.runInContext("configuration.panels[0].available=true;showPanelReplacementDialog('panel',true)",context);
+  assert.match(popup[1],/Keuken/);
+  assert.deepEqual([...popup[2].matchAll(/<option value="([^"]+)"/g)].map(match=>match[1]),['empty','default']);
+  assert.match(popup[2],/concept en de pincodes/);
+  assert.match(popup[2],/Weet je zeker/);
+  assert.match(popup[3],/Annuleren/);
+  assert.match(popup[3],/confirm-panel-reset/);
+ });
+
+ for(const mode of ['empty','default'])test(edition+' places the confirmed '+mode+' reset once',async()=>{
+  const {context,button,alert}=ui(file);
+  const root=path.resolve(__dirname,path.dirname(file),'..');
+  const target={id:'panel',name:'Hall',count:1,barSlots:[1],brightness:45,
+   pages:[{id:'old',name:'Old',enabled:true,screen:null,modules:[null]}]};
+  const selector={disabled:false};
+  Object.assign(context,{button:{...button,dataset:{}},controllerRevision:'current',target,structuredClone,
+   DisplayModel:require(root+'/settings/display-model'),DevicePages:require(root+'/settings/device-pages'),
+   panelPreviewPages:new Map(),resetPreviewHistory(){},chooseDesktopStarterHome(){assert.fail('second dialog');}});
+  context.$=()=>({open:true,querySelector:key=>key==='#panel-layout-source'?selector:alert,
+   querySelectorAll:()=>[],addEventListener(){},removeEventListener(){},close(){context.closed=true;}});
+  vm.runInContext("state.panels=[target];configuration.panels[0].available=true;configuration.panels[0].barSlots=[2,4]",context);
+  let saved,started;
+  context.queueSave=async({replacement})=>{saved=replacement;context.controllerRevision='saved';};
+  context.api=async(method,url,body)=>{
+   if(method==='POST'){
+    assert.equal(selector.disabled,true);
+    assert.equal(started,undefined);
+    started=body;
+    return {operationId:'reset'};
+   }
+   return {status:'succeeded',result:{state:{panels:[saved||target]}}};
+  };
+  await vm.runInContext("publishSelectedPanel(button,{resetMode:'"+mode+"'})",context);
+  assert.equal(started.panelId,'panel');
+  assert.equal(context.closed,true,alert.textContent);
+  assert.equal(target.pages[0].id,'old');
+  if(mode==='default'){
+   assert.equal(started.resetDefault,true);
+   assert.equal(saved,undefined);
+   return;
+  }
+  assert.equal(started.expectedRevision,'saved');
+  assert.equal(started.resetDefault,undefined);
+  assert.equal(saved.brightness,undefined);
+  assert.equal(saved.pages.length,1);
+  assert.equal(saved.pages[0].screen,null);
+  assert.deepEqual([...saved.pages[0].modules],[null,null]);
+  const design=require(root+'/lib/StudioDesignModel').validateState({version:1,panels:[saved],screens:[],modules:[]});
+  const {wire}=await require(root+'/lib/native/CompileDesign').compileDesign(design,'panel',
+   {info:{firmware:'0.3.434',connectors:[{id:0,type:2},{id:2,type:1},{id:4,type:1}]}});
+  assert.ok(wire.length);
+ });
+
  test(edition+' copies the page graph, adapts physical slots and retries the saved layout',async()=>{
   const {context,button,alert}=ui(file);
   const target={id:'panel',name:'Panel 1',room:'Hall',count:1,barSlots:[2],pages:[{id:'old',enabled:true}]};
