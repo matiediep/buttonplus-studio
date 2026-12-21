@@ -1091,6 +1091,11 @@
   fr:{open:'Ouvrir',close:'Fermer',half:'Mi-ouvert',stop:'Stop',tilt:'Inclinaison',position:'Position',
    opening:'Ouverture',closing:'Fermeture',closed:'Fermé',partial:'Entrouvert',idle:'À l’arrêt',status:'État du mouvement'},
  };
+ // Short state labels fit overview tiles. Keep the descriptive movement and detail labels.
+ for(const [language,labels] of Object.entries(coverLabels)){
+  labels.tile={open:language==='fr'?'Ouvert':labels.open,partial:labels.half,closed:language==='nl'?'Dicht':labels.closed,
+   opening:labels.opening,closing:labels.closing,idle:labels.idle};
+ }
  const coverStates=['open','partial','closed','opening','closing','idle'];
  const coverArtwork=device=>coverIcons[device.coverType]||coverIcons.generic;
  const coverStateColor=(state,style=coverStyle)=>state==='open'?style.cardOn:state==='partial'?style.partial:
@@ -2248,6 +2253,8 @@
    if(template.kind==='pin'&&[template.pinAttempts,template.pinLockoutMinutes]
     .some(value=>value!==undefined&&!pinLockoutValueValid(value)))return 'Vul voor de PIN-blokkade een geheel getal van 1 tot 255 in.';
    if(template.kind==='pin'&&template.pinInstruction!==undefined&&!pinFieldValid(template.pinInstruction,80))return 'Ongeldige PIN-schermtekst.';
+   if(template.kind==='cover'&&template.overview!==undefined&&!['percentage','status'].includes(template.overview))
+    return 'Kies een geldige weergave op tegels.';
    if(template.kind==='detail'&&template.level!==undefined&&typeof template.level!=='boolean')return 'Ongeldige apparaatpagina.';
    if(template.lampLayout!==undefined&&(template.kind!=='lamp'||template.deviceType==='socket'||
       template.lampPress==='toggle'||!validLampLayout(template.lampLayout)))return 'Ongeldige knopindeling voor lampbediening.';

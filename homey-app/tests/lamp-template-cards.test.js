@@ -48,6 +48,21 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
 }
 
 for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+' changes only covering tiles on regular and extended displays',()=>{
+  const ui=editorContext(root);
+  ui.templateShortcutBars=ui.displayPreviewRgbAttribute=ui.setLampNavigation=()=>'';
+  const page=ui.coverPreviewExample('example','Raambekleding');
+  for(const count of [3,5]){
+   const preview=(overview,selected)=>ui.coverPagePreview({count},page,{sheet:0,selected},false,false,{kind:'cover',overview});
+   assert.match(preview(),/>35%</);
+   assert.equal(preview(),preview('percentage'));
+   const labels=preview('status');
+   for(const text of ['Half open','Dicht','Open'])assert.ok(labels.includes('>'+text+'<'),text);
+   assert.doesNotMatch(labels,/>35%</);
+   assert.equal(preview('status',page.devices[0].id),preview('percentage',page.devices[0].id));
+   assert.match(preview('percentage'),/>Open</);
+  }
+ });
  test(root+' uses stacked cards and confines the saved volume step to media',()=>{
   const context=editorContext(root);
   context.panel=()=>({count:2});
