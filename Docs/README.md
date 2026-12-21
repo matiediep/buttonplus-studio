@@ -61,7 +61,9 @@ Vermeld bij afronding kort welke documentatie is bijgewerkt. Als er geen documen
 
 ### Actuele bronnen kiezen
 
-Bij het openen van de bronkiezer of een apparaatsjabloon vraagt Studio de actuele keuzelijst op bij de controller van het ontwerp. Het zoekveld filtert de opgehaalde lijst lokaal. Open de kiezer opnieuw om wijzigingen op te halen die plaatsvonden terwijl de lijst openstond.
+Bij het openen van de bronkiezer voor waarden of een apparaatsjabloon vraagt Studio de actuele keuzelijst op bij de controller van het ontwerp. Het zoekveld filtert de opgehaalde lijst lokaal.
+
+Bij apparaatknoppen begint Studio de lijst op te halen zodra je de actie kiest. Je kunt tijdens het laden al typen. Kies **Vernieuwen** voor pas toegevoegde apparaten of **Opnieuw proberen** bij een fout. Studio deelt gelijktijdige aanvragen en hergebruikt de volledige lijst maximaal één minuut binnen hetzelfde ontwerp. Na vrijgave van de lijst of een wisseling van ontwerp is een nieuwe aanvraag nodig. Studio bewaart hiervoor alleen een tijdstip en zwakke verwijzingen in het werkgeheugen. Het bijwerken van actuele waarden blijft onafhankelijk van de keuzelijst.
 
 Desktop met directe Hue-koppeling leest hiervoor de gekoppelde Hue Bridge. Voeg een nieuwe lamp eerst toe in Philips Hue, kies haar daarna in Studio en plaats het bijgewerkte ontwerp op het paneel.
 

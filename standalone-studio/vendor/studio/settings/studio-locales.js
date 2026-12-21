@@ -187,6 +187,8 @@ const StudioMessages = {
   "Geen mediaspeler beschikbaar.": ["No media player available.", "Aucun lecteur disponible.", "Kein Mediaplayer verfügbar.", "No hay reproductores disponibles."],
   "MQTT-afbeelding": ["MQTT image", "Image MQTT", "MQTT-Bild", "Imagen MQTT"],
   "Streammedia-afbeelding": ["Streaming audio image", "Image du flux audio", "Audiostream-Bild", "Imagen de audio en streaming"],
+  "Apparaten laden…": ["Loading devices…","Chargement des appareils…","Geräte werden geladen…","Cargando dispositivos…"],
+  "Apparaten laden mislukt.": ["Could not load devices.","Impossible de charger les appareils.","Geräte konnten nicht geladen werden.","No se pudieron cargar los dispositivos."],
   "Mediaspelers laden…": ["Loading media players…", "Chargement des lecteurs multimédias…", "Mediaplayer werden geladen…", "Cargando reproductores multimedia…"],
   "Mediaspelers laden mislukt": ["Could not load media players", "Impossible de charger les lecteurs multimédias", "Mediaplayer konnten nicht geladen werden", "No se pudieron cargar los reproductores multimedia"],
   "Mediaspeler": ["Media player", "Lecteur multimédia", "Mediaplayer", "Reproductor multimedia"],
@@ -6655,8 +6657,8 @@ const StudioMessages = {
   "Vernieuwen": [
     "Refresh",
     "Actualiser",
-    "Erfrischend",
-    "Refresh"
+    "Aktualisieren",
+    "Actualizar"
   ],
   "Versturen en controleren…": [
     "Sending and checking…",
