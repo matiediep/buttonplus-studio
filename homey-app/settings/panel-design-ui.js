@@ -508,6 +508,11 @@ function showDefaultButtonTab(tab){
  syncFixedButtonSelection();
 }
 
+/** Use the same validated page title in both settings views. */
+function panelPageNameField(pg){
+ return `<label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>`;
+}
+
 /** Show naming and appearance for every page, with a list only for freely placed button objects. */
 function defaultButtonInspector(pg,template){
  const title=panelCaption(studioT('Pagina-instellingen'),pg.name,template,true);
@@ -528,7 +533,7 @@ function defaultButtonInspector(pg,template){
   return heading+source+moduleOptionsForm(template,values,moduleSettingsFields(values))+'</div>';
  }
  return heading+`<div ${group('general')}>
-    <label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>
+    ${panelPageNameField(pg)}
     ${screenEditorSections('default-layout',[['display','Indeling paginaknop',buttonLayoutChoice(editor.item,0)]])}
     <div class="compose-page-delete">
      <button type="button" data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(panel(),pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
@@ -884,7 +889,7 @@ function inspectDesignKey(index,face='',deviceId=''){
  const part=panelPart(panel(),page(),index);
  const link=DevicePages.activeNavigationEntry(state,panel(),page(),part.button);
  panelDesign={mode:'edit',slot:index,face,deviceId,pending:panelDesign.pending,gesture:link?.gesture||'click'};
- if(index>=0&&part.template?.kind==='lamp')panelDesign.moduleTab='source';
+ if(index>=0&&modulePageKinds.includes(part.template?.kind))panelDesign.moduleTab='source';
  render();
  focusDesignSettings();
 }
@@ -987,24 +992,25 @@ function moduleInspector(p,pg,part){
  const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
  const selected=panelDesign.slot>=0;
  const tab=panelDesign.moduleTab||'actions';
- const lighting=kind==='lamp';
- const showKey=selected&&!(lighting&&tab==='actions');
+ const readyMade=modulePageKinds.includes(kind);
+ const showKey=selected&&!(readyMade&&tab==='actions');
  const heading=showKey?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
  const source=moduleSourceTitle(template);
- const subtitle=showKey?pg.name:modulePageKinds.includes(kind)||template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
- const tabs=[['actions',lighting?'Instellingen':'Acties'],['source',source],['look','Weergave']];
- const header=panelCaption(heading,lighting&&heading===subtitle?'':subtitle,template)+
+ const subtitle=showKey?pg.name:readyMade||template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
+ const tabs=[['actions',readyMade?'Instellingen':'Acties'],['source',source],['look','Weergave']];
+ const header=panelCaption(heading,readyMade&&heading===subtitle?'':subtitle,template)+
   `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
  if(tab==='source')return header+`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
  if(tab==='look')return header+cmd('screen-settings',studioT('Paginaknop'))+moduleOptionsForm(template,values,moduleAppearanceFields(values));
  const linkable=selected&&(DevicePages.shortcutSlot(state,p,pg,part.button)||DevicePages.navigationEntry(pg,part.button));
  const controls=linkable?panelLinkControls(p,pg,part):'';
  const fallback=pg.returnPage?returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage):'';
- if(lighting){
-  const sections=lampSettingsSections(values);
+ if(readyMade){
+  const sections=moduleBehaviorSections(values);
   if(fallback)sections.unshift(['return','Terugkeerpagina',`<div data-compose-return>${fallback}</div>`]);
+  if(!sections.length)sections.push(['general','Algemeen',panelPageNameField(pg)]);
   if(controls)sections.push(['link','Naar pagina',controls]);
-  return header+moduleOptionsForm(template,values,screenEditorSections('lamp-settings',sections,{openFirst:false}));
+  return header+moduleOptionsForm(template,values,screenEditorSections('module-settings',sections,{openFirst:false,initialSection:panelDesign.destination?'link':undefined}));
  }
  const device=selected&&pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId);
  const summary=selected?moduleKeySummary(p,pg,values,part,device,'click'):'';
@@ -1469,7 +1475,8 @@ function panelDesignChange(input){
   });
  }
  const p=panel(),pg=page(),value=input.value;
- if(input.hasAttribute('data-compose-title')&&editor?.defaultButton){
+ if(input.hasAttribute('data-compose-title')){
+  if(!editor?.defaultButton&&(panelDesign.draft||panelDesign.mode!=='edit'||!modulePageKinds.includes(DevicePages.pageKind(state,pg))))return;
   const name=value.trim();
   input.value=pg.name;
   if(!name||name===pg.name||name.length>80)return;
@@ -1486,7 +1493,7 @@ function panelDesignChange(input){
    refreshPanelKeyPreview();
   }
   input.defaultValue=input.value=pg.name=name;
-  const caption=$('#app .compose-inspector > .compose-caption small');
+  const caption=$('#app .compose-inspector > .compose-caption '+(editor?.defaultButton?'small':'h2'));
   if(caption)caption.textContent=name;
   const option=$('[data-compose-page]')?.selectedOptions?.[0];
   if(option)option.textContent=name;
@@ -1662,7 +1669,7 @@ function bindPanelKey(node,handler){
 /** Use the module's existing appearance fields without making built-in actions editable. */
 function inspectTemplateButton(index,label,id,event){
  const target=event.target;
- if(index<2||panelDesign.slot!==index||DevicePages.pageKind(state,page())==='lamp'||!target?.closest('.mini-screen')){
+ if(index<2||panelDesign.slot!==index||modulePageKinds.includes(DevicePages.pageKind(state,page()))||!target?.closest('.mini-screen')){
   return inspectDesignKey(index,label,id);
  }
  const text=target.closest('.mini-top,.mini-device-overview-label');
