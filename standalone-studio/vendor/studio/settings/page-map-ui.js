@@ -1610,8 +1610,6 @@ function panelLinkControls(p,pg,part){
  const destination=p.pages.find(q=>q.id===link?.page);
  const choose=panelDesign.destination||!link;
  const cmd=panelCommand;
- if(panelDesign.removing&&link)return `<div class="compose-links"><strong>${studioT('Koppeling verwijderen')}?</strong>
-  ${cmd('unlink',studioT('Verwijderen'),'','danger')}${cmd('cancel-link',studioT('Annuleren'))}</div>`;
  return `<div class="compose-links">
   ${choose?`${targets.length?`<label class="field"><span>${studioT('Naar pagina')}</span>
    <select data-compose-link><option value="" disabled ${link?'':'selected'}>${studioT('Pagina kiezen')}</option>
@@ -1629,9 +1627,7 @@ function panelLinkControls(p,pg,part){
     <option value="" disabled ${current?'':'selected'}>${studioT('Kiezen…')}</option>
     ${templates.map(t=>actionOption(t.id,t.name,current?.id)).join('')}</select></label>`:`<small>${studioT('Voeg eerst een PIN-scherm toe in de bibliotheek.')}</small>`}
     ${current?pinTemplatePreview(current,destination?.name,p.pinSettings?.instruction,DevicePages.panelPinLength(p.pinSettings)):''}
-    ${cmd('codes',studioT('Pincodes beheren'),'','quiet')}`:''}`:''}
-   <div class="compose-unlink"><button type="button" class="quiet" data-action="compose-remove-link">
-    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 15l6-6M7 10l-3 3a5 5 0 007 7l3-3M10 7l3-3a5 5 0 017 7l-3 3M3 3l3 3m12 12 3 3"/></svg>${studioT('Koppeling verwijderen')}</button></div>`}</div>`;
+    ${cmd('codes',studioT('Pincodes beheren'),'','quiet')}`:''}`:''}`}</div>`;
 }
 
 /** Offer equally weighted page actions. Only built-in modules start a fresh design. */
@@ -2122,6 +2118,22 @@ function clearPanelButton(p,pg){
  render();
 }
 
+/** Use the link shown under Actions, including local shortcuts on a fixed module. */
+function selectedPanelLink(p,pg){
+ if(panelDesign.mode!=='edit'||panelDesign.slot<0||editor?.defaultButton||editor?.inlineScreen||
+    (editor?.moduleGroup||'actions')!=='actions'||(panelDesign.moduleTab||'actions')!=='actions')return;
+ const {button}=panelPart(p,pg,panelDesign.slot);
+ const link=DevicePages.navigationEntry(pg,button);
+ if(link&&(!DevicePages.designTemplate(DevicePages.pageKind(state,pg))||link.gesture===(panelDesign.gesture||'click')))return link;
+}
+
+/** Keep both the trash and the confirmation next to the panel, outside the inspector. */
+function panelLinkTools(){
+ if(panelDesign.removing)return panelCommand('unlink',studioT('Koppeling verwijderen'),'','danger')+
+  panelCommand('cancel-link',studioT('Annuleren'));
+ return studioTrashButton(1,'data-action="compose-remove-link"',studioT('Koppeling verwijderen'))+screenAddMenu('');
+}
+
 /** Enable insertion for the editable surface, independently of the object selection. */
 function panelObjectControls(){
  if(editor?.defaultButton)return freeButtonAddMenu(editor.item,0)||fixedButtonTrash();
@@ -2131,6 +2143,7 @@ function panelObjectControls(){
   const tools=freeButtonAddMenu(editor.item,editor.moduleSide??0);
   return tools||fixedButtonTrash()+screenAddMenu('');
  }
+ if(selectedPanelLink(panel(),page()))return panelLinkTools();
  const selected=selectedPanelButton(panel(),page());
  return (selected?studioTrashButton(1,'data-action="compose-clear-button"',studioT('Knop leegmaken')):screenTrashButton(0))+screenAddMenu('');
 }
@@ -2145,13 +2158,14 @@ function panelDesignView(p,pg,remote){
  if(editable)prepareAssignedPanelAction(p,pg);
  const shown=mode==='shelf'&&panelDesign.candidate?withPanelPart(pg,panelPart(p,pg,Math.max(0,panelDesign.slot)).slot,panelDesign.candidate):pg;
  const draft=panelDesign.draft;
+ const tools=!draft&&mode==='edit'?(editable||editor?.defaultButton?panelObjectControls():selectedPanelLink(p,pg)?panelLinkTools():''):'';
  const preview=editor?.defaultButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):live||!editable?deviceHTML(p,pg,false,live):panelCanvas(p,shown);
  return `${toolbar}
   <div class="compose-work"><section class="box previewbox panel-page-preview">${draft?designPagePicker({...p,pages:[...p.pages,draft.page]},draft.page):designPagePicker(p,pg)}
    <div class="previewwrap" data-compose-canvas ${draft||mode==='template-settings'?'inert':''}>${preview}</div>
    ${shown!==pg?`<div class="compose-foot">${studioT('Voorbeeld')}</div>`:''}
    ${mode==='edit'&&!editor?.defaultButton?panelTestBar(p,pg):''}
-   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:mode==='edit'&&(editable||editor?.defaultButton)?`<div class="compose-foot">${panelObjectControls()}</div>`:''}
+   ${draft?'':live?`<div class="compose-foot">${cmd('edit','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}
   </section><section class="box compose-inspector" tabindex="-1">
    ${mode==='manage'?panelOptions(p,remote):panelInspector(p,pg,editable)}
    </section></div>
@@ -2282,6 +2296,7 @@ function attachPanelPart(placement,id){
 async function panelDesignAction(b,command,value){
  if(view!=='config'||!panel())return;
  const p=panel(),pg=page();
+ if(panelDesign.removing&&command!=='unlink')panelDesign.removing=false;
  if(command==='settings-tab'){
   if(value==='template'){
    if(!editor?.defaultButton||!modulePageKinds.includes(DevicePages.resolve(state,pg.templateId)?.kind))return;
@@ -2432,7 +2447,8 @@ async function panelDesignAction(b,command,value){
    if(!part.template)commitPanelPages(p,p.pages.map(q=>q===pg?withPanelPart(pg,part.slot,null):q),pg.id);
    break;
   case 'unlink':
-   panelDesign.removing=panelDesign.pinOpen=false;
+   if(!selectedPanelLink(p,pg))return;
+   panelDesign.destination=panelDesign.removing=panelDesign.pinOpen=false;
    selectedPageMapWire={panel:p.id,page:pg.id,button:part.button};
    updatePageMapWire(null);
    break;

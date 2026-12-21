@@ -796,7 +796,9 @@ for(const edition of editions){
    ui.inspectDesignKey(5);
    const html=ui.panelInspector(p,pg,true);
    assert.match(html,/Open pagina · Zolder/);
-   assert.match(html,/Bestemming wijzigen[\s\S]*Pincode vragen[\s\S]*Nacht[\s\S]*pin-preview[\s\S]*Koppeling verwijderen/);
+   assert.match(html,/Bestemming wijzigen[\s\S]*Pincode vragen[\s\S]*Nacht[\s\S]*pin-preview/);
+   assert.doesNotMatch(html,/Koppeling verwijderen|compose-remove-link/);
+   assert.match(ui.panelObjectControls(),/screen-trash[^>]+compose-remove-link[^>]+title="Koppeling verwijderen"/);
    assert.doesNotMatch(html,/Knop kopiëren|Nieuw sjabloon|Sjabloon bewerken|Koppeling bewerken|data-compose-link/);
    ui.inspectDesignKey(4);
    assert.doesNotMatch(ui.panelInspector(p,pg,true),/Open pagina · Zolder/);
@@ -929,7 +931,12 @@ for(const edition of editions){
   input('pin','',false);
   assert.equal(pg.navigation[3].pin,undefined);
   await ui.panelDesignAction({},'remove-link');
+  assert.match(ui.panelObjectControls(),/compose-unlink[\s\S]*compose-cancel-link/);
+  assert.doesNotMatch(html(),/Koppeling verwijderen|compose-unlink/);
+  await ui.panelDesignAction({},'cancel-link');
+  assert.match(ui.panelObjectControls(),/compose-remove-link/);
   assert.equal(pg.navigation[3].page,'c');
+  await ui.panelDesignAction({},'remove-link');
   await ui.panelDesignAction({},'unlink');
   assert.equal(pg.navigation,undefined);
   assert.equal(p.pages[2].id,'c');
@@ -1408,7 +1415,7 @@ for(const edition of editions){
   Object.assign(bar,{left:'',right:'',actions:['back','none'],doubleActions:['none','back'],icons:['back',null]});
   pg.navigation={3:{page:'b',gesture:'triple'},4:{page:'b',gesture:'click'}};
   ui.inspectDesignKey(2);
-  assert.match(ui.panelObjectControls(),/compose-clear-button/);
+  assert.match(ui.panelObjectControls(),/compose-remove-link/);
   ui.studioActionLocked=action=>action==='back';
   assert.doesNotMatch(ui.panelObjectControls(),/compose-clear-button/);
   ui.studioActionLocked=()=>false;
@@ -1460,6 +1467,7 @@ for(const edition of editions){
   const shared=ui.moduleBy(pg.modules[0]);
   target.modules=[shared.id,null];
   ui.inspectDesignKey(3);
+  assert.match(ui.panelObjectControls(),/compose-remove-link/);
   await ui.panelDesignAction({},'unlink');
   const current=ui.moduleBy(pg.modules[0]);
   assert.equal(current.left,'Zolder');
@@ -1686,8 +1694,9 @@ for(const edition of editions){
   pg.navigation={3:{page:'b',gesture:'click',templateButton:true}};
   vm.runInContext("panelDesign={mode:'edit',slot:2,face:'Recent'}",ui);
   const html=ui.panelInspector(p,pg,false);
-  for(const name of ['Recent','Vast in sjabloon','Open pagina','Zolder','Koppeling verwijderen'])assert.ok(html.includes(name),name);
-  assert.doesNotMatch(html,/data-compose-gesture/);
+  for(const name of ['Recent','Vast in sjabloon','Open pagina','Zolder'])assert.ok(html.includes(name),name);
+  assert.doesNotMatch(html,/data-compose-gesture|Koppeling verwijderen/);
+  assert.match(ui.panelObjectControls(),/compose-remove-link/);
  });
  test(edition+' gives each module its own source tab, appearance and a template badge',async()=>{
   for(const [kind,label] of Object.entries({lamp:'Lampen',media:'Spelers',cover:'Raambekleding',heat:'Kamers',list:'Apparaten',detail:'Apparaten',energy:'Bronnen',weather:'Weerbron',charger:'Laadpaal',waste:'Afvalapp',incidents:'Storingen'})){
