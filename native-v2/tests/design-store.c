@@ -9,11 +9,13 @@ const esp_partition_t *esp_ota_get_running_partition(void) { return NULL; }
 
 static uint8_t chip[FLASH_SIZE], snapshot[FLASH_SIZE];
 static int cut_after = -1;
-static unsigned writes;
+static unsigned writes, reads;
+static bool deny_cache;
 static esp_partition_t partition = {.size = FLASH_SIZE};
 
 void *heap_caps_malloc(size_t size, unsigned caps) {
     assert(caps == (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (deny_cache && size == READ_SLOTS * BLOCK_BYTES) return NULL;
     return malloc(size);
 }
 
@@ -33,6 +35,7 @@ esp_err_t esp_partition_deregister_external(const esp_partition_t *part) {
 
 esp_err_t esp_partition_read(const esp_partition_t *part, size_t off, void *out, size_t size) {
     assert(part == &partition && off + size <= sizeof(chip));
+    ++reads;
     memcpy(out, chip + off, size);
     return ESP_OK;
 }
@@ -120,6 +123,40 @@ static void read_snapshot(const char *path) {
     reboot();
 }
 
+// Exercise identical commits with and without PSRAM and repair a damaged shared file.
+static void check_reuse(const uint8_t *design, size_t size) {
+    deny_cache = true;
+    reads = 0;
+    assert(design_store_save(design, size) == ESP_OK);
+    const unsigned direct = reads;
+    deny_cache = false;
+    reads = 0;
+    assert(design_store_save(design, size) == ESP_OK && !read_blocks);
+    printf("Identical save: %u direct vs %u cached partition reads.\n", direct, reads);
+    assert(reads < direct / 2);
+    check_active(design, NULL, size, false);
+
+    const uint8_t *body = design + 5 + RECORD_HEADER;
+    const size_t length = u32(design + 8);
+    uint8_t hash[HASH_BYTES];
+    assert(!mbedtls_sha256(body, length, hash, 0));
+    char path[sizeof(OBJECTS) + 2 * HASH_BYTES + 1];
+    object_path(hash, path);
+    for (unsigned extra = 0; extra <= 1; ++extra) {
+        uint8_t *bad = calloc(length + extra, 1);
+        assert(bad);
+        memcpy(bad, body, length);
+        if (!extra) bad[length - 1] ^= 1;
+        assert(!install_file(TEMP_OBJECT, path, bad, length + extra));
+        free(bad);
+        uint8_t *loaded;
+        size_t bytes;
+        assert(design_store_load(&loaded, &bytes) != ESP_OK && !loaded);
+        assert(design_store_save(design, size) == ESP_OK);
+        check_active(design, NULL, size, false);
+    }
+}
+
 int main(void) {
     const char *snapshot_path = getenv("BUTTONPLUS_FLASH_IMAGE");
     if (snapshot_path) {
@@ -139,6 +176,7 @@ int main(void) {
     reboot();
     assert(design_store_init() == ESP_OK);
     check_active(before, NULL, size, false);
+    check_reuse(before, size);
     memcpy(snapshot, chip, sizeof(chip));
 
     uint8_t *after = malloc(size);
