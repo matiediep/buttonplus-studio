@@ -1951,13 +1951,14 @@ function templateDeviceDropTarget(rows,row,hit,y,grouping){
 
 /** Lets non-interactive card space lift a device or group using the primary pointer. */
 function bindTemplateDeviceDrag(rows,dropRow,grouping,canMove){
- const dialog=rows.closest('dialog'),scrollBody=rows.closest('.modalbody');
+ const dialog=rows.closest('dialog');
+ const scrollBody=rows.closest('.modalbody')||rows;
  const ignored='button,input,select,textarea,label,a,[role=button],[tabindex],[contenteditable]';
  let active=false;
  rows.addEventListener('pointerdown',event=>{
   const target=event.target;
   const row=target.closest('.page-device-card,.page-device-group');
-  if(active||!row||event.button!==0||!event.isPrimary||target.closest(ignored)||!canMove(row))return;
+  if(active||!row||event.button!==0||!event.isPrimary||row.contains(target.closest(ignored))||!canMove(row))return;
   active=true;
   const pointer=event.pointerId;
   let x=event.clientX,y=event.clientY,frame=0,destination=null,preview,width,height;
@@ -1975,9 +1976,9 @@ function bindTemplateDeviceDrag(rows,dropRow,grouping,canMove){
    preview.toggleAttribute('data-grouping',destination?.edge==='inside');
   }
 
-  /** Scrolls the modal while the pointer is held near the visible list edge. */
+  /** Scrolls the list or modal while the pointer is held near the visible list edge. */
   function scrollAtEdge(){
-   if(!rows.isConnected||!dialog.open){finish();return;}
+   if(!rows.isConnected||(dialog&&!dialog.open)){finish();return;}
    const {top,bottom}=scrollBody.getBoundingClientRect();
    const edge=36;
    const distance=y<top+edge ? y-top-edge : Math.max(0,y-bottom+edge);
@@ -1992,7 +1993,7 @@ function bindTemplateDeviceDrag(rows,dropRow,grouping,canMove){
   /** Clears the drag affordances and applies only a completed pointer drop. */
   function finish(next){
    if(next?.pointerId!==undefined&&next.pointerId!==pointer)return;
-   const drop=next?.type==='pointerup'&&preview&&rows.contains(row);
+   const drop=next?.type==='pointerup'&&preview&&rows.isConnected&&(!dialog||dialog.open)&&rows.contains(row);
    if(drop){x=next.clientX;y=next.clientY;showDestination();}
    active=false;
    cancelAnimationFrame(frame);
@@ -2015,7 +2016,7 @@ function bindTemplateDeviceDrag(rows,dropRow,grouping,canMove){
     const name=row.querySelector(row.matches('.page-device-group')?'[name="group-name"]':'[name="device-name"]');
     const source=row.querySelector('select[name="device"]');
     preview.textContent=name?.value.trim()||source?.selectedOptions[0]?.textContent||studioT('Apparaat');
-    dialog.append(preview);
+    (dialog||document.body).append(preview);
     width=preview.offsetWidth;
     height=preview.offsetHeight;
     row.dataset.dragging='true';
@@ -2027,8 +2028,8 @@ function bindTemplateDeviceDrag(rows,dropRow,grouping,canMove){
   for(const name of ['pointerup','pointercancel'])document.addEventListener(name,finish,options);
   row.addEventListener('lostpointercapture',finish,options);
   window.addEventListener('blur',finish,options);
-  dialog.addEventListener('close',finish,options);
-  dialog.addEventListener('keydown',next=>{
+  dialog?.addEventListener('close',finish,options);
+  document.addEventListener('keydown',next=>{
    if(next.key!=='Escape'||!preview)return;
    next.preventDefault();
    next.stopPropagation();

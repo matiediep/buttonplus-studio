@@ -82,3 +82,46 @@ test('both Studio editors group by dragging without a separate selection step',(
   assert.match(editor,/data-group-dissolve/);
  }
 });
+
+/** Exercises the pointer lifecycle under the focusable inspector and in the original dialog. */
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ for(const modal of [false,true])test(root+' drags from free space in '+(modal?'a dialog':'the inspector'),()=>{
+  const document=new EventTarget(),window=new EventTarget(),card=new EventTarget();
+  const layer=new EventTarget();
+  let preview,frame;
+  layer.open=true;
+  layer.append=node=>{preview=node;};
+  document.body=modal?null:layer;
+  document.createElement=()=>({style:{},setAttribute(){},toggleAttribute(){},remove(){preview=null;}});
+  document.elementFromPoint=()=>second;
+  const ui={document,window,AbortController,DevicePages:{},innerWidth:640,innerHeight:480,
+   requestAnimationFrame:callback=>{frame=callback;},cancelAnimationFrame:()=>{frame=null;}};
+  vm.runInNewContext(readFileSync(join(__dirname,root,'settings/device-pages-ui.js'),'utf8'),ui);
+  const inspector={},field={},drops=[];
+  let ignored=field,down;
+  const container={isConnected:true,closest:()=>modal?layer:null,contains:item=>item===card||item===second,
+   addEventListener(name,handler){assert.equal(name,'pointerdown');down=handler;}};
+  Object.assign(modal?layer:container,{scrollTop:0,getBoundingClientRect:()=>({top:0,bottom:140})});
+  Object.assign(card,{dataset:{},matches:selector=>selector==='.page-device-card',contains:item=>item===field,
+   closest:selector=>selector.includes('.page-device-card')?card:ignored,
+   querySelector:()=>({value:'<Spot>'}),setPointerCapture(){},hasPointerCapture:()=>false});
+  second.dataset={};
+  ui.bindTemplateDeviceDrag(container,(...args)=>drops.push(args),true,()=>true);
+  const start=()=>down({target:card,pointerId:1,isPrimary:true,button:0,clientX:10,clientY:10});
+  const send=type=>document.dispatchEvent(Object.assign(new Event(type),{pointerId:1,clientX:10,clientY:115,key:'Escape'}));
+  start();send('pointermove');
+  assert.equal(preview,undefined);
+  ignored=inspector;
+  start();send('pointermove');
+  assert.equal(preview.textContent,'<Spot>');
+  frame();
+  assert.ok((modal?layer:container).scrollTop>0);
+  send('keydown');send('pointerup');
+  assert.equal(preview,null);
+  assert.equal(drops.length,0);
+  start();send('pointermove');send('pointerup');
+  assert.deepEqual(drops,[[card,second,'inside']]);
+  assert.equal(second.dataset.dropEdge,undefined);
+  assert.equal(frame,null);
+ });
+}

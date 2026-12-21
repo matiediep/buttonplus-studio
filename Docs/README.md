@@ -73,7 +73,7 @@ De apparatenlijst van een pagina voor raambekleding bewaart de volgorde van de b
 
 ### Apparaatgroepen op sjabloonpagina’s
 
-De editor tilt een apparaat of groep op vanaf de vrije ruimte in het blok. Een lijn toont de invoegplek. Een kader met een plusteken toont dat Studio het apparaat in een groep opneemt. De editor wijzigt de volgorde of groep pas bij loslaten en bewaart de indeling via **Bewaren**. Bij een leeg naamveld krijgt de paneeltegel de standaardnaam **Groep**.
+Sleep een apparaat aan de stippen of de vrije ruimte in het blok. Sleep een hele groep aan de stippen naast de groepsnaam. In de zijbalk verschijnen de verplaatsknoppen bij toetsenbordfocus. Een lijn toont de invoegplek. Een kader met een plusteken toont dat Studio het apparaat in een groep opneemt. De editor wijzigt de volgorde of groep pas bij loslaten en bewaart de indeling via **Opslaan**. Bij een leeg naamveld krijgt de paneeltegel de standaardnaam **Groep**.
 
 Een paginagroep bewaart een eigen ID en naam en verwijst naar twee tot dertig bestaande apparaten van dezelfde pagina. Een apparaat kan in één groep staan. De editor, compiler en het bevestigde ontwerp gebruiken dezelfde tegelvolgorde. Bestaande apparaatkoppelingen naar een gegroepeerd lid openen de groep, en verwijzen na ontbinden weer naar het losse apparaat. De eerste lamp, speler, raambekleding of thermostaat levert de waarden en bediening die het paneel toont.
 
