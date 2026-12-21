@@ -1275,7 +1275,7 @@ function bindBatteryTemplate(form,refresh){
 }
 
 /** Renders the waste page using the same elements the panel compiler receives. */
-function wastePagePreview(p,pg,template,compact,interactive,mapPort){
+function wastePagePreview(p,pg,template,compact,interactive){
  const look=DevicePages.templateStyle(template,state);
  const moreSource=WasteTemplates.overflowSource(template);
  const hasMore=Boolean(capabilityFor({source:moreSource})?.value);
@@ -1289,12 +1289,12 @@ function wastePagePreview(p,pg,template,compact,interactive,mapPort){
    data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}"
    data-device-preview-interactive="${interactive?'true':'false'}" data-waste-more-source="${esc(moreSource)}" data-waste-more="${hasMore}" data-preview-sources="${esc([...sources].join(' '))}">
   ${screenHTML({id:pg.id,elements},undefined,{navigation:interactive,background:look.background})}
-  ${templateShortcutBars(p,pg,entries,interactive,false,{historyBack:true,leds:false},mapPort)}
+  ${templateShortcutBars(p,pg,entries,interactive,false,{historyBack:true,leds:false})}
  </div>`;
 }
 
 /** Previews the charging schedule with the same palette as the panel. */
-function chargerPagePreview(p,pg,template,compact,interactive,mapPort){
+function chargerPagePreview(p,pg,template,compact,interactive){
  const look=DevicePages.templateStyle(template,state);
  const active=interactive&&catalog.homey===true;
  const keys=DevicePages.chargerKeys(p,template);
@@ -1314,14 +1314,14 @@ function chargerPagePreview(p,pg,template,compact,interactive,mapPort){
   const liveLED=key?.cancel&&panelMainDisplayRgb(p)&&previewFirmwareSupports(p,DevicePages.LIVE_SCREEN_LED_BUILD);
   const face=liveLED?`<span class="button-led-preview${forced?' is-lit':''}" data-charger-cancel-led
    style="--button-led-color:${key.ledColor}" aria-hidden="true"></span>`:ring;
-  return mapPort?mapPort(side+1,face,cls):buttonHTML(key,face,cls);
+  return buttonHTML(key,face,cls);
  };
  const sources=elements.map(element=>element.source).filter(Boolean);
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview
    data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}"
    data-preview-sources="${esc(sources.join(' '))}">
   ${screenHTML({id:pg.id,elements},undefined,{navigation:active,mapKey,background:look.background})}
-  ${templateShortcutBars(p,pg,entries,interactive,false,{historyBack:true,simulate:true,customText:'#F3F7F8',leds:false},mapPort)}
+  ${templateShortcutBars(p,pg,entries,interactive,false,{historyBack:true,simulate:true,customText:'#F3F7F8',leds:false})}
   ${active?keys.filter(key=>key.gesture!=='click').map(key=>buttonHTML(key,
    `${iconImage(key.icon,key.color)} ${esc(studioT(key.name))}`,'')).join(''):''}</div>`;
 }
@@ -1336,7 +1336,7 @@ function energyPreviewControls(p,pg,template){
  return {details,keys,look};
 }
 
-function energyPagePreview(p,pg,template,compact,interactive,exampleView,mapPort){
+function energyPagePreview(p,pg,template,compact,interactive,exampleView){
  const {details,keys,look}=energyPreviewControls(p,pg,template);
  const subview=activePreviewSubview(p,pg)?.split(':')[1];
  const active=exampleView||(interactive&&details.includes(subview)?subview:'overview');
@@ -1361,10 +1361,9 @@ function energyPagePreview(p,pg,template,compact,interactive,exampleView,mapPort
   return views.length?views.some(key=>key.view===active):undefined;
  };
  const ledColor=look.energyFaces.titleIcon.color;
- const mapKey=mapPort||keys.some(key=>key.button<=2)?(side,ring,cls)=>{
+ const mapKey=keys.some(key=>key.button<=2)?(side,ring,cls)=>{
   const button=side+1, lit=screenLeds?selected(button):undefined;
   if(lit!==undefined)ring=`<span class="button-led-preview${lit?' is-lit':''}" style="--button-led-color:${ledColor}" aria-hidden="true"></span>`;
-  if(mapPort)return mapPort(button,ring,cls);
   const entry=keys.find(key=>key.button===button&&key.gesture==='click'&&(!key.chartTab||DevicePages.isPriceView(active)));
   const route=DevicePages.navigationTarget(pg,button);
   if(!interactive||!entry&&!route)return `<span class="${cls}" aria-hidden="true">${ring}</span>`;
@@ -1373,9 +1372,9 @@ function energyPagePreview(p,pg,template,compact,interactive,exampleView,mapPort
   const name=entry?studioT(entry.name):actionLabel(value);
   return `<button type="button" class="${cls}" data-action="${action}" data-value="${esc(value)}" aria-label="${esc(name)}"${lit!==undefined&&entry?.view?` aria-pressed="${lit}"`:''}>${ring}</button>`;
  }:undefined;
- const bars=keys.length||mapPort||Object.values(pg.navigation||{}).some(link=>link.templateButton)?templateShortcutBars(p,pg,actions,interactive,false,{
+ const bars=keys.length||Object.values(pg.navigation||{}).some(link=>link.templateButton)?templateShortcutBars(p,pg,actions,interactive,false,{
   historyBack:true,leds:!screenLeds,selectedLed:screenLeds?selected:undefined,selectedLedColor:ledColor,
- },mapPort):
+ }):
   interactive?Array.from({length:p.count},(_,i)=>barHTML(null,true,pg.id,
    DevicePages.navigationKeys(p).slice(2+i*2,4+i*2).map(key=>DevicePages.navigationTarget(pg,key)))).join(''):devicePagePreviewBars(p,{});
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview
@@ -1847,7 +1846,7 @@ function newTemplatePage(template,existing,name){
 }
 
 /** Validate the page and its optional new template together before changing the panel draft. */
-function placeTemplatePage(target,template,{existing,position,name,devices,deviceGroups,returnPage,shortcutSource,incidentCategories,incidentRecentHours,incidentBannerHours,incidentBannerMode}={}){
+function placeTemplatePage(target,template,{existing,name,devices,deviceGroups,returnPage,shortcutSource,incidentCategories,incidentRecentHours,incidentBannerHours,incidentBannerMode}={}){
  const draft=typeof panelDesign!=='undefined'&&panelDesign.draft;
  const creating=draft&&existing===draft.page;
  if(creating&&(draft.template.id!==template.id||target!==panel()))
@@ -1855,7 +1854,6 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
  const design=creating?{...state,pageTemplates:[...(state.pageTemplates||[]),template]}:state;
  const next=newTemplatePage(template,existing,name||(creating?existing.name:undefined));
  if(creating)existing=undefined;
- if(position)next.canvasPosition=position;
  if(DevicePages.designTemplate(template.kind)){
   if(template.kind==='switch'&&!DevicePages.switchFits(template,target))throw Error(DevicePages.SWITCH_COUNT);
   next.screen=template.screen;
@@ -1923,7 +1921,6 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
   selectPage(next.id);
   return;
  }
- if(shortcutSource)pageMapSource=null;
  if(existing&&typeof panelDesign!=='undefined'&&(panelDesign.moduleTab==='source'||panelDesign.mode==='template-settings')){
   const host=document.querySelector?.('[data-compose-devices]');
   if(host?.staging){mark();return;}
@@ -1932,11 +1929,6 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
  mark();
  closeModal();
  selectPage(next.id);
- if(position){
-  const card=document.querySelector(`[data-map-page="${CSS.escape(next.id)}"]`);
-  card?.scrollIntoView({block:'nearest',inline:'nearest'});
-  card?.querySelector('[data-map-heading]').focus({preventScroll:true});
- }
 }
 
 /** Validate either a template or a free layout against the same panel and controller scope. */
@@ -2134,7 +2126,7 @@ function bindReturnPage(select,target,pg){
 }
 
 /** Opens device and instance settings for a panel page template. */
-function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
+function openPlacePageTemplate({templateId,existing,shortcutSource}){
  const target=panel(),origin=page();
  const draft=typeof panelDesign!=='undefined'&&panelDesign.draft;
  const adding=draft&&draft.page===existing;
@@ -2142,7 +2134,7 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
  if(!model||model.kind==='fixed')return;
  if(model.kind==='waste'&&existing)return editPageTemplate(templateId,{wastePage:existing});
  if(model.kind==='incidents')return openIncidentPlacement(model,existing,target,incidentSettings=>
-  placeTemplatePage(target,model,{existing,position,shortcutSource,name:existing?.name,...incidentSettings}));
+  placeTemplatePage(target,model,{existing,shortcutSource,name:existing?.name,...incidentSettings}));
  const destinations=DevicePages.navigable(state,target);
  const defaultReturnId=existing?.returnPage||destinations.find(pg=>pg.id===shortcutSource?.page)?.id||
   (destinations.includes(origin)?origin.id:destinations[0]?.id);
@@ -2512,7 +2504,7 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
     await authorizeTemplateDevices(devices);
     if(!form.isConnected||stale())return;
    }
-   placeTemplatePage(target,model,{existing,position,name:fields.get('name').trim(),
+   placeTemplatePage(target,model,{existing,name:fields.get('name').trim(),
     returnPage:host?existing.returnPage:fields.get('return-page'),devices,deviceGroups,shortcutSource});
    return true;
   }catch(error){
@@ -2577,7 +2569,6 @@ function confirmRemovePanelPage(id){
  mark();
  closeModal();
  selectPage(DevicePages.startPage(p,state).id);
- $('.page-map-node.selected [data-map-heading]')?.focus({preventScroll:true});
 }
 
 function previewMediaFavorites(item,panel){
@@ -3144,7 +3135,7 @@ function renderMediaDetail(example,member,p,actions,playback,attributes,style,gr
  return example.mediaDeviceView({...member,grouped},buttons,p.count,Boolean(actions[5]||actions[6]),attributes,style);
 }
 // Renders the current audio overview sheet or selected player's controls and live values.
-function mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
+function mediaPagePreview(p,pg,cursor,compact,interactive,template){
  const style=DevicePages.templateStyle(template,state);
  const layout=DevicePages.layout(p),slots=layout.select.length;
  if(!slots)return '';
@@ -3258,7 +3249,7 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
   }
   const markup=lampOverviewMarkup(membersOpen?group.device.name:pg.name,`${sheet+1} / ${sheets}`,rooms,layout.next===2&&sheets>1,'media',style,slots);
   content=screenHTML({id:'media-preview',elements:[]},undefined,{content:markup,deviceNext:interactive&&sheets>1&&layout.next===2})+
-   templateShortcutBars(p,membersOpen?null:pg,options,interactive,true,style,mapPort);
+   templateShortcutBars(p,membersOpen?null:pg,options,interactive,true,style);
  }
  return `<div class="device ${compact?'compact':''}${item?' visual-device device-lamp-detail':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''}${paging}
   data-preview-sources="${esc(sources.join(' '))}" data-device-preview-panel="${esc(p.id)}"
@@ -3266,25 +3257,25 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
 }
 
 /** Preview pending module settings only on the current page in the active editor. */
-function previewDeviceTemplate(p,pg,compact,interactive,mapPort){
+function previewDeviceTemplate(p,pg,compact,interactive){
  const draft=typeof panelDesign!=='undefined'&&panelDesign.draft;
  if(draft&&draft.template.id===pg.templateId&&p.id.startsWith('draft:'))return draft.template;
  const saved=DevicePages.resolve(state,pg.templateId);
- if(!saved||compact||interactive||mapPort||typeof panelDesign==='undefined'||
+ if(!saved||compact||interactive||typeof panelDesign==='undefined'||
     !['edit','template-settings'].includes(panelDesign.mode)||panelDesign.pending?.original!==saved||p!==panel()||pg!==page())return saved;
  return panelDesign.pending.values;
 }
 
 /** Renders live overview and detail views with their respective template colors. */
-function devicePagePreview(p,pg,compact,interactive,mapPort){
- const template=previewDeviceTemplate(p,pg,compact,interactive,mapPort);
+function devicePagePreview(p,pg,compact,interactive){
+ const template=previewDeviceTemplate(p,pg,compact,interactive);
  pg=DevicePages.overviewPage(template?.kind==='cover'?coverPreviewPage(pg):pg);
  const id=p.id+':'+pg.id;
  if(interactive&&devicePagePreviewState.id!==id)devicePagePreviewState={id,sheet:0,selected:null,mode:null};
  const cursor=interactive?devicePagePreviewState:{sheet:p.previewSheet||0,selected:null};
- if(template?.kind==='media')return mediaPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
- if(template?.kind==='cover')return coverPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
- if(template?.kind==='heat')return heatPagePreview(p,pg,cursor,compact,interactive,template,mapPort);
+ if(template?.kind==='media')return mediaPagePreview(p,pg,cursor,compact,interactive,template);
+ if(template?.kind==='cover')return coverPagePreview(p,pg,cursor,compact,interactive,template);
+ if(template?.kind==='heat')return heatPagePreview(p,pg,cursor,compact,interactive,template);
  const layout=DevicePages.layout(p),slots=layout.select.length;
  if(!slots)return '';
  const sheets=Math.ceil(pg.devices.length/slots),sheet=Math.min(cursor.sheet,sheets-1);
@@ -3334,7 +3325,7 @@ function devicePagePreview(p,pg,compact,interactive,mapPort){
  const bindings=isLamp?` data-preview-sources="${esc(sources.filter(Boolean).join(' '))}"
   data-device-preview-panel="${esc(p.id)}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}"`:'';
  return `<div class="device ${compact?'compact':''}${lampDetail?' visual-device device-lamp-detail':''}${isLamp?' device-panel-typography':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview${bindings} ${interactive&&isLamp&&!item?'data-overview-shortcut':''}>${
-  lampDetail||screenHTML({id:'device-page-preview',elements},undefined,{deviceNext,content,background:look.background})+templateShortcutBars(p,item?null:pg,options,interactive,isLamp,style,mapPort)}</div>`;
+  lampDetail||screenHTML({id:'device-page-preview',elements},undefined,{deviceNext,content,background:look.background})+templateShortcutBars(p,item?null:pg,options,interactive,isLamp,style)}</div>`;
 }
 
 function coverPreviewExample(id,name){
@@ -3351,7 +3342,7 @@ function coverPreviewPage(page){
  DevicePages.refreshCoverDevices(preview,DevicePages.coverDevices(catalog.devices));
  return preview;
 }
-function coverPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
+function coverPagePreview(p,pg,cursor,compact,interactive,template){
  const layout=DevicePages.layout(p),slots=layout.select.length;
  if(!slots||!pg.devices.length)return '';
  const total=Math.ceil(pg.devices.length/slots),sheet=Math.min(cursor.sheet,total-1);
@@ -3415,7 +3406,7 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''} data-preview-sources="${esc(bindings.join(' '))}"
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">
   ${screenHTML({id:pg.id,elements:[]},undefined,{content,mapKey,deviceNext:interactive&&!item&&total>1&&layout.next===2})}
-  ${templateShortcutBars(p,item?null:pg,options,interactive,false,style,mapPort)}</div>`;
+  ${templateShortcutBars(p,item?null:pg,options,interactive,false,style)}</div>`;
 }
 
 function heatPreviewExample(id,name){
@@ -3459,7 +3450,7 @@ function heatCardReadingsMarkup(values,style){
    src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"><strong>${esc(values[index])}</strong></span>`;
  }).join('')}</div>`;
 }
-function heatPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
+function heatPagePreview(p,pg,cursor,compact,interactive,template){
  const layout=DevicePages.layout(p),slots=layout.select.length;
  if(!slots)return '';
  const total=Math.ceil(pg.devices.length/slots),sheet=Math.min(cursor.sheet,total-1);
@@ -3521,7 +3512,7 @@ function heatPagePreview(p,pg,cursor,compact,interactive,template,mapPort){
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview data-preview-sources="${esc(bindings.join(' '))}"
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">
   ${screenHTML({id:pg.id,elements},undefined,{content,mapKey,deviceNext:interactive&&!item&&total>1&&layout.next===2})}
-  ${templateShortcutBars(p,item?null:pg,options,interactive,true,style,mapPort)}</div>`;
+  ${templateShortcutBars(p,item?null:pg,options,interactive,true,style)}</div>`;
 }
 
 function setLampNavigation(options,layout,sheets,sheet,lampStyle,backFace=lampStyle?'arrow':undefined){
@@ -3542,7 +3533,7 @@ function refreshDevicePagePreviews(source){
   const pg=p?.pages.find(item=>item.id===preview.dataset.devicePreviewPage);
   const wasteTemplate=DevicePages.resolve(state,pg?.templateId);
   const wasteChanged=wasteTemplate?.kind==='waste'&&preview.dataset.wasteMoreSource===source&&
-   preview.dataset.wasteMore!==String(Boolean(capabilityFor({source})?.value))&&!preview.closest('.page-map-device');
+   preview.dataset.wasteMore!==String(Boolean(capabilityFor({source})?.value));
   if(!wasteChanged&&!pg?.devices?.length)continue;
   const focused=preview.contains(document.activeElement)?document.activeElement.dataset.value:null;
   const next=document.createElement('template');
@@ -3557,7 +3548,7 @@ function refreshDevicePagePreviews(source){
  }
 }
 
-function weatherPagePreview(p,pg,template,compact,interactive,mapPort){
+function weatherPagePreview(p,pg,template,compact,interactive){
  const active=interactive?activePreviewSubview(p,pg)?.split(':')[1]||'today':'today';
  const look=DevicePages.templateStyle(template,state);
  const elements=WeatherTemplates.pageElements(template,active,{...configuration?.dateTime,langCode:studioLanguage},look);
@@ -3567,7 +3558,6 @@ function weatherPagePreview(p,pg,template,compact,interactive,mapPort){
   const tabs=keys.filter(tab=>tab.button===side+1);
   const selected=tabs.some(tab=>tab.id===active);
   const led=`<span class="button-led-preview${selected?' is-lit':''}" style="--button-led-color:${WeatherTemplates.pageLedColor}" aria-hidden="true"></span>`;
-  if(mapPort)return mapPort(side+1,tabs.length?led:ring,cls);
   if(!tabs.length)return `<span class="${cls}" aria-hidden="true">${ring}</span>`;
   const tab=tabs.find(tab=>tab.gesture==='click');
   if(!interactive||!tab)return `<span class="${cls}" aria-hidden="true">${led}</span>`;
@@ -3575,10 +3565,10 @@ function weatherPagePreview(p,pg,template,compact,interactive,mapPort){
  };
  const buttons=Object.fromEntries(keys.filter(tab=>tab.gesture==='click').map(tab=>[tab.button,['weather:'+tab.id,labels(tab),tab.icon,
   tab.id==='back'?look.back:look.buttonIcon,tab.id==='back'?'media-control':null,tab.id===active]]));
- const demo=!mapPort&&!elements.length&&!interactive&&visualExamplesReady()?.templateWeather(template.today,look);
+ const demo=!elements.length&&!interactive&&visualExamplesReady()?.templateWeather(template.today,look);
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}">${demo||
   screenHTML({id:pg.id,elements},undefined,{mapKey:keyHTML,background:look.background})}
-  ${templateShortcutBars(p,pg,buttons,interactive,false,{customText:look.buttonText},mapPort)}
+  ${templateShortcutBars(p,pg,buttons,interactive,false,{customText:look.buttonText})}
   ${interactive&&keys.some(tab=>tab.gesture!=='click')?`<div class="weather-template-fields">${keys.filter(tab=>tab.gesture!=='click').map(tab=>
    `<button type="button" data-action="device-page-preview" data-value="weather:${tab.id}">${esc(labels(tab))}</button>`).join('')}</div>`:''}</div>`;
 }
@@ -3606,7 +3596,7 @@ function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false)
  return `${heading}<span class="mini-bottom${fit?' mini-lamp-icon':''}"${iconStyle}>${iconImage(icon,color)}</span>`;
 }
 
-function templateShortcutBars(p,pg,options,interactive,lamp,style,mapPort){
+function templateShortcutBars(p,pg,options,interactive,lamp,style){
  for(const button of pg?DevicePages.navigationKeys(p).slice(2):[]){
   const face=DevicePages.shortcutOptions(state,p,pg,button);
   if(!face)continue;
@@ -3614,7 +3604,7 @@ function templateShortcutBars(p,pg,options,interactive,lamp,style,mapPort){
   const action=DevicePages.switchConnection(state,pg,target)?'switch|':'page|';
   options[button]=[action+face.page,face.label,face.icon,face.color,null,undefined,face.labelColor];
  }
- return devicePagePreviewBars(p,options,interactive,lamp,{...style,mapPort});
+ return devicePagePreviewBars(p,options,interactive,lamp,style);
 }
 
 function devicePagePreviewBars(p,options,interactive=false,lamp=false,style){
@@ -3623,7 +3613,7 @@ function devicePagePreviewBars(p,options,interactive=false,lamp=false,style){
   const entry=options[button];
   const iconField=entry?.appearanceIcon||(entry?.[4]==='device-overview'?'icon':'');
   const field=iconField?` data-face-icon="${esc(iconField)}"`:'';
-  const decorate=body=>style?.mapPort?style.mapPort(button,body,cls):`<span class="${cls}"${field} data-face-label="${esc(entry?.[1]||'')}" data-face-id="${esc(entry?.[0]||'')}">${body}</span>`;
+  const decorate=body=>`<span class="${cls}"${field} data-face-label="${esc(entry?.[1]||'')}" data-face-id="${esc(entry?.[0]||'')}">${body}</span>`;
   const background=style?.buttonBackground?` style="background:${esc(style.buttonBackground)}"`:'';
   if(!entry)return decorate(`<span class="button-led-preview"></span><span class="mini-screen"${background}></span>`);
   const [action,label,icon,tone,fitLabel,selectedTab,entryLabelColor]=entry,color=tone||(action==='back'?'#FFC38D':'#9DE8C9');

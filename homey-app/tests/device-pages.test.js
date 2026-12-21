@@ -491,7 +491,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert.equal(lists[0].data[13],1);
   assert.equal(lists[1].data[13],1);
  });
- test(root+' compiles per-page map links as native single-click navigation and keeps canvas positions',async()=>{
+ test(root+' compiles button links as native single-click navigation and preserves legacy coordinates',async()=>{
   const state=fixture();
   const panel=state.panels[0],home=panel.pages[0];
   home.navigation={1:'lights',2:'lights'};

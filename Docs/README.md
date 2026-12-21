@@ -145,8 +145,8 @@ ook de namen die het gekoppelde paneel teruggeeft. Passen ze niet binnen de
 32 permanente afmeldingen per paneel, dan wordt de hele selectie geweigerd.
 Na bevestiging blijft de bron op dit paneel verborgen in het
 overzicht, onder Recent en op de rode balk. Open in de Studio-editie die het
-paneel beheert **Panelen → [jouw paneel]**. Kies op het Paginavlak **Bewerken** bij
-**Storingen**. Studio haalt **Permanente afmeldingen** op bij het openen en
+paneel beheert **Panelen → [jouw paneel]**. Kies boven het paneel de pagina
+**Storingen** en open de broninstellingen. Studio haalt **Permanente afmeldingen** op bij het openen en
 werkt de lijst bij zodra je een afmelding opheft.
 Elke regel toont de kamer, het apparaat en de categorie. **Opheffen**
 laat een eventueel nog actieve melding meteen weer zien. Een verversing van de
@@ -547,8 +547,7 @@ Op de ophaaldag gebruikt Homey deze gegevens voor de melding, ook na een
 herstart. Als Homey de datum eerder niet heeft kunnen ophalen, kan het op
 die dag geen melding geven.
 
-Gebruik **Bewerken** onder de pagina **AFVALBEHEER** in het paginavlak om de
-bron voor die pagina te wijzigen.
+Kies boven het paneel de pagina **AFVALBEHEER** en wijzig de bron op het tabblad **Afvalapp**.
 
 De bestaande broncatalogus brengt apparaten en entiteiten naar de editor.
 De Homey-adapter leest de geselecteerde apparaatwaarden. Voor Afval
