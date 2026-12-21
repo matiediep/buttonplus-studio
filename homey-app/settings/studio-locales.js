@@ -7710,6 +7710,7 @@ const StudioMessages = {
   "Voer je pincode in": ["Enter your PIN", "Saisissez votre code PIN", "PIN eingeben", "Introduce tu PIN"],
   "Pincode": ["PIN", "Code PIN", "PIN", "PIN"],
   "Lengte": ["Length", "Longueur", "Länge", "Longitud"],
+  "Pincodes beheren": ["Manage PINs","Gérer les codes PIN","PINs verwalten","Gestionar PIN"],
   "Pincode toevoegen": ["Add PIN", "Ajouter un code PIN", "PIN hinzufügen", "Añadir PIN"],
   "Gebruik dezelfde pincodes voor de beveiligde verbindingen van dit paneel.": ["Use these PINs for the protected connections on this panel.", "Utilisez ces codes PIN pour les liaisons protégées de ce panneau.", "Diese PINs gelten für die geschützten Verbindungen auf diesem Panel.", "Usa estos PIN para las conexiones protegidas de este panel."],
   "Gebruik 3 tot 6 cijfers. Laat een ingestelde pincode leeg om die te behouden. Plaats het ontwerp opnieuw na een wijziging.": ["Use 3 to 6 digits. Leave a saved PIN blank to keep it. Deploy the design again after changes.", "Utilisez de 3 à 6 chiffres. Laissez vide un PIN déjà configuré pour le conserver. Redéployez après une modification.", "Verwende 3 bis 6 Ziffern. Lass eine gespeicherte PIN leer, um sie beizubehalten. Übertrage das Design nach Änderungen erneut.", "Usa de 3 a 6 dígitos. Deja en blanco un PIN guardado para conservarlo. Vuelve a aplicar el diseño tras los cambios."],

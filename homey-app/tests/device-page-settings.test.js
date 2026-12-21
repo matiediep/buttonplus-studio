@@ -28,7 +28,7 @@ for(const edition of editions){
   const p={id:'one',name:'Test Panel',pages:[{navigation:{1:link}}]};
   let confirm, saves=0;
   const context=vm.createContext({
-   DevicePages,panel:()=>p,studioT:String,esc:String,iconImage:()=>'',configurationCard:(_icon,_title,_hint,body)=>body,
+   DevicePages,panel:()=>p,studioT:String,esc:String,iconImage:()=>'',
    pageTemplateField:(_label,control)=>control,document:{addEventListener(){}},
    modal:()=>{},closeModal:()=>{},$:()=>({addEventListener:(_event,handler)=>{confirm=handler;}}),
    mark:()=>{saves++;},render:()=>{},
@@ -39,6 +39,7 @@ for(const edition of editions){
   vm.runInContext(configurationSource,context);
   const html=context.panelPinSettings(p);
   assert.match(html,/data-panel-pin-preview/);
+  assert.match(html,/<h3>Pincodes beheren<\/h3>/);
   assert.deepEqual([...html.matchAll(/<option value="([^"]*)"\s*(selected)?/g)].map(([,value,selected])=>[value,!!selected]),
    [['3',false],['4',true],['5',false],['6',false]]);
   p.pinSettings={instruction:'',credentials:[configured,outdated]};
