@@ -15,6 +15,69 @@ function artworkPlayers(){
  return [...DevicePages.mediaDevices(catalog.devices,catalog.nativeHomeAssistant),...(catalog.localMedia||[])];
 }
 
+/** Local Desktop discovery is independent of the controller catalogue. */
+function localArtworkPlayers(){
+ return Boolean(globalThis.window?.desktopStudio&&!catalog.nativeHomeAssistant&&catalog.homey===false);
+}
+
+let artworkDiscovery;
+/** Share local discovery across property redraws without retaining results across editors. */
+async function loadArtworkPlayers(owner){
+ if(!localArtworkPlayers())return ensureEditorCatalogue();
+ if(catalog.localMedia)return true;
+ if(artworkDiscovery?.owner!==owner||artworkDiscovery.state!==state){
+  const request=window.desktopStudio.request('GET','/desktop/media-players');
+  artworkDiscovery={owner,state,request};
+ }
+ const pending=artworkDiscovery;
+ try{
+  const players=await pending.request;
+  if(editor!==owner||state!==pending.state||!Array.isArray(players))return false;
+  catalog.localMedia=players;
+  return true;
+ }finally{
+  if(artworkDiscovery===pending)artworkDiscovery=null;
+ }
+}
+
+/** Populate the mounted field only, preserving its binding through loading and retries. */
+async function fillArtworkPlayer(picker){
+ const owner=editor,workspace=state,retry=picker.closest('label').nextElementSibling;
+ retry.hidden=true;
+ picker.setAttribute('aria-busy','true');
+ picker.options[0].text=studioT('Mediaspelers laden…');
+ let loaded=false;
+ try{loaded=await loadArtworkPlayers(owner);}catch{/* Local discovery can fail independently of Homey. */}
+ if(!picker.isConnected||editor!==owner||state!==workspace)return;
+ picker.removeAttribute('aria-busy');
+ if(!loaded){
+  picker.options[0].text=studioT('Mediaspelers laden mislukt');
+  retry.hidden=false;
+  retry.onclick=()=>fillArtworkPlayer(picker);
+  return;
+ }
+ const source=picker.value,players=artworkPlayers();
+ const options=players.map(p=>new Option(p.name,p.status,false,p.status===source));
+ if(!players.some(p=>p.status===source))options.unshift(new Option(studioT('Niet beschikbaar'),source,false,true));
+ picker.replaceChildren(...options);
+ picker.disabled=false;
+ retry.remove();
+}
+
+/** Request players when properties open, even if the image preview is hidden or paused. */
+function artworkPlayerField(source,select,field){
+ const ready=localArtworkPlayers()?catalog.localMedia:!catalog.selectiveLive||catalog.complete;
+ if(ready)return select('Mediaspeler','source',source,artworkPlayers().map(p=>[p.status,p.name]));
+ queueMicrotask(()=>{
+  for(const picker of document.querySelectorAll('select[data-art-loading]')){
+   picker.removeAttribute('data-art-loading');
+   void fillArtworkPlayer(picker);
+  }
+ });
+ return field('Mediaspeler',`<select data-art="source" disabled data-art-loading><option selected value="${esc(source)}">${esc(studioT('Mediaspelers laden…'))}</option></select>`)+
+  `<button type="button" hidden>${esc(studioT('Opnieuw proberen'))}</button>`;
+}
+
 /** Persist the binding only. No live payload enters the editor. */
 function artworkSource(broker,topic){
  return MqttModel.encode({broker,topic,type:'text',format:'plain',path:''});
@@ -63,7 +126,7 @@ function artworkFields(object,button){
  const source=mqtt?
   select('MQTT-server','broker',config.broker,artworkBrokers().map(b=>[b.brokerid,b.name||b.brokerid]))+
   field('Exact MQTT-topic',`<input data-art="topic" required maxlength="500" pattern="[^+#]+" placeholder="home/weather/image" value="${esc(config.topic)}">`):
-  select('Mediaspeler','source',item.source,artworkPlayers().map(p=>[p.status,p.name]))+
+  artworkPlayerField(item.source,select,field)+
   select('Voorkeur','preference',item.preference,[['auto','Automatisch'],['cover','Albumhoes'],['station','Zenderlogo']])+
   select('Pauze','pause',item.pause,[['true','Behouden'],['false','Verbergen']])+
   select('Geen afbeelding','fallback',item.fallback,[['hide','Verbergen'],['music','Muziekicoon']]);

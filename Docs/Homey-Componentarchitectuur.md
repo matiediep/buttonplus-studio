@@ -67,6 +67,10 @@ Na een ontbrekende of onvolledige groepsuitlezing volgt na twee seconden één g
 
 Bij wijzigingen aan gedeelde eigenschappen van de editor, het ontwerpmodel, de compiler of het paneelprotocol gelden ook de afspraken voor [Studio Desktop en de native Home Assistant-integratie](MAINTAINING.md#maintain-and-build-all-three-studio-editions). De Homey SDK, Homey-opslag en Flow-kaarten blijven verantwoordelijkheden van de Homey-adapters.
 
+### Mediaspeler van een bestaande afbeelding
+
+De eigenschappen in `settings/artwork-ui.js` laden bij openen de spelers voor hoofdschermen en vrije knopschermen, onafhankelijk van de afbeelding. De compacte lijst met actuele waarden is onvoldoende voor deze keuze. Homey en Home Assistant delen het bestaande catalogusverzoek. Desktop zonder controller deelt één lokale zoekactie bij gelijktijdig tekenen. De editor bewaart de bron tijdens het laden en bij een fout. Opnieuw proberen vraagt de lijst opnieuw op. Alleen een volledig geladen lijst kan aangeven dat de speler ontbreekt. Een gesloten veld of een andere werkruimte krijgt geen verlate resultaten. Deze leesactie verandert geen apparaat, opslagformaat of paneelprotocol.
+
 ### Apparaatwaarden kiezen
 
 De gedeelde editor bepaalt in `settings/device-picker.js` de zichtbare naam en functie voor de zoeklijst en de gekozen waarde. De weerbron of lokale Hue-koppeling staat bij de apparaatnaam. Weerfuncties vermelden waar nodig de dag of het tijdstip. De editor vertaalt de ingebouwde radarfuncties en vult ontbrekende functietitels aan. Andere aangeleverde titels blijven behouden. Zoeken werkt ook op de bron en de functie. De opgeslagen sleutel `apparaat|functie` blijft gelijk.
