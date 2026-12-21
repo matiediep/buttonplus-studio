@@ -429,9 +429,13 @@ for(const [edition,file] of [
   assert.doesNotMatch(fs.readFileSync(path.resolve(__dirname,file),'utf8'),/replace-panel-layout/);
  });
 
- for(const mode of ['empty','default'])test(edition+' places the confirmed '+mode+' reset once',async()=>{
+ const firstPages={nl:'Thuis',en:'Home',fr:'Accueil',de:'Zuhause',es:'Inicio'};
+ for(const [mode,language] of [['default','nl'],...Object.keys(firstPages).map(lang=>['empty',lang])])
+ test(edition+' places the confirmed '+mode+' reset once in '+language,async()=>{
   const {context,button,alert}=ui(file);
   const root=path.resolve(__dirname,path.dirname(file),'..');
+  const translator=require(root+'/settings/studio-language');
+  context.studioT=(key,tokens)=>translator.text(key,language,tokens);
   const target={id:'panel',name:'Hall',count:1,barSlots:[1],brightness:45,
    pages:[{id:'old',name:'Old',enabled:true,screen:null,modules:[null]}]};
   const selector={disabled:false};
@@ -456,6 +460,7 @@ for(const [edition,file] of [
   assert.equal(started.panelId,'panel');
   assert.equal(context.closed,true,alert.textContent);
   assert.equal(target.pages[0].id,'old');
+  assert.equal(target.pages[0].name,'Old');
   if(mode==='default'){
    assert.equal(started.resetDefault,true);
    assert.equal(saved,undefined);
@@ -465,6 +470,7 @@ for(const [edition,file] of [
   assert.equal(started.resetDefault,undefined);
   assert.equal(saved.brightness,undefined);
   assert.equal(saved.pages.length,1);
+  assert.equal(saved.pages[0].name,firstPages[language]);
   assert.equal(saved.pages[0].screen,null);
   assert.deepEqual([...saved.pages[0].modules],[null,null]);
   const design=require(root+'/lib/StudioDesignModel').validateState({version:1,panels:[saved],screens:[],modules:[]});
@@ -478,7 +484,7 @@ for(const [edition,file] of [
   const target={id:'panel',name:'Panel 1',room:'Hall',count:1,barSlots:[2],pages:[{id:'old',enabled:true}]};
   const source={id:'kitchen',name:'Keuken',room:'Kitchen',count:2,barSlots:[1,2],startPageId:'media',
    pages:[
-    {id:'home',enabled:true,modules:['m1','m2'],navigation:{1:'media',2:{page:'media',gesture:'double',pin:{templateId:'pin'}}},
+    {id:'home',name:'Mijn keuken',enabled:true,modules:['m1','m2'],navigation:{1:'media',2:{page:'media',gesture:'double',pin:{templateId:'pin'}}},
      deviceLinks:[{page:'media',device:'device'},null]},
     {id:'media',enabled:true,modules:['m1','m2'],returnPage:'home',templateId:'media-template'},
    ]};
@@ -538,6 +544,7 @@ for(const [edition,file] of [
   assert.equal(copied.name,target.name);
   assert.equal(copied.room,target.room);
   assert.deepEqual(copied.barSlots,[2]);
+  assert.equal(home.name,'Mijn keuken');
   assert.deepEqual(home.modules,['m2']);
   assert.deepEqual(home.parkedModules,{1:'m1'});
   assert.equal(home.navigation[1],media.id);
