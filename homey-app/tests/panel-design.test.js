@@ -1064,22 +1064,55 @@ for(const edition of editions){
   draft.buttonLayouts[0].type=99;
   assert.throws(()=>validateState(state),/knopindeling/);
  });
- test(edition+' selects a module button before focusing its available template setting',()=>{
+ test(edition+' opens the source on every ready-made button click and keeps settings page-wide',async()=>{
+  for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents']){
+   const {ui,p,pg}=fixture();
+   const model={id:'model',name:'Example',kind};
+   ui.state.pageTemplates.push(model);
+   Object.assign(pg,{templateId:model.id,screen:null,modules:[]});
+   if(['lamp','media','heat','cover'].includes(kind))pg.returnPage='b';
+   const html=()=>ui.panelInspector(p,pg,false);
+   for(const index of [2,2,3]){
+    ui.inspectTemplateButton(index,'Selected key',kind+':today',{target:{closest:()=>true}});
+    assert.ok(html().includes('data-compose-devices="'+ui.moduleSourceTitle(model)+'"'),kind);
+    await ui.panelDesignAction({},'module-tab','actions');
+    assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
+    assert.match(html(),/screen-editor-sections/);
+   }
+   if(kind==='media')assert.match(html(),/<summary>Volume<[^]*media-default-volume-step/);
+   if(kind==='incidents')assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days/);
+   if(['energy','weather','waste','charger'].includes(kind))assert.match(html(),/<summary>Algemeen<[^]*data-compose-title/);
+  }
+ });
+ test(edition+' validates a module page title without renaming its template',()=>{
   const {ui,pg}=fixture();
-  pg.templateId='weather';
-  ui.state.pageTemplates.push({id:'weather',name:'Weer',kind:'weather'});
+  const model={id:'waste',kind:'waste',name:'Afvalbeheer',device:'studio-waste-homey:device-id'};
+  ui.state.pageTemplates.push(model);
+  Object.assign(pg,{templateId:model.id,screen:null,modules:[]});
+  const input={hasAttribute:key=>key==='data-compose-title',value:'Nieuwe naam'};
+  ui.panelDesignChange(input);
+  assert.equal(pg.name,'Nieuwe naam');
+  assert.equal(model.name,'Afvalbeheer');
+  input.value='  ';
+  ui.panelDesignChange(input);
+  assert.equal(input.value,'Nieuwe naam');
+ });
+ test(edition+' keeps the appearance shortcut on device lists outside ready-made modules',()=>{
+  const {ui,pg}=fixture();
+  pg.templateId='list';
+  ui.state.pageTemplates.push({id:'list',name:'Apparaten',kind:'list'});
   let focused='';
-  const field={dataset:{appearanceIcon:'todayIcon'},focus(){focused='todayIcon';},scrollIntoView(){}};
+  const field={dataset:{appearanceIcon:'icon'},focus(){focused='icon';},scrollIntoView(){}};
   const form={querySelectorAll:()=>[field]};
   const tab={click(){vm.runInContext("panelDesign.moduleTab='look'",ui);}};
   ui.$=key=>key.includes('data-module-tabs')?tab:key.includes('data-template-appearance')?form:null;
-  const event={target:{closest:key=>key.includes('mini-bottom')||key==='.mini-screen'?{}:null}};
-  const click=index=>ui.inspectTemplateButton(index,'Vandaag','weather:today',event);
+  const event={target:{closest:key=>key==='[data-face-icon]'?{dataset:{faceIcon:'icon'}}:key.includes('mini-bottom')||key==='.mini-screen'?{}:null}};
+  const click=index=>ui.inspectTemplateButton(index,'Apparaat','device',event);
   click(2);
   assert.equal(vm.runInContext('panelDesign.slot',ui),2);
   assert.equal(focused,'');
   click(2);
-  assert.equal(focused,'todayIcon');
+  assert.equal(focused,'icon');
   focused='';
   click(3);
   assert.equal(focused,'');
@@ -1738,7 +1771,7 @@ for(const edition of editions){
   to.buttonLayouts[1].objects[0].x=0;
   assert.equal(from.buttonLayouts[0].objects[0].x,10);
  });
- test(edition+' retains both the incident function and its eligible navigation editor',()=>{
+ test(edition+' keeps incident navigation editable without a button summary',()=>{
   const {ui,p,pg}=fixture();
   ui.state.pageTemplates.push({id:'alerts',kind:'incidents',name:'Alerts'},{id:'forecast',kind:'weather',name:'Forecast'});
   pg.templateId='alerts';
@@ -1748,7 +1781,8 @@ for(const edition of editions){
   pg.navigation={3:{page:'b',gesture:'click',templateButton:true}};
   vm.runInContext("panelDesign={mode:'edit',slot:2,face:'Recent'}",ui);
   const html=ui.panelInspector(p,pg,false);
-  for(const name of ['Recent','Vast in sjabloon','Open pagina','Zolder'])assert.ok(html.includes(name),name);
+  assert.doesNotMatch(html,/Recent|Vast in sjabloon/);
+  for(const name of ['<summary>Naar pagina</summary>','Open pagina','Zolder'])assert.ok(html.includes(name),name);
   assert.doesNotMatch(html,/data-compose-gesture|Koppeling verwijderen/);
   assert.match(ui.panelObjectControls(),/compose-remove-link/);
  });
@@ -1763,7 +1797,7 @@ for(const edition of editions){
    const html=()=>ui.panelInspector(p,pg,false);
    assert.equal(html().includes('name="return-page"'),hasReturn);
    assert.match(html(),/module-badge[\s\S]*Sjabloon/);
-   assert.match(html(),new RegExp('>'+(kind==='lamp'?'Instellingen':'Acties')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
+   assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
    assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
    await ui.panelDesignAction({},'module-tab','source');
    assert.doesNotMatch(html(),/return-page/);
@@ -1876,7 +1910,11 @@ for(const edition of editions){
   Object.assign(pg,{templateId:template.id,modules:[],devices:[player]});
   ui.inspectDesignKey(2,player.name,player.id);
   const html=()=>ui.panelInspector(p,pg,false);
-  for(const text of ['Spelers','Keuken','Standaard volumestap','Detailpagina'])assert.ok(html().includes(text),text);
+  assert.match(html(),/data-compose-devices="Spelers"/);
+  assert.equal(vm.runInContext('panelDesign.deviceId',ui),player.id);
+  await ui.panelDesignAction({},'module-tab','actions');
+  assert.match(html(),/Standaard volumestap/);
+  assert.doesNotMatch(html(),/Keuken|Detailpagina/);
   assert.doesNotMatch(html(),/compose-gestures/);
   for(const [gesture,expected] of [['double','Afspelen / pauzeren'],['triple','Geen actie'],['longpress','Volume']])
    assert.equal(ui.moduleKeySummary(p,pg,template,ui.panelPart(p,pg,2),player,gesture),expected);

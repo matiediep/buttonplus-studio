@@ -1472,7 +1472,7 @@ function screenEditorSections(group, fields, {openFirst=true,initialSection}={})
 }
 
 function revealEditorSection(target) {
- if(!target?.closest?.('#modal,.compose-inline'))return;
+ if(!target?.closest?.('#modal,.compose-inline,[data-compose-options]'))return;
  const tab=target.closest('[data-default-section]');
  if(tab?.hidden)showDefaultButtonTab(tab.dataset.defaultSection);
  const objectPanel=target.closest('[data-object-group]');

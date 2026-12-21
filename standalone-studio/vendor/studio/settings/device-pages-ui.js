@@ -3652,8 +3652,13 @@ function moduleActionFields(item){
  }
 }
 
-/** Share lighting behaviour and layout between the inspector and page settings. */
-function lampSettingsSections(item){
+/** Group page-wide controls identically in the inspector and template settings. */
+function moduleBehaviorSections(item){
+ if(item.kind!=='lamp'){
+  const action=moduleActionFields(item);
+  const title=({media:'Volume',incidents:'Afmelden'})[item.kind]||'Acties';
+  return action?[['actions',title,action]]:[];
+ }
  const socket=item.deviceType==='socket';
  const press=socket?`<strong>${studioT('Direct aan/uit schakelen')}</strong>`:lampPressField(item);
  const sections=[['actions','Lampbediening',press]];
@@ -3663,13 +3668,8 @@ function lampSettingsSections(item){
 
 /** Present module-specific controls in the same accordion as object properties. */
 function moduleSettingsFields(item){
- const sections=item.kind==='lamp'?lampSettingsSections(item):[];
- if(item.kind==='lamp'){
-  if(item.deviceType!=='socket')sections.push(['overview','Weergave',lampReadingField(item)]);
- }else{
-  const action=moduleActionFields(item);
-  if(action)sections.push(['actions','Acties',action]);
- }
+ const sections=moduleBehaviorSections(item);
+ if(item.kind==='lamp'&&item.deviceType!=='socket')sections.push(['overview','Weergave',lampReadingField(item)]);
  const appearance=DevicePages.templateAppearance(item.kind)?'<div data-template-appearance data-module-sections></div>':'';
  return (sections.length?screenEditorSections('template',sections):'')+appearance;
 }
@@ -3834,7 +3834,7 @@ function bindDesignOptions(){
  // Palette and layout controls already notify us after updating their internal values.
  const fieldChanged=event=>{
   const field=event?.target;
-  if(field?.closest('[data-template-appearance],[data-lamp-layout],[data-compose-return],.compose-links'))return;
+  if(field?.closest('[data-template-appearance],[data-lamp-layout],[data-compose-return],[data-compose-title],.compose-links'))return;
   if(event?.type==='input'&&field?.tagName==='SELECT')return;
   changed();
  };
