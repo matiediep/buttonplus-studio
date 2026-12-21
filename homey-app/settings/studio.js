@@ -1608,10 +1608,15 @@ function screenAddButton(icon,label,attributes) {
 
 /** Show a plain plus in the panel footer and the existing text menu in the library. */
 function screenAddMenu(items) {
- const label=esc(studioT('Object toevoegen'));
+ return studioAddMenu(items,studioT('Object toevoegen'),editor?.inlineKey);
+}
+
+/** Share the footer menu between object editing and empty panel keys. */
+function studioAddMenu(items,title,compact){
+ const label=esc(title);
  const icon='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
  if(!items)return `<button type="button" class="object-plus" aria-label="${label}" title="${label}" disabled>${icon}</button>`;
- const trigger=editor?.inlineKey?`<summary class="object-plus" aria-label="${label}" title="${label}">${icon}</summary>`:
+ const trigger=compact?`<summary class="object-plus" aria-label="${label}" title="${label}">${icon}</summary>`:
   `<summary class="primary">${studioT('Toevoegen')}</summary>`;
  return `<details class="screen-add-menu">
   ${trigger}

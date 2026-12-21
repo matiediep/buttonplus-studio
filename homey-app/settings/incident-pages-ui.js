@@ -580,8 +580,7 @@ function openIncidentPlacement(model,existing,target,place){
   const incidentBannerHours=banner===''?null:Number(banner);
   try {
    DevicePages.incidentDisplayHours({incidentRecentHours,incidentBannerHours});
-   place({incidentCategories:values.getAll('category'),incidentRecentHours,incidentBannerHours,incidentBannerMode:values.get('incidentBannerMode')});
-   return true;
+   return place({incidentCategories:values.getAll('category'),incidentRecentHours,incidentBannerHours,incidentBannerMode:values.get('incidentBannerMode')})!==false;
   }catch(error){
    if(host)panelFormError(form,error.message);
    else form.querySelector('[data-incident-placement-error]').textContent=studioError(error.message);

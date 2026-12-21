@@ -1780,7 +1780,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
    showError('Ongeldige afvalbeheerpagina.');return;
   }
   if(draft){
-   try{placeTemplatePage(panel(),template,{existing:draft.page});return true;}
+   try{return placeTemplatePage(panel(),template,{existing:draft.page})!==false;}
    catch(error){showError(error.message);return;}
   }
   if(!await saveTemplateForm(template,existing,form,saveButtons,showError,host?host.sourcePage:wastePage))return;
@@ -1831,6 +1831,7 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
  const creating=draft&&existing===draft.page;
  if(creating&&(draft.template.id!==template.id||target!==panel()))
   throw Error('Kies een bruikbaar paginasjabloon.');
+ if(creating)shortcutSource=draft.shortcutSource;
  const design=creating?{...state,pageTemplates:[...(state.pageTemplates||[]),template]}:state;
  const next=newTemplatePage(template,existing,name||(creating?existing.name:undefined));
  if(creating)existing=undefined;
@@ -1880,12 +1881,15 @@ function placeTemplatePage(target,template,{existing,position,name,devices,devic
  let copyShortcut;
  if(shortcutSource){
   const from=pages.find(pg=>pg.id===shortcutSource.page);
-  if(!from?.enabled||!DevicePages.shortcutSlot(state,target,from,shortcutSource.button)||!DevicePages.canConnect(state,from,next))
+  const {button}=shortcutSource;
+  const free=from?.enabled&&(creating?vacantPanelKey(target,from,DevicePages.navigationKeys(target).indexOf(button)):
+   DevicePages.shortcutSlot(design,target,from,button));
+  if(!free||!DevicePages.canConnect(design,from,next))
    throw Error('Kies een vrije knop voor de sjabloonkoppeling.');
   const linked={...from,modules:[...from.modules],navigation:{...from.navigation}};
   if(typeof prepareShortcutCopy==='function')copyShortcut=prepareShortcutCopy(target,linked,shortcutSource.button,next,template);
-  if(copyShortcut===false)return;
-  linked.navigation[shortcutSource.button]={page:next.id,gesture:'click',...(copyShortcut?{localButton:true}:{templateButton:true})};
+  if(copyShortcut===false)return false;
+  linked.navigation[shortcutSource.button]={page:next.id,gesture:'click',...(copyShortcut?{localButton:true}:creating?{}:{templateButton:true})};
   pages=pages.map(pg=>pg===from?linked:pg);
  }
  const updatedPanel={...target,pages};
@@ -2491,9 +2495,8 @@ function openPlacePageTemplate({templateId,position,existing,shortcutSource}){
     await authorizeTemplateDevices(devices);
     if(!form.isConnected||stale())return;
    }
-   placeTemplatePage(target,model,{existing,position,name:fields.get('name').trim(),
-    returnPage:host?existing.returnPage:fields.get('return-page'),devices,deviceGroups,shortcutSource});
-   return true;
+   return placeTemplatePage(target,model,{existing,position,name:fields.get('name').trim(),
+    returnPage:host?existing.returnPage:fields.get('return-page'),devices,deviceGroups,shortcutSource})!==false;
   }catch(error){
    if(host)panelFormError(form,error.message);
    else form.querySelector('[data-page-template-error]').textContent=studioError(error.message);
@@ -3752,6 +3755,7 @@ function moduleSourceFooter(id){
 function finishModuleSource(host){
  if(!host.isConnected)return;
  host.remove();
+ if(panelDesign.draft?.shortcutSource&&restoreModuleKey())return;
  panelDesign=panelDesign.draft?{mode:'add',slot:-1}:{...panelDesign,moduleTab:'actions'};
  render();
 }

@@ -839,6 +839,65 @@ for(const edition of editions){
    assert.match(ui.panelInspector(p,pg,true),/data-compose-module/);
   }
  });
+ test(edition+' links a new module to the selected empty physical key in one undo step',async()=>{
+  for(const index of [0,1,2,3,4,5]){
+   const {ui,p,pg}=fixture();
+   vm.runInContext(readFileSync(file('page-copy-ui'),'utf8'),ui);
+   ui.catalog={devices:[]};
+   ui.designRevision=2;
+   ui.mark=()=>ui.designRevision++;
+   ui.resetPreviewHistory=()=>{};
+   ui.inspectDesignKey(index);
+   assert.match(ui.panelObjectControls(),/summary class="object-plus"[\s\S]*compose-link-module[\s\S]*compose-choose-action/);
+   await ui.panelDesignAction({},'link-module');
+   assert.doesNotMatch(ui.panelPageChoices(p),/compose-blank|compose-copy/);
+   ui.startModulePage({value:'energy',isConnected:true},p,pg);
+   const draft=vm.runInContext('panelDesign.draft',ui);
+   const place=()=>ui.placeTemplatePage(p,{...draft.template,gridSource:'meter|measure_power'},{existing:draft.page});
+   const button=[1,2,3,4,7,8][index];
+   pg.navigation={[button]:{page:'b',gesture:'click'}};
+   assert.throws(place,/vrije knop/);
+   delete pg.navigation;
+   assert.throws(()=>ui.placeTemplatePage(p,draft.template,{existing:draft.page}),/netvermogensbron/);
+   assert.equal(p.pages.length,2);
+   assert.equal(ui.state.pageTemplates.length,0);
+   assert.equal(ui.state.modules.length,1);
+   assert.equal(pg.modules[1],null);
+   place();
+   const route=p.pages[0].navigation[button];
+   assert.equal(route.page,p.pages[2].id);
+   assert.equal(route.gesture,'click');
+   assert.equal(Object.keys(p.pages[0].navigation).length,1);
+   if(index>=2){
+    assert.equal(route.localButton,true);
+    const item=ui.moduleBy(p.pages[0].modules[(index-2)>>1]);
+    assert.equal(item.topLabels[index%2],draft.page.name);
+    assert.equal(item.icons[index%2],DevicePages.shortcutIcons.energy);
+    assert.equal(item.topLabels[1-index%2],'');
+   }else assert.equal(route.templateButton,undefined);
+   ui.undoPanelChange();
+   assert.equal(ui.state.panels[0].pages.length,2);
+   assert.equal(ui.state.panels[0].pages[0].navigation,undefined);
+   assert.equal(ui.state.pageTemplates.length,0);
+   assert.equal(ui.state.modules.length,1);
+  }
+ });
+ test(edition+' cancels module creation back to the empty key and guards the page limit',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.inspectDesignKey(5);
+  await ui.panelDesignAction({},'link-module');
+  ui.startModulePage({value:'weather',isConnected:true},p,pg);
+  await ui.panelDesignAction({},'back');
+  assert.equal(vm.runInContext('panelDesign.slot',ui),5);
+  assert.equal(p.pages.length,2);
+  assert.equal(pg.navigation,undefined);
+  while(p.pages.length<15)p.pages.push({...pg,id:String(p.pages.length)});
+  assert.match(ui.panelObjectControls(),/compose-link-module[^>]+disabled/);
+  await ui.panelDesignAction({},'link-module');
+  assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
+  pg.navigation={8:{page:'b',gesture:'click'}};
+  assert.doesNotMatch(ui.panelObjectControls(),/compose-link-module/);
+ });
  test(edition+' adds a validated module and its page together, retaining the previous page on failure',async()=>{
   const {ui,p,pg}=fixture();
   ui.newStudioUuid=require('node:crypto').randomUUID;
