@@ -28,6 +28,26 @@ const moduleSourceKinds=['weather','energy','waste','charger'];
 const modulePageKinds=['lamp','cover','media','heat',...moduleSourceKinds,'incidents'];
 const pageTemplateTitles={fixed:'Zelf samengestelde pagina',switch:'Zelf samengestelde pagina · Onderdelen wisselen',detail:'Apparaatpagina',list:'Apparaatoverzicht',lamp:'Verlichting',cover:'Raambekleding',media:'Media',heat:'Verwarming',energy:'Energie',weather:'Weer',charger:'Laadpaal',waste:'Afvalbeheer',incidents:'Storingsmeldingen',pin:'PIN-scherm'};
 
+/** Keep automatic designs separate from manually created PIN templates. */
+const panelPinPrefix='panel-pin-';
+const panelPinId=p=>panelPinPrefix+p.id;
+
+/** Reuse the panel's own PIN design without changing shared library templates. */
+function panelPinTemplate(p){
+ const id=panelPinId(p);
+ const saved=DevicePages.resolve(state,id);
+ if(saved?.kind==='pin')return saved;
+ const names=new Set((state.pageTemplates||[]).map(t=>DevicePages.templateNameKey(t.name)));
+ const base=[studioT('PIN-scherm'),p.name].filter(Boolean).join(' · ').slice(0,DevicePages.templateNameMax);
+ return {kind:'pin',id,name:DevicePages.uniqueTemplateName(base,names)};
+}
+
+/** Keep the existing template limits and reject ID conflicts before modifying the draft. */
+function panelPinTemplateFits(template){
+ const existing=DevicePages.resolve(state,template.id);
+ return template.id.length<=99&&(existing?existing.kind==='pin':(state.pageTemplates?.length||0)<100);
+}
+
 /** Renders the shared visual style of the PIN prompt with an example of masked entry. */
 function pinTemplatePreview(template,destination=template.name,instruction,length=4){
  const style=DevicePages.templateStyle(template,state);
@@ -135,7 +155,8 @@ function pageTemplateUsage(id){
 
 /** Offer both creation routes above the same saved pages. */
 function pageTemplatesLibrary(){
- const cards=(state.pageTemplates||[]).filter(item=>!modulePageKinds.includes(item.kind)).map((item,index)=>{
+ const cards=(state.pageTemplates||[]).filter(item=>!modulePageKinds.includes(item.kind)&&
+  !(item.kind==='pin'&&item.id.startsWith(panelPinPrefix))).map((item,index)=>{
   const usage=pageTemplateUsage(item.id);
   const usageId=`page-template-usage-${index}`;
   return `<article class="libcard">

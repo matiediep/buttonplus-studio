@@ -917,6 +917,49 @@ function panelPinRow(row,index,length){
  </tr>`;
 }
 
+/** Offer built-in icons supported by the same PIN renderer on the panel. */
+const panelPinIcons=['lock','home','door','alarm','settings','check','info','warning','bulb','camera'];
+
+/** Show the default appearance separately from the panel's credentials. */
+function panelPinAppearance(p,length){
+ const template=panelPinTemplate(p);
+ const first=p.pages.flatMap(page=>Object.values(page.navigation||{})).find(link=>link?.pin?.templateId===template.id);
+ const destination=p.pages.find(page=>page.id===first?.page)?.name||studioT('Pagina');
+ const defaults=DevicePages.templateStyle({kind:'pin'},state);
+ const color=(key,title)=>paletteColorField(studioT(title),'name="pin-'+key+'"',
+  template.appearance?.[key+'Id']||'',studioT('Standaard'),defaults[key]);
+ const icons=panelPinIcons.map(id=>actionOption(id,studioT(IconLibrary.get(id).name),template.buttonIcon||'lock')).join('');
+ return `<fieldset class="panel-pin-appearance"><legend>${studioT('Vormgeving')}</legend>
+  <div class="panel-pin-controls">
+   ${pageTemplateField('Icoon',`<select name="pin-icon">${icons}</select>`)}
+   ${color('background','Achtergrond')}${color('text','Tekstkleur')}
+  </div>
+  <div data-panel-pin-preview="${esc(destination)}">${pinTemplatePreview(template,destination,p.pinSettings?.instruction,length)}</div>
+ </fieldset>`;
+}
+
+/** Read only appearance controls. No PIN or verifier enters the preview. */
+function readPanelPinAppearance(form){
+ const appearance={};
+ for(const key of ['background','text']){
+  const id=form.elements.namedItem('pin-'+key).value;
+  if(id)appearance[key+'Id']=id;
+ }
+ return {kind:'pin',buttonIcon:form.elements.namedItem('pin-icon').value,appearance};
+}
+
+/** Refresh the masked example without re-rendering the editable credential rows. */
+document.addEventListener('input',event=>{
+ const field=event.target;
+ if(!['instruction','pin-icon','pin-background','pin-text','pin-length'].includes(field.name))return;
+ const form=field.closest('[data-panel-pin-form]');
+ if(!form)return;
+ const length=Number(form.elements.namedItem('pin-length').value);
+ const preview=form.querySelector('[data-panel-pin-preview]');
+ preview.innerHTML=pinTemplatePreview(readPanelPinAppearance(form),preview.dataset.panelPinPreview,
+  form.elements.namedItem('instruction').value.trim(),length);
+});
+
 /** Shows the per-panel PIN table and the optional prompt text override. */
 function panelPinSettings(p){
  const config=p.pinSettings;
@@ -927,6 +970,7 @@ function panelPinSettings(p){
    ${pageTemplateField('Aantal cijfers per pincode',`<select name="pin-length" required>${lengths}</select>`)}
    ${pageTemplateField('Schermtekst',`<input name="instruction" maxlength="80"
     value="${esc(config?.instruction||'')}" placeholder="${esc(studioT('Voer je pincode in'))}">`)}
+   ${panelPinAppearance(p,length)}
    <div class="panel-pin-table"><table>
     <thead><tr><th scope="col">${studioT('Naam')}</th><th scope="col">${studioT('Pincode')}</th>
       <th scope="col">${studioT('Lengte')}</th><th scope="col"><span class="sr-only">${studioT('Acties')}</span></th></tr></thead>
@@ -960,6 +1004,12 @@ function savePanelPinForm(form){
  };
  if(!DevicePages.pinLengths.includes(length))return fail('Kies het aantal cijfers',lengthInput);
  if(!DevicePages.pinFieldValid(instruction,80))return fail('Gebruik maximaal 80 UTF-8-bytes voor de schermtekst.',form.elements.namedItem('instruction'));
+ const template={...panelPinTemplate(p),...readPanelPinAppearance(form)};
+ const look=DevicePages.templateStyle(template,state);
+ const saveLook=!!DevicePages.resolve(state,template.id)||template.buttonIcon!=='lock'||Object.keys(template.appearance).length>0;
+ if(saveLook&&!panelPinTemplateFits(template))return fail('Geen ruimte voor een nieuw PIN-scherm. Verwijder eerst een ongebruikt sjabloon.',lengthInput);
+ if(look.text.toLowerCase()===look.background.toLowerCase())
+  return fail('Kies verschillende kleuren voor tekst en achtergrond.',form.querySelector('[data-palette-open]'));
  for(const tr of form.querySelectorAll('[data-pin-row]')){
   const nameInput=tr.querySelector('[data-pin-name]'),input=tr.querySelector('[data-pin-code]');
   const name=nameInput.value.trim(),code=input.value;
@@ -989,6 +1039,11 @@ function savePanelPinForm(form){
   }
  const save=()=>{
   form.querySelectorAll('[data-pin-code]').forEach(input=>{input.value='';});
+  if(saveLook){
+   const existing=DevicePages.resolve(state,template.id);
+   if(existing)Object.assign(existing,template);
+   else (state.pageTemplates??=[]).push(template);
+  }
   p.pinSettings={instruction,length,credentials};
   for(const {pin,codes} of legacyChanges){
    if(codes.length)pin.codes=codes;

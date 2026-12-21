@@ -4,10 +4,20 @@ const panelGestureLabels={click:'1× indrukken',double:'2× indrukken',triple:'3
 /** Assign an optional PIN template to the selected button's destination. */
 function applyLinkPin(pg,button,templateId){
  const link=DevicePages.navigationEntry(pg,button);
- if(!link||templateId&&!state.pageTemplates.some(t=>t.kind==='pin'&&t.id===templateId))return;
+ if(!link)return false;
+ const existing=templateId&&DevicePages.resolve(state,templateId);
+ const create=templateId&&!existing&&templateId===panelPinId(panel());
+ if(templateId&&!create&&existing?.kind!=='pin')return false;
+ const template=create&&panelPinTemplate(panel());
+ if(create&&!panelPinTemplateFits(template)){
+  toast(studioT('Geen ruimte voor een nieuw PIN-scherm. Verwijder eerst een ongebruikt sjabloon.'));
+  return false;
+ }
  const {pin,...route}=link;
- rememberPanelChange();
+ rememberPanelChange(create?'pin':'pages');
+ if(create)(state.pageTemplates??=[]).push(template);
  pg.navigation[button]=templateId?{...route,pin:{...pin,templateId}}:route;
+ return true;
 }
 
 /** Edits or removes a direct navigation link through the existing save route. */
@@ -614,9 +624,10 @@ function panelLinkControls(p,pg,part){
  if(!targets.length&&!link&&!create)return panelDesign.destination?panelCommand('cancel-link',studioT('Terug')):'';
  const pin=link&&!DevicePages.listFor(state,pg)&&!['switch','incidents'].includes(DevicePages.pageKind(state,pg))&&
   !DevicePages.isSwitch(state,p.pages.find(q=>q.id===link.page));
- const templates=pin?(state.pageTemplates||[]).filter(t=>t.kind==='pin'):[];
- const checked=!!link?.pin||panelDesign.pinOpen;
- const current=templates.find(t=>t.id===link?.pin?.templateId);
+ const current=link?.pin&&DevicePages.resolve(state,link.pin.templateId);
+ const standardId=current&&panelPinId(p);
+ const custom=current?(state.pageTemplates||[]).filter(t=>t.kind==='pin'&&
+  (!t.id.startsWith(panelPinPrefix)||t===current&&t.id!==standardId)):[];
  const destination=p.pages.find(q=>q.id===link?.page);
  const choose=panelDesign.destination||!link;
  const cmd=panelCommand;
@@ -631,13 +642,15 @@ function panelLinkControls(p,pg,part){
    ${link?cmd('cancel-link',studioT('Annuleren')):''}`:
    `${routeCard(p,link)}
    ${cmd('destination',studioT('Bestemming wijzigen'))}
-   ${pin?`<label class="toggleline compose-pin-toggle"><input type="checkbox" data-compose-pin ${checked?'checked':''}>
+   ${pin?`<label class="toggleline compose-pin-toggle"><input type="checkbox" data-compose-pin ${current?'checked':''}>
    ${studioT('Pincode vragen')}</label>
-   ${checked?`${templates.length?`<label class="field"><span>${studioT('PIN-scherm')}</span><select data-compose-pin-template>
-    <option value="" disabled ${current?'':'selected'}>${studioT('Kiezen…')}</option>
-    ${templates.map(t=>actionOption(t.id,t.name,current?.id)).join('')}</select></label>`:`<small>${studioT('Voeg eerst een PIN-scherm toe in de bibliotheek.')}</small>`}
-    ${current?pinTemplatePreview(current,destination?.name,p.pinSettings?.instruction,DevicePages.panelPinLength(p.pinSettings)):''}
-    ${cmd('codes',studioT('Pincodes beheren'),'','quiet')}`:''}`:''}`}</div>`;
+   ${current?`${custom.length?`<details><summary>${esc(current.name)}</summary>
+    <label class="field"><span>${studioT('PIN-scherm')}</span><select data-compose-pin-template>
+    ${actionOption(standardId,studioT('Standaard'),current.id)}
+    ${custom.map(t=>actionOption(t.id,t.name,current.id)).join('')}</select></label></details>`:''}
+    ${pinTemplatePreview(current,destination?.name,p.pinSettings?.instruction,DevicePages.panelPinLength(p.pinSettings))}
+    ${!p.pinSettings?.credentials?.length&&!link.pin.codes?.length?`<small>${studioT('Stel eerst ten minste één pincode in bij het paneel.')}</small>`:''}
+    ${cmd('codes',studioT('PIN-scherm instellen'),'','quiet')}`:''}`:''}`}</div>`;
 }
 
 /** Offer equally weighted page actions. Only built-in modules start a fresh design. */
@@ -681,9 +694,9 @@ function startModulePage(input,p,pg){
  finally{input.value='';}
 }
 
-/** Shared panels expose the start page while the owner manages hardware settings. */
+/** PIN prompts and the start page belong to the shared design. Hardware stays with the owner. */
 function panelOptions(p,remote){
- const options=remote?screenEditorSections('shared-panel',[['start','Startpagina',panelStartPageField(p)]],{openFirst:false}):panelSettingsView(p);
+ const options=remote?screenEditorSections('shared-panel',[['start','Startpagina',panelStartPageField(p)]],{openFirst:false})+panelPinSettings(p):panelSettingsView(p);
  return `<div class="compose-panel-options${remote?' compose-inline':''}">${options}</div>`;
 }
 
@@ -1378,7 +1391,7 @@ async function panelDesignAction(b,command,value){
  if(command==='gesture'){
   if(DevicePages.navigationGestures.includes(value)){
    panelDesign.gesture=value;
-   panelDesign.destination=panelDesign.removing=panelDesign.pinOpen=false;
+   panelDesign.destination=panelDesign.removing=false;
    render();
    document.querySelector?.('.compose-gestures [aria-pressed=true]')?.focus({preventScroll:true});
   }
@@ -1499,7 +1512,7 @@ async function panelDesignAction(b,command,value){
    break;
   case 'unlink':
    if(!selectedPanelLink(p,pg))return;
-   panelDesign.destination=panelDesign.removing=panelDesign.pinOpen=false;
+   panelDesign.destination=panelDesign.removing=false;
    updatePanelLink(pg,part.button);
    break;
  }
@@ -1581,12 +1594,8 @@ function panelDesignChange(input){
   panelDesign.destination=false;
   linkPanelButton({page:pg.id,button:part.button,gesture:panelDesign.gesture},value);
  }else if(input.hasAttribute('data-compose-pin')||input.hasAttribute('data-compose-pin-template')){
-  const toggle=input.hasAttribute('data-compose-pin');
-  panelDesign.pinOpen=toggle?input.checked:!!value;
-  if(!toggle||!input.checked){
-   applyLinkPin(pg,part.button,toggle?'':value);
-   mark();
-  }
+  const id=input.hasAttribute('data-compose-pin')?(input.checked?panelPinId(p):''):value;
+  if(applyLinkPin(pg,part.button,id))mark();
   render();
  }else if(input.hasAttribute('data-compose-gesture')){
   panelDesign.destination=false;
@@ -1608,6 +1617,8 @@ function rememberPanelChange(scope='pages'){
   layouts:panels.map(({id,pages,startPageId,count,barSlots})=>({id,pages,startPageId,count,barSlots})),
   values:Object.fromEntries(fields.map(key=>[key,state[key]]))
  });
+ // The first PIN link only appends a design. Preserve the previous list for undo.
+ if(scope==='pin')before.values.pageTemplates=[...(state.pageTemplates||[])];
  // Page copies only append new items. Retain the original arrays without cloning image data.
  if(scope==='page-copy')for(const key of pageCopyFields)before.values[key]=state[key];
  panelUndo={before,panel:panel().id,page:page().id,revision:designRevision+1,workspace:sharedPanelEditor?new WeakRef(sharedPanelEditor):null};

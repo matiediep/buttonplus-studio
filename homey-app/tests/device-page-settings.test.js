@@ -16,7 +16,7 @@ for(const edition of editions){
   const configured={name:'Matching',length:4,salt:'a'.repeat(32),hash:'b'.repeat(64)};
   const outdated={...configured,name:'Old',length:5};
   const link={pin:{templateId:'pin',codes:['0'.repeat(5)]}};
-  const p={name:'Test Panel',pages:[{navigation:{1:link}}]};
+  const p={id:'one',name:'Test Panel',pages:[{navigation:{1:link}}]};
   let confirm, saves=0;
   const context=vm.createContext({
    DevicePages,panel:()=>p,studioT:String,esc:String,iconImage:()=>'',configurationCard:(_icon,_title,_hint,body)=>body,
@@ -24,8 +24,12 @@ for(const edition of editions){
    modal:()=>{},closeModal:()=>{},$:()=>({addEventListener:(_event,handler)=>{confirm=handler;}}),
    mark:()=>{saves++;},render:()=>{},
   });
+  Object.assign(context,{state:{panels:[p],pageTemplates:[]},IconLibrary:require(resolve(__dirname,edition,'icon-library')),
+   paletteColorField:()=>'',actionOption:()=>''});
+  vm.runInContext(readFileSync(resolve(__dirname,edition,'device-pages-ui.js'),'utf8'),context);
   vm.runInContext(configurationSource,context);
   const html=context.panelPinSettings(p);
+  assert.match(html,/data-panel-pin-preview/);
   assert.deepEqual([...html.matchAll(/<option value="([^"]*)"\s*(selected)?/g)].map(([,value,selected])=>[value,!!selected]),
    [['3',false],['4',true],['5',false],['6',false]]);
   p.pinSettings={instruction:'',credentials:[configured,outdated]};
@@ -36,7 +40,7 @@ for(const edition of editions){
   const length={value:'4',focus(){}};
   const error={hidden:true};
   const form={
-   isConnected:true,elements:{namedItem:name=>name==='pin-length'?length:{value:''}},
+   isConnected:true,elements:{namedItem:name=>name==='pin-length'?length:{value:name==='pin-icon'?'lock':''}},
    querySelector:()=>error,querySelectorAll:selector=>selector==='[data-pin-row]'?rows:inputs,
   };
   length.value='7';
