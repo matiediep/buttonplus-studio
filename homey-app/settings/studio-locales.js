@@ -104,6 +104,8 @@ const StudioMessages = {
   "Geen mediaspeler beschikbaar.": ["No media player available.", "Aucun lecteur disponible.", "Kein Mediaplayer verfügbar.", "No hay reproductores disponibles."],
   "MQTT-afbeelding": ["MQTT image", "Image MQTT", "MQTT-Bild", "Imagen MQTT"],
   "Media-afbeelding": ["Media image", "Image multimédia", "Medienbild", "Imagen multimedia"],
+  "Mediaspelers laden…": ["Loading media players…", "Chargement des lecteurs multimédias…", "Mediaplayer werden geladen…", "Cargando reproductores multimedia…"],
+  "Mediaspelers laden mislukt": ["Could not load media players", "Impossible de charger les lecteurs multimédias", "Mediaplayer konnten nicht geladen werden", "No se pudieron cargar los reproductores multimedia"],
   "Mediaspeler": ["Media player", "Lecteur multimédia", "Mediaplayer", "Reproductor multimedia"],
   "Passend": ["Fit", "Ajuster", "Einpassen", "Ajustar"],
   "Vullend": ["Fill", "Remplir", "Ausfüllen", "Rellenar"],

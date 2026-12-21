@@ -103,6 +103,8 @@
   "Geen mediaspeler beschikbaar.": true,
   "MQTT-afbeelding": true,
   "Media-afbeelding": true,
+  "Mediaspelers laden…": true,
+  "Mediaspelers laden mislukt": true,
   "Mediaspeler": true,
   "Passend": true,
   "Vullend": true,

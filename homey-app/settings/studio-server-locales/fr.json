@@ -103,6 +103,8 @@
   "Geen mediaspeler beschikbaar.": "Aucun lecteur disponible.",
   "MQTT-afbeelding": "Image MQTT",
   "Media-afbeelding": "Image multimédia",
+  "Mediaspelers laden…": "Chargement des lecteurs multimédias…",
+  "Mediaspelers laden mislukt": "Impossible de charger les lecteurs multimédias",
   "Mediaspeler": "Lecteur multimédia",
   "Passend": "Ajuster",
   "Vullend": "Remplir",
