@@ -812,6 +812,10 @@ button.display-key:active .button-led-preview { border-color: #b6c9d0; backgroun
 #device-picker .device-picker-more { margin: 8px 0; }
 .device-picker-empty { margin: 14px 12px; color: #52636a; }
 .device-picker-footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
   padding: 10px 18px;
   border-top: 1px solid #e6ebed;
   color: #52636a;

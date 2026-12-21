@@ -182,6 +182,8 @@
   "Geen mediaspeler beschikbaar.": true,
   "MQTT-afbeelding": true,
   "Streammedia-afbeelding": true,
+  "Apparaten laden…": true,
+  "Apparaten laden mislukt.": true,
   "Mediaspelers laden…": true,
   "Mediaspelers laden mislukt": true,
   "Mediaspeler": true,

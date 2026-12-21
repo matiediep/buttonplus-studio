@@ -296,6 +296,9 @@ document.addEventListener('change', event=>{
  } else {
   ButtonFaces.setAction(buttons,side,`${type}|${id}|${cap}|${input.value==='-'?'-':''}${amount?.replace(/^-/,'')||''}`,gesture);
  }
+ // Start the shared read only when a newly selected action needs a device.
+ if(modeSide!==undefined&&(['toggle','on','off'].includes(input.value)||NumericActions.isType(input.value))&&
+    catalog.selectiveLive&&!recentActionCatalogue())void refreshEditorCatalogue();
  const attribute = modeSide!==undefined?'mode':targetSide!==undefined?'target':'direction';
  redrawEditorAt(`[data-button-action-${attribute}="${field}"]`);
 });
