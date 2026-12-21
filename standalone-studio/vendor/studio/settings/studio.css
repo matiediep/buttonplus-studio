@@ -1306,7 +1306,7 @@ dialog[open], dialog .modalbody {
 #modal .is-editing-button-actions button.display-key .button-led-preview {border-color:var(--button-led-color,#939b9c)}
 #modal .screen-side-properties > h3 {margin:0 0 10px}
 :is(#modal,.compose-inline,.compose-inspector) .screen-editor-sections {border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
-:is(#modal,.compose-inline) .screen-editor-sections > details + details {border-top:1px solid #bad6c4}
+:is(#modal,.compose-inline,[data-compose-options]) .screen-editor-sections > details + details {border-top:1px solid #bad6c4}
 :is(#modal,.compose-inline,.compose-inspector) .screen-editor-sections > details > summary {
  min-height:44px;padding:11px 13px;cursor:pointer;font-weight:650;
  color:#184535;background:#cbe3d3;overflow-wrap:anywhere;
@@ -2218,7 +2218,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-inline .field{margin:0;min-width:0}
 #module-settings [data-default-section="general"] > .field,
 #module-settings [data-free-object] > .compose-tabs{margin-bottom:10px}
-.compose-inline .screen-section-fields{padding:10px;background:#f1f7f5}
+:is(.compose-inline,[data-compose-options]) .screen-section-fields{padding:10px;background:#f1f7f5}
 .compose-inline details>summary{cursor:pointer;padding:9px 0;font-weight:600}
 .compose-inline .row{flex-wrap:wrap}
 .compose-inline .row:last-child{padding-top:12px;border-top:1px solid #d6e2de}
@@ -2290,8 +2290,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 [data-module-source] :is(.compose-device-head,.compose-apply,#compose-device-form>.page-device-settings){display:none}
 [data-compose-options] .screen-section-fields .field{margin:0;min-width:0}
 [data-compose-options] .screen-section-fields .row:last-child{padding-top:0;border:0}
-#app [data-compose-options] details[data-lamp-layout]{border:1px solid #d4e4de;border-radius:9px;padding:12px}
-#app [data-lamp-layout] summary{font-weight:650;color:#135f4e;cursor:pointer}
 #app [data-lamp-layout] .lamp-layout-choice{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 #app [data-lamp-layout] [aria-pressed=true]{color:white;background:#126957}
 [data-compose-return].page-appearance,[data-compose-options] .page-appearance{margin:0;min-width:0;padding:14px;background:#f6faf8}
