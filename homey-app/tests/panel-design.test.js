@@ -1682,6 +1682,44 @@ for(const edition of editions){
   assert.equal(ui.editor.moduleSide,0);
   assert.equal(original.actions[0],'toggle|speaker|mute');
  });
+ test(edition+' keeps an incomplete action editable across tabs and press types until leaving the key',async()=>{
+  for(const index of [0,1,2,3]){
+   const {ui,p,pg}=fixture();
+   ui.MqttModel=require(file('mqtt-model'));
+   ui.NumericActions=require(file('numeric-actions'));
+   ui.artworkError=()=>'';
+   ui.mainButtonRgbAvailable=()=>true;
+   ui.moduleEditor=ui.mainKeyLighting=()=>'settings';
+   ui.buttonActionEditor=(item,side,gesture)=>'editing-'+ui.ButtonFaces.action(item,side,gesture);
+   ui.inspectDesignKey(index);
+   const main=index<2,side=index%2;
+   const buttons={actions:['none','none']};
+   const item=main?{name:'Screen',elements:[],mainButtons:buttons}:{name:'Bar',...buttons};
+   const draft=ui.editor={item,kind:main?'screens':'modules',original:JSON.stringify(item),
+    placement:{panel:p.id,page:pg.id,slot:main?-1:0,previous:main?undefined:'m'},
+    inlineKey:true,editMainButtons:main,moduleGroup:'actions',moduleSide:side,mainButtonSide:side};
+   ui.ButtonFaces.setAction(ui.buttonActionDraft(),side,'on||');
+   assert.equal(ui.designSettingsError(draft).message,'Kies een functie bij elke knopactie.');
+   let attempts=0;
+   ui.applyDesignEditor=()=>{attempts++;return false;};
+   for(const tab of main?['lighting']:['display','lighting']){
+    await ui.panelDesignAction({},'properties',tab);
+    await ui.panelDesignAction({},'properties','actions');
+    assert.match(ui.panelInspector(p,pg,true),/editing-on\|\|/);
+   }
+   await ui.panelDesignAction({},'gesture','double');
+   assert.match(ui.panelInspector(p,pg,true),/editing-none/);
+   await ui.panelDesignAction({},'gesture','click');
+   assert.match(ui.panelInspector(p,pg,true),/editing-on\|\|/);
+   assert.equal(ui.editor,draft);
+   assert.equal(attempts,0);
+   await ui.panelDesignAction({},'select','4');
+   assert.equal(attempts,1);
+   assert.equal(ui.editor,draft);
+   ui.ButtonFaces.setAction(ui.buttonActionDraft(),side,'none');
+   assert.equal(ui.designSettingsError(draft).message||'','');
+  }
+ });
  test(edition+' edits the chosen gesture in place without calling the workspace dialog',async()=>{
   const {ui,p,pg}=fixture();
   const original=ui.state.modules[0];

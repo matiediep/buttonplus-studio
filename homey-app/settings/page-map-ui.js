@@ -2052,8 +2052,8 @@ function panelActionChoices(main,gesture,face,side,link){
 function inspectButton(p,pg,part){
  const gesture=panelDesign.gesture||'click';
  const link=DevicePages.navigationEntry(pg,part.button);
- const face=part.slot<0?part.design?.mainButtons:part.design;
  const draft=editor?.inlineKey?editor:null;
+ const face=draft?buttonActionDraft():part.slot<0?part.design?.mainButtons:part.design;
  const group=draft?.moduleGroup||'actions';
  const tabs=[['actions','Acties']];
  if(part.slot>=0)tabs.push(['display','Weergave'],['lighting','Statuslampje']);
@@ -2365,6 +2365,16 @@ async function panelDesignAction(b,command,value){
   });
  }
  if(command==='test-key')return testSelectedKey(p,pg,value,b);
+ // Tabs and press types share one draft. Only validate when leaving the key or saving.
+ if(command==='gesture'){
+  if(DevicePages.navigationGestures.includes(value)){
+   panelDesign.gesture=value;
+   panelDesign.destination=panelDesign.removing=panelDesign.pinOpen=false;
+   render();
+   document.querySelector?.('.compose-gestures [aria-pressed=true]')?.focus({preventScroll:true});
+  }
+  return;
+ }
  if(editor?.inlineKey){
   // Let the user inspect settings and return to the same selection without closing the draft.
   if(editor.inlineScreen&&(command==='manage'||panelDesign.mode==='manage'&&
@@ -2374,9 +2384,7 @@ async function panelDesignAction(b,command,value){
    return;
   }
   if(command==='properties'){
-   if(value==='actions'&&editor.moduleGroup!=='actions'){
-    return leavePanelEditor(()=>render());
-   }
+   if(value===editor.moduleGroup)return;
    editor.moduleGroup=value;
    render();
    return;
@@ -2404,14 +2412,6 @@ async function panelDesignAction(b,command,value){
   case 'back':
    if(restoreModuleKey())break;
    showPanelDesign(panelDesign.mode==='sample'?'manage':panelDesign.draft?'add':'edit');break;
-  case 'gesture':
-   if(DevicePages.navigationGestures.includes(value)){
-    panelDesign.gesture=value;
-    panelDesign.destination=panelDesign.removing=panelDesign.pinOpen=false;
-    render();
-    document.querySelector?.('.compose-gestures [aria-pressed=true]')?.focus({preventScroll:true});
-   }
-   break;
   case 'sample':panelDesign={mode:'sample',slot:-1,bars:panelDesign.bars??p.count};render();break;
   case 'exercise':panelDesign.exercise=!panelDesign.exercise;panelDesign.sheet=0;render();break;
   case 'previous-sheet':case 'more':stepPanelSheet(command==='more'?1:-1);break;
