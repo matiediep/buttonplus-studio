@@ -1,5 +1,9 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "De koppeling en het netwerk blijven behouden.": ["Pairing and network settings are preserved.", "L’association et le réseau sont conservés.", "Kopplung und Netzwerk bleiben erhalten.", "Se conservan el enlace y la red."],
+  "De opgeslagen indeling van dit paneel wordt verwijderd.": ["The saved layout of this panel will be removed.", "La disposition enregistrée de ce panneau sera supprimée.", "Das gespeicherte Layout dieses Panels wird entfernt.", "Se eliminará el diseño guardado de este panel."],
+  "⟦0⟧ wordt uit ⟦1⟧ verwijderd.": ["⟦0⟧ will be removed from ⟦1⟧.", "⟦0⟧ sera supprimé de ⟦1⟧.", "⟦0⟧ wird aus ⟦1⟧ entfernt.", "Se eliminará ⟦0⟧ de ⟦1⟧."],
+  "Inclusief onderliggende pagina’s: ⟦0⟧": ["Includes child pages: ⟦0⟧", "Pages incluses : ⟦0⟧", "Enthaltene Unterseiten: ⟦0⟧", "Páginas secundarias incluidas: ⟦0⟧"],
   "Onbekend icoon “⟦0⟧” op bibliotheekscherm “⟦1⟧”.": ["Unknown icon “⟦0⟧” on library screen “⟦1⟧”.", "Icône inconnue « ⟦0⟧ » sur l’écran « ⟦1⟧ » de la bibliothèque.", "Unbekanntes Symbol „⟦0⟧“ auf dem Bibliotheksbildschirm „⟦1⟧“.", "Icono desconocido «⟦0⟧» en la pantalla «⟦1⟧» de la biblioteca."],
   "Onbekend icoon “⟦0⟧” op de paginaknop van “⟦1⟧”.": ["Unknown icon “⟦0⟧” on the page button of “⟦1⟧”.", "Icône inconnue « ⟦0⟧ » sur le bouton de page de « ⟦1⟧ ».", "Unbekanntes Symbol „⟦0⟧“ auf der Seitentaste von „⟦1⟧“.", "Icono desconocido «⟦0⟧» en el botón de página de «⟦1⟧»."],
   "Onbekend icoon “⟦0⟧” op alle schermen.": ["Unknown icon “⟦0⟧” on all screens.", "Icône inconnue « ⟦0⟧ » sur tous les écrans.", "Unbekanntes Symbol „⟦0⟧“ auf allen Bildschirmen.", "Icono desconocido «⟦0⟧» en todas las pantallas."],
