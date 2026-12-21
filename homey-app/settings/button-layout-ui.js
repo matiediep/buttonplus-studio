@@ -26,6 +26,7 @@ function textFitFields(object,target,key='textFit') {
 // Enter in a fixed field selects wrapping without replacing the active textarea.
 function applyTextBreak(input,object,target,key='textFit') {
  if(!input.value.includes('\n')||['wrap','wrapShrink'].includes(object[key]?.mode))return;
+ if(!object[key]&&typeof DesignAdvice!=='undefined')DesignAdvice.adding('textFit');
  object[key]={...object[key],mode:object[key]?.mode==='shrink'?'wrapShrink':'wrap'};
  const control=$(`[data-fit-target="${target}"][data-fit-key="${key}"][data-fit-part="mode"]`);
  if(control)control.closest('.text-fit-fields').outerHTML=textFitFields(object,target,key);
@@ -40,6 +41,7 @@ document.addEventListener('input',event=>{
  const object=target==='screen'?editor.item.elements[selected]:target==='measure'?ButtonFaces.measurement(editor.item,side):
   target==='layout'?editableLayout(editor.item,side):freeMeasurement(Number(target));
  if(!object)return;
+ if(!object[key]&&typeof DesignAdvice!=='undefined')DesignAdvice.adding('textFit');
  const fit=object[key]??={};
  fit[part]=part==='mode'?input.value:Number(input.value);
  if(part==='mode')redrawEditorAt(`[data-fit-target="${target}"][data-fit-key="${key}"][data-fit-part="mode"]`);

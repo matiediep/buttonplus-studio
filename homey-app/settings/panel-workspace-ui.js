@@ -177,7 +177,7 @@ async function workspaceRequest(environment,method,target,body={}){
   if(snapshot.unchanged){
    if(snapshot.revision!==cached?.revision||!cached?.state)
     throw new Error(studioT('Het ontwerp van dit paneel kon niet worden geopend.'));
-   return {snapshot:cached};
+   return {snapshot:{...cached,designSupport:snapshot.designSupport}};
   }
   localWorkspaceValue(cache,snapshot);
   return {snapshot};
@@ -310,7 +310,7 @@ function sharedDesignBody(snapshot,design){
 }
 
 function updateSharedPanelMetadata(context,snapshot,offline=false){
- context.snapshot=snapshot;
+ context.snapshot=offline?{...snapshot,designSupport:undefined}:snapshot;
  context.configuration.panels=[{...snapshot.panelStatus,id:snapshot.panelId,available:!offline&&snapshot.panelStatus?.available}];
 }
 

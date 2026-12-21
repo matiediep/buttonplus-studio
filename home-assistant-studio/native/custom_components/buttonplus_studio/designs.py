@@ -71,6 +71,7 @@ class Designs:
         state = self.studio.data["state"]
         owner = {"kind": "home-assistant", "id": self.studio.entry.entry_id}
         result = panel_workspace.read(state, panel_id, owner, panel_archive_state, known_revision)
+        result["designSupport"] = self.studio.design_support()
         if not result.get("unchanged"):
             result["panelStatus"] = next(panel for panel in self.studio.public_panels() if panel["id"] == panel_id)
             result["customIcons"] = self.studio.data["icons"]

@@ -2353,3 +2353,8 @@ dialog.panel-exit::backdrop{background:#112a2666}
 :is(#app,#modal) .default-button-preview .mini-screen{border-radius:8px}
 #app .compose-foot .object-overview[aria-pressed=true]{background:var(--green);color:white}
 #app .compose-screen .editorprops>.compose-tabs{margin-bottom:14px}
+
+/* Keep update guidance above the active editor without replacing its draft. */
+dialog.design-advice{width:min(480px,calc(100% - 32px));padding:24px;overflow-wrap:anywhere}
+.design-advice .row{flex-wrap:wrap;gap:14px}
+.design-advice a{color:inherit;text-decoration:underline}

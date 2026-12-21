@@ -57,6 +57,7 @@ function syncStudioVisibility(){
 }
 let designRevision=0,lastSavedRevision=0,controllerRevision;
 function adoptStudioState(snapshot){
+ if(typeof DesignAdvice!=='undefined')DesignAdvice.adopt(snapshot);
  state=snapshot.state;
  controllerRevision=snapshot.syncRevision;
 }
@@ -95,7 +96,14 @@ function queueSave({notifyError=true,replacement}={}){
  savePromise=savePromise.catch(()=>{}).then(async()=>{
   if(typeof designConflictChoice!=='undefined'&&designConflictChoice)throw designConflictChoice.error;
   if(source!==state||replacementIndex!==-1&&designRevision!==revision)throw new Error('De configuratie is elders gewijzigd. Bewaar je concept en laad eerst de nieuwste configuratie.');
-  const result=await api('POST','/studio/state',{state:snapshot,expectedRevision:controllerRevision});
+  if(typeof DesignAdvice!=='undefined')DesignAdvice.saving(snapshot);
+  let result;
+  try{
+   result=await api('POST','/studio/state',{state:snapshot,expectedRevision:controllerRevision});
+  }catch(error){
+   if(source===state&&typeof DesignAdvice!=='undefined')throw DesignAdvice.failure(error,snapshot);
+   throw error;
+  }
   if(source!==state)return result;
   if(result?.syncRevision!==undefined)controllerRevision=result.syncRevision;
   if(replacementIndex!==-1&&designRevision===revision){

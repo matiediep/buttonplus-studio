@@ -51,6 +51,14 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         await studio.load()
         studio.storage.save.assert_not_awaited()
 
+    def test_controller_features(self):
+        """Keep the Home Assistant declaration aligned with its bundled editor."""
+        support = Studio.design_support(None)
+        self.assertEqual(support["schema"], 1)
+        self.assertEqual(support["platform"], "home-assistant")
+        self.assertEqual(support["features"], ["artwork", "mqttArtwork", "textFit"])
+
+
     async def test_saved_design_uses_shared_svg_rasterizer_without_browser(self):
         try:
             executable = node_binary()

@@ -45,7 +45,7 @@ class StudioBackup {
   });
   Configuration.restoreNtpServer(state.panels,Configuration.dateTime(homey));
   validateState(state);
-  return {format:FORMAT,formatVersion:FORMAT_VERSION,appVersion:homey.manifest?.version||require('../package.json').version,exportedAt:new Date().toISOString(),data:{state,customIcons:this.studio.icons?.list()||[],settings:this.backupSettings()}};
+  return {format:FORMAT,formatVersion:FORMAT_VERSION,requiredFeatures:require('../settings/design-support').used(state).map(item=>item.id),appVersion:homey.manifest?.version||require('../package.json').version,exportedAt:new Date().toISOString(),data:{state,customIcons:this.studio.icons?.list()||[],settings:this.backupSettings()}};
  }
  prepare(input){
   const incoming=input?.format===FORMAT?input.data?.customIcons??[]:[];

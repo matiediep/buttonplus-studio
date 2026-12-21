@@ -341,6 +341,7 @@ async function publishSelectedPanel(button,{resetMode='',resetDefault=resetMode=
   }else if(lastSavedRevision!==designRevision)await queueSave({notifyError:false});
   const revision=designRevision;
   draftSaved=true;
+  if(!resetDefault&&typeof DesignAdvice!=='undefined')DesignAdvice.placement(id);
   let acknowledgement;
   try{acknowledgement=await api('POST','/studio/deploy/start',{panelId:id,operationId,
    ...(resetDefault?{resetDefault:true}:{}),...(replacing?{expectedRevision:controllerRevision}:{})});}
@@ -377,6 +378,7 @@ async function publishSelectedPanel(button,{resetMode='',resetDefault=resetMode=
  }catch(error){
   if(!resetDefault&&typeof reportDesignRevisionConflict==='function'&&reportDesignRevisionConflict(error))return;
   button.textContent=studioT("Opnieuw proberen");
+  if(draftSaved&&typeof DesignAdvice!=='undefined')DesignAdvice.placementFailure(id,error);
   const message=resetDefault?studioT('Standaardconfiguratie herstellen mislukt')+' · '+studioError(error.message):
    draftSaved?studioT('Ontwerp opgeslagen. Plaatsen mislukt: ⟦0⟧',{0:error.message}):
    studioT('Niet opgeslagen:')+' '+error.message;

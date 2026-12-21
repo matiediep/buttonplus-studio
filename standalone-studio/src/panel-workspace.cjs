@@ -86,6 +86,7 @@ class PanelWorkspace {
   if(action)throw new Error('Ongeldige paneelbewerking.');
   if(method==='POST')runtime.save(Design.merge(runtime.data.state,panelId,state,expectedRevision));
   const snapshot=Design.read(runtime.data.state,panelId,owner);
+  snapshot.designSupport=require('../vendor/studio/settings/design-support').describe('desktop',require('../package.json').version);
   snapshot.panelStatus=runtime.publication().find(item=>item.id===panelId);
   snapshot.customIcons=runtime.data.customIcons||[];
   snapshot.dateTime=hueClock(runtime.data,snapshot.state.panels[0]);
@@ -176,13 +177,15 @@ class PanelWorkspace {
    if(response.unchanged){
     if(!cached?.snapshot||!sameOwner(response.owner,cached.snapshot.owner)||response.revision!==cached.snapshot.revision)
      throw new Error('The controller returned an unknown panel version.');
+    // An app update can leave the design revision untouched.
+    const refreshed={...cached,snapshot:{...cached.snapshot,designSupport:response.designSupport}};
     if(controller==='home-assistant'&&!peerId&&!discard){
      // A deployment may change status without changing the editable workspace revision.
      const status=await runtime.homeAssistant.request('GET','/studio/status',{}).catch(()=>null);
      const panelStatus=status?.panels?.find(panel=>panel.id===panelId);
-     if(panelStatus)return {...cached,snapshot:{...cached.snapshot,panelStatus}};
+     if(panelStatus)refreshed.snapshot.panelStatus=panelStatus;
     }
-    return retain(cached);
+    return retain(refreshed);
    }
    if(response.state?.panels?.length!==1||response.state.panels[0]?.id!==payload.panelId)
     throw new Error('The controller returned an invalid panel design.');

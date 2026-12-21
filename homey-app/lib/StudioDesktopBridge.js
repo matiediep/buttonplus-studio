@@ -77,6 +77,7 @@ class StudioDesktopBridge {
   }
   const current=stored();
   const result=workspace.read(current,panelId,owner,method==='GET'?knownRevision:undefined);
+  result.designSupport=require('../settings/design-support').describe('homey',require('../package.json').version);
   if(!result.unchanged){
    result.customIcons=this.studio.icons?.list()||[];
    if(this.studio.publication&&this.studio.devices)result.panelStatus=this.panelStatus(panelId,current);

@@ -1,4 +1,5 @@
 'use strict';
+const {features:designFeatures}=require('../../settings/design-support');
 const ColorPalette = require('../../settings/color-palette');
 
 const createSvgRasterizer = require('./SvgRasterizer');
@@ -176,7 +177,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   // Old decoders must never receive the extended text length.
   function fitFor(element,key='textFit') {
     const fit=element?.[key];
-    if(fit && !(firmwareBuild>=350))throw new Error('Voor tekst passend maken is paneelfirmware 0.3.350 of nieuwer nodig.');
+    if(fit && !(firmwareBuild>=designFeatures.textFit.firmware))throw new Error('Voor tekst passend maken is paneelfirmware 0.3.350 of nieuwer nodig.');
     return fit;
   }
   function textIconFor(element) {
@@ -1047,8 +1048,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   // Bind one transient source per player and preference across both kinds of screen.
   const mediaTargets=[],mediaSources=new Map();
   for(const [index,page] of pages.entries())for(const item of DevicePages.artworkTargets(state,page,Display)){
-    if(item.preference==='mqtt'&&!(firmwareBuild>=355))throw new Error('Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.');
-    if(!(firmwareBuild>=351))throw new Error('Media-afbeeldingen vereisen paneelfirmware 0.3.351.');
+    if(item.preference==='mqtt'&&!(firmwareBuild>=designFeatures.mqttArtwork.firmware))throw new Error('Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.');
+    if(!(firmwareBuild>=designFeatures.artwork.firmware))throw new Error('Media-afbeeldingen vereisen paneelfirmware 0.3.351.');
     if(!DevicePages.validMediaImage(item,bars.length)||mediaTargets.length>=32)throw new Error('Ongeldige media-afbeelding.');
     const {source,button,x,y,width,height,radius,fit,preference,pause,fallback}=item;
     const key=JSON.stringify([source,preference,pause]);

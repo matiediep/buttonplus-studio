@@ -346,8 +346,14 @@ class Studio:
                                "pending": generated and pending and migration.get("token", draft.get("starterBase")) == draft.get("starterBase")})
         return panels
 
+    def design_support(self):
+        """Advertise design features independently of the current draft revision."""
+        return {"schema": 1, "platform": "home-assistant", "installed": VERSION,
+                "features": ["artwork", "mqttArtwork", "textFit"]}
+
     def bootstrap(self):
-        return {"state":self.data["state"],"syncRevision":str(self.data["revision"]),"customIcons":self.data["icons"],
+        """Return the editor snapshot and controller capabilities."""
+        return {"designSupport": self.design_support(), "state":self.data["state"],"syncRevision":str(self.data["revision"]),"customIcons":self.data["icons"],
                 "configuration":self.settings(),"starterPanels":self.starter_panels(),"catalog":self.editor_sources.metadata()}
 
     def receive(self,panel,route,payload):
