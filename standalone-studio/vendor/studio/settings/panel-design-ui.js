@@ -475,9 +475,9 @@ function defaultButtonEditor(pg,template){
   generatedTop:template&&!template.defaultButton&&!pg.defaultButton?item.topLabels[0]:undefined};
 }
 
-// Coverings have no remaining page settings outside the normal inspector.
+// Coverings and media have no remaining page settings outside the normal inspector.
 function inlinePageSettings(template){
- return template?.kind==='cover';
+ return ['cover','media'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
@@ -578,7 +578,7 @@ function bindInlinePageButton(holder){
  });
 }
 
-/* Coverings expose all options directly on the three module tabs. */
+/* Inline modules expose all options directly on the three module tabs. */
 function hasTemplateSettingsTab(template){
  return !inlinePageSettings(template)&&modulePageKinds.includes(template?.kind);
 }
@@ -619,6 +619,12 @@ function saveDefaultButton(item){
   state.pageTemplates=change.pageTemplates;
   pg.templateId=change.item.id;
   editor.placement.template=pg.templateId;
+  // A page button can be edited between two changes to the same module's controls.
+  const pending=panelDesign.pending;
+  if(editor.inlinePageButton&&pending?.original===template){
+   pending.original=change.item;
+   Object.assign(pending.values,{id:change.item.id,name:change.item.name,defaultButton});
+  }
   panel().dirty=true;
   return true;
  }
@@ -1231,7 +1237,8 @@ function moduleInspector(p,pg,part){
   if(controls)sections.push(['link','Naar pagina',controls]);
   const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':undefined;
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});
-  return header+(inline?`<div class="compose-inline" data-page-options>${fields}</div>`:moduleOptionsForm(template,values,fields));
+  const content=inline?`<div class="compose-inline" data-page-options>${fields}</div>`:fields;
+  return header+(inline&&kind==='cover'?content:moduleOptionsForm(template,values,content));
  }
  const device=selected&&pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId);
  const summary=selected?moduleKeySummary(p,pg,values,part,device,'click'):'';

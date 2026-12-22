@@ -2161,7 +2161,7 @@ function openPlacePageTemplate({templateId,existing,shortcutSource,choiceCatalog
  const formId=host?'compose-device-form':'place-page-template';
  const body=`<form id="${formId}">
   ${host?'':`<p class="page-device-intro">${studioT('Voeg hier jouw apparaten toe aan het sjabloon.')}</p>`}
-  <div class="page-device-settings" ${host&&cover&&!adding?'hidden':''}>
+  <div class="page-device-settings" ${host&&(cover||media)&&!adding?'hidden':''}>
    ${pageTemplateField('Paginanaam',`<input name="name" maxlength="80" value="${esc(existing?.name||'')}">`)}
    ${host?'':returnPageField(destinations,existing,defaultReturnId)}
   </div>
@@ -4060,15 +4060,14 @@ function bindDesignOptions(){
  const fallback=document.querySelector?.('[data-compose-return] select');
  if(fallback)bindReturnPage(fallback,panel(),page());
  const options=document.querySelector?.('[data-page-options]');
- if(options){
-  bindInlinePageButton(options.querySelector('[data-inline-page-button]'));
-  options.addEventListener('change',event=>{
+ if(options)bindInlinePageButton(options.querySelector('[data-inline-page-button]'));
+ const form=document.querySelector?.('[data-compose-options]');
+ if(!form){
+  options?.addEventListener('change',event=>{
    if(event.target.dataset.coverPress)changeCoverAction(event.target);
   });
   return;
  }
- const form=document.querySelector?.('[data-compose-options]');
- if(!form)return;
  const owner=page(),existing=DevicePages.resolve(state,owner.templateId);
  const button=form.querySelector('button[type=submit]');
  const actions=form.querySelector('.compose-apply');
@@ -4097,7 +4096,9 @@ function bindDesignOptions(){
  actions.hidden=!pending;
  // Refresh the current page from the draft when the appearance controls notify us.
  const changed=event=>{
-  const values={...item};
+  // Closing an inline button may have detached a previously shared module.
+  const original=options?DevicePages.resolve(state,owner.templateId):existing;
+  const values={...(original===existing?item:original)};
   if(behavior){
    if(item.kind==='media')values.volumeStep=field('media-default-volume-step').valueAsNumber;
    if(item.kind==='incidents')values.autoDismissDays=incidentDismissDays(form);
@@ -4115,7 +4116,7 @@ function bindDesignOptions(){
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const previous=panelDesign.pending?.values||item;
   const redraw=settings||event?.type==='template-look-change'||values.overview!==previous.overview;
-  panelDesign.pending={original:existing,values};
+  panelDesign.pending={original,values};
   actions.hidden=false;
   actions.querySelector('[data-layout-warning]').hidden=!(existing.lampLayout&&values.lampPress==='toggle');
   if(redraw){
@@ -4129,7 +4130,7 @@ function bindDesignOptions(){
  // Palette and layout controls already notify us after updating their internal values.
  const fieldChanged=event=>{
   const field=event?.target;
-  if(field?.closest('[data-template-appearance],[data-lamp-layout],[data-compose-return],[data-compose-title],.compose-links'))return;
+  if(field?.closest('[data-inline-page-button],[data-template-appearance],[data-lamp-layout],[data-compose-return],[data-compose-title],.compose-links'))return;
   if(event?.type==='input'&&field?.tagName==='SELECT')return;
   changed();
  };
@@ -4145,7 +4146,8 @@ function bindDesignOptions(){
  form.stagePanel=async()=>{
   // The pending draft belongs to this page even when its footer is hidden.
   if(!panelDesign.pending||button.disabled||!form.isConnected)return;
-  if(panelDesign.pending.original!==existing||owner!==page()||DevicePages.resolve(state,owner.templateId)!==existing)
+  const original=panelDesign.pending.original;
+  if(owner!==page()||DevicePages.resolve(state,owner.templateId)!==original||(!options&&original!==existing))
    return toast(studioError('Kies een bruikbaar paginasjabloon.'));
   const draft={...panelDesign.pending.values};
   if(panelDesign.pending.error)return panelFormError(form,panelDesign.pending.error);
@@ -4154,8 +4156,11 @@ function bindDesignOptions(){
   if(draft.lampPress==='toggle')delete draft.lampLayout;
   if(draft.lampLayout&&!draft.lampLayout.slots.some(Boolean))return panelFormError(form,'Kies ten minste één functie.');
   if(draft.appearance&&!Object.keys(draft.appearance).length)delete draft.appearance;
-  if(await saveTemplateForm(draft,existing,form,[button],message=>panelFormError(form,message),page())){
-   if(panelDesign.pending?.original===existing)delete panelDesign.pending;
+  if(await saveTemplateForm(draft,original,form,[button],message=>panelFormError(form,message),owner)){
+   // A first edit of a shared module gives this page a new template ID.
+   if(editor?.inlinePageButton&&editor.placement.template===original.id&&page()?.id===owner.id)
+    editor.placement.template=page().templateId;
+   if(panelDesign.pending?.original===original)delete panelDesign.pending;
    return true;
   }
  };
