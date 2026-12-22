@@ -97,7 +97,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
    ScreenObjects:require(path.resolve(__dirname,'../..',root,'screen-objects')),
    DisplayModel:require(path.resolve(__dirname,'../..',root,'display-model')),
    IconLibrary:require(path.resolve(__dirname,'../..',root,'icon-library')),
-   screenOverviewTabs:()=>'',iconDisplayName:icon=>icon.name,iconImage:()=>'',hiddenScreenElementsHTML:()=>'', screenBackgroundProperties:()=>'', mainButtonFields:()=>'', elementProps:()=>'',
+   iconDisplayName:icon=>icon.name,iconImage:()=>'',hiddenScreenElementsHTML:()=>'', screenBackgroundProperties:()=>'', mainButtonFields:()=>'', elementProps:()=>'',
   });
   vm.runInContext(read('artwork-ui.js')+rgb+snippet,context);
   assert.match(context.screenObjectToolbar(item),/MQTT-afbeelding[\s\S]*Streammedia-afbeelding/);

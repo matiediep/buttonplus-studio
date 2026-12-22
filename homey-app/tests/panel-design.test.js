@@ -829,19 +829,27 @@ for(const edition of editions){
   assert.match(button,/flex:\s*1 1 auto;/);
   assert.match(button,/overflow-wrap:\s*anywhere;/);
  });
- test(edition+' saves sheets with shared legacy labels and restores the original key',()=>{
+ for(const fixed of [false,true])test(edition+(fixed?' fixed':' free')+' saves sheets with shared legacy labels and restores the original key',()=>{
   const {ui,p,pg}=fixture();
   const {validateState}=require('../lib/StudioDesignModel');
   Object.assign(ui.state,{version:1});
   p.name='Panel';
   for(const item of p.pages)Object.assign(item,{screen:null,modules:[null,'m']});
   Object.assign(ui.state.modules[0],{top:'Pages',left:'Previous',right:'Next',actions:['previous','next']});
+  if(fixed){
+   pg.templateId='starter';
+   ui.state.pageTemplates.push({id:'starter',kind:'fixed',name:'Thuis',screen:null,modules:[...pg.modules]});
+  }
   const snapshot=()=>JSON.parse(JSON.stringify(ui.state));
   validateState(snapshot());
   ui.changeButtonSheets(p,pg,'enable');
   const saved=snapshot();
   validateState(saved);
   assert.equal(saved.panels[0].pages[2].buttonSheetOf,pg.id);
+  const parent=saved.panels[0].pages[0];
+  assert.equal(parent.templateId,pg.templateId);
+  assert.equal(DevicePages.applyFixed(saved,saved.panels[0]).pages[0].modules[1],parent.modules[1]);
+  assert.equal(DevicePages.shortcutFace(saved,saved.panels[0],parent,7).page,saved.panels[0].pages[2].id);
   assert.equal(saved.modules[0].left,'Previous');
   assert.equal(saved.panels[0].pages[1].modules[1],'m');
   ui.changeButtonSheets(p,p.pages[0],'disable');
@@ -1475,7 +1483,7 @@ for(const edition of editions){
    }
    const preview=ui.panelDesignPreview(p,pg,true);
    assert.match(preview,/data-compose-page[^]*compose-add/);
-   assert.equal(preview.includes('compose-screen-settings'),!ui.inlinePageSettings(draft.template),kind);
+   assert.doesNotMatch(preview,/compose-screen-settings|compose-close-settings/,kind);
    assert.equal(draft.template.kind,kind);
    assert.equal(draft.page.templateId,draft.template.id);
    if(kind==='incidents'){
@@ -2117,6 +2125,20 @@ for(const edition of editions){
   section.toggle();
   return section;
  }
+ for(const kind of ['fixed','switch'])test(edition+' keeps '+kind+' settings and page button inline',async()=>{
+  const {ui,p,pg}=fixture();
+  pg.templateId='starter';
+  ui.state.pageTemplates.push({id:'starter',kind,name:'Thuis',screen:'s',modules:[...pg.modules]});
+  await ui.panelDesignAction({},'screen-settings');
+  const initial=ui.panelInspector(p,pg,true);
+  assert.match(initial,/data-page-tabs[^]*>Instellingen<[^]*>Hoofdscherm<[^]*>Knoppen</);
+  assert.match(initial,/<summary>Paginanaam<[^]*<summary>Paginaknop<[^]*<summary>Weergave</);
+  assert.equal(initial.includes('data-compose-sheets'),kind==='fixed');
+  assert.doesNotMatch(initial+ui.designPagePicker(p,pg),/compose-settings|compose-close-settings|data-default-tab|← Terug/);
+  await ui.panelDesignAction({},'buttons');
+  assert.match(ui.panelInspector(p,pg,true),/aria-pressed="true">Knoppen/);
+  assert.equal(pg.templateId,'starter');
+ });
  test(edition+' edits one default button and returns to the screen object list',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
@@ -2145,8 +2167,7 @@ for(const edition of editions){
   assert.match(html,/data-page-tabs[^]*>Instellingen<[^]*>Hoofdscherm<[^]*>Knoppen</);
   assert.doesNotMatch(html+ui.designPagePicker(p,pg),/compose-close-settings|← Terug/);
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
-  const backSelector='#app .module-caption > button[data-action="compose-close-settings"]';
-  for(const state of ['',':hover',':focus-visible'])assert.ok(css.includes(backSelector+state+'{'));
+  assert.doesNotMatch(css,/compose-close-settings|page-button-sample/);
   assert.match(html,/aria-pressed="true">Instellingen[^]*<summary>Paginaknop<[^]*data-page-button-preview/);
   assert.doesNotMatch(html,/Objectenlijst|data-default-tab/);
   assert.match(html,/data-compose-title[^]*data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*Tekst/);
@@ -2175,7 +2196,7 @@ for(const edition of editions){
   ui.buttonLayoutChoice=()=>'<fieldset>Layout</fieldset>';
 
   ui.screenObjectList=({elements},free)=>free?elements[0].text:'wrong list';
-  const inspect=()=>ui.defaultButtonInspector(pg,null);
+  const inspect=()=>ui.pageSettingsInspector(pg);
   assert.match(inspect(),/>Instellingen<[^]*>Paginaknop<[^]*>Weergave<[^]*>Objectenlijst</);
   assert.doesNotMatch(inspect(),/Voorbeeld|Eigenschappen/);
   assert.match(inspect(),/data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*data-free-selected-object/);
@@ -2234,8 +2255,8 @@ for(const edition of editions){
   assert.equal(object.x,63);
   assert.equal(object.y,15);
  });
- test(edition+' keeps template settings for built-in modules except modules with inline page settings',async()=>{
-  for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents']){
+ test(edition+' uses inline page settings for every placed module',async()=>{
+  for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents','list','detail']){
    const {ui,p,pg}=fixture();
    vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
    const item={id:'template',name:'Module',kind};
@@ -2247,43 +2268,12 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
-   if(['cover','lamp','media','heat','weather','charger','incidents','waste','energy'].includes(kind)){
-    assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
-    assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
-    assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
-    assert.equal(ui.editor,null);
-    assert.deepEqual(ui.state,before);
-    continue;
-   }
-   assert.match(html(),/>Algemeen<[^]*>Paginaknop<[^]*>Sjablooninstellingen</);
-   await ui.panelDesignAction({},'settings-tab','template');
-   assert.match(html(),/data-default-tab="template" aria-pressed="true"[^]*data-template-appearance/);
-   assert.doesNotMatch(html(),/geldt voor alle pagina|data-button-layout/);
-   const title=ui.moduleSourceTitle(item);
-   assert.ok(html().includes('<summary>'+title+'</summary><div class="screen-section-fields"><div data-module-source>'));
-   assert.doesNotMatch(html(),/data-compose-devices|data-reset-appearance/);
-   assert.match(html(),/data-template-appearance data-module-sections/);
-   if(kind==='media')assert.match(html(),/media-default-volume-step/);
-   assert.match(ui.designPagePicker(p,pg),/compose-close-settings/);
-   assert.doesNotMatch(ui.panelDesignToolbar(p,pg),/compose-back/);
-   await ui.panelDesignAction({},'settings-tab','general');
-   assert.match(html(),/data-default-tab="general" aria-pressed="true"/);
-   await ui.panelDesignAction({},'close-settings');
+   assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop<[^]*data-inline-page-button/);
+   assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
+   assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
    assert.equal(ui.editor,null);
    assert.deepEqual(ui.state,before);
   }
- });
- test(edition+' returns from page settings to the active template tab',async()=>{
-  const {ui,pg}=fixture();
-  ui.state.pageTemplates.push({id:'list',kind:'list',name:'Lijst'});
-  pg.templateId='list';
-  vm.runInContext("panelDesign={mode:'edit',slot:-1,moduleTab:'source'}",ui);
-  await ui.panelDesignAction({},'screen-settings');
-  assert.equal(ui.editor.defaultButton,true);
-  await ui.panelDesignAction({},'close-settings');
-  assert.equal(ui.editor,null);
-  assert.equal(vm.runInContext('panelDesign.moduleTab',ui),'source');
-  assert.equal(pg.templateId,'list');
  });
  test(edition+' isolates copied page labels and clears only the unlinked side on a sparse bar',async()=>{
   for(const side of [0,1]){
@@ -2790,15 +2780,14 @@ for(const edition of editions){
     assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days[^]*<summary>Storingscategorieën<[^]*name="category"[^]*<summary>Notificatie-instellingen<[^]*incidentBannerMode[^]*recent-hours[^]*banner-hours[^]*<summary>Permanente afmeldingen<[^]*data-permanent-list/);
     assert.equal(html().match(/<form/g).length,1);
    }else{
-    assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
+    assert.match(html(),new RegExp('>Instellingen</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
     assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
     await ui.panelDesignAction({},'module-tab','source');
     assert.doesNotMatch(html(),/return-page/);
     assert.ok(html().includes('data-compose-devices="'+label+'"'));
    }
    await ui.panelDesignAction({},'module-tab','look');
-   if(['cover','lamp','media','heat','weather','charger','incidents','waste','energy'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
-   else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
+   assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
    assert.doesNotMatch(html(),/data-compose-devices/);
@@ -2959,36 +2948,23 @@ for(const edition of editions){
   assert.equal(model.lampGestures,undefined);
   assert.equal(model.lampPress,'detail');
  });
- test(edition+' previews the current list shortcut on expand and returns from its appearance editor',async()=>{
-  const {ui,pg}=fixture();
-  const model={id:'list',kind:'list',name:'Lijst'};
+ for(const kind of ['list','detail'])test(edition+' edits the '+kind+' shortcut inline with the panel visible',async()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'legacy',kind,name:'Lijst'};
   pg.templateId=model.id;
   ui.state.pageTemplates.push(model);
   model.defaultButton=structuredClone(ui.defaultButtonDraft(pg,model));
   model.defaultButton.topLabels[0]='Zonwering';
   const before=structuredClone(ui.state);
-  await ui.panelDesignAction({},'module-tab','look');
-  const preview={};
-  let toggle;
-  const section={open:false,querySelector:()=>preview,addEventListener:(type,fn)=>{if(type==='toggle')toggle=fn;}};
-  const form={addEventListener(){},querySelector:q=>q.includes('shortcut')?section:{}};
-  ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
-  ui.bindPageTemplateAppearance=()=>()=>({});
-  ui.miniScreenHTML=(item,side)=>item.topLabels[side];
-  ui.bindDesignOptions();
-  assert.equal(preview.innerHTML,undefined);
-  section.open=true;
-  toggle();
-  assert.equal(preview.innerHTML,'Zonwering');
-  await ui.panelDesignAction({},'screen-settings','style');
-  assert.equal(ui.editor.defaultTab,'style');
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  ui.moduleEditor=ui.buttonLayoutChoice=ui.miniScreenHTML=()=>'';
+  const section=expandPageButton(ui);
   assert.equal(ui.editor.item.topLabels[0],'Zonwering');
-  assert.equal(ui.inlineDesignChanged(),false);
+  assert.match(ui.panelInspector(p,pg,false),/data-inline-page-button[^]*data-page-button-preview/);
+  assert.doesNotMatch(ui.panelDesignPreview(p,pg,false),/default-button-preview|compose-close-settings|inert/);
   section.open=false;
-  ui.$=q=>q.includes('shortcut')?section:null;
-  await ui.panelDesignAction({},'close-settings');
-  assert.equal(section.open,true);
-  assert.equal(vm.runInContext('panelDesign.moduleTab',ui),'look');
+  section.toggle();
+  assert.equal(ui.editor,null);
   assert.deepEqual(ui.state,before);
  });
  test(edition+' saves the fallback on just the selected page and rejects invalid destinations',()=>{
