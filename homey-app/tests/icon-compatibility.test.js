@@ -82,11 +82,11 @@ test('path icons stay below the recommended 2 kB and bundled SVGs pass Tiny vali
     for(const path of paths){
       assert.match(path,/^M /,icon.id);
       const commands=path.match(/[a-z]/ig)||[];
-      assert(commands.every(c=>['M','L','C','Z'].includes(c)),icon.id);
-      const segments=[...path.matchAll(/([MLCZ])([^MLCZ]*)/g)];
+      assert(commands.every(c=>['M','L','C','Z'].includes(c) || (c==='A' && ['audio-link','audio-unlink'].includes(icon.id))),icon.id);
+      const segments=[...path.matchAll(/([MLCZA])([^MLCZA]*)/g)];
       for(const [,command,args] of segments){
         const numbers=args.trim()?args.trim().split(/\s+/).map(Number):[];
-        assert.equal(numbers.length,{M:2,L:2,C:6,Z:0}[command],icon.id);
+        assert.equal(numbers.length,{M:2,L:2,C:6,Z:0,A:7}[command],icon.id);
         assert(numbers.every(Number.isFinite),icon.id);
       }
     }
@@ -419,5 +419,42 @@ test('colour saturation keeps a fixed pink ramp and selects the directional icon
     assert.deepEqual(customIconIds,[]);
     if (reference) assert.deepEqual(wire,reference);
     reference = wire;
+  }
+});
+
+const editions=['../settings','../../standalone-studio/vendor/studio/settings'];
+if(process.env.TEST_STAGED_HA)editions.push('../../home-assistant-studio/native/custom_components/buttonplus_studio/www');
+for(const dir of editions)test(dir+' exposes template defaults in visible picker categories and restores waste artwork',()=>{
+  const library=require(dir+'/icon-library'),pages=require(dir+'/device-pages');
+  const weather=require(dir+'/weather-templates'),waste=require(dir+'/waste-templates');
+  const native=require('../lib/native/catalog.json');
+  const visible=new Set(library.all().filter(item=>library.categories.includes(item.category)).map(item=>item.id));
+  const defaults=[
+    ...native.icons,...native.extendedIcons,...Object.values(pages.shortcutIcons),
+    ...[...pages.heatIconGroups,...pages.mediaIconGroups].flatMap(group=>group.fields.map(field=>field.icon)),
+    ...pages.coverIconGroups.flatMap(group=>group.fields.map(field=>field.device
+      ?pages.coverStateIcon(field.device,field.id):pages.coverControlIcon(field.id))),
+    ...weather.pageControls.map(field=>field.icon),
+    ...pages.appearanceIconFields('weather').filter(key=>key.includes('-weather-')).map(key=>key.slice(key.indexOf('-')+1)),
+    ...Object.values(pages.templateStyle({kind:'energy'}).energyFaces).map(face=>face.icon),
+    'audio-link','audio-unlink','bed-stretch','radiator','status-dot','power-grid','target-temperature','energy-price',
+    ...['down-left','down-right','up-left','up-right','down','up','charge','discharge'].map(direction=>'flow-'+direction),
+    waste.icon,
+  ];
+  for(const id of defaults.filter(Boolean))assert(visible.has(id),id);
+  for(const largeText of [false,true]){
+    const template={device:'test',largeText,appearance:{}};
+    const options=()=>waste.elements(template,key=>key).filter(element=>element.wasteArtwork)[1].options;
+    const original=options();
+    assert.equal(original.length,7);
+    for(const {value,svg} of original){
+      const id='waste-'+value;
+      assert(visible.has(id),id);
+      assert.equal(svg,library.svg(id,'#ffffff',24));
+      template.appearance[value+'Icon']='snow';
+      assert.equal(options().find(item=>item.value===value).icon,'snow');
+      template.appearance[value+'Icon']=id;
+      assert.deepEqual(options(),original);
+    }
   }
 });

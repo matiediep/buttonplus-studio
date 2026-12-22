@@ -1128,7 +1128,7 @@ function bindPageTemplateAppearance(form,item){
    const names={titleIcon:'Paginatitel',gftIcon:'GFT',pmdIcon:'PMD',paperIcon:'Papier',glassIcon:'Glas',
     textileIcon:'Textiel',restIcon:'Restafval',otherIcon:'Overig',moreIcon:'Meer…',backIcon:'Terug'};
    const defaults={titleIcon:WasteTemplates.icon,moreIcon:'next',backIcon:'back'};
-   iconFields=DevicePages.appearanceIconFields(type).map(key=>({key,name:names[key],icon:defaults[key]}));
+   iconFields=DevicePages.appearanceIconFields(type).map(key=>({key,name:names[key],icon:defaults[key]||'waste-'+key.slice(0,-4)}));
   }
   if(['cover','media','heat','weather'].includes(type)){
    const groups=type==='weather'?[{type:'buttons',name:'Knoppen'},{type:'condition',name:'Weerbeeld'},{type:'metric',name:'Meetwaarden'}]:

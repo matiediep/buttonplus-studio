@@ -571,6 +571,8 @@ revisiecontrole en paneelbevestiging.
 
 ## Afvalbeheer
 
+De standaardiconen van de kant-en-klare modules kun je opnieuw kiezen in de iconenbibliotheek. In de categorie **Afvalbeheer** staan het titelicoon en de zeven afvalsymbolen. Bij gebruik in de afvalregels kosten die zeven symbolen geen extra SVG-plaatsen op het paneel.
+
 Kies bij **Pagina toevoegen → Kant-en-klare module toevoegen** de optie **Afvalbeheer**, selecteer één actieve
 afvalapp en locatie en plaats de pagina op een paneel met firmware 0.3.329 of
 nieuwer. De controller verwerkt alleen geselecteerde bronnen van geplaatste

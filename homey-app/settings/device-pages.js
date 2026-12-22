@@ -143,7 +143,8 @@
  const chargerForcedCapability='sem_forced';
  const chargerCancel={capability:'sem_resume',name:'Stop tijdelijk laden',icon:'next',color:'#FF9A9F',ledColor:'#FF0000'};
  const chargerPlanRows=5;
- const gridIcon='<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M6 26 12 2h4l6 24M8 19h12M10 12h8M4 12l8-5h4l8 5M4 12v3m20-3v3M8 20l12-7m-12 0 12 7" fill="none" stroke="#FFB389" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ // Resolve artwork on demand so controller startup keeps the catalogue unloaded.
+ const gridIcon=()=>icons.svg('power-grid','#FFB389',28);
  const chargerDeviceId=id=>typeof id==='string'&&/^[^|\s]{1,128}$/.test(id);
  const compatibleChargerChoice=(capability,value)=>capability?.setable===true&&
   (value===true?capability.type==='boolean':capability.type==='enum'&&capability.values?.some(choice=>choice.id===value));
@@ -189,7 +190,7 @@
    source:planSource,valueFormat:'charger-plan-'+format,showLabel:false,showUnit:false});
   const rowColor=look.card;
   const modes=[
-   {value:'net',svg:gridIcon},
+   {value:'net',svg:gridIcon()},
    {value:'solar',icon:'sun',color:'#FFE29A'},
    {value:'forced',icon:'charging',color:chargerFace.color},
    {value:'peak_blocked',icon:'pause',color:'#FFB389'},
@@ -450,7 +451,7 @@
    ...(solarArrow?[icon(faces.solarIcon,147,11,26),power('power',solar,110,37,100),solarArrow]:[]),
    ...(battery?[batteryArrow,icon(faces.batteryIcon,49,bottom,26),
     power('power',storage,14,bottom+28,96)]:[]),
-   gridArrow,{type:'image',svg:gridIcon,matte:look.background,...bounds(244,bottom,28,28)},
+   gridArrow,{type:'image',svg:gridIcon(),matte:look.background,...bounds(244,bottom,28,28)},
    power('power',net,210,bottom+28,96),
    icon({icon:'home',color:'#84D9FF'},142,houseIconTop,36),power('house',houseTerms,119,houseValueTop,82),
    ...(charger?[
@@ -571,14 +572,13 @@
   const neutral='#536873';
   const {green,orange}=energyFlowColors;
   const arrows=[
-   {x:46,width:58,path:'M7 4 V27 Q7 50 30 50 H57 M47 43 L57 50 47 57',color:green},
-   {x:222,width:55,path:'M0 50 H21 Q45 50 45 26 V4 M38 14 L45 4 52 14',color:orange},
+   {x:46,width:58,id:'flow-charge',color:green},
+   {x:222,width:55,id:'flow-discharge',color:orange},
   ];
   const arrow=({source,format},index)=>{
-   const {x,width,path,color}=arrows[index];
-   const svg=stroke=>`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="62">
-    <path d="${path}" fill="none" stroke="${stroke}" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
-   </svg>`;
+   const {x,width,id,color}=arrows[index];
+   // Restore the rectangular canvas of the arrow beside the battery.
+   const svg=stroke=>icons.svg(id,stroke,62).replace('width="62"',`width="${width}"`);
    const terms=energySensorSource(source)?[[source,format==='grid-positive'?1:-1,0]]:null;
    return {type:'mediaMap',energyArrow:true,batteryFlowRole:index?'discharge':'charge',
     source:energyFlowSource('direction',terms),...bounds(x,99,width,62),matte:look.background,
@@ -1482,7 +1482,7 @@
   offModeIcon:['Uit','power'],heatModeIcon:['Verwarming','temperature'],coolModeIcon:['Koelen','temperature'],
   defrostModeIcon:['Vorstbeveiliging','snow'],autoModeIcon:['Automatisch','sync'],boostModeIcon:['Boost','bolt'],
   otherModeIcon:['Overig','temperature'],detailIcon:['Detailpagina','temperature'],
-  roomIcon:['Kamer','room-living'],measuredIcon:['Gemeten','temperature'],targetIcon:['Doel',null],
+  roomIcon:['Kamer','room-living'],measuredIcon:['Gemeten','temperature'],targetIcon:['Doel','target-temperature'],
   heatingIcon:['Verwarmt','heat-waves'],coolingIcon:['Koelt','snow'],
   minusIcon:['Koeler','minus'],plusIcon:['Warmer','plus'],
   pagePreviousIcon:['Vorige','previous'],pageNextIcon:['Volgende','next'],backIcon:['Terug','back'],
@@ -1833,12 +1833,10 @@
   {id:'target',label:'Doel',x:8,y:56,color:'accent'},
  ];
  const heatCardIconSize=18;
+ /** Share the measured and target symbols with the icon picker. */
  function heatCardIcon(reading,color,style={}){
-  if(style[reading.id+'Icon'])return icons.svg(style[reading.id+'Icon'],color,heatCardIconSize);
-  if(reading.id==='measured')return icons.svg('temperature',color,heatCardIconSize);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${heatCardIconSize}" viewBox="0 0 24 24">
-   <circle cx="12" cy="12" r="8.5" fill="none" stroke="${color}" stroke-width="2.8"/>
-   <circle cx="12" cy="12" r="3" fill="${color}"/></svg>`;
+  const key=reading.id+'Icon';
+  return icons.svg(style[key]||heatIcons[key][1],color,heatCardIconSize);
  }
  const extendedOverviewCard=(index,slots)=>{
   const rows=Math.ceil(slots/2),height=Math.floor((192-4*(rows-1))/rows);

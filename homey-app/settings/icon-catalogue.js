@@ -250,22 +250,12 @@ const items=[
   ...bundledIcons,
 ];
 const bundledAliases=new Map(bundledIcons.map(icon=>[icon.legacyId,icon]));
-// This shape is rasterized in value rules so older panels can use it too.
-const statusDot={id:'status-dot',name:'Statusstip',solid:true,raster:true,
- path:'M 12 2 C 17.52 2 22 6.48 22 12 C 22 17.52 17.52 22 12 22 C 6.48 22 2 17.52 2 12 C 2 6.48 6.48 2 12 2 Z'};
-// Template graphics are uploaded as images rather than sent as firmware icon IDs.
-const templateIcons=[
-{"id":"bed-stretch","name":"Wakker","path":"M 2 12 V 22 M 2 18 H 22 V 22 M 2 21 H 22 M 3 15 H 7 M 10 18 V 14 Q 13 11 16 14 V 18 M 10.5 13 L 7 10 L 5 6 M 15.5 13 L 19 10 L 21 6 M 15.3 8.5 A 2.3 2.3 0 1 1 10.7 8.5 A 2.3 2.3 0 0 1 15.3 8.5"},
-{"id":"radiator","name":"Radiator","path":"M 5 5 H 19 Q 21 5 21 7 V 17 Q 21 19 19 19 H 5 Q 3 19 3 17 V 7 Q 3 5 5 5 Z M 7.5 5 V 19 M 12 5 V 19 M 16.5 5 V 19 M 6 19 V 22 M 18 19 V 22 M 21 9 H 23"},
-{"id":"flow-down-left","name":"Pijl linksonder","path":"M 20 4 L 4 20 M 4 10 L 4 20 L 14 20"},
-{"id":"flow-down-right","name":"Pijl rechtsonder","path":"M 4 4 L 20 20 M 10 20 L 20 20 L 20 10"},
-{"id":"flow-up-right","name":"Pijl rechtsboven","path":"M 4 20 L 20 4 M 10 4 L 20 4 L 20 14"},
-{"id":"flow-up-left","name":"Pijl linksboven","path":"M 20 20 L 4 4 M 4 14 L 4 4 L 14 4"},
-{"id":"flow-down","name":"Stroom omlaag","path":"M 12 3 L 12 21 M 5 14 L 12 21 L 19 14"},
-{"id":"flow-up","name":"Stroom omhoog","path":"M 12 21 L 12 3 M 5 10 L 12 3 L 19 10"},
-].map(icon=>({...icon,raster:true,strokeWidth:2.1}));
-const audioGroupLink={id:'audio-link',name:'Audiogroep',category:'Navigatie',path:'M 10 13.5 L 14 9.5 M 8.5 9.5 L 6 12 A 4 4 0 0 0 11.7 17.7 L 14.2 15.2 M 9.8 8.8 L 12.3 6.3 A 4 4 0 0 1 18 12 L 15.5 14.5'};
+// Keep the existing catalogue views backed by the same selectable entries.
+const statusDot=items.find(icon=>icon.id==='status-dot');
+const templateIcons=items.filter(icon=>icon.raster&&icon!==statusDot);
+const audioGroupLink={id:'audio-link',name:'Audiogroep',category:'Media',path:'M 10 13.5 L 14 9.5 M 8.5 9.5 L 6 12 A 4 4 0 0 0 11.7 17.7 L 14.2 15.2 M 9.8 8.8 L 12.3 6.3 A 4 4 0 0 1 18 12 L 15.5 14.5'};
 const audioGroupUnlink={...audioGroupLink,id:'audio-unlink',name:'Audiogroep ontkoppelen',
  legacyId:audioGroupLink.id,minFirmware:339,path:audioGroupLink.path+' M 4 4 L 20 20'};
+items.push(audioGroupLink,audioGroupUnlink);
 return {items,bundledAliases,statusDot,templateIcons,audioGroupLink,audioGroupUnlink};
 });

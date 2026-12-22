@@ -1,9 +1,9 @@
 /* Waste source selection and shared editor/compiler layout. */
 (function(root, factory) {
- const model=factory();
+ const model=factory(typeof module==='object'&&module.exports?require('./icon-library'):root.IconLibrary);
  if(typeof module==='object'&&module.exports)module.exports=model;
  else root.WasteTemplates=model;
-})(typeof globalThis==='undefined'?this:globalThis,function(){
+})(typeof globalThis==='undefined'?this:globalThis,function(library){
  'use strict';
  const minimumFirmware=329;
  /** Formats the fixed label like the other panel shortcuts. */
@@ -65,16 +65,9 @@
   spaarnelanden:['Spaarnelanden – Afvalwijzer','https://github.com/Nickhoog/spaarnelanden-afvalwijzer'],
   'rad-afval':['RAD Hoeksche Waard','https://github.com/Johnwulp/rad-afval'],
  };
- // Shapes are drawn for the panel's small icon grid, using Dutch waste-label colors.
- const icons={
-  gft:['#86D696','<path d="M4 17C3 8 9 5 20 4c0 11-5 16-12 15l-4 3-2-2 2-3Zm3 1 9-9-1-1-9 9Z" fill-rule="evenodd"/>'],
-  pmd:['#FFAC68','<path d="M5 3h4v3l2 3v12H3V9l2-3zm9 7h7v10l-2 1h-4l-1-1zm0-2 2-3h4l1 3z"/>'],
-  paper:['#83B9FF','<path d="M4 3h11l5 5v13H4zm2 2v14h12v-9h-5V5zm2 8h8v2H8zm0 3h8v2H8z" fill-rule="evenodd"/>'],
-  glass:['#FFD36D','<path d="M9 2h6v5l3 5v9H6v-9l3-5zm0 12v4h6v-4z" fill-rule="evenodd"/>'],
-  textile:['#D9A5F1','<path d="m8 3-6 4 3 6 3-2v10h8V11l3 2 3-6-6-4c-2 3-6 3-8 0Z"/>'],
-  rest:['#DFE6E9','<path d="M8 3h8l1 2h4v2H3V5h4zm-3 6h14l-2 12H7zm4 2v7h2v-7zm4 0v7h2v-7z" fill-rule="evenodd"/>'],
-  other:['#B9C9CF','<path d="M4 4h16v16H4zm2 2v12h12V6zm5 3h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/>'],
- };
+ // Preserve the fraction tint for monochrome replacements.
+ const icons={gft:'#86D696',pmd:'#FFAC68',paper:'#83B9FF',glass:'#FFD36D',
+  textile:'#D9A5F1',rest:'#DFE6E9',other:'#B9C9CF'};
  /** Identifies a local, readable waste source descriptor. */
  const validId=id=>typeof id==='string'&&/^studio-waste-(?:homey|ha):[A-Za-z0-9_.:-]{1,100}$/.test(id);
  /** Lists only waste locations advertised by the selected controller. */
@@ -99,11 +92,12 @@
   const text=(x,y,w,h,size,color)=>({type:'text',fontFamily:'roboto-condensed',fontPixels:size,color,...box(x,y,w,h)});
   const reading=(id,x,y,w,h,size,color)=>({...text(x,y,w,h,size,color),type:'value',
    source:template.device+'|'+id,showLabel:false,showUnit:false});
-  const options=Object.entries(icons).map(([value,[color,shape]])=>{
-   const selected=template.appearance?.[value+'Icon'];
-   if(selected)return {value,icon:selected,color};
-   return {value,
-    svg:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="${color}">${shape}</g></svg>`};
+  const options=Object.entries(icons).map(([value,color])=>{
+   const selected=template.appearance?.[value+'Icon']||'waste-'+value;
+   // Re-selecting a standard fraction keeps the original bitmap path and uses no panel icon slot.
+   if(selected.startsWith('waste-')&&Object.hasOwn(icons,selected.slice(6)))
+    return {value,svg:library.svg(selected,color,24)};
+   return {value,icon:selected,color};
   });
   const barSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="${barWidth}" height="${rows.height}" viewBox="0 0 ${barWidth} ${rows.height}"><rect width="${barWidth}" height="${rows.height}" rx="5" fill="${look.card}"/></svg>`;
   const bars=options.map(({value})=>({value,svg:barSvg}));
