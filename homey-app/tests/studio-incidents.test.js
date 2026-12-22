@@ -559,6 +559,33 @@ test('incident snapshot marks a long UTF-8 sensor name at the existing byte limi
   assert.equal(name.toString(),'é'.repeat(26)+'…');
 });
 
+test('incident icon roles preserve v3 defaults and have stable v4 offsets for both compilers',()=>{
+  for(const base of ['..','../../standalone-studio/vendor/studio']){
+    const Pages=require(base+'/settings/device-pages');
+    const {design}=require(base+'/lib/native/IncidentPage');
+    const {iconCode}=require(base+'/lib/native/encode-views');
+    const panel={count:3,pages:[page]};
+    const layout=(appearance,build=372)=>design(panel,{kind:'incidents',appearance},state,[page],page,build,
+      id=>id==='custom-test'?224:id);
+    const original=layout({});
+    assert.equal(original.length,44);
+    assert.deepEqual(original,layout({},371));
+    const keys=['unavailableIcon','batteryIcon','alarmIcon','externalIcon','recentIcon','allIcon','deviceIcon',
+      'backIcon','moreIcon','nextIcon','previousIcon','dismissIcon','confirmIcon','permanentIcon'];
+    assert.deepEqual(Pages.appearanceIconFields('incidents'),keys);
+    for(const [index,key] of keys.entries()){
+      const look={[key]:'sun'};
+      assert.throws(()=>layout(look,371),/0\.3\.372/);
+      const record=layout(look);
+      const icons=Buffer.alloc(14,255);
+      icons[index]=iconCode('sun');
+      assert.deepEqual(record,Buffer.concat([Buffer.of(0x84),original.subarray(1),icons]));
+    }
+    assert.equal(layout({deviceIcon:'custom-test'})[50],224);
+    assert.throws(()=>layout({allIcon:'missing-test-icon'}),/kleuren en iconen/);
+  }
+});
+
 test('placed incident durations have the same default and layout in both Studio compilers',()=>{
   for(const base of ['..','../../standalone-studio/vendor/studio']){
     const Pages=require(base+'/settings/device-pages');

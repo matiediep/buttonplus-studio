@@ -289,6 +289,8 @@ Geef de storingspagina bij het toevoegen of later een eigen naam via **Instellin
 
 Bewerk de paginaknop rechtstreeks in **Storingen → Instellingen → Paginaknop**. Bij een vrije indeling kun je daar ook de objectenlijst openen.
 
+Onder **Storingen → Weergave → Iconen** wijzig je de iconen voor categorieën, meldingen, navigatie en afmelden. Met **Standaardicoon herstellen** krijgt een melding weer het icoon van het apparaat of de bron. Is dat niet beschikbaar, dan verschijnt het categorie-icoon. Voor aangepaste iconen heb je paneelfirmware 0.3.372 of nieuwer nodig.
+
 Kies in **Storingen → Instellingen → Storingscategorieën** welke storingen je wilt zien. Onder **Afmelden** stel je de automatische afmeldtermijn in. Open **Notificatie-instellingen** voor de duur van Recent en de rode balk. Kies daar of de rode balk alle actieve
 meldingen of alleen urgente meldingen toont. Vanaf paneelfirmware
 0.3.294 is **Alle actieve meldingen** de standaard bij een plaatsing vanuit

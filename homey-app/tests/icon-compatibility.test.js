@@ -439,7 +439,7 @@ for(const dir of editions)test(dir+' exposes template defaults in visible picker
     ...Object.values(pages.templateStyle({kind:'energy'}).energyFaces).map(face=>face.icon),
     'audio-link','audio-unlink','bed-stretch','radiator','status-dot','power-grid','target-temperature','energy-price',
     ...['down-left','down-right','up-left','up-right','down','up','charge','discharge'].map(direction=>'flow-'+direction),
-    waste.icon,
+    ...pages.incidentIconFields.map(field=>field.icon),waste.icon,
   ];
   for(const id of defaults.filter(Boolean))assert(visible.has(id),id);
   for(const largeText of [false,true]){

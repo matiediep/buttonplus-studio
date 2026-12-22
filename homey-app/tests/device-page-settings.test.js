@@ -128,19 +128,24 @@ for(const edition of editions){
   const context=vm.createContext({
    DevicePages,pg,panel,template,state:{pageTemplates:[template],panels:[panel]},
    catalog:{homey:true,incidents:[{key:'one',generation:'initial',category:'homey:battery',startedAt:Date.now()-1000,name:'Een buitengewoon lange naam voor een bedrade Garagesensor met batterij',detail:'9%',area:'Garage',icon:'door'}]},
-   esc:String,studioT:String,IconLibrary:{get:()=>null},iconImage:()=>'',overviewNameFont:()=>1,previewFirmwareSupports:()=>true,
+   esc:String,studioT:String,IconLibrary:{get:id=>({id})},iconImage:id=>'<img data-icon="'+id+'">',overviewNameFont:()=>1,previewFirmwareSupports:()=>true,
    screenHTML:(_screen,_style,{content})=>content,devicePagePreviewBars:(_panel,keys)=>JSON.stringify(keys),render:()=>{},
    api:async(method,route,body)=>{calls.push([method,route,body.key,body.generation]);return {dismissed:true};},
   });
   vm.runInContext(feature,context);
   const preview=()=>vm.runInContext('incidentPagePreview(panel,pg,template,false,true)',context);
   assert.match(preview(),/data-value="incident:category:recent"[\s\S]*data-value="incident:category:homey:battery"/);
+  template.appearance={recentIcon:'sun',batteryIcon:'camera',dismissIcon:'tv'};
+  assert.match(preview(),/data-icon="sun"[^]*data-icon="camera"/);
   await vm.runInContext("navigateIncidentPagePreview('incident:category:recent',panel,pg)",context);
   assert.match(preview(),/data-value="incident:item:0"/);
   assert.match(preview(),/visual-incident-tile-status[^>]*>Batterij laag/);
   assert.match(preview(),/visual-incident-tile hy-nostyle/);
   assert.match(preview(),/…<\/span>/);
   await vm.runInContext("navigateIncidentPagePreview('incident:item:0',panel,pg)",context);
+  assert.match(preview(),/data-icon="door"/);
+  template.appearance.deviceIcon='info';
+  assert.match(preview(),/data-icon="info"[^]*incident:dismiss[^]*"tv"/);
   assert.match(preview(),/visual-incident-detail-name/);
   assert.match(preview(),/…<\/span>/);
   assert.match(preview(),/incident-dismiss/);

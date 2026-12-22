@@ -1,5 +1,5 @@
 #include "panel_notifications.h"
-#include "panel_incidents.h"
+#include "panel_incidents_internal.h"
 #include "panel_design.h"
 #include "panel_http_incidents.h"
 #include "font_fit.h"
@@ -19,7 +19,15 @@ unsigned texture_find_icon(const char *id) {
 }
 
 
-static uint8_t layout[INCIDENT_HOURS_CONFIG_SIZE]={1,8,7,1,4,3,4,5,6};
+// Limit the host fixture to catalog icons, leaving invalid and missing custom slots free.
+bool texture_icon_valid(unsigned icon){
+    static const char *const icons[] = {
+#include "studio_icon_ids.inc"
+    };
+    return icon<sizeof(icons)/sizeof(*icons)&&icons[icon];
+}
+
+static uint8_t layout[INCIDENT_ICONS_CONFIG_SIZE]={1,8,7,1,4,3,4,5,6};
 static size_t layout_size=INCIDENT_CONFIG_SIZE;
 static uint32_t token=0x30402010;
 static unsigned sends;
@@ -665,6 +673,25 @@ int main(int argc,char **argv){
     test_generation(2,200);
     assert(panel_incidents_objects(2,objects,&background)==14);
     assert(objects[0].font_family==2 && objects[0].size==21);
+    // v4 uses the same icons on the display and buttons and validates all optional bytes.
+    layout[0]=0x84;
+    layout_size=INCIDENT_ICONS_CONFIG_SIZE;
+    layout[CFG_RECENT_HOURS]=72;
+    memset(layout+ICON_UNAVAILABLE,ICON_DEFAULT,layout_size-ICON_UNAVAILABLE);
+    layout[ICON_UNAVAILABLE]=texture_find_icon("sun");
+    layout[ICON_BACK]=texture_find_icon("camera");
+    assert(layout_size==58 && panel_incidents_valid_config(layout,layout_size,2));
+    assert(!panel_incidents_valid_config(layout,layout_size-1,2));
+    layout[ICON_PERMANENT]=254;
+    assert(!panel_incidents_valid_config(layout,layout_size,2));
+    layout[ICON_PERMANENT]=ICON_DEFAULT;
+    assert(panel_incidents_objects(2,objects,&background)==14);
+    assert(objects[1].icon==texture_find_icon("sun") && panel_incidents_button(2,3)->icon==objects[1].icon);
+    assert(panel_incidents_button(2,8)->icon==texture_find_icon("camera"));
+    assert(objects[4].icon==texture_find_icon("battery-25"));
+    layout[0]=1;
+    layout_size=INCIDENT_CONFIG_SIZE;
+    assert(panel_incidents_objects(2,objects,&background)==14);
     assert(objects[1].icon==texture_find_icon("warning") && objects[1].size==34);
     assert_unavailable_ink(objects[1].color);
     assert_unavailable_ink(panel_incidents_button(2,3)->color);
@@ -707,6 +734,17 @@ int main(int argc,char **argv){
     assert(panel_incidents_click(2,3,&destination));
     assert(panel_incidents_objects(2,objects,&background)==7);
     assert(!strcmp(objects[0].text,"Batterij laag"));
+    layout[0]=4;
+    layout_size=INCIDENT_ICONS_CONFIG_SIZE;
+    layout[ICON_DEVICE]=texture_find_icon("tv");
+    layout[ICON_DISMISS]=texture_find_icon("sun");
+    assert(panel_incidents_objects(2,objects,&background)==7);
+    assert(objects[1].icon==texture_find_icon("tv"));
+    assert(panel_incidents_button(2,3)->icon==texture_find_icon("sun"));
+    layout[0]=1;
+    layout[CFG_RECENT_HOURS]=0;
+    layout_size=INCIDENT_CONFIG_SIZE;
+    assert(panel_incidents_objects(2,objects,&background)==7);
     assert(objects[1].icon==texture_find_icon("door") && objects[1].x==31);
     assert(objects[2].type==INCIDENT_DEVICE_NAME && objects[2].height==44);
     assert(!strcmp(objects[3].text,"Woonkamer · Sinds 11:14"));

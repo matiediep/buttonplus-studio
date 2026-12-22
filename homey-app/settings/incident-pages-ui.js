@@ -297,7 +297,7 @@ function incidentTilesMarkup(title,counter,items,selectors,offset,style,showCoun
   <div class="visual-light-title"><span class="visual-incident-title-text"${showCounts?' data-compose-preview-title':''}>${esc(title)}</span><span class="visual-light-page">${esc(counter)}</span></div>
   ${bulkAction?`<${interactive?'button':'span'} class="visual-incident-bulk hy-nostyle" style="color:${esc(style.on)}"
     ${interactive?'type="button" data-action="device-page-preview" data-value="incident:bulk-open"':''}>
-   ${iconImage('check',style.on)} ${esc(bulkAction.label)}</${interactive?'button':'span'}>`:''}
+   ${iconImage(style.dismissIcon,style.on)} ${esc(bulkAction.label)}</${interactive?'button':'span'}>`:''}
   ${message?`<span class="visual-incident-message">${esc(message)}</span>`:''}
   ${pagingIcon?`<span class="visual-incident-next" aria-hidden="true">${iconImage(pagingIcon,DevicePages.lampOverviewStyle.next)}</span>`:''}
   ${items.map((item,index)=>{
@@ -340,6 +340,12 @@ function incidentDetailMarkup(incident,style,heading,hint=''){
  </div>`;
 }
 
+/** Keep source artwork unless the page explicitly overrides the icon for all entries. */
+function incidentEntryIcon(style,tone,item){
+ const category=style[DevicePages.incidentIconFields[tone-1].key];
+ return item?style.deviceIcon||IconLibrary.get(item.icon)?.id||category:category;
+}
+
 /** Renders the configured incident page and its available actions. */
 function incidentPagePreview(p,pg,template,compact,interactive){
  const slots=DevicePages.layout(p);
@@ -363,12 +369,12 @@ function incidentPagePreview(p,pg,template,compact,interactive){
    reading:item.detail||title,
    status:recent?title:tone>2?item.detail||title:undefined,
    percentage:tone===2?/(?:^| )(\d+(?:[.,]\d+)?%)$/.exec(item.detail||'')?.[1]:undefined,
-   icon:IconLibrary.get(item.icon)?.id||DevicePages.incidentIcons[tone]};
+   icon:incidentEntryIcon(style,tone,item)};
  }):[recentIncidentCategory,...(allList?[allIncidentCategory]:[]),...ids].map(id=>{
   const tone=DevicePages.incidentTone(id);
   return {id,name:label(id),stale:stale.has(id),
    reading:catalog.incidentsOnPanel?'—':stale.has(id)?studioT('Bronstatus onbekend'):String((id===allIncidentCategory?incidentPreviewBulkEntries(ids,id,incidents,recentHours):incidentPreviewEntries(ids,id,incidents,recentHours)).length),
-   icon:id===recentIncidentCategory?'clock':id===allIncidentCategory?'menu':DevicePages.incidentIcons[tone],iconColor:DevicePages.incidentColors[id===allIncidentCategory?4:tone]};
+   icon:id===recentIncidentCategory?style.recentIcon:id===allIncidentCategory?style.allIcon:incidentEntryIcon(style,tone),iconColor:DevicePages.incidentColors[id===allIncidentCategory?4:tone]};
  });
  const selectors=slots.select.length;
  const offset=incidentPreviewSelectOffset(p,selectors,category,entries.length);
@@ -389,20 +395,21 @@ function incidentPagePreview(p,pg,template,compact,interactive){
  const permanentKey=permanent?(recent&&!incident&&selectors===2?1:slots.select[1]||slots.next):0;
  const mainKey=permanentKey<=2?permanentKey:0;
  const options={};
- if(permanentKey>2)options[permanentKey]=['incident:permanent-open',studioT('Nooit meer'),'alarm',style.on,'incident-dismiss'];
- if(bulkAction&&(offset||all))options[slots.select[0]]=['incident:bulk-open',bulkLabel,'check',style.on,'incident-dismiss'];
- if(incident&&slots.actions[0])options[slots.actions[0]]=['incident:dismiss',studioT('Afmelden'),'check',style.on,'incident-dismiss'];
- if(cursor.bulk&&!cursor.bulkSending)options[slots.actions[0]]=['incident:bulk-confirm',studioT('Bevestigen'),'check',style.on,'incident-dismiss'];
+ if(permanentKey>2)options[permanentKey]=['incident:permanent-open',studioT('Nooit meer'),style.permanentIcon,style.on,'incident-dismiss'];
+ if(bulkAction&&(offset||all))options[slots.select[0]]=['incident:bulk-open',bulkLabel,style.dismissIcon,style.on,'incident-dismiss'];
+ if(incident&&slots.actions[0])options[slots.actions[0]]=['incident:dismiss',studioT('Afmelden'),style.dismissIcon,style.on,'incident-dismiss'];
+ if(cursor.bulk&&!cursor.bulkSending)options[slots.actions[0]]=['incident:bulk-confirm',studioT('Bevestigen'),style.confirmIcon,style.on,'incident-dismiss'];
  if(!all&&!incident&&!cursor.bulk)rooms.forEach((item,index)=>{
   options[slots.select[index+offset]]=[item.key?'incident:item:'+index:'incident:category:'+item.id,item.name,item.icon,item.iconColor,'incident'];
  });
  const paging=!incident&&!cursor.bulk&&sheets>1;
- const pagingIcon=sheets===2&&sheet===1?'previous':'next';
- if(slots.back)options[slots.back]=['incident:back',studioT('Terug'),'back',style.back,'arrow'];
+ const previous=sheets===2&&sheet===1;
+ const pagingIcon=previous?style.previousIcon:style.nextIcon;
+ if(slots.back)options[slots.back]=['incident:back',studioT('Terug'),style.backIcon,style.back,'arrow'];
  if((all||mainKey===2)&&paging&&(slots.next>2||sheet+1<sheets)){
-  options[slots.next>2?slots.next:slots.back]=['incident:next',studioT('Meer'),DevicePages.moreArrow.icon,DevicePages.moreArrow.color,'arrow'];
+  options[slots.next>2?slots.next:slots.back]=['incident:next',studioT('Meer'),style.moreIcon,DevicePages.moreArrow.color,'arrow'];
  }else if(!all&&paging&&slots.next>2){
-  options[slots.next]=['incident:next',studioT(pagingIcon==='previous'?'Vorige':'Volgende'),pagingIcon,DevicePages.lampOverviewStyle.next,'arrow'];
+  options[slots.next]=['incident:next',studioT(previous?'Vorige':'Volgende'),pagingIcon,DevicePages.lampOverviewStyle.next,'arrow'];
  }
  const heading=category?label(category):pg?.name||template.name;
  const message=rooms.length?'':studioT(catalog.incidentsOnPanel?'Actuele meldingen staan op het paneel':
@@ -412,11 +419,11 @@ function incidentPagePreview(p,pg,template,compact,interactive){
   if(mainKey===Number(side)+1)return `<button type="button" class="${cls}" data-action="device-page-preview" data-value="incident:permanent-open" aria-label="${esc(studioT('Nooit meer'))}">${ring}</button>`;
   if(!side&&bulkOnDisplay)return `<button type="button" class="${cls}" data-action="device-page-preview" data-value="incident:bulk-open" aria-label="${esc(bulkLabel)}">${ring}</button>`;
   if(!sidePaging)return `<span class="${cls}" aria-hidden="true">${ring}</span>`;
-  const label=studioT(side&&pagingIcon==='next'?'Volgende':'Vorige');
+  const label=studioT(side&&!previous?'Volgende':'Vorige');
   return `<button type="button" class="${cls}" data-action="device-page-preview" data-value="incident:${side?'next':'previous'}" aria-label="${esc(label)}">${ring}</button>`;
  }:undefined;
  const hint=mainKey?`<${interactive?'button':'span'} class="visual-incident-bulk hy-nostyle" style="color:${esc(style.on)};${mainKey===2?'left:auto;right:5.94%;':''}${incident||all?'top:91%;height:9%;':''}"
-  ${interactive?'type="button" data-action="device-page-preview" data-value="incident:permanent-open"':''}>${iconImage('alarm',style.on)} ${esc(studioT('Nooit meer'))}</${interactive?'button':'span'}>`:'';
+  ${interactive?'type="button" data-action="device-page-preview" data-value="incident:permanent-open"':''}>${iconImage(style.permanentIcon,style.on)} ${esc(studioT('Nooit meer'))}</${interactive?'button':'span'}>`:'';
  const content=cursor.bulk?incidentBulkMarkup(cursor,style,renamed):all?incidentAllMarkup(rooms,sheet,sheets,style,message,hint):incident?incidentDetailMarkup(incident,style,label(incident.category),hint):
   incidentTilesMarkup(mainKey?'':heading,mainKey===2?'':`${sheet+1} / ${sheets}`,rooms,selectors,tileOffset,style,!category,interactive,message,sidePaging?pagingIcon:undefined,bulkOnDisplay,hint);
  return `<div class="device device-panel-typography ${compact?'compact':''}" data-device-page-preview data-device-preview-panel="${esc(p.id||'')}"
@@ -431,7 +438,7 @@ function incidentAllMarkup(rows,sheet,sheets,style,message,hint=''){
   <div class="visual-light-title"><span>${esc(studioT('Alles'))}</span><span class="visual-light-page">${sheet+1} / ${sheets}</span></div>
   ${rows.map((row,index)=>{
    const tone=DevicePages.incidentTone(row.category);
-   const icon=IconLibrary.get(row.icon)?.id||DevicePages.incidentIcons[tone];
+   const icon=incidentEntryIcon(style,tone,row);
    return `<div class="visual-incident-line" style="top:${(52+index*24)/2.4}%;background:${esc(style.card)}">
     ${iconImage(icon,DevicePages.incidentColors[tone===1?1:0])}<span>${esc(row.name)}</span></div>`;
   }).join('')}
