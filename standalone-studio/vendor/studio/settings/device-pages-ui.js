@@ -4297,6 +4297,15 @@ function copyModuleSettings(item,templates){
  return copy;
 }
 
+/** Prepare independent settings before validating a page and its associated designs together. */
+function pageTemplateDraft(pg,existing,values){
+ const remoteLegacy=typeof sharedPanelEditor!=='undefined'&&sharedPanelEditor&&!existing.id.startsWith(moduleSettingsPrefix);
+ const shared=remoteLegacy||state.panels.some(p=>p.pages.some(q=>q!==pg&&q.templateId===existing.id));
+ const item=shared?copyModuleSettings(values,state.pageTemplates):values;
+ const pageTemplates=shared?[...state.pageTemplates,item]:state.pageTemplates.map(t=>t===existing?item:t);
+ return {item,pageTemplates,shared};
+}
+
 /** Detach a previously shared module on its first edit. Validate before mutating any page. */
 function pageModuleChange(pg,existing,values,showError){
  const target=panel();
@@ -4305,10 +4314,7 @@ function pageModuleChange(pg,existing,values,showError){
   showError('Kies een bruikbaar paginasjabloon.');
   return;
  }
- const remoteLegacy=typeof sharedPanelEditor!=='undefined'&&sharedPanelEditor&&!existing.id.startsWith(moduleSettingsPrefix);
- const shared=remoteLegacy||state.panels.some(p=>p.pages.some(q=>q!==pg&&q.templateId===existing.id));
- const item=shared?copyModuleSettings(values,state.pageTemplates):values;
- const pageTemplates=shared?[...state.pageTemplates,item]:state.pageTemplates.map(t=>t===existing?item:t);
+ const {item,pageTemplates,shared}=pageTemplateDraft(pg,existing,values);
  const pages=shared?target.pages.map(q=>q===pg?{...q,templateId:item.id}:q):target.pages;
  const error=panelPagesError(target,{...target,pages},{...state,pageTemplates});
  if(error){showError(error);return;}

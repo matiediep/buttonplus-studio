@@ -515,7 +515,13 @@ async function run() {
                      buttonSheetAppearance:{icon:'sun',colorId:'soft-green',labelColorId:'soft-red'}},
                     sheet('second','new-top','new-middle'),sheet('third','new-top','middle'),{...other,modules:[null,null,null]}
                 ]}]};
-            for(const [edition,compile] of compilers.entries())for(const caption of ['', 'Meer']){
+            for(const [edition,compile] of compilers.entries())for(const linked of [false,true])for(const caption of ['', 'Meer']){
+                const parent=group.panels[0].pages[0];
+                group.pageTemplates=linked?[{id:'starter',kind:'fixed',name:'Home',screen:parent.screen,modules:parent.modules}]:[];
+                // Only free pages have an implicit next action on the right main key.
+                parent.navigation=linked?{2:'other'}:undefined;
+                if(linked)parent.templateId='starter';
+                else delete parent.templateId;
                 const current={info:{...hardware.info,firmware:'0.3.371'}};
                 const appearance=group.panels[0].pages[0].buttonSheetAppearance;
                 if(caption)appearance.label=caption;
