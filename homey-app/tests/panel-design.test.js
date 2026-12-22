@@ -2208,18 +2208,40 @@ for(const edition of editions){
    assert.equal(model.appearance,undefined);
   }
  });
- test(edition+' keeps covering actions with their device and stops a held test even after redraw',async()=>{
+ test(edition+' stages one shared gesture set from the first customized covering without changing the saved design',()=>{
+  const {ui,p,pg}=fixture();
+  const model={kind:'cover',name:'Raambekleding',id:'cover'};
+  ui.state.pageTemplates.push(model);
+  const choices=['detail','toggle','open','none'];
+  const devices=['a','b','c'].map(id=>({id,coverType:'blind',actions:['open','close',null,null]}));
+  devices[1].coverPress=choices;
+  devices[2].coverPress=['detail','toggle','close','none'];
+  Object.assign(pg,{templateId:model.id,screen:null,devices});
+  let changes=0;
+  Object.assign(ui,{panelId:p.id,lastSavedRevision:0,mark(){changes++;}});
+  ui.trackPanelSession();
+  ui.trackPanelSession();
+  assert.equal(changes,1);
+  for(const device of devices)assert.deepEqual(device.coverPress,choices);
+  assert.equal(ui.retainCoverActions(devices,[],pg),false);
+  const original=vm.runInContext('panelSession.baseline.panels[0].pages[0].devices',ui);
+  assert.equal(original[0].coverPress,undefined);
+  assert.equal(original[2].coverPress[2],'close');
+ });
+ test(edition+' shares covering actions across the page and stops a held test even after redraw',async()=>{
   const {ui,p,pg}=fixture();
   const model={kind:'cover',name:'Raambekleding',id:'cover'};
   ui.state.pageTemplates.push(model);
   const blind={id:'a|state',status:'a|state',name:'A',coverType:'blind',actions:['open','close',null,'cover|a|state|idle']};
-  const shade={...blind,id:'b|state',name:'B',actions:['open','close',null,null]};
+  const shade={...blind,id:'b|state',name:'B',actions:['open','close',null,'cover|b|state|idle']};
   Object.assign(pg,{templateId:model.id,screen:null,devices:[blind,shade],returnPage:'b'});
+  assert.match(ui.panelInspector(p,pg,false),/Knopacties/);
   ui.inspectDesignKey(2,'A',blind.id);
   await ui.panelDesignAction({},'module-tab','actions');
   const html=ui.panelInspector(p,pg,false);
   assert.match(html,/Knopacties[^]*1× indrukken[^]*2× indrukken[^]*3× indrukken[^]*Lang indrukken/);
   assert.equal(html.match(/data-cover-press=/g).length,4);
+  assert.doesNotMatch(html,/<strong>A<\/strong>/);
   assert.equal(html.match(/Bewegen tot loslaten/g).length,1);
   assert.match(ui.panelTestBar(p,pg),/1× indrukken · Detailpagina[^]*2× indrukken · Openen \/ sluiten/);
   const set=(coverPress,value)=>ui.changeCoverAction({dataset:{coverPress},value});
@@ -2231,7 +2253,16 @@ for(const edition of editions){
   const ordered=[{...shade},{...blind,coverPress:undefined}];
   ui.retainCoverActions(ordered,[],pg);
   assert.deepEqual(ordered[1].coverPress,['detail','toggle','close','move']);
-  assert.equal(ordered[0].coverPress,undefined);
+  assert.deepEqual(ordered[0].coverPress,blind.coverPress);
+  assert.deepEqual(shade.coverPress,blind.coverPress);
+  const added={...shade,id:'c',coverPress:undefined};
+  const group={id:'g',members:[blind.id,added.id]};
+  ui.retainCoverActions([...ordered,added],[group],pg);
+  assert.deepEqual(group.coverPress,blind.coverPress);
+  assert.deepEqual(added.coverPress,blind.coverPress);
+  added.actions=['open','close',null,null];
+  ui.retainCoverActions([...ordered,added],[group],pg);
+  for(const entry of [...ordered,added,group])assert.deepEqual(entry.coverPress,['detail','toggle','close','none']);
   const commands=[],button={isConnected:true};
   let now=0;
   Object.assign(ui,{performance:{now:()=>now},clearTimeout,clearInterval,capabilityFor:()=>({value:'open'}),
@@ -2246,10 +2277,13 @@ for(const edition of editions){
    await new Promise(done=>setImmediate(done));
   }
   assert.deepEqual(commands,['close',blind.actions[3],'open',blind.actions[3],'close',blind.actions[3]]);
+  shade.actions[3]=null;
+  ui.retainCoverActions(pg.devices,[],pg);
   ui.inspectDesignKey(3,'B',shade.id);
   await ui.panelDesignAction({},'module-tab','actions');
   assert.doesNotMatch(ui.panelInspector(p,pg,false),/Bewegen tot loslaten/);
-  assert.equal(shade.coverPress,undefined);
+  assert.deepEqual(shade.coverPress,['detail','toggle','close','none']);
+  assert.deepEqual(blind.coverPress,shade.coverPress);
   Object.assign(shade,{coverType:'shutter',id:'b|windowcoverings_state'});
   ui.catalog={devices:[{id:'b',name:'B',class:'shutter',capabilities:[
    {id:'windowcoverings_state',getable:true,setable:true,values:['up','down','idle'].map(id=>({id}))}

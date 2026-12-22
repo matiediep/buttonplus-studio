@@ -136,6 +136,12 @@ function trackPanelSession(){
  if(view!=='config'){panelSession=null;return;}
  if(panelSession?.id===panelId)return;
  panelSession={id:panelId,baseline:structuredClone(state),revision:lastSavedRevision};
+ // Stage older per-button differences after the discard point, never in the applied design.
+ let updated=false;
+ for(const pg of panel()?.pages||[]){
+  if(pg.devices?.length&&DevicePages.pageKind(state,pg)==='cover'&&retainCoverActions(pg.devices,pg.deviceGroups,pg))updated=true;
+ }
+ if(updated)mark();
 }
 
 /** Count staged changes and the open editor once, independently of placement status. */
@@ -1048,49 +1054,48 @@ async function completePanelActionFields(draft,action,side,gesture){
 const coverActionNames={none:'Geen actie',detail:'Detailpagina',open:'Openen',close:'Sluiten',
  toggle:'Openen / sluiten',move:'Bewegen tot loslaten'};
 
-/** Only a selected overview device or group owns these settings, never the navigation keys. */
+/** Target only the selected tile when testing an actual button. */
 function selectedCover(pg){
  if(!panelDesign.deviceId||panelDesign.slot<2||DevicePages.pageKind(state,pg)!=='cover')return;
- const tile=DevicePages.overviewDevices(pg).find(device=>device.id===panelDesign.deviceId);
- if(!tile)return;
- // Earlier designs discarded the shutter's Stop command. Recover only that binding by source ID.
- const members=tile.groupMembers||[tile];
- if(!members.some(item=>item.coverType==='shutter'&&!item.actions[3]))return tile;
- const available=DevicePages.coverDevices(catalog.devices);
- const refreshed=members.map(item=>{
-  if(item.coverType!=='shutter'||item.actions[3])return item;
-  const stop=available.find(current=>current.id===item.id)?.actions[3];
-  return stop?{...item,actions:[...item.actions.slice(0,3),stop]}:item;
- });
- return tile.groupMembers?{...tile,actions:refreshed[0].actions,groupMembers:refreshed}:refreshed[0];
+ return DevicePages.overviewDevices(pg).find(device=>device.id===panelDesign.deviceId);
 }
 
-/** Show only gestures supported by the selected tile, in the hardware's order. */
-function coverActionFields(device){
- const values=DevicePages.coverGestures(device);
- return `<strong>${esc(device.name)}</strong>`+DevicePages.navigationGestures.map((gesture,i)=>
-  pageTemplateField(panelGestureLabels[gesture],`<select data-cover-press="${gesture}">
-   ${DevicePages.coverOptions(device,gesture).map(key=>actionOption(key,studioT(coverActionNames[key]),values[i])).join('')}
+/** Recover missing Stop bindings from the local catalogue without editing the saved page. */
+function coverActionControls(pg){
+ const devices=pg.devices||[];
+ let stops;
+ const members=devices.map(item=>{
+  if(item.coverType!=='shutter'||item.actions[3])return item;
+  stops??=new Map(DevicePages.coverDevices(catalog.devices).map(device=>[device.id,device.actions[3]]));
+  const stop=stops.get(item.id);
+  return stop?{...item,actions:[...item.actions.slice(0,3),stop]}:item;
+ });
+ return coverPageControls(members,pg);
+}
+
+/** Offer the intersection of supported actions, independently of the selected button. */
+function coverActionFields(pg){
+ const controls=coverActionControls(pg);
+ const values=DevicePages.coverGestures(controls);
+ const disabled=controls.groupMembers.length?'':' disabled';
+ return DevicePages.navigationGestures.map((gesture,i)=>
+  pageTemplateField(panelGestureLabels[gesture],`<select data-cover-press="${gesture}"${disabled}>
+   ${DevicePages.coverOptions(controls,gesture).map(key=>actionOption(key,studioT(coverActionNames[key]),values[i])).join('')}
   </select>`)).join('');
 }
 
-/** Update the page draft by identity so sorting and switching tabs never reassign a key. */
+/** Apply one gesture to the page draft and refresh the selected button test. */
 function changeCoverAction(input){
- const pg=page(),device=selectedCover(pg);
- const gesture=input.dataset.coverPress;
+ const pg=page(),gesture=input.dataset.coverPress;
+ if(panelDesign.draft||DevicePages.pageKind(state,pg)!=='cover'||!pg.devices?.length)return;
  const index=DevicePages.navigationGestures.indexOf(gesture);
- if(!device||index<0||!DevicePages.coverOptions(device,gesture).includes(input.value))return;
- const owner=(device.groupMembers?pg.deviceGroups:pg.devices).find(item=>item.id===device.id);
- const actions=DevicePages.coverGestures(device);
+ const controls=coverActionControls(pg);
+ if(index<0||!DevicePages.coverOptions(controls,gesture).includes(input.value))return;
+ const actions=DevicePages.coverGestures(controls);
  if(actions[index]===input.value)return;
  actions[index]=input.value;
- if(input.value==='move'){
-  for(const member of device.groupMembers||[device]){
-   const saved=pg.devices.find(item=>item.id===member.id);
-   if(saved!==member)saved.actions=member.actions;
-  }
- }
- DevicePages.setCoverGestures(owner,device,actions);
+ if(actions[3]==='move')controls.groupMembers.forEach((member,i)=>{pg.devices[i].actions=member.actions;});
+ applyCoverActions(pg.devices,pg.deviceGroups,actions);
  mark();
  const bar=$('.compose-tests');
  if(bar)bar.outerHTML=panelTestBar(panel(),pg);
@@ -1163,8 +1168,7 @@ function moduleInspector(p,pg,part){
  const fallback=pg.returnPage?returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage):'';
  if(readyMade){
   const sections=moduleBehaviorSections(values);
-  const cover=!panelDesign.draft&&selectedCover(pg);
-  if(cover)sections.push(['cover-actions','Knopacties',coverActionFields(cover)]);
+  if(kind==='cover')sections.push(['cover-actions','Knopacties',coverActionFields(pg)]);
   if(fallback)sections.unshift(['return','Terugkeerpagina',`<div data-compose-return>${fallback}</div>`]);
   const inline=inlinePageSettings(template)&&!panelDesign.draft;
   if(inline)sections.unshift(['general','Algemeen',panelPageNameField(pg)+pageDeleteControl(pg)],

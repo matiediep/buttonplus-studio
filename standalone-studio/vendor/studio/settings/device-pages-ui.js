@@ -277,20 +277,29 @@ function lampOverviewFields(item){
  return lampReadingField(item)+lampPressField(item);
 }
 
-/** Keep gestures with the same device or group when editing its name, members or order. */
+/** Resolve one set of gestures for every covering, including grouped devices. */
+function coverPageControls(devices,previous){
+ const saved=DevicePages.overviewDevices(previous).find(tile=>tile.coverPress);
+ return {groupMembers:devices,coverPress:saved?.coverPress};
+}
+
+/** Keep the existing per-entry firmware contract while sharing one choice across the page. */
+function applyCoverActions(devices,groups,actions){
+ let changed=false;
+ const tiles=groups?.length?new Map(DevicePages.overviewDevices({devices,deviceGroups:groups}).map(tile=>[tile.id,tile])):null;
+ for(const owner of [...devices,...(groups||[])]){
+  const before=owner.coverPress;
+  DevicePages.setCoverGestures(owner,owner.actions?owner:tiles.get(owner.id),actions);
+  if(before?.join()!==owner.coverPress?.join())changed=true;
+ }
+ return changed;
+}
+
+/** Carry the page choices over to new devices and groups, dropping unsupported actions everywhere. */
 function retainCoverActions(devices,groups,previous){
- const saved=new Map([...previous.devices,...(previous.deviceGroups||[])].map(item=>[item.id,item.coverPress]));
- for(const device of devices){
-  const actions=saved.get(device.id);
-  if(actions)DevicePages.setCoverGestures(device,device,actions);
- }
- if(groups?.length){
-  const tiles=new Map(DevicePages.overviewDevices({devices,deviceGroups:groups}).map(tile=>[tile.id,tile]));
-  for(const group of groups){
-   const actions=saved.get(group.id);
-   if(actions&&tiles.has(group.id))DevicePages.setCoverGestures(group,tiles.get(group.id),actions);
-  }
- }
+ if(!devices.length)return false;
+ const controls=coverPageControls(devices,previous);
+ return applyCoverActions(devices,groups,DevicePages.coverGestures(controls));
 }
 
 /** Select the covering overview reading without changing the controls on the detail page. */
@@ -1834,7 +1843,7 @@ function placeTemplatePage(target,template,{existing,name,devices,deviceGroups,r
    throw Error('Voor raambekleding is nieuwere paneelfirmware nodig.');
   next.returnPage=returnPage;
   next.devices=template.kind==='lamp'?DevicePages.lampDevices(template,devices):devices;
-  if(template.kind==='cover'&&existing)retainCoverActions(next.devices,deviceGroups,existing);
+  if(template.kind==='cover')retainCoverActions(next.devices,deviceGroups,existing||{});
   if(deviceGroups?.length)next.deviceGroups=deviceGroups;
   else delete next.deviceGroups;
  }
