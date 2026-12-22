@@ -56,6 +56,10 @@ class CoveringsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cover_button_action(shutter, keys, 5, 2, False), f"set|{position}|50")
         for key, amount in ((5, 25), (6, 50), (7, 75)):
             self.assertEqual(cover_button_action(shutter, keys, key, 2), f"set|{position}|{amount}")
+        manual = {"slots": ["half", None, "close", "quarter", None, "tilt", "open"]}
+        for key, command in enumerate([cover["actions"][2], None, cover["actions"][1],
+                                       f"set|{position}|25", None, None, cover["actions"][0]], 3):
+            self.assertEqual(cover_button_action(cover, keys + [8, 9], key, 2, layout=manual), command)
         self.assertEqual(cover_button_action(shutter, keys, 1, 20), f"adjust|{position}|5")
         self.assertEqual(cover_button_action(shutter, keys, 2, 21), f"adjust|{position}|-5")
         self.assertEqual(cover_button_action(cover, keys, 6, 2), f"cover|{status}|stop")

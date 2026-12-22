@@ -1131,7 +1131,7 @@ function coverDetailTests(p,pg,cursor){
  const lang=DevicePages.coverLabels[studioLanguage]||DevicePages.coverLabels.en;
  const side=key.action.startsWith('cover-side:');
  const number=Number(key.action.split(':')[1]);
- const control=side?null:DevicePages.coverButtons(device,p).find(item=>item.key===number);
+ const control=side?null:DevicePages.coverButtons(device,p,pg.coverLayout).find(item=>item.key===number);
  if(!side&&!control)return;
  const compact=DevicePages.coverKeys(p).length===1;
  const tilt=cursor.mode==='tilt';
@@ -1598,7 +1598,8 @@ function moduleInspector(p,pg,part){
     '<div data-lamp-layout></div>':studioT('Kamer toevoegen');
    sections.push(['detail','Detailpagina','<div data-heat-detail>'+detail+'</div>']);
   }
-  if(kind==='cover')sections.push(['cover-actions','Knopacties',coverActionFields(pg)]);
+  if(kind==='cover')sections.push(['cover-actions','Knopacties',coverActionFields(pg)],
+   ['detail','Detailpagina',`<div data-cover-layout data-lamp-layout>${lampLayoutControls()}</div>`]);
   if(fallback)sections.unshift(['return','Terugkeerpagina',`<div data-compose-return>${fallback}</div>`]);
   const inline=inlinePageSettings(template)&&!panelDesign.draft;
   if(inline)sections.unshift(['general','Algemeen',panelPageNameField(pg)+pageDeleteControl(pg)],

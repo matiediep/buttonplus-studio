@@ -218,7 +218,7 @@ class StudioPanelInput {
       }
       // Match the physical faces in the confirmed placement, including pre-sort designs.
       const controls=item.coverType&&!a.native?.sortedCoverPresets?{...panel,sortedCoverPresets:false}:panel;
-      if(item.groupMembers)return this.runDeviceGroup(d,message,a,controls,item,lampLayout);
+      if(item.groupMembers)return this.runDeviceGroup(d,message,a,controls,item,item.coverType?page.coverLayout:lampLayout);
       if(message.code===30||DevicePages.mediaGroupCode(message.code)){
         if(item.actions?.length!==7||!item.groups?.length)return false;
         const button=message.idx+1;

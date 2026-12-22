@@ -80,7 +80,9 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const lamp=template.kind==='lamp',media=template.kind==='media',heat=template.kind==='heat',cover=template.kind==='cover';
  const localHeat=heat&&firmwareBuild>=Pages.HEAT_LOCAL_BUILD;
  // Extended layouts reserve bits 5 and 6 for side keys. Bit 7 enables the extra pair.
- const coverKeys=cover?page.devices.map(device=>Pages.coverButtons(device,panel)
+ const coverLayout=cover&&page.coverLayout;
+ if(coverLayout&&(!wide||!(firmwareBuild>=375)))throw Error('Een eigen knopindeling voor raambekleding vereist paneelfirmware 0.3.375 of nieuwer.');
+ const coverKeys=cover?page.devices.map(device=>Pages.coverButtons(device,panel,coverLayout)
   .filter(key=>key.slot<5||wide&&firmwareBuild>=366)):[];
  const shortcuts=wide&&firmwareBuild>=Pages.OVERVIEW_SHORTCUTS_BUILD&&(lamp||media||cover);
  if(cover&&page.devices.some(device=>device.coverPress)&&(!shortcuts||!(firmwareBuild>=Pages.COVER_GESTURE_BUILD)))
@@ -228,12 +230,20 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    const keys=coverKeys[index];
    const aside=slots===1?Number(Boolean(device.actions[0]))|Number(Boolean(device.actions[1]))<<1:
     device.adjustPosition?3:0;
-   const mask=keys.reduce((value,{slot})=>value|(slot>=5?128:1<<slot),aside<<5);
+   // The custom byte stores one-based endpoint positions and enables extra keys separately.
+   let mask=aside<<5,mapping=0,tilt=0;
+   for(const {id,key,slot} of keys){
+    if(slot<5)mask|=1<<slot;
+    else if(coverLayout)mapping|=1<<(slot+1);
+    else mask|=128;
+    if(id==='tilt')tilt=key;
+    if(id==='open')mapping|=slot+1;
+    if(id==='close')mapping|=(slot+1)<<3;
+   }
    const steps=device.adjustPosition||firmwareBuild>=366&&device.level&&device.actions[2];
-   const tilt=keys.find(key=>key.id==='tilt')?.key||0;
    const slats=device.tiltSet?3:Number(Boolean(device.tiltDirections[0]))|Number(Boolean(device.tiltDirections[1]))<<1;
    return entry(event,bind(Pages.coverStateSource(device),{raw:true}),
-    reading(device.level,Pages.coverPositionReading(device)),mask,[reading(device.tilt,'cover')],[tilt|(steps?16:0)|(device.tiltSet?32:0)|(slats<<6)]);
+    reading(device.level,Pages.coverPositionReading(device)),mask,[reading(device.tilt,'cover')],[tilt|(steps?16:0)|(device.tiltSet?32:0)|(slats<<6),...(coverLayout?[mapping]:[])]);
   }
   if(heat){
    const mask=Pages.heatActions(device,panel).reduce((value,action,slot)=>action?value|1<<slot:value,0);
@@ -768,7 +778,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   return Buffer.concat([header,...peers.map(peer=>wireName(labelWithin(peer.name,'—',96)))]);
  }):[];
  const sceneLayout=sceneKey||custom&&sceneShortcut&&withScenes;
- const kind=sceneLayout?17:custom?16:sceneButtons?15:withScenes?14:cover?12:heat?(localHeat?11:10):media?(extendedFavorites?13:artwork?9:mediaGroups?8:mediaFavorites?7:6):lamp?(pairedColours?5:4):template.kind==='detail'?2:1;
+ const kind=sceneLayout?17:custom?16:sceneButtons?15:withScenes?14:coverLayout?18:cover?12:heat?(localHeat?11:10):media?(extendedFavorites?13:artwork?9:mediaGroups?8:mediaFavorites?7:6):lamp?(pairedColours?5:4):template.kind==='detail'?2:1;
  const counts=Buffer.alloc(wide?4:0);
  if(wide){
   counts.writeUInt16LE(devices.length,0);

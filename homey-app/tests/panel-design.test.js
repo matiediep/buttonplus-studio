@@ -3117,6 +3117,12 @@ for(const edition of editions){
    else await ui.testSelectedKey(p,pg,'longpress',{isConnected:true});
   }
   assert.deepEqual(calls,['adjust|'+level+'|5','adjust|'+level+'|-5']);
+  pg.coverLayout={slots:['threeQuarter',null,'half','close','open']};
+  cursor.testKey={device:'a',action:'cover-control:3'};
+  assert.equal(ui.selectedKeyTest(p,pg,'longpress',[]),undefined);
+  assert.match(ui.panelTestBar(p,pg),/Driekwart open/);
+  cursor.testKey.action='cover-control:7';
+  assert.equal(ui.selectedKeyTest(p,pg,'longpress',[]).step,'adjust|'+level+'|5');
  });
  test(edition+' repeats fixed position steps only while the same key is held',async()=>{
   const {ui}=fixture(),commands=[],button={isConnected:true};
@@ -3173,6 +3179,7 @@ for(const edition of editions){
   const html=ui.panelInspector(p,pg,false);
   assert.match(html,/Knopacties[^]*1× indrukken[^]*2× indrukken[^]*3× indrukken[^]*Lang indrukken/);
   assert.equal(html.match(/data-cover-press=/g).length,4);
+  assert.match(html,/Detailpagina[^]*data-cover-layout[^]*Zelf samenstellen[^]*data-layout-slots/);
   assert.doesNotMatch(html,/<strong>A<\/strong>/);
   assert.equal(html.match(/Openen \/ sluiten \(tot loslaten\)/g).length,1);
   assert.match(ui.panelTestBar(p,pg),/1× indrukken · Detailpagina[^]*2× indrukken · Openen \/ sluiten/);
