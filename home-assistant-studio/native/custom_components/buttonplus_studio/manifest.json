@@ -1,7 +1,7 @@
 {
   "domain": "buttonplus_studio",
   "name": "Button+ Studio",
-  "version": "0.1.286",
+  "version": "0.1.287",
   "config_flow": true,
   "dependencies": [
     "dhcp",
