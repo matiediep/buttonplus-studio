@@ -186,13 +186,14 @@ def cover_state_source(source):
 
 
 def cover_state_reading(refs, read):
+    """Match Studio’s open tolerance while retaining the exact position reading."""
     motion, position, closed = [read(ref).get("value") if ref else None for ref in refs[:3]]
     closed_at_zero = len(refs) < 4 or refs[3]
     if motion in ("opening", "closing"):
         state = motion
     elif (level := number(position)) is not None:
         percent = max(0, min(100, math.floor((100 - level if closed_at_zero else level) + .5)))
-        state = "open" if percent == 0 else "closed" if percent == 100 else "partial"
+        state = "open" if percent <= 2 else "closed" if percent == 100 else "partial"
     elif closed is True or motion == "closed":
         state = "closed"
     elif closed is False or motion == "open":

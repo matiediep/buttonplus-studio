@@ -1133,7 +1133,7 @@
   fr:{open:'Ouvrir',close:'Fermer',half:'Mi-ouvert',stop:'Stop',tilt:'Inclinaison',position:'Position',
    opening:'Ouverture',closing:'Fermeture',closed:'Fermé',partial:'Entrouvert',idle:'À l’arrêt',status:'État du mouvement'},
  };
- // Short state labels fit overview tiles. Keep the descriptive movement and detail labels.
+ // Short state labels fit both the overview and the position scale.
  for(const [language,labels] of Object.entries(coverLabels)){
   labels.tile={open:language==='fr'?'Ouvert':labels.open,partial:labels.half,closed:language==='nl'?'Dicht':labels.closed,
    opening:labels.opening,closing:labels.closing,idle:labels.idle};
@@ -1152,11 +1152,12 @@
  }
  const coverPositionReading=device=>device.coverClosedAtZero===false?'cover-direct':'cover';
  const coverHalfArtwork=device=>device.coverType==='shutter'?'shutter-open':'cover-half';
+ /** Treat a small residual opening offset as open without rounding the position scale. */
  function coverState(values,position,closedAtZero=true){
   const [motion,level,closed]=values;
   if(motion==='opening'||motion==='closing')return motion;
   const percent=coverPercent(level,position,closedAtZero);
-  if(percent!==null)return percent===0?'open':percent===100?'closed':'partial';
+  if(percent!==null)return percent<=2?'open':percent===100?'closed':'partial';
   if(closed===true||motion==='closed')return 'closed';
   if(closed===false||motion==='open')return 'open';
   return ({up:'opening',down:'closing',idle:'idle'})[motion]||'unknown';

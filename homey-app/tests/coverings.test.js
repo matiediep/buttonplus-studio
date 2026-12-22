@@ -103,6 +103,10 @@ for (const sourceRoot of roots) {
   const select=id=>devices.find(device=>device.id===id);
   const blinds=select('blinds|windowcoverings_state');
   assert.deepEqual(Pages.coverArtwork(blinds),['venetian-blind','venetian-blind-closed']);
+  assert.equal(Pages.coverState(['idle',.98],blinds.level),'open');
+  assert.equal(Pages.coverState(['idle',.02],blinds.level,false),'open');
+  assert.equal(Pages.coverState(['idle',.97],blinds.level),'partial');
+  assert.equal(Pages.coverState(['closing',.98],blinds.level),'closing');
   assert.equal(Pages.coverState(['up',1],blinds.level),'open');
   assert.equal(Pages.coverState(['up',0],blinds.level),'closed');
   assert.equal(Pages.coverState(['opening',0],blinds.level),'opening');
@@ -194,7 +198,7 @@ for (const sourceRoot of roots) {
   assert.equal(Pages.overviewShortcutAction(savedPage.devices[index],Pages.overviewShortcuts.primary),closing);
  });
 
- test(title+' sends tile states only on request and keeps the original position binding',async()=>{
+ test(title+' uses short states on tiles and details and keeps the numeric scale binding',async()=>{
   for(const slots of [[1,2,3],[1,2,3,4,5]]){
    const firmware='0.3.363';
    const options={id:'tile-panel',name:'Panel',slots,firmware,catalog:{devices:[homey[1]]},weather:[],clock:climate,t:key=>key};
@@ -209,7 +213,12 @@ for (const sourceRoot of roots) {
    const status=await compile();
    assert.ok(!original.wire.equals(status.wire));
    assert.ok(status.wire.includes(Buffer.from('Half open')));
-   assert.deepEqual(status.values,original.values);
+   assert.ok(original.wire.includes(Buffer.from('0%')));
+   assert.ok(!status.wire.includes(Buffer.from('0%')));
+   const expected=structuredClone(original.values);
+   const detail=expected.find(binding=>binding.source.startsWith('studio-cover|')&&binding.valueMedia?.text?.choices?.length);
+   detail.valueMedia.text.choices=Pages.coverStates.map(value=>[value,Pages.coverLabels.nl.tile[value]]);
+   assert.deepEqual(status.values,expected);
    template.overview='other';
    assert.throws(()=>validateState(state),/tegel/i);
   }

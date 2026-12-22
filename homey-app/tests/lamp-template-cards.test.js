@@ -48,7 +48,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
 }
 
 for(const root of ['..','../../standalone-studio/vendor/studio']){
- test(root+' changes only covering tiles on regular and extended displays',()=>{
+ test(root+' matches covering tiles and details on regular and extended displays',()=>{
   const ui=editorContext(root);
   ui.templateShortcutBars=ui.displayPreviewRgbAttribute=ui.setLampNavigation=()=>'';
   const page=ui.coverPreviewExample('example','Raambekleding');
@@ -59,7 +59,18 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    const labels=preview('status');
    for(const text of ['Half open','Dicht','Open'])assert.ok(labels.includes('>'+text+'<'),text);
    assert.doesNotMatch(labels,/>35%</);
-   assert.equal(preview('status',page.devices[0].id),preview('percentage',page.devices[0].id));
+   const device=page.devices[0];
+   const detail=preview('status',device.id);
+   assert.match(detail,/<strong>Half open<\/strong>/);
+   assert.match(detail,/>Open<.*--position:35%.*>Dicht</);
+   assert.doesNotMatch(detail,/>[0-9]+%</);
+   assert.match(preview('percentage',device.id),/>35%<[\s\S]*>0%<.*>100%</);
+   device.example[1]=.98;
+   assert.match(preview('status',device.id),/<strong>Open<\/strong>/);
+   assert.match(preview('percentage',device.id),/>2%</);
+   device.example[1]=.65;
+   const tilt=ui.coverPagePreview({count},page,{sheet:0,selected:page.devices[1].id,mode:'tilt'},false,false,{kind:'cover',overview:'status'});
+   assert.match(tilt,/>30%</);
    assert.match(preview('percentage'),/>Open</);
   }
  });

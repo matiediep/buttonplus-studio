@@ -302,7 +302,7 @@ function retainCoverActions(devices,groups,previous){
  return applyCoverActions(devices,groups,DevicePages.coverGestures(controls));
 }
 
-/** Select the covering overview reading without changing the controls on the detail page. */
+/** Select the position display for both tiles and details. */
 function coverReadingField(item){
  const current=item.overview??'percentage';
  return pageTemplateField('Tegeltekst',`<select name="cover-overview">
@@ -3466,8 +3466,9 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
  const face=device=>status(device)==='partial'&&device.coverType==='shutter'?DevicePages.coverHalfArtwork(device):
   DevicePages.coverArtwork(device)[status(device)==='closed'?1:0];
  const percent=(device,tilt=false)=>DevicePages.coverPercent(readings(device)[tilt?3:1],tilt?device.tilt:device.level,device.coverClosedAtZero);
+ const showState=template.overview==='status';
  const label=(device,tilt=false)=>{
-  if(!item&&template.overview==='status')return lang.tile[status(device)]||'—';
+  if(!tilt&&showState)return lang.tile[status(device)]||'—';
   const value=percent(device,tilt);
   return value==null?lang[status(device)]||'—':value+'%';
  };
@@ -3495,11 +3496,11 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
   const scale=value==null?'':`<div class="visual-light-scale" data-lamp-scale="dim" style="--position:${value}%"><span></span></div>`;
   content=`<div class="visual-light-display visual-light-detail visual-cover-detail" style="background:${style.background};color:${style.text};--appearance-secondary:${style.muted};--lamp-color:${style.accent};--lamp-status:${DevicePages.coverStateInk(status(item),style)}">
    <div class="visual-light-title">${iconImage(face(item),style.accent)}<span>${esc(item.name)}</span>
-    ${hasPosition?`<span class="visual-light-state">${esc(lang[status(item)]||'—')}</span>`:''}</div>
+    ${hasPosition&&(tilt||!showState)?`<span class="visual-light-state">${esc((showState?lang.tile:lang)[status(item)]||'—')}</span>`:''}</div>
    <div class="visual-light-reading"><span>${esc(tilt?lang.tilt:hasPosition?lang.position:lang.status)}</span>
     <div><strong>${esc(tilt&&value==null?'—':label(item,tilt))}</strong></div>
     ${tilt||!hasPosition?scale:`<div class="visual-cover-scale">${iconImage(open,style.accent)}
-     <span>0%</span>${scale||'<div></div>'}<span>100%</span>${iconImage(closed,style.accent)}</div>`}
+     <span>${showState?esc(lang.tile.open):'0%'}</span>${scale||'<div></div>'}<span>${showState?esc(lang.tile.closed):'100%'}</span>${iconImage(closed,style.accent)}</div>`}
    </div><div class="visual-light-hints visual-cover-hints${isCompact&&!tilt?' visual-cover-endpoints':''}" aria-hidden="true">
     ${sideHints.map(hint=>`<span>${esc(hint)}</span>`).join('')}</div></div>`;
  }else{

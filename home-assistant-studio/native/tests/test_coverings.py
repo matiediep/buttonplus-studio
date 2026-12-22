@@ -67,6 +67,9 @@ class CoveringsTest(unittest.IsolatedAsyncioTestCase):
 
         source = "studio-cover|" + quote(json.dumps([status, position, None]), safe="")
         self.assertEqual(derived_sources(source), [status, position])
+        for level, expected in ((98, "open"), (97, "partial"), (0, "closed")):
+            reading = cover_state_reading([None, position, None], lambda ref: {"value": level})
+            self.assertEqual(reading["value"], expected)
         self.assertEqual(cover_state_reading([status, position, None], lambda ref: catalogue.reading(ref)[1])["value"],
                          "opening")
         self.assertEqual(binding_value({"lampReading": "cover", "source": position}, caps["windowcoverings_set"], {}, []), "75%")

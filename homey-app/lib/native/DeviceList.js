@@ -454,8 +454,9 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     }
     const source=tilt?device.tilt:device.level;
     const readId=reading(source,tilt?'cover':Pages.coverPositionReading(device));
+    const statePosition=showCoverState&&!tilt;
     const labelId=bind(Pages.coverStateSource(device),{valueMedia:{text:{
-     choices:Pages.coverStates.map(value=>[value,coverLabels[value]]),fallback:'—',
+     choices:Pages.coverStates.map(value=>[value,tileLabels[value]]),fallback:'—',
     }}});
     const status=box=>({...box,valueId:labelId,color:style.muted});
     const main=[
@@ -464,14 +465,15 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
      {...text(21,65,278,25,tilt?coverLabels.tilt:source?coverLabels.position:coverLabels.status,style.muted),size:17,textAlign:'center'},
     ];
     if(source){
-     main.push(status({...text(215,12,87,28,'—'),size:13,textAlign:'right'}),
-      {...text(16,90,288,52,'—',style.text,readId),size:43,textAlign:'center'},
-      {type:'rainChart',chartStyle:'lamp-dim',valueId:readId,x:tilt?70:79,y:153,width:tilt?180:162,
+     if(!statePosition)main.push(status({...text(215,12,87,28,'—'),size:13,textAlign:'right'}));
+     main.push(
+      {...text(16,90,288,52,'—',style.text,statePosition?labelId:readId),size:statePosition?32:43,textAlign:'center'},
+      {type:'rainChart',chartStyle:'lamp-dim',valueId:readId,x:tilt?70:statePosition?92:79,y:153,width:tilt?180:statePosition?136:162,
        height:14,size:'auto',color:style.accent});
      if(!tilt)main.push(
       {...icon(open,13,148,style.accent),width:24,height:24,size:24},
-      {...text(40,150,29,20,'0%',style.muted),size:14,textAlign:'center'},
-      {...text(250,150,36,20,'100%',style.muted),size:14,textAlign:'center'},
+      {...text(40,150,statePosition?48:29,20,statePosition?tileLabels.open:'0%',style.muted),size:14,textAlign:'center'},
+      {...text(statePosition?232:250,150,statePosition?53:36,20,statePosition?tileLabels.closed:'100%',style.muted),size:14,textAlign:'center'},
       {...icon(closed,288,148,style.accent),width:24,height:24,size:24});
     }else main.push(status({...text(15,93,290,55,'—'),size:32,textAlign:'center'}));
     if(tilt?device.adjustTilt:!compact&&device.adjustPosition){
