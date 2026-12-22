@@ -298,7 +298,7 @@ globalThis.StudioVisualExamples=(()=>{
    const group=members?null:member.group;
    const status=mediaStatus(member);
    const {icon,color}=DevicePages.mediaOverviewButtonFace(member.icon,status==='Speelt'||status==='Aan',mediaLook);
-   keys[index]=[members?'media-member:'+id:id,member.name,icon,color,false,color,mediaLook.text,undefined,'device-overview'];
+   keys[index]=[members?'media-member:'+id:id,member.name,icon,color,false,color,mediaLook.text,undefined,'media-overview'];
    return {name:t(member.name),icon:member.icon,reading:t(status),on:status==='Speelt',status,group};
   });
   if(members)keys[mediaPageSize-1]=['media-groups','Kamers koppelen',DevicePages.MEDIA_GROUP_ICON,mediaColor,false,mediaColor,mediaColor,undefined,'lamp'];
