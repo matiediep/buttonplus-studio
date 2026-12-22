@@ -2428,7 +2428,6 @@ dialog.design-advice{width:min(480px,calc(100% - 32px));padding:24px;overflow-wr
 .weather-source-fields select[hidden] {display:none}
 .weather-source-fields select {width:100%;min-width:0}
 .weather-location {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;overflow-wrap:anywhere}
-.weather-location:has([data-weather-home]) {margin-top:-8px;padding-bottom:14px;border-bottom:1px solid #c8ded6}
 .weather-source-fields button {white-space:normal;height:auto}
 .weather-layout-field button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px}
 .weather-layout-field button::after {content:'▾'}
