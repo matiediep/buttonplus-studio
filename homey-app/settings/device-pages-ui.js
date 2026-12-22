@@ -3834,7 +3834,8 @@ function bindDesignOptions(){
  layout?.draw(count);
 
  actions.hidden=!pending;
- const changed=()=>{
+ // Refresh the current page from the draft when the appearance controls notify us.
+ const changed=event=>{
   const values={...item};
   if(behavior){
    if(item.kind==='cover')values.overview=field('cover-overview').value;
@@ -3852,7 +3853,7 @@ function bindDesignOptions(){
   if(look&&item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const previous=panelDesign.pending?.values||item;
-  const redraw=settings||values.overview!==previous.overview;
+  const redraw=settings||event?.type==='template-look-change'||values.overview!==previous.overview;
   panelDesign.pending={original:existing,values};
   actions.hidden=false;
   actions.querySelector('[data-layout-warning]').hidden=!(existing.lampLayout&&values.lampPress==='toggle');
