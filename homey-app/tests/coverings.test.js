@@ -66,6 +66,18 @@ for (const sourceRoot of roots) {
   assert.deepEqual(Pages.coverOptions(curtain,'longpress'),['none','open','close','move']);
   assert.deepEqual(Pages.coverOptions({...blind,actions:[null,'close',null,null]},'double'),['none','detail','close']);
   assert.ok(Pages.coverOptions(shutter,'longpress').includes('move'));
+  const motor=lookup('awning');
+  assert.deepEqual(Pages.coverOptions(lookup('binary'),'longpress'),['none']);
+  for(const [direction,selector] of [['open',2],['close',3]]){
+   for(const [device,mode] of [[motor,64],[curtain,128]]){
+    Pages.setCoverGestures(device,device,['open','detail','close',direction]);
+    assert.deepEqual(Pages.coverGestureBytes(device),[138,mode|(selector<<3)|3]);
+    assert.equal(Pages.overviewShortcutAction(device,229),device.actions[3]);
+    await assert.rejects(compile('0.3.367'),/0\.3\.368/);
+    await compile('0.3.368');
+    Pages.setCoverGestures(device,device,defaults);
+   }
+  }
   const custom=['open','detail','close','move'];
   Pages.setCoverGestures(blind,blind,custom);
   assert.deepEqual(Pages.coverGestureBytes(blind),[138,51]);

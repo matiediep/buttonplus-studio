@@ -3024,7 +3024,8 @@ function beginCoverPreviewHold(target,pointer,explicit){
   let direction=action;
   if(action==='move'){
    direction=reverse?(previous.direction==='open'?'close':'open'):coverPreviewDirection(hold.device,true);
-   if(!direction)return;
+  }
+  if(direction&&direction!=='none'){
    hold.direction=direction;
    if(DevicePages.coverSteps(hold.device)){
     const side=direction==='open'?1:2;
@@ -3040,8 +3041,8 @@ function beginCoverPreviewHold(target,pointer,explicit){
     void step();
     return;
    }
+   void previewCoverAction(hold,direction);
   }
-  if(direction!=='none')void previewCoverAction(hold,direction);
  };
  if(explicit)start();
  else hold.timer=setTimeout(start,1000);
@@ -3051,7 +3052,7 @@ function beginCoverPreviewHold(target,pointer,explicit){
 function coverTestTarget(button){
  if(!button||button.disabled||typeof panelDesign==='undefined'||panelDesign.mode!=='edit')return;
  const device=selectedCover(page());
- if(device&&DevicePages.coverGestures(device)[3]==='move')
+ if(device&&DevicePages.coverGestures(device)[3]!=='none')
   return {button,device,key:JSON.stringify([panel().id,page().id,device.id,false])};
 }
 

@@ -886,7 +886,7 @@ function panelTestBar(p,pg){
   const test=cursor?detailTests?.[gesture]:selectedKeyTest(p,pg,gesture,extra);
   const action=test?.label||studioT('Geen actie');
   const hint=[studioT('Knoptesten'),studioT(panelGestureLabels[gesture]),action].join(' · ');
-  const hold=test?.step?'data-cover-step-test ':test?.cover==='move'?'data-cover-hold-test ':'';
+  const hold=test?.step?'data-cover-step-test ':gesture==='longpress'&&test?.cover?'data-cover-hold-test ':'';
   const button=panelCommand('test-key',i===3?studioT('Lang'):(i+1)+'×',gesture,'',
    `${hold}aria-label="${esc(hint)}" ${test?'':'disabled'}`);
   return `<span class="compose-test-trigger">${button}<span class="compose-test-tip" aria-hidden="true">${esc(action)}</span></span>`;
@@ -930,7 +930,7 @@ function testSelectedKey(p,pg,gesture,button){
  const index=panelDesign.slot;
  const key=()=>panelKeyNodes($('[data-compose-canvas]'))[index];
  if(test.cover&&test.cover!=='detail'){
-  if(test.cover!=='move')return previewCoverAction({device:test.device,button},test.cover);
+  if(gesture!=='longpress')return previewCoverAction({device:test.device,button},test.cover);
   return;
  }
  const {action,native}=test;
@@ -1101,6 +1101,13 @@ async function completePanelActionFields(draft,action,side,gesture){
 const coverActionNames={none:'Geen actie',detail:'Detailpagina',open:'Openen',close:'Sluiten',
  toggle:'Openen / sluiten',move:'Openen / sluiten (tot loslaten)'};
 
+// Describe release only for holds. Taps still run to the endpoint.
+function coverActionLabel(action,gesture){
+ if(gesture==='longpress'&&action==='open')return studioT('Openen (tot loslaten)');
+ if(gesture==='longpress'&&action==='close')return studioT('Sluiten (tot loslaten)');
+ return studioT(coverActionNames[action]||'Geen actie');
+}
+
 /** Target only the selected tile when testing an actual button. */
 function selectedCover(pg){
  if(!panelDesign.deviceId||panelDesign.slot<2||DevicePages.pageKind(state,pg)!=='cover')return;
@@ -1127,7 +1134,7 @@ function coverActionFields(pg){
  const disabled=controls.groupMembers.length?'':' disabled';
  return DevicePages.navigationGestures.map((gesture,i)=>
   pageTemplateField(panelGestureLabels[gesture],`<select data-cover-press="${gesture}"${disabled}>
-   ${DevicePages.coverOptions(controls,gesture).map(key=>actionOption(key,studioT(coverActionNames[key]),values[i])).join('')}
+   ${DevicePages.coverOptions(controls,gesture).map(key=>actionOption(key,coverActionLabel(key,gesture),values[i])).join('')}
   </select>`)).join('');
 }
 
@@ -1141,7 +1148,7 @@ function changeCoverAction(input){
  const actions=DevicePages.coverGestures(controls);
  if(actions[index]===input.value)return;
  actions[index]=input.value;
- if(actions[3]==='move')controls.groupMembers.forEach((member,i)=>{pg.devices[i].actions=member.actions;});
+ if(actions[3]!=='none')controls.groupMembers.forEach((member,i)=>{pg.devices[i].actions=member.actions;});
  applyCoverActions(pg.devices,pg.deviceGroups,actions);
  mark();
  const bar=$('.compose-tests');
@@ -1157,7 +1164,7 @@ function moduleKeySummary(p,pg,template,part,device,gesture){
  const none=studioT('Geen actie');
  if(device&&template.kind==='cover'){
   const action=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
-  return studioT(coverActionNames[action]||'Geen actie');
+  return coverActionLabel(action,gesture);
  }
  const direct=template.lampPress==='toggle'||template.deviceType==='socket';
  if(device&&['lamp','media'].includes(template.kind)){
@@ -2119,6 +2126,7 @@ function bindTestDesignKey(node,p,pg,i,gesture,extra){
   if(!target&&!fixed&&node.matches(overviewPreviewSelector)){
    const model=DevicePages.resolve(state,pg.templateId);
    if(device?.coverType){
+    if(gesture==='longpress')return; // The paired down/up handlers own held actions.
     const choice=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
     return previewCoverAction({device,button:node},choice);
    }

@@ -328,7 +328,7 @@ class ButtonActions:
                             return
                         owner = next((g for g in candidate.get("deviceGroups", [])
                                       if device["id"] in g["members"]), {}) if members else device
-                        if owner.get("coverPress", [])[3:] != ["move"] or not all(
+                        if owner.get("coverPress", [])[3:] not in (["move"], ["open"], ["close"]) or not all(
                                 (member["actions"][3] or "").startswith("cover|") and
                                 member["actions"][3].endswith(("|idle", "|stop")) for member in members or [device]):
                             return

@@ -697,7 +697,8 @@ static bool device_overview_gesture(uint8_t page, uint8_t button, uint8_t gestur
     if (item.cover_gestures) {
         cover_hold *hold=&cover_holds[button-1];
         const char *status=shared_value_get(item.status);
-        if (gesture==PANEL_LONG && item.level)
+        if (gesture==PANEL_LONG && item.level && (item.cover_gestures>>11)>=COVER_MOVE &&
+            (item.cover_gestures>>11)<=COVER_MOVE_STEPS)
             status=cover_hold_status(shared_value_get(item.level),status);
         const unsigned action=cover_gesture_action(hold,page,index,item.cover_gestures,gesture,now,status);
         if (action==COVER_DETAIL) device_list_click(page,button,false,now);

@@ -122,6 +122,12 @@ class CoveringsTest(unittest.IsolatedAsyncioTestCase):
         gate.set()
         await asyncio.gather(start, stop)
         self.assertEqual(calls, [m["actions"][slot] for slot in (1, 3) for m in members])
+        for direction, kind in (("open", 224), ("close", 225)):
+            group["coverPress"][3] = direction
+            calls.clear()
+            await actions.run_gesture("p", applied, 1, 3, "click", 128, kind)
+            await actions.run_gesture("p", applied, 1, 3, "click", 128, 229)
+            self.assertEqual(calls, [m["actions"][slot] for slot in (kind - 224, 3) for m in members])
         group.pop("coverPress")
         await actions.run_gesture("p", applied, 1, 3, "click", 128, 229)
         self.assertEqual(len(calls), 4)

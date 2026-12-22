@@ -2252,6 +2252,48 @@ for(const edition of editions){
   }
   assert.deepEqual(calls,['adjust|'+level+'|5','adjust|'+level+'|-5']);
  });
+ test(edition+' repeats fixed position steps only while the same key is held',async()=>{
+  const {ui}=fixture(),commands=[],button={isConnected:true};
+  const device={coverType:'shutter',level:'a|windowcoverings_set',actions:['open','close','set|a|windowcoverings_set|50',null]};
+  let repeat;
+  Object.assign(ui,{performance:{now:()=>100},clearTimeout,clearInterval,setInterval:fn=>{repeat=fn;return 77;},
+   testTemplateDeviceCommand:async(_,item,command)=>commands.push(command)});
+  for(const direction of ['open','close']){
+   device.coverPress=['detail','toggle','none',direction];
+   for(let press=0;press<2;press++){
+    ui.beginCoverPreviewHold({button,device,key:'fixed'},4,true);
+    await new Promise(done=>setImmediate(done));
+    await repeat();
+    ui.endOverviewPreviewHold({pointerId:4,type:'pointercancel'});
+    await repeat();
+   }
+   assert.deepEqual(commands.splice(0),Array(4).fill('adjust|'+device.level+'|'+(direction==='open'?5:-5)));
+  }
+ });
+ test(edition+' releases fixed covering holds without reversing or sending an endpoint click',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.state.pageTemplates.push({kind:'cover',name:'Raambekleding',id:'cover'});
+  const device={id:'a|state',status:'a|state',name:'A',coverType:'blind',actions:['open','close',null,'cover|a|state|idle']};
+  Object.assign(pg,{templateId:'cover',screen:null,devices:[device],returnPage:'b'});
+  ui.inspectDesignKey(2,'A',device.id);
+  const commands=[],button={isConnected:true};
+  let now=0;
+  Object.assign(ui,{performance:{now:()=>now},clearTimeout,clearInterval,
+   testTemplateDeviceCommand:async(_,item,command)=>commands.push(command)});
+  for(const direction of ['open','close']){
+   ui.changeCoverAction({dataset:{coverPress:'longpress'},value:direction});
+   assert.equal(ui.panelTestBar(p,pg).match(/data-cover-hold-test/g)?.length,1);
+   for(let press=0;press<2;press++){
+    ui.beginCoverPreviewHold({button,device,key:'fixed'},4,true);
+    ui.endOverviewPreviewHold({pointerId:4});
+    ui.endOverviewPreviewHold({pointerId:4});
+    await ui.testSelectedKey(p,pg,'longpress',button);
+    await new Promise(done=>setImmediate(done));
+    now+=100;
+   }
+   assert.deepEqual(commands.splice(0),[direction,device.actions[3],direction,device.actions[3]]);
+  }
+ });
  test(edition+' shares covering actions across the page and stops a held test even after redraw',async()=>{
   const {ui,p,pg}=fixture();
   const model={kind:'cover',name:'Raambekleding',id:'cover'};

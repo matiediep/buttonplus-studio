@@ -69,6 +69,11 @@ int main(void) {
     assert(!cover_gestures_valid(128,32));
     assert(!cover_gestures_valid(128,5));
     assert(!cover_gestures_valid(192,0));
+    assert(!cover_gestures_valid(128,COVER_FIXED_STOP|(COVER_MOVE<<3)));
+    assert(!cover_gestures_valid(128,COVER_FIXED_STOP|COVER_FIXED_STEPS|(COVER_OPEN<<3)));
+    cover_hold legacy={0};
+    assert(cover_gesture_action(&legacy,1,2,128|(COVER_OPEN<<11),PANEL_LONG,1000,NULL)==COVER_OPEN);
+    assert(!cover_hold_release(&legacy,1010));
     cursor=bytes;
     assert(!device_list_read_entry(&cursor,bytes+10,&entry,DEVICE_LIST_COVER,true,true,false));
     assert(cover_direction(cover_hold_status("51%","partial"))==COVER_OPEN);

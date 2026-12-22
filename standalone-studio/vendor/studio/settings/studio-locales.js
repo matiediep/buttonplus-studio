@@ -1,6 +1,9 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
   "Openen": ["Open","Ouvrir","Öffnen","Abrir"],
+  "Openen of sluiten tot loslaten vereist paneelfirmware 0.3.368 of nieuwer.": ["Holding to open or close requires panel firmware 0.3.368 or later.","Ouvrir ou fermer jusqu’au relâchement nécessite le micrologiciel 0.3.368 ou ultérieur.","Öffnen oder Schließen bis zum Loslassen erfordert Firmware 0.3.368 oder neuer.","Abrir o cerrar hasta soltar requiere el firmware 0.3.368 o posterior."],
+  "Openen (tot loslaten)": ["Open (until released)","Ouvrir (jusqu’au relâchement)","Öffnen (bis zum Loslassen)","Abrir (hasta soltar)"],
+  "Sluiten (tot loslaten)": ["Close (until released)","Fermer (jusqu’au relâchement)","Schließen (bis zum Loslassen)","Cerrar (hasta soltar)"],
   "Openen / sluiten (tot loslaten)": ["Open / close (until released)","Ouvrir / fermer (jusqu’au relâchement)","Öffnen / schließen (bis zum Loslassen)","Abrir / cerrar (hasta soltar)"],
   "Openen / sluiten bij lang indrukken vereist paneelfirmware 0.3.367 of nieuwer.": ["Long-press open / close requires panel firmware 0.3.367 or later.","Ouvrir / fermer par appui long nécessite le micrologiciel 0.3.367 ou ultérieur.","Öffnen / schließen durch langes Drücken erfordert Firmware 0.3.367 oder neuer.","Abrir / cerrar con pulsación larga requiere el firmware 0.3.367 o posterior."],
   "Ongeldige knopacties voor raambekleding.": ["Invalid covering button actions.","Actions incorrectes pour les stores.","Ungültige Tastenaktionen für Abdeckungen.","Acciones de botón no válidas para las coberturas."],

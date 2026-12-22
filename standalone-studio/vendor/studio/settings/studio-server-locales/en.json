@@ -1,5 +1,8 @@
 {
   "Openen": "Open",
+  "Openen of sluiten tot loslaten vereist paneelfirmware 0.3.368 of nieuwer.": "Holding to open or close requires panel firmware 0.3.368 or later.",
+  "Openen (tot loslaten)": "Open (until released)",
+  "Sluiten (tot loslaten)": "Close (until released)",
   "Openen / sluiten (tot loslaten)": "Open / close (until released)",
   "Openen / sluiten bij lang indrukken vereist paneelfirmware 0.3.367 of nieuwer.": "Long-press open / close requires panel firmware 0.3.367 or later.",
   "Ongeldige knopacties voor raambekleding.": "Invalid covering button actions.",

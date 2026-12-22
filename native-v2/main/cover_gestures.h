@@ -6,6 +6,9 @@
 enum { COVER_NONE, COVER_DETAIL, COVER_OPEN, COVER_CLOSE, COVER_TOGGLE, COVER_MOVE, COVER_MOVE_STEPS };
 enum { COVER_CUSTOM = 128, COVER_STOP_EVENT = 229, COVER_REVERSE_MS = 1000 };
 
+// Byte two marks fixed holds separately so previously placed endpoint actions stay compatible.
+enum { COVER_FIXED_STOP = 64, COVER_FIXED_STEPS = 128 };
+
 typedef struct {
     uint16_t index;
     uint8_t page, direction;
@@ -15,10 +18,18 @@ typedef struct {
 
 // Reject reserved bits and actions that cannot be executed for this gesture.
 static inline bool cover_gestures_valid(uint8_t taps, uint8_t more) {
-    unsigned hold = more >> 3;
+    const unsigned hold = (more >> 3) & 7;
+    const unsigned mode = more & (COVER_FIXED_STOP | COVER_FIXED_STEPS);
+    if (mode && (mode == (COVER_FIXED_STOP | COVER_FIXED_STEPS) ||
+                 (hold != COVER_OPEN && hold != COVER_CLOSE))) return false;
     return (taps & 192) == COVER_CUSTOM && (taps & 7) <= COVER_TOGGLE &&
         ((taps >> 3) & 7) <= COVER_TOGGLE && (more & 7) <= COVER_TOGGLE &&
         (hold == COVER_NONE || hold == COVER_OPEN || hold == COVER_CLOSE || hold == COVER_MOVE || hold == COVER_MOVE_STEPS);
+}
+
+// Only a held position command may repeat. Never repeat a motor start.
+static inline bool cover_hold_steps(uint16_t packed) {
+    return (packed >> 11)==COVER_MOVE_STEPS || ((packed >> 8) & COVER_FIXED_STEPS);
 }
 
 // Both the legacy shortcut and configurable gestures use the reported position.
@@ -68,14 +79,16 @@ static inline unsigned cover_gesture_action(cover_hold *hold, unsigned page, uns
     }
     const unsigned action = (packed >> offset) & 7;
     const bool move=action==COVER_MOVE || action==COVER_MOVE_STEPS;
-    if (action != COVER_TOGGLE && !move) return action;
+    const bool fixed=gesture==PANEL_LONG && ((packed>>8) & (COVER_FIXED_STOP|COVER_FIXED_STEPS));
+    if (action != COVER_TOGGLE && !move && !fixed) return action;
     unsigned direction;
-    if (move && hold->reverse) direction = hold->direction == COVER_OPEN ? COVER_CLOSE : COVER_OPEN;
+    if (fixed) direction=action;
+    else if (move && hold->reverse) direction = hold->direction == COVER_OPEN ? COVER_CLOSE : COVER_OPEN;
     else direction = cover_direction(status);
     if (!direction) return COVER_NONE;
-    if (move)
+    if (move || fixed)
         *hold = (cover_hold){.page=page,.index=index,.direction=direction,.moving=true,
-                             .stepping=action==COVER_MOVE_STEPS};
+                             .stepping=cover_hold_steps(packed)};
     return direction;
 }
 

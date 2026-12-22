@@ -1094,10 +1094,11 @@
   const both=members.every(item=>item.actions[0]&&item.actions[1]);
   const hold=gesture==='longpress';
   const options=hold?['none']:['none','detail'];
+  if(hold&&!(device.tiles?device.tiles.every(coverCanMove):coverCanMove(device)))return options;
   if(members.every(item=>item.actions[0]))options.push('open');
   if(members.every(item=>item.actions[1]))options.push('close');
   if(both&&!hold)options.push('toggle');
-  if(both&&hold&&(device.tiles?device.tiles.every(coverCanMove):coverCanMove(device)))options.push('move');
+  if(both&&hold)options.push('move');
   return options;
  }
  /** Keep legacy behaviour without persisting defaults or inventing a missing direction. */
@@ -1119,7 +1120,9 @@
  function validCoverGestures(device){
   const keys=device.coverPress;
   return keys===undefined||Array.isArray(keys)&&keys.length===4&&
-   coverGestures(device).every((choice,index)=>choice===keys[index]);
+   coverGestures(device).every((choice,index)=>choice===keys[index]||
+    // Keep old designs readable when an endpoint has no safe release command.
+    index===3&&['open','close'].includes(keys[index])&&coverOptions(device,'click').includes(keys[index]));
  }
  /** Pack four three-bit selectors into a marked pair for firmware 365 and newer. */
  function coverGestureBytes(device){
@@ -1127,7 +1130,10 @@
   const [one,two,three,hold]=coverGestures(device).map(key=>coverChoices.indexOf(key));
   // The saved move choice uses selector 6 only for tiles supporting repeated steps.
   const selector=hold===coverChoices.indexOf('move')&&coverSteps(device)?6:hold;
-  return [128|one|(two<<3),three|(selector<<3)];
+  // Firmware 368 reserves the high bits of byte two for fixed holds only.
+  const mode=hold===coverChoices.indexOf('open')||hold===coverChoices.indexOf('close')?
+   (coverSteps(device)?128:64):0;
+  return [128|one|(two<<3),three|(selector<<3)|mode];
  }
  const coverIcons={
   curtain:['curtains-open','curtains-closed'],blind:['venetian-blind','venetian-blind-closed'],
@@ -2140,7 +2146,7 @@
   return null;
  }
  function overviewShortcutAction(device,code){
-  if(code===COVER_STOP)return device.coverType&&device.coverPress?.[3]==='move'&&
+  if(code===COVER_STOP)return device.coverType&&['move','open','close'].includes(device.coverPress?.[3])&&
    coverCanStop(device)?device.actions[3]:null;
   if(device.coverType)return code===overviewShortcuts.primary?device.actions[0]:
    code===overviewShortcuts.close?device.actions[1]:null;

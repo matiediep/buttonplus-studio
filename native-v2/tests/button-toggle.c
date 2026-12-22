@@ -574,10 +574,36 @@ int main(int argc,char **argv) {
         test_device_list=NULL;
     }
 
+    // A quick second hold keeps a fixed direction, even with no position feedback.
+    const char *fixed_files[]={"steps-open.bin","steps-close.bin","motor-open.bin","motor-close.bin"};
+    panel_core_set_device_input(capture_shutter);
+    for (unsigned mode=0;mode<4;mode++) {
+        const blob fixed=load(dir,fixed_files[mode]);
+        test_device_list=fixed.data;
+        test_device_list_size=fixed.size;
+        panel_core_select(2);
+        shutter_count=0;
+        for (unsigned press=0;press<2;press++) {
+            const unsigned start=22000+mode*4000+press*1700;
+            hardware_button_edge edge={.number=3,.ms=start,.down=true};
+            panel_core_edge(&edge,emit);
+            panel_core_tick(start+1010,emit);
+            panel_core_tick(start+1520,emit);
+            edge.down=false;
+            edge.ms=start+1550;
+            panel_core_edge(&edge,emit);
+            assert(shutter_count==2*press+2);
+            const unsigned step=mode%2?221:120;
+            assert(shutter_events[2*press]==(mode<2?step:524+mode%2));
+            assert(shutter_events[2*press+1]==(mode<2?step:529));
+        }
+        panel_core_select(1);
+        test_device_list=NULL;
+    }
+    shutter_count=0;
     const blob shutter = load(dir,"shutter-detail.bin");
     test_device_list=shutter.data;
     test_device_list_size=shutter.size;
-    panel_core_set_device_input(capture_shutter);
     panel_core_select(2);
     device_list shutter_list;
     device_list_entry shutter_entry;

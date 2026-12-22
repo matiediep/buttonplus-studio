@@ -121,14 +121,28 @@ const shutterPage={name:'Shutter',returnPage:'home',devices:[{
  actions:[100,0,50,null].map(n=>n==null?null:'set|door|windowcoverings_set|'+n),
 }]};
 /** Compile the same detail positions and repeat flags for both Studio compilers. */
-function compileShutter(compiler){
+function compileShutter(compiler,page=shutterPage,firmwareBuild=367){
  let id=320;
- return compiler({page:shutterPage,number:2,pages:[{id:'home'},shutterPage],bars:[{id:1},{id:2},{id:3}],
-  wide:true,priorCount:0,language:'nl',template:{kind:'cover'},firmwareBuild:367,binding:()=>id++});
+ return compiler({page,number:2,pages:[{id:'home'},page],bars:[{id:1},{id:2},{id:3}],
+  wide:true,priorCount:0,language:'nl',template:{kind:'cover'},firmwareBuild,binding:()=>id++});
 }
 const shutterDetail=compileShutter(wireForList);
 assert.deepEqual(shutterDetail,compileShutter(desktopList));
 fs.writeFileSync(out+'/shutter-detail.bin',shutterDetail);
+
+// Exercise both release contracts with real compiled overview records.
+for(const direction of ['open','close'])for(const kind of ['steps','motor']){
+ const device={...shutterPage.devices[0],coverPress:['detail','toggle','none',direction]};
+ if(kind==='motor'){
+  delete device.level;
+  device.status=device.id='door|windowcoverings_state';
+  device.actions=['up','down',null,'idle'].map(verb=>verb&&'cover|'+device.status+'|'+verb);
+ }
+ const page={...shutterPage,devices:[device]};
+ const data=compileShutter(wireForList,page,368);
+ assert.deepEqual(data,compileShutter(desktopList,page,368));
+ fs.writeFileSync(out+'/'+kind+'-'+direction+'.bin',data);
+}
 
 // Extra keys are opt-in. Older firmware must never see the extension bit.
 for(const count of [4,5]){
