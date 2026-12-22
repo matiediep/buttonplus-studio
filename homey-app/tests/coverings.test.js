@@ -235,6 +235,30 @@ for (const sourceRoot of roots) {
   assert.equal(Pages.overviewShortcutAction(savedPage.devices[index],Pages.overviewShortcuts.primary),closing);
  });
 
+ test(title+' validates covering icons and emits only the artwork used by the panel',async()=>{
+  const firmware='0.3.368',slots=[1,2,3,4,5];
+  const options={id:'icons',name:'Panel',slots,firmware,catalog:{devices:[homey[0]]},weather:[],clock:climate,t:key=>key};
+  const state=Starter.create(structuredClone(base),options);
+  const template=state.pageTemplates.find(item=>item.kind==='cover');
+  const info={firmware,connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]};
+  const compile=()=>compileDesign(validateState(JSON.parse(JSON.stringify(state))),options.id,{info},undefined,undefined,climate);
+  const original=await compile();
+  template.appearance={curtainClosedIcon:'home-color-cover'};
+  assert.ok(original.wire.equals((await compile()).wire));
+  for(const field of [...Pages.appearanceIconFields('cover').filter(key=>key.startsWith('blind')),
+   'coverOpenIcon','coverCloseIcon','coverStopIcon','coverTiltIcon','coverMinusIcon','coverPlusIcon',
+   'coverQuarterIcon','coverHalfIcon','coverThreeQuarterIcon','coverBackIcon']){
+   template.appearance={[field]:'snow'};
+   const custom=await compile();
+   assert.ok(!original.wire.equals(custom.wire),field);
+   assert.deepEqual(custom.values,original.values);
+  }
+  template.appearance={blindClosedIcon:'home-color-cover'};
+  assert.ok((await compile()).customIconIds.includes(load('settings/icon-library').get('home-color-cover').legacyId));
+  template.appearance={blindClosedIcon:'not-an-icon'};
+  assert.throws(()=>validateState(structuredClone(state)));
+ });
+
  test(title+' uses short states on tiles and details and keeps the numeric scale binding',async()=>{
   for(const slots of [[1,2,3],[1,2,3,4,5]]){
    const firmware='0.3.363';

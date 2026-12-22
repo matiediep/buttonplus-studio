@@ -111,7 +111,7 @@
  display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:2cqw;width:100%;
  color:var(--appearance-secondary,#b6c9d4);font-size:4.4cqw;font-variant-numeric:tabular-nums
 }
-.visual-cover-scale .builtin-icon{width:7.5cqw;height:7.5cqw}
+.visual-cover-hints .builtin-icon,.visual-cover-scale .builtin-icon{width:7.5cqw;height:7.5cqw}
 .visual-cover-scale .visual-light-scale{width:100%}
 .visual-cover-hints.visual-cover-endpoints{font-size:4.6cqw}
 .visual-cover-hints{align-items:center;height:6.5cqw;font-size:8cqw;line-height:1;font-weight:600}

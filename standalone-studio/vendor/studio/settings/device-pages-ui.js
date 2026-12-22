@@ -722,15 +722,15 @@ function deviceTemplateCards(kind,item){
 }
 
 /** Returns a localised summary of one example and its matching device icon. */
-function templateSampleFace(kind,device){
+function templateSampleFace(kind,device,style){
  if(kind==='media')return device;
  if(kind==='heat'){
   const format=new Intl.NumberFormat(studioLanguage,{minimumFractionDigits:1});
   return {icon:'radiator',reading:device.example.map(value=>format.format(value)).join(' → ')+' °C'};
  }
- const [icon,label]={curtain:['curtains-open','Gordijnen'],blind:['venetian-blind','Jaloezieën'],
-  shutter:['shutter-open','Rolluik'],awning:['awning-half','Zonnescherm']}[device.coverType];
- return {icon,reading:studioT(label)};
+ const group=DevicePages.coverIconGroups.find(entry=>entry.type===device.coverType);
+ const status=DevicePages.coverState(device.example,device.level,device.coverClosedAtZero);
+ return {icon:DevicePages.coverStateIcon(device,status,style),reading:studioT(group.name)};
 }
 
 /** Refreshes only the active type and keeps focus on the selected example. */
@@ -741,7 +741,7 @@ function drawDeviceTemplateCards(editor,template){
  const list=editor.querySelector('.template-samples');
  const focused=list.contains(document.activeElement);
  const {devices,selected,overview,detail}=deviceTemplateScreens(template,p,Number(editor.dataset.sampleIndex));
- const faces=devices.map(device=>templateSampleFace(template.kind,device));
+ const faces=devices.map(device=>templateSampleFace(template.kind,device,template.appearance));
  editor.dataset.sampleIndex=String(devices.indexOf(selected));
  list.innerHTML=devices.map((device,i)=>{
   const {icon,reading}=faces[i];
@@ -953,6 +953,7 @@ function bindPageTemplateAppearance(form,item){
  const group=form.querySelector('[data-template-appearance]');
  const kind=form.elements.namedItem('kind');
  const stored=new Map([[item.kind,{...item.appearance}]]);
+ let coverGroup;
  const labels={
   background:'Schermachtergrond',text:'Tekstkleur',card:'Kaartachtergrond',cardOn:'Kaartachtergrond actief',
   banner:'Urgente meldingsbalk',buttonBackground:'Knopachtergrond',
@@ -996,15 +997,28 @@ function bindPageTemplateAppearance(form,item){
     .map(key=>`<i style="background:${esc(style[key])}"></i>`).join('');
   }
   const weatherControls=type==='weather'?WeatherTemplates.pageControls:null;
-  const choices=DevicePages.appearanceIconFields(type).map((key,index)=>{
+  // Draw only the selected group. Browsing groups never changes the template.
+  let selector='',iconFields;
+  if(type==='cover'){
+   const groups=DevicePages.coverIconGroups;
+   const selected=coverGroup||(form.hasAttribute('data-compose-options')&&typeof page==='function'&&page()?.devices?.[0]?.coverType);
+   const active=groups.find(entry=>entry.type===selected)||groups[0];
+   iconFields=active.fields;
+   selector=`<label class="field" style="grid-column:1/-1"><span>${studioT('Iconen voor')}</span><select data-cover-icon-group>${
+    groups.map(entry=>`<option value="${entry.type}"${active===entry?' selected':''}>${studioT(entry.name)}</option>`).join('')
+   }</select></label>`;
+  }
+  const choices=(iconFields?.map(field=>field.key)||DevicePages.appearanceIconFields(type)).map((key,index)=>{
+   const cover=iconFields?.[index];
    const control=weatherControls?.[index];
    const face=style.energyFaces?.[key];
-   const icon=face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
-   const color=face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
-   const name=control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
+   const icon=cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
+    face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
+   const color=cover?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
+   const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
    return `<div class="field"><span>${name}</span><div class="row">
     <button type="button" class="icon-value-picker" data-appearance-icon="${key}" aria-label="${esc(name)}" aria-haspopup="dialog">
-    ${iconImage(icon,color)} ${studioT('Icoon wijzigen')}</button>
+    ${icon?iconImage(icon,color):cover?.name.endsWith('%')?cover.name:studioT('Automatisch')} ${studioT('Icoon wijzigen')}</button>
     ${current[key]?`<button type="button" data-reset-appearance-icon="${key}">${studioT('Standaardicoon herstellen')}</button>`:''}</div></div>`;
   });
   const batteryThresholds=type==='energy'?DevicePages.batteryLevelStops.map(([key],index)=>
@@ -1012,7 +1026,7 @@ function bindPageTemplateAppearance(form,item){
     `<input type="number" min="0" max="100" step="1" data-battery-threshold="${key}At" value="${DevicePages.batteryThresholds(current)[index]}">`)+colorField(key)).join(''):'';
   const sections=[['colors','Kleuren',fields.join('')]];
   if(batteryThresholds)sections.push(['battery','Accuniveau',batteryThresholds]);
-  if(choices.length)sections.push(['icons','Iconen',choices.join('')]);
+  if(choices.length)sections.push(['icons','Iconen',selector+choices.join('')]);
   const grids=sections.map(([key,label,html])=>[key,label,`<div class="page-appearance-grid">${html}</div>`]);
   const prefix=form.hasAttribute('data-compose-options')?'compose-':'';
   const reset=prefix?'':`<button type="button" data-reset-appearance>${studioT('Standaardvormgeving herstellen')}</button>`;
@@ -1028,6 +1042,12 @@ function bindPageTemplateAppearance(form,item){
  };
  group.addEventListener('change',event=>{
   const field=event.target,key=field.dataset.appearanceColor,threshold=field.dataset.batteryThreshold;
+  if(field.dataset.coverIconGroup!==undefined){
+   coverGroup=field.value;
+   draw();
+   group.querySelector('[data-cover-icon-group]')?.focus();
+   return;
+  }
   if(threshold){
    const current={...read(kind.value)};
    if(field.value==='')delete current[threshold];
@@ -3518,8 +3538,7 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
  const refs=device=>[device.status,device.level,device.closed,device.tilt];
  const readings=device=>device.example||refs(device).map(source=>source?capabilityFor({source})?.value:undefined);
  const status=device=>DevicePages.coverState(readings(device),device.level,device.coverClosedAtZero);
- const face=device=>status(device)==='partial'&&device.coverType==='shutter'?DevicePages.coverHalfArtwork(device):
-  DevicePages.coverArtwork(device)[status(device)==='closed'?1:0];
+ const face=device=>DevicePages.coverStateIcon(device,status(device),style);
  const percent=(device,tilt=false)=>DevicePages.coverPercent(readings(device)[tilt?3:1],tilt?device.tilt:device.level,device.coverClosedAtZero);
  const showState=template.overview==='status';
  const label=(device,tilt=false)=>{
@@ -3531,10 +3550,10 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
  if(item){
   const tilt=cursor.mode==='tilt';
   const isCompact=slots===1;
-  const [open,closed]=DevicePages.coverArtwork(item);
-  const icons={open,close:closed,stop:'stop',tilt:'venetian-blind'};
+  const [open,closed]=DevicePages.coverArtwork(item,style);
   for(const {key,id,percent} of DevicePages.coverButtons(item,p)){
-   options[key]=['cover-control:'+key,lang[id],percent||icons[id],id==='stop'||id==='tilt'&&tilt?style.back:style.accent,percent?'cover-position':true,id==='tilt'?tilt:undefined];
+   const icon=DevicePages.coverControlIcon(id,style,item);
+   options[key]=['cover-control:'+key,lang[id],icon||percent,id==='stop'||id==='tilt'&&tilt?style.back:style.accent,percent&&!icon?'cover-position':true,id==='tilt'?tilt:undefined];
   }
   const value=percent(item,tilt),hasPosition=Boolean(tilt?item.tilt:item.level);
   const sideActive=side=>tilt?item.tiltSet||Boolean(item.tiltDirections[side]):isCompact?Boolean(item.actions[side]):item.adjustPosition;
@@ -3547,7 +3566,14 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
     data-value="cover-side:${side}"><span class="button-led-preview is-lit" style="--button-led-color:${color}"></span></button>`:
     `<span class="${cls}"><span class="button-led-preview is-lit" style="--button-led-color:${color}"></span></span>`;
   };
-  const sideHints=[0,1].map(side=>sideActive(side)?isCompact&&!tilt?lang[side?'close':'open']:side?'+':'−':'');
+  const sideHints=[0,1].map(side=>{
+   if(!sideActive(side))return '';
+   const endpoint=isCompact&&!tilt;
+   const id=endpoint?(side?'close':'open'):(side?'plus':'minus');
+   const icon=DevicePages.coverControlIcon(id,style);
+   if(endpoint&&!icon)return esc(lang[id]);
+   return iconImage(icon,side?'#FF9B51':'#79B9FF');
+  });
   const scale=value==null?'':`<div class="visual-light-scale" data-lamp-scale="dim" style="--position:${value}%"><span></span></div>`;
   content=`<div class="visual-light-display visual-light-detail visual-cover-detail" style="background:${style.background};color:${style.text};--appearance-secondary:${style.muted};--lamp-color:${style.accent};--lamp-status:${DevicePages.coverStateInk(status(item),style)}">
    <div class="visual-light-title">${iconImage(face(item),style.accent)}<span>${esc(item.name)}</span>
@@ -3557,7 +3583,7 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
     ${tilt||!hasPosition?scale:`<div class="visual-cover-scale">${iconImage(open,style.accent)}
      <span>${showState?esc(lang.tile.open):'0%'}</span>${scale||'<div></div>'}<span>${showState?esc(lang.tile.closed):'100%'}</span>${iconImage(closed,style.accent)}</div>`}
    </div><div class="visual-light-hints visual-cover-hints${isCompact&&!tilt?' visual-cover-endpoints':''}" aria-hidden="true">
-    ${sideHints.map(hint=>`<span>${esc(hint)}</span>`).join('')}</div></div>`;
+    ${sideHints.map(hint=>`<span>${hint}</span>`).join('')}</div></div>`;
  }else{
   current.forEach((device,index)=>{options[layout.select[index]]=[device.id,device.name,face(device),DevicePages.coverStateInk(status(device),style),'lamp-overview'];});
   content=slots>4?extendedOverviewMarkup(pg.name,`${sheet+1} / ${total}`,current.map(device=>({
@@ -3569,7 +3595,7 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
     return `<div class="visual-light-room" style="--lamp-tile:${DevicePages.coverStateColor(stand,style)};--lamp-status:${ink}">
      <span class="visual-light-room-title"><span title="${esc(device.name)}">${esc(DevicePages.lampOverviewName(device.name))}</span></span>
      <span class="visual-light-room-status is-compact">${iconImage(face(device),ink)}<span>${esc(label(device))}</span></span></div>`;
-   }).join('')}</div>${total>1&&layout.next===2?`<span class="visual-light-next" aria-hidden="true">${iconImage('next',style.next)}</span>`:''}</div>`;
+   }).join('')}</div>${total>1&&layout.next===2?`<span class="visual-light-next" aria-hidden="true">${iconImage(style.coverNextIcon||'next',style.next)}</span>`:''}</div>`;
  }
  setLampNavigation(options,layout,item?1:total,sheet,style);
  const bindings=(item?[item]:current).flatMap(refs).filter(Boolean);
@@ -3690,9 +3716,9 @@ function setLampNavigation(options,layout,sheets,sheet,lampStyle,backFace=lampSt
  const face=lampStyle?'arrow':undefined;
  if(sheets>1&&layout.next!==2){
   const previous=sheets===2&&sheet===1;
-  options[layout.next]=['next',studioT(previous?'Vorige':'Volgende'),previous?'previous':'next',next,face];
+  options[layout.next]=['next',studioT(previous?'Vorige':'Volgende'),previous?lampStyle?.coverPreviousIcon||'previous':lampStyle?.coverNextIcon||'next',next,face];
  }
- options[layout.back]=['back',studioT('Terug'),'back',back,backFace];
+ options[layout.back]=['back',studioT('Terug'),lampStyle?.coverBackIcon||'back',back,backFace];
 }
 
 function refreshDevicePagePreviews(source){

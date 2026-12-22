@@ -48,6 +48,19 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
 }
 
 for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+' previews covering icons on the tile, detail scale, controls and navigation',()=>{
+  const ui=editorContext(root),page=ui.coverPreviewExample('example','Raambekleding');
+  const appearance={curtainPartialIcon:'snow',curtainClosedIcon:'sun',coverHalfIcon:'play',coverBackIcon:'pause'};
+  ui.iconImage=id=>'['+id+']';
+  ui.displayPreviewRgbAttribute=()=>'';
+  ui.templateShortcutBars=(_panel,_page,options)=>Object.values(options).map(option=>option[2]).join(',');
+  const render=selected=>ui.coverPagePreview({count:5},page,{sheet:0,selected},false,false,{kind:'cover',appearance});
+  assert.match(render(),/\[snow\]/);
+  const detail=render(page.devices[0].id);
+  for(const face of ['[snow]','[sun]','play','pause'])assert.ok(detail.includes(face),face);
+  assert.ok(!render(page.devices[1].id).includes('[snow]'));
+ });
+
  test(root+' matches covering tiles and details on regular and extended displays',()=>{
   const ui=editorContext(root);
   ui.templateShortcutBars=ui.displayPreviewRgbAttribute=ui.setLampNavigation=()=>'';

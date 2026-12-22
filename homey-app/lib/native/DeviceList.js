@@ -172,12 +172,10 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const fullCoverCard=cover?bind(Pages.coverStateSource(page.devices[0]),{
   valueMedia:{text:{choices:[],fallback:'100%'}},
  }):0;
- const coverFace=(device,valueId)=>{
-  const [open,closed]=Pages.coverArtwork(device).map(wireIcon);
-  return {type:'mediaMap',valueId,color:style.off,fallback:{icon:closed},
-   options:Pages.coverStates.map(value=>({value,icon:value==='closed'?closed:
-    value==='partial'&&device.coverType==='shutter'?wireIcon(Pages.coverHalfArtwork(device)):open,color:Pages.coverStateInk(value,style)}))};
- };
+ // Register only icons used by this panel, including live transitions.
+ const coverFace=(device,valueId)=>({type:'mediaMap',valueId,color:style.off,
+  fallback:{icon:wireIcon(Pages.coverStateIcon(device,'closed',style))},
+  options:Pages.coverStates.map(value=>({value,icon:wireIcon(Pages.coverStateIcon(device,value,style)),color:Pages.coverStateInk(value,style)}))});
  const heatKeys=heat?Pages.heatKeys(panel):[];
  const heatReading=(source,unit,precision=1)=>{
   const [device,capability]=source.split('|');
@@ -267,7 +265,11 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const iconKey=(face,{iconY,iconHeight,iconSize})=>({type:5,objects:[
   {x:4,y:iconY,width:152,height:iconHeight,size:iconSize,...face},
  ]});
- const sheetArrow=(icon,color)=>iconKey({type:'icon',icon,color},Pages.sheetArrowLayout(icon));
+ const navigationIcon=id=>cover?wireIcon(Pages.coverControlIcon(id,style)):id;
+ const sheetArrow=(id,color)=>{
+  const icon=navigationIcon(id);
+  return iconKey({type:'icon',icon,color},Pages.sheetArrowLayout(icon));
+ };
  const backButton=media||heat?iconKey({type:'icon',icon:'back',color:style.back},Pages.mediaControlLayout):
   lamp||cover?sheetArrow('back',style.back):key('back',back,backColor);
  const lampDeviceKey=(label,face)=>{
@@ -298,7 +300,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    {...text(247,17,54,20,`${index} / ${total}`,style.muted),size:14,textAlign:'right'},
   ]:[text(12,12,210,29,name||title,accent),text(245,14,62,22,`${index}/${total}`,style.muted)];
   const buttons={};
-  const hint=total>1&&layout.next===2?{...icon('next',19,197,lamp||heat||cover?style.next:accent),size:22,width:22,height:22}:null;
+  const hint=total>1&&layout.next===2?{...icon(navigationIcon('next'),19,197,lamp||heat||cover?style.next:accent),size:22,width:22,height:22}:null;
   if(total>1&&layout.next!==2)
    buttons[layout.next]=sheetArrow(total===2&&index===2?'previous':'next',lamp||media||heat||cover||slots>4?style.next:accent);
   if(overviewShortcut){
@@ -330,8 +332,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     else if(cover)main.push({...card,type:'rainChart',chartStyle:'level-fill',size:'auto',color:style.card,valueId:fullCoverCard,
      colorScale:{valueId:statusId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}});
     main.push({...text(card.x+7,card.y+3,124,18,cardTitle(deviceNames[i],124,14),style.text),size:14},
-     {...icon(style.icon||(heat?'temperature':cover?wireIcon(Pages.coverArtwork(device)[0]):media?device.icon:'bulb'),
-      card.x+7,card.y+22,style.accent),size:15,width:15,height:15});
+     {...(cover?coverFace(device,statusId):icon(style.icon||(heat?'temperature':media?device.icon:'bulb'),0,0,style.accent)),
+      x:card.x+7,y:card.y+22,size:15,width:15,height:15});
     const reading={...text(card.x+27,card.y+21,105,19,'—',style.text,valueId||undefined),size:14};
     main.push(cover&&!valueId?{...reading,type:'mediaMap',valueId:statusId,fallback:{mode:'text',text:'—'},
      options:Pages.coverStates.map(value=>({value,mode:'text',text:tileLabels[value]}))}:reading);
@@ -369,13 +371,12 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     if(groupBadges&&device.groups?.length)main.push(groupBadge(card.x+29,card.y+16,groupValue(device)));
    }else if(cover){
     const card=Pages.lampCard(slot),device=page.devices[i],valueId=deviceValue(i,1);
-    const [open]=Pages.coverArtwork(device).map(wireIcon);
     const width=card.width-16;
     const readingBox={...text(card.x+33,card.y+40,card.width-40,29,'—',style.text),size:19};
     main.push({type:'rainChart',chartStyle:'level-fill',...card,size:'auto',color:style.card,valueId:fullCoverCard,
      colorScale:{valueId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}},
      {...text(card.x+8,card.y+12,width,23,cardTitle(deviceNames[i],width,18),style.text),size:18},
-     {...icon(open,card.x+8,card.y+44,style.off),...coverFace(device,valueId)},
+     {...coverFace(device,valueId),x:card.x+8,y:card.y+44,width:18,height:18,size:18},
      coverPosition?{...readingBox,valueId:coverPosition}:{...readingBox,type:'mediaMap',valueId,fallback:{mode:'text',text:'—'},
       options:Pages.coverStates.map(value=>({value,mode:'text',text:tileLabels[value],color:Pages.coverStateInk(value,style)}))});
    }else if(lamp){
@@ -450,16 +451,16 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   });
  }else if(cover){
   detailViews=page.devices.flatMap((device,index)=>{
-   const [open,closed]=Pages.coverArtwork(device).map(wireIcon);
-   const icons={open,close:closed,stop:'stop',tilt:wireIcon('venetian-blind')};
+   const [open,closed]=Pages.coverArtwork(device,style).map(wireIcon);
    const compact=slots===1;
    const valueId=deviceValue(index,1);
    return [false,true].map(tilt=>{
     const buttons={...detailKeys};
     for(const {id,key,percent} of coverKeys[index]){
-     const face=lampKey(coverLabels[id],percent?
+     const chosen=Pages.coverControlIcon(id,style,device);
+     const face=lampKey(coverLabels[id],percent&&!chosen?
       {type:'text',text:percent+'%',size:40,color:style.accent}:
-      {type:'icon',icon:icons[id],color:id==='stop'||id==='tilt'&&tilt?style.back:style.accent});
+      {type:'icon',icon:wireIcon(chosen),color:id==='stop'||id==='tilt'&&tilt?style.back:style.accent});
      buttons[key]=id==='tilt'?selectionLed(face,0,style.back):face;
     }
     const source=tilt?device.tilt:device.level;
@@ -487,12 +488,14 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
       {...icon(closed,288,148,style.accent),width:24,height:24,size:24});
     }else main.push(status({...text(15,93,290,55,'—'),size:32,textAlign:'center'}));
     if(tilt?device.adjustTilt:!compact&&device.adjustPosition){
-     if(!tilt||device.tiltSet||device.tiltDirections[0])main.push({...icon('minus',17,200,'#79B9FF'),width:26,height:26,size:26});
-     if(!tilt||device.tiltSet||device.tiltDirections[1])main.push({...icon('plus',277,200,'#FF9B51'),width:26,height:26,size:26});
+     if(!tilt||device.tiltSet||device.tiltDirections[0])main.push({...icon(wireIcon(Pages.coverControlIcon('minus',style)),17,200,'#79B9FF'),width:26,height:26,size:26});
+     if(!tilt||device.tiltSet||device.tiltDirections[1])main.push({...icon(wireIcon(Pages.coverControlIcon('plus',style)),277,200,'#FF9B51'),width:26,height:26,size:26});
     }else if(compact&&!tilt){
      for(const [side,action] of device.actions.slice(0,2).entries())if(action){
       const id=side?'close':'open',color=side?'#FF9B51':'#79B9FF';
-      main.push({...text(side?244:18,204,58,24,coverLabels[id],color),size:15,textAlign:side?'right':'left'});
+      const chosen=Pages.coverControlIcon(id,style);
+      if(chosen)main.push({...icon(wireIcon(chosen),side?277:17,200,color),width:26,height:26,size:26});
+      else main.push({...text(side?244:18,204,58,24,coverLabels[id],color),size:15,textAlign:side?'right':'left'});
      }
     }
     return section(encodeMain(1,{background:style.background,objects:geometry(main)}),encodeButtons(number,buttons,buttonCount));

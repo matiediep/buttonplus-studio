@@ -171,6 +171,8 @@ const StudioMessages = {
   "Zonnescherm": ["Awning", "Store banne", "Markise", "Toldo"],
   "Rolluik": ["Roller shutter", "Volet roulant", "Rollladen", "Persiana enrollable"],
   "Jaloezieën": ["Venetian blinds", "Stores vénitiens", "Jalousien", "Venecianas"],
+  "Iconen voor": ["Icons for","Icônes pour","Symbole für","Iconos para"],
+  "Bedieningsknoppen": ["Control buttons","Boutons de commande","Bedientasten","Botones de control"],
   "Gordijnen": ["Curtains", "Rideaux", "Vorhänge", "Cortinas"],
   "De knoppen passen bij de raambekleding. Bij jaloezieën kun je bijvoorbeeld ook de lamellen kantelen.": ["Buttons depend on the window covering. For example, you can also tilt the slats on Venetian blinds.", "Les boutons dépendent du type de store ou de rideau. Pour les stores vénitiens, vous pouvez aussi incliner les lames.", "Die Tasten richten sich nach der Beschattung. Bei Jalousien lassen sich auch die Lamellen neigen.", "Los botones dependen del tipo de cortina o persiana. En las venecianas también puedes inclinar las lamas."],
   "Bedien de raambekleding in de geselecteerde ruimte.": ["Control the window covering in the selected room.", "Commandez les stores ou rideaux de la pièce sélectionnée.", "Beschattung im ausgewählten Raum steuern.", "Controla las cortinas o persianas de la estancia seleccionada."],

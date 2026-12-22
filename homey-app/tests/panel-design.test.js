@@ -2154,13 +2154,14 @@ for(const edition of editions){
   const {ui}=fixture();
   Object.assign(ui,{ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,
    palettePickerField:(label,attrs)=>attrs,iconImage:()=>''});
-  for(const value of ['lamp','media','heat']){
-   const group={addEventListener(){}};
+  for(const value of ['lamp','media','heat','cover']){
+   const group={addEventListener(){},hasAttribute:()=>true,querySelector:()=>null};
    const form={hasAttribute:()=>true,elements:{namedItem:()=>({value,addEventListener(){}})},
     querySelector:q=>q==='[data-template-appearance]'?group:null};
    ui.bindPageTemplateAppearance(form,{kind:value});
    assert.match(group.innerHTML,/data-appearance-color="background"/);
    assert.match(group.innerHTML,/data-appearance-icon=/);
+   if(value==='cover')assert.match(group.innerHTML,/data-screen-section="icons"[^]*data-cover-icon-group/);
    assert.doesNotMatch(group.innerHTML,/data-reset-appearance>/);
   }
  });
@@ -2198,6 +2199,11 @@ for(const edition of editions){
   ui.bindDesignOptions();
   const original=ui.deviceHTML();
   for(const [index,key] of keys.entries()){
+   if(type==='cover'){
+    const entry=DevicePages.coverIconGroups.find(group=>group.fields.some(field=>field.key===key));
+    controls.change({target:{dataset:{coverIconGroup:''},value:entry.type}});
+    assert.ok(group.innerHTML.includes('value="'+entry.type+'" selected'));
+   }
    assert.ok(group.innerHTML.includes('data-appearance-icon="'+key+'"'));
    const click=reset=>controls.click({target:{closest:q=>q.includes('reset')===reset?
     {dataset:{appearanceIcon:key,resetAppearanceIcon:key}}:null}});
