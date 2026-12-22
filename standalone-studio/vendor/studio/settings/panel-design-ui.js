@@ -476,7 +476,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return template?.kind==='cover'||template?.kind==='lamp';
+ return ['cover','lamp','media'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
