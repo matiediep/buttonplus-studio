@@ -21,6 +21,33 @@ function editorContext(root){
 }
 
 for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+' reuses selection, drag, gaps and reset for seven covering controls',()=>{
+  const ui=editorContext(root),events={},clicks={};
+  const grid={querySelector:()=>null,addEventListener:(type,fn)=>{events[type]=fn;}};
+  const button=choice=>({dataset:{layoutChoice:choice},addEventListener:(_,fn)=>{clicks[choice]=fn;},setAttribute(){}});
+  const fields={'[data-layout-slots]':grid,'[name="lamp-start"]':{closest:()=>({}),addEventListener(){}},
+   '[data-layout-reset]':button('reset'),'[data-layout-help]':{},'[data-layout-start-hint]':{}};
+  const editor={querySelector:key=>fields[key],querySelectorAll:()=>[button('auto'),button('custom')]};
+  const standard=['open','close','quarter','stop','tilt','half','threeQuarter'];
+  const layout=ui.bindLampLayout(editor,null,()=>layout.draw(4),false,null,{device:{coverType:'blind'},standard,style:{}});
+  layout.draw(4);
+  assert.equal(layout.read(),undefined);
+  assert.equal(grid.innerHTML.match(/data-lamp-slot=/g).length,7);
+  clicks.custom();
+  const select=(index,value)=>events.change({target:{dataset:{lampSlot:index},value,matches:()=>true}});
+  select(0,'close');
+  select(3,'');
+  const drag=index=>({target:{closest:()=>({dataset:{position:index}})},preventDefault(){},dataTransfer:{setData(){}}});
+  events.dragstart(drag(4));
+  events.drop(drag(6));
+  assert.deepEqual([...layout.read().slots],['close','open','quarter',null,'threeQuarter','half','tilt']);
+  assert(!('start' in layout.read()));
+  clicks.reset();
+  assert.deepEqual([...layout.read().slots],standard);
+  clicks.auto();
+  assert.equal(layout.read(),undefined);
+ });
+
  test(root+' shows consecutive overview and detail cards, keeping smart plugs overview-only',()=>{
   const {lampTemplateEditor}=editorContext(root);
   for(const item of [{},{deviceType:'room'}]){

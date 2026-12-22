@@ -42,7 +42,7 @@ class DesktopButtonActions {
     const controls=item.coverType&&!applied.sortedCoverPresets?{...panel,sortedCoverPresets:false}:panel;
     const actions=custom?DevicePages.lampPressCommands(item,code):
      DevicePages.deviceCommands(item,controls,button,code,undefined,
-      DevicePages.mediaFavoriteCode(code)&&template?.lampGestures?.includes('scenes')?undefined:template?.lampLayout);
+      item.coverType?page.coverLayout:DevicePages.mediaFavoriteCode(code)&&template?.lampGestures?.includes('scenes')?undefined:template?.lampLayout);
     await Promise.all(actions.map(({action,device})=>{
      if(MqttModel.isMqtt(action))return this.runtime.mqtt.sendAction(action);
      if(isHueSource(device?.status)&&!applied.values?.some(v=>v.panelLocal==='hue'&&v.source===device.status)&&action.split('|')[1]===device.status.split('|')[0])

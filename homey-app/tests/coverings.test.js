@@ -236,6 +236,32 @@ for (const sourceRoot of roots) {
   assert.equal(Pages.overviewShortcutAction(savedPage.devices[index],Pages.overviewShortcuts.primary),closing);
  });
 
+ test(title+' stores a manual covering order per page and keeps gaps on smaller panels',async()=>{
+  const slots=[1,2,3],firmware='0.3.375';
+  const options={id:'manual',name:'Panel',slots,firmware,catalog:{devices:homey},weather:[],clock:climate,t:key=>key};
+  const state=Starter.create(structuredClone(base),options);
+  const panel=state.panels[0],pg=panel.pages.find(item=>Pages.resolve(state,item.templateId)?.kind==='cover');
+  const index=pg.devices.findIndex(item=>item.id.startsWith('roller-shutter|'));
+  const device=pg.devices[index],number=panel.pages.filter(p=>p.enabled).indexOf(pg)+1;
+  const layout=pg.coverLayout={slots:['threeQuarter',null,'close','quarter','open','tilt','half']};
+  const stored=validateState(JSON.parse(JSON.stringify(state))).panels[0];
+  const click=key=>Pages.action(stored,128+index,key,number,2);
+  assert.deepEqual([3,4,5,6,7].map(click),['set|'+device.level+'|75',null,device.actions[1],'set|'+device.level+'|25',device.actions[0]]);
+  assert.deepEqual(Pages.coverButtons(device,{count:2,barSlots:[2,4]},layout).map(entry=>entry.key),[5,9]);
+  assert.deepEqual(Pages.coverButtons(device,{count:4},layout).map(entry=>entry.slot),[0,2,3,4,6]);
+  const info={firmware,connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]};
+  const compile=()=>compileDesign(validateState(structuredClone(state)),options.id,{info},undefined,undefined,climate);
+  assert((await compile()).wire.length);
+  info.firmware='0.3.374';
+  await assert.rejects(compile(),/0\.3\.375/);
+  for(const slots of [['open','open'],['bogus'],Array(8).fill(null),[]]){
+   pg.coverLayout={slots};
+   assert.throws(()=>validateState(structuredClone(state)),/knopindeling/);
+  }
+  delete pg.coverLayout;
+  assert((await compile()).wire.length);
+ });
+
  test(title+' validates covering icons and emits only the artwork used by the panel',async()=>{
   for(const coverType of ['shutter','blind','generic','curtain','shade','awning']){
    const icons=['quarter','half','threeQuarter'].map(id=>Pages.coverControlIcon(id,{},{coverType}));

@@ -765,6 +765,41 @@ int main(int argc,char **argv) {
         tap_key(8,time+600,emit);
         tap_key(9,time+1200,emit);
         assert(shutter_count==2 && shutter_events[0]==802 && shutter_events[1]==902);
+
+        // A preset in the old Open position never repeats. Tilt and Open can move to the last row.
+        panel_core_select(1);
+        const blob mapped=load(dir,bars==4?"mapped-blind-4.bin":"mapped-blind-5.bin");
+        test_device_list=mapped.data;
+        test_device_list_size=mapped.size;
+        panel_core_select(2);
+        time=55000+(bars-4)*9000;
+        shutter_count=0;
+        tap_key(3,time,emit);
+        tap_key(3,time+600,emit);
+        tap_key(4,time+1200,emit);
+        tap_key(8,time+1800,emit);
+        tap_key(1,time+2400,emit);
+        assert(shutter_count==2 && shutter_events[0]==302 && shutter_events[1]==111);
+        for (unsigned side=0;side<2;++side) {
+            const unsigned start=time+3000+side*2000;
+            hardware_button_edge edge={.number=side?5:9,.ms=start,.down=true};
+            panel_core_edge(&edge,emit);
+            panel_core_tick(start+1010,emit);
+            edge.down=false;
+            edge.ms=start+1030;
+            panel_core_edge(&edge,emit);
+            assert(shutter_count==3+side && shutter_events[2+side]==120+101*side);
+        }
+        device_list list;
+        assert(device_list_open(&list,mapped.data,mapped.size,2,2));
+        device_list_entry entry;
+        assert(device_list_entry_at(&list,0,&entry));
+        entry.cover_endpoints[0]=6;
+        assert(!device_list_cover_valid(&list,&entry)); // Collides with Tilt.
+        entry.cover_endpoints[0]=2;
+        assert(!device_list_cover_valid(&list,&entry)); // Position two is empty.
+        entry.cover_endpoints[0]=3;
+        assert(!device_list_cover_valid(&list,&entry)); // Collides with Close.
     }
     test_module_bars(3);
     panel_core_set_device_input(NULL);

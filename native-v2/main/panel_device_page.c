@@ -205,7 +205,7 @@ static void show_device_list(void) {
     const bool interactive=device_list_has_lamp_modes(active_list.data[0]);
     const bool media=device_list_is_media(active_list.data[0]);
     const bool heat=device_list_is_heat(active_list.data[0]);
-    const bool cover=active_list.data[0]==DEVICE_LIST_COVER;
+    const bool cover=device_list_is_cover(active_list.data[0]);
     if (interactive && list_detail && !(item.actions & (1u<<list_mode))) {
         unsigned first=PANEL_BUTTON_COUNT+1;
         for (unsigned mode=0;mode<DEVICE_LIST_ACTIONS;++mode) {
@@ -507,7 +507,7 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
     if (list_detail) {
         device_list_entry item;
         if (!detail_entry(&item)) return;
-        if (active_list.data[0]==DEVICE_LIST_COVER) {
+        if (device_list_is_cover(active_list.data[0])) {
             if (button<=2) {
                 const bool compact=device_list_slots(&active_list)==1;
                 if (compact && !list_mode && !volume_repeat) {
@@ -521,16 +521,8 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
                 }
                 return;
             }
-            if (item.actions & 128) {
-                const unsigned seventh=device_list_overview_slots(&active_list)>6 ?
-                    device_list_select_key(&active_list,6):active_list.data[8];
-                if (button==device_list_select_key(&active_list,5) || button==seventh) {
-                    emit_device_action(page,button,PANEL_SINGLE,item.event);
-                    return;
-                }
-            }
-            for (unsigned slot=0;slot<DEVICE_LIST_ACTIONS;++slot)
-                if (button==device_list_action_key(&active_list,slot) && (item.actions & (1u<<slot))) {
+            for (unsigned slot=0;slot<7;++slot)
+                if ((item.cover_keys & (1u<<slot)) && button==device_list_cover_key(&active_list,slot)) {
                     if (button==item.cover_tilt_key) {
                         list_mode=!list_mode;
                         show_device_list();
@@ -723,7 +715,7 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
 
 // Resolves a device shortcut from its current state.
 static unsigned overview_shortcut_code(unsigned kind, const device_list_entry *item) {
-    if (kind!=DEVICE_LIST_COVER) return DEVICE_OVERVIEW_PRIMARY;
+    if (!device_list_is_cover(kind)) return DEVICE_OVERVIEW_PRIMARY;
     unsigned direction=cover_direction(shared_value_get(item->status));
     if (direction==COVER_OPEN) return DEVICE_OVERVIEW_PRIMARY;
     if (direction==COVER_CLOSE) return DEVICE_OVERVIEW_CLOSE;
@@ -812,11 +804,13 @@ static bool device_overview_gesture(uint8_t page, uint8_t button, uint8_t gestur
 
 // Lower Open and Close keys repeat the existing position steps, even in tilt view.
 static bool cover_endpoint_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t now) {
-    if (button <= 2 || device_list_slots(&active_list) == 1) return false;
+    if (button <= 2 || (active_list.data[0]==DEVICE_LIST_COVER && device_list_slots(&active_list)==1)) return false;
+    device_list_entry item;
+    if (!detail_entry(&item) || !item.cover_adjust_position) return false;
     for (unsigned side=0;side<2;++side) {
-        if (button != device_list_action_key(&active_list,side)) continue;
-        device_list_entry item;
-        if (!detail_entry(&item) || !item.cover_adjust_position || !(item.actions & (1u<<side))) return false;
+        const unsigned position=item.cover_endpoints[side];
+        if (!position || !(item.cover_keys & (1u<<(position-1))) ||
+                button!=device_list_cover_key(&active_list,position-1)) continue;
         const unsigned action=cover_endpoint_edge(&cover_endpoints[side],page,list_detail,kind);
         if (action == COVER_TAP) device_list_click(page,button,false,now);
         if (action == COVER_STEP) {
@@ -840,7 +834,7 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
     if (page != panel_core_page() || device_overview_gesture(page,button,kind,now)) return;
     const unsigned list_kind=active_list.data[0];
     const bool lamp_modes=device_list_has_lamp_modes(list_kind);
-    if (list_detail && list_kind==DEVICE_LIST_COVER && cover_endpoint_gesture(page,button,kind,now)) return;
+    if (list_detail && device_list_is_cover(list_kind) && cover_endpoint_gesture(page,button,kind,now)) return;
     if (member_sheet && !member_detail && !list_groups) {
         if (kind==PANEL_LONG && button==active_list.data[9] &&
             !active_list.media_controls && !device_list_action_key(&active_list,1) && group_favorite_count) {
@@ -864,10 +858,10 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
         }
     }
     if (list_detail && button!=active_list.data[9] &&
-            (lamp_modes || device_list_is_media(list_kind) || device_list_is_heat(list_kind) || list_kind==DEVICE_LIST_COVER)) {
+            (lamp_modes || device_list_is_media(list_kind) || device_list_is_heat(list_kind) || device_list_is_cover(list_kind))) {
         const unsigned key=1u<<(button-1);
         // Defer only controls whose tap and hold perform different actions.
-        const bool compact_cover_hold=list_kind==DEVICE_LIST_COVER && !list_mode &&
+        const bool compact_cover_hold=device_list_is_cover(list_kind) && !list_mode &&
             device_list_slots(&active_list)==1 && (media_hold_keys & key);
         device_list_entry group_item;
         // Defer power until release only in rooms with a scene selector.
@@ -937,7 +931,7 @@ void panel_device_apply_leds(panel_page *effective) {
         effective->buttons[0].front = (panel_rgb){55, 143, 255};
         effective->buttons[1].front = (panel_rgb){255, 134, 31};
     }
-    if (active_list.data && active_list.data[0]==DEVICE_LIST_COVER && list_detail) {
+    if (active_list.data && device_list_is_cover(active_list.data[0]) && list_detail) {
         device_list_entry item;
         if (detail_entry(&item)) {
             const unsigned directions=list_mode?item.cover_tilt_directions:item.actions>>5;

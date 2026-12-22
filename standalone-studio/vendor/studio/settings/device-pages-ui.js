@@ -472,10 +472,10 @@ function lampDetailElements(fields,device){
  });
 }
 
-// Edit the five shared positions without losing settings outside the current panel.
-function bindLampLayout(editor,initial,changed,media=false,room){
+// Edit physical positions without losing assignments outside the current panel.
+function bindLampLayout(editor,initial,changed,media=false,room,cover){
  const modeIds=room?.modes.map((_,i)=>String(i));
- const standard=room?modeIds.slice(0,5):media?[...DevicePages.mediaSlots]:DevicePages.lampDetailButtonOrder(DevicePages.lampModeIds);
+ const standard=cover?cover.standard:room?modeIds.slice(0,5):media?[...DevicePages.mediaSlots]:DevicePages.lampDetailButtonOrder(DevicePages.lampModeIds);
  const primary=media?'toggle':'on';
  const starts=list=>media?['toggle',...list.filter(id=>id==='groups'||id==='favorites')]:list.filter(Boolean);
  const symbols={toggle:'play',favorites:'heart',previous:'skip-back',next:'skip-next',groups:DevicePages.MEDIA_GROUP_ICON};
@@ -487,6 +487,7 @@ function bindLampLayout(editor,initial,changed,media=false,room){
  const label=(id,opening)=>{
   if(!id)return studioT('Geen functie');
   if(id==='last')return studioT('Laatst gebruikte functie');
+  if(cover)return (DevicePages.coverLabels[studioLanguage]||DevicePages.coverLabels.en)[id];
   if(room)return studioT(room.modes[id].label);
   if(media)return studioT(id==='toggle'&&opening?'Mediabediening':DevicePages.mediaPressNames[id]);
   return studioT(id==='scenes'?'Scènes':DevicePages.lampModes[id].name);
@@ -494,8 +495,8 @@ function bindLampLayout(editor,initial,changed,media=false,room){
  const options=(ids,current,opening=false)=>ids.map(id=>actionOption(id||'',label(id,opening),current||'')).join('');
  // Preserve keyboard focus while redrawing changed choices.
  function draw(count){
-  const capacity=Math.min(5,count*2-1);
-  const allowed=modeIds||(media?DevicePages.mediaSlots.filter(id=>count>1||!['previous','next'].includes(id)):DevicePages.lampSlotIds);
+  const capacity=Math.min(cover?7:5,count*2-1);
+  const allowed=cover?DevicePages.coverSlotIds:modeIds||(media?DevicePages.mediaSlots.filter(id=>count>1||!['previous','next'].includes(id)):DevicePages.lampSlotIds);
   if(media&&count<3&&standard.length===5){
    standard.splice(0,5,...(count===1?['toggle']:['toggle','previous','next']));
    if(!initial)slots=[...standard];
@@ -507,14 +508,14 @@ function bindLampLayout(editor,initial,changed,media=false,room){
   grid.innerHTML=Array.from({length:count*2-1},(_,i)=>{
    const id=visible[i];
    if(i>=capacity)return '<span></span>';
-   const icon=id?iconImage(room?DevicePages.heatModeIcon(room.modes[id].value):media?symbols[id]:id==='scenes'?'heart':DevicePages.lampModeIcon(id),'#34585a',24):'—';
+   const icon=id?iconImage(cover?DevicePages.coverControlIcon(id,cover.style,cover.device):room?DevicePages.heatModeIcon(room.modes[id].value):media?symbols[id]:id==='scenes'?'heart':DevicePages.lampModeIcon(id),'#34585a',24):'—';
    return `<div data-position="${i}" draggable="${manual}">
     <span aria-hidden="true">${manual?'⠿ ':''}</span>${icon}
     <select aria-label="${esc(studioT('Knop'))} ${i+1}" data-lamp-slot="${i}" ${manual?'':'disabled'}>
      ${options([...allowed,null],id)}</select></div>`;
   }).join('')+`<div class="lamp-back">${iconImage('back','#526670',24)} ${studioT('Terug')}</div>`;
   if(focus)grid.querySelector(`[data-lamp-slot="${focus}"]`)?.focus({preventScroll:true});
-  if(room){startField.closest('label').hidden=editor.querySelector('[data-layout-start-hint]').hidden=true;return;}
+  if(cover||room){startField.closest('label').hidden=editor.querySelector('[data-layout-start-hint]').hidden=true;return;}
   startField.disabled=!manual;
   startField.innerHTML=options([...starts(visible),'last'],manual?start:primary,true);
  }
@@ -548,7 +549,7 @@ function bindLampLayout(editor,initial,changed,media=false,room){
  startField.addEventListener('change',()=>{start=startField.value;changed();});
  for(const button of choices)button.addEventListener('click',()=>{manual=button.dataset.layoutChoice==='custom';changed();});
  reset.addEventListener('click',()=>{slots=[...standard];start=primary;changed();});
- return {draw,read:()=>manual?{slots:[...slots],start}:undefined};
+ return {draw,read:()=>manual?{slots:Array.from(slots,id=>id??null),...(cover?{}:{start})}:undefined};
 }
 
 // Bind the template preview and keep all draft changes local until Save.
@@ -3153,7 +3154,7 @@ async function navigateDevicePagePreview(action,button,shortcut){
    command=DevicePages.coverAction(item,p,button,code);
   }else{
    const button=Number(action.slice('cover-control:'.length));
-   const control=DevicePages.coverButtons(item,p).find(control=>control.key===button);
+   const control=DevicePages.coverButtons(item,p,pg.coverLayout).find(control=>control.key===button);
    if(control?.id==='tilt')cursor.mode=cursor.mode==='tilt'?null:'tilt';
    else command=control?.command;
   }
@@ -3836,7 +3837,7 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
   const tilt=cursor.mode==='tilt';
   const isCompact=slots===1;
   const [open,closed]=DevicePages.coverArtwork(item,style);
-  for(const {key,id} of DevicePages.coverButtons(item,p)){
+  for(const {key,id} of DevicePages.coverButtons(item,p,pg.coverLayout)){
    const icon=DevicePages.coverControlIcon(id,style,item);
    options[key]=['cover-control:'+key,lang[id],icon,id==='stop'||id==='tilt'&&tilt?style.back:style.accent,true,id==='tilt'?tilt:undefined];
   }
@@ -4385,6 +4386,32 @@ function bindModuleSourceSection(slot){
  },true);
 }
 
+// Edit one page-wide layout. Automatic shows the active device's real supported controls.
+function bindCoverDetail(host,pg){
+ const p=panel(),cursor=coverDetailCursor(p,pg);
+ const devices=DevicePages.overviewDevices(coverPreviewPage(pg));
+ const device=devices.find(item=>item.id===cursor?.selected)||devices[0];
+ const standard=DevicePages.coverKeys(p).map(()=>null);
+ if(device)for(const {slot,id} of DevicePages.coverButtons(device,p))standard[slot]=id;
+ else standard.splice(0,standard.length,...DevicePages.coverSlotIds.slice(0,standard.length));
+ const style=DevicePages.templateStyle(panelDesign.draft?.template||DevicePages.resolve(state,pg.templateId),state);
+ const layout=bindLampLayout(host,pg.coverLayout,()=>{
+  const selected=layout.read();
+  if(selected)pg.coverLayout=selected;
+  else delete pg.coverLayout;
+  if(cursor&&device){
+   delete cursor.testKey;
+   if(!DevicePages.coverButtons(device,p,selected).some(key=>key.id==='tilt'))cursor.mode=null;
+  }
+  layout.draw(p.count);
+  if(!panelDesign.draft){
+   mark();
+   refreshPanelTestPreview(p,pg);
+  }
+ },false,null,{device:device||{coverType:'generic'},style,standard});
+ layout.draw(p.count);
+}
+
 // Each room exposes its own thermostat modes. Keep the existing ordered controls on its leader.
 function bindHeatDetail(host,pg){
  const rooms=DevicePages.overviewDevices(pg);
@@ -4417,6 +4444,8 @@ function bindDesignOptions(){
  if(host?.dataset?.composeDevices)return void mountModuleSource(host);
  const fallback=document.querySelector?.('[data-compose-return] select');
  if(fallback)bindReturnPage(fallback,panel(),page());
+ const coverDetail=document.querySelector?.('[data-cover-layout]');
+ if(coverDetail?.hasAttribute?.('data-cover-layout'))bindCoverDetail(coverDetail,panelDesign.draft?.page||page());
  const heatDetail=options&&DevicePages.pageKind(state,page())==='heat'&&options.querySelector('[data-heat-detail]');
  if(heatDetail)bindHeatDetail(heatDetail,page());
  const form=document.querySelector?.('[data-compose-options]');

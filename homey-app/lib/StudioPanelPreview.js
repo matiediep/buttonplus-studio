@@ -42,7 +42,7 @@ function configuredActions(state,panel){
       result.add(Pages.lampModeAction(device,mode,direction));
     }
    }else if(kind==='cover'){
-    for(const control of Pages.coverButtons(device,panel))result.add(control.command);
+    for(const control of Pages.coverButtons(device,panel,page.coverLayout))result.add(control.command);
     for(const button of [1,2])for(const code of [8+button,10+button,16+button])
      result.add(Pages.coverAction(device,panel,button,code));
    }else if(kind==='heat'){

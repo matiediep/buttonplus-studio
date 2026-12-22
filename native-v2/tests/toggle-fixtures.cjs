@@ -205,4 +205,10 @@ for(const count of [4,5]){
  assert(!compile(wireForList,365).includes(Buffer.from('Kwart open')));
  assert(extended.includes(Buffer.from('Kwart open')));
  fs.writeFileSync(out+'/blind-'+count+'.bin',extended);
+ page.coverLayout={slots:['half',null,'close','quarter',null,'tilt','open']};
+ assert.throws(()=>compile(wireForList,374),/0\.3\.375/);
+ const mapped=compile(wireForList,375);
+ assert.deepEqual(mapped,compile(desktopList,375));
+ assert.equal(mapped[0],18);
+ fs.writeFileSync(out+'/mapped-blind-'+count+'.bin',mapped);
 }
