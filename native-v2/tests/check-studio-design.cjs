@@ -507,6 +507,31 @@ async function run() {
                 assert.deepEqual(await call('O'),Buffer.of(0,1,1));
                 await expectLayout(1,'Base',['Top','Middle','Bottom']);
             }
+            // Exercise the same physical lower-left key through two extra sheets and back to the main page.
+            const sheet=(id,top,middle)=>({id,name:id,buttonSheetOf:'home',enabled:true,screen:null,modules:[top,middle,null]});
+            const group={...state,pageTemplates:[],modules:['top','middle','new-top','new-middle'].map(id=>module(id,id)),
+                panels:[{id:'a',name:'Test',count:3,pages:[
+                    {...fixed,modules:['top','middle',null],navigation:undefined},
+                    sheet('second','new-top','new-middle'),sheet('third','new-top','middle'),{...other,modules:[null,null,null]}
+                ]}]};
+            for(const [edition,compile] of compilers.entries()){
+                const current={info:{...hardware.info,firmware:'0.3.371'}};
+                const {wire}=await compile(group,'a',current);
+                const token=Buffer.of(22+edition,0,0,0);
+                assert.equal((await call('S',Buffer.concat([token,wire])))[0],0);
+                assert.equal((await call('C',token))[4],0);
+                await edge(1,2,10);
+                for(const [index,labels] of [['top','middle'],['new-top','new-middle'],['new-top','middle']].entries()){
+                    await expectLayout(1,'Base',labels);
+                    const next=await call('u',Buffer.of(7));
+                    assert.equal(next[0],3);
+                    assert.equal(next[6],49+index);
+                    await click(7);
+                }
+                await expectLayout(1,'Base',['top','middle']);
+                await click(2);
+                await expectLayout(4,'Other',[]);
+            }
             console.log('Panel firmware and both compilers: partial, chained, full-bar and screen swaps, reset, and resolved buttons passed.');
             return;
         }

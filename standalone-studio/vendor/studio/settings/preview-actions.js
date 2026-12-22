@@ -12,14 +12,17 @@ function previewPageParts(panel,base,overview=view==='panels'){
  const entry=panelPreviewParts.get(previewHistoryKey(panel,overview));
  const sources=entry?.page===base.id?entry.sources.map(id=>panel.pages.find(page=>page.id===id&&page.enabled)):[];
  const chosen=sources.map(page=>{
+  if(page?.buttonSheetOf===base.id)return page;
   const template=DevicePages.resolve(state,page?.templateId);
   return template?.kind==='switch'&&DevicePages.switchFits(template,panel)?{...page,screen:template.screen,modules:template.modules}:undefined;
  });
  const routes=entry?.page===base.id?entry.routes:{};
- return {main:chosen[0]?.screen?chosen[0]:base,bars:Array.from({length:panel.count},(_,i)=>chosen[i+1]?.modules[i]?chosen[i+1]:base),routes};
+ return {main:chosen[0]?.screen?chosen[0]:base,bars:Array.from({length:panel.count},(_,i)=>chosen[i+1]?.buttonSheetOf||chosen[i+1]?.modules[i]?chosen[i+1]:base),routes};
 }
 
 function previewRoute(panel,source,button){
+ if(panel.count&&button===DevicePages.navigationKeys(panel).at(-2)&&DevicePages.buttonSheets(panel,source).length>1)
+  return 'switch|'+DevicePages.shortcutFace(state,panel,source,button).page;
  const entry=DevicePages.activeNavigationEntry(state,panel,source,button);
  const link=entry?.gesture==='click'?entry.page:undefined;
  return link&&DevicePages.switchConnection(state,source,panel.pages.find(page=>page.id===link))?'switch|'+link:link;
@@ -376,6 +379,11 @@ async function testPreviewButton(button,action=button.dataset.value) {
    return;
   }
   const key=previewHistoryKey(target,overview);
+  if(destination.buttonSheetOf===base.id){
+   panelPreviewParts.set(key,{page:base.id,sources:[base.id,...Array(target.count).fill(destination.id)],routes:{}});
+   render();
+   return;
+  }
   if(!DevicePages.isSwitch(state,destination)){
    panelPreviewParts.delete(key);
    if(base.id!==destination.id)navigatePreviewTo(target,destination.id,overview);

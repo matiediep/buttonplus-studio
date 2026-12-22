@@ -109,7 +109,10 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   const activeNavigation=(page,button)=>DevicePages.activeNavigationEntry(state,shortcutPanel,page,button);
   const shortcut=(page,button)=>DevicePages.shortcutOptions(state,shortcutPanel,page,button);
   const switchesByPage=pages.map(page=>DevicePages.isSwitch(state,page)?DevicePages.resolve(state,page.templateId):null);
-  const hasSwitchPages=switchesByPage.some(Boolean);
+  // The existing parts record swaps all mounted bars, including blank slots, without changing the main display.
+  const hasSheets=pages.some(page=>page.buttonSheetOf);
+  const hasSwitchPages=hasSheets||switchesByPage.some(Boolean);
+  if(hasSheets&&!bars.length)throw new Error('Sluit minstens één knoppenbalk aan om te bladeren.');
   if(hasSwitchPages){
     if(!(firmwareBuild>=DevicePages.SWITCH_BUILD))throw new Error(DevicePages.switchFirmwareError);
     if(switchesByPage.some(template=>template&&!DevicePages.switchFits(template,panel)))throw new Error(DevicePages.SWITCH_COUNT);
@@ -232,6 +235,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   if (mainConnectors.some(connector=>connector.type===3) && !(firmwareBuild>=236))
     throw new Error('Het V1-hoofdscherm vereist paneelfirmware 0.3.236 of nieuwer.');
   const partMasks=hasSwitchPages&&switchesByPage.map((template,index)=>{
+    if(pages[index].buttonSheetOf)return bars.reduce((mask,bar)=>mask|(1<<bar.id),0);
     if(!template)return DevicePages.pageKind(state,pages[index])==='fixed'?0:0x80;
     const screenMask=template.screen?mainConnectors.reduce((mask,connector)=>mask|(1<<connector.id),0):0;
     const mask=bars.reduce((mask,connector,slot)=>template.modules[slot]?mask|(1<<connector.id):mask,screenMask);
@@ -354,7 +358,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   }
   function screenActions(page) {
     const routes = Buffer.alloc(screenRouteCount);
-    const sourceMask=DevicePages.isSwitch(state,page)?partMasks[pageNumber(page)-1]:0;
+    const sourceMask=page.buttonSheetOf||DevicePages.isSwitch(state,page)?partMasks[pageNumber(page)-1]:0;
     const hasPart=connector=>!sourceMask||Boolean(sourceMask&(1<<connector));
     const linkedBackButtons = [];
     const fixedPage = homeShortcut&&DevicePages.pageKind(state,page)==='fixed';
@@ -458,6 +462,18 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       for(const button of linkedBackButtons){
         const index=(button-1)*gestures.length+gestures.indexOf('double');
         if(!routes[index])routes[index]=homeRoute;
+      }
+    }
+    if(hasSheets&&!page.templateId){
+      const button=bars.at(-1).id*2+1;
+      const sheets=DevicePages.buttonSheets(shortcutPanel,page);
+      if(sheets.length>1){
+        const face=shortcut(page,button);
+        if(!DevicePages.shortcutSlot(state,shortcutPanel,page,button)||page.navigation?.[button])
+          throw new Error('Maak de knop linksonder vrij om te bladeren.');
+        const destination=pageNumber(pages.find(item=>item.id===face.page));
+        if(!destination)throw new Error('Ongeldig knopblad.');
+        routes[(button-1)*gestures.length]=0xc0|destination;
       }
     }
     let selectedScreenLeds = 0;

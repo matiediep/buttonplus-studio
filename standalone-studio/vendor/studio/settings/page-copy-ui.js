@@ -39,7 +39,11 @@ function copyPageRoutes(design,source,original,target){
  const byId=new Map(source.pages.map(pg=>[pg.id,pg]));
  const links=new Map();
  const outgoing=pg=>{
-  if(!links.has(pg))links.set(pg,copyPageLinks(design,pg));
+  if(!links.has(pg)){
+   const children=copyPageLinks(design,pg);
+   for(const sheet of source.pages)if(sheet.buttonSheetOf===pg.id)children.add(sheet.id);
+   links.set(pg,children);
+  }
   return links.get(pg);
  };
  const parents=new Map();
@@ -70,6 +74,7 @@ function copyPageRoutes(design,source,original,target){
  }
  const destination=id=>copies.get(id)?.id||origin?.id;
  for(const [id,copy] of copies){
+  if(copy.buttonSheetOf)copy.buttonSheetOf=destination(copy.buttonSheetOf);
   if(copy.returnPage)copy.returnPage=copies.get(copy.returnPage)?.id||incoming.get(id)||origin?.id;
   for(const [key,link] of Object.entries(copy.navigation||{})){
    if(typeof link==='string')copy.navigation[key]=destination(link);
@@ -481,6 +486,7 @@ async function openPageCopy(target){
    const grid=document.createElement('div');
    grid.className='copy-page-grid';
    for(const pg of source.panel.pages){
+    if(pg.buttonSheetOf)continue;
     const button=document.createElement('button');
     button.type='button';
     button.setAttribute('aria-pressed','false');

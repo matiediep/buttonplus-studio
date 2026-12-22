@@ -2694,6 +2694,7 @@ function askRemovePanelPage(id){
   p.pages.some(item=>item.id!==id&&(Object.keys(item.navigation||{}).some(key=>DevicePages.navigationEntry(item,key)?.page===id)||
    item.deviceLinks?.some(link=>link?.page===id)));
  const body=connected?[studioT('De geplaatste pagina ‘⟦0⟧’ en de verbindingen van en naar die pagina worden verwijderd.',{0:pg.name})]:[];
+ if(p.pages.some(sheet=>sheet.buttonSheetOf===id))body.push(studioT('Alle knopbladen van deze pagina worden ook verwijderd.'));
  for(const next of pages){
   const previous=p.pages.find(item=>item.id===next.id);
   if(previous.returnPage!==next.returnPage)

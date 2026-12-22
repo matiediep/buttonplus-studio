@@ -592,6 +592,69 @@ for(const edition of editions){
   assert.match(button,/flex:\s*1 1 auto;/);
   assert.match(button,/overflow-wrap:\s*anywhere;/);
  });
+ test(edition+' saves sheets with shared legacy labels and restores the original key',()=>{
+  const {ui,p,pg}=fixture();
+  const {validateState}=require('../lib/StudioDesignModel');
+  Object.assign(ui.state,{version:1});
+  p.name='Panel';
+  for(const item of p.pages)Object.assign(item,{screen:null,modules:[null,'m']});
+  Object.assign(ui.state.modules[0],{top:'Pages',left:'Previous',right:'Next',actions:['previous','next']});
+  const snapshot=()=>JSON.parse(JSON.stringify(ui.state));
+  validateState(snapshot());
+  ui.changeButtonSheets(p,pg,'enable');
+  const saved=snapshot();
+  validateState(saved);
+  assert.equal(saved.panels[0].pages[2].buttonSheetOf,pg.id);
+  assert.equal(saved.modules[0].left,'Previous');
+  assert.equal(saved.panels[0].pages[1].modules[1],'m');
+  ui.changeButtonSheets(p,p.pages[0],'disable');
+  validateState(snapshot());
+  assert.equal(p.pages.length,2);
+  assert.equal(ui.moduleBy(p.pages[0].modules[1]).left,'Previous');
+ });
+ test(edition+' reserves lower left, preserves the existing key and cycles only the bars',async()=>{
+  for(const slots of [[2],[1,3],[1,2,3,4,5]]){
+   const {ui,p,pg}=fixture();
+   p.count=slots.length;
+   p.barSlots=slots;
+   pg.modules=slots.map((_,i)=>i===slots.length-1?'m':null);
+   pg.screen='s';
+   ui.state.screens=[{id:'s',name:'S',elements:[]}];
+   ui.screen=id=>ui.state.screens.find(item=>item.id===id);
+   const more=slots.at(-1)*2+1;
+   pg.navigation={[more]:{page:'b',gesture:'double',localButton:true}};
+   Object.assign(ui.state.modules[0],{top:'Pages',left:'Light',right:'Keep',actions:['none','back'],tripleActions:['next','none']});
+   ui.pageId=pg.id;
+   ui.page=()=>p.pages.find(page=>page.id===ui.pageId);
+   ui.selectPage=id=>{ui.pageId=id;};
+   ui.catalog={};
+   await ui.panelDesignAction({},'screen-settings');
+   assert.match(ui.panelInspector(p,pg,true),/<summary>Navigatie<[^]*data-compose-sheets/);
+   ui.panelDesignChange({checked:true,hasAttribute:k=>k==='data-compose-sheets'});
+   const root=ui.page();
+   const sheets=DevicePages.buttonSheets(p,root);
+   assert.equal(sheets.length,2);
+   assert.equal(DevicePages.navigable(ui.state,p).length,2);
+   assert.equal(ui.moduleBy(root.modules.at(-1)).right,'Keep');
+   assert.equal(DevicePages.shortcutFace(ui.state,p,root,more).page,sheets[1].id);
+   assert.doesNotMatch(ui.designPagePicker(p,root),/Thuis · 2/);
+   await ui.panelDesignAction({},'next-sheet');
+   assert.equal(ui.page(),sheets[1]);
+   assert.equal(ui.panelPart(p,ui.page(),0).design.id,'s');
+   const moved=ui.panelPart(p,ui.page(),slots.length===1?3:2);
+   assert.equal(moved.design[moved.side?'right':'left'],'Light');
+   assert.equal(moved.design.tripleActions[moved.side],'next');
+   assert.equal(ui.page().navigation[moved.button].gesture,'double');
+   assert.equal(ui.panelInspector(p,ui.page(),true).match(/screen-editor-page-keys/g).length,slots.length*2+1);
+   await ui.panelDesignAction({},'next-sheet');
+   assert.equal(ui.page(),root);
+   await ui.panelDesignAction({},'screen-settings');
+   ui.panelDesignChange({checked:false,hasAttribute:k=>k==='data-compose-sheets'});
+   assert.equal(p.pages.length,2);
+   assert.equal(ui.moduleBy(ui.page().modules.at(-1)).left,'Light');
+   assert.equal(ui.page().navigation[more].page,'b');
+  }
+ });
  test(edition+' keeps the free page interactive across tabs and mirrors every mounted key',async()=>{
   for(const bars of [[],[3],[1,3],[1,2,3,4,5]]){
    const {ui,p,pg}=fixture();

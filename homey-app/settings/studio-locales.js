@@ -1,5 +1,16 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Knoppen verdelen over meerdere bladen": ["Split buttons across sheets", "Répartir les boutons sur plusieurs volets", "Tasten auf mehrere Blätter verteilen", "Distribuir los botones en varias hojas"],
+  "Knopblad toevoegen": ["Add button sheet", "Ajouter un volet de boutons", "Tastenblatt hinzufügen", "Añadir hoja de botones"],
+  "Knopblad": ["Button sheet", "Volet de boutons", "Tastenblatt", "Hoja de botones"],
+  "Volgend knopblad": ["Next button sheet", "Volet de boutons suivant", "Nächstes Tastenblatt", "Siguiente hoja de botones"],
+  "Blader linksonder door de knoppen. Het hoofdscherm blijft staan.": ["Cycle through the buttons at the bottom left. The main screen stays in place.", "Parcourez les boutons en bas à gauche. L’écran principal reste visible.", "Unten links durch die Tasten blättern. Der Hauptbildschirm bleibt sichtbar.", "Recorre los botones desde abajo a la izquierda. La pantalla principal se mantiene visible."],
+  "Maak de extra knopbladen leeg op één knop na.": ["Leave at most one button on the extra sheets.", "Laissez au maximum un bouton sur les volets supplémentaires.", "Auf den zusätzlichen Blättern darf höchstens eine Taste belegt sein.", "Deja como máximo un botón en las hojas adicionales."],
+  "Maak de knop linksonder vrij om te bladeren.": ["Free the bottom left button to browse.", "Libérez le bouton en bas à gauche pour naviguer.", "Gib die Taste unten links zum Blättern frei.", "Libera el botón inferior izquierdo para navegar."],
+  "Ongeldig knopblad.": ["Invalid button sheet.", "Volet de boutons non valide.", "Ungültiges Tastenblatt.", "Hoja de botones no válida."],
+  "Sluit minstens één knoppenbalk aan om te bladeren.": ["Connect at least one button bar to browse.", "Connectez au moins une barre de boutons pour naviguer.", "Schließe zum Blättern mindestens eine Tastenleiste an.", "Conecta al menos una barra de botones para navegar."],
+  "Sluit de ontbrekende knoppenbalken weer aan.": ["Reconnect the missing button bars.", "Reconnectez les barres de boutons manquantes.", "Schließe die fehlenden Tastenleisten wieder an.", "Vuelve a conectar las barras de botones que faltan."],
+  "Alle knopbladen van deze pagina worden ook verwijderd.": ["All button sheets on this page will also be deleted.", "Tous les volets de boutons de cette page seront également supprimés.", "Alle Tastenblätter dieser Seite werden ebenfalls gelöscht.", "También se eliminarán todas las hojas de botones de esta página."],
   "Mediabediening": ["Media controls", "Commandes multimédias", "Mediensteuerung", "Controles multimedia"],
   "Speler": ["Player", "Lecteur", "Player", "Reproductor"],
   "Radiostations": ["Radio stations", "Stations de radio", "Radiosender", "Emisoras de radio"],

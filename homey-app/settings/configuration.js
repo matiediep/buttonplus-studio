@@ -179,6 +179,7 @@ function copyPanelLayout(source,target,slots,operationId){
  const remapLink=link=>typeof link==='string'?pageIds.get(link):{...link,page:pageIds.get(link.page)};
  for(const page of copied.pages){
   page.id=pageIds.get(page.id);
+  if(page.buttonSheetOf)page.buttonSheetOf=pageIds.get(page.buttonSheetOf);
   if(page.returnPage!==undefined)page.returnPage=pageIds.get(page.returnPage);
   if(page.navigation)page.navigation=Object.fromEntries(Object.entries(page.navigation)
    .map(([button,link])=>[button,remapLink(link)]));

@@ -1991,6 +1991,9 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
  display:flex;align-items:center;gap:12px;flex-wrap:wrap
 }
 .compose-top,.compose-picker{justify-content:space-between}
+.sheet-choice,.sheet-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sheet-choice input[type=checkbox]{width:auto;margin:0}
+.sheet-controls{justify-content:space-between;padding:0 18px 10px;color:var(--green)}
 .compose-top{margin:18px 0 12px}
 .compose-top h2,.compose-inspector h2,.compose-inspector h3{margin:0;font-size:18px}
 .compose-inspector h3{font-size:15px}

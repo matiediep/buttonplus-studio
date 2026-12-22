@@ -25,6 +25,17 @@ for(const edition of editions){
   for(const name of ['device-pages-ui','page-copy-ui'])vm.runInContext(readFileSync(file(name),'utf8'),ui);
   return {state,source,target,pg,ui};
  }
+ test(edition+' copies sheet ownership and removes the entire group with its parent',()=>{
+  const {ui,state,source,target,pg}=fixture();
+  pg.modules=[null];
+  source.pages.push({id:'extra',buttonSheetOf:pg.id,name:'Second',screen:null,modules:[null],enabled:true});
+  const {pages,next}=ui.preparePageCopy(state,source,pg,target);
+  const extra=pages.find(page=>page.buttonSheetOf);
+  assert.equal(extra.buttonSheetOf,next.id);
+  assert.notEqual(extra.id,'extra');
+  assert.ok(!DevicePages.removePage({...target,pages},next.id,state).some(page=>page.buttonSheetOf));
+  assert.equal(DevicePages.check({...state,panels:[{...target,pages:[...target.pages,extra]}]}),'Ongeldig knopblad.');
+ });
  test(edition+' reopens unplaced layouts, bars, screens and configured modules without consuming the originals',()=>{
   const {ui,state,target}=fixture();
   state.screens.push({id:'s2',name:'Saved display',elements:[]});
