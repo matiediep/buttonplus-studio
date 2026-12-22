@@ -786,7 +786,7 @@ function panelInspector(p,pg,editable){
  const active=editor?.inlineScreen;
  return `${template?panelCaption(labels,template.name,template):`<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>`}
   ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):''}
-  ${index>=0&&!design&&template?designGestures()+panelLinkControls(p,pg,part):''}`;
+  ${index>=0&&!design&&template?designGestures(panelLinkControls(p,pg,part)):''}`;
 }
 
 /** Page navigation belongs to the preview, including inside the two detailed editors. */
@@ -814,11 +814,20 @@ function panelDesignToolbar(p,pg,inside=false){
   ${inside?designPagePicker(p,pg):'<div class="compose-errors" role="alert" aria-atomic="true"><div></div></div>'}</div>`;
 }
 
-/** Switching the inspected gesture never changes the assigned route. */
-function designGestures(){
- return `<div class="compose-gestures" role="group" aria-label="${studioT('Kliktype')}">${DevicePages.navigationGestures.map((g,i)=>
-  panelCommand('gesture',i===3?studioT('Lang indrukken'):(i+1)+'×',g,'',`title="${esc(studioT(panelGestureLabels[g]))}" aria-pressed="${(panelDesign.gesture||'click')===g}"`)).join('')}</div>`;
+/** Render only the selected press type's fields so each control belongs to one draft. */
+function designGestures(fields){
+ const active=panelDesign.gesture||'click';
+ return screenEditorSections('panel-gesture',mainClickTypes.map(([id,label])=>
+  [id,label,id===active?fields:'']),{initialSection:active});
 }
+
+/** Native details handles closing and keyboard input. Keep the same draft when selecting another gesture. */
+document.addEventListener('toggle',event=>{
+ const section=event.target;
+ if(!section.isConnected||!section.open||section.name!=='screen-editor-panel-gesture')return;
+ const gesture=section.dataset.screenSection;
+ if(gesture!==(panelDesign.gesture||'click'))void panelDesignAction(section,'gesture',gesture);
+},true);
 
 /** A tested covering detail has its own controls, independent of the selected overview tile. */
 function coverDetailCursor(p,pg){
@@ -1351,7 +1360,7 @@ function inspectButton(p,pg,part){
  const tabs=[['actions','Acties']];
  if(part.slot>=0)tabs.push(['display','Weergave'],['lighting','Statuslampje']);
  else if(mainButtonRgbAvailable())tabs.push(['lighting','Knopverlichting']);
- const fields=group==='actions'?designGestures()+panelKeyActions(p,pg,part,gesture,face,link):
+ const fields=group==='actions'?designGestures(panelKeyActions(p,pg,part,gesture,face,link)):
   part.slot<0?mainKeyLighting(buttonActionDraft(),part.side,true):moduleEditor(draft.item);
  return `<div class="compose-tabs">${tabs.map(([id,label])=>panelCommand('properties',studioT(label),id,'',`aria-pressed="${id===group}"`)).join('')}</div>
   ${draft?`<div class="compose-inline" id="module-settings">${fields}
@@ -1680,7 +1689,7 @@ async function panelDesignAction(b,command,value){
    panelDesign.gesture=value;
    panelDesign.destination=panelDesign.removing=false;
    render();
-   document.querySelector?.('.compose-gestures [aria-pressed=true]')?.focus({preventScroll:true});
+   document.querySelector?.('details[name="screen-editor-panel-gesture"][open] > summary')?.focus({preventScroll:true});
   }
   return;
  }

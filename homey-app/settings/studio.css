@@ -1317,7 +1317,7 @@ dialog[open], dialog .modalbody {
 #modal .is-editing-button-actions button.display-key .button-led-preview {border-color:var(--button-led-color,#939b9c)}
 #modal .screen-side-properties > h3 {margin:0 0 10px}
 :is(#modal,.compose-inline,.compose-inspector) .screen-editor-sections {border:1px solid #bad6c4;border-radius:9px;overflow:hidden}
-:is(#modal,.compose-inline,[data-compose-options]) .screen-editor-sections > details + details {border-top:1px solid #bad6c4}
+:is(#modal,.compose-inline,.compose-inspector,[data-compose-options]) .screen-editor-sections > details + details {border-top:1px solid #bad6c4}
 :is(#modal,.compose-inline,.compose-inspector) .screen-editor-sections > details > summary {
  min-height:44px;padding:11px 13px;cursor:pointer;font-weight:650;
  color:#184535;background:#cbe3d3;overflow-wrap:anywhere;
@@ -2053,8 +2053,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-list,.compose-links,.compose-pin,.compose-module-preview{display:grid;gap:12px;min-width:0}
 .compose-list{max-height:38vh;overflow:auto;padding:3px;gap:5px}
 .compose-list button,.compose-target{text-align:left;overflow-wrap:anywhere;white-space:normal}
-.compose-gestures{display:flex;flex-wrap:wrap;gap:6px}
-#app :is(.compose-list,.compose-gestures) button[aria-pressed=true]{background:#ffead8;color:#8f3504;border-color:#de8c52}
+#app .compose-list button[aria-pressed=true]{background:#ffead8;color:#8f3504;border-color:#de8c52}
 #app .compose-target{display:flex;align-items:center;gap:16px}
 .compose-target>span{width:74px;flex:none;pointer-events:none}
 .compose-target .device.compact{width:100%;margin:0}
@@ -2187,10 +2186,10 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-caption{margin:-18px -18px 0;padding:14px 18px;background:#edf5f2;border-bottom:1px solid #d2e0dc;display:grid;gap:4px}
 .compose-caption small,.compose-result small{color:#43685f;font-size:13px}
 #app .compose-caption h2{font-size:18px;letter-spacing:-.3px}
-.compose-tabs,.compose-gestures{display:flex;flex-wrap:wrap;gap:4px;border:1px solid #d5e0df;background:#f2f6f5;padding:4px;border-radius:10px}
-#app .compose-inspector :is(.compose-tabs,.compose-gestures) button{flex:1 1 auto;padding:6px;border:1px solid transparent;color:#4f6269;background:transparent;min-height:32px}
-#app .compose-inspector :is(.compose-tabs,.compose-gestures) button[aria-pressed=true]{color:white;background:var(--green)}
-#app .compose-inspector :is(.compose-tabs,.compose-gestures) button[aria-pressed=false]:hover{background:#d8ebe4}
+.compose-tabs{display:flex;flex-wrap:wrap;gap:4px;border:1px solid #d5e0df;background:#f2f6f5;padding:4px;border-radius:10px}
+#app .compose-inspector .compose-tabs button{flex:1 1 auto;padding:6px;border:1px solid transparent;color:#4f6269;background:transparent;min-height:32px}
+#app .compose-inspector .compose-tabs button[aria-pressed=true]{color:white;background:var(--green)}
+#app .compose-inspector .compose-tabs button[aria-pressed=false]:hover{background:#d8ebe4}
 .compose-result,.compose-section,.compose-shared,[data-compose-options]{display:grid;gap:10px;min-width:0}
 .compose-result{background:#f6f8f9;border-radius:10px;padding:12px;gap:5px;font-size:14px}
 .compose-section,.compose-shared{padding-top:14px;border-top:1px solid var(--line)}
@@ -2227,7 +2226,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-inline .field{margin:0;min-width:0}
 #module-settings [data-default-section="general"] > .field,
 #module-settings [data-free-object] > .compose-tabs{margin-bottom:10px}
-:is(.compose-inline,[data-compose-options]) .screen-section-fields{padding:10px;background:#f1f7f5}
+:is(.compose-inline,.compose-inspector,[data-compose-options]) .screen-section-fields{padding:10px;background:#f1f7f5}
 .compose-inline details>summary{cursor:pointer;padding:9px 0;font-weight:600}
 .compose-inline .row{flex-wrap:wrap}
 .compose-inline .row:last-child{padding-top:12px;border-top:1px solid #d6e2de}
@@ -2379,7 +2378,7 @@ dialog.panel-exit::backdrop{background:#112a2666}
 #app [data-inline-page-button] .previewbox{position:static;min-width:0;padding:12px 10px;background:#eaf1ef}
 #app [data-inline-page-button] .screen-add-menu{position:static}
 #app [data-inline-page-button] .screen-add-options{inset:auto 0 100%;max-height:min(35vh,180px)}
-[data-page-options]>.screen-editor-sections:has(.screen-add-menu[open]){overflow:visible}
+#app :is([data-page-options],.compose-inspector,.compose-inline)>.screen-editor-sections:has(.screen-add-menu[open]){overflow:visible}
 #compose-device-form .page-device-settings[hidden]{display:none}
 [data-inline-page-button] .compose-foot:has(> [data-fixed-trash]:only-child:disabled){display:none}
 [data-page-options] .compose-page-delete{margin-top:12px}

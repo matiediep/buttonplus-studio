@@ -24,7 +24,7 @@ for(const edition of editions){
    deviceHTML:panel=>String(panel.count),esc:String,actionOption:id=>id,studioError:String,toast:assert.fail});
   ui.document.addEventListener=(type,listener)=>{if(type==='change'&&!ui.actionChange)ui.actionChange=listener;};
   vm.runInContext(readFileSync(file('button-actions-ui'),'utf8'),ui);
-  ui.document.addEventListener=()=>{};
+  ui.document.addEventListener=(type,listener)=>{if(type==='toggle')ui.toggleSection=listener;};
   vm.runInContext(readFileSync(file('device-pages-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
@@ -592,9 +592,35 @@ for(const edition of editions){
   assert.match(button,/flex:\s*1 1 auto;/);
   assert.match(button,/overflow-wrap:\s*anywhere;/);
  });
+ test(edition+' opens one press type at a time for main and module keys without changing assignments',()=>{
+  for(const slot of [0,2]){
+   const {ui,p,pg}=fixture();
+   ui.panelMainDisplayRgb=()=>false;
+   ui.inspectDesignKey(slot);
+   const before=structuredClone(pg);
+   const section={isConnected:true,open:true,name:'screen-editor-panel-gesture',dataset:{}};
+   let renders=0;
+   ui.render=()=>renders++;
+   for(const [index,gesture] of ['click','double','triple','longpress'].entries()){
+    section.dataset.screenSection=gesture;
+    ui.toggleSection({target:section});
+    ui.toggleSection({target:section});
+    assert.equal(renders,index);
+    const html=ui.panelInspector(p,pg,true);
+    assert.deepEqual([...html.matchAll(/<summary>([^<]+)<\/summary>/g)].map(match=>match[1]),
+     ['1× indrukken','2× indrukken','3× indrukken','Lang indrukken']);
+    assert.deepEqual([...html.matchAll(/data-screen-section="(\w+)" open/g)].map(match=>match[1]),[gesture]);
+    assert.equal(html.match(/summary class="object-plus"/g)?.length,1);
+    assert.doesNotMatch(html,/compose-gestures/);
+    ui.toggleSection({target:{...section,open:false}});
+    assert.equal(renders,index);
+   }
+   assert.deepEqual(pg,before);
+  }
+ });
  test(edition+' keeps selected detail tabs green even under the pointer',()=>{
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
-  for(const group of ['#modal .module-groups','#app .compose-inspector :is(.compose-tabs,.compose-gestures)']){
+  for(const group of ['#modal .module-groups','#app .compose-inspector .compose-tabs']){
    const rule=css.split('}').find(block=>block.includes(group+' button[aria-pressed='));
    assert.ok(rule?.includes('background:var(--green)')&&rule.includes('color:white'),group);
    assert.ok(!css.includes(group+' button:hover'),group);
