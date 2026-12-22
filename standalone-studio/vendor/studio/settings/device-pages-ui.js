@@ -1144,16 +1144,20 @@ function bindPageTemplateAppearance(form,item){
   const choices=keys.map((key,index)=>{
    const cover=iconFields?.[index];
    const control=weatherControls?.[index];
-   const face=style.energyFaces?.[key];
+   const face=style.energyFaces?.[key]||style.chargerFaces?.[key];
    const inherited=type==='media'&&(['tvIcon','speakerIcon'].includes(key)?current.icon:
     ['groupButtonIcon','groupBadgeIcon','groupTitleIcon','linkIcon'].includes(key)?current.groupIcon:null);
-   const icon=type==='media'||type==='heat'?current[key]||inherited||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
-    face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
+   const icon=type==='charger'&&key==='cancelIcon'&&!face.icon&&typeof panel==='function'&&panel()?
+    DevicePages.chargerKeys(panel(),{...item,appearance:current}).find(entry=>entry.cancel).icon:
+    type==='media'||type==='heat'?current[key]||inherited||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
+    face?face.icon:current[key]||(control?control.icon:defaultIcons[type][index]);
    const color=cover?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
    const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
+   const symbol=face?.svg?`<img class="builtin-icon" alt="" src="data:image/svg+xml;charset=utf-8,${esc(encodeURIComponent(face.svg))}">`:
+    icon?iconImage(icon,color):cover?.name.endsWith('%')?cover.name:studioT('Automatisch');
    return `<div class="field"><span>${name}</span><div class="row">
     <button type="button" class="icon-value-picker" data-appearance-icon="${key}" aria-label="${esc(name)}" aria-haspopup="dialog">
-    ${icon?iconImage(icon,color):cover?.name.endsWith('%')?cover.name:studioT('Automatisch')} ${studioT('Icoon wijzigen')}</button>
+    ${symbol} ${studioT('Icoon wijzigen')}</button>
     ${current[key]?`<button type="button" data-reset-appearance-icon="${key}">${studioT('Standaardicoon herstellen')}</button>`:''}</div></div>`;
   });
   const batteryThresholds=type==='energy'?DevicePages.batteryLevelStops.map(([key],index)=>

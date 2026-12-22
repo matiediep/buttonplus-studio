@@ -43,6 +43,43 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   const home=state.panels[0].pages[0];
   assert(Object.values(home.navigation).some(link=>link.page==='charger-panel'));
  });
+ test(root+' keeps all charger icon choices independent through storage, preview and compilation',async()=>{
+  const Archive=require(root+'/lib/native/ConfigurationArchive');
+  const appearance={titleIcon:'snow',gridIcon:'sun',solarIcon:'play',forcedIcon:'back',peakIcon:'next',
+   blockedIcon:'bolt',twoHoursIcon:'pause',sixHoursIcon:'battery',dayIcon:'charging',solarOnlyIcon:'speaker',
+   continuousIcon:'temperature',cancelIcon:'warning',backIcon:'bulb'};
+  assert.deepEqual(Pages.appearanceIconFields('charger'),Object.keys(appearance));
+  for(const slots of [[],[1,2,3]]){
+   const state=create(catalog,slots),panel=state.panels[0];
+   const page=panel.pages.find(page=>page.id==='charger-panel');
+   const template=Pages.resolve(state,page.templateId);
+   const defaults=Pages.chargerKeys(panel,template);
+   const device={info:{firmware:'0.3.207',connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]}};
+   const compile=()=>compileDesign(state,panel.id,device,[],undefined,clock);
+   const before=await compile();
+   template.appearance={gridIcon:'unknown-icon-id'};
+   assert.throws(()=>validateState(state),/iconen/);
+   template.appearance=appearance;
+   const archive=Archive.create(validateState(state),panel.id,{controller:{kind:'homey'}});
+   const restored=Archive.decode(Archive.encode(archive,1,'1234abcd')).state;
+   assert.deepEqual(Pages.resolve(restored,page.templateId).appearance,appearance);
+   const keys=Pages.chargerKeys(panel,template);
+   assert.deepEqual(keys.map(key=>key.icon),Object.values(appearance).slice(6));
+   assert.deepEqual(keys.map(({icon,...key})=>key),defaults.map(({icon,...key})=>key));
+   const elements=Pages.chargerElements(template,key=>key,keys);
+   assert.equal(elements[0].icon,appearance.titleIcon);
+   const rows=elements.filter(element=>element.chargerPlanIcon);
+   assert.equal(rows.length,5);
+   for(const row of rows)assert.deepEqual(row.options.map(option=>option.icon),Object.values(appearance).slice(1,6));
+   assert(elements.some(element=>element.options?.[0].icon===appearance.cancelIcon));
+   const after=await compile();
+   const number=panel.pages.indexOf(page)+1;
+   assert.notDeepEqual(designRecord(after.wire,2,number),designRecord(before.wire,2,number));
+   assert.deepEqual(designRecord(after.wire,13,number),designRecord(before.wire,13,number));
+   delete template.appearance;
+   assert.deepEqual(Pages.chargerKeys(panel,template),defaults);
+  }
+ });
  test(root+' links Energy to the charger and compiles the live readings and Back for each layout',async()=>{
   for(const slots of [[1,2,3],[1,3],[2],[]]){
    const state=create(catalog,slots);
