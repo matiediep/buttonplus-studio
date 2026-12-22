@@ -19,6 +19,21 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
  vm.runInContext(fs.readFileSync(root+'/settings/device-pages-ui.js','utf8'),context);
  const render=vm.runInContext('lampOverviewMarkup',context);
 
+ test(`${relative} shares the lighting button geometry and follows the player icon colour`,()=>{
+  for(const name of ['TV','Woonkamer links','Slaapkamer ouders','É'.repeat(100)]){
+   for(const position of [undefined,'top','bottom']){
+    assert.deepEqual(DevicePages.deviceOverviewButtonLayout(name,'media',position),
+     DevicePages.deviceOverviewButtonLayout(name,'lamp',position));
+   }
+  }
+  const style=DevicePages.templateStyle({kind:'media',appearance:{on:'#123456',off:'#789ABC'}});
+  for(const active of [true,false]){
+   const {icon,color}=DevicePages.mediaOverviewButtonFace('speaker',active,style);
+   const html=context.devicePageButtonFace('Woonkamer links',icon,color,'#FFFFFF','media-overview');
+   assert.ok(html.includes('color:'+(active?'#123456':'#789ABC')+';text-align:left'));
+   assert.ok(html.includes('<span>Woonkamer</span><span>links</span>'));
+  }
+ });
  test(`${relative} keeps player overrides and the badge independent on every overview size`,()=>{
   const legacy=DevicePages.templateStyle({kind:'media',appearance:{icon:'heart'}});
   assert.equal(DevicePages.mediaPlayerIcon('tv',legacy),'heart');
@@ -29,6 +44,7 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
    assert.match(html,/data-icon="sun"/);
    assert.match(html,/data-icon="snow"/);
    if(slots===4)assert.match(html,/data-icon="pause"/);
+   else assert.equal(html.match(/visual-extended-overview-card visual-player-card/g)?.length,2);
    assert.doesNotMatch(html,/data-icon="(heart|music|play)"/);
   }
  });
@@ -83,6 +99,7 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
   const preview=vm.runInContext('mediaPagePreview',context);
   const active={sheet:0,selected:null};
   const overview=preview(panel,page,active,false,true,template);
+  assert.equal(controls[0][4],'media-overview');
   assert.match(overview,/Woonkamer[\s\S]*Kantoor/);
   assert.doesNotMatch(overview,/Keuken/);
   assert.ok(overview.includes('background:#A6422F'));
@@ -96,6 +113,7 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
   preview(panel,page,{...group,favorite:1},false,true,template);
   assert.deepEqual(Object.values(favorites),['Woonkamer','Jazz','2/2']);
   preview(panel,page,{...group,mediaMembersOpen:true,mediaMemberSheet:0},false,true,template);
+  assert.equal(controls[1][4],'media-overview');
   assert.deepEqual(Array.from(controls.slice(0,3),entry=>entry[0]),['media-member:a','media-member:b','media-groups']);
   preview(panel,page,{...group,mediaMembersOpen:true,mediaIndividual:true,selected:kitchen.id},false,true,template);
   assert.deepEqual([detail.name,detail.volume],['Keuken',60]);
