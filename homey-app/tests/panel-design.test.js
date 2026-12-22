@@ -220,7 +220,7 @@ for(const edition of editions){
    if(!inside)assert.doesNotMatch(toolbar,/data-compose-page/);
    const html=toolbar+(inside?'':ui.designPagePicker(p,pg));
    assert.doesNotMatch(toolbar,/compose-modes|compose-live|compose-edit|Bewerken|Live testen/);
-   for(const text of ['Paneel ontwerpen','data-compose-page','Pagina-instellingen'])
+   for(const text of ['Paneel ontwerpen','data-compose-page','Paneelinstellingen'])
     assert.ok(html.includes(text),text);
    if(inside)assert.match(html,/← Terug/);
   }
@@ -530,7 +530,7 @@ for(const edition of editions){
   assert.doesNotMatch(picker,/Startpagina|•••/);
   assert.match(picker,/data-action="compose-add"[^>]*aria-label="Pagina toevoegen"[^>]*>\s*<svg[^>]*aria-hidden="true">\s*<path[^>]+>\s*<path/);
   assert.doesNotMatch(picker,/compose-manage/);
-  assert.match(picker,/data-action="compose-screen-settings"[^>]*aria-label="Pagina-instellingen">\s*<svg[^>]*aria-hidden="true"/);
+  assert.doesNotMatch(picker,/compose-screen-settings|compose-close-settings/);
   assert.doesNotMatch(html(),/screen-multiselect|Naam in de bibliotheek/);
   assert.match(html(),/compose-tests[^]*compose-foot[^]*data-action="remove-element" disabled[^]*class="object-plus"[^>]*disabled/);
   ui.editor={kind:'screens',inlineKey:true,inlineScreen:true,item:structuredClone(original),screenSelection:[]};
@@ -592,6 +592,42 @@ for(const edition of editions){
   assert.match(button,/flex:\s*1 1 auto;/);
   assert.match(button,/overflow-wrap:\s*anywhere;/);
  });
+ test(edition+' keeps the free page interactive across tabs and mirrors every mounted key',async()=>{
+  for(const bars of [[],[3],[1,3],[1,2,3,4,5]]){
+   const {ui,p,pg}=fixture();
+   p.count=bars.length;
+   p.barSlots=bars;
+   pg.modules=bars.map(()=>null);
+   const before=structuredClone(pg);
+   ui.panelMainDisplayRgb=()=>false;
+   ui.displayPreviewRgbAttribute=ui.pageKeyColor=ui.miniScreenHTML=()=>'';
+   ui.screenHTML=(_,color,{mapKey})=>mapKey(0,'','')+mapKey(1,'','');
+   const html=()=>ui.panelInspector(p,pg,true);
+   const keys=()=>[...html().matchAll(/name="screen-editor-page-keys" data-screen-section="(\d+)" (open)?>\s*<summary>([^<]+)<\/summary>/g)];
+   await ui.panelDesignAction({},'screen-settings');
+   const preview=ui.panelDesignPreview(p,pg,true);
+   assert.doesNotMatch(preview,/inert|compose-close-settings|compose-screen-settings/);
+   assert.match(preview,/data-compose-canvas[^]*compose-select[^]*compose-tests/);
+   assert.match(html(),/data-page-tabs[^]*aria-pressed="true">Instellingen<[^]*>Hoofdscherm<[^]*>Knoppen</);
+   await ui.panelDesignAction({},'buttons');
+   ui.prepareDefaultPanelScreen(p,pg);
+   assert.equal(ui.editor,null);
+   assert.equal(keys().length,2+2*bars.length);
+   assert.ok(keys().every(key=>!key[2]));
+   for(const [,id,,label] of keys()){
+    const index=Number(id);
+    await ui.panelDesignAction({},'select',String(index));
+    assert.deepEqual(keys().filter(key=>key[2]).map(key=>key[3]),[label]);
+    assert.ok(ui.panelCanvas(p,pg).replace(/\s+/g,' ').includes('data-value="'+index+'" aria-pressed="true" aria-label="'+label+'"'));
+    assert.equal(html().match(/>Acties</g)?.length,1);
+    assert.equal(html().includes('>Weergave<'),index>=2);
+    assert.equal(html().includes('>Statuslampje<'),index>=2);
+   }
+   await ui.panelDesignAction({},'collapse-key');
+   assert.ok(keys().every(key=>!key[2]));
+   assert.deepEqual(pg,before);
+  }
+ });
  test(edition+' opens one press type at a time for main and module keys without changing assignments',()=>{
   for(const slot of [0,2]){
    const {ui,p,pg}=fixture();
@@ -607,9 +643,9 @@ for(const edition of editions){
     ui.toggleSection({target:section});
     assert.equal(renders,index);
     const html=ui.panelInspector(p,pg,true);
-    assert.deepEqual([...html.matchAll(/<summary>([^<]+)<\/summary>/g)].map(match=>match[1]),
+    assert.deepEqual([...html.matchAll(/name="screen-editor-panel-gesture"[^>]*>\s*<summary>([^<]+)<\/summary>/g)].map(match=>match[1]),
      ['1× indrukken','2× indrukken','3× indrukken','Lang indrukken']);
-    assert.deepEqual([...html.matchAll(/data-screen-section="(\w+)" open/g)].map(match=>match[1]),[gesture]);
+    assert.deepEqual([...html.matchAll(/name="screen-editor-panel-gesture" data-screen-section="(\w+)" open/g)].map(match=>match[1]),[gesture]);
     assert.equal(html.match(/summary class="object-plus"/g)?.length,1);
     assert.doesNotMatch(html,/compose-gestures/);
     ui.toggleSection({target:{...section,open:false}});
@@ -1528,8 +1564,8 @@ for(const edition of editions){
   assert.match(free,/default-button-preview.*mini-button.*button-led-preview.*data-free-canvas/);
   assert.equal(free.match(/button-led-preview/g).length,1);
   const html=ui.panelInspector(p,pg,true);
-  assert.match(html,/^<div class="compose-caption module-caption"><div><small>Wonen<\/small><h2>Pagina-instellingen<\/h2>[^]*data-action="compose-close-settings"[^>]*>← Terug<\/button><\/div>[^]*<div class="compose-tabs">/);
-  assert.match(ui.designPagePicker(p,pg),/data-action="compose-close-settings" aria-pressed="true"/);
+  assert.match(html,/data-page-tabs[^]*>Instellingen<[^]*>Hoofdscherm<[^]*>Knoppen</);
+  assert.doesNotMatch(html+ui.designPagePicker(p,pg),/compose-close-settings|← Terug/);
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
   const backSelector='#app .module-caption > button[data-action="compose-close-settings"]';
   for(const state of ['',':hover',':focus-visible'])assert.ok(css.includes(backSelector+state+'{'));
@@ -1544,8 +1580,8 @@ for(const edition of editions){
   section.toggle();
   assert.equal(ui.editor,null);
   assert.equal(pg.defaultButton.left,'Naar huis');
-  await ui.panelDesignAction({},'close-settings');
-  assert.match(ui.designPagePicker(p,pg),/data-action="compose-screen-settings" aria-pressed="false"/);
+  await ui.panelDesignAction({},'object-list');
+  assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings/);
   assert.equal(pg.defaultButton.left,'Naar huis');
   assert.equal(ui.editor.inlineScreen,true);
   assert.equal(ui.state.modules.length,1);
@@ -1958,8 +1994,11 @@ for(const edition of editions){
    assert.match(ui.panelInspector(p,pg,true),/editing-on\|\|/);
    assert.equal(ui.editor,draft);
    assert.equal(attempts,0);
-   await ui.panelDesignAction({},'select','4');
+   await ui.panelDesignAction({},'collapse-key');
    assert.equal(attempts,1);
+   assert.equal(ui.editor,draft);
+   await ui.panelDesignAction({},'select','4');
+   assert.equal(attempts,2);
    assert.equal(ui.editor,draft);
    ui.ButtonFaces.setAction(ui.buttonActionDraft(),side,'none');
    assert.equal(ui.designSettingsError(draft).message||'','');

@@ -354,6 +354,16 @@ function showPanelDesign(mode,slot=-1){
  render();
 }
 
+/** Number the mounted bars in the same order as the preview, including gaps in connectors. */
+function panelPartTitle(index){
+ return index<2?studioT('Hoofdscherm'):studioT('Knoppenbalk')+' '+Math.floor(index/2);
+}
+
+/** Use the same accessible name for the key and its section. */
+function panelKeyLabel(index){
+ return panelPartTitle(index)+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
+}
+
 /** Use the hardware key order, including panels with gaps between mounted bars. */
 function panelPart(p,pg,index){
  const keys=DevicePages.navigationKeys(p);
@@ -364,7 +374,7 @@ function panelPart(p,pg,index){
  const layout=template?.kind==='switch'?template:pg;
  const id=slot<0?layout.screen:layout.modules?.[slot];
  const design=kind==='screens'?screen(id):moduleBy(id);
- const title=slot<0?studioT('Hoofdscherm'):studioT('Knoppenbalk')+' '+(slot+1);
+ const title=panelPartTitle(index);
  return {kind,slot,button,id,design,title,template,side:index%2,index};
 }
 
@@ -384,13 +394,20 @@ function pageGear(){
 /** Give the two settings levels distinct names and a shared active appearance. */
 function designSettingsButton(panelLevel){
  const label=esc(studioT(panelLevel?'Paneelinstellingen':'Pagina-instellingen'));
- const settings=editor?.defaultButton||panelDesign.mode==='page-settings'||panelDesign.mode==='template-settings';
+ const settings=editor?.defaultButton||panelDesign.mode==='template-settings';
  const action=panelLevel?'compose-manage':settings?'compose-close-settings':'compose-screen-settings';
  const status=panelLevel?`aria-expanded="${panelDesign.mode==='manage'}"`:`aria-pressed="${!!settings}"`;
  return `<button type="button" class="compose-settings" data-action="${action}" ${status} title="${label}" aria-label="${label}">${pageGear()}</button>`;
 }
 
-/** Both entry points use the same selected tab and editor navigation. */
+/** Keep the three entry points mounted above the current free page editor. */
+function pageEditorTabs(active){
+ const tabs=[['screen-settings','Instellingen'],['object-list','Hoofdscherm'],['buttons','Knoppen']];
+ return `<div class="compose-tabs" data-page-tabs>${tabs.map(([id,label])=>
+  panelCommand(id,studioT(label),'','',`aria-pressed="${id===active}"`)).join('')}</div>`;
+}
+
+/** Keep the original display controls for editable templates. */
 function screenOverviewTabs(settings){
  return `<div class="compose-tabs">${panelCommand('screen-settings',studioT('Instellingen'),'','',`aria-pressed="${settings}"`)}
   ${panelCommand('object-list',studioT('Objectenlijst'),'','',`aria-pressed="${!settings}"`)}</div>`;
@@ -589,14 +606,14 @@ function hasTemplateSettingsTab(template){
 
 /** Show naming and appearance for every page, with a list only for freely placed button objects. */
 function defaultButtonInspector(pg,template){
- const title=panelCaption(studioT('Pagina-instellingen'),pg.name,template,true);
  if(panelDesign.mode==='page-settings'){
   const sections=screenEditorSections('page-settings',[
    ['name','Paginanaam',panelPageNameField(pg)+pageDeleteControl(pg)],pageButtonSection()
   ],{initialSection:editor?.inlinePageButton?'shortcut':'name'});
-  return title+`<div class="compose-tabs">${panelCommand('screen-settings',studioT('Instellingen'),'','','aria-pressed="true"')}</div>
+  return pageEditorTabs('screen-settings')+`
    <div class="compose-inline" data-page-options>${sections}</div>`;
  }
+ const title=panelCaption(studioT('Pagina-instellingen'),pg.name,template,true);
  const settings=panelDesign.mode==='template-settings';
  const face=settings?template.defaultButton||pg.defaultButton:editor.item;
  const free=face&&activeFreeButtonLayout(face,0);
@@ -647,12 +664,12 @@ function saveDefaultButton(item){
 
 /** Keep all display content and switch faces in their physical location. */
 function panelCanvas(p,pg){
- if(editor?.defaultButton)return defaultButtonPreview();
+ if(editor?.defaultButton&&!editor.inlinePageButton)return defaultButtonPreview();
  const main=panelPart(p,pg,0);
  const index=panelDesign.slot;
  const key=(i,body,css)=>`<button type="button" class="${css}" data-action="compose-select" data-value="${i}"
-  aria-pressed="${index===i}" aria-label="${esc(panelPart(p,pg,i).title+' · '+studioT(i%2?'Rechterknop':'Linkerknop'))}">${body}</button>`;
- const inline=editor?.inlineKey?editor:null;
+  aria-pressed="${index===i}" aria-label="${esc(panelKeyLabel(i))}">${body}</button>`;
+ const inline=editor?.inlineKey&&!editor.defaultButton?editor:null;
  const displayDesign=inline?.kind==='screens'?inline.item:main.design;
  const mainKey=(i,body,css)=>{
   const light=displayDesign?.mainButtons?.lights?.[i];
@@ -670,7 +687,7 @@ function panelCanvas(p,pg){
    if(canvas){
     // Interactive fields and resize handles must not sit inside a key that reopens Actions.
     const color=pageKeyColor(item,side,pg.id)||moduleLedColor(item,side);
-    return `<div class="preview-key compose-free-key" role="group" aria-label="${esc(part.title+' · '+studioT(side?'Rechterknop':'Linkerknop'))}">
+    return `<div class="preview-key compose-free-key" role="group" aria-label="${esc(panelKeyLabel(i))}">
      <div class="mini-button${side?' mini-button-right':''}">
       <span class="button-led-preview${color.toLowerCase()!=='#000000'?' is-lit':''}" style="--button-led-color:${esc(color)}" aria-hidden="true"></span>
       <div class="mini-screen">${canvas}</div>
@@ -772,6 +789,24 @@ function panelOptions(p,remote){
  return `<div class="compose-panel-options${remote?' compose-inline':''}">${options}</div>`;
 }
 
+/** List only mounted keys in preview order and build just the active key's controls. */
+function pageKeySections(p,pg){
+ const selected=panelDesign.slot;
+ const fields=DevicePages.navigationKeys(p).map((_,index)=>[
+  String(index),panelKeyLabel(index),index===selected?inspectButton(p,pg,panelPart(p,pg,index)):''
+ ]);
+ return screenEditorSections('page-keys',fields,{initialSection:selected<0?null:String(selected)});
+}
+
+/** Validate the current draft before expanding or closing a key, including keyboard activation. */
+document.addEventListener('click',event=>{
+ const summary=event.target.closest?.('details[name="screen-editor-page-keys"] > summary');
+ if(!summary)return;
+ event.preventDefault();
+ const section=summary.parentElement;
+ void panelDesignAction(summary,section.open?'collapse-key':'select',section.dataset.screenSection);
+});
+
 /** Keep template settings separate from choices for one installed page. */
 function panelInspector(p,pg,editable){
  const index=panelDesign.slot,part=panelPart(p,pg,Math.max(0,index));
@@ -782,7 +817,11 @@ function panelInspector(p,pg,editable){
  if(panelDesign.mode==='add')return panelPageChoices(p);
  if(panelDesign.draft)return moduleInspector(p,panelDesign.draft.page,{template:panelDesign.draft.template});
  if(!editable)return moduleInspector(p,pg,part);
- const labels=index<0?title:title+' · '+studioT(index%2?'Rechterknop':'Linkerknop');
+ if(!pg.templateId&&panelDesign.mode==='edit'){
+  if(index>=0||panelDesign.buttonList)return pageEditorTabs('buttons')+pageKeySections(p,pg);
+  return pageEditorTabs('object-list')+(editor?.inlineScreen?inlineScreenFields(editor.item):'');
+ }
+ const labels=index<0?title:panelKeyLabel(index);
  const active=editor?.inlineScreen;
  return `${template?panelCaption(labels,template.name,template):`<div class="compose-caption"><small>${esc(design?.name||pg.name)}</small><h2>${esc(labels)}</h2></div>`}
   ${index>=0&&(design||!template)?inspectButton(p,pg,part):active?inlineScreenFields(editor.item):''}
@@ -800,7 +839,7 @@ function designPagePicker(p,pg){
     <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9L13 2Zm0 0v7h7"/>
     <path d="M8.5 15h7M12 11.5v7" stroke-width="2.2"/>
    </svg></button>
-   ${inlinePageSettings(DevicePages.resolve(state,pg.templateId))?'':designSettingsButton(false)}`}
+   ${!pg.templateId||inlinePageSettings(DevicePages.resolve(state,pg.templateId))?'':designSettingsButton(false)}`}
  </div>`;
 }
 
@@ -1017,6 +1056,12 @@ function testSelectedKey(p,pg,gesture,button){
 function focusDesignSettings(){
  const box=document.querySelector?.('.compose-inspector');
  if(!box)return;
+ const key=box.querySelector?.('details[name="screen-editor-page-keys"][open] > summary');
+ if(key){
+  key.focus({preventScroll:true});
+  key.scrollIntoView({block:'nearest'});
+  return;
+ }
  box.focus({preventScroll:true});
  const bounds=box.getBoundingClientRect();
  if(bounds.top<0||bounds.top+Math.min(260,bounds.height)>window.innerHeight)box.scrollIntoView({block:'start'});
@@ -1323,7 +1368,7 @@ function showModuleAssignments(p,pg,nodes,keys,extra){
   const names=extra.filter(key=>key.button===keys[i]&&key.name).map(key=>studioT(key.name));
   const label=destination?.name||node.dataset.faceLabel||names.join(' · ')||node.textContent?.trim();
   if(!label||label===studioT('Geen actie'))return;
-  const position=(i<2?studioT('Hoofdscherm'):studioT('Knoppenbalk')+' '+Math.floor(i/2))+' · '+studioT(i%2?'Rechterknop':'Linkerknop');
+  const position=panelKeyLabel(i);
   rows.push(`<div><span>${esc(position)}</span><strong>${esc(label)}</strong></div>`);
  });
  list.innerHTML=rows.length?`<small>${studioT('Vast in sjabloon')}</small>${rows.join('')}`:'';
@@ -1514,10 +1559,10 @@ function panelDesignPreview(p,pg,editable){
  const draft=panelDesign.draft;
  const separateButton=editor?.defaultButton&&!editor.inlinePageButton;
  const tools=!draft&&mode==='edit'?(editable||separateButton?panelObjectControls():selectedPanelLink(p,pg)?panelLinkTools():''):'';
- const preview=separateButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):detail||!editable||mode==='page-settings'?deviceHTML(p,pg,false,detail):panelCanvas(p,pg);
+ const preview=separateButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):detail||!editable?deviceHTML(p,pg,false,detail):panelCanvas(p,pg);
  return `${draft?designPagePicker({...p,pages:[...p.pages,draft.page]},draft.page):designPagePicker(p,pg)}
-   <div class="previewwrap" data-compose-canvas ${draft||mode==='template-settings'||mode==='page-settings'?'inert':''}>${preview}</div>
-   ${mode==='edit'&&(!detail||coverDetailCursor(p,pg))&&!separateButton?panelTestBar(p,pg):''}
+   <div class="previewwrap" data-compose-canvas ${draft||mode==='template-settings'?'inert':''}>${preview}</div>
+   ${(mode==='edit'||mode==='page-settings')&&(!detail||coverDetailCursor(p,pg))&&!separateButton?panelTestBar(p,pg):''}
    ${draft?'':detail?`<div class="compose-foot">${cmd('end-test','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}`;
 }
 
@@ -1573,7 +1618,7 @@ function withPanelPart(pg,slot,id){
 
 /** Open the main display on the first render, without resetting a selection or an existing draft. */
 function prepareDefaultPanelScreen(p,pg){
- if(editor||panelDesign.mode!=='edit'||panelDesign.slot!==-1||!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
+ if(editor||panelDesign.buttonList||panelDesign.mode!=='edit'||panelDesign.slot!==-1||!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
  preparePanelPart(p,pg,{...panelPart(p,pg,0),index:-1},false);
 }
 
@@ -1668,8 +1713,24 @@ async function panelDesignAction(b,command,value){
   }
   return leavePanelEditor(()=>openDefaultButton(panel(),page(),value==='style'?'style':'general'));
  }
+ if(command==='buttons'||command==='collapse-key'){
+  if(pg.templateId||panelDesign.buttonList)return;
+  if(command==='buttons'&&panelDesign.slot>=0)return;
+  return leavePanelEditor(()=>{
+   panelDesign={mode:'edit',slot:-1,buttonList:true};
+   render();
+   focusDesignSettings();
+  });
+ }
  if(command==='object-list'||command==='close-settings'){
-  if(editor?.inlineScreen)return;
+  if(editor?.inlineScreen){
+   if(!pg.templateId){
+    editor.selectByTap=false;
+    setScreenSelection([]);
+    render();
+   }
+   return;
+  }
   return leavePanelEditor(()=>{
    const fixed=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
    const returnToShortcut=panelDesign.returnToShortcut;
@@ -1857,7 +1918,7 @@ function panelDesignChange(input){
    refreshPanelKeyPreview();
   }
   input.defaultValue=input.value=pg.name=name;
-  const caption=$('#app .compose-inspector > .compose-caption '+(panelDesign.mode==='page-settings'||editor?.defaultButton&&!editor.inlinePageButton?'small':'h2'));
+  const caption=$('#app .compose-inspector > .compose-caption '+(editor?.defaultButton&&!editor.inlinePageButton?'small':'h2'));
   if(caption)caption.textContent=name;
   const option=$('[data-compose-page]')?.selectedOptions?.[0];
   if(option)option.textContent=name;
@@ -2071,7 +2132,7 @@ function inspectTemplateButton(index,label,id,event){
 /** Bind only the central panel, never library thumbnails or the normal overview. */
 function mountDesignKeys(){
  const root=document.querySelector?.('#app [data-compose-canvas],#app .compose-sample');
- if(!root||panelDesign.mode==='page-settings'||editor?.defaultButton&&!editor.inlinePageButton||panelDesign.mode==='template-settings')return;
+ if(!root||editor?.defaultButton&&!editor.inlinePageButton||panelDesign.mode==='template-settings')return;
  const p=panel(),pg=page(),sample=root.classList.contains('compose-sample');
  // Incident keys already dispatch their current list, detail or confirmation action.
  const detail=!sample&&panelTestDetail(p,pg);

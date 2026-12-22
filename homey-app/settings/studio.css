@@ -2389,6 +2389,9 @@ dialog.panel-exit::backdrop{background:#112a2666}
 :is(#app,#modal) .default-button-preview .mini-screen{border-radius:8px}
 #app .compose-foot .object-overview[aria-pressed=true]{background:var(--green);color:white}
 #app .compose-screen .editorprops>.compose-tabs{margin-bottom:14px}
+#app details[name="screen-editor-page-keys"] > .screen-section-fields > .screen-editor-sections:has(.screen-add-menu[open]){overflow:visible}
+#app details[name="screen-editor-page-keys"] > .screen-section-fields{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+#app details[name="screen-editor-page-keys"][open] > summary{background:var(--green);color:white;scroll-margin-block:14px}
 
 /* Keep update guidance above the active editor without replacing its draft. */
 dialog.design-advice{width:min(480px,calc(100% - 32px));padding:24px;overflow-wrap:anywhere}

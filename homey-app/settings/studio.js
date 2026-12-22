@@ -1142,7 +1142,7 @@ function screenSelectionProps(screen) {
  if(count!==1||editor.selectByTap){
   const tools=count>1?alignmentTools(screenSelection().map(index=>screen.elements[index])):'';
   const status=count||editor.selectByTap?`<div class="object-selection"><span role="status">${studioT('⟦0⟧ onderdelen geselecteerd',{0:count})}</span>${screenObjectsBack()}</div>`:'';
-  return (editor.inlineScreen&&!count&&!editor.selectByTap?screenOverviewTabs(false):'')+status+tools+screenObjectList(screen);
+  return (editor.inlineScreen&&editor.placement?.template&&!count&&!editor.selectByTap?screenOverviewTabs(false):'')+status+tools+screenObjectList(screen);
  }
  const element=screen.elements[selected];
  if(editor.inlineScreen)return elementProps(element);
