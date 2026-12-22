@@ -20,7 +20,7 @@ typedef struct {
     char text[49], label[49];
     const uint8_t *objects, *objects_end;
     uint8_t object_count;
-    bool highlighted, label_bottom;
+    bool highlighted, label_bottom, mirror_media;
     panel_rgb highlight;
 } button_view;
 

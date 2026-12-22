@@ -314,6 +314,50 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   }
  });
 
+ test(root+' measures all sheets once and mirrors only the physical right side',async()=>{
+  const names=['Hal','Keuken','Badkamer','Berging','Woonkamer links'];
+  for(const kind of ['lamp','heat','media','cover']){
+   for(const position of [undefined,'top','bottom']){
+    const layouts=Pages.overviewButtonLayouts(names,kind,position);
+    const smallest=Math.min(...names.map(name=>Pages.deviceOverviewButtonLayout(name,kind,position).label.size));
+    const captions=[{size:18},{size:32}];
+    const mixed=Pages.overviewButtonLayouts(names,kind,position,captions);
+    for(const face of mixed.values())assert.equal(face.label.size,Math.min(smallest,18));
+    assert.deepEqual(captions.map(label=>label.size),[Math.min(smallest,18),Math.min(smallest,18)]);
+    assert.equal(layouts.size,names.length);
+    for(const [name,left] of layouts){
+     const right=Pages.buttonSide(left,true);
+     assert.equal(left.label.size,smallest);
+     assert.equal(right.label.size,smallest);
+     assert.equal(left.lines.join(' '),name);
+     assert.deepEqual(right.lines,left.lines);
+     assert.equal(left.icon.x+right.icon.x+right.icon.width,160);
+     assert.equal(left.label.x+right.label.x+right.label.width,160);
+     if(!position){
+      assert(right.label.x+right.label.width<right.icon.x);
+      assert.equal(right.label.y*2+right.label.height*right.lines.length,80);
+     }
+    }
+   }
+  }
+  const state=fixture(),[home,page]=state.panels[0].pages;
+  home.deviceLinks[0]=null;
+  const template={id:'list',kind:'lamp',name:'Lights',overview:'status',controls:Pages.defaultLampControls,fields:[]};
+  state.pageTemplates=[template];
+  page.devices=Pages.lampDevices(template,names.map((name,i)=>({...page.devices[i],name})));
+  const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.379'}});
+  const data=records(compiled.wire).find(entry=>entry.kind===15).data;
+  for(const [i,name] of names.entries()){
+   const right=i%2===1;
+   const face=Pages.deviceOverviewButtonLayout(name,'lamp',undefined,right,23);
+   for(const [row,line] of face.lines.entries()){
+    const start=data.lastIndexOf(Buffer.from(line));
+    assert(start>=13,line);
+    assert.deepEqual(data.subarray(start-13,start-7),Buffer.of(right?0xf1:0xb1,right?5:45,face.label.y+row*24,110,24,23));
+   }
+  }
+  assert(data.includes(Buffer.of(5,121,24,32,32,32)));
+ });
  test(root+' grows short template labels and preserves available icon space on both sides',()=>{
   for(const position of ['top','bottom']){
    const short=Pages.templateButtonLayout('Aan',position);

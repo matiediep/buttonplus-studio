@@ -1,4 +1,5 @@
 #include "button_views.h"
+#include "font_fit.h"
 #include "button_view_format.h"
 #include "panel_media_overview.h"
 #include "shared_values.h"
@@ -320,6 +321,8 @@ static bool select_media_buttons(void) {
         if (!card->buttons) continue;
         if (!decode_views(card->buttons,card->button_size,decoded,NULL,NULL,NULL,&meta)) return false;
         view_state->active[target]=decoded[source];
+        // The compiler supplies a left-hand selector. Group changes decide its physical side here.
+        view_state->active[target].mirror_media=(media_keys[slot]%2)==0;
         view_state->live_front[target]=meta.live_front[source];
     }
     return true;
@@ -513,6 +516,11 @@ const uint8_t *button_views_objects(const button_view *view) {
 // Reads the next free-layout object using the active button context.
 bool button_views_next_object(const button_view *view, const uint8_t **cursor, view_object *object) {
     if (!*cursor || !button_view_format_read_object(cursor,view->objects_end,object,&live_values,NULL)) return false;
+    if (view->mirror_media) {
+        object->x=VIEW_SCREEN_WIDTH-object->x-object->width;
+        if (object->text_alignment==FONT_ALIGN_LEFT) object->text_alignment=FONT_ALIGN_RIGHT;
+        else if (object->text_alignment==FONT_ALIGN_RIGHT) object->text_alignment=FONT_ALIGN_LEFT;
+    }
     // Only legacy static faces rely on asset substitution. A media map already chose its icon.
     if (room_link_status && !object->value_id && object->type==VIEW_OBJECT_ICON && object->asset==room_link_icon &&
             media_group_member_state(room_link_status,room_link_index)=='1')

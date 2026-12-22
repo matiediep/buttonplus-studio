@@ -212,3 +212,10 @@ for(const count of [4,5]){
  assert.equal(mapped[0],18);
  fs.writeFileSync(out+'/mapped-blind-'+count+'.bin',mapped);
 }
+
+// A live player selector starts on the left and can move when groups are reordered.
+const {encodeButtons}=require('../../homey-app/lib/native/encode-views');
+fs.writeFileSync(`${out}/media-selector.bin`,encodeButtons(1,{5:{type:5,objects:[
+ {type:'icon',icon:'bulb',color:'#ffffff',x:7,y:24,width:32,height:32,size:32},
+ {type:'text',text:'Sonos',textAlign:'left',textFit:{mode:'ellipsis'},color:'#ffffff',x:45,y:28,width:110,height:24,size:23}
+]}}));

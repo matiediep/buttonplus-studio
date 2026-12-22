@@ -866,9 +866,10 @@ function panelCanvas(p,pg){
   return key(i,color?`<span class="button-led-preview is-lit" style="--button-led-color:${esc(color)}" aria-hidden="true"></span>`:body,css);
  };
  const display=screenHTML(displayDesign,undefined,inline?.inlineScreen&&panelDesign.mode==='edit'?{editing:true,mapKey:mainKey}:{mapKey:(i,body,css)=>mainKey(i,body,css)+(i?'':panelCommand('select',studioT('Hoofdscherm'),-1,'compose-display-hit')),content:displayDesign?'':`<span class="compose-empty">＋ ${studioT('Hoofdscherm')}</span>`});
+ const shortcuts=DevicePages.shortcutFaces(state,p,pg);
  const bars=Array.from({length:p.count},(_,slot)=>`<div class="bar">${[0,1].map(side=>{
   const i=2+slot*2+side,part=panelPart(p,pg,i);
-  const shortcut=DevicePages.shortcutFace(state,p,pg,part.button);
+  const shortcut=shortcuts[part.button];
   const item=inline?.placement.slot===slot?inline.item:part.design;
   const editing=inline?.kind==='modules'&&inline.placement.slot===slot&&inline.moduleSide===side;
   if(editing&&inline.moduleGroup==='display'&&index===i){

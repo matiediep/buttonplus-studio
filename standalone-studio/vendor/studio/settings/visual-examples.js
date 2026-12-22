@@ -127,7 +127,7 @@ globalThis.StudioVisualExamples=(()=>{
 
  const t=source=>esc(studioT(source));
  const visualAction=action=>`data-visual-action="${esc(action)}"`;
- const button=(definition,side,active,attributes=visualAction)=>{
+ const button=(definition,side,active,attributes=visualAction,measured)=>{
   const right=side===1?' mini-button-right':'';
   if(!definition)return `<span class="mini-button${right}" aria-hidden="true"><span class="button-led-preview"></span><span class="mini-screen"></span></span>`;
   const [action,name,symbol,color='#C4DDE6',ledOn=false,symbolColor=color,labelColor=color,accessibleLabel,faceLayout]=definition;
@@ -137,7 +137,7 @@ globalThis.StudioVisualExamples=(()=>{
   return `<button type="button" class="mini-button${right}" ${attributes(action)} aria-label="${label}"${lamp||faceLayout==='media-control'?` title="${label}"`:''}${selectable?` aria-pressed="${active}"`:''}>
    <span class="button-led-preview${active||ledOn?' is-lit':''}" style="--button-led-color:${color}" aria-hidden="true"></span>
    <span class="mini-screen" aria-hidden="true">
-    ${devicePageButtonFace(studioT(name),symbol,symbolColor,labelColor,faceLayout)}
+    ${devicePageButtonFace(studioT(name),symbol,symbolColor,labelColor,faceLayout,false,side===1,measured)}
    </span></button>`;
  };
  const active=action=>action===presenceMode||selected==='weather'&&action===weatherView||
@@ -145,10 +145,12 @@ globalThis.StudioVisualExamples=(()=>{
   selected==='lights'&&lampId&&action===`lamp-setting-${lampControl}`||
   selected==='coverings'&&coverControl==='tilt'&&action==='cover-tilt'||
   selected==='energy'&&energyControlActive(action)||selected==='living'&&action==='living-tv'&&livingTv.on;
- const bars=(buttons,count=3,isActive=active,attributes)=>Array.from({length:count},(_,slot)=>{
-  const left=buttons[slot*2],right=buttons[slot*2+1];
-  return `<div class="bar">${button(left,0,isActive(left?.[0]),attributes)}${button(right,1,isActive(right?.[0]),attributes)}</div>`;
- }).join('');
+ const bars=(buttons,count=3,isActive=active,attributes)=>{
+  const entries=Array.from({length:count*2},(_,i)=>buttons[i]&&[buttons[i][0],studioT(buttons[i][1]),null,null,buttons[i][8]]);
+  const faces=previewButtonLayouts(entries.filter(Boolean));
+  const key=i=>button(buttons[i],i%2,isActive(buttons[i]?.[0]),attributes,faces.get(entries[i]));
+  return Array.from({length:count},(_,slot)=>`<div class="bar">${key(slot*2)}${key(slot*2+1)}</div>`).join('');
+ };
  const menu=()=>[
   ['media','Radio','radio',pages.media[2]],['lights',...pages.lights.slice(0,3)],
   ['heat',...pages.heat.slice(0,3)],['weather',...pages.weather.slice(0,3)],
