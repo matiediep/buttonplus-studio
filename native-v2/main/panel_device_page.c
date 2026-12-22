@@ -114,10 +114,23 @@ static group_favorite group_favorites[DEVICE_LIST_FAVORITES_MAX];
 // Detects the standard media detail opened from a grouped overview tile.
 static bool group_detail(void) { return media_anchor && !member_detail; }
 
+// Translate only the main media controls. Subviews retain their own fixed keys.
+static unsigned media_detail_key(unsigned slot) {
+    const uint8_t *map=active_list.media_controls;
+    if (!map || slot>=5 || list_favorites || list_groups || (member_sheet && !member_detail))
+        return device_list_action_key(&active_list,slot);
+    unsigned position=4;
+    for (unsigned i=0;i<5;i++) {
+        unsigned key=device_list_action_key(&active_list,i);
+        if (key && map[position++]==slot) return key;
+    }
+    return 0;
+}
+
 // Uses the lower link key when there is a separate row for room linking.
 static unsigned group_more_button(void) {
-    const unsigned link=device_list_action_key(&active_list,4);
-    return link?link:device_list_media_more_key(&active_list);
+    const unsigned link=media_detail_key(4);
+    return link||active_list.media_controls?link:device_list_media_more_key(&active_list);
 }
 
 // Combines favorite labels across the placed members in stable design order.
@@ -260,7 +273,7 @@ static void show_device_list(void) {
         }
     }
     if (list_detail && !list_favorites && !list_groups) for (unsigned slot=0;slot<DEVICE_LIST_ACTIONS;++slot) {
-        const unsigned key=device_list_action_key(&active_list,slot);
+        const unsigned key=media_detail_key(slot);
         const bool available=group_detail() && (key==group_more_button() ||
             (slot==1 && group_favorite_count));
         if (key>=3 && !available && !(item.actions & (1u<<slot))) hidden|=1u<<(key-3);
@@ -405,6 +418,31 @@ static void open_media_groups(uint8_t page,uint8_t button,device_list_entry item
     list_favorite=0;
     show_device_list();
     emit_device_action(page,button,DEVICE_LIST_GROUP_STATUS,item.event);
+}
+
+// Remember explicit subview choices per page until the design changes.
+static uint8_t media_last[PANEL_MAX_PAGES+1];
+static uint32_t media_token;
+static unsigned media_requested;
+static void start_media_detail(unsigned page) {
+    const uint8_t *map=active_list.media_controls;
+    device_list_entry item;
+    if (!map || page>PANEL_MAX_PAGES || !detail_entry(&item)) return;
+    if (media_token!=panel_design_token()) {
+        media_token=panel_design_token();
+        memset(media_last,255,sizeof(media_last));
+    }
+    const bool favorites=group_detail()?group_favorite_count!=0:(item.actions&2u)!=0;
+    const bool rooms=item.group_count!=0;
+    unsigned view=media_open_view(map,media_last[page],favorites,rooms);
+    if (media_requested==MEDIA_FAVORITES && favorites) view=1;
+    if (media_requested==MEDIA_ROOMS && rooms) view=4;
+    list_favorites=view==1;
+    list_groups=view==4 && !group_detail();
+    if (view==4 && group_detail()) member_sheet=1;
+    list_favorite=0;
+    list_favorite_category=list_favorites && !group_detail() && item.favorite_categories?1:0;
+    if (media_requested) media_last[page]=view;
 }
 
 // Handles device selectors and actions in the current overview or detail.
@@ -616,31 +654,37 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
                 }
                 return;
             }
+            if (active_list.media_controls && page<=PANEL_MAX_PAGES) {
+                if (button==media_detail_key(1) && (group_detail()?group_favorite_count:(item.actions&2u))) media_last[page]=1;
+                else if (button==media_detail_key(4) && item.group_count) media_last[page]=4;
+                else for (unsigned slot=0;slot<DEVICE_LIST_MEDIA_ACTIONS;slot++)
+                    if (button==media_detail_key(slot) && (item.actions&(1u<<slot))) media_last[page]=0;
+            }
             if (group_detail() && button==group_more_button()) {
                 member_sheet=1;
                 show_device_list();
                 return;
             }
-            if (button==device_list_action_key(&active_list,1) && (group_detail()?group_favorite_count:(item.actions&2u))) {
+            if (button==media_detail_key(1) && (group_detail()?group_favorite_count:(item.actions&2u))) {
                 list_favorites=true;
                 list_favorite=0;
                 list_favorite_category=item.favorite_categories?1:0;
                 show_device_list();
                 return;
             }
-            const unsigned link=device_list_action_key(&active_list,4);
+            const unsigned link=media_detail_key(4);
             if (!group_detail() && button==link && item.group_count) {
-                open_media_groups(page,link,item);
+                open_media_groups(page,device_list_action_key(&active_list,0),item);
                 return;
             }
             for (unsigned slot=0;slot<DEVICE_LIST_MEDIA_ACTIONS;++slot)
-                if (button==device_list_action_key(&active_list,slot) && (item.actions & (1u<<slot)))
+                if (button==media_detail_key(slot) && (item.actions & (1u<<slot)))
                     {
                         if (button<=2) main_views_predict_media_volume(button==2?1:-1,now);
                         else if (slot==0) button_views_predict_playback(false,now);
                         const uint8_t code = volume_repeat ? DEVICE_LIST_MEDIA_VOLUME_REPEAT :
                             button<=2 ? 28 : PANEL_SINGLE;
-                        emit_device_action(page,button,code,item.event);
+                        emit_device_action(page,device_list_action_key(&active_list,slot),code,item.event);
                         return;
                     }
             return;
@@ -668,8 +712,10 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
                 media_anchor=list_detail;
                 collect_group_favorites();
             }
+            start_media_detail(page);
             show_device_list();
-            report_media_detail(button);
+            if (list_groups) emit_device_action(page,device_list_action_key(&active_list,0),DEVICE_LIST_GROUP_STATUS,0);
+            else report_media_detail(button);
             return;
         }
     }
@@ -697,6 +743,19 @@ static bool device_overview_gesture(uint8_t page, uint8_t button, uint8_t gestur
 
     const unsigned kind=active_list.data[0];
     unsigned command=0;
+    if (active_list.media_controls) {
+        const unsigned action=media_control_action(&overview_holds[button-1],index,active_list.media_controls,
+            item.overview_actions,gesture,now);
+        if (action==MEDIA_DETAIL || action==MEDIA_FAVORITES || action==MEDIA_ROOMS) {
+            if (gesture==PANEL_LONG) lamp_navigation_holds|=1u<<(button-1);
+            media_requested=action==MEDIA_DETAIL?0:action;
+            device_list_click(page,button,false,now);
+            media_requested=0;
+        } else if (action && device_input_sink)
+            device_input_sink(page,button,action,index|(active_list.group_detail &&
+                panel_media_overview_group(index+1)?DEVICE_MEDIA_GROUP_CONTEXT:0));
+        return true;
+    }
     if (active_list.lamp_gestures) {
         const unsigned action=lamp_gesture_action(&overview_holds[button-1],index,active_list.lamp_gestures,
             item.overview_actions,gesture,now);
@@ -784,7 +843,7 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
     if (list_detail && list_kind==DEVICE_LIST_COVER && cover_endpoint_gesture(page,button,kind,now)) return;
     if (member_sheet && !member_detail && !list_groups) {
         if (kind==PANEL_LONG && button==active_list.data[9] &&
-            !device_list_action_key(&active_list,1) && group_favorite_count) {
+            !active_list.media_controls && !device_list_action_key(&active_list,1) && group_favorite_count) {
             member_sheet=0;
             list_favorites=true;
             list_favorite=list_favorite_category=0;
@@ -798,7 +857,7 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
         if (button==group_more_button() && button>=3) {
             held_detail_keys |= 1u<<(button-1);
             device_list_entry item;
-            if (!device_list_action_key(&active_list,4) &&
+            if (!active_list.media_controls && !device_list_action_key(&active_list,4) &&
                     detail_entry(&item) && (item.actions&8u))
                 emit_device_action(page,device_list_media_more_key(&active_list),PANEL_SINGLE,item.event);
             return;
@@ -816,7 +875,7 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
             button==device_list_action_key(&active_list,0) &&
             detail_entry(&group_item) && group_item.favorite_count;
         const bool play_or_group=device_list_is_media(list_kind) && !list_favorites && !list_groups &&
-            button==device_list_action_key(&active_list,0) && !device_list_action_key(&active_list,4) &&
+            button==media_detail_key(0) && !active_list.media_controls && !device_list_action_key(&active_list,4) &&
             detail_entry(&group_item) && group_item.group_count;
         if (kind==PANEL_DOWN) {
             held_detail_keys &= ~key;
@@ -910,8 +969,10 @@ void panel_device_open_link(uint8_t origin, uint8_t button, unsigned detail) {
     list_detail = detail;
     start_lamp_detail();
     list_origin = origin;
+    start_media_detail(panel_core_page());
     show_device_list();
-    if (button >= 3) report_media_detail(button);
+    if (list_groups) emit_device_action(panel_core_page(),device_list_action_key(&active_list,0),DEVICE_LIST_GROUP_STATUS,0);
+    else if (button >= 3) report_media_detail(button);
 }
 
 // Drops held device gestures when the input context changes.

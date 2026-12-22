@@ -1,4 +1,11 @@
 {
+  "Mediabediening": "Mediensteuerung",
+  "Speler": "Player",
+  "Radiostations": "Radiosender",
+  "Afspeellijsten": "Wiedergabelisten",
+  "Albums": "Alben",
+  "Aangepaste mediabediening vereist paneelfirmware 0.3.370 of nieuwer.": "Eigene Mediensteuerung erfordert Firmware 0.3.370 oder neuer.",
+  "Kies geldige media-instellingen.": "Gültige Medieneinstellungen wählen.",
   "Scènes openen": "Szenen öffnen",
   "Donkerder": "Dunkler",
   "Helderder": "Heller",

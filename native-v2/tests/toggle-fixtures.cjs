@@ -80,6 +80,21 @@ for (const kind of ['lamp','media']) {
         fs.writeFileSync(out+'/lamp-gestures.bin',gestures);
         delete template.lampGestures;
     }
+    if(media){
+        const original=page.devices;
+        page.devices=[{id:'audio',name:'Player',icon:'speaker',status:'a|speaker_playing',level:'a|volume_set',
+            playingStatus:true,playback:true,actions:['toggle|a|speaker_playing',null,'on|a|speaker_prev','on|a|speaker_next',
+                null,'adjust|a|volume_set|-3','adjust|a|volume_set|3']}];
+        template.mediaGestures=['detail','play','pause','volume'];
+        template.mediaLayout={slots:['next','toggle',null,'previous','groups'],start:'last'};
+        assert.throws(()=>compile(wireForList,369),/0.3.370/);
+        const controls=compile(wireForList,370);
+        assert.deepEqual(controls,compile(desktopList,370));
+        fs.writeFileSync(out+'/media-controls.bin',controls);
+        page.devices=original;
+        delete template.mediaGestures;
+        delete template.mediaLayout;
+    }
     const wire=compile(wireForList,199);
     assert.deepEqual(wire,compile(desktopList,199));
     if(media){

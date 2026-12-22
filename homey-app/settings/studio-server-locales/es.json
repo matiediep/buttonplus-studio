@@ -1,4 +1,11 @@
 {
+  "Mediabediening": "Controles multimedia",
+  "Speler": "Reproductor",
+  "Radiostations": "Emisoras de radio",
+  "Afspeellijsten": "Listas de reproducción",
+  "Albums": "Álbumes",
+  "Aangepaste mediabediening vereist paneelfirmware 0.3.370 of nieuwer.": "Los controles multimedia personalizados requieren firmware 0.3.370 o posterior.",
+  "Kies geldige media-instellingen.": "Elige ajustes multimedia válidos.",
   "Scènes openen": "Abrir escenas",
   "Donkerder": "Menos brillo",
   "Helderder": "Más brillo",

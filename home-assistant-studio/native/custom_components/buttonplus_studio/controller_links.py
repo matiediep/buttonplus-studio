@@ -405,7 +405,7 @@ class ControllerLinks:
         if action.startswith("media-group-control|"):
             allowed = active_targets & set(self.template_targets(panel, peer))
             return await self.studio.source_actions.control_media_group(action, allowed)
-        if action.startswith(("media-toggle|", "media-press|")):
+        if action.startswith(("media-toggle|", "media-press|", "media-play|", "media-pause|")):
             return await self.studio.source_actions.media_action(action)
         if action.startswith("cover|"):
             return await self.studio.source_actions.cover_action(action)

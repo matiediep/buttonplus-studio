@@ -29,6 +29,40 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   return value;
  };
 
+ test(root+' validates and dispatches media gestures for each player and layout',async()=>{
+  const player={id:'a',name:'Audio',status:'a|speaker_playing',playingStatus:true,playback:true,icon:'speaker',
+   level:'a|volume_set',actions:['toggle|a|speaker_playing',null,'on|a|speaker_prev','on|a|speaker_next',null,
+   'adjust|a|volume_set|-3','adjust|a|volume_set|3']};
+  const template={kind:'media',id:'list',name:'Media',mediaGestures:['detail','play','pause','volume'],
+   mediaLayout:{slots:['next','toggle',null,'favorites','groups'],start:'last'}};
+  const state=fixture(),panel=state.panels[0];
+  delete panel.pages[0].deviceLinks;
+  state.pageTemplates=[template];
+  panel.pages[1].devices=[player];
+  assert.equal(Pages.check(state),'');
+  assert.equal(Pages.mediaStart(template.mediaLayout,'groups',true,false),'toggle');
+  assert.equal(Pages.mediaStart(template.mediaLayout,'favorites',true,false),'favorites');
+  assert.deepEqual(Pages.mediaDetailKeys(panel,template.mediaLayout),[4,6,null,3,7,1,2]);
+  assert.equal(Pages.action(panel,128,3,2,242),'on|a|speaker_playing');
+  assert.equal(Pages.action(panel,128,3,2,243),'off|a|speaker_playing');
+  assert.equal(Pages.action(panel,128,3,2,245),'on|a|speaker_next');
+  assert.equal(Pages.action(panel,128,1,2,242),null);
+  assert.equal(Pages.action(panel,101,3,2,242),null);
+  assert.equal(Pages.mediaGroupDeviceAction({...player,groups:[{}]},panel,3,243),'media-group-control|a|speaker_playing|pause|');
+  const ha={...player,actions:['media-toggle|ha|media_playing.media_player.test',...player.actions.slice(1)]};
+  assert.equal(Pages.overviewShortcutAction(ha,242),'media-play|ha|media_playing.media_player.test');
+  for(const slots of [[],[null],['toggle','toggle'],['bad']])
+   assert.equal(Pages.validMediaSettings({...template,mediaLayout:{slots,start:'last'}}),false);
+  assert.equal(Pages.validMediaSettings({...template,mediaGestures:['volume','play','pause','volume']}),false);
+  const compile=firmware=>compileDesign(state,'p',{info:{...hardware.info,firmware}});
+  await assert.rejects(compile('0.3.369'),/0.3.370/);
+  template.appearance=Object.fromEntries(Pages.appearanceIconFields('media').map(key=>[key,'snow']));
+  const result=await compile('0.3.370');
+  const wire=records(result.wire).find(entry=>entry.kind===15).data;
+  assert.ok(wire[3]&1);
+  assert.deepEqual([...wire.subarray(14,24)],[1,3,4,11,3,0,255,1,4,5]);
+ });
+
  test(root+' keeps each saved media step and validates the template default',()=>{
   const [player]=Pages.mediaDevices([{id:'ha',name:'Media',capabilities:[
    {id:'state.media_player.sonos',title:'Sonos',getable:true},

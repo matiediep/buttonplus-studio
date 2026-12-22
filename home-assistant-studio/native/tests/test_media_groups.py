@@ -14,6 +14,19 @@ from custom_components.buttonplus_studio.transport import WIDE_DEVICE_CONTEXT
 
 
 class TestMediaGroups(IsolatedAsyncioTestCase):
+    def test_directed_media_buttons(self):
+        """Check directed playback and reject legacy or unsupported targets."""
+        from custom_components.buttonplus_studio.button_actions import media_overview_action
+        from custom_components.buttonplus_studio.transport import device_input
+        target = "ha|media_playing.media_player.test"
+        device = {"playback": True, "actions": ["media-toggle|" + target] + [None] * 6}
+        self.assertTrue(device_input(128, 3, 242))
+        self.assertFalse(device_input(101, 3, 242))
+        self.assertEqual(media_overview_action(device, 242), "media-play|" + target)
+        self.assertEqual(media_overview_action(device, 243), "media-pause|" + target)
+        self.assertIsNone(media_overview_action(device, 246))
+        self.assertIsNone(media_overview_action({**device, "playback": False}, 242))
+
     def test_group_numbers_include_off_page_peers_and_skip_single_players(self):
         self.assertEqual(group_numbers({
             "living": ["coordinator"], "office": ["kitchen"], "solo": [],
@@ -151,6 +164,10 @@ class TestMediaGroups(IsolatedAsyncioTestCase):
         ])
         await groups.control(members[1], "playback", "")
         self.assertEqual(calls[-1], ("media_player", "media_play_pause", {"entity_id": members[0]}, True))
+
+        for command in ("play", "pause"):
+            await groups.control(members[1], command, "")
+            self.assertEqual(calls[-1], ("media_player", "media_" + command, {"entity_id": members[0]}, True))
 
     async def test_group_peer_changes_refresh_the_panel_without_a_direct_binding(self):
 

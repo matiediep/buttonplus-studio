@@ -93,6 +93,17 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const direct=shortcuts&&lamp&&!gestures&&template.lampPress==='toggle';
  const overviewReading=lamp&&Pages.lampOverviewReadings[template.overview];
  const mediaKeys=media?Pages.mediaKeys(panel):[];
+ const controls=media&&(template.mediaGestures||template.mediaLayout);
+ if(controls&&(!shortcuts||!(firmwareBuild>=370)))throw Error('Aangepaste mediabediening vereist paneelfirmware 0.3.370 of nieuwer.');
+ const presses=controls&&Pages.mediaGestures(template);
+ const detailMediaKeys=controls?Pages.mediaDetailKeys(panel,template.mediaLayout):mediaKeys;
+ // Store logical action IDs in physical order. Fixed subviews keep their original keys.
+ const availableKeys=controls&&mediaKeys.slice(0,5).filter(Boolean);
+ const mediaMap=controls&&Buffer.of(...presses.map(id=>Pages.mediaPressIds.indexOf(id)),
+  ...Array.from({length:5},(_,i)=>{
+   const key=availableKeys[i];
+   return key?detailMediaKeys.indexOf(key):255;
+  }),template.mediaLayout?.start==='last'?5:Pages.mediaSlots.indexOf(template.mediaLayout?.start||'toggle'));
  const allFavorites=firmwareBuild>=Pages.MEDIA_FAVORITES_ALL_BUILD;
  const categorized=device=>mediaKeys[1]&&Pages.showMediaFavoriteCategories(device.favorites,
   firmwareBuild>=Pages.MEDIA_FAVORITE_CATEGORIES_BUILD&&device.favoriteCategories===true,allFavorites);
@@ -103,10 +114,10 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const mediaGroups=media&&firmwareBuild>=Pages.MEDIA_GROUP_BUILD&&page.devices.some(device=>device.groups?.length);
  const liveOverview=mediaGroups&&wide&&firmwareBuild>=LIVE_MEDIA_OVERVIEW_BUILD;
  const groupDetails=liveOverview&&firmwareBuild>=Pages.MEDIA_GROUP_DETAIL_BUILD;
- const mediaFavorites=media&&(mediaKeys[1]||groupDetails)&&firmwareBuild>=Pages.MEDIA_FAVORITES_BUILD&&page.devices.some(hasFavorites);
+ const mediaFavorites=media&&(controls||mediaKeys[1]||groupDetails)&&firmwareBuild>=Pages.MEDIA_FAVORITES_BUILD&&page.devices.some(hasFavorites);
  const moreKey=mediaKeys[3]||mediaKeys[2];
  const groupBadges=mediaGroups&&firmwareBuild>=Pages.MEDIA_GROUP_BADGE_BUILD;
- const groupIcon=firmwareBuild>=Pages.MEDIA_GROUP_BADGE_BUILD?Pages.MEDIA_GROUP_ICON:'sync';
+ const groupIcon=media&&template.appearance?.groupIcon?wireIcon(template.appearance.groupIcon):firmwareBuild>=Pages.MEDIA_GROUP_BADGE_BUILD?Pages.MEDIA_GROUP_ICON:'sync';
  const groupValue=device=>device.groups?.length?mediaRaw(Pages.mediaGroupSource(device.status)):0;
  const groupBadge=(x,y,valueId)=>({type:'mediaGroupBadge',x,y,width:40,height:22,size:15,color:style.accent,
   valueId,textIcon:{icon:groupIcon,position:'before',color:style.accent}});
@@ -153,7 +164,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    ['true',device.playingStatus?playing:on],['false',device.playingStatus?paused:off]],fallback:'—'}}});
  const mediaRaw=source=>source?bind(source,{raw:true}):0;
  const style=Pages.templateStyle(template,state);
- for(const field of Pages.appearanceIcons)if(style[field])style[field]=wireIcon(style[field]);
+ for(const field of media?Pages.appearanceIconFields("media"):Pages.appearanceIcons)if(style[field])style[field]=wireIcon(style[field]);
  const mediaAccent=style.accent;
  const playbackIcons=[{value:playing,icon:style.iconOn||Pages.mediaPlaybackIcon('Speelt'),color:style.on},
   {value:paused,icon:style.iconOff||Pages.mediaPlaybackIcon('Gepauzeerd'),color:style.off}];
@@ -232,7 +243,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   }
   if(media){
    const mask=device.actions.reduce((value,action,slot)=>action&&mediaKeys[slot]?value|1<<slot:value,0)|
-    (mediaFavorites&&mediaKeys[1]&&hasFavorites(device)?2:0)|(mediaGroups&&mediaKeys[4]&&device.groups?.length?16:0);
+    (mediaFavorites&&(controls||mediaKeys[1])&&hasFavorites(device)?2:0)|(mediaGroups&&(controls||mediaKeys[4])&&device.groups?.length?16:0);
    const volumeStep=(mask&0x60)&&firmwareBuild>=MEDIA_VOLUME_FEEDBACK_BUILD?Pages.mediaVolumeStep(device):undefined;
    const flags=(device.icon==='tv'?1:0)|(firmwareBuild>=Pages.MEDIA_VOLUME_HOLD_BUILD&&(mask&0x60)?2:0)|
     (categorized(device)?4:0)|(showAll(device)?16:0)|(favoritePlayback(device)&&mediaFavorites&&mediaKeys[1]?8:0);
@@ -267,12 +278,12 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const iconKey=(face,{iconY,iconHeight,iconSize})=>({type:5,objects:[
   {x:4,y:iconY,width:152,height:iconHeight,size:iconSize,...face},
  ]});
- const navigationIcon=id=>cover?wireIcon(Pages.coverControlIcon(id,style)):id;
+ const navigationIcon=id=>media?(id==='next'?style.pageNextIcon:style.pagePreviousIcon)||id:cover?wireIcon(Pages.coverControlIcon(id,style)):id;
  const sheetArrow=(id,color)=>{
   const icon=navigationIcon(id);
   return iconKey({type:'icon',icon,color},Pages.sheetArrowLayout(icon));
  };
- const backButton=media||heat?iconKey({type:'icon',icon:'back',color:style.back},Pages.mediaControlLayout):
+ const backButton=media||heat?iconKey({type:'icon',icon:style.backIcon||'back',color:style.back},Pages.mediaControlLayout):
   lamp||cover?sheetArrow('back',style.back):key('back',back,backColor);
  const lampDeviceKey=(label,face)=>{
   const layout=Pages.lampButtonLabel(label,lamp);
@@ -506,10 +517,12 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  }else if(media){
   const names=Pages.mediaControlLabels[lang]||Pages.mediaControlLabels.en;
   const mediaKey=face=>iconKey({color:mediaAccent,...face},Pages.mediaControlLayout);
-  const mediaNav=icon=>mediaKey({type:'icon',icon,color:Pages.mediaControlColor(icon,style)});
-  const playbackKey=icon=>mediaKey({type:'mediaMap',valueId:2,fallback:{icon},
-   options:[{value:playing,icon:'pause',color:style.on},{value:paused,icon:'play',color:style.off},
-    ...(contextualFeedback&&playing!=='Playing'?[{value:'Playing',icon:'pause',color:style.on}]:[])],
+  const face=icon=>({play:style.playIcon,pause:style.pauseIcon,power:style.powerIcon,heart:style.favoriteIcon,
+   'skip-back':style.previousIcon,'skip-next':style.nextIcon})[icon]||icon;
+  const mediaNav=icon=>mediaKey({type:'icon',icon:face(icon),color:Pages.mediaControlColor(icon,style)});
+  const playbackKey=icon=>mediaKey({type:'mediaMap',valueId:2,fallback:{icon:face(icon)},
+   options:[{value:playing,icon:face('pause'),color:style.on},{value:paused,icon:face('play'),color:style.off},
+    ...(contextualFeedback&&playing!=='Playing'?[{value:'Playing',icon:face('pause'),color:style.on}]:[])],
   });
   const volumeWaves=firmwareBuild>=VOLUME_WAVES_BUILD;
   const detail=[
@@ -520,24 +533,24 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    {...text(volumeWaves?167:94,196,volumeWaves?69:132,37,'—',style.text,3),size:24,textAlign:volumeWaves?'left':'center'},
    volumeWaves?{type:'rainChart',chartStyle:'volume-waves',valueId:3,x:96,y:193,width:64,height:42,size:'auto',color:mediaAccent}:
     {...icon('volume-up',101,205,mediaAccent),width:15,height:15},
-   {...icon('minus',17,194,Pages.mediaVolumeDownColor),width:35,height:35,size:35},
-   {...icon('plus',268,194,'#FFB979'),width:35,height:35,size:35},
+   {...icon(style.lowerIcon||'minus',17,194,Pages.mediaVolumeDownColor),width:35,height:35,size:35},
+   {...icon(style.raiseIcon||'plus',268,194,'#FFB979'),width:35,height:35,size:35},
    {...text(28,94,264,37,'—',style.text,6),size:30,textAlign:'center'},
   ];
   ['play','heart','skip-back','skip-next',groupIcon].forEach((symbol,slot)=>{
-   const key=mediaKeys[slot];
+   const key=detailMediaKeys[slot];
    if(key)detailKeys[key]=mediaNav(symbol);
   });
   const mediaDetailView=(symbol,group)=>{
    const buttons={...detailKeys};
-   if(mediaKeys[0]&&symbol==='tv')buttons[mediaKeys[0]]=mediaNav('power');
-   if(mediaKeys[0]&&firmwareBuild>=MEDIA_PLAYBACK_BUTTON_BUILD)
-    buttons[mediaKeys[0]]=playbackKey(symbol==='tv'?'power':'play');
+   if(detailMediaKeys[0]&&symbol==='tv')buttons[detailMediaKeys[0]]=mediaNav('power');
+   if(detailMediaKeys[0]&&firmwareBuild>=MEDIA_PLAYBACK_BUTTON_BUILD)
+    buttons[detailMediaKeys[0]]=playbackKey(symbol==='tv'?'power':'play');
    const main=geometry([...detail,icon(style.icon||symbol,19,18,mediaAccent),playbackStatusText(2,302,18),
     ...(groupBadges?[groupBadge(42,16,7)]:[]),
     ...(group&&firmwareBuild>=337?[{...text(36,162,248,22,({nl:'Groepsvolume',fr:'Volume du groupe',de:'Gruppenlautstärke',es:'Volumen del grupo'})[lang]||'Group volume',style.text),size:16,textAlign:'center'}]:[])]);
-   if(group&&moreKey){
-    if(firmwareBuild>=338)buttons[mediaKeys[4]||moreKey]={...Pages.moreArrow};
+   if(group&&(controls?detailMediaKeys[4]:moreKey)){
+    if(firmwareBuild>=338)buttons[detailMediaKeys[4]||moreKey]={...Pages.moreArrow,icon:style.moreIcon||Pages.moreArrow.icon};
     else buttons[moreKey]=firmwareBuild>=337?
      lampNav(({nl:'Meer',fr:'Plus',de:'Mehr',es:'Más'})[lang]||'More','menu',mediaAccent):mediaNav('menu');
    }
@@ -552,7 +565,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    }[lang]||['‹ Previous','Next ›'];
    const [heading,empty]=category?.labels[lang]||category?.labels.en||[names[1],'—'];
    const main=geometry([
-    icon(category?.icon||'heart',19,18,mediaAccent),{...text(47,14,firmwareBuild>=FAVORITE_COUNTER_BUILD?168:247,32,heading,style.text),size:23},
+    icon(style[category?.id+'CategoryIcon']||category?.icon&&category!==Pages.allMediaFavorites&&category.icon||style.favoriteIcon||'heart',19,18,mediaAccent),{...text(47,14,firmwareBuild>=FAVORITE_COUNTER_BUILD?168:247,32,heading,style.text),size:23},
     {...text(22,77,276,86,empty,style.text,1),size:27,textAlign:'center'},
     {...text(16,197,138,31,copy[0],Pages.mediaVolumeDownColor,category?3:undefined),size:16},
     {...text(166,197,138,31,copy[1],'#FFB979',category?3:undefined),size:16,textAlign:'right'},
@@ -560,11 +573,12 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    ]);
    const buttons={[mediaKeys[0]]:contextualFeedback?playbackKey('play'):mediaNav('play'),
     [layout.back]:detailKeys[layout.back]};
-   if(category)Pages.mediaFavoriteCategories.forEach(({icon},index)=>{
+   if(category)Pages.mediaFavoriteCategories.forEach(({icon,id},index)=>{
+    icon=style[id+'CategoryIcon']||icon;
     buttons[mediaKeys[index+1]]=selectionLed(mediaKey({type:'icon',icon,
      color:index===selected?style.accent:style.muted}),index,style.accent);
    });
-   if(withAll)buttons[mediaKeys[4]]=selectionLed(mediaKey({type:'icon',icon:Pages.allMediaFavorites.icon,
+   if(withAll)buttons[mediaKeys[4]]=selectionLed(mediaKey({type:'icon',icon:style.favoriteIcon||Pages.allMediaFavorites.icon,
     color:category===Pages.allMediaFavorites?style.accent:style.muted}),3,style.accent);
    return section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount));
   };
@@ -584,7 +598,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     {...text(16,197,138,31,previous,Pages.mediaVolumeDownColor),size:16},
     {...text(166,197,138,31,next,'#FFB979'),size:16,textAlign:'right'},
    ]);
-   const buttons={[mediaKeys[0]]:mediaNav(groupIcon),[layout.back]:detailKeys[layout.back]};
+   const buttons={[mediaKeys[0]]:style.unlinkIcon?mediaKey({type:'mediaMap',valueId:2,fallback:{icon:groupIcon},
+    options:[{value:'1',icon:style.unlinkIcon,color:mediaAccent}]}):mediaNav(groupIcon),[layout.back]:detailKeys[layout.back]};
    detailViews.push(section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount)));
   }
   if(extendedFavorites)detailViews.push(...Pages.mediaFavoriteCategories.map((category,index)=>
@@ -732,12 +747,14 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  }
  return Buffer.concat([
   Buffer.of(kind,returnNumber,wide?0:devices.length,
-   wide?((extended?0x80:0)|(shortcuts?0x40:0)|(direct?0x20:0)|(liveOverview?0x10:0)|(groupDetails?0x08:0)|(liveScenes?4:0)|(gestures?2:0)):sheets.length,...positions),counts,extraKeys,
+   wide?((extended?0x80:0)|(shortcuts?0x40:0)|(direct?0x20:0)|(liveOverview?0x10:0)|(groupDetails?0x08:0)|(liveScenes?4:0)|(gestures?2:0)|(controls?1:0)):sheets.length,...positions),counts,extraKeys,
+  ...(controls?[mediaMap]:[]),
   ...(gestures?[Buffer.from(gestures.map(id=>Pages.lampPressIds.indexOf(id)))]:[]),
   // Kind 16 adds five keys in protocol mode order and the start mode (5 = last).
   ...(custom?[Buffer.of(...actionKeys,custom.start==='last'?5:custom.start==='scenes'?(sceneKey?6:5):Pages.lampModeIds.indexOf(custom.start),...(sceneLayout?[sceneKey||0]:[]))]:[]),
   ...devices.map((tuple,index)=>Buffer.concat([tuple,
-   ...(gestures?[Buffer.of(gestures.reduce((mask,choice,slot)=>
+   ...(controls?[Buffer.of(presses.reduce((mask,id,i)=>Pages.mediaSupported(page.devices[index],id)?mask|1<<i:mask,0))]:
+    gestures?[Buffer.of(gestures.reduce((mask,choice,slot)=>
     Pages.lampPressSupported(page.devices[index],choice,liveScenes)?mask|1<<slot:mask,0))]:
     cover&&page.devices[index].coverPress?[Buffer.from(Pages.coverGestureBytes(page.devices[index]))]:
     shortcuts?[Buffer.of(Object.values(Pages.overviewShortcuts).reduce((mask,code,bit)=>

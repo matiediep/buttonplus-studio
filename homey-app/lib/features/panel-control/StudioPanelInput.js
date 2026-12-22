@@ -48,7 +48,7 @@ class StudioPanelInput {
           if(capability.type!=='boolean'||capability.setable!==true)
             throw new Error('Deze mediafunctie is niet beschikbaar.');
           if(BluOSVolume.isPlayer(device)&&(trackStep||capabilityId==='speaker_playing')){
-            await BluOSVolume.controlPlayback(device,capabilityId);
+            await BluOSVolume.controlPlayback(device,capabilityId,undefined,type);
             return;
           }
           if(type==='toggle'&&typeof capability.value!=='boolean')
@@ -171,6 +171,13 @@ class StudioPanelInput {
       const group=!direct&&DevicePages.isMediaGroupContext(message.context);
       const item=direct||(group&&panel&&DevicePages.deviceEntry(panel,DevicePages.mediaGroupDeviceContext(message.context),message.page));
       if (!item || message.event!=='click') return false;
+      if(DevicePages.mediaEvent(message.code)){
+        const owner=panel.pages.filter(p=>p.enabled)[message.page-1];
+        const template=DevicePages.resolve(a.state,owner?.templateId);
+        if(template?.kind!=='media'||!DevicePages.layout(panel).select.includes(message.idx+1)||
+          !(template.mediaGestures||template.mediaLayout)||
+          !DevicePages.mediaGestures(template).some(id=>DevicePages.mediaPressCode(id)===message.code))return false;
+      }
       if(group){
         if(item.actions?.length!==7||!item.groups?.length)return false;
         if(message.code===29){void d.bindings?.refreshMedia?.(item);return true;}

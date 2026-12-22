@@ -146,8 +146,8 @@ OVERVIEW_PRIMARY, OVERVIEW_CLOSE, OVERVIEW_LOWER, OVERVIEW_RAISE = range(224, 22
 
 
 def device_input(context, button, kind):
-    """Custom lighting gestures always carry a wide overview index."""
-    if 230 <= kind <= 240:
+    """Custom lighting and media gestures always carry a wide overview index."""
+    if 230 <= kind <= 246:
         return context >= WIDE_DEVICE_CONTEXT and button >= 3
     if context < (WIDE_DEVICE_CONTEXT if kind == COVER_STOP else 98):
         return False

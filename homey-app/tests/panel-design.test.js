@@ -2295,8 +2295,8 @@ for(const edition of editions){
   ui.bindDesignOptions();
   const original=ui.deviceHTML();
   for(const [index,key] of keys.entries()){
-   if(type==='cover'){
-    const entry=DevicePages.coverIconGroups.find(group=>group.fields.some(field=>field.key===key));
+   if(['cover','media'].includes(type)){
+    const entry=(type==='media'?DevicePages.mediaIconGroups:DevicePages.coverIconGroups).find(group=>group.fields.some(field=>field.key===key));
     controls.change({target:{dataset:{coverIconGroup:''},value:entry.type}});
     assert.ok(group.innerHTML.includes('value="'+entry.type+'" selected'));
    }
@@ -2551,7 +2551,8 @@ for(const edition of editions){
   assert.equal(vm.runInContext('panelDesign.deviceId',ui),player.id);
   await ui.panelDesignAction({},'module-tab','actions');
   assert.match(html(),/Standaard volumestap/);
-  assert.doesNotMatch(html(),/Keuken|Detailpagina/);
+  assert.doesNotMatch(html(),/Keuken/);
+  assert.match(html(),/Knopacties[^]*data-media-press="longpress"[^]*Detailpagina[^]*data-media-layout/);
   assert.doesNotMatch(html(),/compose-gestures/);
   for(const [gesture,expected] of [['double','Afspelen / pauzeren'],['triple','Geen actie'],['longpress','Volume']])
    assert.equal(ui.moduleKeySummary(p,pg,template,ui.panelPart(p,pg,2),player,gesture),expected);
