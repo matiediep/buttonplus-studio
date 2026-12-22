@@ -17,7 +17,7 @@ for(const edition of editions){
   const pg={id:'a',name:'Thuis',enabled:true,modules:['m',null]};
   const p={id:'p',count:2,barSlots:[1,3],pages:[pg,{...pg,id:'b',name:'Zolder',modules:[]}]};
   const state={panels:[p],screens:[],modules:[{id:'m',name:'Keuken'}],pageTemplates:[]};
-  const ui=vm.createContext({WeatherTemplates:require(file("weather-templates")),IconLibrary:require(file("icon-library")),DevicePages,DisplayModel,TextEncoder,TextDecoder,structuredClone,state,selected:-1,ScreenObjects:require(file('screen-objects')),
+  const ui=vm.createContext({WasteTemplates:require(file('waste-templates')),WeatherTemplates:require(file("weather-templates")),IconLibrary:require(file("icon-library")),DevicePages,DisplayModel,TextEncoder,TextDecoder,structuredClone,state,selected:-1,ScreenObjects:require(file('screen-objects')),
    ButtonFaces:require(file('button-faces')),studioActionLocked:()=>false,studioT:key=>key,view:'config',editor:null,api(){},
    iconImage:id=>`<img data-icon="${id}">`,screen:()=>null,moduleBy:id=>state.modules.find(x=>x.id===id),panel:()=>p,page:()=>pg,
    document:{addEventListener(){}},render(){},mark(){},selectPage(){},$:()=>null,
@@ -1413,7 +1413,8 @@ for(const edition of editions){
    const html=()=>ui.panelInspector(p,pg,false);
    for(const index of [2,2,3]){
     ui.inspectTemplateButton(index,'Selected key',kind+':today',{target:{closest:()=>true}});
-    assert.ok(html().includes('data-compose-devices="'+ui.moduleSourceTitle(model)+'"'),kind);
+    if(kind==='waste')assert.match(html(),/data-waste-app/);
+    else assert.ok(html().includes('data-compose-devices="'+ui.moduleSourceTitle(model)+'"'),kind);
     await ui.panelDesignAction({},'module-tab','actions');
     assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
     assert.match(html(),/screen-editor-sections/);
@@ -2243,11 +2244,16 @@ for(const edition of editions){
    const html=()=>ui.panelInspector(p,pg,false);
    assert.equal(html().includes('name="return-page"'),hasReturn);
    assert.match(html(),/module-badge[\s\S]*Sjabloon/);
-   assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
-   assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
-   await ui.panelDesignAction({},'module-tab','source');
-   assert.doesNotMatch(html(),/return-page/);
-   assert.ok(html().includes('data-compose-devices="'+label+'"'));
+   if(kind==='waste'){
+    assert.match(html(),/>Instellingen<[^]*>Weergave<[^]*data-inline-page-button[^]*<summary>Afvalapp<[^]*data-waste-app[^]*<summary>Notificaties<[^]*waste-notification-days/);
+    assert.doesNotMatch(html(),/data-value="source"|data-compose-devices/);
+   }else{
+    assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
+    assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
+    await ui.panelDesignAction({},'module-tab','source');
+    assert.doesNotMatch(html(),/return-page/);
+    assert.ok(html().includes('data-compose-devices="'+label+'"'));
+   }
    await ui.panelDesignAction({},'module-tab','look');
    if(['cover','lamp','media','heat','weather','waste'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);

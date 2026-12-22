@@ -1282,7 +1282,7 @@ function inspectDesignKey(index,face='',deviceId=''){
  const part=panelPart(panel(),page(),index);
  const link=DevicePages.activeNavigationEntry(state,panel(),page(),part.button);
  panelDesign={mode:'edit',slot:index,face,deviceId,pending:panelDesign.pending,gesture:link?.gesture||'click'};
- if(index>=0&&modulePageKinds.includes(part.template?.kind))panelDesign.moduleTab='source';
+ if(index>=0&&part.template?.kind!=='waste'&&modulePageKinds.includes(part.template?.kind))panelDesign.moduleTab='source';
  render();
  focusDesignSettings();
 }
@@ -1452,16 +1452,16 @@ function moduleInspector(p,pg,part){
  const template=part.template,kind=template.kind,cmd=panelCommand;
  const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
  const selected=panelDesign.slot>=0;
- const tab=panelDesign.moduleTab||'actions';
+ const tab=kind==='waste'&&panelDesign.moduleTab==='source'?'actions':panelDesign.moduleTab||'actions';
  const readyMade=modulePageKinds.includes(kind);
  const showKey=selected&&!(readyMade&&tab==='actions');
  const heading=showKey?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
  const source=moduleSourceTitle(template);
  const subtitle=showKey?pg.name:readyMade||template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
- const tabs=[['actions',readyMade?'Instellingen':'Acties'],['source',source],['look','Weergave']];
+ const tabs=[['actions',readyMade?'Instellingen':'Acties'],...(kind==='waste'?[]:[['source',source]]),['look','Weergave']];
  const header=panelCaption(heading,readyMade&&heading===subtitle?'':subtitle,template)+
   `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
- if(tab==='source')return header+`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
+ if(tab==='source'||kind==='waste'&&panelDesign.draft&&tab==='actions')return header+`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
  if(tab==='look'){
   if(inlinePageSettings(template))return header+moduleOptionsForm(template,values,moduleOptionSections(values,[],false));
   const shortcut=`<div class="page-button-sample">
