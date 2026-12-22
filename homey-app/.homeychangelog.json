@@ -277,5 +277,10 @@
     "en": "Set a supported charge target from the third button module. Press briefly for 80% or hold for 100% when both are available.",
     "nl": "Stel het laaddoel in via de derde knopmodule. Druk kort voor 80% of lang voor 100% als je auto beide waarden ondersteunt.",
     "fr": "Réglez la limite de charge sur le troisième module. Appuyez brièvement pour 80 % ou maintenez pour 100 % si les deux valeurs sont disponibles."
+  },
+  "0.1.767": {
+    "en": "Recognise more vehicle readings, climate controls and charging limits in the car template.",
+    "nl": "Herken meer voertuiggegevens, klimaatbediening en laadlimieten op de autopagina.",
+    "fr": "La page Auto reconnaît davantage de données, de commandes de climatisation et de limites de charge."
   }
 }
