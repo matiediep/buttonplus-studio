@@ -609,6 +609,26 @@ int main(int argc,char **argv) {
     panel_core_select(1);
     test_device_list=NULL;
 
+    // A room change must resolve its own membership, even when both faces are custom.
+    blob rooms=load(dir,"media-rooms.bin");
+    device_list_view room_view;
+    assert(device_list_open(&parsed_audio,rooms.data,rooms.size,2,config.count));
+    assert(device_list_view_at(&parsed_audio,3,&room_view));
+    set_overview_status(395,"01:1");
+    uint16_t faces[3];
+    for (unsigned i=0;i<3;i++) {
+        button_views_show_room_link(&room_view,395,i%2);
+        button_views_select(2);
+        const button_view *face=button_views_get(3);
+        assert(face && face->type==VIEW_FREE);
+        const uint8_t *start=button_views_objects(face);
+        view_object mark;
+        assert(button_views_next_object(face,&start,&mark) && mark.type==VIEW_OBJECT_ICON);
+        faces[i]=mark.asset;
+    }
+    assert(faces[0]!=faces[1] && faces[0]==faces[2]);
+    button_views_show_context(NULL,0,0,0,0,-1);
+
     // Run each real click sequence through a page whose first group member cannot dim or change color.
     blob lighting=load(dir,"lamp-gestures.bin");
     device_list parsed_lights;

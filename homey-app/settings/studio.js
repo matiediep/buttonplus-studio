@@ -733,7 +733,7 @@ function releaseUnusedInfoAssets(keepLoadingPreview=false){
 
 async function ensureVisualExamples(){
  if(visualExamplesReady())return;
- const file='visual-examples.js?v=media-controls-media-volume-step-weather-tab-faces-sibling-views-heat-room-face-audio-overview-media-control-colors-heat-knopkleur-audio-overview-color-heat-back-icon-lamp-overview-face-larger-bulb-coverings-icons';
+ const file='visual-examples.js?v=media-icons-media-volume-step-weather-tab-faces-sibling-views-heat-room-face-audio-overview-media-control-colors-heat-knopkleur-audio-overview-color-heat-back-icon-lamp-overview-face-larger-bulb-coverings-icons';
  try{
   await loadStudioAsset(file);
   if(!visualExamplesReady())throw Error(studioT('Studio kon niet laden:')+' '+file);
@@ -784,10 +784,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=shared-cover-actions').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=media-icons').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=wifi-hourly'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=media-icons'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){

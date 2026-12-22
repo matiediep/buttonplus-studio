@@ -91,6 +91,27 @@ for (const kind of ['lamp','media']) {
         const controls=compile(wireForList,370);
         assert.deepEqual(controls,compile(desktopList,370));
         fs.writeFileSync(out+'/media-controls.bin',controls);
+        page.devices[0].groups=[{id:'one',name:'A'},{id:'two',name:'B'}];
+        page.devices[0].favorites=[{id:'f',name:'Radio',category:'stations'}];
+        page.devices[0].favoriteCategories=true;
+        const appearance=template.appearance;
+        template.appearance={...appearance,linkIcon:'snow',unlinkIcon:'sun',favoritePreviousIcon:'heart',
+            favoriteNextIcon:'play',roomPreviousIcon:'previous',roomNextIcon:'next',volumeIcon:'music'};
+        assert.throws(()=>compile(wireForList,370),/0.3.371/);
+        // Exercise each new icon independently on a page with groups and categorised favourites.
+        const choices=template.appearance;
+        template.appearance=appearance;
+        const standard=compile(wireForList,371);
+        for(const key of ['speakerIcon','tvIcon','groupButtonIcon','groupBadgeIcon','groupTitleIcon','linkIcon',
+            'unlinkIcon','roomPreviousIcon','roomNextIcon','favoritePreviousIcon','favoriteNextIcon','volumeIcon']){
+            template.appearance={...appearance,[key]:'snow'};
+            assert.notDeepEqual(compile(wireForList,371),standard,key);
+        }
+        template.appearance=choices;
+        const rooms=compile(wireForList,371);
+        assert.deepEqual(rooms,compile(desktopList,371));
+        fs.writeFileSync(out+'/media-rooms.bin',rooms);
+        template.appearance=appearance;
         page.devices=original;
         delete template.mediaGestures;
         delete template.mediaLayout;
