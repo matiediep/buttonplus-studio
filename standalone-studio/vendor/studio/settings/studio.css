@@ -1647,6 +1647,8 @@ details[name="screen-editor-energy-source"] > .screen-section-fields,[data-energ
 .battery-level-row{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:end}
 .battery-level-row .palette-current-name{min-width:0;overflow-wrap:anywhere}
 .page-appearance-grid .field{margin:0;min-width:0}
+.weather-icon-heading{grid-column:1/-1;margin:0;color:#175744;font-size:.95rem}
+.weather-icon-heading:not(:first-child){padding-top:12px;border-top:1px solid #cfe4d8}
 .page-appearance-grid .row{flex-wrap:wrap;gap:6px}
 
 @media(max-width:620px){
@@ -2435,7 +2437,6 @@ dialog.design-advice{width:min(480px,calc(100% - 32px));padding:24px;overflow-wr
 .weather-source-fields select[hidden] {display:none}
 .weather-source-fields select {width:100%;min-width:0}
 .weather-location {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;overflow-wrap:anywhere}
-.weather-location:has([data-weather-home]) {margin-top:-8px;padding-bottom:14px;border-bottom:1px solid #c8ded6}
 .weather-source-fields button {white-space:normal;height:auto}
 .weather-layout-field button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px}
 .weather-layout-field button::after {content:'▾'}

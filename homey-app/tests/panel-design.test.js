@@ -60,6 +60,84 @@ for(const edition of editions){
   choose('');
   assert.ok(!Object.hasOwn(pg,'buttonLabelPosition'));
  });
+ test(edition+' selects weather keys without switching views and tests each press from the same bar',async()=>{
+  const {ui,p,pg}=fixture();
+  const cap=id=>({id,type:id==='recap'?'string':'number'});
+  const model={kind:'weather',name:'Weer',id:'w',
+   forecast:{id:'app',name:'KNMI',driverId:'homey:app:nl.bochove.knmi:knmi',
+    capabilities:['current_temp','recap','expected_today_max_temp','expected_tomorrow_max_temp'].map(cap)},
+   localStation:{id:'station',name:'Station',driverId:'homey:app:test:station',
+    capabilities:['measure_temperature','measure_wind_strength'].map(cap)},
+   weatherActions:{'6-double':'forecast','6-triple':'today','6-longpress':'history'}};
+  ui.state.pageTemplates.push(model);
+  pg.templateId=model.id;
+  p.count=3;p.barSlots=[1,2,3];
+  const root={classList:{contains:()=>false},querySelector:()=>null,querySelectorAll:()=>[]};
+  const keys=ui.fixedGestureKeys(p,pg);
+  const nodes=DevicePages.navigationKeys(p).map(button=>{
+   const key=keys.find(k=>k.button===button&&k.gesture==='click');
+   return {dataset:{faceId:key?'weather:'+key.id:'',faceLabel:key?.name},textContent:'',style:{},setAttribute(){},getAttribute(){},removeAttribute(){},
+    addEventListener(type,fn){if(type==='click')this.click=()=>fn({preventDefault(){},stopPropagation(){}});}};
+  });
+  ui.document.querySelector=q=>q.includes('data-compose-canvas')?root:null;
+  ui.panelKeyNodes=()=>nodes;
+  ui.mountDesignKeys();
+  const button={isConnected:true,closest:()=>null};
+  const active=()=>ui.activePreviewSubview(p,pg,false);
+  const test=gesture=>ui.testSelectedKey(p,pg,gesture,button);
+  nodes[5].click();
+  assert.equal(active(),undefined);
+  assert.match(ui.panelInspector(p,pg,false),/data-screen-section="weather-actions" open>[^]*data-weather-key="6" >[^]*data-weather-action="6-longpress"/);
+  const bar=ui.panelTestBar(p,pg);
+  for(const name of ['Nu','Voorspelling','Vandaag','Historie'])assert.ok(bar.includes(' · '+name+'"'),bar);
+  for(const [gesture,view] of [['click','local'],['double','forecast'],['longpress','history'],['triple','today']]){
+   await test(gesture);
+   assert.equal(active(),view==='today'?undefined:'weather:'+view);
+   assert.equal(ui.panelTestDetail(p,pg),false);
+   assert.equal(ui.panelTestBar(p,pg),bar);
+   let shown;
+   ui.screenHTML=({elements})=>{shown=elements;return '';};
+   ui.displayPreviewRgbAttribute=ui.templateShortcutBars=()=>'';ui.studioLanguage='nl';ui.configuration={};
+   ui.weatherPagePreview(p,pg,model,false,false);
+   assert.deepEqual(shown,ui.WeatherTemplates.pageElements(model,view,{langCode:'nl'},DevicePages.templateStyle(model,ui.state)));
+  }
+  await test('click');
+  nodes[7].click();
+  assert.equal(active(),'weather:local');
+  assert.match(ui.panelTestBar(p,pg),/ · Terug"/);
+  await test('click');
+  assert.equal(active(),undefined);
+  nodes[0].click();
+  assert.equal(ui.panelTestBar(p,pg).match(/ disabled/g)?.length,4);
+  assert.equal(pg.dirty,undefined);
+ });
+ test(edition+' opens saved weather settings synchronously for the assigned key without a catalogue request',async()=>{
+  const {ui,p,pg}=fixture();
+  const localStation={id:'station',name:'Station',driverId:'station',capabilities:[
+   {id:'measure_temperature',type:'number'},{id:'measure_wind_strength',type:'number'}]};
+  const template={id:'weather',name:'Weather',kind:'weather',localStation,forecast:{...localStation,id:'forecast'}};
+  ui.state.pageTemplates.push(template);
+  pg.templateId=template.id;
+  p.count=3;p.barSlots=[1,2,3];
+  ui.catalog={selectiveLive:true,devices:[]};
+  let loads=0,opened;
+  ui.editorDeviceChoices=async()=>{loads++;return ui.catalog;};
+  ui.mountTemplateForm=(_id,_options,host)=>{opened=ui.weatherTemplateEditor(ui.weatherSourceSection(template,host.selection));};
+  const host={isConnected:true,querySelector:()=>null,removeAttribute(){}};
+  ui.inspectDesignKey(5);
+  const ready=ui.mountModuleSource(host);
+  assert.equal(loads,0);
+  assert.match(opened,/data-screen-section="current" open>/);
+  await ready;
+  template.weatherActions={'3-click':'local'};
+  assert.equal(ui.weatherSourceSection(template,{slot:2}),'current');
+  delete template.forecast;
+  delete template.weatherActions;
+  assert.equal(ui.weatherSourceSection(template,{slot:2}),'current');
+  delete template.localStation;
+  await ui.mountModuleSource(host);
+  assert.equal(loads,1);
+ });
  test(edition+' keeps the 24-byte limit and clears the toolbar alert after correction',()=>{
   const {ui,p,pg}=fixture();
   const bar={firstElementChild:{textContent:''},classList:{toggle(_,open){bar.open=open;}},parentElement:{scrollIntoView(){}}};
@@ -1677,7 +1755,7 @@ for(const edition of editions){
   draft.buttonLayouts[0].type=99;
   assert.throws(()=>validateState(state),/knopindeling/);
  });
- test(edition+' opens the source on every ready-made button click and keeps settings page-wide',async()=>{
+ test(edition+' opens the relevant settings on repeated ready-made button clicks and keeps settings page-wide',async()=>{
   for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents']){
    const {ui,p,pg}=fixture();
    const model={id:'model',name:'Example',kind};
@@ -1688,10 +1766,15 @@ for(const edition of editions){
    for(const index of [2,2,3]){
     ui.inspectTemplateButton(index,'Selected key',kind+':today',{target:{closest:()=>true}});
     if(kind==='waste')assert.match(html(),/data-waste-app/);
+    else if(kind==='weather'){
+     assert.match(html(),/data-screen-section="weather-actions" open>/);
+     assert.doesNotMatch(html(),/data-compose-devices/);
+    }
     else if(kind==='incidents')assert.match(html(),/data-page-options[^]*data-inline-page-button/);
     else assert.ok(html().includes('data-compose-devices="'+ui.moduleSourceTitle(model)+'"'),kind);
     await ui.panelDesignAction({},'module-tab','actions');
-    assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
+    assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result/);
+    assert.deepEqual([...html().matchAll(/data-screen-section="([^"]+)" open/g)].map(match=>match[1]),kind==='weather'?['weather-actions']:[]);
     assert.match(html(),/screen-editor-sections/);
    }
    if(kind==='lamp'){
@@ -1717,7 +1800,7 @@ for(const edition of editions){
     const fields=ui.weatherTemplateEditor();
     assert.match(fields,/<summary>Weersvoorspelling<[^]*data-weather-page-source="forecast"[^]*Indeling hoofdscherm[^]*name="weather-today"[^]*Indeling voorspellingsscherm[^]*name="weather-forecast"[^]*<summary>Actuele weersgegevens<[^]*data-weather-page-source="current"[^]*name="weather-primary"/);
     assert.match(fields,/<summary>Regenradar<[^]*data-weather-page-source="radar"[^]*name="weather-radar"/);
-    assert.doesNotMatch(fields,/weather-local|Lokaal weerstation|data-clear-weather-page-source|five-footer|today-quarter|five-rain-footer|value="now"/);
+    assert.doesNotMatch(fields,/data-weather-home|data-weather-manual-location|Gebruik thuislocatie|Plaats kiezen|weather-local|Lokaal weerstation|data-clear-weather-page-source|five-footer|today-quarter|five-rain-footer|value="now"/);
     await ui.panelDesignAction({},'module-tab','look');
     assert.doesNotMatch(html(),/Paginaknop|data-compose-title/);
    }
@@ -2954,7 +3037,11 @@ for(const edition of editions){
   ui.bindDesignOptions();
   const original=ui.deviceHTML();
   for(const [index,key] of keys.entries()){
-   if(type==='weather'&&key.includes('-'))controls.change({target:{dataset:{coverIconGroup:''},value:key.split('-')[0]}});
+   if(type==='weather'&&index===0){
+    assert.doesNotMatch(group.innerHTML,/data-cover-icon-group/);
+    assert.match(group.innerHTML,/>Meetwaarden<[^]*>Knoppen<[^]*>Weerbeeld</);
+    assert.deepEqual([...group.innerHTML.matchAll(/data-appearance-icon="([^"]+)"/g)].map(match=>match[1]).sort(),[...keys].sort());
+   }
    if(['cover','media','heat'].includes(type)){
     const entry=DevicePages[type+'IconGroups'].find(group=>group.fields.some(field=>field.key===key));
     controls.change({target:{dataset:{coverIconGroup:''},value:entry.type}});

@@ -72,7 +72,7 @@ function openWeatherTemplates(selection=null){
  if(selection){
   const source=WeatherTemplates.sources(catalog).find(source=>source.id===selection.id);
   const provider=WeatherTemplates.providers.find(provider=>provider.name===source?.provider);
-  weatherTemplateProvider=provider?.online?provider.id:source?.id||(selection.radar?'buienradar-gps':'open-meteo');
+  weatherTemplateProvider=provider?.online?provider.id:source?.id||'';
   weatherTemplateSource=source?.id||'';
   weatherPlaceResults=[];weatherPlaceError='';weatherPlaceQuery='';
  }else if(weatherPageSelection){weatherTemplateProvider='';weatherTemplateSource='';}
