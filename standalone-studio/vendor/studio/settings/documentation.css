@@ -52,6 +52,10 @@
 .visual-light-room-title>span,.visual-light-room-status>span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .visual-light-room-status{color:var(--lamp-status);font-size:6.4cqw;font-weight:600}
 .visual-light-room-status .builtin-icon{width:8.4cqw;height:8.4cqw}
+.visual-overview-lamps .visual-light-room{gap:2cqw;padding-inline:2.8cqw}
+.visual-overview-lamps .visual-light-room-title{color:var(--lamp-status);font:600 5.6cqw/1.2 "Panel Roboto Condensed",Arial,sans-serif}
+.visual-overview-lamps .visual-light-room-status{font:600 5cqw/1.2 "Panel Roboto Condensed",Arial,sans-serif}
+.visual-overview-lamps .visual-light-room-status .builtin-icon{width:7.5cqw;height:7.5cqw}
 .visual-light-state{color:var(--lamp-status);font-size:4.2cqw}
 .visual-light-state,.visual-light-page{margin-inline-start:auto}
 .visual-light-page{color:#a6b7c3;font-size:4.2cqw;font-variant-numeric:tabular-nums}

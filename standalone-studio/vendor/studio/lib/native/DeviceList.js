@@ -268,7 +268,11 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const sheets=[];
  const statusChoices=(on,off)=>[{value:on.text,...on.choice},{value:off.text,...off.choice}];
  const lit=Pages.lampOverviewIcon(true,style),unlit=Pages.lampOverviewIcon(false,style);
+ // Bind the foreground to the same localized status as the icon, including the off fallback.
+ const lampInk=valueId=>({color:unlit.color,colorScale:{valueId,matches:[{value:on,color:lit.color}]}});
  const bulbOptions=statusChoices({text:on,choice:lit},{text:off,choice:unlit});
+ // Reuse the same status mapping on both displays and in denser grids.
+ const lampFace=valueId=>({type:'mediaMap',color:unlit.color,valueId,fallback:unlit,options:bulbOptions});
  const icon=(name,x,y,color)=>({type:'icon',icon:name,x,y,width:18,height:18,size:18,color});
  const lampKey=(label,face)=>({type:5,objects:[
   {...text(4,1,152,22,label,style.text),size:20},
@@ -298,7 +302,11 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,template.kind);
   return {type:5,objects:[
    {...icon,...face},
-   ...lines.map((line,index)=>positionedText({...label,y:label.y+index*label.height},line,style.text)),
+   ...lines.map((line,index)=>({
+    ...positionedText({...label,y:label.y+index*label.height},line,style.text),
+    ...(lamp&&lampInk(face.valueId)),
+    ...(lamp&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
+   })),
   ]};
  };
  const mediaDeviceIcon=(device,valueId)=>{
@@ -346,10 +354,10 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     else if(heat)main.push({...card,type:'image',imageId:cardImages[0],color:white,size:'auto'});
     else if(cover)main.push({...card,type:'rainChart',chartStyle:'level-fill',size:'auto',color:style.card,valueId:fullCoverCard,
      colorScale:{valueId:statusId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}});
-    main.push({...text(card.x+7,card.y+3,124,18,cardTitle(deviceNames[i],124,14),style.text),size:14},
-     {...(cover?coverFace(device,statusId):icon(media?Pages.mediaPlayerIcon(device.icon,style):style.icon||(heat?'temperature':'bulb'),0,0,style.accent)),
+    main.push({...text(card.x+7,card.y+3,124,18,cardTitle(deviceNames[i],124,14),style.text),size:14,...(lamp&&lampInk(statusId))},
+     {...(lamp?lampFace(statusId):cover?coverFace(device,statusId):icon(media?Pages.mediaPlayerIcon(device.icon,style):style.icon||(heat?'temperature':'bulb'),0,0,style.accent)),
       x:card.x+7,y:card.y+22,size:15,width:15,height:15});
-    const reading={...text(card.x+27,card.y+21,105,19,'—',style.text,valueId||undefined),size:14};
+    const reading={...text(card.x+27,card.y+21,105,19,'—',style.text,valueId||undefined),size:14,...(lamp&&lampInk(statusId))};
     main.push(cover&&!valueId?{...reading,type:'mediaMap',valueId:statusId,fallback:{mode:'text',text:'—'},
      options:Pages.coverStates.map(value=>({value,mode:'text',text:tileLabels[value]}))}:reading);
    }else if(heat){
@@ -399,29 +407,21 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     const statusId=deviceValue(i,1);
     main.push({type:'mediaMap',...card,size:'auto',color:white,valueId:statusId,
      fallback:{imageId:cardImages[0]},options:[{value:on,imageId:cardImages[1]}]},
-     icon(style.icon||'room-living',card.x+8,card.y+15,style.off),
-     {...text(card.x+33,card.y+13,card.width-42,23,cardTitle(Pages.lampOverviewName(deviceNames[i]),card.width-42),style.text),
-      size:style.nameSize,fontFamily:'roboto'},
-     {...icon('bulb',card.x+8,card.y+41,style.off),type:'mediaMap',width:27,height:27,size:27,
-      valueId:statusId,fallback:unlit,options:bulbOptions});
-    const reading={...text(card.x+39,card.y+39,card.width-48,31,'—',style.off),size:21};
+     {...text(card.x+9,card.y+12,card.width-18,25,firmwareBuild>=350?deviceNames[i]:cardTitle(deviceNames[i],card.width-18)),
+      ...lampInk(statusId),size:21,...(firmwareBuild>=350&&{textFit:{mode:'ellipsis'}})},
+     {...lampFace(statusId),x:card.x+9,y:card.y+44,width:24,height:24,size:24});
+    const reading={...text(card.x+39,card.y+43,card.width-48,26,'—',style.off),size:19};
     if(overviewReading?.mode){
      const valueId=overviewValue(page.devices[i]);
-     if(valueId)main.push({...reading,valueId});
+     if(valueId)main.push({...reading,valueId,...lampInk(statusId)});
     }else{
-     const hidden={hidden:true};
-     const asText=copy=>({mode:'text',text:copy});
-     for(const [value,color] of [[on,style.on],[off,style.off]]){
-      const fallback=value===off?asText('—'):hidden;
-      main.push({...reading,type:'mediaMap',valueId:statusId,color,fallback,
-       options:statusChoices({text:on,choice:value===on?asText(on):hidden},{text:off,choice:value===off?asText(off):hidden})});
-     }
+     main.push({...reading,...lampInk(statusId),type:'mediaMap',valueId:statusId,
+      fallback:{mode:'text',text:'—'},options:[on,off].map(value=>({value,mode:'text',text:value}))});
     }
    }else{
     main.push(text(13,y,218,33,deviceNames[i]),text(233,y,72,33,'—',accent,deviceValue(i,1)));
    }
-   buttons[layout.select[slot]]=lamp?overviewDeviceKey(page.devices[i].name,
-    {type:'mediaMap',color:style.off,valueId:deviceValue(i,1),fallback:unlit,options:bulbOptions}):
+   buttons[layout.select[slot]]=lamp?overviewDeviceKey(page.devices[i].name,lampFace(deviceValue(i,1))):
     media?overviewDeviceKey(page.devices[i].name,mediaDeviceIcon(page.devices[i],deviceValue(i,1))):
     heat?overviewDeviceKey(page.devices[i].name,{type:'icon',...Pages.heatOverviewButtonFace(style)}):
     cover?overviewDeviceKey(page.devices[i].name,coverFace(page.devices[i],deviceValue(i,1))):

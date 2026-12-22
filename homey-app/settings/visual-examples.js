@@ -419,7 +419,7 @@ globalThis.StudioVisualExamples=(()=>{
     `${studioT(action)} · ${studioT(other.name)}`];
    return {name:t(other.name),icon:'speaker',reading:t(action),on:linked,statusIcon:icon,compactStatus:true};
   });
-  const content=lampOverviewMarkup(t('Kamers koppelen'),t(member.system),rows,false,'tiles',mediaLook);
+  const content=lampOverviewMarkup(t('Kamers koppelen'),t(member.system),rows,false,'group',mediaLook);
   return lcd([],demo.values,content)+mediaControlBars([...keys,iconBackButton(mediaGroupDetail()?'media-members-back':'media-detail')],3,action=>rows.some((row,index)=>row.on&&action===keys[index]?.[0]));
  }
  function mediaScreen(demo){
@@ -498,11 +498,11 @@ globalThis.StudioVisualExamples=(()=>{
    name:studioT(cover.name),icon:cover.room,statusIcon:coverIcon(cover),
    reading:coverReading(cover),on:coverState(cover)!=='Gesloten',compactStatus:true
   }));
-  return lampOverviewMarkup(studioT(pages.coverings[0]),coverPagePosition(),rooms,false,'tiles',coverPositionStyle);
+  return lampOverviewMarkup(studioT(pages.coverings[0]),coverPagePosition(),rooms,false,'cover',coverPositionStyle);
  }
  function coverOverview(demo){
   const keys=overviewEntries(covers,coverPage).map(([id,cover])=>[
-   id,cover.name,coverIcons(cover)[0],coverAccent,false,coverAccent,coverPositionStyle.text,undefined,'lamp-overview'
+   id,cover.name,coverIcons(cover)[0],coverAccent,false,coverAccent,coverPositionStyle.text,undefined,'cover-overview'
   ]);
   return lcd([],demo.values,coverOverviewMarkup())+
    bars(overviewKeys(keys,coverPage,coverPageCount,'covers-page','arrow'));

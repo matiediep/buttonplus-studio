@@ -34,6 +34,22 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert.match(socket,/Overzichtspagina/);
   assert.doesNotMatch(socket,/Detailpagina|lamp-start/);
  });
+ test(root+' uses the active and inactive icon colours for lamp names only',()=>{
+  const ui=editorContext(root);
+  const style=ui.DevicePages.templateStyle({kind:'lamp',appearance:{on:'#123456',off:'#789ABC'}},{});
+  for(const on of [true,false]){
+   const face=ui.DevicePages.lampOverviewIcon(on,style);
+   const label=ui.devicePageButtonFace('Buiten Jasper',face.icon,face.color,'#FFFFFF','lamp-overview');
+   assert(label.includes('color:'+face.color+';text-align:left'));
+   assert(label.includes('<span>Buiten</span><span>Jasper</span>'));
+   const room={name:'Buiten Jasper',on,reading:on?'Aan':'Uit'};
+   const tile=ui.lampOverviewMarkup('Lampen','1 / 1',[room],false,'tiles',style);
+   assert(tile.includes('--lamp-status:'+face.color));
+   assert(tile.includes('>Buiten Jasper</span>'));
+   const cover=ui.devicePageButtonFace('Scherm',face.icon,face.color,'#FFFFFF','cover-overview');
+   assert(cover.includes('color:#FFFFFF;'));
+  }
+ });
  test(root+' renders complete lamp overviews with physically matching button rows',()=>{
   const context=editorContext(root);
   const template={kind:'lamp',name:'Verlichting',overview:'status'};

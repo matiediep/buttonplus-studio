@@ -138,7 +138,8 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.304'}});
   const wire=records(compiled.wire);
   const bytes=wire.find(row=>row.kind===15).data;
-  assert(bytes.includes(Buffer.from('TUIN')));
+  assert(bytes.includes(Buffer.from('Tuin')));
+  assert(!bytes.includes(Buffer.from('TUIN')));
   assert.equal(bytes.readUInt16LE(10),2);
   assert.deepEqual([...wire.find(row=>row.kind===16).data.subarray(0,3)],[2,1,0]);
   assert(compiled.values.some(row=>row.source===foreign.status));
@@ -286,9 +287,17 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert(long.lines.every(line=>Buffer.byteLength(line)<=48));
   const lamp=Pages.deviceOverviewButtonLayout('Buitenverlichting voorzijde','lamp');
   assert.deepEqual(lamp.lines,['Buitenverlichting','voorzijde']);
-  assert.equal(lamp.icon.size,34);
+  assert.equal(lamp.icon.size,32);
+  for(const name of ['Buiten Jasper','Carport midden','Spotjes']){
+   const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,'lamp');
+   assert.deepEqual(lines,name.split(' '));
+   assert.equal(label.size,25);
+   assert(icon.x+icon.width<label.x);
+   assert.equal(label.y*2+label.height*lines.length,80);
+   assert.equal(icon.y*2+icon.height,80);
+  }
   assert.equal(short.icon.size,21);
-  for(const {icon,label,lines} of [short,medium,long,lamp]){
+  for(const {icon,label,lines} of [short,medium,long]){
    assert(icon.y+icon.height<=label.y);
    assert(label.y+label.height*lines.length<=80);
   }
@@ -374,6 +383,29 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.equal(Pages.action(panel,Pages.WIDE_DEVICE_CONTEXT+30,actions[0],2),'toggle|n30|onoff');
   });
  }
+ test(root+' compiles both lines and the lighting tile with the icon status colours',async()=>{
+  const state=fixture(),[home,page]=state.panels[0].pages;
+  home.deviceLinks[0]=null;
+  const template={id:'list',kind:'lamp',name:'Lights',overview:'status',controls:Pages.defaultLampControls,
+   fields:[],appearance:{on:'#123456',off:'#789ABC'}};
+  state.pageTemplates=[template];
+  page.devices=Pages.lampDevices(template,[{...page.devices[0],name:'Buiten Jasper'}]);
+  const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.371'}});
+  const data=records(compiled.wire).find(entry=>entry.kind===15).data;
+  const off=Buffer.from('789abc','hex'),on=Buffer.from('123456','hex');
+  // The wide overview status reference is shared by the tile, icon and both text lines.
+  const scale=Buffer.concat([Buffer.of(0,0,1,0x81,2),Buffer.from('On'),on]);
+  for(const name of ['Buiten Jasper','Buiten','Jasper']){
+   const label=Buffer.concat([Buffer.from(name),scale]);
+   const start=data.lastIndexOf(label);
+   assert(start>0,name);
+   if(name!=='Buiten Jasper'){
+    assert.deepEqual(data.subarray(start-7,start-4),off);
+    assert.equal(data[start-13],0xb1);
+   }else assert.deepEqual(data.subarray(start-6,start-3),off);
+  }
+  assert(data.includes(Buffer.concat([Buffer.of(5,7,24,32,32,32),off,Buffer.of(0,0,1)])));
+ });
  test(root+' compiles interactive light modes and masks unsupported functions',async()=>{
   const state=fixture();
   const [panel]=state.panels;
@@ -397,7 +429,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert.equal(list[13],1);
   assert.equal(list[16],0);
   assert(list.includes(Buffer.from('Dim')));
-  assert(list.includes(Buffer.from('LAMP 1')));
+  assert(list.includes(Buffer.from('Lamp 1')));
   assert(!list.includes(Buffer.from('Back')));
   const {icons}=require(root+'/lib/native/catalog.json');
   const navigationFace=(icon,color)=>{
