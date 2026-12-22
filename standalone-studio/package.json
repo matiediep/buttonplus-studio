@@ -18,7 +18,7 @@
     "build:usb": "esbuild src/usb-renderer.js --bundle --format=iife --platform=browser --outfile=vendor/studio/settings/usb-bundle.js"
   },
   "dependencies": {
-    "@noble/curves": "2.5.1",
+    "@noble/curves": "2.5.2",
     "@peculiar/x509": "3.1.0",
     "@resvg/resvg-wasm": "2.6.2",
     "@rgrove/parse-xml": "5.2.0",
@@ -27,7 +27,7 @@
     "electron-updater": "6.8.12",
     "image-size": "2.4.0",
     "js-yaml": "5.6.1",
-    "mqtt": "5.18.0",
+    "mqtt": "5.18.1",
     "mqtt-packet": "10.0.0",
     "node-fetch": "3.3.2",
     "parseuri": "file:vendor/parseuri-compat",
@@ -46,11 +46,11 @@
     "mqtt-packet": "$mqtt-packet"
   },
   "devDependencies": {
+    "@electron/asar": "4.3.4",
     "electron": "45.8.2",
     "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
     "node-api-headers": "1.9.0",
-    "@electron/asar": "4.3.4",
     "rimraf": "file:vendor/temp-cleanup"
   },
   "build": {
