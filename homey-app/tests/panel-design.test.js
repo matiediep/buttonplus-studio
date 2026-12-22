@@ -1507,7 +1507,7 @@ for(const edition of editions){
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
   const backSelector='#app .module-caption > button[data-action="compose-close-settings"]';
   for(const state of ['',':hover',':focus-visible'])assert.ok(css.includes(backSelector+state+'{'));
-  assert.match(html,/aria-pressed="true">Algemeen[^]*<summary>Paginaknop<[^]*data-page-button-preview/);
+  assert.match(html,/aria-pressed="true">Instellingen[^]*<summary>Paginaknop<[^]*data-page-button-preview/);
   assert.doesNotMatch(html,/Objectenlijst|data-default-tab/);
   assert.match(html,/data-compose-title[^]*data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*Tekst/);
   assert.equal(html.match(/Indeling paginaknop/g).length,1);
@@ -1536,7 +1536,7 @@ for(const edition of editions){
 
   ui.screenObjectList=({elements},free)=>free?elements[0].text:'wrong list';
   const inspect=()=>ui.defaultButtonInspector(pg,null);
-  assert.match(inspect(),/>Algemeen<[^]*>Paginaknop<[^]*>Weergave<[^]*>Objectenlijst</);
+  assert.match(inspect(),/>Instellingen<[^]*>Paginaknop<[^]*>Weergave<[^]*>Objectenlijst</);
   assert.doesNotMatch(inspect(),/Voorbeeld|Eigenschappen/);
   assert.match(inspect(),/data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*data-free-selected-object/);
   assert.match(inspect(),/data-screen-section="name"[^]*data-action="remove-page" class="danger" data-value="a" >Pagina verwijderen[^]*data-default-section="style"/);

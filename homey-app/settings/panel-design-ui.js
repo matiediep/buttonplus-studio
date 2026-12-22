@@ -594,7 +594,7 @@ function defaultButtonInspector(pg,template){
   const sections=screenEditorSections('page-settings',[
    ['name','Paginanaam',panelPageNameField(pg)+pageDeleteControl(pg)],pageButtonSection()
   ],{initialSection:editor?.inlinePageButton?'shortcut':'name'});
-  return title+`<div class="compose-tabs">${panelCommand('screen-settings',studioT('Algemeen'),'','','aria-pressed="true"')}</div>
+  return title+`<div class="compose-tabs">${panelCommand('screen-settings',studioT('Instellingen'),'','','aria-pressed="true"')}</div>
    <div class="compose-inline" data-page-options>${sections}</div>`;
  }
  const settings=panelDesign.mode==='template-settings';
