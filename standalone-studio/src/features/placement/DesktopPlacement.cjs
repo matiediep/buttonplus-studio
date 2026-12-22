@@ -287,7 +287,7 @@ class DesktopPlacement {
     const screens = new Set(ButtonFaces.pageScreenIds(state,page));
     const elements = state.screens.filter(item=>screens.has(item.id)).flatMap(item=>Display.elements(state,item));
     const template=DevicePages.resolve(state,page.templateId);
-    if(template?.kind==='weather')elements.push(...WeatherTemplates.pageTabs.flatMap(tab=>WeatherTemplates.pageElements(template,tab.id)));
+    if(template?.kind==='weather')elements.push(...WeatherTemplates.pageViews(template).flatMap(tab=>WeatherTemplates.pageElements(template,tab.id)));
     const objects=[...elements,screen,...page.modules.map(mid=>state.modules.find(m=>m.id===mid))].filter(Boolean);
     for(const object of objects){
      if(object.source&&!MqttModel.isMqtt(object.source)&&!object.source.startsWith(SystemValues.id+'|')&&!OpenMeteo.isSource(object.source))throw new Error("Replace Homey sources with MQTT or system values.");

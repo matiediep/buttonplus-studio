@@ -2546,6 +2546,8 @@
      template.battery?.power,template.battery?.dischargePower].includes(template.chargerPower)))
     return 'Kies een aparte vermogenssensor voor de laadpaal.';
    if(template.kind==='weather'&&(template.weatherActions!==undefined&&!validWeatherActions(template.weatherActions)||
+    template.weatherPrimary!==undefined&&(template.weatherPrimary!=='local'||!template.localStation)||
+    template.localStation!=null&&!weather().available(weather().storedPageSource(template.localStation,false)).some(layout=>layout.adaptive)||
     !weather().pageToday.some(layout=>layout.id===template.today)||
     template.forecastLayout!==undefined&&!weather().layouts.some(layout=>layout.forecastPage&&layout.id===template.forecastLayout)||
     template.radarLayout!==undefined&&!weather().available({radar:true}).some(layout=>layout.id===template.radarLayout)||
@@ -2619,7 +2621,7 @@
      if(page.screen!==null||page.modules.some(Boolean)||page.devices!==undefined||page.returnPage!==undefined)
       return 'Ongeldige Energiebeheer-pagina.';
     }else if(template?.kind==='weather'){
-     if((!template.forecast&&!template.radar)||page.screen!==null||page.modules.some(Boolean)||
+     if((!template.forecast&&!template.localStation&&!template.radar)||page.screen!==null||page.modules.some(Boolean)||
         page.devices!==undefined||page.returnPage!==undefined)
       return 'Kies een weerbron.';
     }else if(template&&template.kind!=='fixed'){

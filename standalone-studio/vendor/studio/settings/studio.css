@@ -2407,3 +2407,19 @@ dialog.panel-exit::backdrop{background:#112a2666}
 dialog.design-advice{width:min(480px,calc(100% - 32px));padding:24px;overflow-wrap:anywhere}
 .design-advice .row{flex-wrap:wrap;gap:14px}
 .design-advice a{color:inherit;text-decoration:underline}
+
+.weather-source-fields {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:4px 0}
+.weather-source-fields :is(label,.weather-layout-field):not([hidden]) {display:grid;gap:7px;min-width:0}
+.weather-source-fields select[hidden] {display:none}
+.weather-source-fields select {width:100%;min-width:0}
+.weather-location {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;overflow-wrap:anywhere}
+.weather-location:has([data-weather-home]) {margin-top:-8px;padding-bottom:14px;border-bottom:1px solid #c8ded6}
+.weather-source-fields button {white-space:normal;height:auto}
+.weather-layout-field button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px}
+.weather-layout-field button::after {content:'▾'}
+dialog.weather-layout-picker {width:min(850px,94vw);max-height:88dvh}
+.weather-layout-picker h2 {margin:0}
+.weather-layout-picker .date-time-template-grid {padding:14px}
+.weather-layout-picker .date-time-template[aria-pressed=true] {outline:2px solid #087758}
+.weather-layout-picker .display-housing {width:100%;pointer-events:none}
+.weather-layout-picker .firmware-display {container-type:inline-size}

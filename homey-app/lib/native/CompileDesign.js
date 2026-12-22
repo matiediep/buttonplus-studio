@@ -337,10 +337,10 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         templateScreenBackgrounds.set(id,look.background);
         return [tab.id,id];
       }));
-      view = {tabs,look,keys:Weather.pageKeys(weatherPanel,template)};
+      view = {tabs,look,primary:Object.keys(tabs)[0],keys:Weather.pageKeys(weatherPanel,template)};
       weatherViews.set(template.id,view);
     }
-    return {...page,screen:view.tabs.today};
+    return {...page,screen:view.tabs[view.primary]};
   });
   function alternate(target, buttons) {
     const key=Faces.screenAction(target,buttons?'screen':'current');
@@ -408,7 +408,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     if(weather)for(const {id,button,gesture} of weather.keys){
       if(button<=2&&!mainConnectors.some(connector=>connector.id===0))continue;
       const index=(button-1)*4+gestures.indexOf(gesture);
-      routes[index]=id==='back'?backRoute:id==='today'&&viewHistory?baseRoute:alternate(weather.tabs[id]);
+      routes[index]=id==='back'?backRoute:id===weather.primary&&viewHistory?baseRoute:alternate(weather.tabs[id]);
     }
     const energy=energyViews.get(page.id);
     if(energy)for(const key of energy.keys.filter(key=>key.view))

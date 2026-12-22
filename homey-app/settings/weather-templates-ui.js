@@ -7,6 +7,7 @@ function weatherTemplateContent(){
  const fromAssistant=source=>catalog?.nativeHomeAssistant||typeof studioSourceController==='function'&&studioSourceController(source.id)==='home-assistant';
  const sources=WeatherTemplates.sources(catalog).filter(source=>
   (!weatherPageSelection||WeatherTemplates.supportsPageSource(source,weatherPageSelection.radar))&&
+  (!weatherPageSelection?.forecastOnly||WeatherTemplates.available(source).some(layout=>layout.daily))&&
   (allowHomey||fromAssistant(source)||WeatherTemplates.providers.some(p=>p.online&&p.name===source.provider)));
  const supported=WeatherTemplates.providers.filter(provider=>provider.online&&(!catalog?.weatherProviders||catalog.weatherProviders.includes(provider.id))&&
   (!weatherPageSelection||Boolean(provider.radar)===weatherPageSelection.radar));

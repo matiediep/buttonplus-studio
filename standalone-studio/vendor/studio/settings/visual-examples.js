@@ -222,7 +222,8 @@ globalThis.StudioVisualExamples=(()=>{
   const now=exampleTime.getTime(),minutesPerSample=5;
   const rates=[0,0,0,.2,.8,2.1,3.5,4.8,3.7,2.3,1.2,.4,0,0,0,0,.4,1.3,2.8,1.6,.5,0,0,0];
   const points=rates.map((rate,index)=>[now+index*minutesPerSample*60000,rate]);
-  const readings={...RainChart.readings(points,now),sum_120:rates.reduce((total,rate)=>total+rate,0)*minutesPerSample/60};
+  const readings={...RainChart.readings(points,now),sum_30:0.3,sum_60:1.9,wet:'soon',next_rain:'08:57',next_shower:'15 min · 08:57',until:'09:42',
+   ...Object.fromEntries(Array.from({length:8},(_,i)=>['band_'+i,Math.max(...rates.slice(i*3,i*3+3))])),sum_120:rates.reduce((total,rate)=>total+rate,0)*minutesPerSample/60};
   for(const [capability,value] of Object.entries(readings)){
    demo.bind(source.id+'|'+capability,{type:typeof value,value});
   }
@@ -1124,7 +1125,9 @@ globalThis.StudioVisualExamples=(()=>{
  }
  const templateWeather=(layout,look)=>{
   const demo=fixture();
-  return lcd(WeatherTemplates.stylePageElements(weatherScreen(layout,demo),look),demo.values,'',[],undefined,look?.background);
+  const screen=layout.startsWith('rain-')?rainScreen(demo,layout):
+   weatherScreen(layout,demo,WeatherTemplates.layouts.find(choice=>choice.id===layout)?.forecastPage?'short':'relative');
+  return lcd(WeatherTemplates.stylePageElements(screen,look),demo.values,'',[],undefined,look?.background);
  };
  function dispose(){
   releaseHold();

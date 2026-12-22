@@ -57,6 +57,27 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
  async function compile(template){
   return compileDesign(validateState(design(template)),'panel',{info:{firmware:'0.3.213',connectors:[{id:0,type:2},{id:1,type:1}]}});
  }
+ test(base+' keeps the station, forecast and radar independently accessible from either opening screen',async()=>{
+  const service=new HomeyDefaultWeather({read:async()=>rawWeather,timeZone:()=> 'Europe/Amsterdam',now:()=>now});
+  const page=template(W.pageSource(W.pageSources({devices:await service.catalogue()},false)[0]),radar);
+  page.localStation=W.pageSource(W.sources({devices:[station]})[0]);
+  for(const first of ['today','local']){
+   if(first==='local')page.weatherPrimary=first;
+   assert.equal(W.pageViews(page)[0].id,first);
+   assert(W.pageElements(page,'local').some(e=>e.source==='station|measure_wind_strength'));
+   for(const tab of ['today','forecast'])assert(W.pageElements(page,tab).some(e=>e.source?.startsWith(page.forecast.id+'|')));
+   for(const count of [0,1,2,3,4]){
+    const keys=W.pageKeys({count},page);
+    assert.equal(new Set(keys.map(key=>key.button+key.gesture)).size,keys.length);
+    for(const id of ['today','forecast','local','history','radar','back'])assert(keys.some(key=>key.id===id));
+   }
+   const result=await compile(page);
+   assert(result.values.some(it=>it.source==='station|measure_wind_strength'));
+   assert(result.values.some(it=>it.source.startsWith(page.forecast.id+'|')));
+  }
+  delete page.localStation;
+  assert.throws(()=>validateState(design(page)));
+ });
  test(base+' applies weather gestures and icons to the preview and compiled design',async()=>{
   const service=new HomeyDefaultWeather({read:async()=>rawWeather,timeZone:()=> 'Europe/Amsterdam',now:()=>now});
   const page=template(W.pageSource(W.pageSources({devices:await service.catalogue()},false)[0]),radar);

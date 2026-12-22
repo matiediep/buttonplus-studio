@@ -182,11 +182,12 @@
   {id:'forecast',name:'Voorspelling',icon:'weather-partly-cloudy'},
   {id:'radar',name:'Buienradar',icon:'weather-showers'},
  ];
+ const localTab={id:'local',name:'Lokaal',icon:'weather-wind-speed'};
  const historyTab={id:'history',name:'Historie',icon:'clock'};
  const historyPrefix='studio-weather-history:';
  const isHistorySource=source=>typeof source==='string'&&source.startsWith(historyPrefix)&&source.includes('|');
  const pageLedColor='#91BAFF';
- const pageControls=[...pageTabs,{id:'back',name:'Terug',icon:'back'},historyTab];
+ const pageControls=[...pageTabs,{id:'back',name:'Terug',icon:'back'},historyTab,localTab];
  // Only full-screen presets belong on a module page. Keep small overlays in the screen editor.
  const pageToday=layouts.filter(layout=>layout.adaptive||layout.periods||
   layout.count===1&&!layout.quarter&&!layout.quarterMetrics);
@@ -195,11 +196,11 @@
  }
  function pageTabText(id,settings={}){
   const labels={
-   nl:['Vandaag','Voorspelling','Buienradar','Terug','Historie'],
-   en:['Today','Forecast','Rain radar','Back','History'],
-   fr:['Aujourd’hui','Prévisions','Radar pluie','Retour','Historique'],
+   nl:['Vandaag','Voorspelling','Buienradar','Terug','Historie','Lokaal'],
+   en:['Today','Forecast','Rain radar','Back','History','Local'],
+   fr:['Aujourd’hui','Prévisions','Radar pluie','Retour','Historique','Local'],
   };
-  return (labels[settings?.langCode?.split('-')[0]]||labels.en)[['today','forecast','radar','back','history'].indexOf(id)];
+  return (labels[settings?.langCode?.split('-')[0]]||labels.en)[['today','forecast','radar','back','history','local'].indexOf(id)];
  }
  const pageSources=(catalog,radar)=>sources(catalog).filter(source=>supportsPageSource(source,radar));
  function supportsPageSource(source,radar){
@@ -255,16 +256,17 @@
  }
  function pageElements(template,tab,settings={},look){
   if(tab==='history'){
-   const source=storedPageSource(template.forecast,false);
+   const source=storedPageSource(template.localStation||template.forecast,false);
    return historyMetrics(source).length?stylePageElements(historyElements(source,settings||{}),look):[];
   }
   const radar=tab==='radar';
-  const radarOnly=!template.forecast&&template.radar;
+  const local=tab==='local'||tab==='today'&&!template.forecast&&template.localStation;
+  const radarOnly=!template.forecast&&!template.localStation&&template.radar;
   const useRadar=radar||Boolean(radarOnly&&tab==='today');
-  const source=storedPageSource(useRadar?template.radar:template.forecast,useRadar);
+  const source=storedPageSource(local?template.localStation:useRadar?template.radar:template.forecast,useRadar);
   const offered=available(source).map(layout=>layout.id);
   // Older pages omit the two layout overrides. Retain the original source-dependent defaults.
-  const choices=useRadar?[template.radarLayout,'rain-next-chart']:tab==='today'?[template.today,'today',adaptive.id,daily.id]:
+  const choices=local?[adaptive.id]:useRadar?[template.radarLayout,'rain-next-chart']:tab==='today'?[template.today,'today',adaptive.id,daily.id]:
    [template.forecastLayout,'five-temperature-ranges',daily.id];
   const layout=choices.find(id=>offered.includes(id));
   if(!layout)return [];
@@ -280,11 +282,18 @@
   return stylePageElements(items,look);
  }
  function pageViews(template){
-  if(!template?.forecast&&!template?.radar)return pageTabs;
+  if(!template?.forecast&&!template?.radar&&!template?.localStation)return pageTabs;
   const source=storedPageSource(template.forecast,false);
   const forecast=hasToday(source)&&forecastDays(source).some(day=>day.index>0);
-  return [...pageTabs.filter(tab=>tab.id==='today'||tab.id==='forecast'&&forecast||
-   tab.id==='radar'&&template.forecast&&template.radar),...(historyMetrics(source).length?[historyTab]:[])];
+  const local=storedPageSource(template.localStation,false);
+  const views=pageTabs.filter(tab=>tab.id==='today'||tab.id==='forecast'&&forecast||
+   tab.id==='radar'&&(template.forecast||local)&&template.radar);
+  if(local&&template.forecast){
+   if(template.weatherPrimary==='local')views.unshift(localTab);
+   else views.push(localTab);
+  }
+  if(historyMetrics(local||source).length)views.push(historyTab);
+  return views;
  }
  const pageTodayAvailable=(source,id)=>id!=='today-horizon'||!source||available(source).some(layout=>layout.id===id);
  function pageKeys(panel,template){
@@ -294,13 +303,19 @@
   const enabled=new Set(pageViews(template).map(tab=>tab.id));
   const defaults=pageControls.flatMap((tab,index)=>{
    if(tab.id!=='back'&&!enabled.has(tab.id))return [];
+   if(tab.id==='local'){
+    // Keep the existing forecast, radar, history and back keys in place on smaller panels.
+    const spare=bars.length>4?bars[3]:!enabled.has('radar')&&bars.length?keys[2]:null;
+    return [{...tab,labelId:tab.id,icon:template.appearance?.localIcon||tab.icon,
+     button:spare||keys[0],gesture:spare?'click':bars.length?'longpress':'triple'}];
+   }
    if(tab.id==='history'){
     const shared=enabled.has('forecast');
     const spare=bars.length>4?bars.at(-2):null;
     return [{...tab,labelId:tab.id,icon:template?.appearance?.historyIcon||tab.icon,
      button:spare||keys[1],gesture:!shared||spare?'click':bars.length?'longpress':'double'}];
    }
-   const face=tab.id==='today'&&!template?.forecast&&template?.radar?pageTabs[2]:tab;
+   const face=tab.id==='today'&&!template?.forecast?(template?.localStation?localTab:template?.radar?pageTabs[2]:tab):tab;
    return [{...tab,name:face.name,labelId:face.id,icon:template?.appearance?.[face.id+'Icon']||face.icon,
     button:keys[index],gesture:!bars.length&&index>=2?'longpress':'click'}];
   });
