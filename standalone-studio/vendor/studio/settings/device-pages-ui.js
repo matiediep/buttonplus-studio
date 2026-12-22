@@ -1010,6 +1010,18 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
  return {read,problem:()=>!sources.forecast&&!(item.id&&(sources.current||sources.radar))?'Kies een weerbron.':null};
 }
 
+/** Show each weather icon once, keeping measurement, button and condition overrides independent. */
+function weatherAppearanceControls(){
+ const keys=DevicePages.appearanceIconFields('weather');
+ const fields=prefix=>keys.filter(key=>key.startsWith(prefix)).map(key=>{
+  const icon=key.slice(prefix.length);
+  const name=key==='metric-weather-clear-day'?'Zonnestraling':IconLibrary.get(icon).name;
+  return {key,icon,name};
+ });
+ const groups=[['Meetwaarden',fields('metric-')],['Knoppen',WeatherTemplates.pageControls],['Weerbeeld',fields('condition-')]];
+ return groups.flatMap(([heading,controls])=>controls.map((control,index)=>index?control:{...control,heading}));
+}
+
 /** Edits and previews the named palette colors supported by each template. */
 function bindPageTemplateAppearance(form,item){
  const group=form.querySelector('[data-template-appearance]');
@@ -1058,7 +1070,7 @@ function bindPageTemplateAppearance(form,item){
    swatches.innerHTML=['background','cardOn','on','next','back']
     .map(key=>`<i style="background:${esc(style[key])}"></i>`).join('');
   }
-  // Render only the selected icon group. Browsing groups does not change the template.
+  // Device-specific variants share a selector. Weather settings apply across all views.
   let selector='',iconFields,weatherControls;
   if(type==='waste'){
    const names={titleIcon:'Paginatitel',gftIcon:'GFT',pmdIcon:'PMD',paperIcon:'Papier',glassIcon:'Glas',
@@ -1066,18 +1078,12 @@ function bindPageTemplateAppearance(form,item){
    const defaults={titleIcon:WasteTemplates.icon,moreIcon:'next',backIcon:'back'};
    iconFields=DevicePages.appearanceIconFields(type).map(key=>({key,name:names[key],icon:defaults[key]||'waste-'+key.slice(0,-4)}));
   }
-  if(['cover','media','heat','weather'].includes(type)){
-   const groups=type==='weather'?[{type:'buttons',name:'Knoppen'},{type:'condition',name:'Weerbeeld'},{type:'metric',name:'Meetwaarden'}]:
-    DevicePages[type+'IconGroups'];
+  if(type==='weather')weatherControls=weatherAppearanceControls();
+  if(['cover','media','heat'].includes(type)){
+   const groups=DevicePages[type+'IconGroups'];
    const selected=coverGroup||(form.hasAttribute('data-compose-options')&&typeof page==='function'&&page()?.devices?.[0]?.coverType);
    const active=groups.find(entry=>entry.type===selected)||groups[0];
-   if(type==='weather'){
-    weatherControls=active.type==='buttons'?WeatherTemplates.pageControls:DevicePages.appearanceIconFields(type)
-     .filter(key=>key.startsWith(active.type+'-')).map(key=>{
-      const icon=key.slice(active.type.length+1);
-      return {key,icon,name:active.type==='metric'&&icon==='weather-clear-day'?'Zonnestraling':IconLibrary.get(icon).name};
-     });
-   }else iconFields=active.fields;
+   iconFields=active.fields;
    selector=`<label class="field" style="grid-column:1/-1"><span>${studioT('Iconen voor')}</span><select data-cover-icon-group>${
     groups.map(entry=>`<option value="${entry.type}"${active===entry?' selected':''}>${studioT(entry.name)}</option>`).join('')
    }</select></label>`;
@@ -1098,7 +1104,8 @@ function bindPageTemplateAppearance(form,item){
    const symbol=face?.svg?`<img class="builtin-icon" alt="" src="data:image/svg+xml;charset=utf-8,${esc(encodeURIComponent(face.svg))}">`:
     face?.glyph?`<span class="builtin-icon" style="color:${esc(color)}">${esc(face.glyph)}</span>`:
     icon?iconImage(icon,color):cover?.name.endsWith('%')?cover.name:studioT('Automatisch');
-   return `<div class="field"><span>${name}</span><div class="row">
+   const heading=control?.heading?`<h4 class="weather-icon-heading">${esc(studioT(control.heading))}</h4>`:'';
+   return `${heading}<div class="field"><span>${name}</span><div class="row">
     <button type="button" class="icon-value-picker" data-appearance-icon="${key}" aria-label="${esc(name)}" aria-haspopup="dialog">
     ${symbol} ${studioT('Icoon wijzigen')}</button>
     ${current[key]?`<button type="button" data-reset-appearance-icon="${key}">${studioT('Standaardicoon herstellen')}</button>`:''}</div></div>`;

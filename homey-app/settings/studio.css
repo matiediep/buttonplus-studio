@@ -1641,6 +1641,8 @@ details[name="screen-editor-energy-source"] > .screen-section-fields,[data-energ
 .battery-level-row{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:end}
 .battery-level-row .palette-current-name{min-width:0;overflow-wrap:anywhere}
 .page-appearance-grid .field{margin:0;min-width:0}
+.weather-icon-heading{grid-column:1/-1;margin:0;color:#175744;font-size:.95rem}
+.weather-icon-heading:not(:first-child){padding-top:12px;border-top:1px solid #cfe4d8}
 .page-appearance-grid .row{flex-wrap:wrap;gap:6px}
 
 @media(max-width:620px){
