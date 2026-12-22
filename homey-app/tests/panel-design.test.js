@@ -1559,7 +1559,7 @@ for(const edition of editions){
   assert.equal(object.x,63);
   assert.equal(object.y,15);
  });
- test(edition+' keeps template settings for built-in modules except coverings',async()=>{
+ test(edition+' keeps template settings for built-in modules except coverings and lighting',async()=>{
   for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents']){
    const {ui,p,pg}=fixture();
    vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
@@ -1572,7 +1572,7 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
-   if(kind==='cover'){
+   if(['cover','lamp'].includes(kind)){
     assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
     assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
     assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
@@ -1588,7 +1588,6 @@ for(const edition of editions){
    assert.ok(html().includes('<summary>'+title+'</summary><div class="screen-section-fields"><div data-module-source>'));
    assert.doesNotMatch(html(),/data-compose-devices|data-reset-appearance/);
    assert.match(html(),/data-template-appearance data-module-sections/);
-   if(kind==='lamp')assert.match(html(),/data-screen-section="actions" open[^]*lamp-press[^]*data-screen-section="detail"[^]*data-screen-section="overview"[^]*lamp-overview/);
    if(kind==='media')assert.match(html(),/media-default-volume-step/);
    assert.match(ui.designPagePicker(p,pg),/compose-close-settings/);
    assert.doesNotMatch(ui.panelDesignToolbar(p,pg),/compose-back/);
@@ -1601,7 +1600,7 @@ for(const edition of editions){
  });
  test(edition+' returns from page settings to the active template tab',async()=>{
   const {ui,pg}=fixture();
-  ui.state.pageTemplates.push({id:'lighting',kind:'lamp',name:'Lampen'});
+  ui.state.pageTemplates.push({id:'lighting',kind:'heat',name:'Verwarming'});
   pg.templateId='lighting';
   vm.runInContext("panelDesign={mode:'edit',slot:-1,moduleTab:'source'}",ui);
   await ui.panelDesignAction({},'screen-settings');
@@ -2021,17 +2020,17 @@ for(const edition of editions){
    assert.doesNotMatch(html(),/return-page/);
    assert.ok(html().includes('data-compose-devices="'+label+'"'));
    await ui.panelDesignAction({},'module-tab','look');
-   if(kind==='cover')assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
+   if(['cover','lamp'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
    assert.doesNotMatch(html(),/data-compose-devices/);
   }
  });
- test(edition+' edits a covering page button in its own accordion and keeps the panel visible',async()=>{
+ for(const kind of ['cover','lamp'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
-  const model={id:'cover',kind:'cover',name:'Raambekleding'};
+  const model={id:kind,kind,name:kind};
   ui.state.pageTemplates.push(model);
   Object.assign(pg,{templateId:model.id,returnPage:'b',screen:null,modules:[]});
   const html=()=>ui.panelInspector(p,pg,false);
@@ -2070,9 +2069,46 @@ for(const edition of editions){
   ui.freeButtonEditorCanvas=()=>'<div data-free-canvas></div>';
   assert.match(html(),/data-free-canvas[^]*Objectenlijst[^]*data-default-section="objects" >Voorbeeld/);
  });
- test(edition+' previews the current lighting shortcut on expand and returns from its appearance editor',async()=>{
+ for(const order of ['button first','button last','button open'])test(edition+' preserves lamp options and a private page button on a shared template: '+order,async()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'lights',kind:'lamp',name:'Lampen',overview:'status',lampPress:'detail',fields:[],controls:DevicePages.defaultLampControls};
+  ui.state.pageTemplates.push(model);
+  for(const entry of p.pages)Object.assign(entry,{templateId:model.id,returnPage:'home',modules:[],screen:null,
+   devices:[{id:'a|onoff',name:'Lamp',status:'a|onoff',actions:['toggle|a|onoff',null,null,null,null]}]});
+  p.pages.push({id:'home',name:'Start',enabled:true,modules:[],screen:null});
+  const listeners={},actions={querySelector:()=>({})};
+  const options={querySelector:()=>({})};
+  const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   elements:{namedItem:()=>({value:'toggle'})},querySelector:q=>q==='.compose-apply'?actions:{closest:()=>null}};
+  vm.runInContext('panelSession={}',ui);
+  Object.assign(ui,{panel:()=>ui.state.panels[0],page:()=>ui.panel().pages[0],persist(){},
+   bindInlinePageButton(){},bindLampLayout:()=>({draw(){},read:()=>null})});
+  ui.document.querySelector=q=>q==='[data-compose-options]'?form:q==='[data-page-options]'?options:null;
+  ui.bindDesignOptions();
+  ui.editor={...ui.placedButtonEditor(p,pg,model,'style'),inlinePageButton:true};
+  ui.editor.item.topLabels[0]='Avond';
+  listeners.input({target:{closest:selector=>selector.includes('[data-inline-page-button]')}});
+  assert.equal(vm.runInContext('panelDesign.pending',ui),undefined);
+  if(order==='button first')assert.ok(ui.saveDefaultButton(ui.editor.item));
+  listeners.change();
+  if(order==='button last')assert.ok(ui.saveDefaultButton(ui.editor.item));
+  if(order!=='button open')ui.editor=null;
+  assert.ok(await form.stagePanel());
+  if(order==='button open'){
+   assert.ok(ui.placementCurrent(ui.editor.placement));
+   assert.ok(ui.saveDefaultButton(ui.editor.item));
+  }
+  const edited=DevicePages.resolve(ui.state,ui.page().templateId);
+  assert.notEqual(edited.id,model.id);
+  assert.equal(edited.lampPress,'toggle');
+  assert.equal(edited.defaultButton.topLabels[0],'Avond');
+  assert.equal(ui.panel().pages[1].templateId,model.id);
+  assert.equal(model.defaultButton,undefined);
+  assert.equal(model.lampPress,'detail');
+ });
+ test(edition+' previews the current heating shortcut on expand and returns from its appearance editor',async()=>{
   const {ui,pg}=fixture();
-  const model={id:'lights',kind:'lamp',name:'Verlichting'};
+  const model={id:'heating',kind:'heat',name:'Verwarming'};
   pg.templateId=model.id;
   ui.state.pageTemplates.push(model);
   model.defaultButton=structuredClone(ui.defaultButtonDraft(pg,model));
