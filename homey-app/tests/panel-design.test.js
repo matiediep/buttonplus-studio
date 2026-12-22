@@ -829,19 +829,27 @@ for(const edition of editions){
   assert.match(button,/flex:\s*1 1 auto;/);
   assert.match(button,/overflow-wrap:\s*anywhere;/);
  });
- test(edition+' saves sheets with shared legacy labels and restores the original key',()=>{
+ for(const fixed of [false,true])test(edition+(fixed?' fixed':' free')+' saves sheets with shared legacy labels and restores the original key',()=>{
   const {ui,p,pg}=fixture();
   const {validateState}=require('../lib/StudioDesignModel');
   Object.assign(ui.state,{version:1});
   p.name='Panel';
   for(const item of p.pages)Object.assign(item,{screen:null,modules:[null,'m']});
   Object.assign(ui.state.modules[0],{top:'Pages',left:'Previous',right:'Next',actions:['previous','next']});
+  if(fixed){
+   pg.templateId='starter';
+   ui.state.pageTemplates.push({id:'starter',kind:'fixed',name:'Thuis',screen:null,modules:[...pg.modules]});
+  }
   const snapshot=()=>JSON.parse(JSON.stringify(ui.state));
   validateState(snapshot());
   ui.changeButtonSheets(p,pg,'enable');
   const saved=snapshot();
   validateState(saved);
   assert.equal(saved.panels[0].pages[2].buttonSheetOf,pg.id);
+  const parent=saved.panels[0].pages[0];
+  assert.equal(parent.templateId,pg.templateId);
+  assert.equal(DevicePages.applyFixed(saved,saved.panels[0]).pages[0].modules[1],parent.modules[1]);
+  assert.equal(DevicePages.shortcutFace(saved,saved.panels[0],parent,7).page,saved.panels[0].pages[2].id);
   assert.equal(saved.modules[0].left,'Previous');
   assert.equal(saved.panels[0].pages[1].modules[1],'m');
   ui.changeButtonSheets(p,p.pages[0],'disable');
@@ -2117,6 +2125,20 @@ for(const edition of editions){
   section.toggle();
   return section;
  }
+ for(const kind of ['fixed','switch'])test(edition+' keeps '+kind+' settings and page button inline',async()=>{
+  const {ui,p,pg}=fixture();
+  pg.templateId='starter';
+  ui.state.pageTemplates.push({id:'starter',kind,name:'Thuis',screen:'s',modules:[...pg.modules]});
+  await ui.panelDesignAction({},'screen-settings');
+  const initial=ui.panelInspector(p,pg,true);
+  assert.match(initial,/data-page-tabs[^]*>Instellingen<[^]*>Hoofdscherm<[^]*>Knoppen</);
+  assert.match(initial,/<summary>Paginanaam<[^]*<summary>Paginaknop<[^]*<summary>Weergave</);
+  assert.equal(initial.includes('data-compose-sheets'),kind==='fixed');
+  assert.doesNotMatch(initial+ui.designPagePicker(p,pg),/compose-settings|compose-close-settings|data-default-tab|← Terug/);
+  await ui.panelDesignAction({},'buttons');
+  assert.match(ui.panelInspector(p,pg,true),/aria-pressed="true">Knoppen/);
+  assert.equal(pg.templateId,'starter');
+ });
  test(edition+' edits one default button and returns to the screen object list',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);

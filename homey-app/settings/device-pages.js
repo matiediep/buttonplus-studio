@@ -2239,7 +2239,7 @@
  /** A sheet stores only its bars. The parent stays first regardless of the panel page order. */
  function buttonSheets(panel,page){
   const root=page.buttonSheetOf?panel.pages.find(item=>item.id===page.buttonSheetOf):page;
-  if(!root?.id||root.templateId)return [page];
+  if(!root?.id)return [page];
   return [root,...(panel.pages||[]).filter(item=>item.buttonSheetOf===root.id)];
  }
  const navigable=(state,panel)=>enabled(panel).filter(page=>!page.buttonSheetOf&&!isSwitch(state,page));
@@ -2333,7 +2333,7 @@
  }
  /** The lower left key is generated, never stored as an editable action. */
  function shortcutFace(state,panel,page,button){
-  if(panel.count&&!page.templateId&&Number(button)===navigationKeys(panel).at(-2)){
+  if(panel.count&&pageKind(state,page)==='fixed'&&Number(button)===navigationKeys(panel).at(-2)){
    const sheets=buttonSheets(panel,page);
    if(sheets.length>1){
     const index=sheets.findIndex(item=>item.id===page.id);
@@ -2785,7 +2785,7 @@
     const template=resolve(state,page.templateId);
     // Only the parent owns the style, including while its sheets are switched off.
     const style=page.buttonSheetAppearance;
-    if(style!==undefined&&(page.templateId||page.buttonSheetOf!==undefined||!style||typeof style!=='object'||
+    if(style!==undefined&&(pageKind(state,page)!=='fixed'||page.buttonSheetOf!==undefined||!style||typeof style!=='object'||
        Array.isArray(style)||Object.entries(style).some(([key,value])=>typeof value!=='string'||
         (key==='label'?!string(value,shortcutTextLimit)||shortcutLabel(value)!==value:
          key==='icon'?!icons.get(value)||icons.isMulticolor(value):
@@ -2793,7 +2793,7 @@
      return 'Ongeldig knopblad.';
     if(page.buttonSheetOf!==undefined){
      const root=panel.pages.find(item=>item.id===page.buttonSheetOf);
-     if(!root?.id||typeof page.buttonSheetOf!=='string'||root.buttonSheetOf!==undefined||root.templateId||
+     if(!root?.id||typeof page.buttonSheetOf!=='string'||root.buttonSheetOf!==undefined||pageKind(state,root)!=='fixed'||
         page.templateId||page.screen!==null||page.enabled!==root.enabled||page.id===panel.startPageId||
         page.deviceLinks||page.returnPage||page.devices||page.defaultButton||
         Object.keys(page.navigation||{}).some(key=>Number(key)<3))

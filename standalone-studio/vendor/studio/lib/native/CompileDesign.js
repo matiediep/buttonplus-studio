@@ -498,7 +498,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         if(!routes[index])routes[index]=homeRoute;
       }
     }
-    if(hasSheets&&!page.templateId){
+    if(hasSheets&&DevicePages.pageKind(state,page)==='fixed'){
       const button=bars.at(-1).id*2+1;
       const sheets=DevicePages.buttonSheets(shortcutPanel,page);
       if(sheets.length>1){
