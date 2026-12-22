@@ -330,11 +330,11 @@ class StudioBindings {
     this.setValue(source,{...capability,value});
     void this.resendMediaSource(source).catch(()=>{});
   }
-  /** Refreshes approved waste sources and reconciles this panel's single green reminder. */
+  /** Refreshes approved waste sources and reconciles the panel’s separate collection reminders. */
   async refreshWaste(generation,sources,send=true,modes=new Map()) {
     const {panel}=this;
     const active=()=>generation===this.generation&&!panel.stopped&&!panel.disabled&&!panel.deleted;
-    if(!active()||!sources.length&&this.wasteMessage===undefined)return;
+    if(!active()||!sources.length&&!this.wasteMessages)return;
     const keys=[...new Set(sources.map(source=>source.split('|')[0]))];
     try {
       const clock=Configuration.dateTime(panel.homey);
@@ -348,21 +348,26 @@ class StudioBindings {
       }
       if(send&&readings.size)this.publishSourceValues(generation,readings);
       else for(const [source,reading] of readings)this.setValue(source,reading);
-      const message=Waste.reminderMessage(keys,results,modes);
-      // A temporary source failure must not revoke a reminder already stored on the panel.
-      if(!message&&results.some(result=>!result.available))return;
-      const expires=message?results.find(result=>result.expires)?.expires:null;
-      const identity=message?expires+'|'+message:'';
       const firmware=Number(/^0\.3\.(\d+)$/.exec(panel.firmwareVersion||panel.getSetting('firmware'))?.[1]);
-      if(firmware>=expiryFirmware&&this.wasteMessage!==identity){
+      if(!(firmware>=expiryFirmware)||results.some(result=>!result.available))return;
+      const messages=Waste.reminderMessages(keys,results,modes);
+      const expires=results.find(result=>result.expires)?.expires;
+      // The panel retains slots across restarts. Reconcile unknown slots once, then only changes.
+      const sent=this.wasteMessages??=new Array(Waste.maxNotifications);
+      for(let index=0;index<sent.length&&active();index++){
+        const message=messages[index];
+        const identity=message?JSON.stringify([expires,message.color,message.text]):'';
+        if(sent[index]===identity)continue;
+        const notification_id=index?'studio-waste-tomorrow-'+(index+1):'studio-waste-tomorrow';
         await PanelControls.updateNotification(panel,message?'upsert_notification':'remove_notification',
-          {notification_id:'studio-waste-tomorrow',text:message,color:'green',expires_at:expires});
-        if(active())this.wasteMessage=identity;
+          message?{notification_id,...message,expires_at:expires}:{notification_id});
+        if(active())sent[index]=identity;
       }
+      if(active()&&!sources.length)this.wasteMessages=undefined;
     }catch(error){
       if(active())panel.error('Afvalplanning bijwerken mislukt:',error.message);
     }finally{
-      if(active()&&(sources.length||this.wasteMessage))
+      if(active()&&(sources.length||this.wasteMessages))
         this.wasteTimer=setTimeout(()=>void this.refreshWaste(generation,sources,true,modes),60000);
     }
   }

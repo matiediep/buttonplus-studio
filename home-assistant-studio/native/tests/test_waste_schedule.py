@@ -38,7 +38,7 @@ class WasteScheduleTest(IsolatedAsyncioTestCase):
         self.assertEqual([rows.get(f"waste-day-{i}") for i in range(4)],
                          ["zaterdag", "zaterdag", "dinsdag", None])
         self.assertTrue(available)
-        self.assertEqual(message, {"today": "Vandaag ophaling · Papier", "tomorrow": "Morgen ophaling · PMD"})
+        self.assertEqual(message, [("today", "Papier", "Vandaag ophaling · Papier"), ("tomorrow", "PMD", "Morgen ophaling · PMD")])
         service.assert_awaited_once_with(
             "calendar", "get_events",
             {"start_date_time": "2026-12-11T00:00:00+01:00", "end_date_time": "2026-12-19T00:00:00+01:00"},
@@ -103,7 +103,8 @@ class WasteScheduleTest(IsolatedAsyncioTestCase):
             rows, message, available = (await waste.projections([source]))[source]
         self.assertTrue(available)
         self.assertEqual([rows[f"waste-label-{i}"] for i in range(3)], ["PMD", "Papier", "GFT"])
-        self.assertEqual(message, {"today": "", "tomorrow": "Morgen ophaling · PMD, Papier"})
+        self.assertEqual(message, [("tomorrow", "PMD", "Morgen ophaling · PMD"),
+                                   ("tomorrow", "Papier", "Morgen ophaling · Papier")])
 
     async def test_unavailable_calendar_preserves_reminder_across_restart(self):
         """Keep the saved panel notification during an outage and clear it after recovery."""
@@ -113,8 +114,8 @@ class WasteScheduleTest(IsolatedAsyncioTestCase):
             "panels": {panel: {"firmware": "0.3.329"}},
             "applied": {panel: {"values": [{"source": source + "|waste-label-0"}]}},
         })
-        failed_read = ({"waste-status": "Bron niet beschikbaar"}, {"today": "", "tomorrow": ""}, False)
-        empty_calendar = ({"waste-status": "Geen bekende ophalingen"}, {"today": "", "tomorrow": ""}, True)
+        failed_read = ({"waste-status": "Bron niet beschikbaar"}, [], False)
+        empty_calendar = ({"waste-status": "Geen bekende ophalingen"}, [], True)
         restarted = WasteSchedule(studio)
         restarted.projections = AsyncMock(side_effect=[{source: failed_read}, {source: empty_calendar}])
         with patch("custom_components.buttonplus_studio.waste_schedule.update_notification", new_callable=AsyncMock) as send:
@@ -142,22 +143,50 @@ class WasteScheduleTest(IsolatedAsyncioTestCase):
         })
         schedule = WasteSchedule(studio)
         schedule.projections = AsyncMock(return_value={
-            source: ({}, {"today": "Vandaag ophaling · Papier", "tomorrow": "Morgen ophaling · PMD"}, True),
+            source: ({}, [("today", "Papier", "Vandaag ophaling · Papier"), ("tomorrow", "PMD", "Morgen ophaling · PMD")], True),
         })
         now = datetime(2026, 12, 12, 0, 0, tzinfo=ZoneInfo("Europe/Amsterdam"))
         with (patch("custom_components.buttonplus_studio.waste_schedule.dt_util.now", return_value=now),
               patch("custom_components.buttonplus_studio.waste_schedule.update_notification", new_callable=AsyncMock) as send):
             await schedule.reminders()
-            messages = {call.args[1]: call.args[3]["text"] for call in send.await_args_list}
-            self.assertEqual(messages, {
-                "before": "Morgen ophaling · PMD", "day": "Vandaag ophaling · Papier",
-                "both": "Vandaag ophaling · Papier / Morgen ophaling · PMD", "legacy": "Morgen ophaling · PMD",
-            })
-            self.assertTrue(all(call.args[3]["expires_at"] == int(datetime(
-                2026, 12, 13, tzinfo=now.tzinfo).timestamp()) for call in send.await_args_list))
+            sends = [call.args for call in send.await_args_list if call.args[2] == "upsert_notification"]
+            self.assertEqual([(panel, fields["text"], fields["color"]) for _, panel, _, fields in sends], [
+                ("before", "Morgen ophaling · PMD", "orange"), ("day", "Vandaag ophaling · Papier", "blue"),
+                ("both", "Vandaag ophaling · Papier", "blue"), ("both", "Morgen ophaling · PMD", "orange"),
+                ("legacy", "Morgen ophaling · PMD", "orange"),
+            ])
+            self.assertTrue(all(fields["expires_at"] == int(datetime(
+                2026, 12, 13, tzinfo=now.tzinfo).timestamp()) for _, _, _, fields in sends))
             send.reset_mock()
             await schedule.reminders()
             send.assert_not_awaited()
+
+    async def test_waste_colors_and_removal(self):
+        """Keep same-colour pickups separate and update only changed slots."""
+        source = PREFIX + "calendar.waste_test"
+        template = {"id": "w", "kind": "waste", "device": source, "notificationColors": {"paper": "indigo"}}
+        state = {"pageTemplates": [template], "panels": [{"id": "p", "pages": [{"enabled": True, "templateId": "w"}]}]}
+        studio = SimpleNamespace(hass=None, automation=object(), data={
+            "panels": {"p": {"firmware": "0.3.335"}},
+            "applied": {"p": {"values": [{"source": source + "|waste-label-0"}], "state": state}},
+        })
+        schedule = WasteSchedule(studio)
+        rows = [("tomorrow", label, "Morgen · " + label) for label in
+                ("GFT", "Kerstbomen", "KCA", "Restafval", "Papier", "Plastic", "Onbekend", "Glas", "Textiel")]
+        schedule.projections = AsyncMock(return_value={source: ({}, rows, True)})
+        with patch("custom_components.buttonplus_studio.waste_schedule.update_notification", new_callable=AsyncMock) as send:
+            await schedule.reminders()
+            fields = [call.args[3] for call in send.await_args_list if call.args[2] == "upsert_notification"]
+            self.assertEqual(len({entry["notification_id"] for entry in fields}), len(rows))
+            self.assertEqual([entry["color"] for entry in fields], [
+                "green", "green", "red", "charcoal", "indigo", "orange", "green", "yellow", "purple"])
+            send.reset_mock()
+            template["notificationColors"]["paper"] = "cyan"
+            rows.pop()
+            await schedule.reminders()
+            self.assertEqual(send.await_count, 2)
+            self.assertEqual(send.await_args_list[0].args[3]["color"], "cyan")
+            self.assertEqual(send.await_args.args[2:], ("remove_notification", {"notification_id": fields[-1]["notification_id"]}))
 
     def test_expiring_reminder_has_a_separate_wire_operation(self):
         """Preserve the previous operation and add the UTC expiration to the new one."""

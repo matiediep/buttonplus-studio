@@ -2532,6 +2532,10 @@
    if(template.kind==='waste'){
     if(!waste.validId(template.device))return 'Kies een beschikbare afvalapp.';
     if(template.largeText!==undefined&&typeof template.largeText!=='boolean')return 'Ongeldige tekstgrootte.';
+    const colors=template.notificationColors;
+    if(colors!==undefined&&(!colors||typeof colors!=='object'||Array.isArray(colors)||
+     Object.entries(colors).some(([type,id])=>!Object.hasOwn(waste.notificationDefaults,type)||
+      typeof id!=='string'||!Object.hasOwn(waste.notificationPalette,id))))return 'Ongeldige afvalnotificatie.';
     if(template.notificationDays!==undefined&&(typeof template.notificationDays!=='string'||
       !Object.hasOwn(waste.notificationChoices,template.notificationDays)))return 'Ongeldige afvalnotificatie.';
    }

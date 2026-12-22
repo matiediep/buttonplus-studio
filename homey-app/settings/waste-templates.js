@@ -14,6 +14,33 @@
  const notificationChoices=Object.freeze({
   tomorrow:'Alleen de dag ervoor', today:'Alleen op de ophaaldag', both:'De dag ervoor én op de ophaaldag',
  });
+ // Panel notification IDs and RGB values, checked against notification_palette.def.
+ const notificationPalette={
+  red:['Rood','#B71C1C'],
+  coral:['Koraal','#FF8066'],
+  orange:['Oranje','#F57C00'],
+  amber:['Amber','#FFB300'],
+  yellow:['Geel','#FFEB3B'],
+  lime:['Limoen','#A3D435'],
+  green:['Groen','#207C3E'],
+  emerald:['Smaragd','#009B70'],
+  mint:['Mint','#8BE4C0'],
+  turquoise:['Turkoois','#00B8A9'],
+  cyan:['Cyaan','#29D6EC'],
+  sky_blue:['Hemelsblauw','#78BDF5'],
+  blue:['Blauw','#1856C4'],
+  indigo:['Indigo','#39409B'],
+  violet:['Violet','#8155D9'],
+  purple:['Paars','#6A247C'],
+  magenta:['Magenta','#C22784'],
+  pink:['Roze','#F390B9'],
+  silver:['Zilver','#C8D0D6'],
+  charcoal:['Antraciet','#30363C'],
+ };
+ const notificationDefaults={
+  gft:'green',pmd:'orange',paper:'blue',glass:'yellow',textile:'purple',rest:'charcoal',
+  chemical:'red',trees:'green',other:'green',
+ };
  const background='#10191E';
  const rowColor='#203640';
  const standardRows={count:rowsPerScreen,top:52,titleY:26,height:21,gap:3,iconX:112,iconSize:17,
@@ -100,5 +127,5 @@
    reading('waste-status',15,219,290,19,14,look.off),
   ];
  }
- return {background,blankReading,capabilities,choices,elements,icon,installationLinks,minimumFirmware,notificationChoices,overflowChoices,overflowSource,panelTitle,providers,rowCount,validId};
+ return {background,blankReading,capabilities,choices,elements,icon,installationLinks,minimumFirmware,notificationChoices,notificationDefaults,notificationPalette,overflowChoices,overflowSource,panelTitle,providers,rowCount,validId};
 });

@@ -32,6 +32,12 @@ function designColorField(label, attributes, object, key='color', fallback='#FFF
 }
 let palettePickerTarget=null,palettePickerOpener=null;
 /** Show named colours and the shortcut to the palette configuration. */
+// Fixed notification colours are independent of the editable design palette.
+function pickerColor(target,value){
+ if(!value)return target.dataset.paletteFallback||'#000000';
+ if(target.dataset?.wasteColor)return WasteTemplates.notificationPalette[value][1];
+ return ColorPalette.resolve(state,value);
+}
 function openPalettePicker(button){
  const target=button.closest('.palette-select').querySelector('select');
  if(!target)return;
@@ -39,14 +45,15 @@ function openPalettePicker(button){
  let dialog=document.querySelector('#palette-picker');
  if(!dialog){dialog=document.createElement('dialog');dialog.id='palette-picker';dialog.setAttribute('aria-labelledby','palette-picker-title');document.body.append(dialog);}
  const options=[...target.options].filter(option=>option.value!=='@legacy'&&(option.value||target.hasAttribute('data-palette-fallback')||target.hasAttribute('data-led-field')))
-  .map(option=>({value:option.value,name:option.textContent,color:option.value?ColorPalette.resolve(state,option.value):target.dataset.paletteFallback||'#000000'}));
+  .map(option=>({value:option.value,name:option.textContent,color:pickerColor(target,option.value)}));
  const tile=option=>`<button type="button" class="palette-choice" data-palette-value="${esc(option.value)}" aria-pressed="${option.value===target.value}"><span class="palette-choice-swatch" style="background:${option.color}" aria-hidden="true"></span><span class="palette-choice-name">${esc(option.name)}</span></button>`;
  const defaults=options.filter(option=>!option.value).map(tile).join('');
  const named=new Map(options.filter(option=>option.value).map(option=>[option.value,option]));
- const families=ColorPalette.groups(ColorPalette.colors(state).filter(color=>named.has(color.id)));
+ const fixed=target.dataset?.wasteColor;
+ const families=fixed?[{name:'Notificaties',colors:[...named.keys()].map(id=>({id}))}]:ColorPalette.groups(ColorPalette.colors(state).filter(color=>named.has(color.id)));
  const swatches=families.map(({name,colors})=>`<section class="palette-family"><h3>${studioT(name)}</h3><div class="palette-choice-grid">${colors.map(color=>tile(named.get(color.id))).join('')}</div></section>`).join('');
  dialog.innerHTML=`<div class="modalhead"><div><h2 id="palette-picker-title">${studioT('Kies een kleur')}</h2><p>${esc(button.getAttribute('aria-label'))}</p></div><button type="button" data-palette-close aria-label="${studioT('Venster sluiten')}">✕</button></div><div class="modalbody">${defaults?`<div class="palette-choice-grid palette-default-option">${defaults}</div>`:''}<div class="palette-families">${swatches}</div></div>
-  <div class="modalfoot">${ColorPalette.colors(state).length>=100?
+  <div class="modalfoot" ${fixed?'hidden':''}>${fixed?'':ColorPalette.colors(state).length>=100?
    `<small>${studioT('Je kunt maximaal honderd kleuren bewaren.')}</small>`:
    `<button type="button" class="primary" data-palette-add>${studioT('+ Kleur toevoegen')}</button>`}</div>`;
  dialog.showModal();
@@ -57,7 +64,7 @@ function choosePaletteColor(value){
  if(!target?.isConnected)return;
  const dialog=document.querySelector('#palette-picker');
  target.value=value;
- const color=value ? ColorPalette.resolve(state,value) : target.dataset.paletteFallback||'#000000';
+ const color=pickerColor(target,value);
  opener.querySelector('.palette-chip').style.background=color;
  opener.querySelector('.palette-current-name').textContent=target.selectedOptions[0].textContent;
  dialog.close();

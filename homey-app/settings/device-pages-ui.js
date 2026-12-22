@@ -1629,6 +1629,20 @@ function editPageTemplate(id,options={}){
  mountTemplateForm(id,options,null);
 }
 
+/** Offer only the panel notification palette, with a reset to each category default. */
+function wasteColorFields(item){
+ const names={gft:'GFT',pmd:'PMD / plastic',paper:'Papier',glass:'Glas',textile:'Textiel',
+  rest:'Restafval',chemical:'Chemisch afval',trees:'Kerstbomen',other:'Overig'};
+ const palette=WasteTemplates.notificationPalette;
+ const options=Object.entries(palette).map(([value,[name]])=>({value,name:studioT(name)}));
+ const fields=Object.entries(WasteTemplates.notificationDefaults).map(([type,fallback])=>{
+  const selected=item.notificationColors?.[type]||'';
+  return palettePickerField(studioT(names[type]),`data-waste-color="${type}" data-palette-fallback="${palette[fallback][1]}"`,
+   selected,[{value:'',name:studioT('Standaard')+' · '+studioT(palette[fallback][0])},...options],palette[selected||fallback][1]);
+ });
+ return '<div class="page-appearance-grid">'+fields.join('')+'</div>';
+}
+
 /** Share the size toggle between Display and the standalone page dialog. */
 function wasteSizeField(item){
  return `<label class="toggleline"><input type="checkbox" name="waste-large-text" ${item.largeText===true?'checked':''}>
@@ -1919,6 +1933,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
    const notificationDays=wastePage&&!host?item.notificationDays:fields.get('waste-notification-days');
    if(notificationDays!==undefined&&notificationDays!=='tomorrow')template.notificationDays=notificationDays;
    if(largeWasteRows())template.largeText=true;
+   if(item.notificationColors)template.notificationColors=item.notificationColors;
   }
   if(template.kind==='charger'){
    const device=chargerSelect.value;
@@ -4258,7 +4273,8 @@ function moduleBehaviorSections(item){
 
 /** Share the green sections between the module appearance tab and page settings. */
 function moduleOptionSections(item,sections,openFirst){
- if(item.kind==='waste')sections.push(['size','Tekst- en icoongrootte',wasteSizeField(item)]);
+ if(item.kind==='waste')sections.push(['size','Tekst- en icoongrootte',wasteSizeField(item)],
+  ['notifications','Notificaties',wasteColorFields(item)]);
  if(item.kind==='cover')sections.push(['overview','Weergave op tegels',coverReadingField(item)]);
  if(item.kind==='lamp'&&item.deviceType!=='socket')sections.push(['overview','Weergave',lampReadingField(item)]);
  const appearance=DevicePages.templateAppearance(item.kind)?'<div data-template-appearance data-module-sections></div>':'';
@@ -4481,6 +4497,13 @@ function bindDesignOptions(){
   if(look&&item.kind==='waste'){
    if(field('waste-large-text').checked)values.largeText=true;
    else delete values.largeText;
+   const colors={...item.notificationColors};
+   for(const select of form.querySelectorAll('[data-waste-color]')){
+    if(select.value)colors[select.dataset.wasteColor]=select.value;
+    else delete colors[select.dataset.wasteColor];
+   }
+   if(Object.keys(colors).length)values.notificationColors=colors;
+   else delete values.notificationColors;
   }
   if(look&&item.kind==='cover')values.overview=field('cover-overview').value;
   if(look&&item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;

@@ -29,6 +29,8 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
   vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
+  const palette=readFileSync(file('palette-ui'),'utf8');
+  vm.runInContext(palette.slice(palette.indexOf('function palettePickerField('),palette.indexOf('function paletteSelect(')),ui);
   ui.newStudioUuid=require('node:crypto').randomUUID;
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf("document.addEventListener('toggle',event=>",studio.indexOf('function revealEditorSection('))),ui);
@@ -2518,7 +2520,7 @@ for(const edition of editions){
   const group={isConnected:true,addEventListener:(name,fn)=>{controls[name]=fn;},querySelector:()=>null};
   const form={hasAttribute:()=>true,elements:{namedItem:()=>({value:model.kind,addEventListener(){}})},
    addEventListener:(name,fn)=>{events[name]=fn;},dispatchEvent:event=>events[event.type](event),
-   closest:()=>({querySelector:()=>canvas}),querySelector:q=>q==='[data-template-appearance]'?group:
+   querySelectorAll:()=>[],closest:()=>({querySelector:()=>canvas}),querySelector:q=>q==='[data-template-appearance]'?group:
     q==='.compose-apply'?{querySelector:()=>({})}:null};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
   Object.assign(ui,{Event,WasteTemplates:require(file('waste-templates')),WeatherTemplates:require(file('weather-templates')),
@@ -2740,6 +2742,8 @@ for(const edition of editions){
   const look=ui.moduleOptionSections(item,[],false);
   assert.match(look,/<summary>Tekst- en icoongrootte<[^]*name="waste-large-text" checked[^]*data-template-appearance/);
   assert.doesNotMatch(look,/waste-device|waste-notification-days/);
+  assert.match(look,/<summary>Notificaties<[^]*data-waste-color="gft"[^]*data-waste-color="trees"/);
+  assert.equal(look.match(/data-waste-color=/g).length,9);
  });
  for(const [kind,key,name,value] of [['cover','overview','cover-overview','status'],['waste','largeText','waste-large-text',true],
   ['waste','largeText','waste-large-text',false]])test(edition+' previews '+name+' '+value+' and saves only the edited page',async()=>{
@@ -2753,6 +2757,7 @@ for(const edition of editions){
   const fields={kind:{value:kind,addEventListener(){}},[name]:select};
   const nodes={'[data-template-appearance]':{addEventListener(){}},'.compose-apply':{querySelector:()=>({})},'button[type=submit]':{}};
   const form={isConnected:true,hasAttribute:()=>true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   querySelectorAll:()=>[{dataset:{wasteColor:'pmd'},value:'violet'}],
    elements:{namedItem:name=>fields[name]},closest:()=>({querySelector:()=>canvas}),querySelector:q=>nodes[q]};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
   ui.trackPanelSession=()=>{};
@@ -2771,7 +2776,10 @@ for(const edition of editions){
   const saved=JSON.parse(JSON.stringify(ui.state));
   const [first,other]=saved.panels[0].pages;
   assert.equal(DevicePages.resolve(saved,first.templateId)[key],value||undefined);
-  if(kind==='waste')assert.equal(DevicePages.resolve(saved,first.templateId).notificationDays,'both');
+  if(kind==='waste'){
+   assert.equal(DevicePages.resolve(saved,first.templateId).notificationDays,'both');
+   assert.deepEqual(DevicePages.resolve(saved,first.templateId).notificationColors,{pmd:'violet'});
+  }
   assert.equal(DevicePages.resolve(saved,other.templateId)[key],initial);
  });
  test(edition+' stages page options until save and keeps the original on cancel',async()=>{
