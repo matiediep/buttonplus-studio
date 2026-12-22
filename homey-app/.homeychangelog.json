@@ -287,5 +287,10 @@
     "en": "Edit page buttons inline and save extra button sheets on fixed pages such as Home and Menu.",
     "nl": "Bewerk de paginaknop naast het paneel en bewaar extra knopbladen op vaste pagina’s zoals Thuis en Menu.",
     "fr": "Modifiez le bouton de page à côté du panneau et enregistrez des volets supplémentaires sur les pages fixes comme Accueil et Menu."
+  },
+  "0.1.769": {
+    "en": "Restored the page editor. Edit page buttons inline, arrange buttons on fixed pages and use multiple button sheets. The car page now shows charging and energy details.",
+    "nl": "De pagina-editor is hersteld. Bewerk de paginaknop direct, wijzig de knopvolgorde op vaste pagina’s en gebruik meerdere knopbladen. De autopagina toont nu laad- en energiegegevens.",
+    "fr": "L’éditeur de pages est rétabli. Modifiez le bouton de page directement, réorganisez les boutons des pages fixes et utilisez plusieurs volets. La page Voiture affiche les données de charge et d’énergie."
   }
 }
