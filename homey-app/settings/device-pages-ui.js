@@ -4309,10 +4309,15 @@ function copyModuleSettings(item,templates){
  return copy;
 }
 
+/** Determine whether changing these settings would affect another placement. */
+function sharedPageTemplate(pg,existing){
+ const remoteLegacy=typeof sharedPanelEditor!=='undefined'&&sharedPanelEditor&&!existing.id.startsWith(moduleSettingsPrefix);
+ return remoteLegacy||state.panels.some(p=>p.pages.some(q=>q!==pg&&q.templateId===existing.id));
+}
+
 /** Prepare independent settings before validating a page and its associated designs together. */
 function pageTemplateDraft(pg,existing,values){
- const remoteLegacy=typeof sharedPanelEditor!=='undefined'&&sharedPanelEditor&&!existing.id.startsWith(moduleSettingsPrefix);
- const shared=remoteLegacy||state.panels.some(p=>p.pages.some(q=>q!==pg&&q.templateId===existing.id));
+ const shared=sharedPageTemplate(pg,existing);
  const item=shared?copyModuleSettings(values,state.pageTemplates):values;
  const pageTemplates=shared?[...state.pageTemplates,item]:state.pageTemplates.map(t=>t===existing?item:t);
  return {item,pageTemplates,shared};

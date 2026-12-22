@@ -829,6 +829,39 @@ for(const edition of editions){
   assert.match(button,/flex:\s*1 1 auto;/);
   assert.match(button,/overflow-wrap:\s*anywhere;/);
  });
+ test(edition+' offers Button volgorde on free and stored fixed pages only',()=>{
+  const {ui,p,pg}=fixture();
+  const template={id:'starter',kind:'fixed',name:'Thuis',screen:null,modules:[...pg.modules]};
+  ui.state.pageTemplates.push(template);
+  assert.match(ui.pageSettingsInspector(pg),/Button volgorde/);
+  pg.templateId=template.id;
+  assert.match(ui.pageSettingsInspector(pg),/Button volgorde/);
+  template.kind='switch';
+  assert.doesNotMatch(ui.pageSettingsInspector(pg),/Button volgorde/);
+  template.kind='fixed';
+  p.count=0;
+  assert.doesNotMatch(ui.pageSettingsInspector(pg),/Button volgorde/);
+ });
+ test(edition+' compiles both reordered bars of a stored fixed page without changing another instance',()=>{
+  const {ui,p,pg}=fixture();
+  const {validateState}=require('../lib/StudioDesignModel');
+  ui.state.version=1;
+  p.name='Panel';
+  for(const item of p.pages)Object.assign(item,{screen:null,modules:['m',null],templateId:'starter'});
+  ui.state.pageTemplates.push({id:'starter',kind:'fixed',name:'Thuis',screen:null,modules:[...pg.modules]});
+  Object.assign(ui.state.modules[0],{top:'Pages',left:'Previous',right:'Next',actions:['previous','next']});
+  ui.swapPageButtons(p,pg,0,3);
+  const saved=JSON.parse(JSON.stringify(ui.state));
+  validateState(saved);
+  const [first,other]=DevicePages.applyFixed(saved,saved.panels[0]).pages;
+  assert.equal(ui.moduleBy(first.modules[1])?.right,'Previous');
+  assert.equal(ui.moduleBy(first.modules[0]).left,'');
+  assert.equal(ui.moduleBy(other.modules[0]).left,'Previous');
+  const count=ui.state.modules.length;
+  ui.swapPageButtons(p,p.pages[0],3,0);
+  assert.equal(ui.state.modules.length,count);
+  assert.equal(ui.moduleBy(DevicePages.applyFixed(ui.state,p).pages[0].modules[0]).left,'Previous');
+ });
  test(edition+' swaps fixed keys across sparse bars without changing a shared original',()=>{
   const {ui,p,pg}=fixture();
   const {validateState}=require('../lib/StudioDesignModel');
