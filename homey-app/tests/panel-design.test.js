@@ -1223,7 +1223,7 @@ for(const edition of editions){
     assert.doesNotMatch(html(),/cover-overview/);
     await ui.panelDesignAction({},'module-tab','look');
     assert.doesNotMatch(html(),/Paginaknop/);
-    assert.match(html(),/<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand[^]*data-template-appearance/);
+    assert.match(html(),/<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand[^]*data-template-appearance data-module-sections/);
    }
    if(kind==='media')assert.match(html(),/<summary>Volume<[^]*media-default-volume-step/);
    if(kind==='incidents')assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days/);
