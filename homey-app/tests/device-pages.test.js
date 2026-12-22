@@ -290,7 +290,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert(compiled.values.some(value=>value.source==='node|speaker_track'));
  });
 
- test(root+' encodes the larger player tile and two left-aligned lines with playback and power colours',async()=>{
+ test(root+' encodes the larger player tile and two centered lines with playback and power colours',async()=>{
   const state=fixture(),[home,page]=state.panels[0].pages;
   delete home.deviceLinks;
   state.pageTemplates=[{id:'list',name:'Audio',kind:'media',appearance:{on:'#123456',off:'#789ABC'}}];
@@ -309,12 +309,12 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   for(const [name,y] of [['Woonkamer',16],['links',40]]){
    const start=data.indexOf(Buffer.concat([Buffer.from(name),scale]));
    assert(start>0,name);
-   assert.deepEqual(data.subarray(start-13,start-4),Buffer.concat([Buffer.of(0xb1,45,y,110,24,23),off]));
+   assert.deepEqual(data.subarray(start-13,start-4),Buffer.concat([Buffer.of(0x91,45,y,110,24,23),off]));
    assert.equal(data[start-4],3);
   }
  });
 
- test(root+' measures all sheets once and mirrors only the physical right side',async()=>{
+ test(root+' centers each line across sheets while reflecting the right selector boxes',async()=>{
   const names=['Hal','Keuken','Badkamer','Berging','Woonkamer links'];
   for(const kind of ['lamp','heat','media','cover']){
    for(const position of [undefined,'top','bottom']){
@@ -353,7 +353,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    for(const [row,line] of face.lines.entries()){
     const start=data.lastIndexOf(Buffer.from(line));
     assert(start>=13,line);
-    assert.deepEqual(data.subarray(start-13,start-7),Buffer.of(right?0xf1:0xb1,right?5:45,face.label.y+row*24,110,24,23));
+    assert.deepEqual(data.subarray(start-13,start-7),Buffer.of(0x91,right?5:45,face.label.y+row*24,110,24,23));
    }
   }
   assert(data.includes(Buffer.of(5,121,24,32,32,32)));
@@ -512,7 +512,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert(start>0,name);
    if(name!=='Buiten Jasper'){
     assert.deepEqual(data.subarray(start-7,start-4),off);
-    assert.equal(data[start-13],0xb1);
+    assert.equal(data[start-13],0x91);
    }else assert.deepEqual(data.subarray(start-6,start-3),off);
   }
   assert(data.includes(Buffer.concat([Buffer.of(5,7,24,32,32,32),off,Buffer.of(0,0,1)])));

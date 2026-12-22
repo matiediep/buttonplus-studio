@@ -9,8 +9,8 @@ release version.
 
 Studio precomputes a shared label size for the entire device list before splitting it into sheets.
 Static right selectors are mirrored in the compiled design. Live media selectors use the left layout
-on the wire. The panel reflects the object boxes and swaps the alignment when assigning a right key
-after group changes. The artwork, text order, LED and data bindings stay unchanged.
+on the wire. The panel reflects the object boxes when assigning a right key after group changes.
+Centered labels stay centered in their own boxes. Explicit left and right alignments swap sides. The artwork, text order, LED and data bindings stay unchanged.
 
 ## Template button typography in 0.3.378
 
