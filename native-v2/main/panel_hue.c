@@ -309,6 +309,8 @@ static float linear(float v) {return v<=.04045f?v/12.92f:powf((v+.055f)/1.055f,2
 
 // Turn one absolute adjustment into a bounded body for a compatible light.
 static bool update(char body[128],lamp current,lamp member,unsigned code) {
+    // Overview operations use the same local Hue semantics as the detail controls.
+    if (code>=LAMP_STEP_EVENT && code<=LAMP_TOGGLE_EVENT) code=9+code-LAMP_STEP_EVENT;
     if (code==19 || code==224 || code==9 || code==10 || code==PANEL_SINGLE) {
         bool on=code==10 || (code!=9 && !current.on);
         snprintf(body,128,"{\"on\":{\"on\":%s}}",on?"true":"false");
@@ -326,7 +328,7 @@ static bool update(char body[128],lamp current,lamp member,unsigned code) {
     } else if ((code==15 || code==16) && member.white) {
         float kelvin=clip(current.kelvin+100*step,2200,6500);
         snprintf(body,128,"{\"color_temperature\":{\"mirek\":%d}}",(int)clip(roundf(1000000/kelvin),member.min,member.max));
-    } else if ((code<=14 || code>=17) && member.color) {
+    } else if ((code==13 || code==14 || code>=17) && member.color) {
         float hue=current.hue,sat=current.saturation;
         if (code<=14) {hue=fmodf(hue+360+step*15,360);if (sat<=.00001f) sat=1;}
         else sat=clip(sat+step*.1f,0,1);

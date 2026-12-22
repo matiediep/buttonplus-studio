@@ -1,5 +1,4 @@
 /* Panel designer and navigation between pages. */
-const panelGestureLabels={click:'1× indrukken',double:'2× indrukken',triple:'3× indrukken',longpress:'Lang indrukken'};
 
 /** Assign an optional PIN template to the selected button's destination. */
 function applyLinkPin(pg,button,templateId){
@@ -871,6 +870,11 @@ function selectedKeyTest(p,pg,gesture,extra){
   if(!key&&!device&&(gesture!=='click'||!panelDesign.deviceId))return;
   const label=key?studioT(key.name):moduleKeySummary(p,pg,part.template,part,device,gesture);
   if(!label||label===studioT('Geen actie'))return;
+  if(device&&part.template.kind==='lamp'&&part.template.deviceType!=='socket'){
+   const model=panelDesign.pending?.original===part.template?panelDesign.pending.values:part.template;
+   const lamp=DevicePages.lampGestures(model)[DevicePages.navigationGestures.indexOf(gesture)];
+   return {native:true,label,lamp,device};
+  }
   if(device&&part.template.kind==='cover'){
    const cover=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
    return {native:true,label,cover,device};
@@ -892,7 +896,8 @@ function panelTestBar(p,pg){
   const test=cursor?detailTests?.[gesture]:selectedKeyTest(p,pg,gesture,extra);
   const action=test?.label||studioT('Geen actie');
   const hint=[studioT('Knoptesten'),studioT(panelGestureLabels[gesture]),action].join(' · ');
-  const hold=test?.step?'data-cover-step-test ':gesture==='longpress'&&test?.cover?'data-cover-hold-test ':'';
+  const hold=test?.step?'data-cover-step-test ':gesture==='longpress'&&test?.cover?'data-cover-hold-test ':
+   gesture==='longpress'&&test?.lamp&&DevicePages.overviewAdjustment(DevicePages.lampPressCode(test.lamp))?'data-lamp-hold-test ':'';
   const button=panelCommand('test-key',i===3?studioT('Lang'):(i+1)+'×',gesture,'',
    `${hold}aria-label="${esc(hint)}" ${test?'':'disabled'}`);
   return `<span class="compose-test-trigger">${button}<span class="compose-test-tip" aria-hidden="true">${esc(action)}</span></span>`;
@@ -935,6 +940,10 @@ function testSelectedKey(p,pg,gesture,button){
  if(test.step)return testTemplateDeviceCommand(button,test.device,test.step);
  const index=panelDesign.slot;
  const key=()=>panelKeyNodes($('[data-compose-canvas]'))[index];
+ if(test.lamp&&test.lamp!=='detail'&&test.lamp!=='scenes'){
+  if(!button.hasAttribute?.('data-lamp-hold-test'))return previewLampAction({device:test.device,button},test.lamp);
+  return;
+ }
  if(test.cover&&test.cover!=='detail'){
   if(gesture!=='longpress')return previewCoverAction({device:test.device,button},test.cover);
   return;
@@ -1137,11 +1146,8 @@ function coverActionControls(pg){
 function coverActionFields(pg){
  const controls=coverActionControls(pg);
  const values=DevicePages.coverGestures(controls);
- const disabled=controls.groupMembers.length?'':' disabled';
- return DevicePages.navigationGestures.map((gesture,i)=>
-  pageTemplateField(panelGestureLabels[gesture],`<select data-cover-press="${gesture}"${disabled}>
-   ${DevicePages.coverOptions(controls,gesture).map(key=>actionOption(key,coverActionLabel(key,gesture),values[i])).join('')}
-  </select>`)).join('');
+ return pageGestureFields(values,gesture=>DevicePages.coverOptions(controls,gesture),coverActionNames,
+  'data-cover-press',!controls.groupMembers.length);
 }
 
 /** Apply one gesture to the page draft and refresh the selected button test. */
@@ -1171,6 +1177,11 @@ function moduleKeySummary(p,pg,template,part,device,gesture){
  if(device&&template.kind==='cover'){
   const action=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
   return coverActionLabel(action,gesture);
+ }
+ if(device&&template.kind==='lamp'&&template.deviceType!=='socket'){
+  const model=panelDesign.pending?.original===template?panelDesign.pending.values:template;
+  const choice=DevicePages.lampGestures(model)[DevicePages.navigationGestures.indexOf(gesture)];
+  return DevicePages.lampPressSupported(device,choice)?studioT(DevicePages.lampPressNames[choice]):none;
  }
  const direct=template.lampPress==='toggle'||template.deviceType==='socket';
  if(device&&['lamp','media'].includes(template.kind)){
@@ -1255,7 +1266,6 @@ function moduleOptionsForm(template,values,fields){
  return fields||panelDesign.pending?`<form data-compose-options>
  <input type="hidden" name="kind" value="${esc(template.kind)}">${fields}
  <div class="compose-apply" hidden>
- <strong data-layout-warning ${template.lampLayout&&values.lampPress==='toggle'?'':'hidden'}>${studioT('Direct schakelen verwijdert de aangepaste indeling van de detailpagina.')}</strong>
  <button type="submit" hidden>${studioT('Opslaan')}</button></div></form>`:'';
 }
 
@@ -2136,6 +2146,10 @@ function bindTestDesignKey(node,p,pg,i,gesture,extra){
     if(gesture==='longpress')return; // The paired down/up handlers own held actions.
     const choice=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
     return previewCoverAction({device,button:node},choice);
+   }
+   if(device&&model?.kind==='lamp'&&model.deviceType!=='socket'){
+    const choice=DevicePages.lampGestures(model)[DevicePages.navigationGestures.indexOf(gesture)];
+    return previewLampAction({device,button:node},choice);
    }
    if(device&&model?.lampPress!=='toggle'){
     const shortcut={device,button:node};

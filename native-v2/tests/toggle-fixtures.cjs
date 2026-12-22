@@ -70,6 +70,16 @@ for (const kind of ['lamp','media']) {
             wide:true,priorCount:0,binding:source=>source?id++:0,language:'fr',template,
             firmwareBuild,cardImages:[128,129]});
     };
+    if(!media){
+        const basic={...page.devices[0],power:'toggle|d0|onoff',actions:Array(5).fill(null)};
+        const color={...basic,id:'d1',level:'d1|dim',hue:'d1|light_hue'};
+        page.devices[0]={...basic,groupMembers:[basic,color]};
+        template.lampGestures=['on','off','hueUp','dim'];
+        const gestures=compile(wireForList,369);
+        assert.deepEqual(gestures,compile(desktopList,369));
+        fs.writeFileSync(out+'/lamp-gestures.bin',gestures);
+        delete template.lampGestures;
+    }
     const wire=compile(wireForList,199);
     assert.deepEqual(wire,compile(desktopList,199));
     if(media){

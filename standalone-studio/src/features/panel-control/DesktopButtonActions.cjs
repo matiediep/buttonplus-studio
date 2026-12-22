@@ -35,7 +35,12 @@ class DesktopButtonActions {
    if(DevicePages.isDeviceInput(context,button,code)){
     const item=DevicePages.deviceEntry(panel,context,pageNumber);
     if(!item)return;
-    const actions=DevicePages.deviceCommands(item,panel,button,code,undefined,DevicePages.resolve(applied.state,page.templateId)?.lampLayout);
+    const template=DevicePages.resolve(applied.state,page.templateId);
+    const custom=DevicePages.lampPressEvent(code);
+    if(custom&&!DevicePages.lampPressAllowed(template,panel,button,code))return;
+    const actions=custom?DevicePages.lampPressCommands(item,code):
+     DevicePages.deviceCommands(item,panel,button,code,undefined,
+      DevicePages.mediaFavoriteCode(code)&&template?.lampGestures?.includes('scenes')?undefined:template?.lampLayout);
     await Promise.all(actions.map(({action,device})=>{
      if(MqttModel.isMqtt(action))return this.runtime.mqtt.sendAction(action);
      if(isHueSource(device?.status)&&!applied.values?.some(v=>v.panelLocal==='hue'&&v.source===device.status)&&action.split('|')[1]===device.status.split('|')[0])

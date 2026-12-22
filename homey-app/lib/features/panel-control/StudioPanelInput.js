@@ -90,8 +90,9 @@ class StudioPanelInput {
   /** Sends a grouped gesture through each member's own authorized action route. */
   async runDeviceGroup(d,message,applied,panel,item,lampLayout) {
     const button=message.idx+1;
-    const command=DevicePages.deviceAction(item,panel,button,message.code,lampLayout);
-    if(!command)return false;
+    const custom=DevicePages.lampPressEvent(message.code);
+    const command=custom?null:DevicePages.deviceAction(item,panel,button,message.code,lampLayout);
+    if(!custom&&!command)return false;
     this.deviceGroupWrites??=new Set();
     const key=message.id+'|'+item.id;
     if(this.deviceGroupWrites.has(key))return true;
@@ -103,7 +104,7 @@ class StudioPanelInput {
     this.deviceGroupWrites.add(key);
     try {
       let on;
-      if(DevicePages.groupLampToggle(item,command)){
+      if(message.code===240||DevicePages.groupLampToggle(item,command)){
         const local=item.groupMembers.filter(device=>!remote(device)).map(device=>device.status);
         const foreign=item.groupMembers.filter(remote).map(device=>device.status);
         const [own,peer]=await Promise.all([
@@ -117,7 +118,7 @@ class StudioPanelInput {
         on=readings.some(DevicePages.lampIsOn);
       }
       if(!current())return true;
-      const commands=DevicePages.groupCommands(item,command,on);
+      const commands=custom?DevicePages.lampPressCommands(item,message.code,on):DevicePages.groupCommands(item,command,on);
       const results=await Promise.allSettled(commands.map(({device,action})=>{
         if(remote(device))return StudioPanelPeers.templateAction(settings,{...peerRequest,action});
         if(device.actions?.length===7)return this.runMediaGesture(d,message,device,action);
@@ -191,11 +192,15 @@ class StudioPanelInput {
         return true;
       }
       const page=panel.pages.filter(p=>p.enabled)[message.page-1];
-      const lampLayout=DevicePages.resolve(a.state,page?.templateId)?.lampLayout;
+      const model=DevicePages.resolve(a.state,page?.templateId);
+      const lampLayout=DevicePages.mediaFavoriteCode(message.code)&&model?.lampGestures?.includes('scenes')?
+        undefined:model?.lampLayout;
+      const custom=DevicePages.lampPressEvent(message.code);
+      if(custom&&!DevicePages.lampPressAllowed(model,panel,message.idx+1,message.code))return false;
       if(message.sceneToken){
         if(message.sceneToken!==a.native?.token||item.groupMembers||item.actions?.length!==5||
            DevicePages.resolve(a.state,page?.templateId)?.kind!=='lamp'||message.idx+1!==DevicePages.lampKeys(panel)[0]||
-           lampLayout&&!DevicePages.lampSceneKey(panel,lampLayout))return false;
+           lampLayout&&!DevicePages.lampSceneKey(panel,lampLayout)&&!model.lampGestures?.includes('scenes'))return false;
         const remote=DisplayModel.templateSourceController(item.status)==='Home Assistant';
         const peerId=remote&&a.native.values.find(row=>row.peerId)?.peerId;
         if(remote&&!peerId)return false;
@@ -220,7 +225,8 @@ class StudioPanelInput {
         void d.bindings?.refreshMedia?.(item);
         return true;
       }
-      const action=DevicePages.action(panel,message.context,message.idx+1,message.page,message.code,lampLayout);
+      const action=custom?DevicePages.lampPressCommands(item,message.code)[0]?.action:
+        DevicePages.action(panel,message.context,message.idx+1,message.page,message.code,lampLayout);
       if(!action)return false;
       if(DisplayModel.templateSourceController(item.id)==='Home Assistant'){
         const peerId=a.native?.values.find(binding=>binding.peerId)?.peerId;

@@ -101,7 +101,8 @@ def lamp_mode_action(device, keys, button, kind, group_on=None):
     device_power = device.get("power") or ""
     fields = device_power.split("|") if isinstance(device_power, str) else []
     direct = len(fields) == 3 and fields[0] == "toggle" and (room_id(fields[1]) or homey_template_source("|".join(fields[1:])))
-    room = room_id(fields[1]) if direct else ""
+    # Rooms and Homey lights use a normalized white tone. Native HA lights use kelvin.
+    normalized_tint = direct or homey_template_source(device.get("temperature") or "")
     if kind == 19:
         if button != keys[0]:
             return None, None
@@ -120,13 +121,34 @@ def lamp_mode_action(device, keys, button, kind, group_on=None):
         (None, 0),
         (None if device.get("readOnlyLevel") else device.get("level"), 5),
         (device.get("hue"), 15/360),
-        (None if device.get("readOnlyTemperature") else device.get("temperature"), 100/4300 if room else 100),
+        (None if device.get("readOnlyTemperature") else device.get("temperature"), 100/4300 if normalized_tint else 100),
         (device.get("saturation"), 10),
     )[mode]
     if fine:
         step /= 5
     return f"adjust|{source}|{step * direction}" if source else None, None
 
+
+
+# Directed pairs in the same order as the five detail modes.
+LAMP_STEPS = ("off", "on", "dimDown", "dimUp", "hueDown", "hueUp", "tintDown", "tintUp",
+              "saturationDown", "saturationUp", "toggle")
+
+
+def lamp_overview_allowed(template, kind):
+    """Check a directed event against the placed actions, including reversible holds."""
+    choices = template.get("lampGestures") or []
+    if template.get("kind") != "lamp" or not isinstance(choices, list) or len(choices) != 4:
+        return False
+    return LAMP_STEPS[kind - 230] in choices or (
+        232 <= kind <= 239 and choices[3] == ("dim", "hue", "tint", "saturation")[(kind - 232) // 2])
+
+
+def lamp_overview_action(device, kind, group_on=None):
+    """Reuse the detail step sizes without requiring a physical detail key."""
+    if kind == 240:
+        return lamp_mode_action(device, [1], 1, 19, group_on)
+    return lamp_mode_action(device, [1] * 5, 1 + (kind - 230) % 2, kind - 221)
 
 
 class ButtonActions:
@@ -221,7 +243,7 @@ class ButtonActions:
         heat = bool(leader.get("target") and leader.get("measured"))
         slot = actions.index(action) if action in actions and action else None
         preset = next((value for value in (25, 75) if action and action == cover_preset(leader, value)), None) if cover else None
-        toggle = len(actions) == 5 and not cover and kind in (19, OVERVIEW_PRIMARY)
+        toggle = len(actions) == 5 and not cover and kind in (19, OVERVIEW_PRIMARY, 240)
         async with self.studio.transport.lock(panel):
             if self.studio.confirmed_design(panel) is not applied:
                 return
@@ -250,6 +272,8 @@ class ButtonActions:
                                "heat-mode|" + match["source"] + "|" + quote(match["value"], safe="")) if match else None
                     if command and command.startswith("off|") and not homey_template_source(member.get("id")):
                         command = None
+            elif 230 <= kind <= 240:
+                command, member_config = lamp_overview_action(member, kind, on)
             elif toggle:
                 command, member_config = lamp_mode_action(member, [button], button, 19, on)
             elif kind in (OVERVIEW_LOWER, OVERVIEW_RAISE):
@@ -301,18 +325,21 @@ class ButtonActions:
                         return
                     # Resolve lamp gestures against the placed template, including empty slots.
                     if len(actions) == 5 and not heat and not device.get("coverType"):
-                        layout = next((t.get("lampLayout") for t in state.get("pageTemplates", [])
-                                       if t["id"] == selected.get("templateId")), None)
+                        template = next((t for t in state.get("pageTemplates", [])
+                                         if t["id"] == selected.get("templateId")), {})
+                        layout = template.get("lampLayout")
+                        scenes_allowed = not layout or "scenes" in layout["slots"][:len(lamp_keys)] or (
+                            "scenes" in template.get("lampGestures", []))
                         if scene_request:
                             if (not members and button == keys[0] and scene_request[:4].hex() == applied["token"]
-                                    and (not layout or "scenes" in layout["slots"][:len(lamp_keys)])):
+                                    and scenes_allowed):
                                 await light_scenes.handle(self.studio, panel, applied, page, offset, device["status"],
                                                           kind, scene_request[4:], homey_template_source(device["status"]))
                             return
                         if 64 <= kind < 192:
                             scenes = device.get("scenes", [])
                             if (not members and button == keys[0] and kind - 64 < len(scenes)
-                                    and (not layout or "scenes" in layout["slots"][:len(lamp_keys)])):
+                                    and scenes_allowed):
                                 await light_scenes.activate(self.studio, device["status"], scenes[kind - 64]["id"])
                             return
                         if layout:
@@ -323,7 +350,12 @@ class ButtonActions:
                     action_keys=lamp_keys if len(actions)==5 else old_keys
                     config = None
                     cover = bool(device.get("coverType"))
-                    if kind == COVER_STOP:
+                    if 230 <= kind <= 240:
+                        if (not wide or cover or heat or len(actions) != 5 or button not in keys[:1 if len(keys) == 2 else -2]
+                                or not lamp_overview_allowed(template, kind)):
+                            return
+                        action, config = lamp_overview_action(device, kind)
+                    elif kind == COVER_STOP:
                         if not cover or button not in keys[:1 if len(keys) == 2 else -2]:
                             return
                         owner = next((g for g in candidate.get("deviceGroups", [])
@@ -388,7 +420,7 @@ class ButtonActions:
                         action, config = lamp_mode_action(device, lamp_keys, button, kind)
                     else:
                         return
-                    if not config and not isinstance(action,str):
+                    if not config and not isinstance(action,str) and not (members and 230 <= kind <= 240):
                         return
                     if live_group:
                         if action.startswith("media-favorite|"):
@@ -403,7 +435,7 @@ class ButtonActions:
                                 return
                         action = "media-group-control|" + device["status"] + "|" + operation + "|" + value
                     media_repeat = len(actions) == 7 and kind in (MEDIA_VOLUME_REPEAT, OVERVIEW_LOWER, OVERVIEW_RAISE)
-                    repeat = lamp_repeat(kind) or kind in (OVERVIEW_LOWER, OVERVIEW_RAISE) or media_repeat
+                    repeat = lamp_repeat(kind) or 232 <= kind <= 239 or kind in (OVERVIEW_LOWER, OVERVIEW_RAISE) or media_repeat
                     if repeat and (panel in self.device_repeat_inflight or
                                    self.studio.source_actions.repeat_busy(media_repeat)):
                         return

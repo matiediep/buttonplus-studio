@@ -1,13 +1,22 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.368**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.369**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
 
 ## Covering detail controls in 0.3.366
 
 Holding Open or Close sends existing position steps after one second and every 500 ms until release. A tap still opens or closes fully. This needs readable, adjustable position and does not change motor speed. In a wide covering list with at least six selectors, action bit 7 enables the extra quarter and three-quarter position keys. Studio uses free detail slots on smaller layouts. Stop, tilt and return keep their assigned slots. Apply the design again after updating Studio and the panel. See the [device-list reference](../Docs/Firmware-Developer-Reference.html) and run `bash tests/check-button-toggle.sh` for the controller-generated fixtures. The host checks do not verify a physical motor.
+
+## Lighting overview actions in 0.3.369
+
+Four optional bytes per page select single, double, triple and hold actions.
+Each tile reuses its shortcut byte as a capability mask. The controller checks
+the applied page and each member before dispatch. Unsupported members are
+skipped. No extra controller reads are required for directed steps. Releasing
+a hold stops repeats locally. Older layouts retain their original encoding.
+Verified with the host panel tests, pending physical panel verification.
 
 ## Fixed covering directions in 0.3.368
 

@@ -27,7 +27,8 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    const html=lampTemplateEditor(item);
    assert.match(html,/Overzichtspagina[\s\S]*data-lamp-overview-preview[\s\S]*Detailpagina[\s\S]*data-lamp-preview/);
    assert.doesNotMatch(html,/role="tab|data-lamp-tab/);
-   assert.match(html,/data-lamp-direct hidden/);
+   assert.equal(html.match(/data-lamp-press=/g).length,4);
+   assert.doesNotMatch(html,/name="lamp-press"/);
   }
   const socket=lampTemplateEditor({deviceType:'socket'});
   assert.match(socket,/Overzichtspagina/);

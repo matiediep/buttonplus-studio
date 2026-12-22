@@ -100,7 +100,8 @@ function lightUpdate(snapshot,action){
  if(key==='onoff'&&['toggle','on','off'].includes(verb)&&amount===undefined){
   body={on:{on:verb==='toggle'?!cap.value:verb==='on'}};
  }else if(verb==='adjust'&&Number.isFinite(Number(amount))&&Number(amount)!==0){
-  const step=Number(amount);
+  // Studio lamp commands express saturation in percentage points.
+  const step=Number(amount)/(key==='light_saturation'&&Math.abs(Number(amount))>1?100:1);
   if(key==='dim'&&Math.abs(step)<=5){
    const brightness=clamp(cap.value*100+step,0,100);
    body=brightness?{on:{on:true},dimming:{brightness}}:{on:{on:false}};

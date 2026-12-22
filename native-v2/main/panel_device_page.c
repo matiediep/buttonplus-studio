@@ -20,7 +20,7 @@ static bool list_favorites, list_groups, room_second;
 static uint8_t list_favorite, list_favorite_category, media_hold_keys, held_detail_keys;
 
 static void (*device_input_sink)(uint8_t page,uint8_t button,uint8_t kind,uint16_t index);
-static bool scene_start, scene_waiting;
+static bool scene_start, scene_waiting, scene_shortcut;
 typedef struct {
     uint16_t size, filled;
     uint8_t version[8], count, names[];
@@ -32,7 +32,7 @@ static void clear_scenes(void) {
     free(current_scenes);
     free(incoming_scenes);
     current_scenes=incoming_scenes=NULL;
-    scene_start=scene_waiting=false;
+    scene_start=scene_waiting=scene_shortcut=false;
 }
 
 // Only the new controller-owned lamp records can use the scene transport.
@@ -102,12 +102,9 @@ static bool release_cover(uint8_t button, uint32_t now) {
     return true;
 }
 
-enum { OVERVIEW_HOLD_REVERSE_MS = COVER_REVERSE_MS };
-static struct {
-    unsigned item;
-    uint32_t released;
-    bool held, reverse, previous;
-} overview_holds[PANEL_BUTTON_COUNT];
+static overview_hold overview_holds[PANEL_BUTTON_COUNT];
+// Ignore repeats and release from the hold that just opened a detail screen.
+static uint16_t lamp_navigation_holds;
 
 static unsigned media_anchor, member_sheet, group_favorite_count;
 static bool member_detail;
@@ -209,7 +206,7 @@ static void show_device_list(void) {
     const unsigned favorite_view=list_favorite_category?3+list_favorite_category:2;
     const unsigned details=device_list_detail_count(&active_list);
     const unsigned scene_key=device_list_scene_key(&active_list);
-    const unsigned lamp_view=scene_key ? (list_favorites?6:item.actions?list_mode:5) : !item.actions && device_list_lamp_layout(&active_list) ? DEVICE_LIST_ACTIONS : item.room_keys ? (list_favorites?DEVICE_LIST_ACTIONS:list_mode) :
+    const unsigned lamp_view=active_list.data[0]==DEVICE_LIST_SCENE_LAYOUT ? (list_favorites?6:item.actions?list_mode:5) : !item.actions && device_list_lamp_layout(&active_list) ? DEVICE_LIST_ACTIONS : item.room_keys ? (list_favorites?DEVICE_LIST_ACTIONS:list_mode) :
         interactive && item.favorite_count && (list_favorites || !list_mode) ? DEVICE_LIST_ACTIONS+list_favorites:list_mode;
     const unsigned index=list_detail ? (cover?2*(list_detail-1)+list_mode:heat?list_detail-1:
         media?(list_groups?3:group_detail()?(list_favorites?details-1:details-2):
@@ -254,9 +251,9 @@ static void show_device_list(void) {
     }
     uint16_t hidden=0;
     if (scene_key && list_detail && !list_favorites && !item.favorite_count) hidden|=1u<<(scene_key-3);
-    if (!scene_key && list_favorites && !favorite_count)
+    if (!interactive && !scene_key && list_favorites && !favorite_count)
         hidden|=1u<<(device_list_action_key(&active_list,0)-3);
-    if (!scene_key && list_favorites && !group_detail() && !item.favorite_all) {
+    if (!scene_key && active_list.data[0]!=DEVICE_LIST_SCENE_LAYOUT && list_favorites && !group_detail() && !item.favorite_all) {
         for (unsigned slot=item.favorite_categories?4:1;slot<=4;++slot) {
             const unsigned key=device_list_action_key(&active_list,slot);
             if (key>=3) hidden|=1u<<(key-3);
@@ -313,6 +310,10 @@ bool panel_core_scene_fragment(const uint8_t *wire, size_t size) {
     incoming_scenes=NULL;
     list_favorite=list_favorite_category=0;
     list_favorites=count && (list_favorites || (scene_waiting && scene_start));
+    if (!count && scene_waiting && scene_shortcut) {
+        list_detail=0;
+        clear_scenes();
+    }
     scene_waiting=room_second=false;
     show_device_list();
     return true;
@@ -322,6 +323,8 @@ bool panel_core_scene_fragment(const uint8_t *wire, size_t size) {
 void panel_core_refresh_device_list(void) {
     clear_scenes();
     memset(cover_endpoints,0,sizeof(cover_endpoints));
+    lamp_navigation_holds=0;
+    memset(overview_holds,0,sizeof(overview_holds));
     active_list=(device_list){0};
     panel_media_overview_reset();
     list_sheet=1;
@@ -694,6 +697,23 @@ static bool device_overview_gesture(uint8_t page, uint8_t button, uint8_t gestur
 
     const unsigned kind=active_list.data[0];
     unsigned command=0;
+    if (active_list.lamp_gestures) {
+        const unsigned action=lamp_gesture_action(&overview_holds[button-1],index,active_list.lamp_gestures,
+            item.overview_actions,gesture,now);
+        if (action==LAMP_DETAIL || action==LAMP_SCENES) {
+            if (gesture==PANEL_LONG) lamp_navigation_holds|=1u<<(button-1);
+            if (action==LAMP_DETAIL) device_list_click(page,button,false,now);
+            else if (item.favorite_count || (active_list.data[3]&DEVICE_LIST_LIVE_SCENES)) {
+                list_detail=index+1;
+                start_lamp_detail();
+                scene_start=scene_shortcut=true;
+                list_favorites=item.favorite_count!=0;
+                list_favorite=list_favorite_category=0;
+                show_device_list();
+            }
+        } else if (action && device_input_sink) device_input_sink(page,button,action,index);
+        return true;
+    }
     if (item.cover_gestures) {
         cover_hold *hold=&cover_holds[button-1];
         const char *status=shared_value_get(item.status);
@@ -722,22 +742,8 @@ static bool device_overview_gesture(uint8_t page, uint8_t button, uint8_t gestur
         const unsigned b=button-1;
         const bool adjustable=(item.overview_actions & 12u)==12u;
         if (!adjustable) return true;
-        if (gesture==PANEL_DOWN) {
-            overview_holds[b].reverse=overview_holds[b].previous && overview_holds[b].item==index &&
-                (uint32_t)(now-overview_holds[b].released)<=OVERVIEW_HOLD_REVERSE_MS ?
-                !overview_holds[b].reverse : false;
-            overview_holds[b].item=index;
-            overview_holds[b].held=false;
-            overview_holds[b].previous=false;
-        } else if (gesture==PANEL_LONG || gesture==PANEL_REPEAT) {
-            if (overview_holds[b].item!=index) return true;
-            overview_holds[b].held=true;
+        if (overview_adjust(&overview_holds[b],index,gesture,now))
             command=overview_holds[b].reverse?DEVICE_OVERVIEW_RAISE:DEVICE_OVERVIEW_LOWER;
-        } else if (gesture==PANEL_UP && overview_holds[b].held) {
-            overview_holds[b].held=false;
-            overview_holds[b].previous=true;
-            overview_holds[b].released=now;
-        }
     }
     if (command && (item.overview_actions & (1u<<(command-DEVICE_OVERVIEW_PRIMARY))) && device_input_sink)
         device_input_sink(page,button,command,index|(active_list.group_detail &&
@@ -766,6 +772,11 @@ static bool cover_endpoint_gesture(uint8_t page, uint8_t button, uint8_t kind, u
 // Handles the gesture while a device overview or detail is open.
 void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t now) {
     if (!button || button>PANEL_BUTTON_COUNT) return;
+    const uint16_t navigation_key=1u<<(button-1);
+    if (lamp_navigation_holds&navigation_key) {
+        if (kind==PANEL_DOWN || kind==PANEL_UP) lamp_navigation_holds&=~navigation_key;
+        if (kind!=PANEL_DOWN) return;
+    }
     if (kind==PANEL_UP && release_cover(button,now)) return;
     if (page != panel_core_page() || device_overview_gesture(page,button,kind,now)) return;
     const unsigned list_kind=active_list.data[0];

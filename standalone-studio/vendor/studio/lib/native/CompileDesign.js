@@ -1010,6 +1010,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       throw new Error('Voor multimediabeheer is paneelfirmware 0.3.176 of nieuwer nodig.');
     if(template.kind==='cover'&&!(firmwareBuild>=DevicePages.COVER_BUILD))
       throw new Error('Voor raambekleding is paneelfirmware 0.3.'+DevicePages.COVER_BUILD+' of nieuwer nodig.');
+    if(template.kind==='lamp'&&template.lampGestures&&!(firmwareBuild>=DevicePages.LAMP_GESTURE_BUILD))
+      throw new Error('Aangepaste knopacties voor verlichting vereisen paneelfirmware 0.3.369 of nieuwer.');
     if(template.kind==='lamp'&&template.lampLayout?.slots.includes('scenes')&&!(firmwareBuild>=DevicePages.LAMP_SCENE_LAYOUT_BUILD))
       throw new Error('Scènes in de knopindeling vereisen paneelfirmware 0.3.354 of nieuwer.');
     if(template.kind==='lamp'&&template.lampLayout&&!(firmwareBuild>=DevicePages.LAMP_LAYOUT_BUILD))

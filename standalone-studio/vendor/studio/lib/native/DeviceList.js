@@ -89,7 +89,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   throw Error('Openen / sluiten bij lang indrukken vereist paneelfirmware 0.3.367 of nieuwer.');
  if(cover&&!(firmwareBuild>=368)&&page.devices.some(device=>['open','close'].includes(device.coverPress?.[3])))
   throw Error('Openen of sluiten tot loslaten vereist paneelfirmware 0.3.368 of nieuwer.');
- const direct=shortcuts&&lamp&&template.lampPress==='toggle';
+ const gestures=lamp&&template.lampGestures;
+ const direct=shortcuts&&lamp&&!gestures&&template.lampPress==='toggle';
  const overviewReading=lamp&&Pages.lampOverviewReadings[template.overview];
  const mediaKeys=media?Pages.mediaKeys(panel):[];
  const allFavorites=firmwareBuild>=Pages.MEDIA_FAVORITES_ALL_BUILD;
@@ -117,7 +118,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const extendedFavorites=favoriteCategories||Boolean(mediaFavorites&&mediaKeys[1]&&page.devices.some(favoritePlayback));
  const custom=lamp&&!direct&&template.lampLayout;
  const sceneKey=custom&&Pages.lampSceneKey(panel,custom);
- const scenes=lamp&&!direct&&(!custom||sceneKey)&&firmwareBuild>=Pages.LAMP_SCENES_BUILD?page.devices.map(Pages.lampScenes):[];
+ const sceneShortcut=gestures&&gestures.includes('scenes');
+ const scenes=lamp&&!direct&&(!custom||sceneKey||sceneShortcut)&&firmwareBuild>=Pages.LAMP_SCENES_BUILD?page.devices.map(Pages.lampScenes):[];
  // A controller-owned design can acquire its first scene after placement.
  const liveScenes=!!sceneController&&wide&&firmwareBuild>=Pages.LAMP_SCENE_LAYOUT_BUILD&&scenes.length>0&&
   page.devices.every(d=>sceneController==='Hue'?d.status?.startsWith('studio-light-room:hue-room-'):
@@ -721,7 +723,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   const header=wide?Buffer.of(value&0xff,value>>>8,peers.length):Buffer.of(value,peers.length);
   return Buffer.concat([header,...peers.map(peer=>wireName(labelWithin(peer.name,'—',96)))]);
  }):[];
- const kind=sceneKey?17:custom?16:sceneButtons?15:withScenes?14:cover?12:heat?(localHeat?11:10):media?(extendedFavorites?13:artwork?9:mediaGroups?8:mediaFavorites?7:6):lamp?(pairedColours?5:4):template.kind==='detail'?2:1;
+ const sceneLayout=sceneKey||custom&&sceneShortcut&&withScenes;
+ const kind=sceneLayout?17:custom?16:sceneButtons?15:withScenes?14:cover?12:heat?(localHeat?11:10):media?(extendedFavorites?13:artwork?9:mediaGroups?8:mediaFavorites?7:6):lamp?(pairedColours?5:4):template.kind==='detail'?2:1;
  const counts=Buffer.alloc(wide?4:0);
  if(wide){
   counts.writeUInt16LE(devices.length,0);
@@ -729,11 +732,14 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  }
  return Buffer.concat([
   Buffer.of(kind,returnNumber,wide?0:devices.length,
-   wide?((extended?0x80:0)|(shortcuts?0x40:0)|(direct?0x20:0)|(liveOverview?0x10:0)|(groupDetails?0x08:0)|(liveScenes?4:0)):sheets.length,...positions),counts,extraKeys,
+   wide?((extended?0x80:0)|(shortcuts?0x40:0)|(direct?0x20:0)|(liveOverview?0x10:0)|(groupDetails?0x08:0)|(liveScenes?4:0)|(gestures?2:0)):sheets.length,...positions),counts,extraKeys,
+  ...(gestures?[Buffer.from(gestures.map(id=>Pages.lampPressIds.indexOf(id)))]:[]),
   // Kind 16 adds five keys in protocol mode order and the start mode (5 = last).
-  ...(custom?[Buffer.of(...actionKeys,custom.start==='last'?5:custom.start==='scenes'?(sceneKey?6:5):Pages.lampModeIds.indexOf(custom.start),...(sceneKey?[sceneKey]:[]))]:[]),
+  ...(custom?[Buffer.of(...actionKeys,custom.start==='last'?5:custom.start==='scenes'?(sceneKey?6:5):Pages.lampModeIds.indexOf(custom.start),...(sceneLayout?[sceneKey||0]:[]))]:[]),
   ...devices.map((tuple,index)=>Buffer.concat([tuple,
-   ...(cover&&page.devices[index].coverPress?[Buffer.from(Pages.coverGestureBytes(page.devices[index]))]:
+   ...(gestures?[Buffer.of(gestures.reduce((mask,choice,slot)=>
+    Pages.lampPressSupported(page.devices[index],choice,liveScenes)?mask|1<<slot:mask,0))]:
+    cover&&page.devices[index].coverPress?[Buffer.from(Pages.coverGestureBytes(page.devices[index]))]:
     shortcuts?[Buffer.of(Object.values(Pages.overviewShortcuts).reduce((mask,code,bit)=>
     Pages.overviewShortcutAction(page.devices[index],code)?mask|1<<bit:mask,0))]:[]),names[index],...(favorites[index]?[favorites[index]]:[]),...(groups[index]?[groups[index]]:[])])),
   ...detailViews,...sheets,

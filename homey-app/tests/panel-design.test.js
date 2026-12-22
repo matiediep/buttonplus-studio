@@ -1219,7 +1219,7 @@ for(const edition of editions){
     assert.match(html(),/screen-editor-sections/);
    }
    if(kind==='lamp'){
-    assert.match(html(),/<summary>Algemeen<[^]*data-compose-title[^]*<summary>Terugkeerpagina<[^]*<summary>Lampbediening</);
+    assert.match(html(),/<summary>Algemeen<[^]*data-compose-title[^]*<summary>Terugkeerpagina<[^]*<summary>Knopacties</);
     assert.equal(html().match(/data-compose-title/g).length,1);
    }
    if(kind==='cover'){
@@ -2079,7 +2079,8 @@ for(const edition of editions){
   const listeners={},actions={querySelector:()=>({})};
   const options={querySelector:()=>({})};
   const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
-   elements:{namedItem:()=>({value:'toggle'})},querySelector:q=>q==='.compose-apply'?actions:{closest:()=>null}};
+   querySelector:q=>q==='.compose-apply'?actions:{closest:()=>null,
+    value:q.includes('triple')?'hueUp':q.includes('longpress')?'dim':q.includes('double')?'toggle':'detail'}};
   vm.runInContext('panelSession={}',ui);
   Object.assign(ui,{panel:()=>ui.state.panels[0],page:()=>ui.panel().pages[0],persist(){},
    bindInlinePageButton(){},bindLampLayout:()=>({draw(){},read:()=>null})});
@@ -2100,10 +2101,11 @@ for(const edition of editions){
   }
   const edited=DevicePages.resolve(ui.state,ui.page().templateId);
   assert.notEqual(edited.id,model.id);
-  assert.equal(edited.lampPress,'toggle');
+  assert.deepEqual([...edited.lampGestures],['detail','toggle','hueUp','dim']);
   assert.equal(edited.defaultButton.topLabels[0],'Avond');
   assert.equal(ui.panel().pages[1].templateId,model.id);
   assert.equal(model.defaultButton,undefined);
+  assert.equal(model.lampGestures,undefined);
   assert.equal(model.lampPress,'detail');
  });
  test(edition+' previews the current heating shortcut on expand and returns from its appearance editor',async()=>{
@@ -2171,12 +2173,12 @@ for(const edition of editions){
   assert.equal(pg.name,'Leeshoek');
   assert.equal(model.name,'Lampen');
   assert.doesNotMatch(html(),/Staande lamp|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
-  for(const text of ['Terugkeerpagina','Lampbediening','Detailpagina'])assert.ok(html().includes('<summary>'+text+'</summary>'),text);
+  for(const text of ['Terugkeerpagina','Knopacties','Detailpagina'])assert.ok(html().includes('<summary>'+text+'</summary>'),text);
   ui.inspectTemplateButton(2,lamp.name,lamp.id,{target:{closest:()=>true}});
   assert.match(html(),/data-compose-devices="Lampen"/);
   await ui.panelDesignAction({},'module-tab','actions');
   assert.match(html(),/data-compose-title[^>]*value="Leeshoek"/);
-  for(const text of ['Detailpagina','Actie van de lampknop','Actieve functie bij pagina openen','data-layout-slots'])assert.ok(html().includes(text),text);
+  for(const text of ['Detailpagina','data-lamp-press="triple"','Actieve functie bij pagina openen','data-layout-slots'])assert.ok(html().includes(text),text);
   assert.doesNotMatch(html(),/compose-gestures|data-action="compose-device"/);
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'double'),'Aan / uit');
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'longpress'),'Dimmen');

@@ -493,6 +493,18 @@ async function checkOverviewGestures({call,clicks,edge,connectors}) {
       assert.equal(await sceneText(5),tint);
     }
   }
+  // The scene shortcut can open a scene list without a scene key on the detail page.
+  state.panels[0].count=3;
+  lighting.lampGestures=['detail','on','scenes','hue'];
+  lighting.lampLayout={slots:['on','dim',null,null,null],start:'on'};
+  await activate(await compile(homey,pages.LAMP_GESTURE_BUILD));
+  await call('P',Buffer.of(2));
+  await clicks(3,3);
+  assert.equal(await sceneText(3),'Reading');
+  await clicks(3,1);
+  assert.deepEqual(await call('j'),Buffer.of(2,3,64,0,0));
+  delete lighting.lampGestures;
+  delete lighting.lampLayout;
   page.devices=original;
   // A single bar still has the overview's dim shortcut even without a dim detail key.
   state.panels[0].count=1;

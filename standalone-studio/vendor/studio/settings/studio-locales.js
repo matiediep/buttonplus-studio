@@ -1,5 +1,16 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Scènes openen": ["Open scenes", "Ouvrir les scènes", "Szenen öffnen", "Abrir escenas"],
+  "Donkerder": ["Dimmer", "Moins lumineux", "Dunkler", "Menos brillo"],
+  "Helderder": ["Brighter", "Plus lumineux", "Heller", "Más brillo"],
+  "Kleur wijzigen": ["Change colour", "Modifier la couleur", "Farbe ändern", "Cambiar color"],
+  "Vorige kleur": ["Previous colour", "Couleur précédente", "Vorherige Farbe", "Color anterior"],
+  "Wittint wijzigen": ["Change white tone", "Modifier la teinte du blanc", "Weißton ändern", "Cambiar tono de blanco"],
+  "Verzadiging wijzigen": ["Change saturation", "Modifier la saturation", "Sättigung ändern", "Cambiar saturación"],
+  "Verzadiging verlagen": ["Decrease saturation", "Réduire la saturation", "Sättigung verringern", "Reducir saturación"],
+  "Verzadiging verhogen": ["Increase saturation", "Augmenter la saturation", "Sättigung erhöhen", "Aumentar saturación"],
+  "Ongeldige knopacties voor verlichting.": ["Invalid lighting button actions.", "Actions des boutons d’éclairage non valides.", "Ungültige Lichttastenaktionen.", "Acciones de botones de iluminación no válidas."],
+  "Aangepaste knopacties voor verlichting vereisen paneelfirmware 0.3.369 of nieuwer.": ["Custom lighting button actions require panel firmware 0.3.369 or later.", "Les actions personnalisées des boutons d’éclairage nécessitent le micrologiciel 0.3.369 ou ultérieur.", "Eigene Lichttastenaktionen erfordern Panel-Firmware 0.3.369 oder neuer.", "Las acciones personalizadas de iluminación requieren firmware 0.3.369 o posterior."],
   "Openen": ["Open","Ouvrir","Öffnen","Abrir"],
   "Openen of sluiten tot loslaten vereist paneelfirmware 0.3.368 of nieuwer.": ["Holding to open or close requires panel firmware 0.3.368 or later.","Ouvrir ou fermer jusqu’au relâchement nécessite le micrologiciel 0.3.368 ou ultérieur.","Öffnen oder Schließen bis zum Loslassen erfordert Firmware 0.3.368 oder neuer.","Abrir o cerrar hasta soltar requiere el firmware 0.3.368 o posterior."],
   "Openen (tot loslaten)": ["Open (until released)","Ouvrir (jusqu’au relâchement)","Öffnen (bis zum Loslassen)","Abrir (hasta soltar)"],

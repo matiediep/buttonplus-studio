@@ -574,6 +574,53 @@ int main(int argc,char **argv) {
         test_device_list=NULL;
     }
 
+    // Run each real click sequence through a page whose first group member cannot dim or change color.
+    blob lighting=load(dir,"lamp-gestures.bin");
+    device_list parsed_lights;
+    assert(device_list_open(&parsed_lights,lighting.data,lighting.size,2,config.count));
+    const size_t offset=parsed_lights.lamp_gestures-lighting.data;
+    const unsigned single=lighting.data[offset];
+    lighting.data[offset]=LAMP_DIM;
+    assert(!device_list_open(&parsed_lights,lighting.data,lighting.size,2,config.count));
+    lighting.data[offset]=single;
+    assert(!device_list_open(&parsed_lights,lighting.data,offset+3,2,config.count));
+    overview_hold hold={0};
+    const uint8_t choices[]={LAMP_ON,LAMP_OFF,LAMP_SCENES,LAMP_TOGGLE};
+    assert(!lamp_gesture_action(&hold,0,choices,8,PANEL_SINGLE,0));
+    assert(!lamp_gesture_action(&hold,0,choices,8,PANEL_DOWN,100));
+    assert(lamp_gesture_action(&hold,0,choices,8,PANEL_LONG,1100)==LAMP_TOGGLE_EVENT);
+    assert(!lamp_gesture_action(&hold,0,choices,8,PANEL_REPEAT,1600));
+    assert(!lamp_gesture_action(&hold,0,choices,8,PANEL_UP,1650));
+    assert(!overview_adjust(&hold,0,PANEL_REPEAT,2200));
+    test_device_list=lighting.data;
+    test_device_list_size=lighting.size;
+    panel_core_set_device_input(capture_shutter);
+    panel_core_select(2);
+    shutter_count=0;
+    for(unsigned count=1;count<=3;count++){
+        unsigned start=17000+count*800;
+        for(unsigned n=0;n<count;n++){
+            hardware_button_edge click={.number=3,.down=true,.ms=start+n*90};
+            panel_core_edge(&click,emit);
+            click.down=false; click.ms+=30;
+            panel_core_edge(&click,emit);
+        }
+        panel_core_tick(start+600,emit);
+        assert(shutter_count==count);
+    }
+    assert(shutter_events[0]==531 && shutter_events[1]==530 && shutter_events[2]==535);
+    for(unsigned n=0;n<2;n++){
+        unsigned start=20050+n*1700;
+        hardware_button_edge edge={.number=3,.ms=start,.down=true};
+        panel_core_edge(&edge,emit);
+        panel_core_tick(start+1010,emit);
+        panel_core_tick(start+1520,emit);
+        edge.down=false; edge.ms=start+1550;
+        panel_core_edge(&edge,emit);
+        assert(shutter_count==5+n*2 && shutter_events[3+n*2]==532+n && shutter_events[4+n*2]==532+n);
+    }
+    panel_core_select(1);
+    test_device_list=NULL;
     // A quick second hold keeps a fixed direction, even with no position feedback.
     const char *fixed_files[]={"steps-open.bin","steps-close.bin","motor-open.bin","motor-close.bin"};
     panel_core_set_device_input(capture_shutter);

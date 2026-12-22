@@ -112,6 +112,48 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert.match(Pages.check(state),/geldige groepen/);
  });
 
+ test(root+' validates and compiles page-wide lamp actions independently of the group leader',async()=>{
+  const state=fixture(),[panel]=state.panels,[home,page]=panel.pages;
+  const template={id:'list',kind:'lamp',name:'Lights',overview:'status',controls:Pages.defaultLampControls,
+   fields:[],lampGestures:['detail','on','hueUp','dim']};
+  state.pageTemplates=[template];
+  home.deviceLinks[0]=null;
+  page.devices=Pages.lampDevices(template,page.devices.slice(0,2));
+  page.devices[1].hue='d1|light_hue';
+  page.deviceGroups=[{id:'g',name:'Pair',members:['d0','d1']}];
+  const [tile]=Pages.overviewDevices(page);
+  assert.equal(Pages.check(state),'');
+  assert.deepEqual(Pages.lampGestures({}),['detail','toggle','none','dim']);
+  assert.deepEqual(Pages.lampGestures({lampPress:'toggle'}),['toggle','toggle','none','none']);
+  assert.equal(Pages.lampPressAllowed(template,panel,3,235),true);
+  assert.equal(Pages.lampPressAllowed(template,panel,3,234),false);
+  assert.equal(Pages.lampPressAllowed(template,panel,2,235),false);
+  for(const [choice,code] of [['off',230],['on',231],['dim',232],['hue',234],['tint',236],['saturation',238],['toggle',240]]){
+   assert.equal(Pages.lampPressCode(choice),code);
+   if(code>=232&&code<240)assert.equal(Pages.lampPressCode(choice,true),code+1);
+  }
+  assert.deepEqual(Pages.lampPressCommands(tile,235).map(c=>c.action),['adjust|d1|light_hue|'+15/360]);
+  assert.deepEqual(Pages.lampPressCommands(tile,233).map(c=>c.action),['adjust|d1|dim|5']);
+  assert.deepEqual(Pages.lampPressCommands(tile,231).map(c=>c.action),['on|d0|onoff','on|d1|onoff']);
+  assert.equal(Pages.lampPressCommands(tile,236).length,0);
+  assert.equal(Pages.lampPressCommands(tile,240,true)[1].action,'off|d1|onoff');
+  const {decodeInput}=require(root+'/lib/native/PanelActions');
+  const event=Buffer.alloc(13);event.set([2,3,235]);
+  assert.equal(decodeInput(event).code,235);
+  assert.equal(decodeInput(event.subarray(0,11)),null);
+  event[1]=1;assert.equal(decodeInput(event),null);
+  const compile=firmware=>compileDesign(state,'p',{info:{...hardware.info,firmware}});
+  await assert.rejects(compile('0.3.368'),/0.3.369/);
+  const bytes=records((await compile('0.3.369')).wire).find(r=>r.kind===15).data;
+  assert.equal(bytes[3]&2,2);
+  assert.deepEqual([...bytes.subarray(14,18)],[1,5,9,14]);
+  assert.equal(bytes[18+14],15);
+  for(const bad of [[],['detail','on','dim','dim'],['off','none','none','junk'],Array(4),null]){
+   template.lampGestures=bad;
+   assert.match(Pages.check(state),/knopacties/);
+  }
+ });
+
  test(root+' translates a group control by media slot, covering intent and heating mode',()=>{
   const member=(id,fields)=>({id,name:id,...fields});
   const mediaA=member('a',{actions:['toggle|a|speaker_playing',null,null,'on|a|speaker_next',null,'adjust|a|volume_set|-5','adjust|a|volume_set|5']});
@@ -625,6 +667,9 @@ test('Homey dispatches one confirmed group button to its two authorized controll
  const panel={id:'panel',count:3,pages:[{id:'lamps',enabled:true,devices:[local,foreign],
   deviceGroups:[{id:'garden',name:'Tuin',members:[local.id,foreign.id]}]}]};
  const state={panels:[panel],screens:[],modules:[],pageTemplates:[]};
+ panel.pages[0].templateId='lighting';
+ state.pageTemplates.push({id:'lighting',kind:'lamp',controls:Pages.defaultLampControls,fields:[],lampGestures:['detail','toggle','hueUp','dim']});
+ local.hue=local.id.replace('onoff','light_hue');
  const stored={panel:{state,active:true,native:{token:'deadbeef',values:[{source:foreign.status,peerId:'ha'}]}}};
  const writes=[];
  t.mock.method(peers,'readTemplatePower',async (_settings,body)=>{
@@ -639,6 +684,9 @@ test('Homey dispatches one confirmed group button to its two authorized controll
  for(const [idx,code] of [[1,10],[2,19]])
   assert.equal(await input.handleButton(physical,{id:'panel',idx,code,page:1,context:Pages.WIDE_DEVICE_CONTEXT,event:'click'}),true);
  assert.deepEqual(writes,['on|'+local.id,'turn_on','off|'+local.id,'turn_off']);
+ for(const code of [234,235])
+  assert.equal(await input.handleButton(physical,{id:'panel',idx:2,code,page:1,context:Pages.WIDE_DEVICE_CONTEXT,event:'click'}),code===235);
+ assert.deepEqual(writes.slice(4),['adjust|'+local.hue+'|'+15/360]);
 });
 
 test('Homey drops repeated volume steps while a write is in progress and keeps ordinary taps',async()=>{

@@ -175,6 +175,22 @@ class TestStudioPeers(IsolatedAsyncioTestCase):
         await studio.button_actions.run_gesture(panel, applied, 1, 5, "click", WIDE_DEVICE_CONTEXT + 1, 19)
         self.assertEqual(calls, [(panel, lamps[1]["power"])] * 2)
 
+        # Only the second group member supports this assigned color direction.
+        model = applied["state"]["pageTemplates"][0]
+        model.update(kind="lamp", lampGestures=["detail", "toggle", "hueUp", "dim"])
+        target = applied["state"]["panels"][0]["pages"][0]
+        target["deviceGroups"] = [{"id": "pair", "members": [lamp["id"] for lamp in lamps]}]
+        lamps[1]["hue"] = lamps[1]["id"].split("|")[0] + "|light_hue"
+        studio.source_actions = SimpleNamespace(repeat_busy=lambda _: False)
+        calls.clear()
+        for code in (234, 235):
+            await studio.button_actions.run_gesture(panel, applied, 1, 3, "click", WIDE_DEVICE_CONTEXT, code)
+        self.assertEqual(calls, [(panel, "adjust|" + lamps[1]["hue"] + "|" + str(15 / 360))])
+        model["lampGestures"][2] = "tintUp"
+        lamps[1]["temperature"] = lamps[1]["id"].split("|")[0] + "|light_temperature"
+        await studio.button_actions.run_gesture(panel, applied, 1, 3, "click", WIDE_DEVICE_CONTEXT, 237)
+        self.assertEqual(calls[-1], (panel, "adjust|" + lamps[1]["temperature"] + "|" + str(100 / 4300)))
+
     async def test_shared_placement_requires_the_grant_and_both_open_revisions(self):
         studio = object.__new__(Studio)
         studio.data = {"studioPeers": {"homey-a": {"address": "192.168.1.20"},

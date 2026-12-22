@@ -55,6 +55,8 @@ test('Room reads and controls share the existing lighting template and reflect a
    assert.equal(write.id,group);
    assert.ok(write.body[field]);
   }
+  await hue.control('adjust|'+device.id+'|light_saturation|10');
+  assert.ok(writes.pop().body.color);
   room.children=[b.owner];
   await assert.rejects(hue.control('adjust|'+device.id+'|light_hue|0.04'));
   room.children=[];
@@ -190,3 +192,23 @@ for(const root of ['../vendor/studio','../../homey-app']){
   }
  });
 }
+
+test('Desktop dispatches only the configured colour step to compatible lamps once',async()=>{
+ const Actions=require('../src/features/panel-control/DesktopButtonActions.cjs');
+ const devices=[1,2].map(n=>{
+  const id='studio-light-room:hue-1234567890abcdef-00000000-0000-0000-0000-00000000000'+n+'|onoff';
+  return {id,status:id,actions:['toggle|'+id,null,null,null,null]};
+ });
+ devices[1].hue=devices[1].status.replace('onoff','light_hue');
+ const page={enabled:true,templateId:'lights',devices,deviceGroups:[{id:'g',name:'Pair',members:devices.map(d=>d.id)}]};
+ const state={panels:[{id:'p',count:3,pages:[page]}],pageTemplates:[{id:'lights',kind:'lamp',lampGestures:['on','off','hueUp','dim']}]};
+ const writes=[];
+ const runtime={data:{nativeApplied:{p:{state,token:'deadbeef'}}},hue:{control:action=>writes.push(action)}};
+ const actions=new Actions(runtime,{native:{serial:(_id,fn)=>fn(),readDesign:()=>Buffer.from('deadbeef','hex')}});
+ for(const code of [234,235,235]){
+  const frame=Buffer.alloc(13);
+  frame.set([1,3,code,code]);
+  await actions.handleInput('p',frame);
+ }
+ assert.deepEqual(writes,['adjust|'+devices[1].hue+'|'+15/360]);
+});

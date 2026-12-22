@@ -32,6 +32,11 @@ function configuredActions(state,panel){
   for(const device of page.devices||[]){
    for(const action of device.actions||[])result.add(action);
    if(kind==='lamp'){
+    if(template.lampGestures){
+     const codes=new Set(template.lampGestures.flatMap(choice=>[Pages.lampPressCode(choice),Pages.lampPressCode(choice,true)]));
+     for(const code of codes)for(const {action} of Pages.lampPressCommands(device,code))result.add(action);
+     if(codes.has(240))for(const direction of [-1,1])result.add(Pages.lampModeAction(device,'on',direction));
+    }
     for(const mode of Pages.lampSupportedModes(device,panel,template.lampLayout).filter(Boolean)){
      for(const direction of [-1,0,1])if(direction||mode==='on')
       result.add(Pages.lampModeAction(device,mode,direction));
