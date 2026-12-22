@@ -969,7 +969,7 @@ function pageKeySections(p,pg){
  const selected=sheetKeySelected(pg)?more:panelDesign.slot;
  const fields=DevicePages.navigationKeys(p).map((_,index)=>{
   const label=panelKeyLabel(index);
-  if(index===more)return [String(index),label,index===selected?sheetAppearanceFields(p,pg):'',studioT('Meer')];
+  if(index===more)return [String(index),label,index===selected?sheetAppearanceFields(p,pg):''];
   return [String(index),label,index===selected?inspectButton(p,pg,panelPart(p,pg,index)):''];
  });
  return screenEditorSections('page-keys',fields,{initialSection:selected<0?null:String(selected)});

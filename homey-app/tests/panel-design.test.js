@@ -645,9 +645,12 @@ for(const edition of editions){
   assert.equal(face(child).icon,'next');
   await ui.panelDesignAction({},'select',String(p.count*2));
   assert.equal(ui.page(),root);
-  assert.match(fields(),/data-screen-section="4" open[^]*Meer[^]*data-screen-section="appearance" open/);
+  const moreHeading=/<summary>Knoppenbalk 2 · Linkerknop<\/summary>/;
+  assert.match(fields(),moreHeading);
+  assert.match(fields(),/data-screen-section="4" open[^]*data-screen-section="appearance" open/);
   await ui.panelDesignAction({isConnected:true},'test-key','click');
   assert.equal(ui.page(),child);
+  assert.match(fields(),moreHeading);
   assert.match(fields(),/data-sheet-label value="" placeholder="2 \/ 2"/);
   ui.openIconPicker=(target,select)=>{assert.equal(target,'sheet-icon');select('sun');};
   await ui.panelDesignAction({},'sheet-icon');
@@ -794,7 +797,7 @@ for(const edition of editions){
   assert.equal(DevicePages.shortcutFace(ui.state,p,ui.page(),7),undefined);
  });
  test(edition+' reserves lower left, preserves the existing key and cycles only the bars',async()=>{
-  for(const slots of [[2],[1,3],[1,2,3,4,5]]){
+  for(const slots of [[2],[1,3],[1,2,3],[1,2,3,4,5]]){
    const {ui,p,pg}=fixture();
    p.count=slots.length;
    p.barSlots=slots;
@@ -827,7 +830,9 @@ for(const edition of editions){
    assert.equal(moved.design.tripleActions[moved.side],'next');
    assert.equal(ui.page().navigation[moved.button].gesture,'double');
    sheetPalette(ui);
-   assert.equal(ui.panelInspector(p,ui.page(),true).match(/screen-editor-page-keys/g).length,slots.length*2+2);
+   const overview=ui.panelInspector(p,ui.page(),true);
+   assert.equal(overview.match(/screen-editor-page-keys/g).length,slots.length*2+2);
+   assert.ok(overview.includes(`<summary>Knoppenbalk ${slots.length} · Linkerknop</summary>`));
    await testNextSheet(ui,p);
    assert.equal(ui.page(),root);
    await ui.panelDesignAction({},'screen-settings');
