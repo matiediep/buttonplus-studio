@@ -29,6 +29,7 @@ class VehicleTest(unittest.IsolatedAsyncioTestCase):
     async def test_confirmed_controls(self):
         """Only issue a command for the intended switch and a matching placement token."""
         template = {"kind": "car", "id": "a", "device": "ha-device:ev",
+                    "fields": {"charging": "onoff.switch.ev_charging"},
                     "controls": {"heat": "onoff.switch.ev_preheating", "charge": "onoff.switch.ev_charging"}}
         panel = {"id": "p", "count": 1, "pages": [{"enabled": True, "id": "one", "templateId": "a"}]}
         applied = {"token": "01020304", "state": {"panels": [panel], "pageTemplates": [template]}}
@@ -38,13 +39,21 @@ class VehicleTest(unittest.IsolatedAsyncioTestCase):
             devices=SimpleNamespace(reading=lambda _: (None, live)), automation=SimpleNamespace(control_entity=control),
             transport=SimpleNamespace(lock=lambda _: asyncio.Lock(), status=AsyncMock(return_value=bytes.fromhex(applied["token"]))))
         handler = ButtonActions(studio)
-        await handler.run_gesture("p", applied, 1, 1, "click")
+        await handler.run_gesture("p", applied, 1, 3, "click")
         control.assert_awaited_once_with("ha-device:ev|onoff.switch.ev_preheating", "on")
-        await handler.run_gesture("p", applied, 1, 2, "click")
+        await handler.run_gesture("p", applied, 1, 4, "click")
         control.assert_awaited_with("ha-device:ev|onoff.switch.ev_charging", "toggle")
+        panel.update(count=3, barSlots=[1, 3, 4])
+        for number in (1, 2, 4, 10):
+            await handler.run_gesture("p", applied, 1, number, "click")
+        self.assertEqual(control.await_count, 2)
+        for number, action in ((7, "on"), (8, "off")):
+            await handler.run_gesture("p", applied, 1, number, "click")
+            control.assert_awaited_with("ha-device:ev|onoff.switch.ev_charging", action)
+        panel.update(count=1, barSlots=[1])
         live["value"] = None
-        await handler.run_gesture("p", applied, 1, 2, "click")
+        await handler.run_gesture("p", applied, 1, 4, "click")
         live["value"] = True
         applied["token"] = "00000000"
-        await handler.run_gesture("p", applied, 1, 2, "click")
-        self.assertEqual(control.await_count, 2)
+        await handler.run_gesture("p", applied, 1, 4, "click")
+        self.assertEqual(control.await_count, 4)

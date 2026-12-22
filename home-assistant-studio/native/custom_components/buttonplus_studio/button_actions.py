@@ -530,11 +530,25 @@ class ButtonActions:
             item["id"] == slot and item["type"] in (2, 3) for item in connectors
         )
         vehicle = next((t for t in state.get("pageTemplates", ()) if t.get("kind") == "car"
-                        and t.get("id") == selected.get("templateId")), None) if main and not context else None
+                        and t.get("id") == selected.get("templateId")), None) if not context else None
         if vehicle:
-            if gesture != "click" or button not in (1, 2):
+            # Match CarTemplate.keys using physical connector numbers, including gaps.
+            bars = configuration.get("barSlots") or list(range(1, configuration["count"] + 1))
+            first = bars[0] if bars else 0
+            if (bars and main) or (not bars and not main):
                 return
-            role = "heat" if button == 1 else "charge"
+            if slot == first and button % 2 and gesture == "click":
+                role, command = "heat", "on"
+            elif len(bars) >= 3 and slot == bars[1] and gesture == "click":
+                role, command = "charge", "on" if button % 2 else "off"
+            elif len(bars) < 3 and slot == first and not button % 2:
+                role = "charge"
+                split = vehicle["controls"].get(role) != vehicle.get("fields", {}).get("charging")
+                if gesture != "click" and not (split and gesture == "longpress"):
+                    return
+                command = ("on" if gesture == "click" else "off") if split else "toggle"
+            else:
+                return
             capability = vehicle["controls"].get(role)
             if not capability or not capability.startswith("onoff.switch."):
                 return
@@ -542,7 +556,7 @@ class ButtonActions:
             _, current = self.studio.devices.reading(source)
             if not current or not current.get("setable") or not isinstance(current.get("value"), bool):
                 return
-            face = {ACTION_FIELDS["click"]: ["on|" + source, "toggle|" + source]}
+            face = {ACTION_FIELDS[gesture]: [command + "|" + source] * 2}
         elif context:
             if not main:
                 return

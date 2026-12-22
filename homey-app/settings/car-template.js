@@ -13,16 +13,16 @@
   lock:/^(locked|is_locked|door_locked|doors_locked|central_lock|lock_status|door_lock|lock|car_lock)$/,
   driving:/^(driving|is_driving|vehicle_moving|moving|is_moving)$/,
   speed:/^(measure_speed|speed|vehicle_speed|measure_polestar_speed)$/,
-  plug:/^(onoff_connector|measure_plug_status|fiat_vehicle_state_plugged_in|charging_cable(_connected)?|cable_connected|charger_connected|plugged_in|is_plugged_in|plug_connected|charging_plug|charge_cable(_connected)?|plug_status)$/,
-  charging:/^(onoff_charging|ev_charging_state|evcharger_charging|charging|is_charging|measure_charging_status|battery_charging|charge_status|charging_status|charging_state|text_charging_status|charger|charge)$/,
+  plug:/^(is_plug_connected|onoff_connector|measure_plug_status|fiat_vehicle_state_plugged_in|charging_cable(_connected)?|cable_connected|charger_connected|plugged_in|is_plugged_in|plug_connected|charging_plug|charge_cable(_connected)?|plug_status)$/,
+  charging:/^(remote_battery_charge|onoff_charging|ev_charging_state|evcharger_charging|charging|is_charging|measure_charging_status|battery_charging|charge_status|charging_status|charging_state|text_charging_status|charger|charge)$/,
   power:/^(measure_power(_charge|_charging)?|measure_charge_power|measure_charging_power|charging_power|charge_power|charger_power|measure_polestar_power)$/,
-  goal:/^(target_polestar_charge_limit|charge_limit|target_soc|charge_target|charging_target|battery_target|target_state_of_charge|charging_limit|measure_max_soc|charge_limit_soc)$/,
-  remaining:/^(time_to_full_charge|measure_charging_remaining_time|remaining_charging_time|charging_time_remaining|remaining_charge_time|time_to_charge_limit|charge_time_remaining|charging_remaining_time|time_to_full|time_to_target_soc)$/,
-  warning:/^(alarm_generic|warning|vehicle_warning|warning_message|vehicle_warnings|vehicle_alert|warning_light|malfunction|check_control_messages)$/,
+  goal:/^(measure_charge_target_num|target_polestar_charge_limit|charge_limit|target_soc|charge_target|charging_target|battery_target|target_state_of_charge|charging_limit|measure_max_soc|charge_limit_soc)$/,
+  remaining:/^(measure_remaining_charge_time|time_to_full_charge|measure_charging_remaining_time|remaining_charging_time|charging_time_remaining|remaining_charge_time|time_to_charge_limit|charge_time_remaining|charging_remaining_time|time_to_full|time_to_target_soc)$/,
+  warning:/^(alarm_warning_light|alarm_generic|warning|vehicle_warning|warning_message|vehicle_warnings|vehicle_alert|warning_light|malfunction|check_control_messages)$/,
   tyre:/^(alarm_tire_pressure|alarm_polestar_tyre_pressure|tyre_pressure_warning|tire_pressure_warning|low_tire_pressure)$/,
-  heat:/^(onoff_climate|onoff_precond|climate_control|preconditioning|precondition|preheat|preheating|parking_climate|climate|air_conditioning|climatization|climatisation|climate_active|hvac|climate_control_active)$/,
+  heat:/^(remote_climatisation_v3|is_climating|onoff_climate|onoff_precond|climate_control|preconditioning|precondition|preheat|preheating|parking_climate|climate|air_conditioning|climatization|climatisation|climate_active|hvac|climate_control_active)$/,
  };
- const actions={warm:/^(start_precond|start_preconditioning|start_preheating|start_climate|climate_start_simple|start_airco|start_hvac|startairco_my(citroen|ds|opel|peugeot))$/,
+ const actions={warm:/^(ev_start_climatisation|start_precond|start_preconditioning|start_preheating|start_climate|climate_start_simple|start_airco|start_hvac|startairco_my(citroen|ds|opel|peugeot))$/,
   start:/^(charge_start|start_charging|start_charge|startcharging_my(citroen|ds|opel|peugeot))$/,
   stop:/^(charge_stop|stop_charging|stop_charge|stopcharging_my(citroen|ds|opel|peugeot))$/};
  /** Only unambiguous device cards with no parameters can be invoked. */
@@ -71,9 +71,11 @@
    if(!role)continue;
    const control=c.type==='boolean'&&c.setable===true&&(!ha||c.id.startsWith('onoff.switch.'));
    if(control&&role==='heat')candidates.heat.push(c.id);
-   if(control&&role==='charging'&&c.getable)candidates.charge.push(c.id);
+   if(control&&role==='charging'&&(c.getable||c.id==='remote_battery_charge'))candidates.charge.push(c.id);
    if(!c.getable)continue;
-   const score=role==='charging'&&c.id==='ev_charging_state'?3:control?2:1;
+   // A remote command may retain its last request even when charging has ended.
+   if(/^remote_/.test(c.id))continue;
+   const score=c.id==='ev_charging_state'||c.id==='is_climating'?3:control?2:1;
    if((rank[role]||0)>=score)continue;
    fields[role]=c.id;rank[role]=score;
   }
@@ -112,18 +114,29 @@
  /** Charge details exist independently of writable actions. */
  const detail=t=>!!(t.controls?.charge||t.controls?.start||t.controls?.stop||
   ['charging','power','goal','remaining','plug'].some(key=>t.fields?.[key]));
- /** Keep physical operations on the same display keys in either view. */
+ /** Assign controls to the first bars and reserve the last right key for Back. */
  function keys(panel,t){
-  const c=t.controls||{},bar=panel.count?(panel.barSlots?.[0]||1)*2:0;
+  const c=t.controls||{},slots=panel.barSlots?.length===panel.count?panel.barSlots:Array.from({length:panel.count},(_,i)=>i+1);
+  const first=(slots[0]||0)*2,last=(slots.at(-1)||0)*2;
+  const wide=slots.length>=3,nav=slots.length>=2?'click':'double';
   const list=[];
-  if(c.heat||c.warm)list.push({button:1,gesture:'click',role:c.heat?'heat':'warm',name:'Voorverwarmen',icon:'car-heating'});
-  if(c.charge||c.start||c.stop)list.push({button:2,gesture:'click',role:c.charge?'charge':c.start?'start':'stop',
-   name:c.charge?'Laden aan/uit':c.start?'Start laden':'Stop laden',icon:'car-charging'});
-  if(!c.charge&&c.start&&c.stop)list.push({button:2,gesture:'longpress',role:'stop',name:'Stop laden'});
-  if(detail(t))list.push({button:bar+1,gesture:bar?'click':'double',view:'charge',name:'Laden',icon:'car-charging',color:'#8EE9BB'});
-  list.push({button:bar+2,gesture:bar?'click':'double',back:true,name:'Terug',icon:'back',color:'#FFC38D'});
+  if(c.heat||c.warm)list.push({button:first+1,gesture:'click',role:c.heat?'heat':'warm',name:'Voorverwarmen',icon:'car-heating',color:'#FFD284'});
+  const split=c.charge&&c.charge!==t.fields?.charging;
+  const charge=wide?slots[1]*2+1:first+2;
+  if(c.charge||c.start||c.stop){
+   const toggle=c.charge&&!wide&&!split;
+   const stop=!c.charge&&!c.start;
+   list.push({button:charge,gesture:'click',role:c.charge?'charge':stop?'stop':'start',
+    name:toggle?'Laden aan/uit':stop?'Stop laden':'Start laden',icon:stop?'pause':'car-charging',
+    color:stop?'#FF998E':'#8EE9BB',command:toggle?'toggle':stop?'off':'on'});
+   if(c.charge&&!toggle||!c.charge&&c.start&&c.stop)
+    list.push({button:wide?charge+1:charge,gesture:wide?'click':'longpress',role:c.charge?'charge':'stop',
+     command:'off',name:'Stop laden',icon:'pause',color:'#FF998E'});
+  }
+  if(detail(t))list.push({button:wide?first+2:last+1,gesture:nav,view:'charge',name:'Laaddetails',icon:'charging',color:'#89D7FF'});
+  list.push({button:last+2,gesture:nav,back:true,name:'Terug',icon:'back',color:'#FFC38D'});
   for(const key of list)if(key.role==='heat'||key.role==='charge')
-   key.action=[key.role==='heat'?'on':'toggle',t.device,c[key.role]].join('|');
+   key.action=[key.command||'on',t.device,c[key.role]].join('|');
   return list;
  }
  /** Build the two 320 × 240 screens from the same supported readings. */
@@ -140,7 +153,7 @@
    else out.push({...base,type:'value',showLabel:false,showUnit:k!=='power',rounding:k==='remaining'?null:0,...(['battery','goal'].includes(k)?{unit:'%'}:{}),...(k==='power'?{valueFormat:'battery-positive'}:{})});
   };
   const bool=(yes,no)=>({true:yes,false:no});
-  const state={...bool('Laadt','Laadt niet'),charging:'Laadt',plugged_in_charging:'Laadt',plugged_in_paused:'Gepauzeerd',plugged_in_stopped:'Gestopt',unplugged:'Kabel los',charging_paused:'Gepauzeerd',paused:'Gepauzeerd',plugged_in:'Aangesloten',disconnected:'Kabel los',not_charging:'Laadt niet',fully_charged:'Volgeladen',charged:'Volgeladen',stopped:'Gestopt',idle:'Inactief'};
+  const state={...bool('Laadt','Laadt niet'),charging:'Laadt',plugged_in_charging:'Laadt',plugged_in_paused:'Gepauzeerd',plugged_in_stopped:'Gestopt',plugged_out:f.plug?'Laadt niet':'Kabel los',plugged_in_discharging:'Ontladen',unplugged:'Kabel los',charging_paused:'Gepauzeerd',paused:'Gepauzeerd',plugged_in:f.plug?'Laadt niet':'Aangesloten',disconnected:'Kabel los',not_charging:'Laadt niet',fully_charged:'Volgeladen',charged:'Volgeladen',stopped:'Gestopt',idle:'Inactief'};
   const mapped={home:bool('Thuis','Weg'),lock:{...bool('Afgesloten','Open'),locked:'Afgesloten',unlocked:'Open'},driving:bool('Rijdt','Staat stil'),
    plug:{...bool('Aangesloten','Kabel los'),connected:'Aangesloten',disconnected:'Kabel los'},charging:state,heat:bool('Klimaat aan','Klimaat uit'),tyre:bool('Bandenspanning laag','Bandenspanning OK')};
   icon(charging?'car-charging':'car-color',10,3,33);
@@ -148,18 +161,20 @@
   if(charging)value('charging',166,8,144,26,17,green,'center',state);
   else if(f.home||f.location)value(f.home?'home':'location',204,7,111,28,16,blue,'center',f.home?mapped.home:null);
   const rows=(charging?['goal','power','remaining','plug']:['lock',f.driving?'driving':'speed','plug','heat']).filter(k=>f[k]);
-  const cx=rows.length?77:160;
+  const ops=keys(panel,t),hold=ops.find(k=>k.gesture==='longpress');
+  const stretch=charging&&panel.count>=2&&!hold;
+  const cx=rows.length?77:160,cy=stretch?133:106;
   if(f.battery){
-   out.push({type:'mediaMap',source:source('battery'),meter:{style:'car-ring',min:0,max:100},options:[],fallback:{hidden:true},color:green,...box(cx-66,40,132,132)});
-   value('battery',cx-50,f.range?76:86,100,39,32);
+   out.push({type:'mediaMap',source:source('battery'),meter:{style:'car-ring',min:0,max:100},options:[],fallback:{hidden:true},color:green,...box(cx-66,cy-66,132,132)});
+   value('battery',cx-50,cy-(f.range?30:20),100,39,32);
   }
-  value('range',cx-50,f.battery?114:84,100,27,19,blue);
+  value('range',cx-50,cy+(f.battery?8:-22),100,27,19,blue);
   const titles={goal:'Laaddoel',power:'Vermogen',remaining:'Resterend',speed:'Snelheid'};
   const images={lock:'lock',plug:'charging',driving:'car-color',heat:'temperature'};
   const left=f.battery||f.range?149:16,width=308-left;
-  const step=Math.min(48,132/rows.length);
+  const step=Math.min(48,(stretch?184:132)/rows.length);
   rows.forEach((k,i)=>{
-   const y=Math.round(106+step*(i-rows.length/2));
+   const y=Math.round(cy+step*(i-rows.length/2));
    if(titles[k]){
     out.push(label(translate(titles[k]),left,y,width,15,13,look.off,'center'));
     value(k,left,y+14,width,step-13,Math.min(23,step-14),k==='goal'?yellow:green);
@@ -178,15 +193,22 @@
    value('charging',12,168,f.power?145:296,25,17,green,'center',state);
    value('power',f.charging?161:12,168,f.charging?148:296,25,18,green);
   }
-  const ops=keys(panel,t);
+  if(panel.count){
+   if(panel.count===1)out.push(label(ops.filter(k=>k.gesture==='double').map(k=>'2× '+translate(k.name)).join('         '),5,211,310,24,15,blue,'center'));
+   else if(!charging&&status&&f.power)value('power',10,198,hold?135:300,32,21,green);
+   if(hold)out.push(label(translate('Lang')+' '+translate(hold.name),145,192,170,20,14,yellow,'center'));
+   return out;
+  }
   for(const side of [1,2]){
    const x=side===1?10:165,primary=ops.find(k=>k.button===side&&k.gesture==='click');
-   const extra=ops.find(k=>k.button===side&&k.gesture!=='click');
+   const extra=ops.find(k=>k.button===side&&k.gesture==='double');
+   const stacked=side===2&&hold;
    if(primary){
     icon(primary.icon,x,201,30);
-    out.push(label(translate(primary.name),x+32,extra?196:200,113,extra?21:30,15,side===1?yellow:green,'center'));
+    out.push(label(translate(primary.name),x+32,stacked?191:196,113,20,15,side===1?yellow:green,'center'));
    }
-   if(extra)out.push(label((extra.gesture==='double'?'2× ':translate('Lang')+' ')+translate(extra.name),x,primary?217:202,145,20,14,look.off,'center'));
+   if(stacked)out.push(label(translate('Lang')+' '+translate(hold.name),x,211,145,14,12,yellow,'center'));
+   if(extra)out.push(label('2× '+translate(extra.name),x,stacked?224:216,145,16,14,look.off,'center'));
   }
   return out;
  }

@@ -312,6 +312,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         return id;
       };
       const overview=screen(false);
+      for(const key of keys)if(!key.back)key.buttonCaption=translate(key.name);
       detailViews.set(page.id,{overview,charge:DevicePages.car.detail(template)?screen(true):undefined,keys,ledColor:look.on});
       return {...page,screen:overview};
     }
@@ -970,9 +971,13 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         }
       }
     }
-    if(energy)for(const {button,gesture,icon,color,glyph} of energy.keys){
+    if(energy)for(const {button,gesture,icon,color,glyph,buttonCaption} of energy.keys){
       if(button<=2||gesture!=='click')continue;
       const {iconY,iconHeight,iconSize}=DevicePages.mediaControlLayout;
+      if(buttonCaption){
+        views[button]=templateKey(buttonCaption,wireIcon(icon),color,'#F3F7F8',48);
+        continue;
+      }
       views[button]={type:5,objects:[glyph?
         {type:'text',text:glyph,color,x:4,y:iconY,width:152,height:iconHeight,size:70}:
         {type:'icon',icon:wireIcon(icon),color,x:4,y:iconY,width:152,height:iconHeight,size:iconSize}]};

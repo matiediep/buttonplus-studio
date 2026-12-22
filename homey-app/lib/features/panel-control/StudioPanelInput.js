@@ -274,10 +274,10 @@ class StudioPanelInput {
     }
     const page = panel?.pages.filter(page=>page.enabled)[message.page-1];
     if (!page) return false;
-    const pageLink=!message.context&&DevicePages.navigationEntry(page,message.idx+1);
+    const pageLink=!message.context&&DevicePages.activeNavigationEntry(a.state,panel,page,message.idx+1);
     if (pageLink&&(pageLink.gesture===message.event||pageLink.gesture==='longpress'&&message.event==='repeat')) return true;
     const template=DevicePages.resolve(a.state,page.templateId);
-    if(!message.context&&template?.kind==='car'&&mainConnector){
+    if(!message.context&&template?.kind==='car'){
       const key=DevicePages.car.keys(panel,template).find(k=>k.button===message.idx+1&&k.gesture===message.event);
       if(!key?.role)return Boolean(key);
       const role=key.role, cap=template.controls[role], api=this.studio.app.api;
@@ -287,8 +287,8 @@ class StudioPanelInput {
         if(role==='heat'||role==='charge'){
           const live=DevicePages.car.describe({...device,id:device.id,driverId:device.driverId,class:device.class,
             capabilities:Object.values(device.capabilitiesObj||{})});
-          if(live?.controls[role]!==cap||role==='charge'&&typeof device.capabilitiesObj[cap]?.value!=='boolean')return false;
-          return this.runGestureAction(d,message,[role==='heat'?'on':'toggle',device.id,cap].join('|'));
+          if(live?.controls[role]!==cap||key.command==='toggle'&&typeof device.capabilitiesObj[cap]?.value!=='boolean')return false;
+          return this.runGestureAction(d,message,key.action);
         }
         const id='homey:device:'+device.id+':'+cap;
         const card=await api.flow.getFlowCardAction({id});
