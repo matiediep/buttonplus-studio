@@ -176,6 +176,10 @@ void button_views_show_media_overview(const device_list_view *shell,const device
 
 // Resolves media values against the active button view context.
 static const char *button_value(uint16_t id) {
+    if (id==VIEW_CONTEXT_STATUS && room_link_status) {
+        const char member=media_group_member_state(room_link_status,room_link_index);
+        return member=='1'?"1":member=='0'?"0":NULL;
+    }
     if (id==VIEW_CONTEXT_STATUS && context_status) return playback_face_value();
     if (id==VIEW_CONTEXT_SELECTION && context_wire && context_selection && context_selection<=5)
         return (const char *const[]){"1","2","3","4","5"}[context_selection-1];
@@ -183,6 +187,7 @@ static const char *button_value(uint16_t id) {
 }
 // Maps the media status placeholder to the active device's value ID.
 static uint16_t button_media_id(uint16_t id) {
+    if (id==VIEW_CONTEXT_STATUS && room_link_status) return room_link_status;
     return id == VIEW_CONTEXT_STATUS && context_status ? context_status : id;
 }
 
@@ -508,7 +513,8 @@ const uint8_t *button_views_objects(const button_view *view) {
 // Reads the next free-layout object using the active button context.
 bool button_views_next_object(const button_view *view, const uint8_t **cursor, view_object *object) {
     if (!*cursor || !button_view_format_read_object(cursor,view->objects_end,object,&live_values,NULL)) return false;
-    if (room_link_status && object->type==VIEW_OBJECT_ICON && object->asset==room_link_icon &&
+    // Only legacy static faces rely on asset substitution. A media map already chose its icon.
+    if (room_link_status && !object->value_id && object->type==VIEW_OBJECT_ICON && object->asset==room_link_icon &&
             media_group_member_state(room_link_status,room_link_index)=='1')
         object->asset=room_unlink_icon;
     return true;

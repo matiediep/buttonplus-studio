@@ -19,6 +19,19 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
  vm.runInContext(fs.readFileSync(root+'/settings/device-pages-ui.js','utf8'),context);
  const render=vm.runInContext('lampOverviewMarkup',context);
 
+ test(`${relative} keeps player overrides and the badge independent on every overview size`,()=>{
+  const legacy=DevicePages.templateStyle({kind:'media',appearance:{icon:'heart'}});
+  assert.equal(DevicePages.mediaPlayerIcon('tv',legacy),'heart');
+  const style=DevicePages.templateStyle({kind:'media',appearance:{icon:'heart',speakerIcon:'sun',tvIcon:'snow',
+   groupIcon:'play',groupButtonIcon:'music',groupBadgeIcon:'pause'}});
+  for(const slots of [4,8]){
+   const html=render('Audio','1 / 1',[{name:'Music',icon:'speaker',group:1},{name:'Video',icon:'tv'}],false,'media',style,slots);
+   assert.match(html,/data-icon="sun"/);
+   assert.match(html,/data-icon="snow"/);
+   if(slots===4)assert.match(html,/data-icon="pause"/);
+   assert.doesNotMatch(html,/data-icon="(heart|music|play)"/);
+  }
+ });
  test(`${relative} places one representative per live audio group before solo players`,()=>{
   const membership=[0,1,2,1,2,0,3,1];
   const players=membership.map((group,id)=>({group,id}));

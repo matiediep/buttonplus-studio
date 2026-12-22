@@ -408,7 +408,7 @@ function extendedOverviewMarkup(name,sheet,rooms,slots,style,media){
    const {x,y,width,height}=DevicePages.extendedOverviewCard(index,slots);
    const color=media&&mediaGroupColor(room.group);
    return `<div class="visual-extended-overview-card" style="left:${x/3.2}%;top:${y/2.4}%;width:${width/3.2}%;height:${height/2.4}%;background:${color||(room.on?style.cardOn:style.card)}">
-    <span title="${esc(room.name)}">${esc(room.name)}</span><span>${iconImage(style.icon||room.icon,style.accent)}<span style="color:${room.statusColor||style.text}">${esc(room.reading||'—')}</span></span></div>`;
+    <span title="${esc(room.name)}">${esc(room.name)}</span><span>${iconImage(media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,style.accent)}<span style="color:${room.statusColor||style.text}">${esc(room.reading||'—')}</span></span></div>`;
   }).join('')}</div>`;
 }
 
@@ -424,9 +424,9 @@ function lampOverviewMarkup(name,sheet,rooms,nextHint=false,layout='tiles',style
    const color=active?on:off;
    const title=esc(media?room.name:DevicePages.lampOverviewName(room.name));
    const reading=esc(room.reading===null?'':room.reading||'—');
-   const group=media?mediaGroupBadgeMarkup(room.group,style.accent,style.groupIcon):'';
+   const group=media?mediaGroupBadgeMarkup(room.group,style.accent,style.groupBadgeIcon||style.groupIcon):'';
    const groupColor=media&&mediaGroupColor(room.group);
-   const deviceIcon=iconImage(style.icon||room.icon,style.muted);
+   const deviceIcon=iconImage(media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,style.muted);
    const playbackIcon=media&&DevicePages.mediaPlaybackIcon(room.status);
    const status=room.statusColor?`<span class="visual-light-room-status" style="color:${room.statusColor}">${reading}</span>`:media?`<span class="visual-media-room-status"${playbackIcon?` role="img" aria-label="${reading}"`:''}>${
     playbackIcon?iconImage(active?style.iconOn||playbackIcon:style.iconOff||playbackIcon,color):reading}</span>`:
@@ -1042,7 +1042,9 @@ function bindPageTemplateAppearance(form,item){
    const cover=iconFields?.[index];
    const control=weatherControls?.[index];
    const face=style.energyFaces?.[key];
-   const icon=type==='media'?current[key]||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
+   const inherited=type==='media'&&(['tvIcon','speakerIcon'].includes(key)?current.icon:
+    ['groupButtonIcon','groupBadgeIcon','groupTitleIcon','linkIcon'].includes(key)?current.groupIcon:null);
+   const icon=type==='media'?current[key]||inherited||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
     face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
    const color=cover?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
    const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
@@ -3501,14 +3503,14 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template){
   };
   if(cursor.groups){
    content=`<section class="media-group-list" style="--media-card:${style.card};--media-card-on:${style.cardOn};--media-accent:${style.accent}" aria-label="${esc(studioT('Kamers koppelen'))}">
-    <h3>${esc(studioT('Kamers koppelen'))} · ${esc(item.name)}</h3>
+    <h3>${iconImage(style.groupTitleIcon||style.groupIcon||DevicePages.MEDIA_GROUP_ICON,style.accent)} ${esc(studioT('Kamers koppelen'))} · ${esc(item.name)}</h3>
     ${cursor.groupError?`<p role="alert">${esc(studioError(cursor.groupError))}</p>`:''}
     <div class="media-group-rooms">${cursor.groups.map(peer=>{
      const state=peer.linked==null?'Status onbekend':peer.linked?'Gekoppeld':'Los';
      const control=peer.linked?'Ontkoppelen':'Koppelen';
      return `<button type="button" class="media-group-room" data-linked="${peer.linked===true}" data-action="device-page-preview" data-value="media-group-row:${esc(peer.id)}"
       ${cursor.groupBusy||peer.linked==null?'disabled':''} aria-label="${esc(peer.name+' · '+studioT(state)+' · '+studioT(control))}">
-      <strong>${esc(peer.name)}</strong><span>${esc(studioT(state))}</span><span>${peer.linked==null?'':`<span aria-hidden="true">${iconImage((peer.linked?style.unlinkIcon:style.groupIcon)||DevicePages.mediaGroupActionIcon(peer.linked),style.accent)}</span>`} ${esc(studioT(control))}</span></button>`;
+      <strong>${esc(peer.name)}</strong><span>${esc(studioT(state))}</span><span>${peer.linked==null?'':`<span aria-hidden="true">${iconImage((peer.linked?style.unlinkIcon:style.linkIcon||style.groupIcon)||DevicePages.mediaGroupActionIcon(peer.linked),style.accent)}</span>`} ${esc(studioT(control))}</span></button>`;
     }).join('')}</div>
     ${cursor.groupBusy?`<p role="status">${esc(studioT('Status ophalen…'))}</p>`:''}
     <div class="row"><button type="button" data-action="device-page-preview" data-value="back" ${cursor.groupBusy?'disabled':''}>${esc(studioT('Terug'))}</button>
@@ -3541,7 +3543,7 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template){
    if(interactive&&!style.mediaControls&&groupedDetail&&!DevicePages.mediaKeys(p)[1]&&favoriteCatalogue.items.length)
     content+=`<button type="button" class="media-group-open" data-action="device-page-preview" data-value="media-favorites">${studioT('Favorieten')}</button>`;
    if(interactive&&!style.mediaControls&&!groupedDetail&&groups.length&&!DevicePages.mediaKeys(p)[4])
-    content+=`<button type="button" class="media-group-open" data-action="device-page-preview" data-value="media-groups" aria-label="${esc(studioT('Kamers koppelen'))}" title="${esc(studioT('Kamers koppelen'))}"><span aria-hidden="true">${iconImage(style.groupIcon||DevicePages.MEDIA_GROUP_ICON,style.accent)}</span></button>`;
+    content+=`<button type="button" class="media-group-open" data-action="device-page-preview" data-value="media-groups" aria-label="${esc(studioT('Kamers koppelen'))}" title="${esc(studioT('Kamers koppelen'))}"><span aria-hidden="true">${iconImage(style.groupButtonIcon||style.groupIcon||DevicePages.MEDIA_GROUP_ICON,style.accent)}</span></button>`;
   }
  }else{
   const entries=membersOpen?group.members.map(device=>({device})):overview.entries;
@@ -3564,7 +3566,7 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template){
   if(membersOpen){
    if(options[layout.next])options[layout.next][0]='media-member-next';
    if(slots>1||sheet===sheets-1)options[layout.select.at(-1)]=
-    ['media-groups','Kamers koppelen',style.groupIcon||DevicePages.MEDIA_GROUP_ICON,style.accent,'lamp'];
+    ['media-groups','Kamers koppelen',style.groupButtonIcon||style.groupIcon||DevicePages.MEDIA_GROUP_ICON,style.accent,'lamp'];
   }
   const markup=lampOverviewMarkup(membersOpen?group.device.name:pg.name,`${sheet+1} / ${sheets}`,rooms,layout.next===2&&sheets>1,'media',style,slots);
   content=screenHTML({id:'media-preview',elements:[]},undefined,{content:markup,deviceNext:interactive&&sheets>1&&layout.next===2})+

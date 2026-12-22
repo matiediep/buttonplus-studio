@@ -117,10 +117,11 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const mediaFavorites=media&&(controls||mediaKeys[1]||groupDetails)&&firmwareBuild>=Pages.MEDIA_FAVORITES_BUILD&&page.devices.some(hasFavorites);
  const moreKey=mediaKeys[3]||mediaKeys[2];
  const groupBadges=mediaGroups&&firmwareBuild>=Pages.MEDIA_GROUP_BADGE_BUILD;
- const groupIcon=media&&template.appearance?.groupIcon?wireIcon(template.appearance.groupIcon):firmwareBuild>=Pages.MEDIA_GROUP_BADGE_BUILD?Pages.MEDIA_GROUP_ICON:'sync';
+ if(mediaGroups&&firmwareBuild<371&&(template.appearance?.linkIcon||template.appearance?.unlinkIcon))
+  throw Error('Eigen iconen voor koppelen en ontkoppelen vereisen paneelfirmware 0.3.371 of nieuwer.');
  const groupValue=device=>device.groups?.length?mediaRaw(Pages.mediaGroupSource(device.status)):0;
  const groupBadge=(x,y,valueId)=>({type:'mediaGroupBadge',x,y,width:40,height:22,size:15,color:style.accent,
-  valueId,textIcon:{icon:groupIcon,position:'before',color:style.accent}});
+  valueId,textIcon:{icon:style.groupBadgeIcon||groupIcon,position:'before',color:style.accent}});
  const favoriteImages=mediaFavorites&&firmwareBuild>=Pages.FAVORITE_ART_BUILD?
   page.devices.map(device=>Pages.mediaFavorites(device.favorites).map(item=>favoriteArt(device,item))):[];
  const artwork=favoriteImages.some(images=>images.some(Boolean));
@@ -165,6 +166,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const mediaRaw=source=>source?bind(source,{raw:true}):0;
  const style=Pages.templateStyle(template,state);
  for(const field of media?Pages.appearanceIconFields("media"):Pages.appearanceIcons)if(style[field])style[field]=wireIcon(style[field]);
+ const groupIcon=style.groupIcon||(firmwareBuild>=Pages.MEDIA_GROUP_BADGE_BUILD?Pages.MEDIA_GROUP_ICON:'sync');
  const mediaAccent=style.accent;
  const playbackIcons=[{value:playing,icon:style.iconOn||Pages.mediaPlaybackIcon('Speelt'),color:style.on},
   {value:paused,icon:style.iconOff||Pages.mediaPlaybackIcon('Gepauzeerd'),color:style.off}];
@@ -345,7 +347,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     else if(cover)main.push({...card,type:'rainChart',chartStyle:'level-fill',size:'auto',color:style.card,valueId:fullCoverCard,
      colorScale:{valueId:statusId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}});
     main.push({...text(card.x+7,card.y+3,124,18,cardTitle(deviceNames[i],124,14),style.text),size:14},
-     {...(cover?coverFace(device,statusId):icon(style.icon||(heat?'temperature':media?device.icon:'bulb'),0,0,style.accent)),
+     {...(cover?coverFace(device,statusId):icon(media?Pages.mediaPlayerIcon(device.icon,style):style.icon||(heat?'temperature':'bulb'),0,0,style.accent)),
       x:card.x+7,y:card.y+22,size:15,width:15,height:15});
     const reading={...text(card.x+27,card.y+21,105,19,'—',style.text,valueId||undefined),size:14};
     main.push(cover&&!valueId?{...reading,type:'mediaMap',valueId:statusId,fallback:{mode:'text',text:'—'},
@@ -377,7 +379,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     main.push({type:'mediaMap',...card,size:'auto',color:white,valueId,
      fallback:{imageId:cardImages[0]},options:[{value:playing,imageId:cardImages[1]},
       ...(style.customCardOn?[{value:on,imageId:cardImages[1]}]:[])]},
-     icon(style.icon||device.icon,card.x+8,card.y+18,style.muted),
+     icon(Pages.mediaPlayerIcon(device.icon,style),card.x+8,card.y+18,style.muted),
      playbackStatusIcon(valueId,card.x+card.width-8,card.y+16),
      playbackStatusText(valueId,card.x+card.width-8,card.y+16),
      ...lines.map((line,index)=>positionedText({...label,x:card.x+label.x,y:card.y+label.y+index*label.height},line,style.text)));
@@ -530,23 +532,24 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    playbackStatusIcon(2,302,18),
    {...text(24,92,272,41,'—',style.text,4),size:30,textAlign:'center'},
    {...text(28,74,264,22,'—',style.muted,5),size:16,textAlign:'center'},
-   {...text(volumeWaves?167:94,196,volumeWaves?69:132,37,'—',style.text,3),size:24,textAlign:volumeWaves?'left':'center'},
+   {...text(volumeWaves||style.volumeIcon?167:94,196,volumeWaves||style.volumeIcon?69:132,37,'—',style.text,3),size:24,textAlign:volumeWaves?'left':'center'},
+   style.volumeIcon?{...icon(style.volumeIcon,108,194,mediaAccent),width:40,height:40,size:40}:
    volumeWaves?{type:'rainChart',chartStyle:'volume-waves',valueId:3,x:96,y:193,width:64,height:42,size:'auto',color:mediaAccent}:
     {...icon('volume-up',101,205,mediaAccent),width:15,height:15},
    {...icon(style.lowerIcon||'minus',17,194,Pages.mediaVolumeDownColor),width:35,height:35,size:35},
    {...icon(style.raiseIcon||'plus',268,194,'#FFB979'),width:35,height:35,size:35},
    {...text(28,94,264,37,'—',style.text,6),size:30,textAlign:'center'},
   ];
-  ['play','heart','skip-back','skip-next',groupIcon].forEach((symbol,slot)=>{
+  ['play','heart','skip-back','skip-next',style.groupButtonIcon||groupIcon].forEach((symbol,slot)=>{
    const key=detailMediaKeys[slot];
-   if(key)detailKeys[key]=mediaNav(symbol);
+   if(key)detailKeys[key]=slot===4?mediaKey({type:'icon',icon:symbol}):mediaNav(symbol);
   });
   const mediaDetailView=(symbol,group)=>{
    const buttons={...detailKeys};
    if(detailMediaKeys[0]&&symbol==='tv')buttons[detailMediaKeys[0]]=mediaNav('power');
    if(detailMediaKeys[0]&&firmwareBuild>=MEDIA_PLAYBACK_BUTTON_BUILD)
     buttons[detailMediaKeys[0]]=playbackKey(symbol==='tv'?'power':'play');
-   const main=geometry([...detail,icon(style.icon||symbol,19,18,mediaAccent),playbackStatusText(2,302,18),
+   const main=geometry([...detail,icon(Pages.mediaPlayerIcon(symbol,style),19,18,mediaAccent),playbackStatusText(2,302,18),
     ...(groupBadges?[groupBadge(42,16,7)]:[]),
     ...(group&&firmwareBuild>=337?[{...text(36,162,248,22,({nl:'Groepsvolume',fr:'Volume du groupe',de:'Gruppenlautstärke',es:'Volumen del grupo'})[lang]||'Group volume',style.text),size:16,textAlign:'center'}]:[])]);
    if(group&&(controls?detailMediaKeys[4]:moreKey)){
@@ -557,6 +560,16 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    return section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount));
   };
   detailViews=['speaker','tv'].map(symbol=>mediaDetailView(symbol,false));
+  /** Keep empty categories hidden using the same context ID as the navigation labels. */
+  const browseHints=(labels,previous,next,valueId)=>labels.flatMap((label,index)=>{
+   const right=index===1,mark=right?next:previous,color=right?'#FFB979':Pages.mediaVolumeDownColor;
+   const box={...text(right?166:16,197,138,31,label,color,valueId),size:16,...(right?{textAlign:'right'}:{})};
+   if(!mark)return [box];
+   box.text=label.replace(/^‹ | ›$/g,'');
+   const image=icon(mark,right?286:16,203,color);
+   if(valueId)Object.assign(image,{type:'mediaMap',valueId,fallback:{icon:mark},options:[]});
+   return [image,{...box,x:right?166:40,width:114}];
+  });
   const favoriteView=(category,selected,withAll=false)=>{
    const copy={
     nl:['‹ Vorige','Volgende ›'],
@@ -567,8 +580,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    const main=geometry([
     icon(style[category?.id+'CategoryIcon']||category?.icon&&category!==Pages.allMediaFavorites&&category.icon||style.favoriteIcon||'heart',19,18,mediaAccent),{...text(47,14,firmwareBuild>=FAVORITE_COUNTER_BUILD?168:247,32,heading,style.text),size:23},
     {...text(22,77,276,86,empty,style.text,1),size:27,textAlign:'center'},
-    {...text(16,197,138,31,copy[0],Pages.mediaVolumeDownColor,category?3:undefined),size:16},
-    {...text(166,197,138,31,copy[1],'#FFB979',category?3:undefined),size:16,textAlign:'right'},
+    ...browseHints(copy,style.favoritePreviousIcon,style.favoriteNextIcon,category?3:undefined),
     ...(firmwareBuild>=FAVORITE_COUNTER_BUILD?[{...text(219,17,83,26,'—',style.muted,2),size:16,textAlign:'right'}]:[]),
    ]);
    const buttons={[mediaKeys[0]]:contextualFeedback?playbackKey('play'):mediaNav('play'),
@@ -591,15 +603,16 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     fr:['Groupée','Séparée','Lecture de l’état…','‹ Précédente','Suivante ›'],
    })[lang]||['Grouped','Unlinked','Reading status…','‹ Previous','Next ›'];
    const main=geometry([
-    icon(groupIcon,19,18,mediaAccent),{...text(47,14,247,32,names[4],style.text),size:23},
+    icon(style.groupTitleIcon||groupIcon,19,18,mediaAccent),{...text(47,14,247,32,names[4],style.text),size:23},
     {...text(22,65,276,65,'—',style.text,1),size:26,textAlign:'center'},
     {type:'mediaMap',x:48,y:135,width:224,height:36,size:22,valueId:2,color:mediaAccent,
      fallback:{mode:'text',text:pending},options:[{value:'1',mode:'text',text:linked,color:'#9DE8C9'},{value:'0',mode:'text',text:unlinked}]},
-    {...text(16,197,138,31,previous,Pages.mediaVolumeDownColor),size:16},
-    {...text(166,197,138,31,next,'#FFB979'),size:16,textAlign:'right'},
+    ...browseHints([previous,next],style.roomPreviousIcon,style.roomNextIcon),
    ]);
-   const buttons={[mediaKeys[0]]:style.unlinkIcon?mediaKey({type:'mediaMap',valueId:2,fallback:{icon:groupIcon},
-    options:[{value:'1',icon:style.unlinkIcon,color:mediaAccent}]}):mediaNav(groupIcon),[layout.back]:detailKeys[layout.back]};
+   const link=style.linkIcon||groupIcon;
+   const customLink=style.unlinkIcon||style.linkIcon||firmwareBuild>=371&&style.groupIcon;
+   const buttons={[mediaKeys[0]]:customLink?mediaKey({type:'mediaMap',valueId:2,fallback:{icon:link},
+    options:[{value:'1',icon:style.unlinkIcon||'audio-unlink',color:mediaAccent}]}):mediaNav(link),[layout.back]:detailKeys[layout.back]};
    detailViews.push(section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount)));
   }
   if(extendedFavorites)detailViews.push(...Pages.mediaFavoriteCategories.map((category,index)=>

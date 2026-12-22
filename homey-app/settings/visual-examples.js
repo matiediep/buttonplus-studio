@@ -267,7 +267,7 @@ globalThis.StudioVisualExamples=(()=>{
    const color=more?DevicePages.moreArrow.color:action.startsWith('media-favorite-category:')?ink:DevicePages.mediaControlColor(icon,style);
    const face=more?style.moreIcon:action.startsWith('media-favorite-category:')?null:
     ({play:style.playIcon,pause:style.pauseIcon,power:style.powerIcon,heart:style.favoriteIcon,'skip-back':style.previousIcon,
-     'skip-next':style.nextIcon,back:style.backIcon,[DevicePages.MEDIA_GROUP_ICON]:style.groupIcon})[icon];
+     'skip-next':style.nextIcon,back:style.backIcon,[DevicePages.MEDIA_GROUP_ICON]:style.groupButtonIcon||style.groupIcon})[icon];
    return [action,label,face||icon,color,ledOn,color,undefined,accessibleLabel,more?'arrow':'media-control'];
   });
   return bars(faces,count,isActive,attributes);
@@ -309,7 +309,7 @@ globalThis.StudioVisualExamples=(()=>{
   const playbackIcon=DevicePages.mediaPlaybackIcon(status);
   const statusIcon=playbackIcon&&((active?style?.iconOn:style?.iconOff)||playbackIcon);
   return `<div class="visual-light-display visual-light-detail visual-media-detail" style="background:${style?.background||'transparent'};color:${style?.text||'#F2F6F8'};--appearance-text:${style?.customText||'#DCEFF6'};--appearance-secondary:${style?.customOff||'#B6C9D4'};--lamp-color:${style?.accent||mediaColor};--lamp-status:${color}">
-   <div class="visual-light-title">${iconImage(style?.icon||icon,style?.accent||mediaColor)}${mediaGroupBadgeMarkup(group,style?.accent||mediaColor,style?.groupIcon)}<span>${t(title)}</span>
+   <div class="visual-light-title">${iconImage(style?.icon||icon,style?.accent||mediaColor)}${mediaGroupBadgeMarkup(group,style?.accent||mediaColor,style?.groupBadgeIcon||style?.groupIcon)}<span>${t(title)}</span>
     ${statusIcon?`<span class="visual-light-state" role="img" aria-label="${esc(studioT(status))}"><span aria-hidden="true">${iconImage(statusIcon,color)}</span></span>`:
      status?`<span class="visual-light-state">${t(status)}</span>`:''}</div>
    ${body}<div class="visual-light-hints${adjustmentHints?' visual-light-adjustment-hints':''}">${footer}</div></div>`;
@@ -339,18 +339,20 @@ globalThis.StudioVisualExamples=(()=>{
  function mediaDeviceView(member,keys,count,adjustable,attributes,style){
   const reading=`<div class="visual-media-reading">
    <span>${t(member.meta||'')}</span><strong>${t(member.caption||'—')}</strong></div>`;
-  const waves=ValueLayouts.meterSvg(ValueLayouts.volumeWaveLevel(member.volume),60,42,style?.accent||mediaColor,{style:'waves'});
+  const waves=style?.volumeIcon?iconImage(style.volumeIcon,style.accent,40):ValueLayouts.meterSvg(ValueLayouts.volumeWaveLevel(member.volume),60,42,style?.accent||mediaColor,{style:'waves'});
   const volume=member.volume==null?'':`<span class="visual-media-volume"${member.grouped?` aria-label="${t('Groepsvolume')} ${member.volume}%"`:''}><span aria-hidden="true">${waves}</span>${member.volume}%</span>`;
   const hints=`<span>${adjustable?style?.lowerIcon?iconImage(style.lowerIcon,DevicePages.mediaVolumeDownColor):'−':''}</span>${volume}<span>${adjustable?style?.raiseIcon?iconImage(style.raiseIcon,'#FFB979'): '+':''}</span>`;
   const sideKeys=adjustable?[['media-volume-down','Volume −',DevicePages.mediaVolumeDownColor],['media-volume-up','Volume +','#FF9B51']]:[];
-  return lcd([],new Map(),mediaDisplay(member.name,member.icon,member.status,reading,hints,adjustable,style,member.group),sideKeys,attributes)+
+  return lcd([],new Map(),mediaDisplay(member.name,member.icon,member.status,reading,hints,adjustable,
+   style&&{...style,icon:DevicePages.mediaPlayerIcon(member.icon,style)},member.group),sideKeys,attributes)+
    mediaControlBars(keys,count,()=>false,attributes,style);
  }
  function mediaFavoritesView(name,choice,position,keys,count,attributes,playing=false,style,
   {heading='Favorieten',icon='heart',browsable=true}={}){
   const reading=`<div class="visual-media-reading"><span>${esc(name)}</span>
    <strong>${esc(choice)}</strong>${playing?`<small>${t('Speelt')}</small>`:''}</div>`;
-  const hints=browsable?`<span>‹ ${t('Vorige')}</span><span>${t('Volgende')} ›</span>`:'';
+  const hints=browsable?`<span>${style?.favoritePreviousIcon?iconImage(style.favoritePreviousIcon,DevicePages.mediaVolumeDownColor,18):'‹'} ${t('Vorige')}</span>
+   <span>${t('Volgende')} ${style?.favoriteNextIcon?iconImage(style.favoriteNextIcon,'#FFB979',18):'›'}</span>`:'';
   const sideKeys=browsable?[
    ['media-favorite-prev','Vorig favoriet',DevicePages.mediaVolumeDownColor],
    ['media-favorite-next','Volgende favoriet','#FF9B51'],
