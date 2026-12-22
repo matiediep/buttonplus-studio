@@ -87,6 +87,19 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
   assert.doesNotMatch(overview,/Keuken/);
   assert.ok(overview.includes('background:#A6422F'));
 
+  const appearance={keyText:'#111122',keyIcon:'#333344',keyTextOn:'#556677',keyIconOff:'#778899'};
+  values.set(solo.status,false);
+  preview(panel,page,active,false,true,{...template,appearance});
+  const colors=id=>controls.find(entry=>entry[0]===id).filter((_,index)=>index===3||index===6);
+  assert.deepEqual(Array.from(colors(living.id)),['#333344','#556677']);
+  assert.deepEqual(Array.from(colors(solo.id)),['#778899','#111122']);
+  const style=DevicePages.templateStyle({...template,appearance});
+  assert.equal(style.text,DevicePages.templateStyle(template).text);
+  assert.equal(DevicePages.mediaControlColor('heart',style),'#333344');
+  values.set(solo.status,true);
+  preview(panel,page,active,false,true,{...template,appearance});
+  assert.deepEqual(Array.from(colors(solo.id)),['#333344','#556677']);
+
   const group={...active,mediaAnchor:living.id,selected:living.id};
   preview(panel,page,group,false,true,template);
   assert.deepEqual([detail.name,detail.volume,detail.grouped],['Woonkamer',40,true]);
