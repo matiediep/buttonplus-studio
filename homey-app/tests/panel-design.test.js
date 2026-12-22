@@ -1633,7 +1633,7 @@ for(const edition of editions){
   }
  });
  test(edition+' updates the incident overview title and retains it after changing categories',()=>{
-  const {ui,p,pg}=fixture();
+  const {ui,pg}=fixture();
   const model={id:'alerts',kind:'incidents',name:'Storingsmeldingen'};
   ui.state.pageTemplates.push(model);
   Object.assign(pg,{templateId:model.id,screen:null,modules:[],incidentCategories:['homey:battery']});
