@@ -2165,6 +2165,60 @@ for(const edition of editions){
    assert.equal(model.appearance,undefined);
   }
  });
+ test(edition+' keeps covering actions with their device and stops a held test even after redraw',async()=>{
+  const {ui,p,pg}=fixture();
+  const model={kind:'cover',name:'Raambekleding',id:'cover'};
+  ui.state.pageTemplates.push(model);
+  const blind={id:'a|state',status:'a|state',name:'A',coverType:'blind',actions:['open','close',null,'cover|a|state|idle']};
+  const shade={...blind,id:'b|state',name:'B',actions:['open','close',null,null]};
+  Object.assign(pg,{templateId:model.id,screen:null,devices:[blind,shade],returnPage:'b'});
+  ui.inspectDesignKey(2,'A',blind.id);
+  await ui.panelDesignAction({},'module-tab','actions');
+  const html=ui.panelInspector(p,pg,false);
+  assert.match(html,/Knopacties[^]*1× indrukken[^]*2× indrukken[^]*3× indrukken[^]*Lang indrukken/);
+  assert.equal(html.match(/data-cover-press=/g).length,4);
+  assert.equal(html.match(/Bewegen tot loslaten/g).length,1);
+  assert.match(ui.panelTestBar(p,pg),/1× indrukken · Detailpagina[^]*2× indrukken · Openen \/ sluiten/);
+  const set=(coverPress,value)=>ui.changeCoverAction({dataset:{coverPress},value});
+  set('triple','move');
+  assert.equal(blind.coverPress,undefined);
+  set('triple','close');
+  set('longpress','move');
+  assert.match(ui.panelTestBar(p,pg),/3× indrukken · Sluiten[^]*Bewegen tot loslaten/);
+  const ordered=[{...shade},{...blind,coverPress:undefined}];
+  ui.retainCoverActions(ordered,[],pg);
+  assert.deepEqual(ordered[1].coverPress,['detail','toggle','close','move']);
+  assert.equal(ordered[0].coverPress,undefined);
+  const commands=[],button={isConnected:true};
+  let now=0;
+  Object.assign(ui,{performance:{now:()=>now},clearTimeout,clearInterval,capabilityFor:()=>({value:'open'}),
+   testTemplateDeviceCommand:async(_,device,command)=>commands.push(command)});
+  for(const time of [0,999,2000]){
+   now=time;
+   button.isConnected=true;
+   ui.beginCoverPreviewHold({button,device:blind,key:'a'},4,true);
+   button.isConnected=false;
+   ui.endOverviewPreviewHold({pointerId:4});
+   ui.endOverviewPreviewHold({pointerId:4});
+   await new Promise(done=>setImmediate(done));
+  }
+  assert.deepEqual(commands,['close',blind.actions[3],'open',blind.actions[3],'close',blind.actions[3]]);
+  ui.inspectDesignKey(3,'B',shade.id);
+  await ui.panelDesignAction({},'module-tab','actions');
+  assert.doesNotMatch(ui.panelInspector(p,pg,false),/Bewegen tot loslaten/);
+  assert.equal(shade.coverPress,undefined);
+  Object.assign(shade,{coverType:'shutter',id:'b|windowcoverings_state'});
+  ui.catalog={devices:[{id:'b',name:'B',class:'shutter',capabilities:[
+   {id:'windowcoverings_state',getable:true,setable:true,values:['up','down','idle'].map(id=>({id}))}
+  ]}]};
+  ui.inspectDesignKey(3,'B',shade.id);
+  await ui.panelDesignAction({},'module-tab','actions');
+  assert.match(ui.panelInspector(p,pg,false),/Bewegen tot loslaten/);
+  assert.equal(shade.actions[3],null);
+  set('longpress','move');
+  assert.equal(shade.actions[3],'cover|b|windowcoverings_state|idle');
+  assert.equal(shade.coverPress[3],'move');
+ });
  test(edition+' previews covering text immediately and saves it only for the edited page',async()=>{
   const {ui,p,pg}=fixture();
   const model={id:'covers',kind:'cover',name:'Raambekleding'};

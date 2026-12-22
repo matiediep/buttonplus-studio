@@ -277,6 +277,22 @@ function lampOverviewFields(item){
  return lampReadingField(item)+lampPressField(item);
 }
 
+/** Keep gestures with the same device or group when editing its name, members or order. */
+function retainCoverActions(devices,groups,previous){
+ const saved=new Map([...previous.devices,...(previous.deviceGroups||[])].map(item=>[item.id,item.coverPress]));
+ for(const device of devices){
+  const actions=saved.get(device.id);
+  if(actions)DevicePages.setCoverGestures(device,device,actions);
+ }
+ if(groups?.length){
+  const tiles=new Map(DevicePages.overviewDevices({devices,deviceGroups:groups}).map(tile=>[tile.id,tile]));
+  for(const group of groups){
+   const actions=saved.get(group.id);
+   if(actions&&tiles.has(group.id))DevicePages.setCoverGestures(group,tiles.get(group.id),actions);
+  }
+ }
+}
+
 /** Select the covering overview reading without changing the controls on the detail page. */
 function coverReadingField(item){
  const current=item.overview??'percentage';
@@ -1818,6 +1834,7 @@ function placeTemplatePage(target,template,{existing,name,devices,deviceGroups,r
    throw Error('Voor raambekleding is nieuwere paneelfirmware nodig.');
   next.returnPage=returnPage;
   next.devices=template.kind==='lamp'?DevicePages.lampDevices(template,devices):devices;
+  if(template.kind==='cover'&&existing)retainCoverActions(next.devices,deviceGroups,existing);
   if(deviceGroups?.length)next.deviceGroups=deviceGroups;
   else delete next.deviceGroups;
  }
@@ -2910,21 +2927,70 @@ async function navigateDevicePagePreview(action,button,shortcut){
 // The browser preview uses the same timing and commands as the panel overview.
 const overviewPreviewSelector='[data-overview-shortcut] button[data-action="device-page-preview"]';
 let overviewPreviewTap,overviewPreviewHold,overviewPreviewRelease;
-/** Resolve the same shortcut for physical double clicks and the explicit gesture selector. */
-function previewOverviewPrimary(target){
-  const device=target.device;
-  const codes=DevicePages.overviewShortcuts;
-  let code=codes.primary;
-  if(device.coverType){
-   const values=[device.status,device.level,device.closed].map(source=>source?capabilityFor({source})?.value:undefined);
-   const reading=DevicePages.coverState(values,device.level,device.coverClosedAtZero);
-   if(['open','opening','partial'].includes(reading))code=codes.close;
-   else if(!['closed','closing'].includes(reading))return;
-  }
-  return previewOverviewCommand(target,code);
+// Keep release paired with the original device even if a live update replaces the DOM.
+const coverPreviewWrites=new WeakMap();
+/** Resolve a direction without guessing when the position is unknown. */
+function coverPreviewDirection(device){
+ const values=[device.status,device.level,device.closed].map(source=>source?capabilityFor({source})?.value:undefined);
+ const reading=DevicePages.coverState(values,device.level,device.coverClosedAtZero);
+ if(['open','opening','partial'].includes(reading))return 'close';
+ if(['closed','closing'].includes(reading))return 'open';
 }
 
-/** Leave explicit gesture simulation to the panel, including its non-commanding third click. */
+/** Dispatch a single choice. Never discard Stop when the start request is still in flight. */
+function previewCoverAction(target,action){
+ const {device,button}=target;
+ if(action==='detail')return navigateDevicePagePreview(device.id,button);
+ if(action==='toggle')action=coverPreviewDirection(device);
+ const code=action==='stop'?DevicePages.COVER_STOP:action==='open'?DevicePages.overviewShortcuts.primary:
+  action==='close'?DevicePages.overviewShortcuts.close:null;
+ const command=code&&DevicePages.overviewShortcutAction(device,code);
+ if(!command)return;
+ const owner=device.groupMembers?.[0]||device;
+ const previous=coverPreviewWrites.get(owner);
+ const send=()=>testTemplateDeviceCommand(button,device,command);
+ const pending=previous?previous.then(send,send):send();
+ coverPreviewWrites.set(owner,pending);
+ return pending.finally(()=>{if(coverPreviewWrites.get(owner)===pending)coverPreviewWrites.delete(owner);});
+}
+
+/** Start once per hold. The reversal window starts at release and ends at the next down edge. */
+function beginCoverPreviewHold(target,pointer,explicit){
+ const action=DevicePages.coverGestures(target.device)[3];
+ const previous=overviewPreviewRelease;
+ const reverse=previous?.key===target.key&&previous.direction&&performance.now()-previous.time<=1000;
+ const hold={...target,pointer,active:false};
+ overviewPreviewHold=hold;
+ const start=()=>{
+  if(overviewPreviewHold!==hold||!hold.button.isConnected)return;
+  hold.active=true;
+  cancelOverviewPreviewTap();
+  let direction=action;
+  if(action==='move'){
+   direction=reverse?(previous.direction==='open'?'close':'open'):coverPreviewDirection(hold.device);
+   if(!direction)return;
+   hold.direction=direction;
+  }
+  if(direction!=='none')void previewCoverAction(hold,direction);
+ };
+ if(explicit)start();
+ else hold.timer=setTimeout(start,1000);
+}
+
+/** Keep the explicit long-press test paired with pointer or keyboard release. */
+function coverTestTarget(button){
+ if(!button||button.disabled||typeof panelDesign==='undefined'||panelDesign.mode!=='edit')return;
+ const device=selectedCover(page());
+ if(device&&DevicePages.coverGestures(device)[3]==='move')
+  return {button,device,key:JSON.stringify([panel().id,page().id,device.id,false])};
+}
+
+/** Ordinary double clicks on lamps and media retain their existing primary command. */
+function previewOverviewPrimary(target){
+ return previewOverviewCommand(target,DevicePages.overviewShortcuts.primary);
+}
+
+/** Leave explicit gesture simulation to the panel editor. */
 function overviewPreviewTarget(event){
  const button=event.target.closest(overviewPreviewSelector);
  if(!button)return;
@@ -2974,8 +3040,14 @@ document.addEventListener('click',event=>{
 let skipOverviewPreviewClick;
 document.addEventListener('pointerdown',event=>{
  if(event.button!==0||overviewPreviewHold)return;
- const target=overviewPreviewTarget(event);
+ const test=coverTestTarget(event.target.closest('[data-cover-hold-test]'));
+ const target=test||overviewPreviewTarget(event);
  skipOverviewPreviewClick=null;
+ if(target?.device.coverType){
+  if(overviewPreviewTap?.key===target.key)clearTimeout(overviewPreviewTap.timer);
+  target.button.setPointerCapture?.(event.pointerId);
+  return beginCoverPreviewHold(target,event.pointerId,Boolean(test));
+ }
  const codes=DevicePages.overviewShortcuts;
  if(!target||!DevicePages.overviewShortcutAction(target.device,codes.lower)||
     !DevicePages.overviewShortcutAction(target.device,codes.raise))return;
@@ -2998,18 +3070,53 @@ function endOverviewPreviewHold(event){
  clearTimeout(hold.timer);
  clearInterval(hold.repeat);
  overviewPreviewHold=null;
+ if(event.type==='pointercancel'&&overviewPreviewTap?.key===hold.key)cancelOverviewPreviewTap();
  if(hold.active){
   skipOverviewPreviewClick=hold.key;
-  overviewPreviewRelease={key:hold.key,time:performance.now(),reverse:hold.reverse};
+  overviewPreviewRelease={key:hold.key,time:performance.now(),reverse:hold.reverse,direction:hold.direction};
+  if(hold.direction)void previewCoverAction(hold,'stop');
  }
 }
 document.addEventListener('pointerup',endOverviewPreviewHold,true);
 document.addEventListener('pointercancel',endOverviewPreviewHold,true);
+document.addEventListener('keydown',event=>{
+ if(!['Enter',' '].includes(event.key)||event.repeat||overviewPreviewHold)return;
+ const target=coverTestTarget(event.target.closest?.('[data-cover-hold-test]'));
+ if(target){event.preventDefault();beginCoverPreviewHold(target,event.key,true);}
+},true);
+document.addEventListener('keyup',event=>endOverviewPreviewHold({pointerId:event.key}),true);
+/** Cancel pending taps and stop a moving cover when the preview loses its input context. */
+function cancelCoverPreview(){
+ if(overviewPreviewTap?.device.coverType)cancelOverviewPreviewTap();
+ if(overviewPreviewHold?.device.coverType)endOverviewPreviewHold({pointerId:overviewPreviewHold.pointer});
+}
+if(typeof window!=='undefined'){
+ window.addEventListener?.('blur',cancelCoverPreview);
+ window.addEventListener?.('pagehide',cancelCoverPreview);
+}
 document.addEventListener('click',event=>{
  const target=overviewPreviewTarget(event);
- if(!target||event.detail===0)return;
+ if(!target||event.detail===0&&!target.device.coverType)return;
  event.stopImmediatePropagation();
  if(skipOverviewPreviewClick===target.key){skipOverviewPreviewClick=null;return;}
+ if(target.device.coverType){
+  // Explicit detail tests and keyboard activation have no physical tap sequence.
+  if(event.detail===0){
+   cancelOverviewPreviewTap();
+   const detailTest=typeof panelDesign!=='undefined'&&panelDesign.testGesture==='click';
+   return void previewCoverAction(target,detailTest?'detail':DevicePages.coverGestures(target.device)[0]);
+  }
+  const count=overviewPreviewTap?.key===target.key?overviewPreviewTap.count+1:1;
+  cancelOverviewPreviewTap();
+  const choices=DevicePages.coverGestures(target.device);
+  const run=()=>{
+   overviewPreviewTap=null;
+   if(target.button.isConnected)void previewCoverAction(target,choices[count-1]);
+  };
+  if(count===3)run();
+  else overviewPreviewTap={...target,count,timer:setTimeout(run,350)};
+  return;
+ }
  const second=overviewPreviewTap?.key===target.key;
  cancelOverviewPreviewTap();
  if(second){
@@ -3868,6 +3975,10 @@ function bindDesignOptions(){
  // Palette and layout controls already notify us after updating their internal values.
  const fieldChanged=event=>{
   const field=event?.target;
+  if(field?.dataset?.coverPress){
+   if(event.type==='change')changeCoverAction(field);
+   return;
+  }
   if(field?.closest('[data-template-appearance],[data-lamp-layout],[data-compose-return],[data-compose-title],.compose-links'))return;
   if(event?.type==='input'&&field?.tagName==='SELECT')return;
   changed();

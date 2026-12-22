@@ -91,7 +91,17 @@ static void start_lamp_detail(void) {
         }
     }
 }
-enum { OVERVIEW_HOLD_REVERSE_MS = 1000 };
+static cover_hold cover_holds[PANEL_BUTTON_COUNT];
+
+// Stop the original target once, including when navigation cancels a held key.
+static bool release_cover(uint8_t button, uint32_t now) {
+    cover_hold *hold=&cover_holds[button-1];
+    if (!cover_hold_release(hold,now)) return false;
+    if (device_input_sink) device_input_sink(hold->page,button,COVER_STOP_EVENT,hold->index);
+    return true;
+}
+
+enum { OVERVIEW_HOLD_REVERSE_MS = COVER_REVERSE_MS };
 static struct {
     unsigned item;
     uint32_t released;
@@ -655,10 +665,9 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
 // Resolves a device shortcut from its current state.
 static unsigned overview_shortcut_code(unsigned kind, const device_list_entry *item) {
     if (kind!=DEVICE_LIST_COVER) return DEVICE_OVERVIEW_PRIMARY;
-    const char *status=shared_value_get(item->status);
-    if (!status) return 0;
-    if (!strcmp(status,"closed") || !strcmp(status,"closing")) return DEVICE_OVERVIEW_PRIMARY;
-    if (!strcmp(status,"open") || !strcmp(status,"opening") || !strcmp(status,"partial")) return DEVICE_OVERVIEW_CLOSE;
+    unsigned direction=cover_direction(shared_value_get(item->status));
+    if (direction==COVER_OPEN) return DEVICE_OVERVIEW_PRIMARY;
+    if (direction==COVER_CLOSE) return DEVICE_OVERVIEW_CLOSE;
     return 0;
 }
 
@@ -675,6 +684,14 @@ static bool device_overview_gesture(uint8_t page, uint8_t button, uint8_t gestur
 
     const unsigned kind=active_list.data[0];
     unsigned command=0;
+    if (item.cover_gestures) {
+        const unsigned action=cover_gesture_action(&cover_holds[button-1],page,index,item.cover_gestures,
+            gesture,now,shared_value_get(item.status));
+        if (action==COVER_DETAIL) device_list_click(page,button,false,now);
+        else if (device_input_sink && (action==COVER_OPEN || action==COVER_CLOSE))
+            device_input_sink(page,button,action==COVER_OPEN?DEVICE_OVERVIEW_PRIMARY:DEVICE_OVERVIEW_CLOSE,index);
+        return true;
+    }
     if (active_list.direct) {
         if (gesture==PANEL_SINGLE || gesture==PANEL_DOUBLE) command=overview_shortcut_code(kind,&item);
     } else if (gesture==PANEL_SINGLE) {
@@ -710,6 +727,8 @@ static bool device_overview_gesture(uint8_t page, uint8_t button, uint8_t gestur
 
 // Handles the gesture while a device overview or detail is open.
 void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t now) {
+    if (!button || button>PANEL_BUTTON_COUNT) return;
+    if (kind==PANEL_UP && release_cover(button,now)) return;
     if (page != panel_core_page() || device_overview_gesture(page,button,kind,now)) return;
     const unsigned list_kind=active_list.data[0];
     const bool lamp_modes=device_list_has_lamp_modes(list_kind);
@@ -847,6 +866,8 @@ void panel_device_open_link(uint8_t origin, uint8_t button, unsigned detail) {
 
 // Drops held device gestures when the input context changes.
 void panel_device_cancel_holds(void) {
+    for (unsigned i=1;i<=PANEL_BUTTON_COUNT;++i) release_cover(i,0);
+    memset(cover_holds,0,sizeof(cover_holds));
     held_detail_keys = 0;
     memset(overview_holds, 0, sizeof(overview_holds));
 }

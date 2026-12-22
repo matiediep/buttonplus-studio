@@ -1,6 +1,7 @@
 """Physical Button+ input and dispatch for confirmed panel designs."""
 import asyncio
 from collections import deque
+from contextlib import nullcontext
 import logging
 from urllib.parse import quote
 
@@ -12,7 +13,7 @@ from .media_groups import JOIN_EVENT, LEAVE_EVENT, group_event
 from .mqtt_sources import source_config as mqtt_source
 from .panel_automation import GESTURES as AUTOMATION_GESTURES, switch_entity
 from .source_actions import config_value
-from .transport import (MEDIA_VOLUME_REPEAT, OVERVIEW_CLOSE, OVERVIEW_LOWER, OVERVIEW_PRIMARY,
+from .transport import (COVER_STOP, MEDIA_VOLUME_REPEAT, OVERVIEW_CLOSE, OVERVIEW_LOWER, OVERVIEW_PRIMARY,
                         OVERVIEW_RAISE, MEDIA_GROUP_CONTEXT, WIDE_DEVICE_CONTEXT, decode_input, device_input, lamp_repeat)
 from .controller_links import homey_template_source
 
@@ -46,6 +47,8 @@ def overview_devices(page):
 def cover_button_action(device, keys, button, kind):
     """Map a cover gesture to its configured action."""
     opening, closing, half, stop = device["actions"]
+    if device.get("coverType") == "shutter":
+        stop = None
     if kind == 2 and button in keys:
         tilt = device["adjustTilt"]
         controls = ([opening, closing, half, stop, None] if len(keys) == 5 else
@@ -109,6 +112,7 @@ class ButtonActions:
         self.studio = studio
         self.seen = deque(maxlen=256)
         self.device_repeat_inflight = set()
+        self.cover_locks = {}
 
     def receive(self, panel, payload):
         """Validate one decoded button event and publish its existing automation events."""
@@ -293,7 +297,17 @@ class ButtonActions:
                     action_keys=lamp_keys if len(actions)==5 else old_keys
                     config = None
                     cover = bool(device.get("coverType"))
-                    if OVERVIEW_PRIMARY <= kind <= OVERVIEW_RAISE:
+                    if kind == COVER_STOP:
+                        if not cover or button not in keys[:1 if len(keys) == 2 else -2]:
+                            return
+                        owner = next((g for g in candidate.get("deviceGroups", [])
+                                      if device["id"] in g["members"]), {}) if members else device
+                        if owner.get("coverPress", [])[3:] != ["move"] or not all(
+                                (member["actions"][3] or "").startswith("cover|") and
+                                member["actions"][3].endswith(("|idle", "|stop")) for member in members or [device]):
+                            return
+                        action = actions[3]
+                    elif OVERVIEW_PRIMARY <= kind <= OVERVIEW_RAISE:
                         if button not in keys[:1 if len(keys) == 2 else -2]:
                             return
                         direction = -1 if kind == OVERVIEW_LOWER else 1
@@ -369,18 +383,22 @@ class ButtonActions:
                     if repeat:
                         self.device_repeat_inflight.add(panel)
                     try:
-                        if members:
-                            await self.run_device_group(panel, applied, members, action, config, lamp_keys, button, kind)
-                            return
-                        async with self.studio.transport.lock(panel):
-                            if self.studio.confirmed_design(panel) is not applied:
+                        # Keep movement and release ordered without serializing other templates.
+                        lock = self.cover_locks.setdefault((panel, button), asyncio.Lock()) if cover and kind in (
+                            OVERVIEW_PRIMARY, OVERVIEW_CLOSE, COVER_STOP) else nullcontext()
+                        async with lock:
+                            if members:
+                                await self.run_device_group(panel, applied, members, action, config, lamp_keys, button, kind)
                                 return
-                            current = await self.studio.transport.status(panel)
-                            if self.studio.confirmed_design(panel) is not applied or current[:4].hex() != applied["token"]:
-                                return
-                        await self.dispatch_device(panel, device, action, config)
-                        if cover or heat or len(actions) in (5, 7) or homey_template_source(device.get("id")):
-                            self.studio.queue_values(panel)
+                            async with self.studio.transport.lock(panel):
+                                if self.studio.confirmed_design(panel) is not applied:
+                                    return
+                                current = await self.studio.transport.status(panel)
+                                if self.studio.confirmed_design(panel) is not applied or current[:4].hex() != applied["token"]:
+                                    return
+                            await self.dispatch_device(panel, device, action, config)
+                            if cover or heat or len(actions) in (5, 7) or homey_template_source(device.get("id")):
+                                self.studio.queue_values(panel)
                     except Exception as error:
                         LOGGER.warning("Button+ %s device action failed: %s",panel,error)
                         if len(actions) == 7 and (action == actions[0] or action and action.startswith("media-favorite|")):
