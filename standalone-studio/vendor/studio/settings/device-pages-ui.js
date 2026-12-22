@@ -1629,6 +1629,28 @@ function editPageTemplate(id,options={}){
  mountTemplateForm(id,options,null);
 }
 
+/** Share the size toggle between Display and the standalone page dialog. */
+function wasteSizeField(item){
+ return `<label class="toggleline"><input type="checkbox" name="waste-large-text" ${item.largeText===true?'checked':''}>
+  ${studioT('Dubbele tekstgrootte en grotere iconen')}</label>`;
+}
+
+/** Keep the preview outside the collapsible source and notification controls. */
+function wasteSourceFields(item,choices,host,placed){
+ const app=pageTemplateField('Afvalapp',`<select name="waste-device" ${choices.length?'':'disabled'}>
+  ${pageTemplateOptions(choices,item.device,'Kies een beschikbare afvalapp.')}</select>`)+
+  (choices.length?'':`<p>${esc(studioT('Installeer en configureer eerst een afvalapp.'))}</p><ul>
+   ${WasteTemplates.installationLinks(catalog.homey===true).map(([name,url])=>
+    `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a></li>`).join('')}</ul>`);
+ const notifications=placed&&!host?'':pageTemplateField('Toon notificatie',`<select name="waste-notification-days">
+  ${Object.entries(WasteTemplates.notificationChoices).map(([value,label])=>
+   `<option value="${value}" ${(item.notificationDays??'tomorrow')===value?'selected':''}>${esc(studioT(label))}</option>`).join('')}</select>`);
+ const controls=host?screenEditorSections('waste-source',[
+  ['app','Afvalapp',app],['notifications','Notificaties',notifications],
+ ]):app+notifications+wasteSizeField(item);
+ return controls+'<div data-template-waste-preview></div>';
+}
+
 /** Mount only the selected source fields inline, keeping the library validators and copy-on-edit rule. */
 function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choiceCatalog=catalog},host){
  const draft=host?.selection?.draft;
@@ -1648,16 +1670,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  const sources={
   weather:()=>weatherTemplateEditor(),
   energy:()=>energyTemplateEditor(item),
-  waste:()=>pageTemplateField('Afvalapp',`<select name="waste-device" ${wasteChoices.length?'':'disabled'}>
-   ${pageTemplateOptions(wasteChoices,item.device,'Kies een beschikbare afvalapp.')}</select>`)+
-   (wasteChoices.length?'':`<p>${esc(studioT('Installeer en configureer eerst een afvalapp.'))}</p><ul>
-    ${WasteTemplates.installationLinks(catalog.homey===true).map(([name,url])=>
-     `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a></li>`).join('')}</ul>`)+
-   (wastePage&&!host?'':pageTemplateField('Toon notificatie',`<select name="waste-notification-days">
-    ${Object.entries(WasteTemplates.notificationChoices).map(([value,label])=>
-     `<option value="${value}" ${(item.notificationDays??'tomorrow')===value?'selected':''}>${esc(studioT(label))}</option>`).join('')}</select>`))+
-   `<label class="toggleline"><input type="checkbox" name="waste-large-text" ${item.largeText===true?'checked':''}>
-    ${studioT('Dubbele tekstgrootte en grotere iconen')}</label><div data-template-waste-preview></div>`,
+  waste:()=>wasteSourceFields(item,wasteChoices,host,!!wastePage),
   charger:()=>pageTemplateField('PowerWizard',`<select name="charger-device">
    ${templateSourceOptions(energySourceChoices(chargers,item.device),item.device||chargers[0]?.id,'Kies een beschikbare PowerWizard.')}</select>`)+
    '<div data-template-charger-preview></div>',
@@ -1735,6 +1748,8 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  const readBattery=gridSelect&&bindBatteryTemplate(form,()=>previewLook());
  const wasteSelect=form.elements.namedItem('waste-device');
  const wasteLargeText=form.elements.namedItem('waste-large-text');
+ // The source tab keeps the size chosen on Display.
+ const largeWasteRows=()=>wasteLargeText?.checked??item.largeText===true;
  const chargerSelect=form.elements.namedItem('charger-device');
  if(chargerSelect)bindTemplateSourceSelect(chargerSelect);
  const priceInputs=gridSelect?DevicePages.energyPriceFields.map(([name])=>form.elements.namedItem(name)):[];
@@ -1783,7 +1798,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
     energyPagePreview(p,{id:'battery-template-preview'},design,true,false,'battery'):'';
   }
   if(type==='waste')form.querySelector('[data-template-waste-preview]').innerHTML=wasteSelect.value?
-   pageTemplatePreview({...template,id:item.id||'waste-preview',device:wasteSelect.value,largeText:wasteLargeText.checked}):'';
+   pageTemplatePreview({...template,id:item.id||'waste-preview',device:wasteSelect.value,largeText:largeWasteRows()}):'';
   if(type==='charger'){
    const target=form.querySelector('[data-template-charger-preview]');
    target.innerHTML=chargerSelect.value?pageTemplatePreview({...template,id:item.id||'charger-preview',device:chargerSelect.value}):'';
@@ -1872,7 +1887,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
    template.device=wasteSelect.value;
    const notificationDays=wastePage&&!host?item.notificationDays:fields.get('waste-notification-days');
    if(notificationDays!==undefined&&notificationDays!=='tomorrow')template.notificationDays=notificationDays;
-   if(wasteLargeText.checked)template.largeText=true;
+   if(largeWasteRows())template.largeText=true;
   }
   if(template.kind==='charger'){
    const device=chargerSelect.value;
@@ -4210,6 +4225,7 @@ function moduleBehaviorSections(item){
 
 /** Share the green sections between the module appearance tab and page settings. */
 function moduleOptionSections(item,sections,openFirst){
+ if(item.kind==='waste')sections.push(['size','Tekst- en icoongrootte',wasteSizeField(item)]);
  if(item.kind==='cover')sections.push(['overview','Weergave op tegels',coverReadingField(item)]);
  if(item.kind==='lamp'&&item.deviceType!=='socket')sections.push(['overview','Weergave',lampReadingField(item)]);
  const appearance=DevicePages.templateAppearance(item.kind)?'<div data-template-appearance data-module-sections></div>':'';
@@ -4421,11 +4437,16 @@ function bindDesignOptions(){
     detailSection.hidden=!readLampPressFields(form,values);
    }
   }
+  if(look&&item.kind==='waste'){
+   if(field('waste-large-text').checked)values.largeText=true;
+   else delete values.largeText;
+  }
   if(look&&item.kind==='cover')values.overview=field('cover-overview').value;
   if(look&&item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const previous=panelDesign.pending?.values||item;
-  const redraw=settings||item.kind==='weather'||event?.type==='template-look-change'||values.overview!==previous.overview;
+  const redraw=settings||item.kind==='weather'||event?.type==='template-look-change'||
+   values.overview!==previous.overview||values.largeText!==previous.largeText;
   panelDesign.pending={original,values};
   actions.hidden=false;
   if(layout||item.kind==='weather'&&behavior){

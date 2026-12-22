@@ -345,6 +345,8 @@ const StudioMessages = {
   "Raambekleding open": ["Open window covering", "Protection de fenêtre ouverte", "Offener Sonnenschutz", "Cubierta de ventana abierta"],
   "Raambekleding actief": ["Active window covering", "Protection de fenêtre active", "Aktiver Sonnenschutz", "Cubierta de ventana activa"],
   "Apparaatgrijs": ["Device gray", "Gris appareil", "Gerätegrau", "Gris dispositivo"],
+  "Notificaties": ["Notifications", "Notifications", "Benachrichtigungen", "Notificaciones"],
+  "Tekst- en icoongrootte": ["Text and icon size", "Taille du texte et des icônes", "Text- und Symbolgröße", "Tamaño del texto y de los iconos"],
   "Afvalapp": ["Waste app", "Application de collecte", "Abfall-App", "App de recogida"],
   "Kies een beschikbare afvalapp.": ["Choose an available waste app.", "Choisissez une application de collecte disponible.", "Wähle eine verfügbare Abfall-App.", "Elige una app de recogida disponible."],
   "Installeer en configureer eerst een afvalapp.": ["Install and configure a waste app first.", "Installez et configurez d’abord une application de collecte.", "Installiere und konfiguriere zuerst eine Abfall-App.", "Instala y configura primero una app de recogida."],

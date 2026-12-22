@@ -2720,34 +2720,53 @@ for(const edition of editions){
   assert.equal(shade.actions[3],'cover|b|windowcoverings_state|idle');
   assert.equal(shade.coverPress[3],'move');
  });
- test(edition+' previews covering text immediately and saves it only for the edited page',async()=>{
+ test(edition+' separates waste app and notifications from the display size',()=>{
+  const {ui}=fixture();
+  ui.WasteTemplates=require(file('waste-templates'));
+  ui.catalog={homey:true};
+  const item={kind:'waste',device:'studio-waste-homey:test',notificationDays:'both',largeText:true};
+  const choices=[{id:item.device,name:'Test'}];
+  const source=ui.wasteSourceFields(item,choices,true,true);
+  assert.match(source,/<summary>Afvalapp<[^]*name="waste-device"[^]*<summary>Notificaties<[^]*name="waste-notification-days"[^]*value="both" selected/);
+  assert.doesNotMatch(source,/waste-large-text/);
+  assert.match(ui.wasteSourceFields(item,[],true,false),/Installeer en configureer eerst een afvalapp/);
+  assert.match(ui.wasteSourceFields(item,choices,null,true),/name="waste-large-text" checked/);
+  const look=ui.moduleOptionSections(item,[],false);
+  assert.match(look,/<summary>Tekst- en icoongrootte<[^]*name="waste-large-text" checked[^]*data-template-appearance/);
+  assert.doesNotMatch(look,/waste-device|waste-notification-days/);
+ });
+ for(const [kind,key,name,value] of [['cover','overview','cover-overview','status'],['waste','largeText','waste-large-text',true],
+  ['waste','largeText','waste-large-text',false]])test(edition+' previews '+name+' '+value+' and saves only the edited page',async()=>{
   const {ui,p,pg}=fixture();
-  const model={id:'covers',kind:'cover',name:'Raambekleding'};
+  const model={id:kind,kind,name:kind};
+  if(kind==='waste')Object.assign(model,{device:'studio-waste-homey:test',notificationDays:'both',...(value?{}:{largeText:true})});
+  const initial=model[key];
   ui.state.pageTemplates.push(model);
   for(const entry of p.pages)entry.templateId=model.id;
-  const canvas={},listeners={},select={value:'status',tagName:'SELECT',closest:()=>null};
-  const fields={kind:{value:'cover',addEventListener(){}},'cover-overview':select};
+  const canvas={},listeners={},select={value,checked:value,tagName:kind==='cover'?'SELECT':'INPUT',closest:()=>null};
+  const fields={kind:{value:kind,addEventListener(){}},[name]:select};
   const nodes={'[data-template-appearance]':{addEventListener(){}},'.compose-apply':{querySelector:()=>({})},'button[type=submit]':{}};
   const form={isConnected:true,hasAttribute:()=>true,addEventListener:(name,fn)=>{listeners[name]=fn;},
    elements:{namedItem:name=>fields[name]},closest:()=>({querySelector:()=>canvas}),querySelector:q=>nodes[q]};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
   ui.trackPanelSession=()=>{};
   ui.mountDesignKeys=()=>{};
-  ui.deviceHTML=()=>ui.previewDeviceTemplate(p,pg,false,false).overview;
+  ui.deviceHTML=()=>ui.previewDeviceTemplate(p,pg,false,false)[key]??false;
   ui.panelPagesError=()=>null;
   ui.persist=()=>{};
   ui.queueSave=async()=>{};
   vm.runInContext("panelDesign={mode:'edit',moduleTab:'look',slot:-1}",ui);
-  Object.assign(ui,{ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,palettePickerField:()=>''});
+  Object.assign(ui,{WasteTemplates:require(file('waste-templates')),ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,palettePickerField:()=>''});
   ui.bindDesignOptions();
   listeners.change({target:select,type:'change'});
-  assert.equal(canvas.innerHTML,'status');
-  assert.equal(model.overview,undefined);
+  assert.equal(canvas.innerHTML,value);
+  assert.equal(model[key],initial);
   assert.equal(await form.stagePanel(),true);
   const saved=JSON.parse(JSON.stringify(ui.state));
   const [first,other]=saved.panels[0].pages;
-  assert.equal(DevicePages.resolve(saved,first.templateId).overview,'status');
-  assert.equal(DevicePages.resolve(saved,other.templateId).overview,undefined);
+  assert.equal(DevicePages.resolve(saved,first.templateId)[key],value||undefined);
+  if(kind==='waste')assert.equal(DevicePages.resolve(saved,first.templateId).notificationDays,'both');
+  assert.equal(DevicePages.resolve(saved,other.templateId)[key],initial);
  });
  test(edition+' stages page options until save and keeps the original on cancel',async()=>{
   const {ui,pg}=fixture();
