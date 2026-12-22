@@ -1234,14 +1234,17 @@ function bindPageTemplateAppearance(form,item){
  return read;
 }
 
+/** Prefer the controller’s grid suggestion for new energy pages while preserving saved sources. */
 function energyTemplateEditor(item){
  const manual=(catalog.devices||[]).filter(device=>device.id!==DevicePages.solarId).flatMap(device=>device.capabilities.filter(cap=>
   cap.getable&&cap.type==='number'&&/^(w|kw|mw)$/i.test(cap.units||'')&&device.id+'|'+cap.id!==DevicePages.gridPowerSource)
   .map(cap=>({id:device.id+'|'+cap.id,name:device.name+' · '+cap.title})));
- if(item.gridSource&&!item.automaticGrid&&!manual.some(source=>source.id===item.gridSource))
-  manual.push({id:item.gridSource,name:item.gridSource});
- const current=item.kind==='energy'&&!item.automaticGrid?item.gridSource:(catalog.gridPower||item.automaticGrid)?'automatic':'';
- const choices=[...((catalog.gridPower||item.automaticGrid)?[{id:'automatic',name:studioT('Automatisch via Energie')}]:[]),...manual];
+ const savedManual=!item.automaticGrid&&item.gridSource;
+ if(savedManual&&!manual.some(source=>source.id===savedManual))
+  manual.push({id:savedManual,name:savedManual});
+ const automatic=item.automaticGrid||catalog.gridPower?.gridSource;
+ const current=savedManual||(automatic?'automatic':'');
+ const choices=automatic?[{id:'automatic',name:studioT('Automatisch via Energie')},...manual]:manual;
  const options=templateSourceOptions(choices,current,'Kies een vermogenssensor');
  return `${pageTemplateField('Netvermogensbron',`<select name="grid-source">${options}</select>`)}
   <div data-grid-reverse-control hidden>
@@ -2686,13 +2689,14 @@ function openPlacePageTemplate({templateId,existing,shortcutSource,choiceCatalog
  });
 }
 
+/** Confirm removal of the selected page or its current extra sheet, with the exact scope. */
 function askRemovePanelPage(id){
  const p=panel(),pg=p.pages.find(item=>item.id===id);
  const pages=DevicePages.removePage(p,id,state);
  if(!pg||!pages)return;
- const connected=Object.keys(pg.navigation||{}).length||pg.deviceLinks?.some(Boolean)||
+ const connected=!pg.buttonSheetOf&&(Object.keys(pg.navigation||{}).length||pg.deviceLinks?.some(Boolean)||
   p.pages.some(item=>item.id!==id&&(Object.keys(item.navigation||{}).some(key=>DevicePages.navigationEntry(item,key)?.page===id)||
-   item.deviceLinks?.some(link=>link?.page===id)));
+   item.deviceLinks?.some(link=>link?.page===id))));
  const body=connected?[studioT('De geplaatste pagina ‘⟦0⟧’ en de verbindingen van en naar die pagina worden verwijderd.',{0:pg.name})]:[];
  if(p.pages.some(sheet=>sheet.buttonSheetOf===id))body.push(studioT('Alle knopbladen van deze pagina worden ook verwijderd.'));
  for(const next of pages){
@@ -2700,17 +2704,31 @@ function askRemovePanelPage(id){
   if(previous.returnPage!==next.returnPage)
    body.push(studioT('Zonder herkomst gaat Terug op ⟦0⟧ voortaan naar ⟦1⟧.',{0:next.name,1:pages.find(item=>item.id===next.returnPage).name}));
  }
- modal(studioT('Pagina verwijderen?'),
+ const sheets=pg.buttonSheetOf&&DevicePages.buttonSheets(p,pg);
+ if(sheets?.length===2)body.push(studioT('Alleen het eerste knopblad blijft over. De bladerknop linksonder verdwijnt.'));
+ modal(sheets?studioT('Knopblad verwijderen?'):studioT('Pagina verwijderen?'),
+  sheets?studioT('Weet je zeker dat je knopblad ⟦0⟧ van ‘⟦1⟧’ met alle knoppen wilt verwijderen?',{0:sheets.indexOf(pg)+1,1:sheets[0].name}):
   connected?p.name:studioT('⟦0⟧ wordt uit ⟦1⟧ verwijderd.',{0:pg.name,1:p.name}),
   body.map(line=>`<p>${esc(line)}</p>`).join(''),
   `<button type="button" data-action="close" autofocus>${studioT('Annuleren')}</button>
    <button type="button" class="danger" data-action="confirm-remove" data-value="${esc(id)}">${studioT('Verwijderen')}</button>`);
 }
 
-/** Remove a module with its last draft page, retaining designs still used by a deployed panel. */
+/** Remove only the confirmed page or sheet, retaining designs still used by a deployed panel. */
 function confirmRemovePanelPage(id){
  const p=panel(),pages=DevicePages.removePage(p,id,state);
  if(!pages||page().id!==id)return;
+ let previousSheet;
+ if(page().buttonSheetOf){
+  // Keep the main screen and all other sheets, selecting the previous sheet even on a non-start page.
+  const sheets=DevicePages.buttonSheets(p,page());
+  previousSheet=sheets[sheets.findIndex(item=>item.id===id)-1];
+  if(!previousSheet)return;
+  const error=panelPagesError(p,{...p,pages});
+  if(error)return toast(studioError(error));
+  editor=null;
+  panelDesign={mode:'edit',slot:-1,buttonList:true};
+ }
  const module=DevicePages.resolve(state,page().templateId);
  const removeModule=module&&modulePageKinds.includes(module.kind)&&
   !state.panels.some(other=>(other===p?pages:other.pages).some(pg=>pg.templateId===module.id))&&
@@ -2734,7 +2752,7 @@ function confirmRemovePanelPage(id){
  if(typeof editor!=='undefined'&&editor?.defaultButton&&editor.placement.page===id)editor=null;
  mark();
  closeModal();
- selectPage(DevicePages.startPage(p,state).id);
+ selectPage(previousSheet?.id||DevicePages.startPage(p,state).id);
 }
 
 // Read optional metadata from the current preview without replacing live capability values.

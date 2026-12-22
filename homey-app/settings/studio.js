@@ -1974,6 +1974,7 @@ function updateObjectPosition(input){
 }
 
 document.addEventListener('input',e=>{let t=e.target;
+ if(t.hasAttribute?.('data-sheet-label')&&!e.isComposing)return previewSheetLabel(t);
  if(t.dataset?.positionAxis)return updateObjectPosition(t);
  if(editor?.kind==='screens'&&t.matches('[data-icon-range],[data-meter-limit]')){
   const element=editor.item.elements[selected],media=element.nativeMedia;
@@ -2044,7 +2045,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-sheet-color],[data-compose-sheets],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-sheet-label],[data-sheet-color],[data-compose-sheets],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();

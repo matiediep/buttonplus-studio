@@ -1330,12 +1330,12 @@ dialog[open], dialog .modalbody {
  display:inline-flex;align-items:center;gap:6px;min-height:44px;
 }
 :is(#modal,.compose-screen) .screen-object-tools :is(.duplicate-screen-object,.back-screen-object) svg {color:#256752;pointer-events:none}
-:is(#modal,.compose-screen,.compose-foot) .screen-trash {
+:is(#modal,.compose-screen,.compose-foot,.sheet-number) .screen-trash {
  display:inline-grid;place-items:center;flex:none;width:55px;min-height:45px;padding:8px;
  border-radius:9px;color:#a51e29;border-color:#e4a5ab;background:#fff3f4;
 }
-:is(#modal,.compose-screen,.compose-foot) .screen-trash:not(:disabled):hover {background:#fce0e2}
-:is(#modal,.compose-screen,.compose-foot) .screen-trash svg {width:23px;height:23px;pointer-events:none}
+:is(#modal,.compose-screen,.compose-foot,.sheet-number) .screen-trash:not(:disabled):hover {background:#fce0e2}
+:is(#modal,.compose-screen,.compose-foot,.sheet-number) .screen-trash svg {width:23px;height:23px;pointer-events:none}
 :is(#modal,.compose-screen) .screen-object-tools:not(:has(button)) {display:none}
 #app .compose-foot #screen-object-duplicate-control{display:contents}
 #app .compose-work .compose-foot button:is(.duplicate-screen-object,.back-screen-object){
@@ -1993,6 +1993,8 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-top,.compose-picker{justify-content:space-between}
 .sheet-choice,.sheet-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sheet-choice input[type=checkbox]{width:auto;margin:0}
+.sheet-number{display:inline-flex;align-items:center;gap:8px}
+#app .sheet-number button.screen-trash{width:42px;min-height:42px;padding:7px}
 .sheet-controls{justify-content:space-between;padding:0 18px 10px;color:var(--green)}
 .compose-top{margin:18px 0 12px}
 .compose-top h2,.compose-inspector h2,.compose-inspector h3{margin:0;font-size:18px}
