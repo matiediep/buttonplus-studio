@@ -784,10 +784,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=studio-combined-media-weather-heat-478').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=cooling-white').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=studio-combined-media-weather-heat-478'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=cooling-white'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){

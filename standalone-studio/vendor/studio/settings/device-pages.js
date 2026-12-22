@@ -1834,10 +1834,14 @@
   return Object.hasOwn(heatIcons,key)?key:'otherModeIcon';
  }
  const heatModeIcon=id=>heatIcons[heatModeField(id)][1];
+ const coolingColor='#FFFFFF';
+ /** Active cooling matches the room indicator unless the user chose an active colour. */
  function heatModeFace(value,active,style=templateStyle({kind:'heat'})){
   const override=active?style.customOn:style.customOff;
-  const color=value==='defrost'?(active?'#9BCDFF':'#78ADDA'):(active?style.on:style.off);
-  const custom=style[heatModeField(value)];
+  const field=heatModeField(value);
+  const color=field==='coolModeIcon'&&active?coolingColor:
+   value==='defrost'?(active?'#9BCDFF':'#78ADDA'):(active?style.on:style.off);
+  const custom=style[field];
   return {icon:custom||(active?style.iconOn:style.iconOff)||heatModeIcon(value),color:override||color};
  }
  const heatModeAction=(source,value)=>'heat-mode|'+source+'|'+encodeURIComponent(value);
@@ -1849,7 +1853,7 @@
  const HEAT_ACTIVITY_WAVES_BUILD=203;
  const heatActivityFaces={
   heating:{icon:'heat-waves',color:'#FF654F',label:'Verwarmt'},
-  cooling:{icon:'snow',color:'#78BAFF',label:'Koelt'},
+  cooling:{icon:'snow',color:coolingColor,label:'Koelt'},
  };
  function heatActivity(target,caps){
   const [deviceId,id]=String(target||'').split('|');

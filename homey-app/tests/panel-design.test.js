@@ -3048,6 +3048,7 @@ for(const edition of editions){
   vm.runInContext("panelDesign={mode:'edit',moduleTab:'look',slot:-1}",ui);
   ui.bindDesignOptions();
   const original=ui.deviceHTML();
+  if(type==='heat')ui.iconImage=(id,color)=>`<img data-ink="${color}" data-icon="${id}">`;
   for(const [index,key] of keys.entries()){
    if(type==='weather'&&index===0){
     assert.doesNotMatch(group.innerHTML,/data-cover-icon-group/);
@@ -3060,6 +3061,10 @@ for(const edition of editions){
     assert.ok(group.innerHTML.includes('value="'+entry.type+'" selected'));
    }
    assert.ok(group.innerHTML.includes('data-appearance-icon="'+key+'"'));
+   if(type==='heat'&&['coolingIcon','coolModeIcon','heatingIcon'].includes(key)){
+    const ink=key==='heatingIcon'?'#FF654F':'#FFFFFF';
+    assert.match(group.innerHTML,new RegExp('data-appearance-icon="'+key+'"[^>]*>\\s*<img data-ink="'+ink+'"'));
+   }
    const click=reset=>controls.click({target:{closest:q=>q.includes('reset')===reset?
     {dataset:{appearanceIcon:key,resetAppearanceIcon:key}}:null}});
    click(false);

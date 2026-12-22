@@ -149,6 +149,15 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
       minusIcon:'snow',plusIcon:'sun',iconOn:'power'}};
     const style=Pages.templateStyle(template);
     assert.equal(Pages.heatActivityChoices({},style)[1].icon,'bolt');
+    assert.equal(Pages.heatActivityChoices({},style)[1].color,'#FFFFFF');
+    assert.equal(Pages.heatActivityChoices({kind:'cooling'})[0].color,'#FFFFFF');
+    for(const mode of ['cool','cooling']){
+      assert.equal(Pages.heatModeFace(mode,true,style).color,'#FFFFFF');
+      assert.equal(Pages.heatModeFace(mode,false,style).color,style.off);
+      assert.equal(Pages.heatModeFace(mode,true,{...style,customOn:'#123456'}).color,'#123456');
+    }
+    assert.equal(Pages.heatModeFace('heat',true,style).color,style.on);
+    assert.equal(Pages.heatModeFace('defrost',true,style).color,'#9BCDFF');
     assert.equal(Pages.heatModeFace('eco',true,style).icon,'sun');
     assert.equal(Pages.heatModeFace('auto',true,style).icon,'power');
     assert.match(lampCardImage(false,template,{}).svg,/path d=/);

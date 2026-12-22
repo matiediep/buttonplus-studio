@@ -1138,6 +1138,9 @@ function bindPageTemplateAppearance(form,item){
    }</select></label>`;
   }
   const keys=weatherControls?.map(control=>control.key||control.id+'Icon')||iconFields?.map(field=>field.key)||DevicePages.appearanceIconFields(type);
+  // Preview thermostat activity and modes with the same colours as their panel icons.
+  const activityColors=type==='heat'?Object.fromEntries(DevicePages.heatActivityChoices({},style)
+   .map(face=>[face.value+'Icon',face.color])):null;
   const choices=keys.map((key,index)=>{
    const cover=iconFields?.[index];
    const control=weatherControls?.[index];
@@ -1148,7 +1151,9 @@ function bindPageTemplateAppearance(form,item){
     DevicePages.chargerKeys(panel(),{...item,appearance:current}).find(entry=>entry.cancel).icon:
     cover&&type!=='cover'?current[key]||inherited||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
     face?face.icon:current[key]||(control?control.icon:defaultIcons[type][index]);
-   const color=cover?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
+   const heatColor=type==='heat'&&key.endsWith('ModeIcon')?
+    DevicePages.heatModeFace(key.slice(0,-'ModeIcon'.length),true,style).color:activityColors?.[key];
+   const color=cover?heatColor||style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
    const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
    const symbol=face?.svg?`<img class="builtin-icon" alt="" src="data:image/svg+xml;charset=utf-8,${esc(encodeURIComponent(face.svg))}">`:
     face?.glyph?`<span class="builtin-icon" style="color:${esc(color)}">${esc(face.glyph)}</span>`:
