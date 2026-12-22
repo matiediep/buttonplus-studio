@@ -401,32 +401,33 @@ function lampOverviewElements(name,sheet,sheets,devices,status,look){
 }
 
 // Renders the overview for panels with more than four selection keys.
-function extendedOverviewMarkup(name,sheet,rooms,slots,style,media){
+function extendedOverviewMarkup(name,sheet,rooms,slots,style,media,lighting=false){
  return `<div class="visual-light-display visual-light-overview" style="background:${style.background};color:${style.text}">
   <div class="visual-light-title">${esc(name)}<span class="visual-light-page">${esc(sheet)}</span></div>
   ${rooms.map((room,index)=>{
    const {x,y,width,height}=DevicePages.extendedOverviewCard(index,slots);
    const color=media&&mediaGroupColor(room.group);
-   return `<div class="visual-extended-overview-card" style="left:${x/3.2}%;top:${y/2.4}%;width:${width/3.2}%;height:${height/2.4}%;background:${color||(room.on?style.cardOn:style.card)}">
-    <span title="${esc(room.name)}">${esc(room.name)}</span><span>${iconImage(media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,style.accent)}<span style="color:${room.statusColor||style.text}">${esc(room.reading||'—')}</span></span></div>`;
+   const face=lighting&&DevicePages.lampOverviewIcon(room.on,style);
+   return `<div class="visual-extended-overview-card" style="${face?`color:${face.color};`:''}left:${x/3.2}%;top:${y/2.4}%;width:${width/3.2}%;height:${height/2.4}%;background:${color||(room.on?style.cardOn:style.card)}">
+    <span title="${esc(room.name)}">${esc(room.name)}</span><span>${iconImage(face?face.icon:media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,face.color||style.accent)}<span style="color:${room.statusColor||face.color||style.text}">${esc(room.reading||'—')}</span></span></div>`;
   }).join('')}</div>`;
 }
 
 // Renders the compact overview and delegates expanded layouts to the extended renderer.
 function lampOverviewMarkup(name,sheet,rooms,nextHint=false,layout='tiles',style=DevicePages.templateStyle({kind:'lamp'},state),slots=4){
- const media=layout==='media';
- if(slots>4)return extendedOverviewMarkup(name,sheet,rooms,slots,style,media);
+ const media=layout==='media',lighting=layout==='tiles';
+ if(slots>4)return extendedOverviewMarkup(name,sheet,rooms,slots,style,media,lighting);
  const {background,on,off,card,cardOn,text}=style;
- return `<div class="visual-light-display visual-light-overview${media?' visual-overview-media':''}" style="background:${background};color:${text};--lamp-tile:${card};--lamp-tile-on:${cardOn}">
+ return `<div class="visual-light-display visual-light-overview${media?' visual-overview-media':lighting?' visual-overview-lamps':''}" style="background:${background};color:${text};--lamp-tile:${card};--lamp-tile-on:${cardOn}">
   <div class="visual-light-title">${esc(name)}<span class="visual-light-page">${esc(sheet)}</span></div>
   <div class="visual-light-rooms">${rooms.map(room=>{
    const active=room.on||media&&room.status==='Aan';
    const color=active?on:off;
-   const title=esc(media?room.name:DevicePages.lampOverviewName(room.name));
+   const title=esc(media||lighting?room.name:DevicePages.lampOverviewName(room.name));
    const reading=esc(room.reading===null?'':room.reading||'—');
    const group=media?mediaGroupBadgeMarkup(room.group,style.accent,style.groupBadgeIcon||style.groupIcon):'';
    const groupColor=media&&mediaGroupColor(room.group);
-   const deviceIcon=iconImage(media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,style.muted);
+   const deviceIcon=lighting?'':iconImage(media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,style.muted);
    const playbackIcon=media&&DevicePages.mediaPlaybackIcon(room.status);
    const status=room.statusColor?`<span class="visual-light-room-status" style="color:${room.statusColor}">${reading}</span>`:media?`<span class="visual-media-room-status"${playbackIcon?` role="img" aria-label="${reading}"`:''}>${
     playbackIcon?iconImage(active?style.iconOn||playbackIcon:style.iconOff||playbackIcon,color):reading}</span>`:
@@ -3828,7 +3829,7 @@ function devicePagePreview(p,pg,compact,interactive){
   currentDevices.forEach((device,index)=>{
    const on=isLamp&&lampOverviewRoom(device,'status').on;
    const face=DevicePages.lampOverviewIcon(on,style);
-   const entry=[device.id,device.name,face.icon,isLamp?face.color:undefined,isLamp?'lamp-overview':undefined];
+   const entry=[device.id,device.name,face.icon,isLamp?face.color:undefined,isLamp?(pg.buttonLabelPosition?'lamp-stacked':'lamp-overview'):undefined];
    if(isLamp)entry.appearanceIcon=on?'iconOn':'iconOff';
    options[layout.select[index]]=entry;
   });
@@ -3923,7 +3924,7 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
    </div><div class="visual-light-hints visual-cover-hints${isCompact&&!tilt?' visual-cover-endpoints':''}" aria-hidden="true">
     ${sideHints.map(hint=>`<span>${hint}</span>`).join('')}</div></div>`;
  }else{
-  current.forEach((device,index)=>{options[layout.select[index]]=[device.id,device.name,face(device),DevicePages.coverStateInk(status(device),style),'lamp-overview'];});
+  current.forEach((device,index)=>{options[layout.select[index]]=[device.id,device.name,face(device),DevicePages.coverStateInk(status(device),style),'cover-overview'];});
   content=slots>4?extendedOverviewMarkup(pg.name,`${sheet+1} / ${total}`,current.map(device=>({
    name:device.name,icon:face(device),reading:label(device)})),slots,style):
    `<div class="visual-light-display visual-light-overview" style="background:${style.background};color:${style.text}">
@@ -4109,12 +4110,14 @@ function weatherPagePreview(p,pg,template,compact,interactive,preview){
 }
 
 function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false){
- if(layout==='device-overview'||layout==='lamp-overview'||layout==='incident'||layout==='incident-dismiss'){
-  const face=DevicePages.deviceOverviewButtonLayout(label,layout==='lamp-overview'?'lamp':layout);
+ const horizontal=layout==='lamp-overview',lighting=horizontal||layout==='lamp-stacked';
+ const stacked=layout==='lamp-stacked'||layout==='cover-overview';
+ if(layout==='device-overview'||stacked||horizontal||layout==='incident'||layout==='incident-dismiss'){
+  const face=DevicePages.deviceOverviewButtonLayout(label,lighting||stacked?'lamp':layout,stacked?'bottom':undefined);
   const bounds=({x,y,width,height})=>`left:${x/1.6}cqw;--face-y:${y/1.6}cqw;width:${width/1.6}cqw;height:${height/1.6}cqw`;
   return `<span class="mini-device-overview">
    <span class="mini-device-overview-icon" style="${bounds(face.icon)}">${iconImage(icon,color)}</span>
-   <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${labelColor};
+   <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${lighting?color:labelColor};${horizontal?'text-align:left;':''}
     font-size:${face.label.size*overviewNameFont()/1.6}cqw;line-height:${face.label.height/1.6}cqw">${face.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</span>
   </span>`;
  }
