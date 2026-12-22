@@ -57,6 +57,29 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
  async function compile(template){
   return compileDesign(validateState(design(template)),'panel',{info:{firmware:'0.3.213',connectors:[{id:0,type:2},{id:1,type:1}]}});
  }
+ test(base+' applies weather gestures and icons to the preview and compiled design',async()=>{
+  const service=new HomeyDefaultWeather({read:async()=>rawWeather,timeZone:()=> 'Europe/Amsterdam',now:()=>now});
+  const page=template(W.pageSource(W.pageSources({devices:await service.catalogue()},false)[0]),radar);
+  const original=W.pageKeys({count:1},page);
+  page.weatherActions={'3-click':'none','1-double':'radar','4-triple':'today','2-longpress':'forecast'};
+  page.appearance={'condition-weather-clear-day':'snow','metric-weather-wind-speed':'snow',radarIcon:'sun'};
+  const keys=W.pageKeys({count:1},page);
+  assert(!keys.some(key=>key.button===3&&key.gesture==='click'));
+  assert(keys.some(key=>key.button===1&&key.gesture==='double'&&key.id==='radar'&&key.icon==='sun'));
+  assert(keys.some(key=>key.button===2&&key.gesture==='longpress'&&key.id==='forecast'));
+  assert(keys.some(key=>key.button===4&&key.gesture==='triple'&&key.id==='today'));
+  assert(W.pageElements(page,'today').some(e=>e.nativeMedia?.options.some(o=>o.value==='zonnig'&&o.icon==='snow')));
+  await compile(page);
+  const local=template(W.pageSource(W.sources({devices:[station]})[0]),null);
+  local.appearance={'metric-weather-wind-speed':'snow'};
+  assert(W.pageElements(local,'today').some(e=>e.valueIcon==='snow'));
+  await compile(local);
+  delete page.weatherActions;
+  delete page.appearance;
+  assert.deepEqual(W.pageKeys({count:1},page),original);
+  page.weatherActions={'1-double':'invalid'};
+  assert.throws(()=>validateState(design(page)));
+ });
  test(base+' shows live Davis fields on a full page and omits the unavailable forecast view',async()=>{
   const unrelated={...station,id:'inside',capabilities:[station.capabilities[1],cap('measure_humidity',36,'%')]};
   const sources=W.sources({devices:[station,unrelated]});

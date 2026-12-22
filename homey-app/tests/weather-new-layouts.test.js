@@ -19,6 +19,44 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   id:'p',name:'Panel',count:1,pages:[{id:'page',name:'Weather',screen:'s',modules:[],enabled:true}],
  }]});
 
+ test(base+' renders and compiles every full-page layout with independent view choices',async()=>{
+  const data=structuredClone(fixture);
+  data.daily.temperature_2m_min[2]=6;
+  data.daily.precipitation_probability_max=[10,20,30,40,50];
+  const forecast=W.pageSource(W.sources({devices:[{id:place.id,name:place.name,driverId:'open-meteo:forecast',
+   capabilities:OpenMeteo.capabilities(data,place,now)}]})[0]);
+  const radar={id:'studio-buienradar-gps:test',name:'Diepenveen',driverId:'buienradar-gps:forecast',capabilities:[]};
+  const design=state([]);
+  const template={id:'weather',name:'Weather',kind:'weather',today:'today-dayparts',forecast,radar,
+   forecastLayout:'three-rain-rows',radarLayout:'rain-totals'};
+  design.pageTemplates=[template];
+  Object.assign(design.panels[0].pages[0],{screen:null,templateId:template.id});
+  const source=W.storedPageSource(forecast,false),rain=W.storedPageSource(radar,true);
+  const views=[['today','today',W.pageToday],['forecast','forecastLayout',W.layouts.filter(l=>l.forecastPage)],
+   ['radar','radarLayout',W.available(rain)]];
+  assert.deepEqual(views.map(([, ,layouts])=>layouts.length),[5,16,5]);
+  for(const [view,field,layouts] of views){
+   const initial=template[field];
+   for(const {id} of layouts){
+    assert(!/quarter-|footer|^now$/.test(id),id);
+    template[field]=id;
+    const elements=W.pageElements(template,view);
+    assert.deepEqual(elements,W.elements(view==='radar'?rain:source,id,view==='forecast'?'short':'relative',{}),id);
+    const compiled=await compileDesign(validateState(design),'p',firmware('0.3.213'));
+    assert(compiled.values.length>0,id);
+    assert.deepEqual(archive.create(design,'p',{controller:{kind:'homey'}}).state.pageTemplates,[template]);
+   }
+   template[field]=initial;
+  }
+  const onlyRadar={...template,forecast:null};
+  assert.deepEqual(W.pageElements(onlyRadar,'today'),W.pageElements(template,'radar'));
+  for(const [field,id] of [['today','now'],['forecastLayout','five-footer'],['radarLayout','three-rows']]){
+   const invalid=structuredClone(design);
+   invalid.pageTemplates[0][field]=id;
+   assert.throws(()=>validateState(invalid));
+  }
+ });
+
  test(base+' places a weather template on one panel page with reusable sources and three local views',async()=>{
   const forecast=W.pageSource(W.sources({devices:[{id:place.id,name:place.name,driverId:'open-meteo:forecast',
    capabilities:OpenMeteo.capabilities(fixture,place,now)}]})[0]);
@@ -63,6 +101,15 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   assert.deepEqual(styled.get('0d0100'),records.get('0d0100'));
   const look=from('settings/device-pages').templateStyle(template,design);
   assert(W.pageElements(template,'today',{},look).some(element=>element.type==='text'&&element.color==='#FFFF00'));
+  template.weatherActions={'1-double':'radar','3-triple':'forecast','4-longpress':'back'};
+  const custom=readRecords((await compileDesign(validateState(design),'p',firmware('0.3.213'))).wire);
+  const routes=custom.get('0d0100');
+  assert.equal(routes[1],routes[4]); // Explicit double press on Back wins over Home.
+  assert.equal(routes[10],routes[12]);
+  assert.equal(routes[15],0x80);
+  assert.equal(routes[13],0xfe);
+  assert(custom.get('030100').includes(Buffer.from('Forecast')));
+  delete template.weatherActions;
   delete template.appearance;
   design.pageTemplates[0].today='today-horizon';
   const horizon=readRecords((await compileDesign(design,'p',firmware('0.3.190'))).wire);

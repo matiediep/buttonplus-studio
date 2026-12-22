@@ -1493,8 +1493,11 @@
   ['Knopacties',Object.keys(heatIcons).filter(key=>key.endsWith('ModeIcon'))],
   ['Navigatie',['backIcon','pageNextIcon','pagePreviousIcon']],
  ].map(([name,keys],index)=>({name,type:String(index),fields:keys.map(key=>({key,name:heatIcons[key][0],icon:heatIcons[key][1]}))}));
+ // Keep the sun used for sunshine readings independent of the clear-sky symbol.
  const appearanceIconFields=kind=>kind==='heat'?Object.keys(heatIcons):
-  kind==='weather'?weather().pageControls.map(tab=>tab.id+'Icon'):
+  kind==='weather'?[...weather().pageControls.map(tab=>tab.id+'Icon'),
+  ...Array.from(new Set(Object.values(weather().icons)),id=>'condition-weather-'+id),
+  ...['rain-chance','wind-speed','humidity','uv-index','clear-day','rainfall','pressure','wind-direction','wind-gusts'].map(id=>'metric-weather-'+id)]:
   kind==='energy'?Object.keys(energyIcons):kind==='media'?mediaIconFields:kind==='cover'?coverIconFields:['waste','charger','detail','list','incidents','pin'].includes(kind)?[]:appearanceIcons;
  const appearanceHex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
  const templateAppearance=kind=>Object.hasOwn(appearanceColors,kind);
@@ -2119,6 +2122,14 @@
  const navigationKeys=panel=>[1,2,...(panel.barSlots?.length===panel.count?panel.barSlots:
   Array.from({length:panel.count},(_,index)=>index+1)).flatMap(slot=>[slot*2+1,slot*2+2])];
  const navigationGestures=['click','double','triple','longpress'];
+ /** Validate sparse physical button assignments, including currently disconnected bars. */
+ function validWeatherActions(actions){
+  return actions&&typeof actions==='object'&&!Array.isArray(actions)&&Object.entries(actions).every(([slot,id])=>{
+   const [number,gesture,...extra]=slot.split('-');
+   return !extra.length&&String(Number(number))===number&&Number.isInteger(Number(number))&&Number(number)>0&&
+    Number(number)<=MAX_BUTTONS&&navigationGestures.includes(gesture)&&(id==='none'||weather().pageControls.some(tab=>tab.id===id));
+  });
+ }
  function navigationEntry(page,button){
   const link=page?.navigation?.[button];
   return typeof link==='string'?{page:link,gesture:'click'}:link;
@@ -2534,7 +2545,10 @@
     [template.gridSource,template.exportSource,...(template.solar||[]).map(item=>item.power),
      template.battery?.power,template.battery?.dischargePower].includes(template.chargerPower)))
     return 'Kies een aparte vermogenssensor voor de laadpaal.';
-   if(template.kind==='weather'&&(!weather().pageToday.some(layout=>layout.id===template.today)||
+   if(template.kind==='weather'&&(template.weatherActions!==undefined&&!validWeatherActions(template.weatherActions)||
+    !weather().pageToday.some(layout=>layout.id===template.today)||
+    template.forecastLayout!==undefined&&!weather().layouts.some(layout=>layout.forecastPage&&layout.id===template.forecastLayout)||
+    template.radarLayout!==undefined&&!weather().available({radar:true}).some(layout=>layout.id===template.radarLayout)||
     template.forecast!=null&&!weather().storedPageSource(template.forecast,false)||
     template.radar!=null&&!weather().storedPageSource(template.radar,true)))
     return 'Kies geldige weerbronnen en een indeling voor Vandaag.';

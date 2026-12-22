@@ -286,6 +286,8 @@ const StudioMessages = {
   "Overmorgen": ["Day after tomorrow", "Après-demain", "Übermorgen", "Pasado mañana"],
   "Dag 4": ["Day 4", "Jour 4", "Tag 4", "Día 4"],
   "Dag 5": ["Day 5", "Jour 5", "Tag 5", "Día 5"],
+  "Knoppen": ["Buttons", "Boutons", "Tasten", "Botones"],
+  "Regenradar": ["Rain radar", "Radar de pluie", "Regenradar", "Radar de lluvia"],
   "Weerbeeld": ["Weather conditions", "Conditions météo", "Wetterlage", "Estado del tiempo"],
   "Maximumtemperatuur": ["High temperature", "Température maximale", "Höchsttemperatur", "Temperatura máxima"],
   "Minimumtemperatuur": ["Low temperature", "Température minimale", "Tiefsttemperatur", "Temperatura mínima"],
@@ -1344,6 +1346,8 @@ const StudioMessages = {
 
   "Vandaag — volledig weerstation": ["Today — full weather screen", "Aujourd’hui — météo complète", "Heute - Vollwetterbildschirm", "Hoy — pantalla meteorológica completa"],
   "Weerpagina": ["Weather page", "Page météo", "Wetterseite", "Página meteorológica"],
+  "Indeling voor Voorspelling": ["Forecast layout", "Présentation des prévisions", "Vorhersagelayout", "Diseño del pronóstico"],
+  "Indeling voor Regenradar": ["Rain radar layout", "Présentation du radar de pluie", "Regenradarlayout", "Diseño del radar de lluvia"],
   "Indeling voor Vandaag": ["Today layout", "Présentation d’aujourd’hui", "Heute Layout", "Hoy en día diseño"],
   "Voorspellingsbron": ["Forecast source", "Source de prévisions", "Prognosequelle", "Fuente de predicción"],
   "Radarbron": ["Rain radar source", "Source radar de pluie", "Regenradarquelle", "Fuente de radar de lluvia"],

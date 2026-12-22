@@ -210,7 +210,11 @@ globalThis.StudioVisualExamples=(()=>{
   const rangeScale=WeatherTemplates.rangeBounds;
   for(const key of [...range,...rangeScale])bind(key,readings[key]);
   const current={condition:forecast[0].condition,temp:bind('current',12)};
-  return WeatherTemplates.elements({id,name:'De Bilt',current,forecast,details,range,rangeScale},template,style,settings);
+  // A page without a configured source can still demonstrate the three periods.
+  const periods=template==='today-dayparts'?WeatherTemplates.dayparts.map((hour,i)=>({
+   condition:forecast[i].condition,temp:bind('temperature-'+hour,[8,14,10][i]),rain:forecast[i].rain,
+  })):undefined;
+  return WeatherTemplates.elements({id,name:'De Bilt',current,forecast,details,range,rangeScale,periods},template,style,settings);
  }
 
  function rainScreen(demo,template){
