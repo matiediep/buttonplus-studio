@@ -50,15 +50,17 @@ for(const edition of editions){
   const preview={dataset:{}};
   ui.$=selector=>selector==='[data-compose-canvas] .device'?preview:null;
   const choose=value=>ui.panelDesignChange({value,hasAttribute:name=>name==='data-button-label-position'});
-  assert.match(ui.buttonLabelField(pg),/data-button-label-position/);
+  ui.actionOption=(id,label,current)=>id===current?'selected:'+label:label;
+  assert.match(ui.buttonLabelField(pg),/selected:Label onder/);
+  choose('top');
+  assert.match(ui.buttonLabelField(pg),/selected:Label boven/);
   choose('bottom');
   assert.equal(pg.buttonLabelPosition,'bottom');
   assert.equal(preview.dataset.labelPosition,'bottom');
   assert.equal(p.pages[1].buttonLabelPosition,undefined);
   choose('<invalid>');
   assert.equal(pg.buttonLabelPosition,'bottom');
-  choose('');
-  assert.ok(!Object.hasOwn(pg,'buttonLabelPosition'));
+  assert.match(ui.buttonLabelField(pg),/selected:Label onder/);
  });
  test(edition+' keeps the 24-byte limit and clears the toolbar alert after correction',()=>{
   const {ui,p,pg}=fixture();

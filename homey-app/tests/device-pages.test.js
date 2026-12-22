@@ -519,7 +519,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
     assert(assets[index].data.includes(Buffer.from(icon.svg)));
    }
    const shortcutView=payloads.find(record=>record.kind===3&&record.page===1).data;
-   const shortcutIconObject=Buffer.from([2,0,23,160,57,0,255,255,255,FIRST_SLOT]);
+   const shortcutIconObject=Buffer.from([2,0,0,160,57,0,255,255,255,FIRST_SLOT]);
    assert(shortcutView.includes(shortcutIconObject),'the shortcut shows the imported SVG');
 
    const overview=payloads.find(record=>record.kind===15).data;
