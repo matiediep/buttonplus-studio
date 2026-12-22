@@ -290,10 +290,10 @@
   const local=storedPageSource(template.localStation,false);
   const views=pageTabs.filter(tab=>tab.id==='today'||tab.id==='forecast'&&forecast||
    tab.id==='radar'&&(template.forecast||local)&&template.radar);
-  if(local&&template.forecast){
-   if(template.weatherPrimary==='local')views.unshift(localTab);
-   else views.push(localTab);
-  }
+  if(local&&template.forecast)views.push(localTab);
+  // Only the base screen changes. Keep gesture assignments independent of view order.
+  const primary=views.findIndex(tab=>tab.id===template.weatherPrimary);
+  if(primary>0)views.unshift(views.splice(primary,1)[0]);
   if(historyMetrics(local||source).length)views.push(historyTab);
   return views;
  }

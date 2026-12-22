@@ -69,12 +69,12 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   assert.equal(W.pageTabText('local',{langCode:'nl'}),'Nu');
   await compile(page);
  });
- test(base+' keeps the station, forecast and radar independently accessible from either opening screen',async()=>{
+ test(base+' keeps the station, forecast and radar independently accessible from each opening screen',async()=>{
   const service=new HomeyDefaultWeather({read:async()=>rawWeather,timeZone:()=> 'Europe/Amsterdam',now:()=>now});
   const page=template(W.pageSource(W.pageSources({devices:await service.catalogue()},false)[0]),radar);
   page.localStation=W.pageSource(W.sources({devices:[station]})[0]);
-  for(const first of ['today','local']){
-   if(first==='local')page.weatherPrimary=first;
+  for(const first of ['today','radar','local']){
+   if(first!=='today')page.weatherPrimary=first;
    assert.equal(W.pageViews(page)[0].id,first);
    assert(W.pageElements(page,'local').some(e=>e.source==='station|measure_wind_strength'));
    for(const tab of ['today','forecast'])assert(W.pageElements(page,tab).some(e=>e.source?.startsWith(page.forecast.id+'|')));
@@ -88,6 +88,11 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
    assert(result.values.some(it=>it.source.startsWith(page.forecast.id+'|')));
   }
   delete page.localStation;
+  assert.throws(()=>validateState(design(page)));
+  page.weatherPrimary='radar';
+  assert.equal(W.pageViews(page)[0].id,'radar');
+  await compile(page);
+  delete page.radar;
   assert.throws(()=>validateState(design(page)));
  });
  test(base+' lets the appearance editor replace every forecast and station measurement icon',async()=>{

@@ -2626,7 +2626,8 @@
      template.battery?.power,template.battery?.dischargePower].includes(template.chargerPower)))
     return 'Kies een aparte vermogenssensor voor de laadpaal.';
    if(template.kind==='weather'&&(template.weatherActions!==undefined&&!validWeatherActions(template.weatherActions)||
-    template.weatherPrimary!==undefined&&(template.weatherPrimary!=='local'||!template.localStation)||
+    template.weatherPrimary!==undefined&&!(template.weatherPrimary==='local'&&template.localStation||
+     template.weatherPrimary==='radar'&&template.radar)||
     template.localStation!=null&&!weather().available(weather().storedPageSource(template.localStation,false)).some(layout=>layout.adaptive)||
     !weather().pageToday.some(layout=>layout.id===template.today)||
     template.forecastLayout!==undefined&&!weather().layouts.some(layout=>layout.forecastPage&&layout.id===template.forecastLayout)||

@@ -784,10 +784,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=studio-templates-470').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=weather-main-screen-475').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=studio-templates-470'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=weather-main-screen-475'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){
