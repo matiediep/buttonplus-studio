@@ -2844,7 +2844,11 @@ for(const edition of editions){
   ui.bindDesignOptions();
   const original=ui.deviceHTML();
   for(const [index,key] of keys.entries()){
-   if(type==='weather'&&key.includes('-'))controls.change({target:{dataset:{coverIconGroup:''},value:key.split('-')[0]}});
+   if(type==='weather'&&index===0){
+    assert.doesNotMatch(group.innerHTML,/data-cover-icon-group/);
+    assert.match(group.innerHTML,/>Meetwaarden<[^]*>Knoppen<[^]*>Weerbeeld</);
+    assert.deepEqual([...group.innerHTML.matchAll(/data-appearance-icon="([^"]+)"/g)].map(match=>match[1]).sort(),[...keys].sort());
+   }
    if(['cover','media','heat'].includes(type)){
     const entry=DevicePages[type+'IconGroups'].find(group=>group.fields.some(field=>field.key===key));
     controls.change({target:{dataset:{coverIconGroup:''},value:entry.type}});

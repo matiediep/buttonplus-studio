@@ -90,6 +90,22 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   delete page.localStation;
   assert.throws(()=>validateState(design(page)));
  });
+ test(base+' lets the appearance editor replace every forecast and station measurement icon',async()=>{
+  const forecast={id:'forecast',name:'Forecast',driverId:'open-meteo:forecast',capabilities:[
+   cap('expected_today_image','zonnig'),cap('expected_today_max_temp',12),cap('expected_today_min_temp',4),
+   cap('expected_today_precipitation',40,'%'),cap('expected_today_uv_index',2),cap('humidity',78,'%'),
+   cap('expected_today_wind_force',2),cap('gr_sun',50),cap('expected_today_precipitation_amount',2)]};
+  const page=template(W.pageSource(W.sources({devices:[forecast]})[0]),null);
+  page.today='today-full';
+  page.localStation=W.pageSource(W.sources({devices:[station]})[0]);
+  const readings=()=>['today','local'].flatMap(view=>W.pageElements(page,view)).filter(e=>e.valueIcon);
+  const keys=from('settings/device-pages').appearanceIconFields('weather').filter(key=>key.startsWith('metric-'));
+  assert.deepEqual(new Set(readings().map(e=>'metric-'+e.valueIcon)),new Set(keys));
+  page.appearance=Object.fromEntries(keys.map(key=>[key,'snow']));
+  assert.ok(readings().every(e=>e.valueIcon==='snow'));
+  assert.ok(W.pageElements(page,'today').some(e=>e.nativeMedia?.options.some(o=>o.icon==='weather-clear-day')));
+  await compile(page);
+ });
  test(base+' applies weather gestures and icons to the preview and compiled design',async()=>{
   const service=new HomeyDefaultWeather({read:async()=>rawWeather,timeZone:()=> 'Europe/Amsterdam',now:()=>now});
   const page=template(W.pageSource(W.pageSources({devices:await service.catalogue()},false)[0]),radar);
