@@ -5,6 +5,22 @@ const clock={langCode:'nl',timeZone:'Europe/Amsterdam'};
 const location={name:'Diepenveen',latitude:52.29,longitude:6.15,timeZone:clock.timeZone,radar:true};
 const cap=(id,type='number',options={})=>({id,type,getable:true,setable:true,min:0,max:100,...options});
 
+if(process.env.TEST_STAGED_HA)test('Native Home Assistant starter cycles the bar on Home and keeps the main display',()=>{
+ const web=path.resolve(__dirname,'../../home-assistant-studio/native/custom_components/buttonplus_studio/www');
+ const Starter=require(web+'/starter-design'),Pages=require(web+'/device-pages');
+ const {starterDesign}=require(web+'/home-assistant-starter');
+ const state=starterDesign(Starter,{version:1,screens:[],panels:[],modules:[],palette:require(web+'/color-palette').defaults()},
+  {id:'abcdef',name:'Panel'},{firmware:'0.3.379',connectors:[{id:0,type:2},{id:3,type:1}]},
+  {catalog:{nativeHomeAssistant:true,gridPower:{gridSource:'ha-entity:grid|measure_power'}},weather:[],clock,t:key=>key});
+ const panel=state.panels[0],home=panel.pages[0];
+ const sheets=Pages.buttonSheets(panel,home);
+ assert.equal(sheets.length,2);
+ assert.equal(Pages.check(state),'');
+ assert.equal(Pages.shortcutFace(state,panel,home,7).page,sheets[1].id);
+ assert.equal(Pages.shortcutFace(state,panel,sheets[1],7).page,home.id);
+ assert.equal(sheets[1].navigation[8].page,'incidents-abcdef');
+});
+
 for(const root of ['..','../../standalone-studio/vendor/studio']){
  const load=module=>require(path.join(__dirname,root,module));
  const Starter=load('settings/starter-design');
@@ -16,7 +32,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
  const {validateState}=load('lib/StudioCompiler');
  const {compileDesign}=load('lib/native/CompileDesign');
  const ha=root!=='..';
- test(root+' puts coverings and incidents on the next starter screen',async()=>{
+ test(root+' puts coverings and incidents on the next button sheet with no separate menu',async()=>{
   const platform=ha?'ha':'homey';
   const firmware='0.3.290';
   const devices=[{id:'shade',name:'Raam',class:'blinds',capabilities:[
@@ -32,25 +48,25 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   const state=validateState(Starter.create(initial,options));
   const {panels:[panel]}=state;
   const [home]=panel.pages;
-  const menu=panel.pages.find(page=>page.id==='menu-abcdef');
+  const [,sheet]=Pages.buttonSheets(panel,home);
+  assert(!panel.pages.some(page=>page.id.startsWith('menu-')));
+  assert.equal(sheet.screen,null);
+  assert.equal(sheet.templateId,undefined);
   const incident=panel.pages.find(page=>page.id==='incidents-abcdef');
   assert.equal(incident.name,'Storingen');
   assert.deepEqual(incident.incidentCategories,['unavailable','battery','alarm'].map(category=>platform+':'+category));
-  assert.deepEqual(home.navigation[7],{page:menu.id,gesture:'click'});
+  assert.equal(home.navigation[7],undefined);
+  assert.equal(Pages.shortcutFace(state,panel,home,7).page,sheet.id);
+  assert.equal(Pages.shortcutFace(state,panel,sheet,7).page,home.id);
   assert.equal(home.navigation[1],undefined);
   assert(!Object.values(home.navigation).some(({page})=>page===incident.id||page==='cover-abcdef'));
-  assert.deepEqual(menu.navigation,{3:{page:'cover-abcdef',gesture:'click'},4:{page:incident.id,gesture:'click'},8:{page:home.id,gesture:'click'}});
+  assert.deepEqual(sheet.navigation,{3:{page:'cover-abcdef',gesture:'click'},4:{page:incident.id,gesture:'click'}});
   const homeScreen=state.screens.find(screen=>screen.id===home.screen);
   assert(!homeScreen.elements.some(element=>element.text==='Meer…'));
-  const lastHomeBar=state.modules.find(module=>module.id===home.modules[2]);
-  const lastMenuBar=state.modules.find(module=>module.id===menu.modules[2]);
-  assert.equal(lastHomeBar.topLabels[0],'');
-  assert.equal(lastHomeBar.icons[0],Pages.moreArrow.icon);
-  assert.deepEqual(lastHomeBar.buttonLayouts[0],{type:2,size:Pages.moreArrow.size});
-  assert.deepEqual(lastMenuBar.topLabels,['','TERUG']);
-  const menuModule=state.modules.find(module=>module.id===menu.modules[0]);
-  assert.deepEqual(menuModule.topLabels,['RAAMBEKLEDING','STORINGEN']);
-  assert.deepEqual(menuModule.icons,['home-color-cover','warning']);
+  assert(!home.modules[2]&&!sheet.modules[2]);
+  const sheetModule=state.modules.find(module=>module.id===sheet.modules[0]);
+  assert.deepEqual(sheetModule.topLabels,['RAAMBEKLEDING','STORINGEN']);
+  assert.deepEqual(sheetModule.icons,['home-color-cover','warning']);
   const coverings=panel.pages.find(page=>page.id==='cover-abcdef');
   const coverTemplate=Pages.resolve(state,coverings.templateId);
   coverTemplate.appearance={background:'#121314',text:'#DBDEDF',card:'#232425',on:'#96ADFE'};
@@ -62,16 +78,15 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    const size=compiled.wire.readUInt32LE(offset+3);
    records.set(compiled.wire[offset]+':'+compiled.wire[offset+1],compiled.wire.subarray(offset+7,offset+7+size));
   }
-  assert.equal(records.get('13:1')[24],128|(panel.pages.indexOf(menu)+1));
-  assert.equal(records.get('13:'+(panel.pages.indexOf(menu)+1))[28],128|(panel.pages.indexOf(home)+1));
-  assert.equal(records.get('13:'+(panel.pages.indexOf(menu)+1))[29],0xfe);
+  assert.equal(records.get('13:1')[24],0xc0|(panel.pages.indexOf(sheet)+1));
+  assert.equal(records.get('13:'+(panel.pages.indexOf(sheet)+1))[24],0xc1);
   const coverNumber=panel.pages.indexOf(coverings)+1;
   assert.equal(records.get('13:'+coverNumber)[29],0xfe);
   for(const color of [[0x12,0x13,0x14],[0xdb,0xde,0xdf],[0x23,0x24,0x25],[0x96,0xad,0xfe]])
    assert(records.get('15:'+coverNumber).includes(Buffer.from(color)));
   const weatherPage=panel.pages.find(page=>page.id==='weather-abcdef');
   assert.equal(records.get('13:'+(panel.pages.indexOf(weatherPage)+1))[29],0xfe);
-  assert.equal(records.get('13:'+(panel.pages.indexOf(menu)+1))[12],128|(panel.pages.indexOf(incident)+1));
+  assert.equal(records.get('13:'+(panel.pages.indexOf(sheet)+1))[12],128|(panel.pages.indexOf(incident)+1));
   assert.equal(records.get('23:'+(panel.pages.indexOf(incident)+1)).readUInt16LE(40),72);
   const again=validateState(Starter.create(state,{...options,rebuild:true}));
   assert.deepEqual(again.modules.map(module=>module.id),state.modules.map(module=>module.id));
@@ -97,17 +112,16 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   }));
   const {panels:[panel]}=state;
   const first=panel.pages[0];
-  let menu=panel.pages.find(page=>page.id===first.navigation[5].page);
-  let previous=first;
+  const sheets=Pages.buttonSheets(panel,first);
+  assert(sheets.length>2);
+  assert(!panel.pages.some(page=>page.id.startsWith('menu-')));
   const seen=new Set();
-  while(menu){
-   assert.equal(menu.navigation[6].page,previous.id);
-   seen.add(menu.navigation[5].page);
-   previous=menu;
-   menu=panel.pages.find(page=>page.id===menu.navigation[2]?.page);
+  for(const [index,sheet] of sheets.entries()){
+   assert.equal(sheet.navigation[5],undefined);
+   assert.equal(Pages.shortcutFace(state,panel,sheet,5).page,sheets[(index+1)%sheets.length].id);
+   seen.add(sheet.navigation[6].page);
   }
-  assert(seen.has('cover-abcdef'));
-  assert(seen.has('incidents-abcdef'));
+  assert.deepEqual(seen,new Set(panel.pages.filter(page=>!sheets.includes(page)).map(page=>page.id)));
   const compiled=await compileDesign(state,panel.id,{info:{firmware:'0.3.297',connectors:[
    {id:0,type:2},{id:2,type:1},
   ]}},undefined,undefined,clock);
@@ -116,7 +130,8 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    if(compiled.wire[offset]===13)routes.set(compiled.wire[offset+1],compiled.wire.subarray(offset+7,offset+39));
   }
   for(const [index,page] of panel.pages.entries()){
-   if(page.id.startsWith('menu-')||['media','lamp','heat','cover','energy'].some(kind=>page.id===kind+'-abcdef'))
+   if(sheets.includes(page))assert.equal(routes.get(index+1)[16],0xc0|(panel.pages.indexOf(sheets[(sheets.indexOf(page)+1)%sheets.length])+1));
+   else if(['media','lamp','heat','cover','energy'].some(kind=>page.id===kind+'-abcdef'))
     assert.equal(routes.get(index+1)[21],0xfe,page.id);
   }
  });
