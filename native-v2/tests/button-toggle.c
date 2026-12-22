@@ -579,6 +579,25 @@ int main(int argc,char **argv) {
     test_device_list_size=shutter.size;
     panel_core_set_device_input(capture_shutter);
     panel_core_select(2);
+    device_list shutter_list;
+    device_list_entry shutter_entry;
+    assert(device_list_open(&shutter_list,shutter.data,shutter.size,2,config.count));
+    assert(device_list_entry_at(&shutter_list,0,&shutter_entry));
+    set_overview_status(shutter_entry.level,"75%");
+    hardware_button_edge hold_edge={.number=3,.ms=38300,.down=true};
+    panel_core_edge(&hold_edge,emit);
+    panel_core_tick(39310,emit);
+    panel_core_tick(39820,emit);
+    hold_edge.ms=39830; hold_edge.down=false;
+    panel_core_edge(&hold_edge,emit);
+    assert(shutter_count==2 && shutter_events[0]==120 && shutter_events[1]==120);
+    hold_edge.ms=39900; hold_edge.down=true;
+    panel_core_edge(&hold_edge,emit);
+    panel_core_tick(40910,emit);
+    hold_edge.ms=40920; hold_edge.down=false;
+    panel_core_edge(&hold_edge,emit);
+    assert(shutter_count==3 && shutter_events[2]==221);
+    shutter_count=0;
     tap_key(3,42000,emit);
     for (unsigned side=0;side<2;++side) {
         const unsigned time=42600+side*1800;

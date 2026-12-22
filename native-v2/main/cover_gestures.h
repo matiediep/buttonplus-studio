@@ -3,13 +3,13 @@
 #include <string.h>
 
 // The low two triples in each byte describe single/double and triple/hold respectively.
-enum { COVER_NONE, COVER_DETAIL, COVER_OPEN, COVER_CLOSE, COVER_TOGGLE, COVER_MOVE };
+enum { COVER_NONE, COVER_DETAIL, COVER_OPEN, COVER_CLOSE, COVER_TOGGLE, COVER_MOVE, COVER_MOVE_STEPS };
 enum { COVER_CUSTOM = 128, COVER_STOP_EVENT = 229, COVER_REVERSE_MS = 1000 };
 
 typedef struct {
     uint16_t index;
     uint8_t page, direction;
-    bool moving, reverse;
+    bool moving, reverse, stepping;
     uint32_t released;
 } cover_hold;
 
@@ -18,7 +18,7 @@ static inline bool cover_gestures_valid(uint8_t taps, uint8_t more) {
     unsigned hold = more >> 3;
     return (taps & 192) == COVER_CUSTOM && (taps & 7) <= COVER_TOGGLE &&
         ((taps >> 3) & 7) <= COVER_TOGGLE && (more & 7) <= COVER_TOGGLE &&
-        (hold == COVER_NONE || hold == COVER_OPEN || hold == COVER_CLOSE || hold == COVER_MOVE);
+        (hold == COVER_NONE || hold == COVER_OPEN || hold == COVER_CLOSE || hold == COVER_MOVE || hold == COVER_MOVE_STEPS);
 }
 
 // Both the legacy shortcut and configurable gestures use the reported position.
@@ -26,6 +26,18 @@ static inline unsigned cover_direction(const char *status) {
     if (status && (!strcmp(status,"closed") || !strcmp(status,"closing"))) return COVER_OPEN;
     if (status && (!strcmp(status,"open") || !strcmp(status,"opening") || !strcmp(status,"partial"))) return COVER_CLOSE;
     return COVER_NONE;
+}
+
+// The bound level is normalized to percent closed, even on inverted motors.
+static inline const char *cover_hold_status(const char *level, const char *status) {
+    if (!level || *level<'0' || *level>'9') return status;
+    unsigned closed=0;
+    while (*level>='0' && *level<='9') {
+        closed=closed*10+(*level++-'0');
+        if (closed>100) return status;
+    }
+    if (strcmp(level,"%")) return status;
+    return closed>50 ? "closed" : "open";
 }
 
 // Consume one release, even if navigation and a physical release both arrive.
@@ -44,6 +56,8 @@ static inline unsigned cover_gesture_action(cover_hold *hold, unsigned page, uns
             (uint32_t)(now - hold->released) <= COVER_REVERSE_MS;
         return COVER_NONE;
     }
+    if (gesture == PANEL_REPEAT && hold->stepping && hold->moving &&
+        hold->page==page && hold->index==index) return hold->direction;
     unsigned offset;
     switch (gesture) {
         case PANEL_SINGLE: offset = 0; break;
@@ -53,13 +67,15 @@ static inline unsigned cover_gesture_action(cover_hold *hold, unsigned page, uns
         default: return COVER_NONE;
     }
     const unsigned action = (packed >> offset) & 7;
-    if (action != COVER_TOGGLE && action != COVER_MOVE) return action;
+    const bool move=action==COVER_MOVE || action==COVER_MOVE_STEPS;
+    if (action != COVER_TOGGLE && !move) return action;
     unsigned direction;
-    if (action == COVER_MOVE && hold->reverse) direction = hold->direction == COVER_OPEN ? COVER_CLOSE : COVER_OPEN;
+    if (move && hold->reverse) direction = hold->direction == COVER_OPEN ? COVER_CLOSE : COVER_OPEN;
     else direction = cover_direction(status);
     if (!direction) return COVER_NONE;
-    if (action == COVER_MOVE)
-        *hold = (cover_hold){.page=page,.index=index,.direction=direction,.moving=true};
+    if (move)
+        *hold = (cover_hold){.page=page,.index=index,.direction=direction,.moving=true,
+                             .stepping=action==COVER_MOVE_STEPS};
     return direction;
 }
 

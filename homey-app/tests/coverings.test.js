@@ -50,7 +50,7 @@ for (const sourceRoot of roots) {
  const title=sourceRoot===root?'Homey':'Desktop and native Home Assistant';
 
  test(title+' configures only supported covering gestures and gates the extended record',async()=>{
-  const slots=[1,2,3],firmware='0.3.365';
+  const slots=[1,2,3],firmware='0.3.367';
   const options={id:'covers',name:'Panel',slots,firmware,catalog:{devices:homey},weather:[],clock:climate,t:key=>key};
   const state=Starter.create(structuredClone(base),options);
   const panel=state.panels[0],pg=panel.pages.find(item=>Pages.resolve(state,item.templateId)?.kind==='cover');
@@ -63,19 +63,20 @@ for (const sourceRoot of roots) {
   assert.equal(Pages.isDeviceInput(101,3,229),false);
   assert.deepEqual(Pages.coverOptions(blind,'click'),['none','detail','open','close','toggle']);
   assert.deepEqual(Pages.coverOptions(blind,'longpress'),['none','open','close','move']);
-  assert.deepEqual(Pages.coverOptions(curtain,'longpress'),['none','open','close']);
+  assert.deepEqual(Pages.coverOptions(curtain,'longpress'),['none','open','close','move']);
   assert.deepEqual(Pages.coverOptions({...blind,actions:[null,'close',null,null]},'double'),['none','detail','close']);
   assert.ok(Pages.coverOptions(shutter,'longpress').includes('move'));
   const custom=['open','detail','close','move'];
   Pages.setCoverGestures(blind,blind,custom);
-  assert.deepEqual(Pages.coverGestureBytes(blind),[138,43]);
+  assert.deepEqual(Pages.coverGestureBytes(blind),[138,51]);
   const saved=validateState(structuredClone(state));
   const savedPage=saved.panels[0].pages.find(item=>item.id===pg.id);
   Pages.refreshCoverDevices(savedPage,Pages.coverDevices(homey));
   assert.deepEqual(savedPage.devices.find(d=>d.id===blind.id).coverPress,custom);
   await assert.rejects(compile('0.3.364'),/0\.3\.365/);
+  await assert.rejects(compile('0.3.366'),/0\.3\.367/);
   const compiled=await compile(firmware);
-  assert.ok(compiled.wire.includes(Buffer.concat([Buffer.of(138,43,Buffer.byteLength(blind.name)),Buffer.from(blind.name)])));
+  assert.ok(compiled.wire.includes(Buffer.concat([Buffer.of(138,51,Buffer.byteLength(blind.name)),Buffer.from(blind.name)])));
   const context=128+pg.devices.indexOf(blind),pageNo=panel.pages.indexOf(pg)+1;
   assert.equal(Pages.action(panel,context,3,pageNo,229),blind.actions[3]);
   assert.equal(Pages.action(panel,context,1,pageNo,229),null);
@@ -94,6 +95,16 @@ for (const sourceRoot of roots) {
   assert.deepEqual(Pages.deviceCommands(grouped(),panel,3,229).map(row=>row.action),[blind.actions[3],shutter.actions[3]]);
   await compile(firmware);
   group.members[1]=curtain.id;
+  assert.ok(Pages.coverOptions(grouped(),'longpress').includes('move'));
+  await compile(firmware);
+  assert.equal(Pages.overviewShortcutAction(grouped(),229),null);
+  for(const side of [1,2]){
+   assert.deepEqual(Pages.deviceCommands(grouped(),panel,side,19+side).map(row=>row.action),
+    [blind,curtain].map(member=>'adjust|'+member.level+'|'+(side===1?5:-5)));
+  }
+  group.members[1]=lookup('awning').id;
+  assert.equal(Pages.coverGestureBytes(grouped())[1],43);
+  group.members[0]=curtain.id;
   assert.ok(!Pages.coverOptions(grouped(),'longpress').includes('move'));
   assert.throws(()=>validateState(structuredClone(state)),/knopacties/);
  });

@@ -1,6 +1,7 @@
 {
   "Openen": "Ouvrir",
-  "Bewegen tot loslaten": "Déplacer jusqu’au relâchement",
+  "Openen / sluiten (tot loslaten)": "Ouvrir / fermer (jusqu’au relâchement)",
+  "Openen / sluiten bij lang indrukken vereist paneelfirmware 0.3.367 of nieuwer.": "Ouvrir / fermer par appui long nécessite le micrologiciel 0.3.367 ou ultérieur.",
   "Ongeldige knopacties voor raambekleding.": "Actions incorrectes pour les stores.",
   "Aangepaste knopacties voor raambekleding vereisen paneelfirmware 0.3.365 of nieuwer.": "Les actions personnalisées des stores nécessitent le micrologiciel 0.3.365 ou ultérieur.",
   "Sommige pagina’s delen nog ontwerpen. Een wijziging kan ook een andere pagina aanpassen.": "Certaines pages partagent encore des créations. Une modification peut aussi affecter une autre page.",

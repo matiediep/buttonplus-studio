@@ -1,6 +1,7 @@
 {
   "Openen": "Open",
-  "Bewegen tot loslaten": "Move until released",
+  "Openen / sluiten (tot loslaten)": "Open / close (until released)",
+  "Openen / sluiten bij lang indrukken vereist paneelfirmware 0.3.367 of nieuwer.": "Long-press open / close requires panel firmware 0.3.367 or later.",
   "Ongeldige knopacties voor raambekleding.": "Invalid covering button actions.",
   "Aangepaste knopacties voor raambekleding vereisen paneelfirmware 0.3.365 of nieuwer.": "Custom covering actions require panel firmware 0.3.365 or later.",
   "Sommige pagina’s delen nog ontwerpen. Een wijziging kan ook een andere pagina aanpassen.": "Some pages still share designs. An edit may also change another page.",

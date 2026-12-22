@@ -98,7 +98,7 @@ static cover_hold cover_holds[PANEL_BUTTON_COUNT];
 static bool release_cover(uint8_t button, uint32_t now) {
     cover_hold *hold=&cover_holds[button-1];
     if (!cover_hold_release(hold,now)) return false;
-    if (device_input_sink) device_input_sink(hold->page,button,COVER_STOP_EVENT,hold->index);
+    if (!hold->stepping && device_input_sink) device_input_sink(hold->page,button,COVER_STOP_EVENT,hold->index);
     return true;
 }
 
@@ -695,9 +695,18 @@ static bool device_overview_gesture(uint8_t page, uint8_t button, uint8_t gestur
     const unsigned kind=active_list.data[0];
     unsigned command=0;
     if (item.cover_gestures) {
-        const unsigned action=cover_gesture_action(&cover_holds[button-1],page,index,item.cover_gestures,
-            gesture,now,shared_value_get(item.status));
+        cover_hold *hold=&cover_holds[button-1];
+        const char *status=shared_value_get(item.status);
+        if (gesture==PANEL_LONG && item.level)
+            status=cover_hold_status(shared_value_get(item.level),status);
+        const unsigned action=cover_gesture_action(hold,page,index,item.cover_gestures,gesture,now,status);
         if (action==COVER_DETAIL) device_list_click(page,button,false,now);
+        else if (device_input_sink && action && hold->moving && hold->stepping) {
+            // Reuse the two existing detail step commands for this overview entry.
+            const unsigned side=action==COVER_OPEN?0:1;
+            main_views_predict_cover(item.level,side?1:-1,now);
+            device_input_sink(page,side+1,20+side,index);
+        }
         else if (device_input_sink && (action==COVER_OPEN || action==COVER_CLOSE))
             device_input_sink(page,button,action==COVER_OPEN?DEVICE_OVERVIEW_PRIMARY:DEVICE_OVERVIEW_CLOSE,index);
         return true;

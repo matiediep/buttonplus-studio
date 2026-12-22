@@ -2266,14 +2266,14 @@ for(const edition of editions){
   assert.match(html,/Knopacties[^]*1× indrukken[^]*2× indrukken[^]*3× indrukken[^]*Lang indrukken/);
   assert.equal(html.match(/data-cover-press=/g).length,4);
   assert.doesNotMatch(html,/<strong>A<\/strong>/);
-  assert.equal(html.match(/Bewegen tot loslaten/g).length,1);
+  assert.equal(html.match(/Openen \/ sluiten \(tot loslaten\)/g).length,1);
   assert.match(ui.panelTestBar(p,pg),/1× indrukken · Detailpagina[^]*2× indrukken · Openen \/ sluiten/);
   const set=(coverPress,value)=>ui.changeCoverAction({dataset:{coverPress},value});
   set('triple','move');
   assert.equal(blind.coverPress,undefined);
   set('triple','close');
   set('longpress','move');
-  assert.match(ui.panelTestBar(p,pg),/3× indrukken · Sluiten[^]*Bewegen tot loslaten/);
+  assert.match(ui.panelTestBar(p,pg),/3× indrukken · Sluiten[^]*Openen \/ sluiten \(tot loslaten\)/);
   const ordered=[{...shade},{...blind,coverPress:undefined}];
   ui.retainCoverActions(ordered,[],pg);
   assert.deepEqual(ordered[1].coverPress,['detail','toggle','close','move']);
@@ -2301,11 +2301,28 @@ for(const edition of editions){
    await new Promise(done=>setImmediate(done));
   }
   assert.deepEqual(commands,['close',blind.actions[3],'open',blind.actions[3],'close',blind.actions[3]]);
+  const positionOnly={...blind,level:'a|windowcoverings_set',actions:['open','close','set|a|windowcoverings_set|50',null]};
+  let level=.25,repeat;
+  Object.assign(ui,{capabilityFor:()=>({value:level}),setInterval:fn=>{repeat=fn;return 77;}});
+  commands.length=0;
+  for(const [time,value] of [[4000,.25],[5000,.25],[6001,.75],[8000,.5]]){
+   now=time;level=value;button.isConnected=true;
+   ui.beginCoverPreviewHold({button,device:positionOnly,key:'steps'},4,true);
+   await new Promise(done=>setImmediate(done));
+   repeat();
+   ui.endOverviewPreviewHold({pointerId:4});
+   repeat();
+  }
+  assert.deepEqual(commands.map(action=>action.split('|').at(-1)),['5','5','-5','-5','-5','-5','-5','-5']);
+  positionOnly.coverClosedAtZero=false;
+  assert.equal(ui.coverPreviewDirection(positionOnly,true),'close');
+  level=.8;
+  assert.equal(ui.coverPreviewDirection(positionOnly,true),'open');
   shade.actions[3]=null;
   ui.retainCoverActions(pg.devices,[],pg);
   ui.inspectDesignKey(3,'B',shade.id);
   await ui.panelDesignAction({},'module-tab','actions');
-  assert.doesNotMatch(ui.panelInspector(p,pg,false),/Bewegen tot loslaten/);
+  assert.doesNotMatch(ui.panelInspector(p,pg,false),/Openen \/ sluiten \(tot loslaten\)/);
   assert.deepEqual(shade.coverPress,['detail','toggle','close','none']);
   assert.deepEqual(blind.coverPress,shade.coverPress);
   Object.assign(shade,{coverType:'shutter',id:'b|windowcoverings_state'});
@@ -2314,7 +2331,7 @@ for(const edition of editions){
   ]}]};
   ui.inspectDesignKey(3,'B',shade.id);
   await ui.panelDesignAction({},'module-tab','actions');
-  assert.match(ui.panelInspector(p,pg,false),/Bewegen tot loslaten/);
+  assert.match(ui.panelInspector(p,pg,false),/Openen \/ sluiten \(tot loslaten\)/);
   assert.equal(shade.actions[3],null);
   set('longpress','move');
   assert.equal(shade.actions[3],'cover|b|windowcoverings_state|idle');

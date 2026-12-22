@@ -71,6 +71,12 @@ int main(void) {
     assert(!cover_gestures_valid(192,0));
     cursor=bytes;
     assert(!device_list_read_entry(&cursor,bytes+10,&entry,DEVICE_LIST_COVER,true,true,false));
+    assert(cover_direction(cover_hold_status("51%","partial"))==COVER_OPEN);
+    assert(cover_direction(cover_hold_status("50%","partial"))==COVER_CLOSE);
+    assert(cover_direction(cover_hold_status("2%","closed"))==COVER_CLOSE);
+    assert(cover_direction(cover_hold_status("100%","open"))==COVER_OPEN);
+    assert(!cover_direction(cover_hold_status("101%","unknown")));
+    assert(!cover_direction(cover_hold_status("—","idle")));
     cover_hold hold={0};
     assert(cover_gesture_action(&hold,1,2,actions,PANEL_SINGLE,0,NULL)==COVER_OPEN);
     assert(cover_gesture_action(&hold,1,2,actions,PANEL_DOUBLE,0,NULL)==COVER_DETAIL);

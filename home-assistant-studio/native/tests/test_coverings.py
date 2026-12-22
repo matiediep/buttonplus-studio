@@ -125,3 +125,14 @@ class CoveringsTest(unittest.IsolatedAsyncioTestCase):
         group.pop("coverPress")
         await actions.run_gesture("p", applied, 1, 3, "click", 128, 229)
         self.assertEqual(len(calls), 4)
+
+        # Firmware 367 reuses the wide position events for held overview keys.
+        studio.source_actions = SimpleNamespace(repeat_busy=lambda _: False)
+        group["coverPress"] = ["detail", "toggle", "none", "move"]
+        for member in members:
+            member["level"] = member["id"] + "|windowcoverings_set"
+            member["actions"][2:] = [f"set|{member['level']}|50", None]
+        calls.clear()
+        for button, kind in ((1, 20), (1, 20), (2, 21)):
+            await actions.run_gesture("p", applied, 1, button, "click", 128, kind)
+        self.assertEqual(calls, [f"adjust|{m['level']}|{delta}" for delta in (5, 5, -5) for m in members])

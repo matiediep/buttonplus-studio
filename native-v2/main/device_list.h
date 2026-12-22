@@ -171,6 +171,7 @@ static inline bool device_list_read_entry(const uint8_t **cursor, const uint8_t 
         entry->cover_adjust_tilt=(flags & 32) != 0;
         entry->cover_tilt_directions=flags >> 6;
         if ((entry->cover_tilt_key && (entry->cover_tilt_key<3 || entry->cover_tilt_key>PANEL_BUTTON_COUNT || !entry->cover_tilt_directions))
+                || ((gestures>>11)==COVER_MOVE_STEPS && !entry->cover_adjust_position)
                 || (entry->cover_adjust_position && !level)
                 || (entry->cover_adjust_tilt && (!entry->tilt || entry->cover_tilt_directions!=3))) return false;
     }

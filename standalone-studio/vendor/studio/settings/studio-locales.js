@@ -1,7 +1,8 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
   "Openen": ["Open","Ouvrir","Öffnen","Abrir"],
-  "Bewegen tot loslaten": ["Move until released","Déplacer jusqu’au relâchement","Bis zum Loslassen bewegen","Mover hasta soltar"],
+  "Openen / sluiten (tot loslaten)": ["Open / close (until released)","Ouvrir / fermer (jusqu’au relâchement)","Öffnen / schließen (bis zum Loslassen)","Abrir / cerrar (hasta soltar)"],
+  "Openen / sluiten bij lang indrukken vereist paneelfirmware 0.3.367 of nieuwer.": ["Long-press open / close requires panel firmware 0.3.367 or later.","Ouvrir / fermer par appui long nécessite le micrologiciel 0.3.367 ou ultérieur.","Öffnen / schließen durch langes Drücken erfordert Firmware 0.3.367 oder neuer.","Abrir / cerrar con pulsación larga requiere el firmware 0.3.367 o posterior."],
   "Ongeldige knopacties voor raambekleding.": ["Invalid covering button actions.","Actions incorrectes pour les stores.","Ungültige Tastenaktionen für Abdeckungen.","Acciones de botón no válidas para las coberturas."],
   "Aangepaste knopacties voor raambekleding vereisen paneelfirmware 0.3.365 of nieuwer.": ["Custom covering actions require panel firmware 0.3.365 or later.","Les actions personnalisées des stores nécessitent le micrologiciel 0.3.365 ou ultérieur.","Eigene Tastenaktionen für Abdeckungen erfordern Firmware 0.3.365 oder neuer.","Las acciones personalizadas para coberturas requieren firmware 0.3.365 o posterior."],
   "Sommige pagina’s delen nog ontwerpen. Een wijziging kan ook een andere pagina aanpassen.": ["Some pages still share designs. An edit may also change another page.","Certaines pages partagent encore des créations. Une modification peut aussi affecter une autre page.","Einige Seiten teilen noch Entwürfe. Änderungen können auch eine andere Seite betreffen.","Algunas páginas todavía comparten diseños. Un cambio también puede afectar a otra página."],

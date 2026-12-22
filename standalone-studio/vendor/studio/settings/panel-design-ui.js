@@ -1099,7 +1099,7 @@ async function completePanelActionFields(draft,action,side,gesture){
 }
 
 const coverActionNames={none:'Geen actie',detail:'Detailpagina',open:'Openen',close:'Sluiten',
- toggle:'Openen / sluiten',move:'Bewegen tot loslaten'};
+ toggle:'Openen / sluiten',move:'Openen / sluiten (tot loslaten)'};
 
 /** Target only the selected tile when testing an actual button. */
 function selectedCover(pg){

@@ -85,6 +85,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const shortcuts=wide&&firmwareBuild>=Pages.OVERVIEW_SHORTCUTS_BUILD&&(lamp||media||cover);
  if(cover&&page.devices.some(device=>device.coverPress)&&(!shortcuts||!(firmwareBuild>=Pages.COVER_GESTURE_BUILD)))
   throw Error('Aangepaste knopacties voor raambekleding vereisen paneelfirmware 0.3.365 of nieuwer.');
+ if(cover&&!(firmwareBuild>=367)&&page.devices.some(device=>device.coverPress?.[3]==='move'))
+  throw Error('Openen / sluiten bij lang indrukken vereist paneelfirmware 0.3.367 of nieuwer.');
  const direct=shortcuts&&lamp&&template.lampPress==='toggle';
  const overviewReading=lamp&&Pages.lampOverviewReadings[template.overview];
  const mediaKeys=media?Pages.mediaKeys(panel):[];

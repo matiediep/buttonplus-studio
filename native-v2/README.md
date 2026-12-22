@@ -1,13 +1,17 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.366**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.367**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
 
 ## Covering detail controls in 0.3.366
 
 Holding Open or Close sends existing position steps after one second and every 500 ms until release. A tap still opens or closes fully. This needs readable, adjustable position and does not change motor speed. In a wide covering list with at least six selectors, action bit 7 enables the extra quarter and three-quarter position keys. Studio uses free detail slots on smaller layouts. Stop, tilt and return keep their assigned slots. Apply the design again after updating Studio and the panel. See the [device-list reference](../Docs/Firmware-Developer-Reference.html) and run `bash tests/check-button-toggle.sh` for the controller-generated fixtures. The host checks do not verify a physical motor.
+
+## Covering overview holds in 0.3.367
+
+The editor keeps the stored move choice. It encodes selector 6 for tiles with writable positions on all members, or 5 for motors with Stop. The existing normalized level selects the farther endpoint once per hold (close at 50%). A new down edge within one second of release reverses the last direction for that key and entry. The panel repeats existing authenticated detail steps, with no additional binding, polling, storage or queued replay. The editor limits its preview to one outstanding step per hold. Releasing stops repeats, but a motor may finish its last step. Motor-only devices still need a working connection for Stop. Host tests use compiled layouts. Hardware testing is pending.
 
 ## Covering overview gestures in 0.3.365
 
