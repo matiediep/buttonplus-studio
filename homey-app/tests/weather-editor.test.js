@@ -39,6 +39,30 @@ for(const edition of editions)test(edition+' retains independent weather binding
   return dialog.innerHTML;
  };
  const binding=context.bindWeatherTemplateEditor(form,{id:'copy',forecast,localStation,weatherPrimary:'local'},()=>({}));
+ const radar={id:'studio-homey-buienalarm',name:'Homey-locatie',driverId:'homey:app:com.cyclone-software.buienalarm:forecast',capabilities:[]};
+ const saved={id:'weather',forecast,localStation,radar,today:'weather-adaptive',forecastLayout:'weather-daily',weatherPrimary:'radar'};
+ const fields=Object.fromEntries(['weather-today','weather-forecast','weather-primary'].map(name=>[name,field(name)]));
+ const appearance={querySelector:()=>container,elements:{namedItem:name=>fields[name]}};
+ const readMain=context.bindWeatherMain(appearance,saved,()=>({}));
+ assert.equal(fields['weather-forecast'].value,'weather-daily');
+ assert.equal(fields['weather-forecast'].disabled,false);
+ const draft={...saved};
+ for(const primary of ['local','today','radar']){
+  fields['weather-primary'].value=primary;
+  readMain(draft);
+  assert.equal(WeatherTemplates.pageViews(draft)[0].id,primary);
+  assert.equal(draft.localStation,localStation);
+  assert.equal(draft.forecast,forecast);
+  assert.equal(draft.radar,radar);
+ }
+ fields['weather-forecast'].value='';
+ readMain(draft);
+ assert.equal(draft.forecastLayout,undefined);
+ const sources=context.bindWeatherTemplateEditor(form,saved,()=>({})).read();
+ assert.equal(sources.weatherPrimary,'radar');
+ assert.equal(sources.forecastLayout,'weather-daily');
+ assert.equal(sources.localStation,localStation);
+ context.bindWeatherTemplateEditor(form,{id:'copy',forecast,localStation,weatherPrimary:'local'},()=>({}));
  context.releaseEditorCatalogue();
  assert.equal(context.catalog.devices.length,0);
  const choices=await open('forecast');

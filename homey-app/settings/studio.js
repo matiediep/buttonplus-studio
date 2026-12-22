@@ -733,7 +733,7 @@ function releaseUnusedInfoAssets(keepLoadingPreview=false){
 
 async function ensureVisualExamples(){
  if(visualExamplesReady())return;
- const file='visual-examples.js?v=studio-combined-heat';
+ const file='visual-examples.js?v=studio-combined-weather';
  try{
   await loadStudioAsset(file);
   if(!visualExamplesReady())throw Error(studioT('Studio kon niet laden:')+' '+file);
@@ -784,10 +784,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=studio-combined-heat').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=studio-combined-weather').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=studio-combined-heat'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=studio-combined-weather'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){
