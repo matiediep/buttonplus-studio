@@ -309,13 +309,13 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  // Derive text colours from the same player states as the icon, including custom colours.
  const overviewDeviceKey=(name,face)=>{
   const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,template.kind,page.buttonLabelPosition);
-  const horizontal=(lamp||media||cover)&&!page.buttonLabelPosition;
+  const horizontal=(lamp||media||cover||heat)&&!page.buttonLabelPosition;
   const ink=cover?coverInk(face.valueId):lamp?lampInk(face.valueId):media&&face.options?
    {colorScale:{valueId:face.valueId,matches:face.options.map(({value,color})=>({value,color}))}}:{};
   return {type:5,objects:[
    {...icon,...face},
    ...lines.map((line,index)=>({
-    ...positionedText({...label,y:label.y+index*label.height},line,media?face.color:style.text),
+    ...positionedText({...label,y:label.y+index*label.height},line,media||heat?face.color:style.text),
     ...ink,
     ...(horizontal&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
    })),
