@@ -272,5 +272,10 @@
     "en": "Use the button bars for climate and charging. Studio now recognises separate Audi controls and status readings.",
     "nl": "Bedien klimaat en laden via de knopmodules. Studio herkent nu de aparte bediening en statusmeldingen van Audi.",
     "fr": "Commandez la climatisation et la charge depuis les modules. Studio reconnaît les commandes et les états distincts des Audi."
+  },
+  "0.1.766": {
+    "en": "Set a supported charge target from the third button module. Press briefly for 80% or hold for 100% when both are available.",
+    "nl": "Stel het laaddoel in via de derde knopmodule. Druk kort voor 80% of lang voor 100% als je auto beide waarden ondersteunt.",
+    "fr": "Réglez la limite de charge sur le troisième module. Appuyez brièvement pour 80 % ou maintenez pour 100 % si les deux valeurs sont disponibles."
   }
 }
