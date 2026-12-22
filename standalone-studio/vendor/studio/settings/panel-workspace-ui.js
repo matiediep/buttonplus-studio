@@ -384,7 +384,7 @@ async function openSharedPanel(target,environment){
  configuration=context.configuration;
  if(target.controller==='desktop')configuration.dateTime=snapshot.dateTime;
  catalog=target.controller==='desktop'?{homey:false,selectiveLive:true,devices:[],flows:[],zones:[]}:desktopAssistantWorkspace(context)
-  ?{homey:false,nativeHomeAssistant:true,selectiveLive:true,devices:[],flows:[],zones:[]}
+  ?{homey:false,deviceChoices:snapshot.deviceChoices,nativeHomeAssistant:true,selectiveLive:true,devices:[],flows:[],zones:[]}
   :{...context.local.catalog,flows:[]};
  controllerRevision=snapshot.revision;
  IconLibrary.setCustom(snapshot.customIcons||[]);
@@ -464,6 +464,8 @@ api=async function(method,route,body){
  }
  if(desktopAssistantWorkspace(context)){
   const panelId=snapshot.panelId;
+  if(method==='POST'&&route==='/studio/editor/devices')
+   return localStudioRequest('POST','/desktop/ha/panel-devices',{panelId,kind:body.kind});
   if(method==='GET'&&route==='/studio/editor/catalogue')
    return localStudioRequest('GET','/desktop/ha/panel-catalogue',{panelId});
   if(method==='POST'&&route==='/studio/live/artwork')
@@ -471,6 +473,7 @@ api=async function(method,route,body){
   if(method==='POST'&&route==='/studio/live/values')
    return localStudioRequest('POST','/desktop/ha/panel-values',{panelId,sources:body.sources});
  }
+ if(method==='POST'&&route==='/studio/editor/devices')return localStudioRequest(method,route,body);
  if(method==='GET'&&route==='/studio/editor/catalogue'){
   const localCatalogue=await localStudioRequest(method,route,body);
   return {...localCatalogue,flows:[]};

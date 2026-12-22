@@ -14,7 +14,7 @@ class PanelWorkspace {
  }
 
  /** Uses the controller of an open Home Assistant workspace for reads and placement. */
- async assistant(method,{panelId,revision,sources,source,preference,key},action){
+ async assistant(method,{panelId,revision,sources,source,preference,key,kind},action){
   const runtime=this.runtime;
   const entry=runtime.data.panelWorkspaces?.['home-assistant:'+panelId];
   const snapshot=entry?.snapshot;
@@ -22,6 +22,8 @@ class PanelWorkspace {
    throw new Error('Open het paneel dat rechtstreeks in Home Assistant is gekoppeld.');
   if(action==='artwork'&&method==='POST')
    return runtime.homeAssistant.request('POST','/studio/live/artwork',{source,preference,key});
+  if(action==='devices'&&method==='POST'&&snapshot.deviceChoices===true)
+   return runtime.homeAssistant.request('POST','/studio/editor/devices',{kind});
   if(action==='catalogue'&&method==='GET')return runtime.homeAssistant.request('GET','/studio/editor/catalogue',{});
   if(action==='values'&&method==='POST'&&Array.isArray(sources)&&sources.length<=128)
    return runtime.homeAssistant.request('POST','/studio/live/values',{sources});
@@ -178,7 +180,7 @@ class PanelWorkspace {
     if(!cached?.snapshot||!sameOwner(response.owner,cached.snapshot.owner)||response.revision!==cached.snapshot.revision)
      throw new Error('The controller returned an unknown panel version.');
     // An app update can leave the design revision untouched.
-    const refreshed={...cached,snapshot:{...cached.snapshot,designSupport:response.designSupport}};
+    const refreshed={...cached,snapshot:{...cached.snapshot,designSupport:response.designSupport,deviceChoices:response.deviceChoices}};
     if(controller==='home-assistant'&&!peerId&&!discard){
      // A deployment may change status without changing the editable workspace revision.
      const status=await runtime.homeAssistant.request('GET','/studio/status',{}).catch(()=>null);

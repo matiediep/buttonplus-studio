@@ -86,3 +86,26 @@ De gedeelde editor bepaalt in `settings/device-picker.js` de zichtbare naam en f
 De hoofdschermeditor en het vrije knopscherm vragen via `POST /studio/live/artwork` de huidige afbeelding op. De geautoriseerde Studio-client geeft de spelerbinding (`source`), voorkeur (`auto`, `cover` of `station`) en eventueel de vorige `key` mee. De controller bepaalt het adres via de geregistreerde speler. Een door de editor aangeleverde afbeeldings-URL is niet toegestaan. Homey gebruikt hiervoor [dezelfde spelerkeuze](../homey-app/lib/StudioArtworkPlayer.js) als het paneel. Desktop kan bij een oudere Homey zonder deze route ook een unieke lokale BluOS-naam herkennen.
 
 De editor vraagt per zichtbare bron en voorkeur om de acht seconden een controle aan. Bij gelijkblijvende inhoud volstaat de sleutel. Een nieuwe afbeelding bevat daarnaast `width`, `height` en `pixels` in Base64, maximaal 160 × 160 pixels in de RGB565-kolomvolgorde van het paneel. De editor bewaart de miniatuur alleen tijdelijk. Bij pauze bepaalt de objectinstelling of deze blijft staan. Zonder beeld verschijnt het muziekicoon. Bij een bronwissel vervalt het oude antwoord. Er is geen wijziging aan het opgeslagen ontwerpformaat of aan de firmware.
+
+### Apparaatkeuzes in de pagina-editor
+
+De editor gebruikt bij `catalog.deviceChoices: true` de geauthenticeerde, alleen-lezen
+`POST /studio/editor/devices` met één `kind` (heat, cover, lamp, list, media, artwork,
+waste, charger, switch of numeric). POST draagt het filter, er is geen schrijfopdracht. Het antwoord
+`{devices: [...]}` beschrijft alleen de keuzes voor dat formulier. Bij knopacties bevat het ook `zones`. Het is geen volledige
+catalogus en verleent geen bedieningsrechten. De opslag- en bedieningscontroles blijven
+ongewijzigd. De Desktop-brug controleert de bestaande autorisatie en volgt de actieve
+controller. Oudere controllers zonder deze vlag gebruiken de bestaande volledige route.
+
+De volledige catalogus vooraf laden kostte op Diepenveen 3,96–5,97 s en circa 326 kB.
+Een gerichte lezing bij openen vermijdt die kosten bij ongebruikte formulieren. Studio
+deelt een lopende lezing per werkruimte en soort, gebruikt een al complete catalogus
+indien beschikbaar en bewaart geen apparaatlijst op schijf. Een lopende aanvraag voor
+alle bronnen blokkeert de gerichte lezing niet. Geen SQL, nieuwe rechten
+of achtergrondtaken. Bij fouten blijven opgeslagen rijen staan. Opnieuw openen probeert
+opnieuw. Een laat antwoord mag een ander formulier of ontwerp niet vervangen.
+De bestaande geldigheid van één minuut voor knopacties blijft gelden per actieve lijst.
+Alleen numerieke acties lezen relatieve Flow-kaarten, inclusief hun grenzen. Bij lampen
+is die controle alleen nodig voor schrijfbare velden zonder leesmogelijkheid.
+De algemene waardekiezer blijft de volledige bronnenlijst gebruiken omdat ook logica,
+systeemwaarden en virtuele bronnen beschikbaar moeten zijn.

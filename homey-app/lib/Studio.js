@@ -43,6 +43,49 @@ function coverMetadata(device) {
 const StudioHomeyEnergy=require('./StudioHomeyEnergy');
 const isHomeBattery=device=>device.energyObj?.homeBattery===true||device.energy?.homeBattery===true;
 
+/** Resolve only adjustable cards used by the requested editor controls. */
+async function relativeRanges(studio,devices,unreadableOnly=false){
+  const relative = devices.flatMap(device=>device.capabilities.filter(cap=>NumericActions.supports(cap,'set')&&!cap.readsPlayerVolume&&(!unreadableOnly||!cap.getable))
+    .map(cap=>({id:NumericActions.relativeCardId(device.id,cap.id),cap})));
+  for(let offset=0;offset<relative.length&&!studio.buttonActions.relativeFlowDenied;offset+=8){
+    await Promise.all(relative.slice(offset,offset+8).map(async({id,cap})=>{
+      try { cap.relative=await studio.buttonActions.relativeActionRange(id,cap.id); }
+      catch(error) { studio.app.log('[Studio] Relatieve Homey-actie ophalen mislukt:',error.message); }
+    }));
+  }
+  if(studio.buttonActions.relativeFlowDenied)for(const {cap} of relative)cap.relative=null;
+}
+
+/** Project editor metadata without settings. Only action pickers need live values. */
+function choiceDevice(device,kind,scenes,homey){
+  const capabilities=Object.values(device.capabilitiesObj||{});
+  const action=kind==='switch'||kind==='numeric';
+  if(kind==='switch'){
+    const mute=require('./StudioMediaGroups').muteCapability(device);
+    if(mute)capabilities.push({...mute,title:translate(homey,mute.title)});
+  }
+  const lamp=kind==='lamp';
+  const player=kind==='media'||kind==='artwork';
+  const keep=cap=>{
+    const base=cap.id.split('.')[0];
+    if(action)return cap.setable&&cap.type===(kind==='switch'?'boolean':'number');
+    if(kind==='heat')return base==='measure_temperature'||base==='target_temperature'||base==='onoff'||cap.type==='enum';
+    if(kind==='cover')return base.startsWith('windowcoverings_');
+    if(player)return base.startsWith('speaker_')||['onoff','volume_set','media_source','media_playing','media_power','media_title','media_artist','media_next','media_previous'].includes(base);
+    if(lamp||kind==='list')return ['onoff','dim','light_hue','light_saturation','light_temperature'].includes(base);
+    return true;
+  };
+  return {id:device.id,name:device.name,driverId:device.driverId,class:device.class,virtualClass:device.virtualClass,
+    ...(kind==='cover'?coverMetadata(device):{}),
+    ...(action?{zone:typeof device.zone==='string'?device.zone:device.zone?.id??null}:{}),
+    capabilities:capabilities.filter(keep).map(c=>({
+      id:c.id,title:c.title||c.id,type:c.type,getable:c.getable,setable:c.setable,
+      units:c.units||'',min:c.min,max:c.max,step:c.step,values:c.values,
+      ...(action?{value:c.value,readsPlayerVolume:BluOSVolume.supports(device,c.id),relative:null}:{}),
+      ...(lamp?{scenes:LightScenes.labels(scenes,device.id+'|'+c.id)}:{}),
+    }))};
+}
+
 class Studio {
   constructor(app) { this.weather=new OpenMeteo({load:()=>app.homey.settings.get('studioWeatherLocations')||[],save:value=>app.homey.settings.set('studioWeatherLocations',value)}); this.homeyWeather=new HomeyRainSources({getApp:async id=>{const api=app.homey.api.getApiApp(id);if(!await api.getInstalled()||Number(String(await api.getVersion()).split('.')[0])<4)return null;return {get:({path})=>api.get(path)};},timeZone:()=>app.homey.clock?.getTimezone?.()||'Europe/Amsterdam',placeName:()=>translate(app.homey,'Homey-locatie')}); this.sync=new StudioSync(this); this.app = app; this.homey = app.homey; this.icons=new StudioIcons(this); this.placement=new StudioPlacement(this); this.busy = false; this.events = []; this.buttonActions=new StudioButtonActions(this); this.panelInput=new StudioPanelInput(this,this.buttonActions); }
   get deploymentJobs() { return this.placement.deploymentJobs; }
@@ -514,6 +557,47 @@ class Studio {
     const devices=await this.app.api.devices.getDevices({$cache:false,$updateCache:false});
     return DevicePages.overviewCharger(Object.values(devices));
   }
+  /** Read only the providers needed to populate one page or artwork picker. */
+  async editorDevices(kind){
+    if(!['heat','cover','lamp','list','media','artwork','charger','waste','switch','numeric'].includes(kind))
+      throw new Error('Ongeldige apparaatkeuze.');
+    const api=this.app.api,uncached={$cache:false,$updateCache:false};
+    const items=await api.devices.getDevices(uncached);
+    const inventory=Object.values(items);
+    const action=kind==='switch'||kind==='numeric';
+    const [zones,scenes]=await Promise.all([
+      action||kind==='lamp'?api.zones.getZones(uncached).catch(()=>({})):null,
+      kind==='lamp'?LightScenes.catalogue(api,this.homey.settings,items):null,
+    ]);
+    const devices=inventory.map(device=>choiceDevice(device,kind,scenes,this.homey));
+    if(action){
+      const choices=devices.filter(d=>d.capabilities.length);
+      if(kind==='numeric')await relativeRanges(this,choices);
+      const areas=Object.values(zones).map(({id,name,parent})=>({id,name,parent:typeof parent==='string'?parent:parent?.id??null}));
+      const rooms=LightRooms.catalogue(LightRooms.groups(items),areas);
+      return {devices:[...choices,...rooms],zones:areas};
+    }
+    if(kind==='waste')return {devices:Waste.catalogue(devices)};
+    if(kind==='charger')return {devices:DevicePages.chargerDevices({homey:true,devices})};
+    if(kind==='heat')return {devices:devices.filter(d=>d.capabilities.some(c=>/^measure_temperature(?:\.|$)/.test(c.id)))};
+    if(kind==='cover')return {devices:devices.filter(d=>d.capabilities.length)};
+    if(kind==='media'||kind==='artwork'){
+      const players=devices.filter(d=>DevicePages.mediaDevices([d],false).length);
+      if(kind==='media'){
+        const favorites=await require('./StudioMediaFavorites').byDevice(api,inventory,{settings:this.homey.settings});
+        for(const player of players)player.mediaFavorites=favorites[player.id];
+      }
+      return {devices:players};
+    }
+    const choices=devices.filter(d=>DevicePages.availablePageDevices({devices:[d]},kind==='lamp').length);
+    await relativeRanges(this,choices,true);
+    if(kind==='lamp'){
+      for(const room of LightRooms.catalogue(LightRooms.groups(items),Object.values(zones)))
+        choices.push({...room,scenes:LightScenes.labels(scenes,room.id+'|onoff')});
+    }
+    return {devices:choices};
+  }
+
   /** Assembles the existing Studio editor catalogue and device capabilities. */
   async catalogue(includeZones = false) {
     const uncached = {$cache:false,$updateCache:false};
@@ -554,15 +638,7 @@ class Studio {
       includeZones?this.gridPower():null,
       this.homeyDefaultWeather.catalogue(),
     ]);
-    const relative = devices.flatMap(device=>device.capabilities.filter(cap=>NumericActions.supports(cap,'set')&&!cap.readsPlayerVolume)
-      .map(cap=>({id:NumericActions.relativeCardId(device.id,cap.id),cap})));
-    for(let offset=0;offset<relative.length&&!this.buttonActions.relativeFlowDenied;offset+=8){
-      await Promise.all(relative.slice(offset,offset+8).map(async({id,cap})=>{
-        try { cap.relative=await this.buttonActions.relativeActionRange(id,cap.id); }
-        catch(error) { this.app.log('[Studio] Relatieve Homey-actie ophalen mislukt:',error.message); }
-      }));
-    }
-    if(this.buttonActions.relativeFlowDenied)for(const {cap} of relative)cap.relative=null;
+    await relativeRanges(this,devices);
     return {
       homey:true,
       incidentCategories:this.incidents.categories(),
@@ -678,7 +754,7 @@ class Studio {
   }
   /** Reads the editor draft and its persisted revision. */
   async bootstrap(includeCatalogue = true) {
-    const catalog=includeCatalogue ? await this.catalogue(true) : {homey:true,selectiveLive:true,revisionOnly:true,devices:[],flows:[],zones:[]};
+    const catalog=includeCatalogue ? await this.catalogue(true) : {homey:true,deviceChoices:true,selectiveLive:true,revisionOnly:true,devices:[],flows:[],zones:[]};
     const {state,syncRevision}=this.designs.readEditorDraft();
     const publication=state.panels.map(({id})=>({id,...this.publication(state,id)}));
     const usesEnergy=state.panels.some(panel=>panel.pages?.some(page=>page.enabled&&

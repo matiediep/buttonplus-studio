@@ -192,3 +192,60 @@ test('both editors discover direct, button-linked and parked screens on a panel'
   assert.deepEqual([...references[1]],['target']);
  }
 });
+
+test('page device API keeps unrelated providers idle, preserves heating modes and checks the bridge grant',async()=>{
+ const api=require('../api'),Bridge=require('../lib/StudioDesktopBridge'),pages=require('../settings/device-pages');
+ const number={type:'number',getable:true,units:'°C',value:19};
+ const thermostat={id:'thermostat',name:'Room',settings:{private:true},capabilitiesObj:{
+  measured:{...number,id:'measure_temperature'},target:{...number,id:'target_temperature',setable:true,step:.5},
+  mode:{id:'thermostat_mode',type:'enum',getable:true,setable:true,values:[{id:'eco',title:'Eco'}]},
+  secret:{id:'unrelated',type:'string',value:'private'},
+ }};
+ const sensor={id:'sensor',name:'Separate',capabilitiesObj:{temperature:{...number,id:'measure_temperature.external'}}};
+ const blind={id:'blind',name:'Blind',driverId:'homey:app:com.somfy.tahoma:roller_shutter',
+  settings:{invertPosition:true},capabilitiesObj:{position:{id:'windowcoverings_set',type:'number',getable:true,setable:true}}};
+ let reads=0;
+ const homey={settings:{get:key=>key==='studioDesktopClients'?[{token:'test-grant'}]:undefined}};
+ const studio=Object.assign(Object.create(Studio.prototype),{homey,app:{api:{devices:{getDevices:async()=>{
+  reads++;return {thermostat,sensor,blind};
+ }}}}});
+ homey.app={studio};
+ const bridge=new Bridge(studio,{address:'192.0.2.1'});
+ const read=(kind,token='test-grant')=>bridge.request({method:'POST',route:'/studio/editor/devices',payload:{kind},token});
+ await assert.rejects(read('heat','invalid'),{statusCode:401});
+ await assert.rejects(read('other'),/apparaatkeuze/);
+ assert.equal(reads,0);
+ const heat=await api.studioEditorDevices({homey,body:{kind:'heat'}});
+ assert.deepEqual(heat.devices.map(d=>d.id),['thermostat','sensor']);
+ assert.doesNotMatch(JSON.stringify(heat),/private|unrelated|"value":/);
+ assert.deepEqual(pages.heatDevices(heat.devices),pages.heatDevices([{...thermostat,capabilities:Object.values(thermostat.capabilitiesObj)}]));
+ assert.deepEqual(await read('heat'),heat);
+ const cover=await read('cover');
+ assert.deepEqual(cover.devices.map(d=>d.id),['blind']);
+ assert.equal(cover.devices[0].coverClosedAtZero,false);
+ assert.equal(reads,3);
+});
+
+test('each page picker keeps commands and device properties from the ordinary catalogue',async()=>{
+ const pages=require('../settings/device-pages');
+ const onoff={id:'onoff',getable:true,setable:true,type:'boolean'};
+ const dim={id:'dim',getable:true,setable:true,type:'number',value:.5};
+ const light={id:'light',class:'light',name:'Lamp',zone:'room',capabilitiesObj:{onoff,dim}};
+ const player={id:'player',class:'speaker',name:'Player',capabilitiesObj:{speaker_playing:{...onoff,id:'speaker_playing'},volume_set:{...dim,id:'volume_set'}}};
+ const studio={homey:{settings:{get:()=>[]}},app:{api:{devices:{getDevices:async()=>({light,player})},
+  zones:{getZones:async()=>({room:{id:'room',name:'Room'}})},moods:{getMoods:async()=>({})}}},
+  buttonActions:{relativeActionRange:async()=>({min:-1,max:1})}};
+ const read=kind=>Studio.prototype.editorDevices.call(studio,kind);
+ const normal=[light,player].map(d=>({...d,capabilities:Object.values(d.capabilitiesObj)}));
+ for(const kind of ['lamp','list']){
+  const result=await read(kind);
+  assert.deepEqual(pages.availablePageDevices(result,kind==='lamp'),pages.availablePageDevices({devices:normal},kind==='lamp'));
+  if(kind==='lamp')assert.equal(pages.availablePageDevices(result,true,true).length,1);
+ }
+ for(const kind of ['artwork','media'])assert.deepEqual(pages.mediaDevices((await read(kind)).devices),pages.mediaDevices(normal));
+ assert.deepEqual((await read('switch')).devices[0].capabilities.map(c=>c.id),['onoff']);
+ const numeric=await read('numeric');
+ assert.equal(numeric.devices[0].capabilities[0].value,.5);
+ assert.equal(numeric.devices[0].capabilities[0].relative.min,-1);
+ assert.equal(numeric.zones[0].name,'Room');
+});

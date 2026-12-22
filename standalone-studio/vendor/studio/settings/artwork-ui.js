@@ -10,9 +10,11 @@ function artworkBrokers(){
   (configuration?.brokers||[]).filter(b=>b.enabled&&!b.protected&&b.brokerid!=='homey');
 }
 
+const artworkChoices=new WeakMap();
 /** Offer the players known to the active controller. */
 function artworkPlayers(){
- return [...DevicePages.mediaDevices(catalog.devices,catalog.nativeHomeAssistant),...(catalog.localMedia||[])];
+ const devices=catalog.complete?catalog.devices:artworkChoices.get(catalog.devices)||catalog.devices;
+ return [...DevicePages.mediaDevices(devices,catalog.nativeHomeAssistant),...(catalog.localMedia||[])];
 }
 
 /** Local Desktop discovery is independent of the controller catalogue. */
@@ -23,7 +25,13 @@ function localArtworkPlayers(){
 let artworkDiscovery;
 /** Share local discovery across property redraws without retaining results across editors. */
 async function loadArtworkPlayers(owner){
- if(!localArtworkPlayers())return ensureEditorCatalogue();
+ if(!localArtworkPlayers()){
+  if(!catalog.deviceChoices||catalog.complete)return ensureEditorCatalogue();
+  const next=await editorDeviceChoices('artwork');
+  if(!next||editor!==owner)return false;
+  artworkChoices.set(catalog.devices,next.devices);
+  return true;
+ }
  if(catalog.localMedia)return true;
  if(artworkDiscovery?.owner!==owner||artworkDiscovery.state!==state){
   const request=window.desktopStudio.request('GET','/desktop/media-players');
@@ -66,7 +74,7 @@ async function fillArtworkPlayer(picker){
 
 /** Request players when properties open, even if the image preview is hidden or paused. */
 function artworkPlayerField(source,select,field){
- const ready=localArtworkPlayers()?catalog.localMedia:!catalog.selectiveLive||catalog.complete;
+ const ready=localArtworkPlayers()?catalog.localMedia:!catalog.selectiveLive||catalog.complete||artworkChoices.has(catalog.devices);
  if(ready)return select('Mediaspeler','source',source,artworkPlayers().map(p=>[p.status,p.name]));
  queueMicrotask(()=>{
   for(const picker of document.querySelectorAll('select[data-art-loading]')){
@@ -139,7 +147,7 @@ async function restoreArtworkPlayers(owner){
   if(editor!==owner)return;
   catalog.localMedia=devices;
  }else if(!local&&catalog.selectiveLive&&!catalog.complete){
-  if(!await ensureEditorCatalogue()||editor!==owner)return;
+  if(!await loadArtworkPlayers(owner)||editor!==owner)return;
  }else return;
  const picker=document.querySelector('select[data-art="source"]');
  if(!picker)return;

@@ -72,7 +72,7 @@ function api(method,path,body){
    else resolve(result);
   };
   // A lost host reply must not leave the opening screen waiting indefinitely.
-  if(method==='GET'&&['/studio','/studio/editor','/studio/editor/catalogue'].includes(path))timer=setTimeout(()=>finish(studioT('Homey reageert niet.')),15000);
+  if(path==='/studio/editor/devices'||method==='GET'&&['/studio','/studio/editor','/studio/editor/catalogue'].includes(path))timer=setTimeout(()=>finish(studioT('Homey reageert niet.')),15000);
   try{homeyBridge.api(method,path,body,finish);}catch(error){finish(error);}
  })
   .finally(()=>{studioRequests--;checkStudioRelease();});
@@ -1855,7 +1855,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
    finally{b.disabled=false;}
    if(current!==editor||!b.isConnected)return;
   }
-  return openWithEditorCatalogue(b,()=>addArtwork(v));
+  return openWithEditorCatalogue(b,()=>addArtwork(v),catalog.deviceChoices?()=>loadArtworkPlayers(editor):undefined);
  }
  if(a==='duplicate-artwork')return duplicateButtonArtwork(Number(v));
  if(a==='device-page-preview'){await navigateDevicePagePreview(v,b);return;}

@@ -124,3 +124,22 @@ class EnergyPreviewTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response["devices"], [])
         self.assertIsNone(response["gridPower"])
         studio.bootstrap.assert_not_called()
+
+    async def test_device_choices_do_not_load_unrelated_providers(self):
+        """A thermostat list needs neither media favorites nor remote weather."""
+        from custom_components.buttonplus_studio.catalogue import DeviceCatalogue
+
+        studio = object.__new__(Studio)
+        studio.devices = object.__new__(DeviceCatalogue)
+        studio.devices._device_groups = Mock(return_value={"r": {
+            "id": "r", "name": "Room", "capabilities": [
+                {"id": "measure_temperature.climate.r", "type": "number", "value": 20},
+                {"id": "target_temperature.climate.r", "type": "number", "setable": True},
+                {"id": "state.media_player.r", "type": "string", "value": "playing"},
+            ]}})
+        response = await studio.dispatch("POST", "/studio/editor/devices", {"kind": "heat"})
+        caps = response["devices"][0]["capabilities"]
+        self.assertEqual([c["id"] for c in caps], ["measure_temperature.climate.r", "target_temperature.climate.r"])
+        self.assertNotIn("value", caps[0])
+        with self.assertRaises(ValueError):
+            await studio.dispatch("POST", "/studio/editor/devices", {"kind": "unknown"})

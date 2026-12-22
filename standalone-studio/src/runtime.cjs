@@ -304,7 +304,7 @@ class Runtime {
       this.panelWorkspace??=new PanelWorkspace(this);
       return this.panelWorkspace.request(method,body);
     }
-    const assistantWorkspaceRoutes={'/desktop/ha/panel-catalogue':'catalogue',
+    const assistantWorkspaceRoutes={'/desktop/ha/panel-devices':'devices','/desktop/ha/panel-catalogue':'catalogue',
       '/desktop/ha/panel-artwork':'artwork','/desktop/ha/panel-values':'values','/desktop/ha/panel-place':'place'};
     if(Object.hasOwn(assistantWorkspaceRoutes,route)){
       this.panelWorkspace??=new PanelWorkspace(this);

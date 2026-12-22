@@ -22,9 +22,9 @@ for(const edition of editions){
      removeAttribute:key=>events.push(key)};
     let finish;
     const pending=new Promise(resolve=>{finish=resolve;});
-    const ui=vm.createContext({document:{addEventListener(){}},DevicePages,state:{pageTemplates:[template]},
+    const ui=vm.createContext({document:{addEventListener(){}},DevicePages,catalog:{},state:{pageTemplates:[template]},
      panelDesign:{},page:()=>pg,panel:()=>panel,studioError:String,toast:assert.fail,
-     ensureEditorCatalogue(){events.push('request');return pending;},
+     editorDeviceChoices(){events.push('request');return pending;},
      mockPlacement({existing}){
       assert.equal(existing,pg);
       events.push('rows');
@@ -48,9 +48,9 @@ for(const edition of editions){
  test(edition+' waits for available choices when placing an empty device list',async()=>{
   const template={kind:'cover',id:'t'},pg={templateId:'t',devices:[]},panel={};
   let finish,opened=false;
-  const ui=vm.createContext({document:{addEventListener(){}},DevicePages,state:{pageTemplates:[template]},
+  const ui=vm.createContext({document:{addEventListener(){}},DevicePages,catalog:{},state:{pageTemplates:[template]},
    panelDesign:{},page:()=>pg,panel:()=>panel,studioError:String,toast:assert.fail,
-   ensureEditorCatalogue:()=>new Promise(resolve=>{finish=resolve;}),
+   editorDeviceChoices:()=>new Promise(resolve=>{finish=resolve;}),
    mockPlacement(){opened=true;}});
   vm.runInContext(readFileSync(resolve(__dirname,edition,'device-pages-ui.js'),'utf8'),ui);
   ui.openPlacePageTemplate=ui.mockPlacement;
@@ -468,5 +468,45 @@ for(const edition of editions){
   vm.runInContext(preview.slice(preview.indexOf('function updatedPreviewPartRoutes'),preview.indexOf('function resetPreviewHistory')),context);
   const result=vm.runInContext("updatedPreviewPartRoutes(panel,destination,{screen:null,modules:['new-top',null,null]},{3:'old',5:'old'})",context);
   assert.deepEqual({...result},{2:'swap',5:'old',7:'swap'});
+ });
+}
+
+for(const edition of editions){
+ test(edition+' isolates partial choices, shares pending reads and keeps legacy and complete catalogues working',async()=>{
+  const sync=readFileSync(resolve(__dirname,edition,'controller-sync-ui.js'),'utf8');
+  const pending=[],messages=[];
+  const ui=vm.createContext({state:{},catalog:{homey:true,deviceChoices:true,selectiveLive:true,devices:[]},
+   studioVisible:()=>true,toast:error=>messages.push(error),studioT:String,
+   api:(method,path,body)=>new Promise((resolve,reject)=>pending.push({method,path,body,resolve,reject}))});
+  vm.runInContext(sync.slice(sync.indexOf('let catalogueLoad;'),sync.indexOf('function previewSources')),ui);
+  // A background read for main screen labels must not block the thermostat picker.
+  const background=ui.ensureEditorCatalogue();
+  const full=pending.shift();
+  const first=ui.editorDeviceChoices('heat');
+  assert.equal(first,ui.editorDeviceChoices('heat'));
+  assert.equal(pending.length,1);
+  assert.equal(pending[0].path,'/studio/editor/devices');
+  assert.equal(pending[0].body.kind,'heat');
+  pending.shift().resolve({devices:[{id:'heater'}]});
+  assert.equal((await first).devices[0].id,'heater');
+  assert.equal(ui.catalog.devices.length,0);
+  assert.ok(!ui.catalog.complete);
+  const failed=ui.editorDeviceChoices('heat');
+  pending.shift().reject(new Error('offline'));
+  assert.equal(await failed,null);
+  assert.deepEqual(messages,['offline']);
+  const retry=ui.editorDeviceChoices('heat');
+  ui.state={};
+  pending.shift().resolve({devices:[{id:'obsolete'}]});
+  assert.equal(await retry,null);
+  full.resolve({devices:[{id:'old-workspace'}]});
+  assert.equal(await background,false);
+  ui.catalog.deviceChoices=false;
+  const legacy=ui.editorDeviceChoices('cover');
+  assert.equal(pending[0].path,'/studio/editor/catalogue');
+  pending.shift().resolve({devices:[{id:'blind'}]});
+  assert.equal((await legacy).devices[0].id,'blind');
+  assert.equal(await ui.editorDeviceChoices('lamp'),ui.catalog);
+  assert.equal(pending.length,0);
  });
 }

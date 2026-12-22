@@ -797,6 +797,7 @@ class Studio:
             if route=="/studio/live/artwork":
                 from .media_artwork import preview
                 return await preview(self, body)
+            if route=="/studio/editor/devices": return await self.editor_sources.device_choices(body.get("kind"))
             if route=="/studio/live/values": return await self.editor_sources.live_values(body.get("sources", []))
             if route=="/ha/hardware":
                 return await self.placement.placement_inventory(body["id"], reset=body.get("resetDefault") is True)
