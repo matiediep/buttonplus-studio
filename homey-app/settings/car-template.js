@@ -22,9 +22,24 @@
   tyre:/^(alarm_tire_pressure|alarm_polestar_tyre_pressure|tyre_pressure_warning|tire_pressure_warning|low_tire_pressure)$/,
   heat:/^(remote_climatisation_v3|is_climating|onoff_climate|onoff_precond|climate_control|preconditioning|precondition|preheat|preheating|parking_climate|climate|air_conditioning|climatization|climatisation|climate_active|hvac|climate_control_active)$/,
  };
- const actions={warm:/^(ev_start_climatisation|start_precond|start_preconditioning|start_preheating|start_climate|climate_start_simple|start_airco|start_hvac|startairco_my(citroen|ds|opel|peugeot))$/,
-  start:/^(charge_start|start_charging|start_charge|startcharging_my(citroen|ds|opel|peugeot))$/,
-  stop:/^(charge_stop|stop_charging|stop_charge|stopcharging_my(citroen|ds|opel|peugeot))$/};
+ // Exact Homey IDs only. Never apply manufacturer aliases to HA entity suffixes.
+ const homeyRoles={
+  range:['byd_range','mg_range','measure_ev_range','measure_estimated_range'],
+  home:['byd_at_home','mg_home','car_at_home'],
+  location:['byd_location','mg_address','mg_location','porsche_location'],
+  lock:['car_locked','porsche_locked'],driving:['in_motion'],speed:['mg_speed'],
+  plug:['car_plugged','porsche_plug_connected'],
+  charging:['car_charging','mg_charging','ev_charging_status','toggle_charging'],
+  power:['mg_charge_power'],
+  goal:['mg_target_soc','measure_target_soc','porsche_target_soc'],
+  remaining:['byd_time_to_full','mg_charge_time_left','measure_remaining_charging_time','measure_charging_time_remaining','porsche_remaining_charge_time'],
+  tyre:['alarm_mg_tyre','alarm_generic.tires','tpms_warning'],
+  heat:['byd_climate','mg_climate','hvac_on_off','porsche_climate_on','toggle_air_conditioning','toggle_auxiliary_heating'],
+ };
+ const homeyRole=new Map(Object.entries(homeyRoles).flatMap(([role,ids])=>ids.map(id=>[id,role])));
+ const actions={warm:/^((ev|hy)_start_climatisation|fiat_vehicle_flow_action_hvac|climate_start|start_precond|start_preconditioning|start_preheating|start_climate|climate_start_simple|start_airco|start_hvac|startairco_my(citroen|ds|opel|peugeot))$/,
+  start:/^(charge_start|charging_start|direct_charge_start|charge_on|start_charging(_vehicle_[135])?|start_charge|startcharging_my(citroen|ds|opel|peugeot))$/,
+  stop:/^(charge_stop|charging_stop|direct_charge_stop|charge_off|stop_charging(_vehicle_[135])?|stop_charge|stopcharging_my(citroen|ds|opel|peugeot))$/};
  /** Only unambiguous device cards with no parameters can be invoked. */
  function cardRole(id){
   return Object.keys(actions).find(key=>actions[key].test(id.replaceAll('-','_')));
@@ -48,7 +63,7 @@
   if(ha&&/(^|_)(starter|12v|auxiliary|average|maximum|limit_speed|wheel|tyre|tire|key_fob)_/.test(keys[0]))return;
   if(ha&&cap.id.startsWith('measure_battery.sensor.')&&keys[0]?.endsWith('_battery'))keys.push('battery_level');
   for(const key of keys){
-   const role=Object.keys(patterns).find(k=>patterns[k].test(key));
+   const role=(!ha&&homeyRole.get(cap.id))||Object.keys(patterns).find(k=>patterns[k].test(key));
    if(!role)continue;
    if(['power','battery','speed','goal'].includes(role)&&cap.type!=='number')return;
    if(role==='power'&&!['w','kw'].includes(unit))return;
@@ -64,7 +79,7 @@
  function targetSource(id,ha){
   if(!safe(id))return false;
   if(ha)return /^state\.number\./.test(id)&&names({id},true).some(key=>patterns.goal.test(key));
-  return id==='measure_charge_target'||patterns.goal.test(id);
+  return id==='measure_charge_target'||id==='porsche_target_soc_control'||homeyRole.get(id)==='goal'||patterns.goal.test(names({id},false)[0]);
  }
  /** Enforce advertised enum choices or numeric limits and increments. */
  function levelsFor(cap){
@@ -73,18 +88,38 @@
   if(cap.type!=='number'||cap.units&&cap.units!=='%'||![min,max,step].every(Number.isFinite)||step<=0)return [];
   return presets.filter(n=>n>=min&&n<=max&&Math.abs((n-min)/step-Math.round((n-min)/step))<1e-7);
  }
- /** Accept only the device-specific numeric Homey card, never caller-provided argument names. */
+ // Bind each supported card to the vehicle driver and its single percentage argument.
+ const limitCards=new Map([
+  ['be.mgismart:car',{source:'set_target_soc',name:'soc',type:'dropdown'}],
+  ['be.functor.skoda:car',{source:'set_active_target_soc',name:'value',type:'range'}],
+  ['nl.error404.porsche:cayenne-e4',{source:'set_target_soc',name:'target',type:'number'}],
+  ['com.Coderax.Polestar:vehicle',{source:'set_target_soc',name:'level',type:'number'}],
+  ['com.teslemetry:vehicle',{source:'set_charge_limit',name:'percentage',type:'range'}],
+  ['eu.nissanconnect:ev',{source:'set_charge_limit',name:'value',type:'number'}],
+  ['com.audi.etron:audi-ev',{source:'ev_set_charge_target_value',name:'target',type:'number'}],
+  ['com.mercedes.mbapi:mercedes-vehicle',{source:'configure_max_soc',name:'max_soc',type:'number'}],
+ ]);
+ const limitNames=new Set([...limitCards.values()].map(({source})=>source));
+ /** The planner, saved profiles and paired AC/DC limits must never be selected. */
+ function limitCard(device){
+  const driver=device.driverId;
+  if(driver?.startsWith('homey:app:'))return limitCards.get(driver.slice('homey:app:'.length));
+  if(!driver&&(device.capabilitiesObj?.measure_max_soc||device.capabilities?.some?.(c=>c.id==='measure_max_soc')))
+   return limitCards.get('com.mercedes.mbapi:mercedes-vehicle');
+ }
+ /** Verify the current device card and expose only presets allowed by its argument. */
  function targetCard(card,device){
-  if(!card||card.deprecated||card.id!=='homey:device:'+device+':configure_max_soc'||
+  const spec=limitCard(device);
+  if(!spec||!card||card.deprecated||card.id!=='homey:device:'+device.id+':'+spec.source||
     !Array.isArray(card.args)||card.args.length!==1)return;
-  const arg=card.args[0];
-  if(arg?.name!=='max_soc'||arg.type!=='number')return;
-  const levels=levelsFor(arg);
-  if(levels.length)return {source:'configure_max_soc',levels};
+  const {source,name,type}=spec,arg=card.args[0];
+  if(arg?.name!==name||arg.type!==type)return;
+  const levels=levelsFor({...arg,type:type==='dropdown'?'enum':'number'});
+  if(levels.length)return {source,levels};
  }
  /** Require a nonempty canonical subset to keep imported button assignments deterministic. */
  function validTarget(target,ha){
-  return !!target&&(targetSource(target.source,ha)||!ha&&target.source==='configure_max_soc')&&
+  return !!target&&(targetSource(target.source,ha)||!ha&&limitNames.has(target.source))&&
    Array.isArray(target.levels)&&target.levels.length>0&&target.levels.length<=presets.length&&
    target.levels.every((n,i,a)=>presets.includes(n)&&(!i||presets.indexOf(a[i-1])<presets.indexOf(n)));
  }
@@ -112,6 +147,11 @@
   const fields={},rank={},controls={},candidates={heat:[],charge:[]};
   for(const c of caps){
    let role=match(c,ha);
+   if(c.id==='toggle_auxiliary_heating'&&caps.some(other=>other.id==='toggle_air_conditioning'))continue;
+   if(device.driverId==='homey:app:com.teslemetry:vehicle'){
+    if(c.id==='alarm_presence'&&c.type==='boolean')role='home';
+    if(c.id==='thermostat_mode'&&c.type==='enum')role='heat';
+   }
    if(c.id==='onoff'&&device.driverId?.startsWith('homey:app:se.cohen.renaultze:'))role='heat';
    if(!role)continue;
    const control=c.type==='boolean'&&c.setable===true&&(!ha||c.id.startsWith('onoff.switch.'));
@@ -120,8 +160,10 @@
    if(!c.getable)continue;
    // A remote command may retain its last request even when charging has ended.
    if(/^remote_/.test(c.id))continue;
-   const score=c.id==='ev_charging_state'||c.id==='is_climating'?3:control?2:1;
-   if((rank[role]||0)>=score)continue;
+   if(c.id==='charge_limit'&&c.max===1&&c.min>=0){fields.goal='@goal';continue;}
+   const score=['ev_charging_state','is_climating','measure_range.electric','measure_range_electric','mg_address'].includes(c.id)?3:
+    c.id==='measure_estimated_range'?0:control?2:1;
+   if((rank[role]??-1)>=score)continue;
    fields[role]=c.id;rank[role]=score;
   }
   for(const [role,ids] of Object.entries(candidates))if(ids.length===1)controls[role]=ids[0];
@@ -151,8 +193,8 @@
   return !!(Object.keys(t.fields).length||Object.keys(t.controls).length)&&
    Object.entries(t.fields).every(([k,v])=>{
     if(!Object.hasOwn(patterns,k))return false;
-    if(!ha&&['home','remaining'].includes(k)&&v==='@'+k)return true;
-    if(!ha&&k==='heat'&&v==='onoff')return true;
+    if(!ha&&['home','remaining','goal'].includes(k)&&v==='@'+k)return true;
+    if(!ha&&(k==='heat'&&['onoff','thermostat_mode'].includes(v)||k==='home'&&v==='alarm_presence'))return true;
     return match({id:v,type:'number',units:k==='power'?'W':''},ha)===k;
    })&&
    Object.entries(t.controls).every(([k,v])=>safe(v)&&(
@@ -205,7 +247,9 @@
   const bool=(yes,no)=>({true:yes,false:no});
   const state={...bool('Laadt','Laadt niet'),charging:'Laadt',plugged_in_charging:'Laadt',plugged_in_paused:'Gepauzeerd',plugged_in_stopped:'Gestopt',plugged_out:f.plug?'Laadt niet':'Kabel los',plugged_in_discharging:'Ontladen',unplugged:'Kabel los',charging_paused:'Gepauzeerd',paused:'Gepauzeerd',plugged_in:f.plug?'Laadt niet':'Aangesloten',disconnected:'Kabel los',not_charging:'Laadt niet',fully_charged:'Volgeladen',charged:'Volgeladen',stopped:'Gestopt',idle:'Inactief'};
   const mapped={home:bool('Thuis','Weg'),lock:{...bool('Afgesloten','Open'),locked:'Afgesloten',unlocked:'Open'},driving:bool('Rijdt','Staat stil'),
-   plug:{...bool('Aangesloten','Kabel los'),connected:'Aangesloten',disconnected:'Kabel los'},charging:state,heat:bool('Klimaat aan','Klimaat uit'),tyre:bool('Bandenspanning laag','Bandenspanning OK')};
+   plug:{...bool('Aangesloten','Kabel los'),connected:'Aangesloten',disconnected:'Kabel los'},charging:state,heat:f.heat==='thermostat_mode'?
+    {off:'Klimaat uit',auto:'Klimaat aan',defrost:'Klimaat aan',keep_mode:'Klimaat aan',dog_mode:'Klimaat aan',camp_mode:'Klimaat aan'}:bool('Klimaat aan','Klimaat uit'),
+   tyre:f.tyre==='tpms_warning'?{off:'Bandenspanning OK',soft:'Bandenspanning laag',hard:'Bandenspanning laag'}:bool('Bandenspanning laag','Bandenspanning OK')};
   icon(charging?'car-charging':'car-color',10,3,33);
   out.push(label(charging?translate('Laden'):t.name,48,5,charging?130:153,30,22));
   if(charging)value('charging',166,8,144,26,17,green,'center',state);
@@ -269,10 +313,10 @@
  }
  /** Expand vehicle-only derived sources to their exact Homey readings. */
  function dependencies(source){
-  const m=/^studio-car\|(home|remaining):([a-zA-Z0-9_.-]{1,128})$/.exec(source);
+  const m=/^studio-car\|(home|remaining|goal):([a-zA-Z0-9_.-]{1,128})$/.exec(source);
   if(!m)return;
-  return (m[1]==='home'?['measure_latitude','measure_longitude']:['text_end_charge_time','onoff_charging','onoff_connector'])
+  return (m[1]==='goal'?['charge_limit']:m[1]==='home'?['measure_latitude','measure_longitude']:['text_end_charge_time','onoff_charging','onoff_connector'])
    .map(id=>m[2]+'|'+id);
  }
- return {dependencies,describe,valid,cardRole,targetCard,keys,elements,detail};
+ return {dependencies,describe,valid,cardRole,limitCard,targetCard,keys,elements,detail};
 });

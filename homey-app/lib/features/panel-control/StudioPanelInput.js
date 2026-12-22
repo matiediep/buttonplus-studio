@@ -286,12 +286,13 @@ class StudioPanelInput {
         if(device.available===false||AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
         if(role==='target'){
           const source=template.target.source;
-          if(source==='configure_max_soc'){
-            const id='homey:device:'+device.id+':configure_max_soc';
+          const spec=DevicePages.car.limitCard(device);
+          if(spec&&source===spec.source){
+            const id='homey:device:'+device.id+':'+source;
             const card=await api.flow.getFlowCardAction({id});
-            if(!DevicePages.car.targetCard(card,device.id)?.levels.includes(key.level)||
+            if(!DevicePages.car.targetCard(card,device)?.levels.includes(key.level)||
               AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
-            if(await api.flow.runFlowCardAction({id,args:{max_soc:key.level}})===false)throw Error('Laaddoel geweigerd.');
+            if(await api.flow.runFlowCardAction({id,args:{[spec.name]:spec.type==='dropdown'?String(key.level):key.level}})===false)throw Error('Laaddoel geweigerd.');
           }else{
             const live=DevicePages.car.describe({id:device.id,driverId:device.driverId,class:device.class,
               capabilities:Object.values(device.capabilitiesObj||{})});

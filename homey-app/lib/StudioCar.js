@@ -1,12 +1,16 @@
 'use strict';
 const Car=require('../settings/car-template');
 
-/** Resolve proximity and the next local charging deadline without polling the vehicle. */
+/** Resolve fractional charge limits, proximity and the next local charging deadline without polling the vehicle. */
 module.exports=function carReading(source,read,homey,now=new Date()){
   const dependencies=Car.dependencies(source);
   if(!dependencies)return null;
   const [a,b,c]=dependencies.map(key=>read(key)?.value);
   const id=source.split('|')[1];
+  if(id.startsWith('goal:')){
+    const value=Number.isFinite(a)&&a>=0&&a<=1?Math.round(a*100):null;
+    return {id,type:'number',units:'%',getable:true,value};
+  }
   if(id.startsWith('home:')){
     let value=null;
     try{
