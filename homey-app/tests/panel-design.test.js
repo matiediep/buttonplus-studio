@@ -1346,6 +1346,7 @@ for(const edition of editions){
    assert.match(grid(saved),/value="meter[|]power" selected/);
    assert.doesNotMatch(grid(saved),/value="automatic" selected/);
    ui.catalog.gridPower=null;
+   assert.match(grid(draft),/^<option value="">Kies je actuele stroomafname en teruglevering<\/option>/);
    assert.doesNotMatch(grid(draft),/value="automatic"| selected/);
    assert.match(grid({...draft,...suggestion,automaticGrid:true}),/value="automatic" selected/);
   }

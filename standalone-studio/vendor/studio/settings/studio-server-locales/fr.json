@@ -1119,6 +1119,7 @@
   "Kies een aparte vermogenssensor voor de laadpaal.": "Choisissez un capteur de puissance distinct pour la borne.",
   "Automatisch via Energie": "Automatique via Énergie",
   "Netvermogensbron": "Source de puissance réseau",
+  "Kies je actuele stroomafname en teruglevering": "Choisissez la puissance actuelle soutirée et injectée sur le réseau",
   "Kies een vermogenssensor": "Choisir un capteur de puissance",
   "Kies een geldige netvermogensbron.": "Choisissez une source de puissance réseau valide.",
   "Negatief vermogen is netafname": "Une puissance négative indique un prélèvement",

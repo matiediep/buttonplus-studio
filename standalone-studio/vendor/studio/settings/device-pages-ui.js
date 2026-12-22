@@ -1245,7 +1245,7 @@ function energyTemplateEditor(item){
  const automatic=item.automaticGrid||catalog.gridPower?.gridSource;
  const current=savedManual||(automatic?'automatic':'');
  const choices=automatic?[{id:'automatic',name:studioT('Automatisch via Energie')},...manual]:manual;
- const options=templateSourceOptions(choices,current,'Kies een vermogenssensor');
+ const options=templateSourceOptions(choices,current,'Kies je actuele stroomafname en teruglevering');
  const sections=screenEditorSections('energy-source',[
   ['grid','Netvermogensbron',`<label class="field"><span class="sr-only">${studioT('Netvermogensbron')}</span>
    <select name="grid-source">${options}</select></label>

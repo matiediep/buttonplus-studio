@@ -1119,6 +1119,7 @@
   "Kies een aparte vermogenssensor voor de laadpaal.": true,
   "Automatisch via Energie": true,
   "Netvermogensbron": true,
+  "Kies je actuele stroomafname en teruglevering": true,
   "Kies een vermogenssensor": true,
   "Kies een geldige netvermogensbron.": true,
   "Negatief vermogen is netafname": true,

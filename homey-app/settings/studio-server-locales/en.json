@@ -1122,6 +1122,7 @@
   "Kies een aparte vermogenssensor voor de laadpaal.": "Select a separate power sensor for the EV charger.",
   "Automatisch via Energie": "Automatic via Energy",
   "Netvermogensbron": "Grid power source",
+  "Kies je actuele stroomafname en teruglevering": "Select your current grid import and export",
   "Kies een vermogenssensor": "Select a power sensor",
   "Kies een geldige netvermogensbron.": "Select a valid grid power source.",
   "Negatief vermogen is netafname": "Negative power means grid import",

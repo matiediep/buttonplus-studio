@@ -1119,6 +1119,7 @@
   "Kies een aparte vermogenssensor voor de laadpaal.": "Seleccione un sensor de potencia separado para el cargador EV.",
   "Automatisch via Energie": "Automóvil a través de Energía",
   "Netvermogensbron": "Fuente de energía rígida",
+  "Kies je actuele stroomafname en teruglevering": "Selecciona la potencia actual de consumo e inyección en la red",
   "Kies een vermogenssensor": "Seleccione un sensor de potencia",
   "Kies een geldige netvermogensbron.": "Seleccione una fuente de alimentación de red válida.",
   "Negatief vermogen is netafname": "Potencia negativa significa importación de cuadrícula",

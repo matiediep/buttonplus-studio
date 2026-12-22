@@ -1128,6 +1128,7 @@ const StudioMessages = {
   "Kies een aparte vermogenssensor voor de laadpaal.": ["Select a separate power sensor for the EV charger.", "Choisissez un capteur de puissance distinct pour la borne.", "Wählen Sie einen separaten Leistungssensor für das EV-Ladegerät.", "Seleccione un sensor de potencia separado para el cargador EV."],
   "Automatisch via Energie": ["Automatic via Energy", "Automatique via Énergie", "Automatisch über Energie", "Automóvil a través de Energía"],
   "Netvermogensbron": ["Grid power source", "Source de puissance réseau", "Netzstromquelle", "Fuente de energía rígida"],
+  "Kies je actuele stroomafname en teruglevering": ["Select your current grid import and export", "Choisissez la puissance actuelle soutirée et injectée sur le réseau", "Wähle deinen aktuellen Netzbezug und deine Einspeisung", "Selecciona la potencia actual de consumo e inyección en la red"],
   "Kies een vermogenssensor": ["Select a power sensor", "Choisir un capteur de puissance", "Wählen Sie einen Power Sensor", "Seleccione un sensor de potencia"],
   "Kies een geldige netvermogensbron.": ["Select a valid grid power source.", "Choisissez une source de puissance réseau valide.", "Wählen Sie eine gültige Netzstromquelle.", "Seleccione una fuente de alimentación de red válida."],
   "Negatief vermogen is netafname": ["Negative power means grid import", "Une puissance négative indique un prélèvement", "Negativer Strom bedeutet Netzimport", "Potencia negativa significa importación de cuadrícula"],

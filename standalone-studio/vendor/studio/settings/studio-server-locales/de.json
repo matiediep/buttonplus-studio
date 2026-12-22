@@ -1119,6 +1119,7 @@
   "Kies een aparte vermogenssensor voor de laadpaal.": "Wählen Sie einen separaten Leistungssensor für das EV-Ladegerät.",
   "Automatisch via Energie": "Automatisch über Energie",
   "Netvermogensbron": "Netzstromquelle",
+  "Kies je actuele stroomafname en teruglevering": "Wähle deinen aktuellen Netzbezug und deine Einspeisung",
   "Kies een vermogenssensor": "Wählen Sie einen Power Sensor",
   "Kies een geldige netvermogensbron.": "Wählen Sie eine gültige Netzstromquelle.",
   "Negatief vermogen is netafname": "Negativer Strom bedeutet Netzimport",
