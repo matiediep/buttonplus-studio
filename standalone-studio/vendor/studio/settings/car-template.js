@@ -58,6 +58,51 @@
    return role;
   }
  }
+ // Keep the preferred levels first, independent of the order supplied by a driver.
+ const presets=[80,100,70,90];
+ /** Match only a known writable charge limit on the selected vehicle. */
+ function targetSource(id,ha){
+  if(!safe(id))return false;
+  if(ha)return /^state\.number\./.test(id)&&names({id},true).some(key=>patterns.goal.test(key));
+  return id==='measure_charge_target'||patterns.goal.test(id);
+ }
+ /** Enforce advertised enum choices or numeric limits and increments. */
+ function levelsFor(cap){
+  if(cap.type==='enum')return presets.filter(n=>Array.isArray(cap.values)&&cap.values.some(value=>value?.id===String(n)));
+  const {min,max,step=1}=cap;
+  if(cap.type!=='number'||cap.units&&cap.units!=='%'||![min,max,step].every(Number.isFinite)||step<=0)return [];
+  return presets.filter(n=>n>=min&&n<=max&&Math.abs((n-min)/step-Math.round((n-min)/step))<1e-7);
+ }
+ /** Accept only the device-specific numeric Homey card, never caller-provided argument names. */
+ function targetCard(card,device){
+  if(!card||card.deprecated||card.id!=='homey:device:'+device+':configure_max_soc'||
+    !Array.isArray(card.args)||card.args.length!==1)return;
+  const arg=card.args[0];
+  if(arg?.name!=='max_soc'||arg.type!=='number')return;
+  const levels=levelsFor(arg);
+  if(levels.length)return {source:'configure_max_soc',levels};
+ }
+ /** Require a nonempty canonical subset to keep imported button assignments deterministic. */
+ function validTarget(target,ha){
+  return !!target&&(targetSource(target.source,ha)||!ha&&target.source==='configure_max_soc')&&
+   Array.isArray(target.levels)&&target.levels.length>0&&target.levels.length<=presets.length&&
+   target.levels.every((n,i,a)=>presets.includes(n)&&(!i||presets.indexOf(a[i-1])<presets.indexOf(n)));
+ }
+ /** Use the spare bars below climate and charging. Keep the final right key for Back. */
+ function targetKeys(slots,target){
+  if(!target||slots.length<3)return [];
+  const buttons=slots.slice(2).flatMap(slot=>[slot*2+1,slot*2+2]).slice(0,-1);
+  const levels=target.levels.slice(0,buttons.length+(buttons.length%2));
+  const result=[];
+  for(const [i,level] of levels.entries()){
+   const held=i===buttons.length;
+   const name=level+'%';
+   const label=!held&&i===buttons.length-1&&levels[i+1]?name+' / '+levels[i+1]+'%':name;
+   result.push({button:buttons[held?i-1:i],gesture:held?'longpress':'click',role:'target',level,
+    name:label,icon:'battery-charging',color:'#FFD284'});
+  }
+  return result;
+ }
  /** Resolve one vehicle without saving live values, coordinates or credentials. */
  function describe(device){
   if(!safe(device?.id)||device.id.length>128||device.class==='evcharger')return null;
@@ -92,13 +137,17 @@
    if(role&&!controls[role])controls[role]=card;
   }
   if(!Object.keys(fields).length&&!Object.keys(controls).length)return null;
+  const targets=caps.filter(c=>c.setable===true&&targetSource(c.id,ha))
+   .map(c=>({source:c.id,levels:levelsFor(c)})).filter(item=>item.levels.length);
+  const target=targets.length===1?targets[0]:!targets.length&&!ha&&validTarget(device.carTarget,false)?device.carTarget:null;
   const warningText=fields.warning&&caps.some(c=>c.id===fields.warning&&c.type==='string');
-  return {device:device.id,fields,controls,...(warningText?{warningText:true}:{})};
+  return {device:device.id,fields,controls,...(target?{target}:{}),...(warningText?{warningText:true}:{})};
  }
  /** Validate saved identifiers independently of current availability. */
  function valid(t){
   if(!safe(t.device)||t.device.length>128||![t.fields,t.controls].every(v=>v&&typeof v==='object'&&!Array.isArray(v)))return false;
   const ha=t.device.startsWith('ha-device:');
+  if(t.target!==undefined&&!validTarget(t.target,ha))return false;
   return !!(Object.keys(t.fields).length||Object.keys(t.controls).length)&&
    Object.entries(t.fields).every(([k,v])=>{
     if(!Object.hasOwn(patterns,k))return false;
@@ -112,7 +161,7 @@
      !ha&&cardRole(v)===k));
  }
  /** Charge details exist independently of writable actions. */
- const detail=t=>!!(t.controls?.charge||t.controls?.start||t.controls?.stop||
+ const detail=t=>!!(t.target||t.controls?.charge||t.controls?.start||t.controls?.stop||
   ['charging','power','goal','remaining','plug'].some(key=>t.fields?.[key]));
  /** Assign controls to the first bars and reserve the last right key for Back. */
  function keys(panel,t){
@@ -134,6 +183,7 @@
      command:'off',name:'Stop laden',icon:'pause',color:'#FF998E'});
   }
   if(detail(t))list.push({button:wide?first+2:last+1,gesture:nav,view:'charge',name:'Laaddetails',icon:'charging',color:'#89D7FF'});
+  list.push(...targetKeys(slots,t.target));
   list.push({button:last+2,gesture:nav,back:true,name:'Terug',icon:'back',color:'#FFC38D'});
   for(const key of list)if(key.role==='heat'||key.role==='charge')
    key.action=[key.command||'on',t.device,c[key.role]].join('|');
@@ -161,8 +211,9 @@
   if(charging)value('charging',166,8,144,26,17,green,'center',state);
   else if(f.home||f.location)value(f.home?'home':'location',204,7,111,28,16,blue,'center',f.home?mapped.home:null);
   const rows=(charging?['goal','power','remaining','plug']:['lock',f.driving?'driving':'speed','plug','heat']).filter(k=>f[k]);
-  const ops=keys(panel,t),hold=ops.find(k=>k.gesture==='longpress');
-  const stretch=charging&&panel.count>=2&&!hold;
+  const ops=keys(panel,t),hold=ops.find(k=>k.gesture==='longpress'&&k.role!=='target');
+  const heldTarget=ops.find(k=>k.gesture==='longpress'&&k.role==='target');
+  const stretch=charging&&panel.count>=2&&!hold&&!heldTarget;
   const cx=rows.length?77:160,cy=stretch?133:106;
   if(f.battery){
    out.push({type:'mediaMap',source:source('battery'),meter:{style:'car-ring',min:0,max:100},options:[],fallback:{hidden:true},color:green,...box(cx-66,cy-66,132,132)});
@@ -194,6 +245,10 @@
    value('power',f.charging?161:12,168,f.charging?148:296,25,18,green);
   }
   if(panel.count){
+   if(charging&&heldTarget){
+    const short=ops.find(k=>k.button===heldTarget.button&&k.gesture==='click');
+    out.push(label(translate('Kort')+' '+short.level+'%  ·  '+translate('Lang')+' '+heldTarget.level+'%',6,193,308,34,18,yellow,'center'));
+   }
    if(panel.count===1)out.push(label(ops.filter(k=>k.gesture==='double').map(k=>'2× '+translate(k.name)).join('         '),5,211,310,24,15,blue,'center'));
    else if(!charging&&status&&f.power)value('power',10,198,hold?135:300,32,21,green);
    if(hold)out.push(label(translate('Lang')+' '+translate(hold.name),145,192,170,20,14,yellow,'center'));
@@ -219,5 +274,5 @@
   return (m[1]==='home'?['measure_latitude','measure_longitude']:['text_end_charge_time','onoff_charging','onoff_connector'])
    .map(id=>m[2]+'|'+id);
  }
- return {dependencies,describe,valid,cardRole,keys,elements,detail};
+ return {dependencies,describe,valid,cardRole,targetCard,keys,elements,detail};
 });

@@ -1,5 +1,6 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Kort": ["Short","Court","Kurz","Corto"],
   "Laaddetails": ["Charge details","Détails charge","Ladedetails","Datos de carga"],
   "Voorverwarmen": ["Preheat","Préchauffer","Vorheizen","Precalentar"],
   "Laden aan/uit": ["Charge on/off","Charge M/A","Laden an/aus","Carga sí/no"],

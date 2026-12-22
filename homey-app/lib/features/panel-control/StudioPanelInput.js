@@ -284,6 +284,23 @@ class StudioPanelInput {
       try{
         const device=await api.devices.getDevice({id:template.device,$cache:false,$updateCache:false});
         if(device.available===false||AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
+        if(role==='target'){
+          const source=template.target.source;
+          if(source==='configure_max_soc'){
+            const id='homey:device:'+device.id+':configure_max_soc';
+            const card=await api.flow.getFlowCardAction({id});
+            if(!DevicePages.car.targetCard(card,device.id)?.levels.includes(key.level)||
+              AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
+            if(await api.flow.runFlowCardAction({id,args:{max_soc:key.level}})===false)throw Error('Laaddoel geweigerd.');
+          }else{
+            const live=DevicePages.car.describe({id:device.id,driverId:device.driverId,class:device.class,
+              capabilities:Object.values(device.capabilitiesObj||{})});
+            if(live?.target?.source!==source||!live.target.levels.includes(key.level))return false;
+            const value=device.capabilitiesObj[source].type==='enum'?String(key.level):key.level;
+            await device.setCapabilityValue({capabilityId:source,value});
+          }
+          return true;
+        }
         if(role==='heat'||role==='charge'){
           const live=DevicePages.car.describe({...device,id:device.id,driverId:device.driverId,class:device.class,
             capabilities:Object.values(device.capabilitiesObj||{})});

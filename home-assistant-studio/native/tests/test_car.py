@@ -57,3 +57,32 @@ class VehicleTest(unittest.IsolatedAsyncioTestCase):
         applied["token"] = "00000000"
         await handler.run_gesture("p", applied, 1, 4, "click")
         self.assertEqual(control.await_count, 4)
+
+    async def test_charge_limit(self):
+        """Write only recognised percentages from the current vehicle and placement."""
+        entity = "number.ev_charge_limit"
+        state = SimpleNamespace(domain="number", entity_id=entity, attributes={"min": 50, "max": 100, "step": 10})
+        target = {"source": "state." + entity, "levels": [80, 100, 70, 90]}
+        template = {"kind": "car", "device": "ha-device:ev", "id": "a", "target": target, "controls": {}}
+        panel = {"id": "p", "count": 3, "pages": [{"enabled": True, "templateId": "a"}]}
+        applied = {"token": "01020304", "state": {"panels": [panel], "pageTemplates": [template]}}
+        call = AsyncMock()
+        hass = SimpleNamespace(states=SimpleNamespace(get=lambda _: state), services=SimpleNamespace(async_call=call))
+        catalog = object.__new__(DeviceCatalogue)
+        catalog.hass = hass
+        catalog._device_groups = lambda: {"ev": {"id": "ha-device:ev", "capabilities": [
+            {"id": target["source"], "value": 80}, {"id": "state.sensor.ev_range", "value": 120}]}}
+        self.assertTrue(catalog.page_devices("car")[0]["capabilities"][0]["setable"])
+        studio = SimpleNamespace(hass=hass, confirmed_design=lambda _: applied, panel_record=lambda _: {},
+            devices=SimpleNamespace(reading=lambda _: (None, {"value": 80})),
+            transport=SimpleNamespace(lock=lambda _: asyncio.Lock(), status=AsyncMock(return_value=bytes.fromhex(applied["token"]))))
+        handler = ButtonActions(studio)
+        for gesture, value in (("click", 80), ("longpress", 100)):
+            await handler.run_gesture("p", applied, 1, 7, gesture)
+            call.assert_awaited_with("number", "set_value", {"entity_id": entity, "value": value}, blocking=True)
+        state.attributes["max"] = 90
+        await handler.run_gesture("p", applied, 1, 7, "longpress")
+        await handler.run_gesture("p", applied, 1, 8, "click")
+        applied["token"] = "00000000"
+        await handler.run_gesture("p", applied, 1, 7, "click")
+        self.assertEqual(call.await_count, 2)
