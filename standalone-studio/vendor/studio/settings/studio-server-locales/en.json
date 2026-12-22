@@ -597,7 +597,7 @@
   "Sleutel opgeslagen.": "Key saved.",
   "Sleutel verwijderd.": "Key removed.",
   "Vul alleen een Sonos-IP-adres in als Sonos op een apart VLAN staat en Homey de speaker niet automatisch vindt.": "Only enter a Sonos IP address if Sonos is on a separate VLAN and Homey cannot find the speaker automatically.",
-  "Ga in Button+ Studio op Homey naar Configuratie → Beheer → Sonos.": "In Button+ Studio on Homey, open Configuration → Management → Sonos.",
+  "Ga in Button+ Studio op Homey naar ⟦0⟧.": "In Button+ Studio on Homey, open ⟦0⟧.",
   "Homey heeft geen geldige Sonos-keuzelijst teruggegeven.": "Homey did not return valid Sonos options.",
   "Homey kon de Sonos-actie niet uitvoeren.": "Homey could not run the Sonos action.",
   "Homey heeft de Sonos-actie niet uitgevoerd.": "Homey did not run the Sonos action.",

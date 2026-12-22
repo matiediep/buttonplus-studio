@@ -61,3 +61,22 @@ test('standalone date settings use the three panel languages and normalize regio
   assert.equal(format.automatic,true);
  }
 });
+
+test('Desktop shows the Homey Sonos menu path in the active language only when connected',()=>{
+ const root=path.join(__dirname,'../vendor/studio/settings');
+ const source=fs.readFileSync(path.join(root,'configuration.js'),'utf8');
+ const context={...require(path.join(root,'desktop-locales.js')),StudioLanguage:require(path.join(root,'studio-language.js')),configuration:{},document:{documentElement:{}}};
+ vm.createContext(context);
+ vm.runInContext(fs.readFileSync(path.join(root,'studio-i18n.js'),'utf8'),context);
+ vm.runInContext(source.slice(source.indexOf('function sonosConnectionNotice('),source.indexOf('function managementConfigurationView(')),context);
+ assert.equal(context.sonosConnectionNotice(),'');
+ context.configuration.homeyConnection={connected:true};
+ for(const language of ['nl','en','fr','de','es']){
+  context.setStudioLanguage(language);
+  const html=context.sonosConnectionNotice();
+  if(language==='nl')assert.ok(html.includes('Ga in Button+ Studio op Homey naar Instellingen → Beheer → Sonos.'));
+  const labels=require(path.join(__dirname,'../../homey-app/settings/studio-server-locales',language+'.json'));
+  const route=['Instellingen','Beheer'].map(key=>language==='nl'?key:labels[key]).join(' → ');
+  assert.ok(html.includes(route+' → Sonos.'),language);
+ }
+});
