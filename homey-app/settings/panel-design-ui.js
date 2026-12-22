@@ -494,7 +494,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return ['cover','lamp','media','heat','weather'].includes(template?.kind);
+ return ['cover','lamp','media','heat','weather','charger'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
@@ -1535,9 +1535,8 @@ function moduleInspector(p,pg,part){
   const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':openSource?'source':undefined;
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});
   // The source owns its form and must remain outside the appearance form.
-  if(sourceSection)return header+`<div class="compose-inline">${fields}</div>`;
-  const content=inline?`<div class="compose-inline" data-page-options>${fields}</div>`:fields;
-  return header+(inline&&['cover','heat'].includes(kind)?content:moduleOptionsForm(template,values,content));
+  const content=inline||sourceSection?`<div class="compose-inline" ${inline?'data-page-options':''}>${fields}</div>`:fields;
+  return header+(sourceSection||inline&&['cover','heat'].includes(kind)?content:moduleOptionsForm(template,values,content));
  }
  const device=selected&&pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId);
  const summary=selected?moduleKeySummary(p,pg,values,part,device,'click'):'';
