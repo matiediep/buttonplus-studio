@@ -44,6 +44,22 @@ def overview_devices(page):
     return entries
 
 
+def cover_increases_to_open(device):
+    """Match the selected endpoint including manually reversed commands."""
+    opening = (device["actions"][0] or "").split("|")[-1]
+    if opening in ("0", "100"):
+        return opening == "100"
+    return (device.get("coverClosedAtZero") is not False) != (opening in ("down", "close", "on"))
+
+
+def cover_preset(device, amount):
+    """Use the writable position of this member rather than its leader's source."""
+    half = device["actions"][2]
+    if not half or not half.startswith("set|") or not half.endswith("|50"):
+        return None
+    return half[:-2] + str(amount if cover_increases_to_open(device) else 100 - amount)
+
+
 def cover_button_action(device, keys, button, kind):
     """Map a cover gesture to its configured action."""
     opening, closing, half, stop = device["actions"]
@@ -51,14 +67,23 @@ def cover_button_action(device, keys, button, kind):
         stop = None
     if kind == 2 and button in keys:
         tilt = device["adjustTilt"]
-        controls = ([opening, closing, half, stop, None] if len(keys) == 5 else
+        controls = ([opening, closing, half, stop, None] if len(keys) >= 5 else
                     [opening, closing, None if tilt else half or stop] if len(keys) == 3 else
                     [None if tilt else stop or half])
+        if len(keys) >= 5:
+            controls.extend([None] * (len(keys) - 5))
+            free = [5, 6] if len(keys) == 7 and (stop or tilt) else [
+                slot for slot, used in ((3, stop), (4, tilt)) if not used]
+            for index, amount in zip(free, (25, 75)):
+                controls[index] = cover_preset(device, amount)
         return controls[keys.index(button)]
     if kind in (17, 18) and len(keys) == 1:
         return (opening, closing)[button-1]
-    if kind not in (9, 10, 11, 12, 20, 21, 22, 23):
+    if button not in (1, 2) or kind not in (9, 10, 11, 12, 20, 21, 22, 23):
         return None
+    if kind in (20, 21) and device.get("level") and half:
+        step = 5 if (button == 1) == cover_increases_to_open(device) else -5
+        return f"adjust|{device['level']}|{step}"
     tilt = kind in (11, 12, 22, 23)
     if tilt and not device["tiltSet"]:
         return device["tiltDirections"][button-1] if kind < 20 else None
@@ -195,6 +220,7 @@ class ButtonActions:
         media = len(actions) == 7
         heat = bool(leader.get("target") and leader.get("measured"))
         slot = actions.index(action) if action in actions and action else None
+        preset = next((value for value in (25, 75) if action and action == cover_preset(leader, value)), None) if cover else None
         toggle = len(actions) == 5 and not cover and kind in (19, OVERVIEW_PRIMARY)
         async with self.studio.transport.lock(panel):
             if self.studio.confirmed_design(panel) is not applied:
@@ -211,7 +237,7 @@ class ButtonActions:
             if (media or cover) and slot is not None:
                 command = member["actions"][slot]
             elif cover:
-                command = cover_button_action(member, lamp_keys, button, kind)
+                command = cover_preset(member, preset) if preset else cover_button_action(member, lamp_keys, button, kind)
             elif heat:
                 if kind == 28:
                     command = self.heating_action(member, lamp_keys, button, kind)
@@ -326,6 +352,7 @@ class ButtonActions:
                                     level := None if device.get("readOnlyLevel") else device.get("level")):
                                 action = f"adjust|{level}|{direction * 5}"
                     elif cover:
+                        lamp_keys = keys[:-1][:7]
                         action = cover_button_action(device, lamp_keys, button, kind)
                     elif heat:
                         action = self.heating_action(device, lamp_keys, button, kind)

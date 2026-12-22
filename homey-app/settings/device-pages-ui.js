@@ -2898,6 +2898,7 @@ async function navigateDevicePagePreview(action,button,shortcut){
    focusAction='media-more';
   }else if(cursor.selected&&template?.kind!=='detail'){
    focusAction=cursor.selected;
+   delete cursor.testKey;
    cursor.selected=cursor.mode=cursor.mediaAnchor=null;
    cursor.mediaMembersOpen=cursor.mediaIndividual=false;
   }else{
@@ -3088,9 +3089,38 @@ document.addEventListener('click',event=>{
   void navigateDevicePagePreview('lamp-scene-scenes',hold.button);
  }else event.sceneHold=true;
 },true);
+// A tap on Lang tests one step. Holding it repeats without an extra step on release.
+let repeatedCoverTest;
+function beginCoverStepTest(button,pointer){
+ const test=selectedKeyTest(panel(),page(),'longpress',[]);
+ if(!test?.step||button.disabled)return;
+ const hold={button,pointer,device:test.device,active:false};
+ overviewPreviewHold=hold;
+ repeatedCoverTest=null;
+ hold.repeat=setInterval(()=>{
+  if(!button.isConnected||document.hidden||!button.matches(':enabled')||!coverDetailCursor(panel(),page())){
+   endOverviewPreviewHold({pointerId:pointer});
+   return;
+  }
+  hold.active=true;
+  repeatedCoverTest=button;
+  void testSelectedKey(panel(),page(),'longpress',button);
+ },500);
+}
+document.addEventListener('click',event=>{
+ if(repeatedCoverTest?.contains(event.target)){
+  event.stopImmediatePropagation();
+  repeatedCoverTest=null;
+ }
+},true);
 let skipOverviewPreviewClick;
 document.addEventListener('pointerdown',event=>{
  if(event.button!==0||overviewPreviewHold)return;
+ const step=event.target.closest('[data-cover-step-test]');
+ if(step){
+  step.setPointerCapture?.(event.pointerId);
+  return beginCoverStepTest(step,event.pointerId);
+ }
  const test=coverTestTarget(event.target.closest('[data-cover-hold-test]'));
  const target=test||overviewPreviewTarget(event);
  skipOverviewPreviewClick=null;
@@ -3122,7 +3152,7 @@ function endOverviewPreviewHold(event){
  clearInterval(hold.repeat);
  overviewPreviewHold=null;
  if(event.type==='pointercancel'&&overviewPreviewTap?.key===hold.key)cancelOverviewPreviewTap();
- if(hold.active){
+ if(hold.active&&hold.key){
   skipOverviewPreviewClick=hold.key;
   overviewPreviewRelease={key:hold.key,time:performance.now(),reverse:hold.reverse,direction:hold.direction};
   if(hold.direction)void previewCoverAction(hold,'stop');
@@ -3132,10 +3162,16 @@ document.addEventListener('pointerup',endOverviewPreviewHold,true);
 document.addEventListener('pointercancel',endOverviewPreviewHold,true);
 document.addEventListener('keydown',event=>{
  if(!['Enter',' '].includes(event.key)||event.repeat||overviewPreviewHold)return;
+ const step=event.target.closest?.('[data-cover-step-test]');
+ if(step){event.preventDefault();return beginCoverStepTest(step,event.key);}
  const target=coverTestTarget(event.target.closest?.('[data-cover-hold-test]'));
  if(target){event.preventDefault();beginCoverPreviewHold(target,event.key,true);}
 },true);
-document.addEventListener('keyup',event=>endOverviewPreviewHold({pointerId:event.key}),true);
+document.addEventListener('keyup',event=>{
+ const hold=overviewPreviewHold;
+ endOverviewPreviewHold({pointerId:event.key});
+ if(hold?.pointer===event.key&&!hold.active&&hold.button===event.target&&event.target.matches?.('[data-cover-step-test]'))hold.button.click();
+},true);
 /** Cancel pending taps and stop a moving cover when the preview loses its input context. */
 function cancelCoverPreview(){
  if(overviewPreviewTap?.device.coverType)cancelOverviewPreviewTap();
@@ -3444,7 +3480,7 @@ function coverPreviewExample(id,name){
  return {id,name,devices:types.map((coverType,index)=>({
   id:'cover-demo-'+index,name:studioT(names[index]),coverType,status:'demo|state',level:index===3?undefined:'demo|position',
   adjustPosition:index!==2&&index!==3,tilt:index===1?'demo|windowcoverings_tilt_set':undefined,adjustTilt:index===1,tiltSet:index===1,tiltDirections:[null,null],
-  actions:['demo-open','demo-close',index!==3?'demo-half':null,index===2?null:'demo-stop'],example:[index===3?'open':'idle',[.65,.5,0][index],undefined,.3],
+  actions:['demo-open','demo-close',index!==3?'set|demo|position|50':null,index===2?null:'demo-stop'],example:[index===3?'open':'idle',[.65,.5,0][index],undefined,.3],
  }))};
 }
 function coverPreviewPage(page){
@@ -3477,9 +3513,9 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
   const tilt=cursor.mode==='tilt';
   const isCompact=slots===1;
   const [open,closed]=DevicePages.coverArtwork(item);
-  const icons={open,close:closed,half:DevicePages.coverHalfArtwork(item),stop:'stop',tilt:'venetian-blind'};
-  for(const {key,id} of DevicePages.coverButtons(item,p)){
-   options[key]=['cover-control:'+key,lang[id],icons[id],id==='stop'||id==='tilt'&&tilt?style.back:style.accent,true,id==='tilt'?tilt:undefined];
+  const icons={open,close:closed,stop:'stop',tilt:'venetian-blind'};
+  for(const {key,id,percent} of DevicePages.coverButtons(item,p)){
+   options[key]=['cover-control:'+key,lang[id],percent||icons[id],id==='stop'||id==='tilt'&&tilt?style.back:style.accent,percent?'cover-position':true,id==='tilt'?tilt:undefined];
   }
   const value=percent(item,tilt),hasPosition=Boolean(tilt?item.tilt:item.level);
   const sideActive=side=>tilt?item.tiltSet||Boolean(item.tiltDirections[side]):isCompact?Boolean(item.actions[side]):item.adjustPosition;
@@ -3698,6 +3734,8 @@ function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false)
     font-size:${face.label.size*overviewNameFont()/1.6}cqw;line-height:${face.label.height/1.6}cqw">${face.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</span>
   </span>`;
  }
+ if(layout==='cover-position')return `<em class="mini-top" style="--layout-label-color:${esc(labelColor)}">${esc(label)}</em>
+  <span class="mini-bottom" style="font-size:25cqw;color:${esc(color)}">${Number(icon)}%</span>`;
  const arrow=layout==='arrow';
  const fullHeight=layout==='icon-only'||layout==='media-control';
  const fit=fullHeight?DevicePages.mediaControlLayout:arrow?DevicePages.sheetArrowLayout(icon):

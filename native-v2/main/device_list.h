@@ -136,7 +136,7 @@ static inline bool device_list_read_entry(const uint8_t **cursor, const uint8_t 
     const bool categories_wire=kind==DEVICE_LIST_MEDIA_CATEGORIES;
     const unsigned media_flags=DEVICE_LIST_MEDIA_TV|DEVICE_LIST_MEDIA_VOLUME_HOLD|DEVICE_LIST_MEDIA_VOLUME_STEP|
         (categories_wire?(DEVICE_LIST_MEDIA_CATEGORIZED|DEVICE_LIST_MEDIA_FAVORITE_PLAYBACK|DEVICE_LIST_MEDIA_FAVORITE_ALL):0);
-    if (!status || (heat && !level) || actions>((media||heat||cover)?127:lamp?31:7) ||
+    if (!status || (heat && !level) || actions>(cover&&wide?255:(media||heat||cover)?127:lamp?31:7) ||
             (media && (p[metadata]&~media_flags)))
         return false;
     unsigned volume_step=0;
@@ -164,6 +164,7 @@ static inline bool device_list_read_entry(const uint8_t **cursor, const uint8_t 
         .media_volume_hold=media && (p[metadata]&DEVICE_LIST_MEDIA_VOLUME_HOLD),.volume_step=volume_step,.name=name};
     if (cover) {
         const unsigned flags=p[metadata];
+        if ((actions & 128) && !(actions & 4)) return false;
         entry->tilt=ids[0];
         entry->cover_tilt_key=flags & 15;
         entry->cover_adjust_position=(flags & 16) != 0;
@@ -415,7 +416,7 @@ static inline bool device_list_open(device_list *list, const uint8_t *p, size_t 
     if (!count || (group_detail && count>DEVICE_MEDIA_GROUP_CONTEXT) || (!wide && count>DEVICE_LIST_MAX) || (p[0]==2 && count!=1) ||
             sheets!=(live_media?DEVICE_LIST_MEDIA_SHELLS+count:(count+slots-1)/slots)) return false;
     device_list_entry entry;
-    uint8_t allowed=0;
+    uint8_t allowed=p[0]==DEVICE_LIST_COVER && slots>=6 ? 128 : 0;
     for (unsigned key=0;key<((device_list_is_media(p[0])||device_list_is_heat(p[0])||p[0]==DEVICE_LIST_COVER)?DEVICE_LIST_MEDIA_ACTIONS:DEVICE_LIST_ACTIONS);++key)
         if (device_list_action_key(&header,key)) allowed|=1u<<key;
     for (unsigned i=0;i<count;++i)

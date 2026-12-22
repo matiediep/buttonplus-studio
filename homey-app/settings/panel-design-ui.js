@@ -803,8 +803,51 @@ function designGestures(){
   panelCommand('gesture',i===3?studioT('Lang indrukken'):(i+1)+'×',g,'',`title="${esc(studioT(panelGestureLabels[g]))}" aria-pressed="${(panelDesign.gesture||'click')===g}"`)).join('')}</div>`;
 }
 
+/** A tested covering detail has its own controls, independent of the selected overview tile. */
+function coverDetailCursor(p,pg){
+ if(panelDesign.mode!=='edit'||panelDesign.testPage!==pg.id||panelDesign.testGesture||
+    DevicePages.pageKind(state,pg)!=='cover'||devicePagePreviewState.id!==p.id+':'+pg.id)return;
+ if(devicePagePreviewState.selected)return devicePagePreviewState;
+}
+
+/** Resolve the selected detail key against the same refreshed group as the preview. */
+function coverDetailTests(p,pg,cursor){
+ const key=cursor.testKey;
+ if(!key||key.device!==cursor.selected)return;
+ const device=DevicePages.overviewDevices(coverPreviewPage(pg)).find(item=>item.id===cursor.selected);
+ if(!device)return;
+ const lang=DevicePages.coverLabels[studioLanguage]||DevicePages.coverLabels.en;
+ const side=key.action.startsWith('cover-side:');
+ const number=Number(key.action.split(':')[1]);
+ const control=side?null:DevicePages.coverButtons(device,p).find(item=>item.key===number);
+ if(!side&&!control)return;
+ const compact=DevicePages.coverKeys(p).length===1;
+ const tilt=cursor.mode==='tilt';
+ const id=side?(!tilt&&compact?(number?'close':'open'):null):control.id;
+ const label=id?lang[id]:key.label;
+ const tests={click:{detail:key.action,label:control?.percent?label+' ('+control.percent+'%)':label}};
+ if(['open','close'].includes(id)){
+  const direction=id==='open'?1:2;
+  const step=DevicePages.coverAction(device,p,direction,19+direction);
+  if(step)tests.longpress={step,device,label:lang[id]+' · 5%'};
+ }
+ return tests;
+}
+
+/** Selecting a simulated key in the editor never sends an appliance command. */
+function selectCoverTestKey(root,p,pg,node,cursor){
+ if(cursor!==coverDetailCursor(p,pg))return;
+ cursor.testKey={device:cursor.selected,action:node.dataset.value,label:node.getAttribute('aria-label')};
+ for(const key of panelKeyNodes(root))if(key?.dataset.value?.startsWith('cover-'))
+  key.classList.toggle('compose-inspected',key===node);
+ const bar=$('.compose-tests');
+ if(bar)bar.outerHTML=panelTestBar(p,pg);
+}
+
 /** Resolve one press from the selected physical key, including unsaved edits and page links. */
 function selectedKeyTest(p,pg,gesture,extra){
+ const cursor=coverDetailCursor(p,pg);
+ if(cursor)return coverDetailTests(p,pg,cursor)?.[gesture];
  const index=panelDesign.slot;
  if(panelDesign.mode!=='edit'||!Number.isInteger(index)||index<0||!DevicePages.navigationGestures.includes(gesture))return;
  const part=panelPart(p,pg,index);
@@ -837,17 +880,19 @@ function selectedKeyTest(p,pg,gesture,extra){
 /** Show executable gestures independently of the gesture being edited in the inspector. */
 function panelTestBar(p,pg){
  const extra=panelDesign.slot>=0?fixedGestureKeys(p,pg):[];
+ const cursor=coverDetailCursor(p,pg);
+ const detailTests=cursor&&coverDetailTests(p,pg,cursor);
  const buttons=DevicePages.navigationGestures.map((gesture,i)=>{
-  const test=selectedKeyTest(p,pg,gesture,extra);
+  const test=cursor?detailTests?.[gesture]:selectedKeyTest(p,pg,gesture,extra);
   const action=test?.label||studioT('Geen actie');
   const hint=[studioT('Knoptesten'),studioT(panelGestureLabels[gesture]),action].join(' · ');
-  const hold=test?.cover==='move'?'data-cover-hold-test ':'';
+  const hold=test?.step?'data-cover-step-test ':test?.cover==='move'?'data-cover-hold-test ':'';
   const button=panelCommand('test-key',i===3?studioT('Lang'):(i+1)+'×',gesture,'',
    `${hold}aria-label="${esc(hint)}" ${test?'':'disabled'}`);
   return `<span class="compose-test-trigger">${button}<span class="compose-test-tip" aria-hidden="true">${esc(action)}</span></span>`;
  });
  return `<div class="compose-tests" role="group" aria-label="${studioT('Knoptesten')}">
-  <span class="compose-tests-label">${studioT('Knoptesten')}</span>
+  <span class="compose-tests-label">${studioT('Knoptesten')}${cursor?' · '+esc(detailTests?.click.label||studioT('Kies een knop')):''}</span>
   ${buttons.join('')}</div>`;
 }
 
@@ -880,6 +925,8 @@ function testSelectedKey(p,pg,gesture,button){
  if(button.disabled||!button.isConnected||panelDesign.mode!=='edit')return;
  const test=selectedKeyTest(p,pg,gesture,fixedGestureKeys(p,pg));
  if(!test)return;
+ if(test.detail)return navigateDevicePagePreview(test.detail,button);
+ if(test.step)return testTemplateDeviceCommand(button,test.device,test.step);
  const index=panelDesign.slot;
  const key=()=>panelKeyNodes($('[data-compose-canvas]'))[index];
  if(test.cover&&test.cover!=='detail'){
@@ -1404,7 +1451,7 @@ function panelDesignPreview(p,pg,editable){
  const preview=separateButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):detail||!editable?deviceHTML(p,pg,false,detail):panelCanvas(p,pg);
  return `${draft?designPagePicker({...p,pages:[...p.pages,draft.page]},draft.page):designPagePicker(p,pg)}
    <div class="previewwrap" data-compose-canvas ${draft||mode==='template-settings'?'inert':''}>${preview}</div>
-   ${mode==='edit'&&!detail&&!separateButton?panelTestBar(p,pg):''}
+   ${mode==='edit'&&(!detail||coverDetailCursor(p,pg))&&!separateButton?panelTestBar(p,pg):''}
    ${draft?'':detail?`<div class="compose-foot">${cmd('end-test','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}`;
 }
 
@@ -2000,6 +2047,12 @@ function mountDesignKeys(){
    return;
   }
   if(detail){
+   const cursor=coverDetailCursor(p,pg);
+   if(cursor&&node.dataset.value?.startsWith('cover-')){
+    node.classList.toggle('compose-inspected',cursor.testKey?.device===cursor.selected&&cursor.testKey.action===node.dataset.value);
+    bindPanelKey(node,()=>selectCoverTestKey(root,p,pg,node,cursor));
+    return;
+   }
    bindTestDesignKey(node,p,pg,i,gesture,extra);
    return;
   }

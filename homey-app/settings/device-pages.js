@@ -1126,11 +1126,11 @@
   sunshade:'awning',awning:'awning',shade:'shade',shutter:'shutter'};
  const coverStyle={on:'#B9CFFF',accent:'#B9CFFF',card:'#1D2B39',cardOn:'#31456A',partial:'#2A3552',moving:'#493B30'};
  const coverLabels={
-  nl:{open:'Open',close:'Dicht',half:'Half open',stop:'Stop',tilt:'Lamellenhoek',position:'Positie',
+  nl:{open:'Open',close:'Dicht',quarter:'Kwart open',threeQuarter:'Driekwart open',half:'Half open',stop:'Stop',tilt:'Lamellenhoek',position:'Positie',
    opening:'Gaat open',closing:'Gaat dicht',closed:'Gesloten',partial:'Gedeeltelijk open',idle:'Staat stil',status:'Bewegingsstatus'},
-  en:{open:'Open',close:'Close',half:'Half Open',stop:'Stop',tilt:'Tilt',position:'Position',
+  en:{open:'Open',close:'Close',quarter:'Quarter open',threeQuarter:'Three quarters',half:'Half Open',stop:'Stop',tilt:'Tilt',position:'Position',
    opening:'Opening',closing:'Closing',closed:'Closed',partial:'Part open',idle:'Stopped',status:'Movement status'},
-  fr:{open:'Ouvrir',close:'Fermer',half:'Mi-ouvert',stop:'Stop',tilt:'Inclinaison',position:'Position',
+  fr:{open:'Ouvrir',close:'Fermer',quarter:'Un quart',threeQuarter:'Trois quarts',half:'Mi-ouvert',stop:'Stop',tilt:'Inclinaison',position:'Position',
    opening:'Ouverture',closing:'Fermeture',closed:'Fermé',partial:'Entrouvert',idle:'À l’arrêt',status:'État du mouvement'},
  };
  // Short state labels fit both the overview and the position scale.
@@ -1243,27 +1243,57 @@
   }
   return result;
  }
- const coverKeys=panel=>navigationKeys(panel).slice(2,-1).slice(0,5);
+ const coverKeys=panel=>navigationKeys(panel).slice(2,-1).slice(0,7);
+ /** A manually swapped endpoint reverses presets and holds as well as taps. */
+ function coverIncreasesToOpen(device){
+  const opening=device.actions[0]?.split('|').at(-1);
+  if(opening==='0'||opening==='100')return opening==='100';
+  return (device.coverClosedAtZero!==false)!==['down','close','on'].includes(opening);
+ }
+ /** Derive presets only from an existing writable half-position command. */
+ function coverPreset(device,amount){
+  const half=device.actions[2];
+  if(!half?.startsWith('set|')||!half.endsWith('|50'))return null;
+  return half.slice(0,-2)+(coverIncreasesToOpen(device)?amount:100-amount);
+ }
+ /** Keep assigned keys fixed and fill empty detail controls with additional positions. */
  function coverButtons(device,panel){
   const [open,close,half,stopAction]=device.actions;
   const stop=device.coverType==='shutter'?null:stopAction;
   const tilt=device.adjustTilt?'tilt':null;
   const keys=coverKeys(panel);
-  const controls=['open','close','half','stop','tilt'];
-  const commands=[open,close,half,stop,tilt];
-  const arrangement=keys.length>=5?controls:keys.length===3?
+  const commands={open,close,half,stop,tilt};
+  const arrangement=keys.length>=5?Object.keys(commands):keys.length===3?
    ['open','close',tilt?'tilt':half?'half':'stop']:[tilt?'tilt':stop?'stop':'half'];
+  if(keys.length===7&&half&&(stop||tilt)){
+   arrangement.push('quarter','threeQuarter');
+   commands.quarter=coverPreset(device,25);
+   commands.threeQuarter=coverPreset(device,75);
+  }else if(keys.length>=5&&half){
+   for(const [id,amount] of [['quarter',25],['threeQuarter',75]]){
+    const slot=arrangement.findIndex((key,i)=>i>=3&&!commands[key]);
+    if(slot<0)break;
+    commands[id]=coverPreset(device,amount);
+    arrangement[slot]=id;
+   }
+  }
+  const percentages={quarter:25,half:50,threeQuarter:75};
   return keys.flatMap((key,slot)=>{
-   const id=arrangement[slot],command=commands[controls.indexOf(id)];
-   return command?[{id,key,slot,command}]:[];
+   const id=arrangement[slot],command=commands[id];
+   return command?[{id,key,slot,command,percent:percentages[id]}]:[];
   });
  }
+ /** Resolve taps and repeated position steps without turning a hold into an endpoint tap. */
  function coverAction(device,panel,button,code,tilt){
   if(code===2)return coverButtons(device,panel).find(key=>key.key===button&&key.id!=='tilt')?.command||null;
   if(code===17||code===18)return coverKeys(panel).length===1?device.actions[button-1]:null;
   const slats=tilt??(code===11||code===12||code===22||code===23);
-  if(![9,10,11,12,20,21,22,23].includes(code))return null;
+  if(![9,10,11,12,20,21,22,23].includes(code)||button!==1&&button!==2)return null;
   if(slats&&!device.tiltSet)return code<20?device.tiltDirections?.[button-1]||null:null;
+  if((code===20||code===21)&&device.level&&device.actions[2]){
+   const increases=coverIncreasesToOpen(device);
+   return 'adjust|'+device.level+'|'+((button===1)===increases?5:-5);
+  }
   const source=slats?device.tilt:device.adjustPosition&&device.level;
   const step=button===1?-5:5;
   return source?'adjust|'+source+'|'+(slats||device.coverClosedAtZero===false?step:-step):null;
@@ -2211,14 +2241,17 @@
 
  /** Maps a covering position or tilt adjustment onto a compatible member. */
  function coverGroupAdjustment(leader,member,command){
+  for(const amount of [25,75])if(command===coverPreset(leader,amount))return coverPreset(member,amount);
   for(const [field,allowed] of [['level','adjustPosition'],['tilt','adjustTilt']]){
    const source=leader[field];
-   if(!source||!member[field]||!member[allowed])continue;
+   if(!source||!member[field]||!(member[allowed]||field==='level'&&member.actions[2]))continue;
    const prefix='adjust|'+source+'|';
    if(!command.startsWith(prefix))continue;
    let amount=Number(command.slice(prefix.length));
    if(!Number.isFinite(amount))return null;
-   if(field==='level'&&(leader.coverClosedAtZero!==false)!==(member.coverClosedAtZero!==false))amount=-amount;
+   if(field==='level'&&leader.actions[2]&&member.actions[2]){
+    if(coverIncreasesToOpen(leader)!==coverIncreasesToOpen(member))amount=-amount;
+   }else if(field==='level'&&(leader.coverClosedAtZero!==false)!==(member.coverClosedAtZero!==false))amount=-amount;
    if(field==='tilt'&&!member.tiltSet)return member.tiltDirections[amount<0?0:1];
    return 'adjust|'+member[field]+'|'+amount;
   }

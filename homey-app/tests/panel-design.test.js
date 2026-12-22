@@ -2228,6 +2228,30 @@ for(const edition of editions){
   assert.equal(original[0].coverPress,undefined);
   assert.equal(original[2].coverPress[2],'close');
  });
+ test(edition+' shows actual detail tests without reusing the overview action or sending a selection',async()=>{
+  const {ui,p,pg}=fixture();
+  const level='a|windowcoverings_set';
+  const actions=[100,0,50,null].map(value=>value==null?null:'set|'+level+'|'+value);
+  ui.state.pageTemplates.push({kind:'cover',name:'Raambekleding',id:'cover'});
+  Object.assign(p,{count:3,barSlots:[1,2,3]});
+  Object.assign(pg,{templateId:'cover',devices:[{id:'a',level,status:level,coverType:'shutter',actions}]});
+  Object.assign(ui,{catalog:{devices:[]},studioLanguage:'nl',activePreviewSubview:()=>false});
+  vm.runInContext("panelDesign={mode:'edit',testPage:'a',slot:2};devicePagePreviewState={id:'p:a',selected:'a'}",ui);
+  const cursor=ui.coverDetailCursor(p,pg);
+  assert.match(ui.panelDesignPreview(p,pg,false),/Knoptesten · Kies een knop/);
+  const calls=[];
+  ui.testTemplateDeviceCommand=(_,device,step)=>calls.push(step);
+  ui.panelKeyNodes=()=>[];
+  for(const [key,label] of [[5,'Half open (50%)'],[6,'Kwart open (25%)'],[7,'Driekwart open (75%)'],[3,'Open'],[4,'Dicht']]){
+   const node={dataset:{value:'cover-control:'+key},getAttribute:()=>label};
+   ui.selectCoverTestKey({},p,pg,node,cursor);
+   assert.ok(ui.panelTestBar(p,pg).includes('Knoptesten · 1× indrukken · '+label));
+   assert.equal(ui.selectedKeyTest(p,pg,'double',[]),undefined);
+   if(key>4)assert.equal(ui.selectedKeyTest(p,pg,'longpress',[]),undefined);
+   else await ui.testSelectedKey(p,pg,'longpress',{isConnected:true});
+  }
+  assert.deepEqual(calls,['adjust|'+level+'|5','adjust|'+level+'|-5']);
+ });
  test(edition+' shares covering actions across the page and stops a held test even after redraw',async()=>{
   const {ui,p,pg}=fixture();
   const model={kind:'cover',name:'Raambekleding',id:'cover'};

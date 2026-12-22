@@ -2201,6 +2201,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-inspector [hidden]{display:none}
 :is(#modal,[data-compose-devices]) .page-device-card.compose-current{outline:2px solid #26795e;outline-offset:-2px}
 #app [data-compose-canvas] .visual-light-room[role=button]{pointer-events:auto}
+#app [data-compose-canvas] .compose-inspected,
 #app [data-compose-canvas] .mini-button[aria-pressed=true]{outline:3px solid #72dfb7;outline-offset:-3px}
 @media(max-width:950px){
  .compose-work{grid-template-columns:minmax(0,1fr)}

@@ -519,14 +519,16 @@ globalThis.StudioVisualExamples=(()=>{
  function coverDetail(cover,demo){
   const position=coverControl==='position';
   const [open,closed]=coverIcons(cover);
-  const keys=[
-   ['cover-open','Open',open,coverAccent],
-   ['cover-close','Dicht',closed,coverAccent],
-   cover.setPosition?['cover-half','Half open',coverHalfIcon(cover),coverAccent]:null,
-   cover.stop?['cover-stop','Stop','stop','#FFC38D']:null,
-   cover.tilt!=null?['cover-tilt','Lamellenhoek','venetian-blind',position?coverAccent:'#FFB979']:null,
-   ['covers-back','Terug','back',coverPositionStyle.back,false,undefined,undefined,undefined,'arrow']
-  ];
+  const keys=Array(6).fill(null);
+  const model={coverType:cover.type,adjustTilt:cover.tilt!=null,
+   actions:['open','close',cover.setPosition?'set|demo|position|50':null,cover.stop?'stop':null]};
+  const icons={open,close:closed,tilt:'venetian-blind',stop:'stop'};
+  const labels=DevicePages.coverLabels[studioLanguage]||DevicePages.coverLabels.en;
+  for(const {id,slot,percent} of DevicePages.coverButtons(model,{count:3})){
+   const color=id==='stop'?'#FFC38D':id==='tilt'&&!position?'#FFB979':coverAccent;
+   keys[slot]=['cover-'+id,labels[id],percent||icons[id],color,false,undefined,undefined,undefined,percent?'cover-position':undefined];
+  }
+  keys[5]=['covers-back','Terug','back',coverPositionStyle.back,false,undefined,undefined,undefined,'arrow'];
   const adjustments=position&&(!cover.setPosition||cover.type==='shutter')?[]:[
    ['cover-less',position?'Open':'Minder kantelen','#79B9FF'],
    ['cover-more',position?'Dicht':'Meer kantelen','#FF9B51']
@@ -853,10 +855,10 @@ globalThis.StudioVisualExamples=(()=>{
   cover.motion=null;
   if(cover.position==null)cover.state='Staat stil';
  }
- function adjustCover(step){
+ function adjustCover(step,field=coverControl){
   const cover=covers[coverId];
-  if(coverControl==='position')cover.motion=null;
-  cover[coverControl]=clamp(cover[coverControl]+step,0,100);
+  if(field==='position')cover.motion=null;
+  cover[field]=clamp(cover[field]+step,0,100);
  }
  const openEnergy=entry=>{
   energyEntry=entry;
@@ -913,6 +915,8 @@ globalThis.StudioVisualExamples=(()=>{
   'cover-open':()=>moveCover(0),
   'cover-close':()=>moveCover(100),
   'cover-half':()=>moveCover(50),
+  'cover-quarter':()=>moveCover(75),
+  'cover-threeQuarter':()=>moveCover(25),
   'cover-stop':stopCover,
   'cover-tilt':()=>{coverControl=coverControl==='tilt'?'position':'tilt';},
   'cover-less':()=>adjustCover(coverAdjustments['cover-less']),
@@ -951,7 +955,7 @@ globalThis.StudioVisualExamples=(()=>{
  };
  const listeners=new AbortController();
  const listen={signal:listeners.signal};
- const holdKey=event=>event.target.closest?.('button:is([data-visual-action="cover-less"],[data-visual-action="cover-more"])');
+ const holdKey=event=>event.target.closest?.('button:is([data-visual-action="cover-less"],[data-visual-action="cover-more"],[data-visual-action="cover-open"],[data-visual-action="cover-close"])');
  let hold,heldKey;
  function releaseHold(event){
   if(!hold||event&&event.pointerId!==hold.pointerId)return;
@@ -961,6 +965,8 @@ globalThis.StudioVisualExamples=(()=>{
  document.addEventListener('pointerdown',event=>{
   const key=holdKey(event);
   if(!key||event.button!==0||!event.isPrimary)return;
+  const endpoint=['cover-open','cover-close'].includes(key.dataset.visualAction);
+  if(endpoint&&!covers[coverId]?.setPosition)return;
   releaseHold();
   heldKey=null;
   key.setPointerCapture(event.pointerId);
@@ -971,7 +977,8 @@ globalThis.StudioVisualExamples=(()=>{
     return;
    }
    heldKey=key;
-   adjustCover(coverAdjustments[key.dataset.visualAction]);
+   if(endpoint)adjustCover(key.dataset.visualAction==='cover-open'?-5:5,'position');
+   else adjustCover(coverAdjustments[key.dataset.visualAction]);
    refreshCoverScreen(key.closest('[data-visual-panel]'));
    hold.timer=setTimeout(repeat,500);
   };

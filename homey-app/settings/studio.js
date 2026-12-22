@@ -733,7 +733,7 @@ function releaseUnusedInfoAssets(keepLoadingPreview=false){
 
 async function ensureVisualExamples(){
  if(visualExamplesReady())return;
- const file='visual-examples.js?v=media-volume-step-weather-tab-faces-sibling-views-heat-room-face-audio-overview-media-control-colors-heat-knopkleur-audio-overview-color-heat-back-icon-lamp-overview-face-larger-bulb-coverings-icons';
+ const file='visual-examples.js?v=cover-detail-keys-media-volume-step-weather-tab-faces-sibling-views-heat-room-face-audio-overview-media-control-colors-heat-knopkleur-audio-overview-color-heat-back-icon-lamp-overview-face-larger-bulb-coverings-icons';
  try{
   await loadStudioAsset(file);
   if(!visualExamplesReady())throw Error(studioT('Studio kon niet laden:')+' '+file);

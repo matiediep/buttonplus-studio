@@ -62,3 +62,25 @@ static inline unsigned cover_gesture_action(cover_hold *hold, unsigned page, uns
         *hold = (cover_hold){.page=page,.index=index,.direction=direction,.moving=true};
     return direction;
 }
+
+// Defer endpoint taps until release. A repeated position step consumes the tap.
+typedef struct {
+    uint16_t detail;
+    uint8_t page;
+    bool stepped;
+} cover_endpoint_press;
+
+enum { COVER_WAIT, COVER_TAP, COVER_STEP };
+
+static inline unsigned cover_endpoint_edge(cover_endpoint_press *press, uint8_t page,
+                                           uint16_t detail, uint8_t kind) {
+    if (kind == PANEL_DOWN) *press = (cover_endpoint_press){.page=page,.detail=detail};
+    if (!detail || press->detail != detail || press->page != page) return COVER_WAIT;
+    if (kind == PANEL_LONG || kind == PANEL_REPEAT) {
+        press->stepped = true;
+        return COVER_STEP;
+    }
+    if (kind != PANEL_UP) return COVER_WAIT;
+    press->detail = 0;
+    return press->stepped ? COVER_WAIT : COVER_TAP;
+}

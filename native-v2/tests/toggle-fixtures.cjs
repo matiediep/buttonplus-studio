@@ -113,3 +113,36 @@ assert(withStatus.includes(Buffer.from('heating')));
 assert(withStatus.includes(Buffer.from('cooling')));
 assert(icons.includes('heat-waves') && icons.includes('snow'));
 assert(!heating.includes(Buffer.from('heating')));
+
+// Exercise the actual Studio shutter layout in the host firmware input test.
+const shutterPage={name:'Shutter',returnPage:'home',devices:[{
+ id:'door|windowcoverings_set',name:'Door',coverType:'shutter',status:'door|windowcoverings_set',
+ level:'door|windowcoverings_set',tiltDirections:[null,null],
+ actions:[100,0,50,null].map(n=>n==null?null:'set|door|windowcoverings_set|'+n),
+}]};
+/** Compile the same detail positions and repeat flags for both Studio compilers. */
+function compileShutter(compiler){
+ let id=320;
+ return compiler({page:shutterPage,number:2,pages:[{id:'home'},shutterPage],bars:[{id:1},{id:2},{id:3}],
+  wide:true,priorCount:0,language:'nl',template:{kind:'cover'},firmwareBuild:366,binding:()=>id++});
+}
+const shutterDetail=compileShutter(wireForList);
+assert.deepEqual(shutterDetail,compileShutter(desktopList));
+fs.writeFileSync(out+'/shutter-detail.bin',shutterDetail);
+
+// Extra keys are opt-in. Older firmware must never see the extension bit.
+for(const count of [4,5]){
+ const blind={...shutterPage.devices[0],coverType:'blind',adjustPosition:true,adjustTilt:true,tiltSet:true,
+  tilt:'door|windowcoverings_tilt_set',actions:[...shutterPage.devices[0].actions.slice(0,3),'cover|door|windowcoverings_state|idle']};
+ const page={...shutterPage,devices:[blind]};
+ const compile=(compiler,firmwareBuild)=>{
+  let id=320;
+  return compiler({page,number:2,pages:[{id:'home'},page],bars:Array.from({length:count},(_,i)=>({id:i+1})),
+   wide:true,priorCount:0,language:'nl',template:{kind:'cover'},firmwareBuild,binding:()=>id++});
+ };
+ const extended=compile(wireForList,366);
+ assert.deepEqual(extended,compile(desktopList,366));
+ assert(!compile(wireForList,365).includes(Buffer.from('Kwart open')));
+ assert(extended.includes(Buffer.from('Kwart open')));
+ fs.writeFileSync(out+'/blind-'+count+'.bin',extended);
+}

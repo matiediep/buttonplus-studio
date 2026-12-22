@@ -118,6 +118,11 @@ for (const sourceRoot of roots) {
   assert.deepEqual(Pages.coverButtons(blinds,panel).map(key=>key.id),['open','close','half','stop','tilt']);
   assert.equal(Pages.coverAction(blinds,panel,1,22),'adjust|blinds|windowcoverings_tilt_set|-5');
   assert.equal(Pages.coverAction(blinds,panel,2,10),'adjust|blinds|windowcoverings_set|-5');
+  for(const count of [4,5]){
+   assert.deepEqual(Pages.coverButtons(blinds,{count}).map(key=>key.id),['open','close','half','stop','tilt','quarter','threeQuarter']);
+   assert.equal(Pages.coverAction(blinds,{count},8,2),'set|'+blinds.level+'|25');
+   assert.equal(Pages.coverAction(blinds,{count},9,2),'set|'+blinds.level+'|75');
+  }
   const direct=select('inverted|windowcoverings_state');
   const directSource=Pages.coverStateSource(direct);
   assert.deepEqual(Pages.derivedSources(directSource),[direct.status,direct.level]);
@@ -130,7 +135,16 @@ for (const sourceRoot of roots) {
   const positionOnly=select('inverted-position-only|windowcoverings_set');
   assert.deepEqual(positionOnly.actions.slice(0,3).map(action=>action.split('|').at(-1)),['0','100','50']);
   const shutter=select('roller-shutter|windowcoverings_state');
-  assert.deepEqual(Pages.coverButtons(shutter,panel).map(key=>key.id),['open','close','half']);
+  assert.deepEqual(Pages.coverButtons(shutter,panel).map(key=>key.id),['open','close','half','quarter','threeQuarter']);
+  assert.deepEqual([5,6,7].map(key=>Pages.coverAction(shutter,panel,key,2)),[50,25,75].map(n=>'set|'+shutter.level+'|'+n));
+  assert.equal(Pages.coverAction(shutter,panel,1,20),'adjust|'+shutter.level+'|5');
+  assert.equal(Pages.coverAction(shutter,panel,2,21),'adjust|'+shutter.level+'|-5');
+  assert.equal(Pages.coverAction(positionOnly,panel,6,2),'set|'+positionOnly.level+'|75');
+  const pair={...shutter,groupMembers:[shutter,positionOnly,blinds]};
+  assert.deepEqual(Pages.deviceCommands(pair,panel,6,2).map(item=>item.action),
+   [shutter,positionOnly,blinds].map((item,i)=>'set|'+item.level+'|'+[25,75,25][i]));
+  assert.equal(Pages.coverAction({...blinds,adjustTilt:false},panel,7,2),'set|'+blinds.level+'|25');
+  assert.equal(Pages.coverAction(blinds,panel,6,2),blinds.actions[3]);
   assert.deepEqual(Pages.coverButtons(shutter,{count:1,barSlots:[1]}).map(key=>key.id),['half']);
   assert.equal(Pages.coverAction(shutter,panel,2,10),null);
   assert.deepEqual(Pages.coverArtwork(shutter),['shutter-fully-open','shutter-closed']);
@@ -213,8 +227,10 @@ for (const sourceRoot of roots) {
    const status=await compile();
    assert.ok(!original.wire.equals(status.wire));
    assert.ok(status.wire.includes(Buffer.from('Half open')));
-   assert.ok(original.wire.includes(Buffer.from('0%')));
-   assert.ok(!status.wire.includes(Buffer.from('0%')));
+   const scaleStart=encodeMain(1,{objects:[{id:1,type:'text',x:40,y:150,width:29,height:20,
+    fontFamily:'roboto-condensed',text:'0%',color:Pages.templateStyle(template,state).muted,size:14,textAlign:'center'}]}).subarray(7);
+   assert.ok(original.wire.includes(scaleStart));
+   assert.ok(!status.wire.includes(scaleStart));
    const expected=structuredClone(original.values);
    const detail=expected.find(binding=>binding.source.startsWith('studio-cover|')&&binding.valueMedia?.text?.choices?.length);
    detail.valueMedia.text.choices=Pages.coverStates.map(value=>[value,Pages.coverLabels.nl.tile[value]]);

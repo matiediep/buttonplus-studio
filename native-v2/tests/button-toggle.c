@@ -206,6 +206,14 @@ static void tap_key(uint8_t key,uint32_t now,panel_emit receive) {
     panel_core_tick(now+500,receive);
 }
 
+static unsigned shutter_events[12], shutter_count;
+
+// Record physical button and event pairs to detect extra endpoint taps on release.
+static void capture_shutter(uint8_t page,uint8_t button,uint8_t kind,uint16_t index) {
+    assert(page==2 && index==0 && shutter_count<12);
+    shutter_events[shutter_count++]=100*button+kind;
+}
+
 static void tap_device_key(uint8_t key,uint32_t now) {
     tap_key(key,now,context_emit);
 }
@@ -565,6 +573,49 @@ int main(int argc,char **argv) {
         panel_core_select(1);
         test_device_list=NULL;
     }
+
+    const blob shutter = load(dir,"shutter-detail.bin");
+    test_device_list=shutter.data;
+    test_device_list_size=shutter.size;
+    panel_core_set_device_input(capture_shutter);
+    panel_core_select(2);
+    tap_key(3,42000,emit);
+    for (unsigned side=0;side<2;++side) {
+        const unsigned time=42600+side*1800;
+        hardware_button_edge edge={.number=3+side,.ms=time,.down=true};
+        panel_core_edge(&edge,emit);
+        assert(shutter_count==side*2);
+        panel_core_tick(time+1010,emit);
+        panel_core_tick(time+1520,emit);
+        edge.down=false;
+        edge.ms=time+1550;
+        panel_core_edge(&edge,emit);
+        assert(shutter_count==side*2+2);
+        assert(shutter_events[side*2]==120+101*side && shutter_events[side*2+1]==120+101*side);
+    }
+    for (unsigned key=3;key<=7;++key) {
+        tap_key(key,46300+(key-3)*550,emit);
+        assert(shutter_events[key+1]==100*key+PANEL_SINGLE);
+    }
+    assert(shutter_count==9);
+    for (unsigned bars=4;bars<=5;++bars) {
+        panel_core_select(1);
+        test_module_bars(bars);
+        const blob blind=load(dir,bars==4?"blind-4.bin":"blind-5.bin");
+        test_device_list=blind.data;
+        test_device_list_size=blind.size;
+        panel_core_select(2);
+        unsigned time=50000+(bars-4)*2000;
+        shutter_count=0;
+        tap_key(3,time,emit);
+        tap_key(8,time+600,emit);
+        tap_key(9,time+1200,emit);
+        assert(shutter_count==2 && shutter_events[0]==802 && shutter_events[1]==902);
+    }
+    test_module_bars(3);
+    panel_core_set_device_input(NULL);
+    panel_core_select(1);
+    test_device_list=NULL;
 
     const blob heating = load(dir, "heat-controls.bin");
     test_device_list = heating.data;

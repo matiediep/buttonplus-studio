@@ -79,6 +79,9 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const layout=Pages.layout(panel);
  const lamp=template.kind==='lamp',media=template.kind==='media',heat=template.kind==='heat',cover=template.kind==='cover';
  const localHeat=heat&&firmwareBuild>=Pages.HEAT_LOCAL_BUILD;
+ // Extended layouts reserve bits 5 and 6 for side keys. Bit 7 enables the extra pair.
+ const coverKeys=cover?page.devices.map(device=>Pages.coverButtons(device,panel)
+  .filter(key=>key.slot<5||wide&&firmwareBuild>=366)):[];
  const shortcuts=wide&&firmwareBuild>=Pages.OVERVIEW_SHORTCUTS_BUILD&&(lamp||media||cover);
  if(cover&&page.devices.some(device=>device.coverPress)&&(!shortcuts||!(firmwareBuild>=Pages.COVER_GESTURE_BUILD)))
   throw Error('Aangepaste knopacties voor raambekleding vereisen paneelfirmware 0.3.365 of nieuwer.');
@@ -202,14 +205,15 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    if(Display.templateSourceController(source)==='Home Assistant')bind(source,{raw:true});
   }
   if(cover){
-   const keys=Pages.coverButtons(device,panel);
+   const keys=coverKeys[index];
    const aside=slots===1?Number(Boolean(device.actions[0]))|Number(Boolean(device.actions[1]))<<1:
     device.adjustPosition?3:0;
-   const mask=keys.reduce((value,{slot})=>value|1<<slot,aside<<5);
+   const mask=keys.reduce((value,{slot})=>value|(slot>=5?128:1<<slot),aside<<5);
+   const steps=device.adjustPosition||firmwareBuild>=366&&device.level&&device.actions[2];
    const tilt=keys.find(key=>key.id==='tilt')?.key||0;
    const slats=device.tiltSet?3:Number(Boolean(device.tiltDirections[0]))|Number(Boolean(device.tiltDirections[1]))<<1;
    return entry(event,bind(Pages.coverStateSource(device),{raw:true}),
-    reading(device.level,Pages.coverPositionReading(device)),mask,[reading(device.tilt,'cover')],[tilt|(device.adjustPosition?16:0)|(device.tiltSet?32:0)|(slats<<6)]);
+    reading(device.level,Pages.coverPositionReading(device)),mask,[reading(device.tilt,'cover')],[tilt|(steps?16:0)|(device.tiltSet?32:0)|(slats<<6)]);
   }
   if(heat){
    const mask=Pages.heatActions(device,panel).reduce((value,action,slot)=>action?value|1<<slot:value,0);
@@ -443,13 +447,15 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  }else if(cover){
   detailViews=page.devices.flatMap((device,index)=>{
    const [open,closed]=Pages.coverArtwork(device).map(wireIcon);
-   const icons={open,close:closed,half:wireIcon(Pages.coverHalfArtwork(device)),stop:'stop',tilt:wireIcon('venetian-blind')};
+   const icons={open,close:closed,stop:'stop',tilt:wireIcon('venetian-blind')};
    const compact=slots===1;
    const valueId=deviceValue(index,1);
    return [false,true].map(tilt=>{
     const buttons={...detailKeys};
-    for(const {id,key} of Pages.coverButtons(device,panel)){
-     const face=lampKey(coverLabels[id],{type:'icon',icon:icons[id],color:id==='stop'||id==='tilt'&&tilt?style.back:style.accent});
+    for(const {id,key,percent} of coverKeys[index]){
+     const face=lampKey(coverLabels[id],percent?
+      {type:'text',text:percent+'%',size:40,color:style.accent}:
+      {type:'icon',icon:icons[id],color:id==='stop'||id==='tilt'&&tilt?style.back:style.accent});
      buttons[key]=id==='tilt'?selectionLed(face,0,style.back):face;
     }
     const source=tilt?device.tilt:device.level;

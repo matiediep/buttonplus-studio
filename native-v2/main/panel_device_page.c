@@ -11,6 +11,7 @@
 #include <stdlib.h>
 
 static device_list active_list;
+static cover_endpoint_press cover_endpoints[2];
 static unsigned list_sheet, list_detail;
 static uint8_t list_origin, list_mode;
 static uint8_t lamp_last[PANEL_MAX_PAGES+1];
@@ -320,6 +321,7 @@ bool panel_core_scene_fragment(const uint8_t *wire, size_t size) {
 // Reset transient scene state with the design or page.
 void panel_core_refresh_device_list(void) {
     clear_scenes();
+    memset(cover_endpoints,0,sizeof(cover_endpoints));
     active_list=(device_list){0};
     panel_media_overview_reset();
     list_sheet=1;
@@ -471,12 +473,20 @@ static void device_list_click(uint8_t page,uint8_t button,bool volume_repeat,uin
                     if (item.actions & (1u<<(button+4))) emit_device_action(page,button,16+button,item.event);
                     return;
                 }
-                if (list_mode ? (item.cover_tilt_directions & (1u<<(button-1))) : item.cover_adjust_position) {
+                if (list_mode ? (item.cover_tilt_directions & (1u<<(button-1))) : item.cover_adjust_position && (item.actions & (1u<<(button+4)))) {
                     const unsigned code=(volume_repeat?20:9)+2*list_mode+button-1;
                     if (!list_mode || item.cover_adjust_tilt) main_views_predict_cover(list_mode?item.tilt:item.level,button==2?1:-1,now);
                     emit_device_action(page,button,code,item.event);
                 }
                 return;
+            }
+            if (item.actions & 128) {
+                const unsigned seventh=device_list_overview_slots(&active_list)>6 ?
+                    device_list_select_key(&active_list,6):active_list.data[8];
+                if (button==device_list_select_key(&active_list,5) || button==seventh) {
+                    emit_device_action(page,button,PANEL_SINGLE,item.event);
+                    return;
+                }
             }
             for (unsigned slot=0;slot<DEVICE_LIST_ACTIONS;++slot)
                 if (button==device_list_action_key(&active_list,slot) && (item.actions & (1u<<slot))) {
@@ -725,6 +735,24 @@ static bool device_overview_gesture(uint8_t page, uint8_t button, uint8_t gestur
     return true;
 }
 
+// Lower Open and Close keys repeat the existing position steps, even in tilt view.
+static bool cover_endpoint_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t now) {
+    if (button <= 2 || device_list_slots(&active_list) == 1) return false;
+    for (unsigned side=0;side<2;++side) {
+        if (button != device_list_action_key(&active_list,side)) continue;
+        device_list_entry item;
+        if (!detail_entry(&item) || !item.cover_adjust_position || !(item.actions & (1u<<side))) return false;
+        const unsigned action=cover_endpoint_edge(&cover_endpoints[side],page,list_detail,kind);
+        if (action == COVER_TAP) device_list_click(page,button,false,now);
+        if (action == COVER_STEP) {
+            main_views_predict_cover(item.level,side?1:-1,now);
+            emit_device_action(page,side+1,20+side,item.event);
+        }
+        return true;
+    }
+    return false;
+}
+
 // Handles the gesture while a device overview or detail is open.
 void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t now) {
     if (!button || button>PANEL_BUTTON_COUNT) return;
@@ -732,6 +760,7 @@ void panel_device_gesture(uint8_t page, uint8_t button, uint8_t kind, uint32_t n
     if (page != panel_core_page() || device_overview_gesture(page,button,kind,now)) return;
     const unsigned list_kind=active_list.data[0];
     const bool lamp_modes=device_list_has_lamp_modes(list_kind);
+    if (list_detail && list_kind==DEVICE_LIST_COVER && cover_endpoint_gesture(page,button,kind,now)) return;
     if (member_sheet && !member_detail && !list_groups) {
         if (kind==PANEL_LONG && button==active_list.data[9] &&
             !device_list_action_key(&active_list,1) && group_favorite_count) {
@@ -868,6 +897,7 @@ void panel_device_open_link(uint8_t origin, uint8_t button, unsigned detail) {
 void panel_device_cancel_holds(void) {
     for (unsigned i=1;i<=PANEL_BUTTON_COUNT;++i) release_cover(i,0);
     memset(cover_holds,0,sizeof(cover_holds));
+    memset(cover_endpoints,0,sizeof(cover_endpoints));
     held_detail_keys = 0;
     memset(overview_holds, 0, sizeof(overview_holds));
 }

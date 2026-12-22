@@ -4216,6 +4216,12 @@ const StudioMessages = {
     "Wählen Sie eine Farbe",
     "Elija un color"
   ],
+  "Kies een knop": [
+    "Choose a button",
+    "Choisir un bouton",
+    "Taste auswählen",
+    "Elige un botón"
+  ],
   "Kies een knopmodule": [
     "Choose a button module",
     "Choisir un module de boutons",
