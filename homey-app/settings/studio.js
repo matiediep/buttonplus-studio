@@ -630,11 +630,12 @@ function deviceHTML(p,pg,compact=false,interactive=false){
   navigation:interactive,buttons:alternate?shown.mainButtons:base?.mainButtons,mapPage:alternate?undefined:main,previewPanel:p,previewRoutes:alternate?undefined:routes,
  });
  const keys=DevicePages.navigationKeys(p);
+ const shortcuts=new Map([...new Set(bars)].map(source=>[source,DevicePages.shortcutFaces(state,p,source)]));
  const barMarkup=bars.map((source,i)=>{
   const buttons=keys.slice(2+i*2,4+i*2);
   return barHTML(moduleBy(source.modules[i]),interactive,pg.id,
    interactive?buttons.map(key=>previewRoute(p,p.pages.find(candidate=>candidate.id===routes[key])||source,key)):[],
-   buttons.map(key=>DevicePages.shortcutFace(state,p,source,key)));
+   buttons.map(key=>shortcuts.get(source)[key]));
  }).join('');
  return `<div class="device ${compact?'compact':''}" data-label-position="${esc(DevicePages.buttonSheets(p,pg)[0].buttonLabelPosition||'')}"${displayPreviewRgbAttribute(p)}>${mainMarkup}${barMarkup}</div>`;
 }
@@ -733,7 +734,7 @@ function releaseUnusedInfoAssets(keepLoadingPreview=false){
 
 async function ensureVisualExamples(){
  if(visualExamplesReady())return;
- const file='visual-examples.js?v=panel-inter-376';
+ const file='visual-examples.js?v=button-sides-379';
  try{
   await loadStudioAsset(file);
   if(!visualExamplesReady())throw Error(studioT('Studio kon niet laden:')+' '+file);
@@ -784,10 +785,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=panel-inter-376').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=button-sides-379').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=panel-inter-376'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=button-sides-379'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){
@@ -2489,7 +2490,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
    ${key}
    <${screen} class="mini-screen${background?' has-background':''}" ${screenAttrs} style="--layout-label-color:${esc(shortcut?.labelColor || !ButtonFaces.isMeasurement(module,side) && ColorPalette.fieldColor(state,module?.buttonLayouts?.[side],'labelColor','') || '')}">
      ${backgroundImage(background,'mini-screen-background')}
-     ${generated?devicePageButtonFace(top,shortcut.icon,shortcut.color||ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF',shortcut.labelColor,null):`${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont,true)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
+     ${generated?devicePageButtonFace(top,shortcut.icon,shortcut.color||ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF',shortcut.labelColor,null,false,side===1,shortcut.caption):`${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont,true)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
      <span class="mini-bottom">${shortcut?shortcutIconPreview(module,side,shortcut):module ? moduleFace(module, side) : '—'}</span>`}
    </${screen}>
  </div>`;

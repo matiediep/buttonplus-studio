@@ -744,11 +744,14 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const number = index+1, offset = 5+corePageSize*index;
     const position=DevicePages.buttonSheets(panel,page)[0].buttonLabelPosition;
     const labelBottom=position!=='top';
+    const captions=[];
     // Older panels retain compact navigation and its original placement rules.
     const templateKey=(label,icon,color,ink,legacySize)=>{
       if(!(firmwareBuild>=372))return {type:3,size:legacySize,icon,label,labelColor:ink,color};
       const boxes=DevicePages.templateButtonLayout(label,position);
-      return {type:5,objects:[{type:'text',text:label,color:ink,...boxes.label},{type:'icon',icon,color,...boxes.icon}]};
+      const caption={type:'text',text:label,color:ink,...boxes.label};
+      captions.push(caption);
+      return {type:5,objects:[caption,{type:'icon',icon,color,...boxes.icon}]};
     };
     const highlights=Buffer.alloc((buttonCount-2)*4);
     const oldPageSize = hardware.nativeCore?.[0]===2 ? 88 : 60;
@@ -967,6 +970,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           {...face,...boxes.label,options:Waste.overflowChoices({mode:'text',text:label})},
           {...face,...boxes.icon,options:Waste.overflowChoices({icon:wireIcon(icon)})},
         ]};
+        captions.push(views[button].objects[0]);
         continue;
       }
       views[button]=back?{type:5,objects:[{type:'icon',icon:wireIcon(icon),color,
@@ -998,6 +1002,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         face.labelBottom=compactLabelBelow(position);
       }
     }
+    DevicePages.matchButtonLabels(captions);
     buttonPages.push(views);
     if(highlights.some(value=>value))records.push(record(9,number,0,highlights));
   }

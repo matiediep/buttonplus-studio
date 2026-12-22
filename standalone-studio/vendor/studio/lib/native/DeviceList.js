@@ -75,7 +75,12 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const lang=language?.split('-')[0];
  const [title,on,off,toggle,less,more,back,level]=labels[lang]||labels.en;
  // All generated button layouts use the same firmware-dependent typeface.
- const encodeButtons=(page,views,count)=>encodePanelButtons(page,views,count,Display.buttonFontForBuild(firmwareBuild));
+ const captions=new WeakSet();
+ const encodeButtons=(page,views,count)=>{
+  const labels=Object.values(views).flatMap(view=>view?.objects?.filter(object=>captions.has(object))||[]);
+  Pages.matchButtonLabels(labels);
+  return encodePanelButtons(page,views,count,Display.buttonFontForBuild(firmwareBuild));
+ };
  const panel={count:bars.length,barSlots:bars.map(connector=>connector.id),sortedCoverPresets:firmwareBuild>=366};
  const layout=Pages.layout(panel);
  const lamp=template.kind==='lamp',media=template.kind==='media',heat=template.kind==='heat',cover=template.kind==='cover';
@@ -296,7 +301,9 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  // Keep generated control labels and their icons inside separate measured boxes.
  const lampKey=(label,face,labelColor=style.text)=>{
   const boxes=Pages.templateButtonLayout(label,page.buttonLabelPosition);
-  return {type:5,objects:[positionedText(boxes.label,label,labelColor),{...boxes.icon,...face}]};
+  const caption=positionedText(boxes.label,label,labelColor);
+  captions.add(caption);
+  return {type:5,objects:[caption,{...boxes.icon,...face}]};
  };
  const lampNav=(label,icon,color)=>lampKey(label,{type:'icon',icon,color});
  const selectionLed=(view,index,color)=>contextualFeedback?
@@ -313,8 +320,10 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   lamp||cover?sheetArrow('back',style.back):key('back',back,backColor);
  const lampDeviceKey=(label,face)=>{
   const layout=Pages.lampButtonLabel(label,lamp);
+  const lines=layout.lines.map((line,index)=>({...text(4,(labelBottom?79-layout.lines.length*layout.lineHeight:1)+index*layout.lineHeight,152,layout.lineHeight,line,style.text),size:layout.size}));
+  for(const line of lines)captions.add(line);
   return {type:5,objects:[
-   ...layout.lines.map((line,index)=>({...text(4,(labelBottom?79-layout.lines.length*layout.lineHeight:1)+index*layout.lineHeight,152,layout.lineHeight,line,style.text),size:layout.size})),
+   ...lines,
    {x:4,y:labelBottom?80-layout.iconY-layout.iconHeight:layout.iconY,width:152,height:layout.iconHeight,size:layout.iconSize,...face},
   ]};
  };
@@ -322,15 +331,26 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const mediaLabel=valueId=>({color:style.keyTextOff,...(style.keyTextOn!==style.keyTextOff&&{
   colorScale:{valueId,matches:[playing,on].map(value=>({value,color:style.keyTextOn}))},
  })});
- const overviewDeviceKey=(name,face,ink)=>{
-  const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,template.kind,page.buttonLabelPosition);
+ let shortcutKey;
+ if(overviewShortcut){
+  const {label,icon,color,labelColor}=overviewShortcut;
+  if(page.buttonLabelPosition==='bottom'&&!(firmwareBuild>=372))throw Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
+  shortcutKey=firmwareBuild>=372?lampKey(label,{type:'icon',icon:wireIcon(icon),color},labelColor):
+   {type:3,size:'auto',icon:wireIcon(icon),color,label,labelColor};
+ }
+ const overviewLayouts=Pages.overviewButtonLayouts(page.devices.map(device=>device.name),template.kind,page.buttonLabelPosition,
+  shortcutKey?.objects?[shortcutKey.objects[0]]:[]);
+ const overviewDeviceKey=(button,name,face,ink)=>{
+  // Movable media cards are composed on the panel after the group order is known.
+  const right=!liveOverview&&button%2===0;
+  const {icon,label,lines}=Pages.buttonSide(overviewLayouts.get(name),right);
   const horizontal=(lamp||media||cover||heat)&&!page.buttonLabelPosition;
   return {type:5,objects:[
    {...icon,...face},
    ...lines.map((line,index)=>({
     ...positionedText({...label,y:label.y+index*label.height},line,heat?face.color:style.text),
     ...(ink||(cover?coverInk(face.valueId):lamp&&lampInk(face.valueId))),
-    ...(horizontal&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
+    ...(horizontal&&firmwareBuild>=350&&{textAlign:right?'right':'left',textFit:{mode:'ellipsis'}}),
    })),
   ]};
  };
@@ -351,12 +371,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   const hint=total>1&&layout.next===2?{...icon(navigationIcon('next'),19,197,lamp||heat||cover?style.next:accent),size:22,width:22,height:22}:null;
   if(total>1&&layout.next!==2)
    buttons[layout.next]=sheetArrow(total===2&&index===2?'previous':'next',lamp||media||heat||cover||slots>4?style.next:accent);
-  if(overviewShortcut){
-   const {label,icon,color,labelColor}=overviewShortcut;
-   if(page.buttonLabelPosition==='bottom'&&!(firmwareBuild>=372))throw Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
-   buttons[layout.next]=firmwareBuild>=372?lampKey(label,{type:'icon',icon:wireIcon(icon),color},labelColor):
-    {type:3,size:'auto',icon:wireIcon(icon),color,label,labelColor};
-  }
+  if(shortcutKey)buttons[layout.next]=shortcutKey;
   buttons[layout.back]=backButton;
   return {main,buttons,hint};
  };
@@ -451,10 +466,10 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     main.push(text(13,y,218,33,deviceNames[i]),text(233,y,72,33,'—',accent,deviceValue(i,1)));
    }
    const keyStatus=lamp||media||cover?deviceValue(i,1):0;
-   buttons[layout.select[slot]]=lamp?overviewDeviceKey(page.devices[i].name,lampFace(keyStatus)):
-    media?overviewDeviceKey(page.devices[i].name,mediaDeviceIcon(page.devices[i],keyStatus),mediaLabel(keyStatus)):
-    heat?overviewDeviceKey(page.devices[i].name,{type:'icon',...Pages.heatOverviewButtonFace(style)}):
-    cover?overviewDeviceKey(page.devices[i].name,coverFace(page.devices[i],keyStatus)):
+   buttons[layout.select[slot]]=lamp?overviewDeviceKey(layout.select[slot],page.devices[i].name,lampFace(keyStatus)):
+    media?overviewDeviceKey(layout.select[slot],page.devices[i].name,mediaDeviceIcon(page.devices[i],keyStatus),mediaLabel(keyStatus)):
+    heat?overviewDeviceKey(layout.select[slot],page.devices[i].name,{type:'icon',...Pages.heatOverviewButtonFace(style)}):
+    cover?overviewDeviceKey(layout.select[slot],page.devices[i].name,coverFace(page.devices[i],keyStatus)):
     key('bulb',labelWithin(deviceNames[i],title,24));
    if(firmwareBuild>=OVERVIEW_STATUS_LEDS_BUILD&&(lamp||media)){
     buttons[layout.select[slot]].liveFront={valueId:keyStatus,value:lamp?on:playing,color:lamp?lit.color:style.on};

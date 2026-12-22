@@ -69,21 +69,23 @@ function lampOverviewPreview(template,previewPanel,style,sample){
  const slots=layout.select.length;
  const sheets=Math.ceil(total/slots),sheet=previewPanel.exampleLights?previewPanel.previewSheet:0;
  const start=slots*sheet;
- const rooms=layout.select.slice(0,total-start).map((key,position)=>{
-  const index=start+position;
+ const devices=Array.from({length:total},(_,index)=>{
   const label=template.deviceType==='socket'?'Stekker ⟦0⟧':template.deviceType==='room'?'Kamer ⟦0⟧':'Lamp ⟦0⟧';
   const on=index%2===0;
   const room=index===0&&sample?lampOverviewRoom(sample,template.overview):{
    name:studioT(label,{0:index+1}),icon:'room-living',on,
    reading:template.overview==='status'?studioT(on?'Aan':'Uit'):lampOverviewField(null,template.overview),
   };
-  const face=DevicePages.lampOverviewIcon(room.on,style);
-  options[key]=['',room.name,face.icon,face.color,'lamp-overview'];
   return room;
+ });
+ const rooms=devices.slice(start,start+slots);
+ rooms.forEach((room,index)=>{
+  const face=DevicePages.lampOverviewIcon(room.on,style);
+  options[layout.select[index]]=['',room.name,face.icon,face.color,'lamp-overview'];
  });
  setLampNavigation(options,layout,sheets,sheet,style);
  const content=lampOverviewMarkup(template.name,`${sheet+1} / ${sheets}`,rooms,layout.next===2&&sheets>1,'tiles',style,slots);
- return `<div class="device compact">${screenHTML({id:template.id,elements:[]},undefined,{content})}${devicePagePreviewBars(previewPanel,options,false,true,style)}</div>`;
+ return `<div class="device compact">${screenHTML({id:template.id,elements:[]},undefined,{content})}${devicePagePreviewBars(previewPanel,options,false,true,style,devices)}</div>`;
 }
 
 function pageTemplatePreview(template){
@@ -3772,7 +3774,7 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template){
   }
   const markup=lampOverviewMarkup(membersOpen?group.device.name:pg.name,`${sheet+1} / ${sheets}`,rooms,layout.next===2&&sheets>1,'media',style,slots);
   content=screenHTML({id:'media-preview',elements:[]},undefined,{content:markup,...overviewPaging(sheets>1&&layout.next===2,interactive)})+
-   templateShortcutBars(p,membersOpen?null:pg,options,interactive,true,style);
+   templateShortcutBars(p,membersOpen?null:pg,options,interactive,true,style,pg.devices);
  }
  return `<div class="device ${compact?'compact':''}${item?' visual-device device-lamp-detail':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''}${paging}
   data-preview-sources="${esc(sources.join(' '))}" data-device-preview-panel="${esc(p.id)}"
@@ -4131,9 +4133,29 @@ function weatherPagePreview(p,pg,template,compact,interactive,preview){
 }
 
 // Preview the same template label metrics as the encoded panel objects.
-function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false){
+/** Measure a set of generated keys before rendering either side of any module. */
+function previewButtonLayouts(entries,devices){
+ const overview=entries.filter(entry=>['lamp-overview','media-overview','lamp-stacked','media-stacked','device-overview'].includes(entry[4]));
+ const faces=new Map(),captions=[];
+ for(const entry of entries){
+  const [action,label,,,mode]=entry;
+  if(!label||action==='next'||(mode&&mode!==true&&mode!=='lamp'))continue;
+  const fit=mode?DevicePages.lampButtonLabel(label,mode==='lamp'):DevicePages.templateButtonLayout(label);
+  faces.set(entry,fit);
+  captions.push(fit.label||fit);
+ }
+ if(overview.length){
+  const mode=overview[0][4];
+  const names=devices?.length?devices.map(device=>device.name):overview.map(entry=>entry[1]);
+  const layouts=DevicePages.overviewButtonLayouts(names,mode==='device-overview'?mode:'lamp',mode.endsWith('stacked')?'bottom':undefined,captions);
+  for(const entry of overview)faces.set(entry,layouts.get(entry[1]));
+ }else DevicePages.matchButtonLabels(captions);
+ return faces;
+}
+/** Draw a premeasured key, mirroring horizontal blocks on the right. */
+function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false,right=false,measured){
  if(!layout&&!iconOnly&&label){
-  const face=DevicePages.templateButtonLayout(label);
+  const face=measured||DevicePages.templateButtonLayout(label);
   return `<em class="mini-top template-caption" style="${labelColor?`--layout-label-color:${esc(labelColor)};`:''}--caption-height:${face.label.height/1.6}cqw;--caption-size:${face.label.size/1.6}cqw">${esc(label)}</em>
    <span class="mini-bottom template-symbol" style="--symbol-size:${face.icon.size/1.6}cqw">${iconImage(icon,color)}</span>`;
  }
@@ -4142,18 +4164,18 @@ function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false)
  const horizontal=layout==='lamp-overview'||layout==='media-overview';
  if(layout==='device-overview'||lighting||player||layout==='incident'||layout==='incident-dismiss'){
   const kind=player?'media':lighting?'lamp':layout;
-  const face=DevicePages.deviceOverviewButtonLayout(label,kind,horizontal?undefined:'bottom');
+  const face=DevicePages.buttonSide(measured||DevicePages.deviceOverviewButtonLayout(label,kind,horizontal?undefined:'bottom'),right);
   const bounds=({x,y,width,height})=>`left:${x/1.6}cqw;--face-y:${y/1.6}cqw;width:${width/1.6}cqw;height:${height/1.6}cqw`;
   return `<span class="mini-device-overview">
    <span class="mini-device-overview-icon" style="${bounds(face.icon)}">${iconImage(icon,color)}</span>
-   <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${lighting?color:labelColor};${horizontal?'text-align:left;':''}
+   <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${lighting?color:labelColor};${horizontal?(right?'text-align:right;':'text-align:left;'):''}
     font-size:${face.label.size*overviewNameFont()/1.6}cqw;line-height:${face.label.height/1.6}cqw">${face.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</span>
   </span>`;
  }
  const arrow=layout==='arrow';
  const fullHeight=layout==='icon-only'||layout==='media-control';
  const fit=fullHeight?DevicePages.mediaControlLayout:arrow?DevicePages.sheetArrowLayout(icon):
-  layout?DevicePages.lampButtonLabel(label,layout==='lamp'):null;
+  layout?measured||DevicePages.lampButtonLabel(label,layout==='lamp'):null;
  const heading=arrow||fullHeight||iconOnly?'':fit?`<em class="mini-top mini-lamp-label" style="--layout-label-color:${labelColor};
   --lamp-label-height:${fit.iconY/1.6}cqw;--lamp-line-height:${fit.lineHeight/1.6}cqw;
   --lamp-label-size:${fit.size/1.6}cqw" title="${esc(label)}">${fit.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</em>`:
@@ -4163,7 +4185,7 @@ function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false)
  return `${heading}<span class="mini-bottom${fit?' mini-lamp-icon':''}"${iconStyle}>${iconImage(icon,color)}</span>`;
 }
 
-function templateShortcutBars(p,pg,options,interactive,lamp,style){
+function templateShortcutBars(p,pg,options,interactive,lamp,style,devices=pg?.devices){
  for(const button of pg?DevicePages.navigationKeys(p).slice(2):[]){
   const face=DevicePages.shortcutOptions(state,p,pg,button);
   if(!face)continue;
@@ -4171,10 +4193,12 @@ function templateShortcutBars(p,pg,options,interactive,lamp,style){
   const action=DevicePages.switchConnection(state,pg,target)?'switch|':'page|';
   options[button]=[action+face.page,face.label,face.icon,face.color,null,undefined,face.labelColor];
  }
- return devicePagePreviewBars(p,options,interactive,lamp,style);
+ return devicePagePreviewBars(p,options,interactive,lamp,style,devices);
 }
 
-function devicePagePreviewBars(p,options,interactive=false,lamp=false,style){
+function devicePagePreviewBars(p,options,interactive=false,lamp=false,style,devices){
+ const entries=Object.entries(options).filter(([number,entry])=>Number(number)>2&&entry).map(([,entry])=>entry);
+ const faces=previewButtonLayouts(entries,devices);
  const face=(button,side)=>{
   const cls='mini-button'+(side?' mini-button-right':'');
   const entry=options[button];
@@ -4189,7 +4213,7 @@ function devicePagePreviewBars(p,options,interactive=false,lamp=false,style){
   const lit=entryLabelColor?false:selected??(style?.leds!==false&&!lamp);
   const ledColor=selected===undefined?color:style?.selectedLedColor||WeatherTemplates.pageLedColor;
   const body=`<span class="button-led-preview${lit?' is-lit':''}" style="--button-led-color:${ledColor}" aria-hidden="true"></span>
-   <span class="mini-screen"${background}>${fitLabel==='price-glyph'?`<span class="energy-price-glyph" style="color:${esc(labelColor)}">€</span>`:devicePageButtonFace(label,icon,color,labelColor,fitLabel,action==='next')}</span>`;
+   <span class="mini-screen"${background}>${fitLabel==='price-glyph'?`<span class="energy-price-glyph" style="color:${esc(labelColor)}">€</span>`:devicePageButtonFace(label,icon,color,labelColor,fitLabel,action==='next',side===1,faces.get(entry))}</span>`;
   return interactive&&action?`<button type="button" class="${cls}${(fitLabel==='incident'||fitLabel==='incident-dismiss')?' hy-nostyle':''}" data-action="${style?.simulate||/^(?:page|switch)\|/.test(action)||action==='back'&&style?.historyBack?'simulate-button':'device-page-preview'}" data-value="${esc(action)}" ${action.startsWith('switch|')?'data-preview-switch-return="true"':''} aria-label="${esc(label)}"${selected!==undefined&&fitLabel!=='media-control'&&(!style?.selectedLed||action.startsWith('energy:'))?` aria-pressed="${selected}"`:''}>${body}</button>`:
    decorate(body);
  };

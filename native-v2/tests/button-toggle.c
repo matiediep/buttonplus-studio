@@ -1,4 +1,5 @@
 #include "panel_design.h"
+#include "font_fit.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -335,6 +336,23 @@ int main(int argc,char **argv) {
     assert(button_views_next_object(font_view, &font_cursor,&font_object) && font_object.font_family==1 && font_object.size==18);
     assert(button_views_next_object(font_view, &font_cursor,&font_object) && font_object.font_family==3 && font_object.size==32);
     for(size_t i=0;i<fonts.size;++i)assert(button_views_save(fonts.data,i,2)==ESP_ERR_INVALID_ARG);
+    // A single card follows the actual side on sparse bars, retaining its text and icon dimensions.
+    const blob selector=load(dir,"media-selector.bin");
+    const device_list_view shell={.buttons=fonts.data,.button_size=fonts.size};
+    const device_list_view card={.buttons=selector.data,.button_size=selector.size};
+    const device_list_view cards[]={card,card};
+    const uint8_t keys[]={5,6};
+    button_views_show_media_overview(&shell,cards,keys,2);
+    button_views_select(1);
+    for(unsigned side=0;side<2;++side){
+        const button_view *face=button_views_get(keys[side]);
+        const uint8_t *cursor=button_views_objects(face);
+        view_object part;
+        assert(button_views_next_object(face,&cursor,&part) && part.x==(side?121:7) && part.width==32);
+        assert(button_views_next_object(face,&cursor,&part) && part.x==(side?5:45) && part.size==23);
+        assert(part.text_alignment==(side?FONT_ALIGN_RIGHT:FONT_ALIGN_LEFT) && !strcmp(part.text,"Sonos"));
+    }
+    button_views_show_context(NULL,0,0,0,0,-1);
     const blob many=load(dir,"many-objects.bin");
     assert(button_views_save(many.data,many.size,2)==ESP_OK);
     button_views_select(1);

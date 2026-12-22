@@ -76,6 +76,20 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.deepEqual(ui.DevicePages.deviceOverviewButtonLayout('Buiten Jasper','cover'),ui.DevicePages.deviceOverviewButtonLayout('Buiten Jasper','lamp'));
   }
  });
+ test(root+' previews common sizes including off-screen names and lines on sparse right buttons',()=>{
+  const ui=editorContext(root),panel={count:2,barSlots:[2,4]};
+  const entries={5:['a','Hal','bulb','#fff','lamp-overview'],6:['b','Overloop rechts','bulb','#fff','lamp-overview']};
+  const devices=['Hal','Overloop rechts','Woonkamer links'].map(name=>({name}));
+  const html=ui.devicePagePreviewBars(panel,entries,false,true,{},devices);
+  const sizes=[...html.matchAll(/font-size:([.0-9]+)cqw/g)].map(match=>Number(match[1]));
+  assert.deepEqual(sizes,[23,23].map(size=>size*ui.DisplayModel.fontFamily({},true).em/1.6));
+  assert.match(html,/left:4.375cqw.*[\s\S]*text-align:left/);
+  assert.match(html,/left:75.625cqw.*[\s\S]*text-align:right/);
+  assert.match(html,/<span>Overloop<\/span><span>rechts<\/span>/);
+  const weather=ui.devicePagePreviewBars(panel,{5:['a','Nu','sun'],6:['b','Voorspelling','rain']});
+  const captions=[...weather.matchAll(/--caption-size:([.0-9]+)cqw/g)].map(match=>Number(match[1]));
+  assert.deepEqual(captions,[1,1].map(()=>ui.DevicePages.templateButtonLayout('Voorspelling').label.size/1.6));
+ });
  test(root+' renders complete lamp overviews with physically matching button rows',()=>{
   const context=editorContext(root);
   const template={kind:'lamp',name:'Verlichting',overview:'status'};
