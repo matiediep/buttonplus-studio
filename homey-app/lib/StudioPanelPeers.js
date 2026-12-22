@@ -128,7 +128,28 @@ async function runTemplateAction(studio,peerId,{panelId,action}){
 async function request(settings,method,{peerId,panelId,knownRevision,expectedRevision,expectedOwner,state,hardwareOnly},liveInputs,routeOverride){
  const peers=settings.get(setting)||{};
  if(typeof peerId!=='string'||!Object.hasOwn(peers,peerId))throw new Error('Koppel eerst Home Assistant met Studio.');
- const {url,outboundGrant,outboundKey}=peers[peerId];
+ return exchange(peers[peerId],method,{panelId,knownRevision,expectedRevision,expectedOwner,state,hardwareOnly},liveInputs,routeOverride);
+}
+
+/** Verify the existing grant at the proposed LAN address before updating only its endpoint. */
+async function refreshAddress(settings,peerId,address){
+ const peer=settings.get(setting)?.[peerId];
+ if(!peer||typeof address!=='string'||!require('node:net').isIPv4(address))
+  throw new Error('Ongeldig Home Assistant-adres.');
+ const url=peerAddress('http://'+address+':49880');
+ const reply=await exchange({...peer,url},'GET',{});
+ if(!Array.isArray(reply?.panels))throw new Error('Home Assistant heeft de koppeling niet bevestigd.');
+ const peers=settings.get(setting)||{};
+ const current=peers[peerId];
+ if(!current||current.outboundGrant!==peer.outboundGrant||current.outboundKey!==peer.outboundKey||
+    current.inboundKey!==peer.inboundKey||current.url!==peer.url)
+  throw new Error('De Studio-koppeling is gewijzigd.');
+ if(url!==current.url)settings.set(setting,{...peers,[peerId]:{...current,url}});
+ return {verified:true};
+}
+
+/** Exchange a protected Studio request with an existing peer or a candidate address. */
+async function exchange({url,outboundGrant,outboundKey},method,{panelId,knownRevision,expectedRevision,expectedOwner,state,hardwareOnly},liveInputs,routeOverride){
  const key=Buffer.from(outboundKey,'hex');
  const nonce=randomBytes(12);
  const aad=prefix+outboundGrant;
@@ -221,4 +242,4 @@ async function checkPairingOwner(settings,id,{verifiedUnpairedUsb=false}={}){
   throw new Error('Studio kan de paneeleigenaar niet controleren. Maak de gekoppelde Home Assistant bereikbaar en probeer opnieuw.');
 }
 
-module.exports={install,revoke,authorize,authorizedPeer,allowTemplateDevices,templateRead,runTemplateAction,request,templateAction,readTemplatePower,index,checkPairingOwner,checkNewPanelOwner,livePeer};
+module.exports={refreshAddress,install,revoke,authorize,authorizedPeer,allowTemplateDevices,templateRead,runTemplateAction,request,templateAction,readTemplatePower,index,checkPairingOwner,checkNewPanelOwner,livePeer};
