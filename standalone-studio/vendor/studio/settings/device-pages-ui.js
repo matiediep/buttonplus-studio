@@ -3771,7 +3771,7 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template){
     ['media-groups','Kamers koppelen',style.groupButtonIcon||style.groupIcon||DevicePages.MEDIA_GROUP_ICON,style.keyIcon||style.accent,'lamp',undefined,style.keyText];
   }
   const markup=lampOverviewMarkup(membersOpen?group.device.name:pg.name,`${sheet+1} / ${sheets}`,rooms,layout.next===2&&sheets>1,'media',style,slots);
-  content=screenHTML({id:'media-preview',elements:[]},undefined,{content:markup,deviceNext:interactive&&sheets>1&&layout.next===2})+
+  content=screenHTML({id:'media-preview',elements:[]},undefined,{content:markup,...overviewPaging(sheets>1&&layout.next===2,interactive)})+
    templateShortcutBars(p,membersOpen?null:pg,options,interactive,true,style);
  }
  return `<div class="device ${compact?'compact':''}${item?' visual-device device-lamp-detail':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''}${paging}
@@ -3789,13 +3789,23 @@ function previewDeviceTemplate(p,pg,compact,interactive){
  return panelDesign.pending.values;
 }
 
+/** Expose the display-side paging key for selection on single-bar designs. */
+function overviewPaging(enabled,interactive){
+ if(!enabled)return {};
+ if(interactive)return {deviceNext:true};
+ return {mapKey:(side,ring,cls)=>`<span class="${cls}" aria-hidden="true"${side?' data-face-id="next" data-face-label="'+esc(studioT('Volgende'))+'"':''}>${ring}</span>`};
+}
+
 /** Renders live overview and detail views with their respective template colors. */
 function devicePagePreview(p,pg,compact,interactive){
  const template=previewDeviceTemplate(p,pg,compact,interactive);
  pg=DevicePages.overviewPage(template?.kind==='cover'?coverPreviewPage(pg):pg);
  const id=p.id+':'+pg.id;
  if(interactive&&devicePagePreviewState.id!==id)devicePagePreviewState={id,sheet:0,selected:null,mode:null};
- const cursor=interactive?devicePagePreviewState:{sheet:p.previewSheet||0,selected:null};
+ // A completed test returns to key selection. Retain only its sheet, never its active controls.
+ const testedSheet=!interactive&&!compact&&devicePagePreviewState.id===id&&view==='config'?
+  devicePagePreviewState.sheet:0;
+ const cursor=interactive?devicePagePreviewState:{sheet:p.previewSheet??testedSheet,selected:null};
  if(template?.kind==='media')return mediaPagePreview(p,pg,cursor,compact,interactive,template);
  if(template?.kind==='cover')return coverPagePreview(p,pg,cursor,compact,interactive,template);
  if(template?.kind==='heat')return heatPagePreview(p,pg,cursor,compact,interactive,template);
@@ -3837,7 +3847,7 @@ function devicePagePreview(p,pg,compact,interactive){
  }
  if(isLamp)setLampNavigation(options,layout,item?1:sheets,sheet,style);
  else options[layout.back]=['back',studioT('Terug'),'back'];
- const deviceNext=interactive&&!item&&sheets>1&&layout.next===2;
+ const paging=overviewPaging(!item&&sheets>1&&layout.next===2,interactive);
  const content=isLamp&&!item?
   lampOverviewMarkup(pg.name,`${sheet+1} / ${sheets}`,currentDevices.map(device=>lampOverviewRoom(device,template.overview)),layout.next===2&&sheets>1,'tiles',style,slots):!item&&slots>4?
   extendedOverviewMarkup(pg.name,`${sheet+1} / ${sheets}`,currentDevices.map(device=>({name:device.name,icon:'bulb',reading:status(device)})),slots,style):'';
@@ -3848,7 +3858,7 @@ function devicePagePreview(p,pg,compact,interactive){
  const bindings=isLamp?` data-preview-sources="${esc(sources.filter(Boolean).join(' '))}"
   data-device-preview-panel="${esc(p.id)}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}"`:'';
  return `<div class="device ${compact?'compact':''}${lampDetail?' visual-device device-lamp-detail':''}${isLamp?' device-panel-typography':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview${bindings} ${interactive&&isLamp&&!item?'data-overview-shortcut':''}>${
-  lampDetail||screenHTML({id:'device-page-preview',elements},undefined,{deviceNext,content,background:look.background})+templateShortcutBars(p,item?null:pg,options,interactive,isLamp,style)}</div>`;
+  lampDetail||screenHTML({id:'device-page-preview',elements},undefined,{...paging,content,background:look.background})+templateShortcutBars(p,item?null:pg,options,interactive,isLamp,style)}</div>`;
 }
 
 function coverPreviewExample(id,name){
@@ -3939,7 +3949,7 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
  const bindings=(item?[item]:current).flatMap(refs).filter(Boolean);
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''} data-preview-sources="${esc(bindings.join(' '))}"
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">
-  ${screenHTML({id:pg.id,elements:[]},undefined,{content,mapKey,deviceNext:interactive&&!item&&total>1&&layout.next===2})}
+  ${screenHTML({id:pg.id,elements:[]},undefined,{content,mapKey,...overviewPaging(!item&&total>1&&layout.next===2,interactive)})}
   ${templateShortcutBars(p,item?null:pg,options,interactive,false,style)}</div>`;
 }
 
@@ -4049,7 +4059,7 @@ function heatPagePreview(p,pg,cursor,compact,interactive,template){
  const bindings=(item?[item]:current).flatMap(device=>[device.measured,device.target,...(item?(device.controls||device.modes).map(mode=>mode.source):[DevicePages.heatAppearanceState(device)?.source,activities.get(device.id)?.source].filter(Boolean))]);
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview data-preview-sources="${esc(bindings.join(' '))}"
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">
-  ${screenHTML({id:pg.id,elements},undefined,{content,mapKey,deviceNext:interactive&&!item&&total>1&&layout.next===2})}
+  ${screenHTML({id:pg.id,elements},undefined,{content,mapKey,...overviewPaging(!item&&total>1&&layout.next===2,interactive)})}
   ${templateShortcutBars(p,item?null:pg,options,interactive,true,style)}</div>`;
 }
 

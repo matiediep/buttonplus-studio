@@ -45,6 +45,60 @@ for(const edition of editions){
   Object.assign(ui,{catalog:{homey:true},sharedPanelEditor:null,panelPresence:()=>({firmware:'0.3.340'}),previewFirmwareSupports:()=>true});
   return {ui,p,pg};
  }
+ test(edition+' keeps the tested overview sheet selectable after 1× and live redraws',async()=>{
+  for(const kind of ['heat','lamp','cover','media'])for(const count of [3,1]){
+   const {ui,p,pg}=fixture();
+   Object.assign(p,{count,barSlots:Array.from({length:count},(_,i)=>i+1)});
+   Object.assign(pg,ui.heatPreviewExample('a','Kamers'),{templateId:kind});
+   ui.state.pageTemplates.push({id:kind,kind});
+   if(kind==='cover'){
+    const covers=ui.coverPreviewExample('a','Kamers').devices;
+    pg.devices=pg.devices.map((device,i)=>({...covers[i%4],id:device.id,name:device.name}));
+    ui.coverPreviewPage=page=>page;
+   }
+   for(const device of pg.devices)device.status='demo|state';
+   ui.catalog.devices=[];
+   Object.assign(ui,{studioLanguage:'nl',capabilityFor:()=>null,visualExamplesReady:()=>null,displayPreviewRgbAttribute:()=>'',refreshControllerValues:async()=>{},
+    screenHTML:(_,__,{content,mapKey})=>content+(mapKey?.(1,'','display-key')||''),
+    templateShortcutBars:(_p,_pg,options)=>JSON.stringify(options)});
+   ui.document.querySelectorAll=()=>[];
+   const draw=()=>ui.devicePagePreview(p,pg,false,ui.panelTestDetail(p,pg));
+   const index=count===1?1:6;
+   if(count===1)assert.match(draw(),/data-face-id="next"/);
+   ui.inspectDesignKey(index,'Volgende','next');
+   const total=count===1?5:2;
+   let html,task;
+   ui.render=()=>{html=draw();};
+   ui.panelKeyNodes=()=>Array.from({length:index+1},()=>({click(){
+    task=ui.navigateDevicePagePreview('next',{closest:()=>null});
+   }}));
+   for(let i=1;i<=total;i++){
+    ui.testSelectedKey(p,pg,'click',{isConnected:true});
+    await task;
+    const shown=(i%total+1)+' / '+total;
+    assert.ok(html.includes(shown),shown);
+    assert.ok(draw().includes(shown));
+    assert.equal(ui.panelTestDetail(p,pg),false);
+    assert.ok(ui.devicePagePreview(p,pg,true,false).includes('1 / '+total));
+    if(i===1){
+     const replacement={closest:()=>null};
+     const next={content:{firstElementChild:replacement}};
+     const preview={dataset:{devicePreviewPanel:p.id,devicePreviewPage:pg.id,previewSources:'demo|state',
+      devicePreviewInteractive:'false'},classList:{contains:()=>false},contains:()=>false,
+      replaceWith:node=>assert.equal(node,replacement)};
+     ui.document.createElement=()=>next;
+     ui.document.querySelectorAll=selector=>selector==='[data-device-preview-panel]'?[preview]:[];
+     ui.refreshDevicePagePreviews('demo|state');
+     assert.ok(next.innerHTML.includes(shown));
+     const device=pg.devices[count===1?1:4];
+     ui.inspectDesignKey(2,device.name,device.id);
+     assert.ok(draw().includes(device.name));
+     assert.equal(vm.runInContext('panelDesign.deviceId',ui),device.id);
+     ui.inspectDesignKey(index,'Volgende','next');
+    }
+   }
+  }
+ });
  test(edition+' saves the label position only on the current page and restores the default',()=>{
   const {ui,p,pg}=fixture();
   const preview={dataset:{}};
