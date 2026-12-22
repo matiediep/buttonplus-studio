@@ -286,6 +286,8 @@ const StudioMessages = {
   "Overmorgen": ["Day after tomorrow", "Après-demain", "Übermorgen", "Pasado mañana"],
   "Dag 4": ["Day 4", "Jour 4", "Tag 4", "Día 4"],
   "Dag 5": ["Day 5", "Jour 5", "Tag 5", "Día 5"],
+  "Knoppen": ["Buttons", "Boutons", "Tasten", "Botones"],
+  "Regenradar": ["Rain radar", "Radar de pluie", "Regenradar", "Radar de lluvia"],
   "Weerbeeld": ["Weather conditions", "Conditions météo", "Wetterlage", "Estado del tiempo"],
   "Maximumtemperatuur": ["High temperature", "Température maximale", "Höchsttemperatur", "Temperatura máxima"],
   "Minimumtemperatuur": ["Low temperature", "Température minimale", "Tiefsttemperatur", "Temperatura mínima"],

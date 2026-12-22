@@ -63,6 +63,15 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   assert.deepEqual(styled.get('0d0100'),records.get('0d0100'));
   const look=from('settings/device-pages').templateStyle(template,design);
   assert(W.pageElements(template,'today',{},look).some(element=>element.type==='text'&&element.color==='#FFFF00'));
+  template.weatherActions={'1-double':'radar','3-triple':'forecast','4-longpress':'back'};
+  const custom=readRecords((await compileDesign(validateState(design),'p',firmware('0.3.213'))).wire);
+  const routes=custom.get('0d0100');
+  assert.equal(routes[1],routes[4]); // Explicit double press on Back wins over Home.
+  assert.equal(routes[10],routes[12]);
+  assert.equal(routes[15],0x80);
+  assert.equal(routes[13],0xfe);
+  assert(custom.get('030100').includes(Buffer.from('Forecast')));
+  delete template.weatherActions;
   delete template.appearance;
   design.pageTemplates[0].today='today-horizon';
   const horizon=readRecords((await compileDesign(design,'p',firmware('0.3.190'))).wire);

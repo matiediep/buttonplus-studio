@@ -809,18 +809,21 @@ function bindTemplateSourceSelect(select,currentSource=select.value) {
  update();
 }
 
+/** Keep the forecast and radar choices independent in the source inspector. */
 function weatherTemplateEditor(){
- return `${pageTemplateField('Indeling voor Vandaag',`<select name="weather-today">${WeatherTemplates.pageToday.map(layout=>
+ const source=key=>`<div class="page-device-settings"><div>
+  <p data-weather-page-source-name="${key}"></p><div data-weather-page-source-origin="${key}"></div>
+  <button type="button" data-weather-page-source="${key}">${esc(studioT('Kies een weerbron'))}</button>
+  <button type="button" data-clear-weather-page-source="${key}">${esc(studioT('Bron wissen'))}</button></div></div>`;
+ const forecast=`${pageTemplateField('Indeling voor Vandaag',`<select name="weather-today">${WeatherTemplates.pageToday.map(layout=>
   `<option value="${layout.id}">${esc(studioT(layout.name))}</option>`).join('')}</select>`)}
  <div class="row">
   <button type="button" data-weather-home>${esc(studioT('Gebruik thuislocatie'))}</button>
   <span role="status" data-weather-home-status></span>
  </div>
  <p data-weather-horizon-note hidden>${studioT('Voor de horizonindeling heeft de weerbron de actuele temperatuur en weersituatie nodig.')}</p>
- <div class="page-device-settings">${[['forecast','Weerapp of weerstation'],['radar','Radarbron']].map(([key,name])=>
-  `<div><strong>${esc(studioT(name))}</strong><p data-weather-page-source-name="${key}"></p><div data-weather-page-source-origin="${key}"></div>
-  <button type="button" data-weather-page-source="${key}">${esc(studioT('Kies een weerbron'))}</button>
-  <button type="button" data-clear-weather-page-source="${key}">${esc(studioT('Bron wissen'))}</button></div>`).join('')}</div>
+ ${source('forecast')}`;
+ return screenEditorSections('weather-source',[['forecast','Weer',forecast],['radar','Regenradar',source('radar')]])+`
  <div class="page-template-preview" data-weather-template-preview aria-hidden="true"></div>`;
 }
 
@@ -871,7 +874,7 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
   }
   useHome.disabled=pending||Object.values(sources).some(weatherLocked);
   container.querySelector('[data-weather-template-preview]').innerHTML=pageTemplatePreview({
-   id:'weather-preview',kind:'weather',appearance:readAppearance('weather'),...read()
+   id:'weather-preview',kind:'weather',weatherActions:item.weatherActions,appearance:readAppearance('weather'),...read()
   });
  };
  const setPending=value=>{
@@ -1026,19 +1029,26 @@ function bindPageTemplateAppearance(form,item){
    swatches.innerHTML=['background','cardOn','on','next','back']
     .map(key=>`<i style="background:${esc(style[key])}"></i>`).join('');
   }
-  const weatherControls=type==='weather'?WeatherTemplates.pageControls:null;
-  // Draw only the selected group. Browsing groups never changes the template.
-  let selector='',iconFields;
-  if(type==='cover'||type==='media'){
-   const groups=type==='media'?DevicePages.mediaIconGroups:DevicePages.coverIconGroups;
+  // Render only the selected icon group. Browsing groups does not change the template.
+  let selector='',iconFields,weatherControls;
+  if(['cover','media','weather'].includes(type)){
+   const groups=type==='weather'?[{type:'buttons',name:'Knoppen'},{type:'condition',name:'Weerbeeld'},{type:'metric',name:'Meetwaarden'}]:
+    type==='media'?DevicePages.mediaIconGroups:DevicePages.coverIconGroups;
    const selected=coverGroup||(form.hasAttribute('data-compose-options')&&typeof page==='function'&&page()?.devices?.[0]?.coverType);
    const active=groups.find(entry=>entry.type===selected)||groups[0];
-   iconFields=active.fields;
+   if(type==='weather'){
+    weatherControls=active.type==='buttons'?WeatherTemplates.pageControls:DevicePages.appearanceIconFields(type)
+     .filter(key=>key.startsWith(active.type+'-')).map(key=>{
+      const icon=key.slice(active.type.length+1);
+      return {key,icon,name:active.type==='metric'&&icon==='weather-clear-day'?'Zonnestraling':IconLibrary.get(icon).name};
+     });
+   }else iconFields=active.fields;
    selector=`<label class="field" style="grid-column:1/-1"><span>${studioT('Iconen voor')}</span><select data-cover-icon-group>${
     groups.map(entry=>`<option value="${entry.type}"${active===entry?' selected':''}>${studioT(entry.name)}</option>`).join('')
    }</select></label>`;
   }
-  const choices=(iconFields?.map(field=>field.key)||DevicePages.appearanceIconFields(type)).map((key,index)=>{
+  const keys=weatherControls?.map(control=>control.key||control.id+'Icon')||iconFields?.map(field=>field.key)||DevicePages.appearanceIconFields(type);
+  const choices=keys.map((key,index)=>{
    const cover=iconFields?.[index];
    const control=weatherControls?.[index];
    const face=style.energyFaces?.[key];
@@ -1805,6 +1815,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
    const problem=readWeather.problem();
    if(problem){showError(problem);return;}
    Object.assign(template,readWeather.read());
+   if(item.weatherActions)template.weatherActions=item.weatherActions;
   }
   if(template.kind==='lamp'){
    Object.assign(template,readLamp());
@@ -4061,8 +4072,34 @@ function moduleActionFields(item){
  }
 }
 
+/** Show the four gestures for one physical key, preserving automatic assignments on other keys. */
+function weatherActionFields(item){
+ const p=panel(),buttons=DevicePages.navigationKeys(p);
+ const defaults=WeatherTemplates.pageKeys(p,{...item,weatherActions:undefined});
+ const names=Object.fromEntries([...WeatherTemplates.pageControls,...defaults].map(tab=>[tab.id,tab.name]));
+ const available=defaults.map(key=>key.id);
+ names.none='Geen actie';
+ const selected=buttons[panelDesign.slot]||buttons[2]||buttons[0];
+ const label=button=>panelPart(p,page(),buttons.indexOf(button)).title+' · '+studioT(button%2?'Links':'Rechts');
+ return pageTemplateField('Knop',`<select data-weather-button>${buttons.map(button=>actionOption(String(button),label(button),String(selected))).join('')}</select>`)+
+  buttons.map(button=>{
+   const linked=DevicePages.activeNavigationEntry(state,p,page(),button);
+   const fields=DevicePages.navigationGestures.map(gesture=>{
+    const slot=button+'-'+gesture,automatic=defaults.find(key=>key.button===button&&key.gesture===gesture);
+    const current=item.weatherActions?.[slot]||'auto';
+    const choices=['auto','none',...available];
+    if(!choices.includes(current))choices.push(current);
+    const standard=studioT('Automatisch')+' · '+studioT(automatic?.name||names.none);
+    return pageTemplateField(panelGestureLabels[gesture],`<select data-weather-action="${slot}" ${linked?'disabled':''}>
+     ${choices.map(id=>actionOption(id,id==='auto'?standard:studioT(names[id]),current)).join('')}</select>`);
+   });
+   return `<div data-weather-key="${button}" ${button===selected?'':'hidden'}>${linked?studioT('Naar pagina'):''}${fields.join('')}</div>`;
+  }).join('');
+}
+
 /** Group page-wide controls identically in the inspector and template settings. */
 function moduleBehaviorSections(item){
+ if(item.kind==='weather')return [['weather-actions','Knopacties',weatherActionFields(item)]];
  if(item.kind==='media')return [
   ['media-actions','Knopacties',pageGestureFields(DevicePages.mediaGestures(item),DevicePages.mediaPressOptions,DevicePages.mediaPressNames,'data-media-press')+
    `<p class="configuration-hint">${esc(studioT('Bij afwisselend volume gaat het geluid eerst zachter. Laat los en houd dezelfde knop binnen één seconde opnieuw ingedrukt om van richting te wisselen.'))}</p>`],
@@ -4242,6 +4279,15 @@ function bindDesignOptions(){
   const original=options?DevicePages.resolve(state,owner.templateId):existing;
   const values={...(original===existing?item:original)};
   if(behavior){
+   if(item.kind==='weather'){
+    const actions={...item.weatherActions};
+    for(const input of form.querySelectorAll('[data-weather-action]')){
+     if(input.value==='auto')delete actions[input.dataset.weatherAction];
+     else actions[input.dataset.weatherAction]=input.value;
+    }
+    if(Object.keys(actions).length)values.weatherActions=actions;
+    else delete values.weatherActions;
+   }
    if(item.kind==='media')values.volumeStep=field('media-default-volume-step').valueAsNumber;
    if(item.kind==='incidents')values.autoDismissDays=incidentDismissDays(form);
    if(item.kind==='list')values.detail=field('detail').value;
@@ -4264,10 +4310,10 @@ function bindDesignOptions(){
   if(look&&item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const previous=panelDesign.pending?.values||item;
-  const redraw=settings||event?.type==='template-look-change'||values.overview!==previous.overview;
+  const redraw=settings||item.kind==='weather'||event?.type==='template-look-change'||values.overview!==previous.overview;
   panelDesign.pending={original,values};
   actions.hidden=false;
-  if(layout){
+  if(layout||item.kind==='weather'&&behavior){
    const bar=$('.compose-tests');
    if(bar)bar.outerHTML=panelTestBar(panel(),owner);
   }
@@ -4284,6 +4330,14 @@ function bindDesignOptions(){
   const field=event?.target;
   if(field?.closest('[data-inline-page-button],[data-template-appearance],[data-lamp-layout],[data-compose-return],[data-compose-title],.compose-links'))return;
   if(event?.type==='input'&&field?.tagName==='SELECT')return;
+  if(field?.hasAttribute?.('data-weather-button')){
+   for(const group of form.querySelectorAll('[data-weather-key]'))group.hidden=group.dataset.weatherKey!==field.value;
+   panelDesign.slot=DevicePages.navigationKeys(panel()).indexOf(Number(field.value));
+   const bar=$('.compose-tests');
+   if(bar)bar.outerHTML=panelTestBar(panel(),owner);
+   mountDesignKeys();
+   return;
+  }
   changed();
  };
  form.addEventListener('template-look-change',changed);

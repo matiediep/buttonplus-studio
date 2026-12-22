@@ -265,7 +265,17 @@
   const choices=useRadar?['rain-next-chart']:tab==='today'?[template.today,'today',adaptive.id,daily.id]:
    ['five-temperature-ranges',daily.id];
   const layout=choices.find(id=>offered.includes(id));
-  return layout?stylePageElements(elements(source,layout,tab==='forecast'?'short':'relative',settings||{}),look):[];
+  if(!layout)return [];
+  const items=elements(source,layout,tab==='forecast'?'short':'relative',settings||{});
+  // Apply page overrides only to fresh elements, keeping standalone screen presets unchanged.
+  const appearance=template.appearance;
+  if(appearance)for(const item of items){
+   if(item.valueIcon)item.valueIcon=appearance['metric-'+item.valueIcon]||item.valueIcon;
+   if(item.nativeMedia?.weather)for(const option of item.nativeMedia.options){
+    option.icon=appearance['condition-'+option.icon]||option.icon;
+   }
+  }
+  return stylePageElements(items,look);
  }
  function pageViews(template){
   if(!template?.forecast&&!template?.radar)return pageTabs;
@@ -280,7 +290,7 @@
    .flatMap(slot=>[slot*2+1,slot*2+2]);
   const keys=bars.length>=4?[...bars.slice(0,3),bars.at(-1)]:bars.length?[...bars,2,1]:[1,2,2,1];
   const enabled=new Set(pageViews(template).map(tab=>tab.id));
-  return pageControls.flatMap((tab,index)=>{
+  const defaults=pageControls.flatMap((tab,index)=>{
    if(tab.id!=='back'&&!enabled.has(tab.id))return [];
    if(tab.id==='history'){
     const shared=enabled.has('forecast');
@@ -292,6 +302,19 @@
    return [{...tab,name:face.name,labelId:face.id,icon:template?.appearance?.[face.id+'Icon']||face.icon,
     button:keys[index],gesture:!bars.length&&index>=2?'longpress':'click'}];
   });
+  if(!template?.weatherActions)return defaults;
+  // Override only explicit gestures. Other slots keep adapting to sources and hardware.
+  const assigned=defaults.slice();
+  for(const [slot,id] of Object.entries(template.weatherActions)){
+   const [number,gesture]=slot.split('-'),button=Number(number);
+   if(button!==1&&button!==2&&!bars.includes(button))continue;
+   const index=assigned.findIndex(key=>key.button===button&&key.gesture===gesture);
+   const target=defaults.find(key=>key.id===id);
+   if(!target&&id!=='none')continue;
+   if(index>=0)assigned.splice(index,1);
+   if(target)assigned.push({...target,button,gesture});
+  }
+  return assigned;
  }
  const skyBands=Array.from({length:48},(_,i)=>{
   const mix=(from,to)=>Math.round(from+(to-from)*i/47);

@@ -443,9 +443,12 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       if(DevicePages.listFor(state,page))backButtons.push(DevicePages.layout(weatherPanel).back);
       if(historyBack&&backLink?.gesture!=='double')
         backButtons.push(historyBack.button);
-      const weatherBack=weather?.keys.find(key=>key.id==='back');
-      if(weatherBack&&(weatherBack.button>2||mainConnectors.some(connector=>connector.id===0)))
-        backButtons.push(weatherBack.button);
+      // Explicit weather gestures take precedence over the implicit shortcut home.
+      for(const key of weather?.keys||[]){
+        if(key.id!=='back'||key.button<=2&&!mainConnectors.some(connector=>connector.id===0))continue;
+        const index=(key.button-1)*gestures.length+gestures.indexOf('double');
+        if(!routes[index]&&!DevicePages.resolve(state,page.templateId)?.weatherActions?.[key.button+'-double'])routes[index]=homeRoute;
+      }
       if(fixedPage)for(let offset=0;offset<screenRouteCount;offset+=gestures.length){
         if(routes.subarray(offset,offset+gestures.length).includes(backRoute))
           backButtons.push(offset/gestures.length+1);
@@ -894,7 +897,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       for (const {button,icon,id,labelId,gesture} of weather.keys) {
         const key = offset+4+(button-1)*7;
         core[key+6] &= ~3;
-        if (button<=2||id==='history'&&gesture!=='click') continue;
+        if (button<=2||gesture!=='click') continue;
         if (id==='back') {
           const {iconY,iconHeight,iconSize}=DevicePages.mediaControlLayout;
           views[button]={type:5,objects:[{type:'icon',icon:wireIcon(icon),color:weather.look.back,

@@ -476,7 +476,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return ['cover','lamp','media'].includes(template?.kind);
+ return ['cover','lamp','media','weather'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
@@ -1984,7 +1984,7 @@ function panelKeyNodes(root){
 function fixedGestureKeys(p,pg){
  const template=DevicePages.resolve(state,pg.templateId);
  if(template?.kind==='energy')return energyPreviewControls(p,pg,template).keys;
- if(template?.kind==='weather')return WeatherTemplates.pageKeys(p,template);
+ if(template?.kind==='weather')return WeatherTemplates.pageKeys(p,previewDeviceTemplate(p,pg,false,false));
  if(template?.kind==='charger')return DevicePages.chargerKeys(p,template);
  return [];
 }
