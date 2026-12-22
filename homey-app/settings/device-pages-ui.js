@@ -4218,7 +4218,7 @@ function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false,
   const bounds=({x,y,width,height})=>`left:${x/1.6}cqw;--face-y:${y/1.6}cqw;width:${width/1.6}cqw;height:${height/1.6}cqw`;
   return `<span class="mini-device-overview">
    <span class="mini-device-overview-icon" style="${bounds(face.icon)}">${iconImage(icon,color)}</span>
-   <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${lighting?color:labelColor};${horizontal?(right?'text-align:right;':'text-align:left;'):''}
+   <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${lighting?color:labelColor};
     font-size:${face.label.size*overviewNameFont()/1.6}cqw;line-height:${face.label.height/1.6}cqw">${face.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</span>
   </span>`;
  }

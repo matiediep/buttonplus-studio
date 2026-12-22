@@ -341,7 +341,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const overviewLayouts=Pages.overviewButtonLayouts(page.devices.map(device=>device.name),template.kind,page.buttonLabelPosition,
   shortcutKey?.objects?[shortcutKey.objects[0]]:[]);
  const overviewDeviceKey=(button,name,face,ink)=>{
-  // Movable media cards are composed on the panel after the group order is known.
+  // Mirror only the boxes. Each line keeps the default centered alignment, including live media groups.
   const right=!liveOverview&&button%2===0;
   const {icon,label,lines}=Pages.buttonSide(overviewLayouts.get(name),right);
   const horizontal=(lamp||media||cover||heat)&&!page.buttonLabelPosition;
@@ -350,7 +350,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    ...lines.map((line,index)=>({
     ...positionedText({...label,y:label.y+index*label.height},line,heat?face.color:style.text),
     ...(ink||(cover?coverInk(face.valueId):lamp&&lampInk(face.valueId))),
-    ...(horizontal&&firmwareBuild>=350&&{textAlign:right?'right':'left',textFit:{mode:'ellipsis'}}),
+    ...(horizontal&&firmwareBuild>=350&&{textFit:{mode:'ellipsis'}}),
    })),
   ]};
  };

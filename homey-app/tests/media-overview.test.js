@@ -30,7 +30,8 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
   for(const active of [true,false]){
    const {icon,color}=DevicePages.mediaOverviewButtonFace('speaker',active,style);
    const html=context.devicePageButtonFace('Woonkamer links',icon,color,active?style.keyTextOn:style.keyTextOff,'media-overview');
-   assert.ok(html.includes('color:'+(active?'#123456':'#789ABC')+';text-align:left'));
+   assert.ok(html.includes('color:'+(active?'#123456':'#789ABC')+';'));
+   assert.doesNotMatch(html,/text-align:(left|right)/);
    assert.ok(html.includes('<span>Woonkamer</span><span>links</span>'));
   }
  });
@@ -113,7 +114,7 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
   const style=DevicePages.templateStyle({...template,appearance});
   assert.equal(style.text,DevicePages.templateStyle(template).text);
   const label=context.devicePageButtonFace('Woonkamer links','speaker',style.keyIcon,style.keyTextOn,'media-overview');
-  assert.match(label,/color:#556677;text-align:left/);
+  assert.match(label,/color:#556677;/);
   assert.match(label,/color:#333344/);
   const iconsOnly=DevicePages.templateStyle({kind:'media',appearance:{keyIcon:'#123456'}});
   assert.equal(iconsOnly.keyTextOn,DevicePages.templateStyle(template).keyTextOn);

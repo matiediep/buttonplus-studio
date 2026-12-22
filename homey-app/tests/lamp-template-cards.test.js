@@ -67,7 +67,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   for(const on of [true,false]){
    const face=ui.DevicePages.lampOverviewIcon(on,style);
    const label=ui.devicePageButtonFace('Buiten Jasper',face.icon,face.color,'#FFFFFF','lamp-overview');
-   assert(label.includes('color:'+face.color+';text-align:left'));
+   assert(label.includes('color:'+face.color+';'));
    assert(label.includes('<span>Buiten</span><span>Jasper</span>'));
    const room={name:'Buiten Jasper',on,reading:on?'Aan':'Uit'};
    const tile=ui.lampOverviewMarkup('Lampen','1 / 1',[room],false,'tiles',style);
@@ -83,8 +83,12 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   const html=ui.devicePagePreviewBars(panel,entries,false,true,{},devices);
   const sizes=[...html.matchAll(/font-size:([.0-9]+)cqw/g)].map(match=>Number(match[1]));
   assert.deepEqual(sizes,[23,23].map(size=>size*ui.DisplayModel.fontFamily({},true).em/1.6));
-  assert.match(html,/left:4.375cqw.*[\s\S]*text-align:left/);
-  assert.match(html,/left:75.625cqw.*[\s\S]*text-align:right/);
+  assert.match(html,/left:4\.375cqw/);
+  assert.match(html,/left:75\.625cqw/);
+  assert.deepEqual([...html.matchAll(/mini-device-overview-label" style="left:([.0-9]+)cqw/g)].map(match=>Number(match[1])),[45/1.6,5/1.6]);
+  assert.doesNotMatch(html,/text-align:(left|right)/);
+  const css=readFileSync(join(__dirname,root,'settings/studio.css'),'utf8');
+  assert.match(css,/\.mini-device-overview-label\{[^}]*text-align:center/);
   assert.match(html,/<span>Overloop<\/span><span>rechts<\/span>/);
   const weather=ui.devicePagePreviewBars(panel,{5:['a','Nu','sun'],6:['b','Voorspelling','rain']});
   const captions=[...weather.matchAll(/--caption-size:([.0-9]+)cqw/g)].map(match=>Number(match[1]));
@@ -135,7 +139,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    const first=Object.values(buttons)[0];
    assert.equal(first[4],'lamp-overview');
    const button=ui.devicePageButtonFace(first[1],first[2],first[3],'#FFFFFF',first[4]);
-   assert.ok(button.includes('color:'+first[3]+';text-align:left;'));
+   assert.ok(button.includes('color:'+first[3]+';'));
    page.buttonLabelPosition='top';
    preview('status');
    assert.equal(Object.values(buttons)[0][4],'lamp-stacked');
