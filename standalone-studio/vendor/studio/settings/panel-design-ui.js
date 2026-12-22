@@ -1254,14 +1254,17 @@ function testSelectedKey(p,pg,gesture,button){
  return follow();
 }
 
-/** Bring the active settings into view on stacked screens and after selecting a low key. */
+/** Focus the first setup section of a new incident page or the selected key, even on stacked screens. */
 function focusDesignSettings(){
  const box=document.querySelector?.('.compose-inspector');
  if(!box)return;
- const key=box.querySelector?.('details[name="screen-editor-page-keys"][open] > summary');
- if(key){
-  key.focus({preventScroll:true});
-  key.scrollIntoView({block:'nearest'});
+ const addingIncidents=panelDesign.draft?.template.kind==='incidents';
+ const heading=box.querySelector?.(addingIncidents?
+  '#place-incident-template details[data-screen-section="incident-categories"][open] > summary':
+  'details[name="screen-editor-page-keys"][open] > summary');
+ if(heading){
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:addingIncidents?'center':'nearest'});
   return;
  }
  box.focus({preventScroll:true});
@@ -1546,7 +1549,8 @@ function moduleInspector(p,pg,part){
     `<div data-module-source>${openSource?sourceHost:''}</div>`]);
   }
   if(controls)sections.push(['link','Naar pagina',controls]);
-  const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':openSource?'source':undefined;
+  const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':openSource?'source':
+   embedded&&panelDesign.draft&&panelDesign.moduleTab==='source'?'incident-categories':undefined;
   if(embedded)sections.push(...incidentPlacementFields(panelDesign.draft?.page||pg,p,true));
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});
   if(embedded&&!inline)return header+`<div class="compose-inline" data-compose-devices="${esc(studioT(source))}">
