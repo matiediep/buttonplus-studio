@@ -131,19 +131,27 @@
  const chargerDriver='homey:app:nl.sem.homey:sem';
  const chargerFace={name:'Laadpaal',icon:'charging',color:'#91BAFF'};
  const chargerControls=[
-  {capability:'sem_charge_for',value:'2',name:'2 uur',icon:'bolt',color:'#FFCF73'},
-  {capability:'sem_charge_for',value:'6',name:'6 uur',icon:'bolt',color:'#FFCF73'},
-  {capability:'sem_charge_for',value:'24',name:'24 uur',icon:'bolt',color:'#FFCF73'},
-  {capability:'sem_profile',value:'2',name:'Alleen zon',icon:'sun',color:'#FFE29A'},
-  {capability:'sem_profile',value:'3',name:'Continu vandaag',icon:'charging',color:'#91BAFF'},
+  {key:'twoHoursIcon',capability:'sem_charge_for',value:'2',name:'2 uur',icon:'bolt',color:'#FFCF73'},
+  {key:'sixHoursIcon',capability:'sem_charge_for',value:'6',name:'6 uur',icon:'bolt',color:'#FFCF73'},
+  {key:'dayIcon',capability:'sem_charge_for',value:'24',name:'24 uur',icon:'bolt',color:'#FFCF73'},
+  {key:'solarOnlyIcon',capability:'sem_profile',value:'2',name:'Alleen zon',icon:'sun',color:'#FFE29A'},
+  {key:'continuousIcon',capability:'sem_profile',value:'3',name:'Continu vandaag',icon:'charging',color:'#91BAFF'},
  ];
  const SCREEN_LED_BUILD=200, LIVE_SCREEN_LED_BUILD=207;
  const chargerPageBackground='#000000';
  const chargerPlanCapability='sem_charging_plan';
  const chargerForcedCapability='sem_forced';
  const chargerCancel={capability:'sem_resume',name:'Stop tijdelijk laden',icon:'next',color:'#FF9A9F',ledColor:'#FF0000'};
- const chargerPlanRows=5;
  const gridIcon='<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M6 26 12 2h4l6 24M8 19h12M10 12h8M4 12l8-5h4l8 5M4 12v3m20-3v3M8 20l12-7m-12 0 12 7" fill="none" stroke="#FFB389" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ // Each planning state has its own override even when two defaults share a glyph.
+ const chargerModes=[
+  {key:'gridIcon',value:'net',name:'Netladen',svg:gridIcon,color:'#FFB389'},
+  {key:'solarIcon',value:'solar',name:'Zonladen',icon:'sun',color:'#FFE29A'},
+  {key:'forcedIcon',value:'forced',name:'Tijdelijk laden',icon:'charging',color:chargerFace.color},
+  {key:'peakIcon',value:'peak_blocked',name:'Piekpauze',icon:'pause',color:'#FFB389'},
+  {key:'blockedIcon',value:'blocked',name:'Geen laden',icon:'pause',color:'#B7C8D0'},
+ ];
+ const chargerPlanRows=5;
  const chargerDeviceId=id=>typeof id==='string'&&/^[^|\s]{1,128}$/.test(id);
  const compatibleChargerChoice=(capability,value)=>capability?.setable===true&&
   (value===true?capability.type==='boolean':capability.type==='enum'&&capability.values?.some(choice=>choice.id===value));
@@ -161,7 +169,9 @@
   return chargerControls.some(control=>control.capability===capability&&control.value===value)?
    {deviceId,capability,value}:null;
  }
+ /** Resolve each action icon independently of its position on the connected panel. */
  function chargerKeys(panel,template){
+  const appearance=template?.appearance||{};
   const available=navigationKeys(panel);
   const back=layout(panel).back||2;
   const bars=available.slice(2).filter(button=>button!==back);
@@ -169,11 +179,11 @@
   const extra=[[1,'double'],[1,'longpress'],[2,'longpress'],[2,'triple']];
   const positions=[...click,...extra];
   const cancel=back===2?{button:1,gesture:'triple'}:{button:2,gesture:'click'};
-  return [...chargerControls.map((control,index)=>{
+  return [...chargerControls.map(({key,...control},index)=>{
    const [button,gesture]=positions[index];
-   return {...control,button,gesture,action:'charger|'+template.device+'|'+control.capability+'|'+control.value};
-  }),{...chargerCancel,...cancel,cancel:true,action:'charger|'+template.device+'|'+chargerCancel.capability+'|true'},
-   {button:back,gesture:'click',back:true,...energyIcons.backIcon,color:'#FFC38D'}];
+   return {...control,icon:appearance[key]||control.icon,button,gesture,action:'charger|'+template.device+'|'+control.capability+'|'+control.value};
+  }),{...chargerCancel,...cancel,icon:appearance.cancelIcon||(cancel.button===1?'back':chargerCancel.icon),cancel:true,action:'charger|'+template.device+'|'+chargerCancel.capability+'|true'},
+   {button:back,gesture:'click',back:true,...chargerIcons.backIcon,icon:appearance.backIcon||chargerIcons.backIcon.icon}];
  }
  /** Builds the charging schedule with the template's resolved display colors. */
  function chargerElements(template,translate,keys,look=templateStyle(template)){
@@ -188,13 +198,11 @@
   const planValue=(format,x,y,width,height,size,color,align)=>({...text('',x,y,width,height,size,color,align),type:'value',
    source:planSource,valueFormat:'charger-plan-'+format,showLabel:false,showUnit:false});
   const rowColor=look.card;
-  const modes=[
-   {value:'net',svg:gridIcon},
-   {value:'solar',icon:'sun',color:'#FFE29A'},
-   {value:'forced',icon:'charging',color:chargerFace.color},
-   {value:'peak_blocked',icon:'pause',color:'#FFB389'},
-   {value:'blocked',icon:'pause',color:'#B7C8D0'},
-  ];
+  const faces=look.chargerFaces||templateStyle({...template,kind:'charger'}).chargerFaces;
+  const modes=chargerModes.map(({key,value,color})=>{
+   const {icon,svg}=faces[key];
+   return svg?{value,svg}:{value,icon,color};
+  });
   const row=(index)=>{
    const height=grouped?19:24;
    const y=(grouped?40:43)+index*(height+3);
@@ -208,7 +216,7 @@
    ];
   };
   return [
-   icon(chargerFace.icon,chargerFace.color,13,11,25),text('Laadplanning',46,8,260,30,24),
+   icon(faces.titleIcon.icon,chargerFace.color,13,11,25),text('Laadplanning',46,8,260,30,24),
    ...Array.from({length:chargerPlanRows},(_,index)=>row(index)).flat(),
    planValue('more',17,grouped?148:178,286,18,13,look.off),
    ...(cancel?[
@@ -219,7 +227,7 @@
      fallback:{hidden:true}},
     {type:'mediaMap',source:template.device+'|'+chargerForcedCapability,
      ...bounds(cancel.button===1?12:294,216,24,24),
-     options:[{value:'true',icon:cancel.button===1?'back':cancel.icon,color:cancel.color}],fallback:{hidden:true}},
+     options:[{value:'true',icon:cancel.icon,color:cancel.color}],fallback:{hidden:true}},
    ]:[]),
    ...[1,2].flatMap(button=>sideKeys.filter(key=>key.button===button).flatMap((key,index)=>{
     const x=button===1?14:164,width=142;
@@ -276,6 +284,13 @@
   chargeIcon:{name:'Accu laden',icon:'battery-charging',color:'battery'},
   dischargeIcon:{name:'Accu ontladen',icon:'battery-discharging',color:'batteryDischarge'},
   backIcon:{name:'Terug',icon:'back',color:'back'},
+ };
+ // Share the editor defaults with the rendering definitions, leaving the grid drawing automatic.
+ const chargerIcons={
+  titleIcon:{...chargerFace,name:'Laadplanning'},
+  ...Object.fromEntries([...chargerModes,...chargerControls].map(({key,name,icon,svg,color})=>[key,{name,icon,svg,color}])),
+  cancelIcon:{name:chargerCancel.name,color:chargerCancel.color},
+  backIcon:{...energyIcons.backIcon,color:'#FFC38D'},
  };
  const MAX_SOLAR=4;
  const batteryId='studio-battery';
@@ -1498,7 +1513,8 @@
   kind==='weather'?[...weather().pageControls.map(tab=>tab.id+'Icon'),
   ...Array.from(new Set(Object.values(weather().icons)),id=>'condition-weather-'+id),
   ...['rain-chance','wind-speed','humidity','uv-index','clear-day','rainfall','pressure','wind-direction','wind-gusts'].map(id=>'metric-weather-'+id)]:
-  kind==='energy'?Object.keys(energyIcons):kind==='media'?mediaIconFields:kind==='cover'?coverIconFields:['waste','charger','detail','list','incidents','pin'].includes(kind)?[]:appearanceIcons;
+  kind==='energy'?Object.keys(energyIcons):kind==='media'?mediaIconFields:kind==='cover'?coverIconFields:
+  kind==='charger'?Object.keys(chargerIcons):['waste','detail','list','incidents','pin'].includes(kind)?[]:appearanceIcons;
  const appearanceHex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
  const templateAppearance=kind=>Object.hasOwn(appearanceColors,kind);
  /** Resolves template palette references and defaults for the preview and panel. */
@@ -1508,6 +1524,8 @@
   const fields=palette.templateColors[kind]||{};
   const custom=Object.fromEntries(Object.keys(fields).map(key=>[key,palette.fieldColor(state,appearance,key,null)]));
   const colors=Object.fromEntries(Object.entries(fields).map(([key,id])=>[key,custom[key]||palette.templateColor(state,id)]));
+  if(kind==='charger')colors.chargerFaces=Object.fromEntries(Object.entries(chargerIcons).map(([key,face])=>
+   [key,appearance[key]?{name:face.name,color:face.color,icon:appearance[key]}:face]));
   if(kind==='energy')return {...colors,energyFaces:Object.fromEntries(Object.entries(energyIcons).map(([key,face])=>
    [key,{name:face.name,icon:appearance[key]||face.icon,color:colors[face.color]}]))};
   if(kind==='media'){colors.mediaLayout=template.mediaLayout;colors.mediaControls=!!(template.mediaGestures||template.mediaLayout);}

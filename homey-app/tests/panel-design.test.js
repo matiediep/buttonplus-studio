@@ -2544,7 +2544,7 @@ for(const edition of editions){
    deviceHTML:()=>{
     const draft=ui.previewDeviceTemplate(p,pg,false,false);
     const style=DevicePages.templateStyle(draft,ui.state);
-    if(model.kind==='energy')return keys.map(key=>style.energyFaces[key].icon);
+    if(model.kind==='energy'||model.kind==='charger')return keys.map(key=>style[model.kind+'Faces'][key].icon);
     if(model.kind==='weather')return keys.map(key=>draft.appearance?.[key]||
      ui.WeatherTemplates.pageControls.find(tab=>tab.id+'Icon'===key)?.icon||key.slice(key.indexOf('-')+1));
     if(model.kind==='heat')return keys.map(key=>style[key]);
