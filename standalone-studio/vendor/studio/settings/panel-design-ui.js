@@ -735,14 +735,15 @@ function changeButtonSheets(p,pg,operation){
  selectPage(target.id);
 }
 
-/** Offer another sheet once the last one has content, without placing an extra blank sheet on hardware. */
+/** Show deletion beside the active extra sheet, independently of the selected button. */
 function buttonSheetControls(p,pg){
  const sheets=DevicePages.buttonSheets(p,pg);
  if(sheets.length<2||!p.count)return '';
  const last=sheets.at(-1);
  const used=DevicePages.navigationKeys(p).some((_,i)=>i>=2&&i!==2*p.count&&!vacantPanelKey(p,last,i));
  const add=used&&p.pages.length<15?panelCommand('add-sheet','＋ '+studioT('Knopblad toevoegen'),'','small'):'';
- return `<div class="sheet-controls"><strong>${studioT('Knopblad')} ${sheets.indexOf(pg)+1} / ${sheets.length}</strong>${add}</div>`;
+ const remove=pg.buttonSheetOf?studioTrashButton(1,'data-action="compose-remove-sheet"',studioT('Knopblad verwijderen')):'';
+ return `<div class="sheet-controls"><span class="sheet-number"><strong>${studioT('Knopblad')} ${sheets.indexOf(pg)+1} / ${sheets.length}</strong>${remove}</span>${add}</div>`;
 }
 
 /** Show naming and appearance for every page, with a list only for freely placed button objects. */
@@ -1845,6 +1846,10 @@ async function panelDesignAction(b,command,value){
  if(view!=='config'||!panel())return;
  const p=panel(),pg=page();
  if(panelDesign.removing&&command!=='unlink')panelDesign.removing=false;
+ if(command==='remove-sheet'){
+  if(pg.buttonSheetOf&&panelDesign.mode==='edit')askRemovePanelPage(pg.id);
+  return;
+ }
  if(command==='sheet-icon')return openIconPicker('sheet-icon',icon=>setSheetAppearance(pg,'icon',icon));
  if(command==='sheet-reset')return setSheetAppearance(pg,'icon','');
  if(command==='next-sheet'||command==='add-sheet'){

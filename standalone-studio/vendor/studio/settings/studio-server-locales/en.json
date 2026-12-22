@@ -1,4 +1,8 @@
 {
+  "Knopblad verwijderen": "Delete button sheet",
+  "Knopblad verwijderen?": "Delete button sheet?",
+  "Weet je zeker dat je knopblad ⟦0⟧ van ‘⟦1⟧’ met alle knoppen wilt verwijderen?": "Are you sure you want to delete button sheet ⟦0⟧ of “⟦1⟧” and all its buttons?",
+  "Alleen het eerste knopblad blijft over. De bladerknop linksonder verdwijnt.": "Only the first sheet will remain. The bottom left navigation button will disappear.",
   "Meerdere knoppenpagina's": "Multiple button pages",
   "Knopblad toevoegen": "Add button sheet",
   "Knopblad": "Button sheet",

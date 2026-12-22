@@ -1,4 +1,8 @@
 {
+  "Knopblad verwijderen": true,
+  "Knopblad verwijderen?": true,
+  "Weet je zeker dat je knopblad ⟦0⟧ van ‘⟦1⟧’ met alle knoppen wilt verwijderen?": true,
+  "Alleen het eerste knopblad blijft over. De bladerknop linksonder verdwijnt.": true,
   "Meerdere knoppenpagina's": true,
   "Knopblad toevoegen": true,
   "Knopblad": true,

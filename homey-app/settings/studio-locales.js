@@ -1,5 +1,9 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Knopblad verwijderen": ["Delete button sheet", "Supprimer le volet de boutons", "Tastenblatt löschen", "Eliminar hoja de botones"],
+  "Knopblad verwijderen?": ["Delete button sheet?", "Supprimer le volet de boutons ?", "Tastenblatt löschen?", "¿Eliminar la hoja de botones?"],
+  "Weet je zeker dat je knopblad ⟦0⟧ van ‘⟦1⟧’ met alle knoppen wilt verwijderen?": ["Are you sure you want to delete button sheet ⟦0⟧ of “⟦1⟧” and all its buttons?", "Voulez-vous vraiment supprimer le volet ⟦0⟧ de « ⟦1⟧ » avec tous ses boutons ?", "Möchtest du Tastenblatt ⟦0⟧ von „⟦1⟧“ mit allen Tasten wirklich löschen?", "¿Quieres eliminar la hoja de botones ⟦0⟧ de «⟦1⟧» con todos sus botones?"],
+  "Alleen het eerste knopblad blijft over. De bladerknop linksonder verdwijnt.": ["Only the first sheet will remain. The bottom left navigation button will disappear.", "Seul le premier volet restera. Le bouton de navigation en bas à gauche disparaîtra.", "Nur das erste Tastenblatt bleibt erhalten. Die Blättertaste unten links entfällt.", "Solo quedará la primera hoja. El botón de navegación inferior izquierdo desaparecerá."],
   "Meerdere knoppenpagina's": ["Multiple button pages", "Plusieurs pages de boutons", "Mehrere Tastenseiten", "Varias páginas de botones"],
   "Knopblad toevoegen": ["Add button sheet", "Ajouter un volet de boutons", "Tastenblatt hinzufügen", "Añadir hoja de botones"],
   "Knopblad": ["Button sheet", "Volet de boutons", "Tastenblatt", "Hoja de botones"],
