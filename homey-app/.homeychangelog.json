@@ -267,5 +267,10 @@
     "en": "Add the Car page to see available vehicle information, open charging details and control climate or charging on supported cars.",
     "nl": "Voeg de pagina Auto toe om voertuiggegevens en laaddetails te bekijken. Start de klimaatregeling of bedien het laden als je auto dit ondersteunt.",
     "fr": "Ajoutez la page Auto pour consulter les données du véhicule et les détails de charge. Démarrez la climatisation ou gérez la charge si le véhicule le permet."
+  },
+  "0.1.765": {
+    "en": "Use the button bars for climate and charging. Studio now recognises separate Audi controls and status readings.",
+    "nl": "Bedien klimaat en laden via de knopmodules. Studio herkent nu de aparte bediening en statusmeldingen van Audi.",
+    "fr": "Commandez la climatisation et la charge depuis les modules. Studio reconnaît les commandes et les états distincts des Audi."
   }
 }
