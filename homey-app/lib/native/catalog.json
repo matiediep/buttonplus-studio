@@ -221,7 +221,9 @@
     "duotone-heating",
     "duotone-weather",
     "duotone-energy",
-    "audio-unlink"
+    "audio-unlink",
+    "curtains-quarter",
+    "curtains-half"
   ],
   "extendedIcons": [
     "venetian-blind",
@@ -231,7 +233,14 @@
     "window-covering",
     "window-covering-closed",
     "cover-half",
-    "shutter-fully-open"
+    "shutter-fully-open",
+    "curtains-three-quarter",
+    "shutter-quarter",
+    "awning-quarter",
+    "roller-shade-quarter",
+    "shutter-three-quarter",
+    "awning-three-quarter",
+    "roller-shade-three-quarter"
   ],
   "images": [
     "landscape"

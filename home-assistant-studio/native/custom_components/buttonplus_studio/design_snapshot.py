@@ -133,7 +133,7 @@ def panel_archive_state(state, panel):
 
 
 
-def encode_archive(state, panel, icons, values, revision, base, local_page_routes=False, context_buttons=None, controller_id=None, switches=()):
+def encode_archive(state, panel, icons, values, revision, base, local_page_routes=False, context_buttons=None, controller_id=None, switches=(), sorted_presets=False):
     """Encode the panel configuration and bindings as a firmware archive record."""
     filtered = panel_archive_state(state, panel)
     controller = {"kind": "desktop", "host": "home-assistant"}
@@ -141,7 +141,7 @@ def encode_archive(state, panel, icons, values, revision, base, local_page_route
         controller["id"] = controller_id
     plain=compact({"format":"buttonplus-panel-config","version":1,"panelId":panel["id"],"state":filtered,
                    "controller":controller,"customIcons":icons,
-                   "bindings":{"values":values,"switches":list(switches),"localPageRoutes":local_page_routes,"contextButtons":context_buttons or {},"pageCount":sum(bool(page["enabled"]) for page in panel["pages"])}})
+                   "bindings":{"values":values,"switches":list(switches),"sortedCoverPresets":sorted_presets,"localPageRoutes":local_page_routes,"contextButtons":context_buttons or {},"pageCount":sum(bool(page["enabled"]) for page in panel["pages"])}})
     encoded=zlib.compress(plain)
     if len(plain)>4*1024*1024 or len(encoded)+45>512*1024:
         raise ValueError("Het herstelarchief is te groot.")

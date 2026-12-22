@@ -1335,8 +1335,19 @@
   return style[coverKey(type,value)]||(value==='closed'?closed:value==='partial'&&type==='shutter'?'shutter-open':open);
  }
  const coverArtwork=(device,style)=>['open','closed'].map(value=>coverStateIcon(device,value,style));
- /** Unassigned open and close buttons follow the device. Presets default to text. */
- function coverControlIcon(id,style={},device){
+ // Blinds, shutters and generic covers share the framed slat scale.
+ const presetIds=['quarter','half','threeQuarter'];
+ const presetArt={
+  curtain:['curtains-quarter','curtains-half','curtains-three-quarter'],
+  shade:['roller-shade-quarter','roller-shade','roller-shade-three-quarter'],
+  awning:['awning-quarter','awning-half','awning-three-quarter'],
+  shutter:['shutter-quarter','shutter-open','shutter-three-quarter'],
+ };
+ /** Use the preset's physical opening unless the template overrides its icon. */
+ function coverControlIcon(id,style={},device,showPresets=true){
+  const preset=presetIds.indexOf(id);
+  if(preset>=0)return style[coverKey('cover',id)]||(showPresets?
+   (presetArt[device?.coverType]||presetArt.shutter)[preset]:undefined);
   return style[coverKey('cover',id)]||coverControls[id][1]||
    (device&&(id==='open'||id==='close')?coverStateIcon(device,id==='close'?'closed':'open',style):undefined);
  }
@@ -1467,7 +1478,7 @@
   if(!half?.startsWith('set|')||!half.endsWith('|50'))return null;
   return half.slice(0,-2)+(coverIncreasesToOpen(device)?amount:100-amount);
  }
- /** Keep assigned keys fixed and fill empty detail controls with additional positions. */
+ /** Fill free controls in opening order. Previously placed layouts keep half first. */
  function coverButtons(device,panel){
   const [open,close,half,stopAction]=device.actions;
   const stop=device.coverType==='shutter'?null:stopAction;
@@ -1487,6 +1498,10 @@
     commands[id]=coverPreset(device,amount);
     arrangement[slot]=id;
    }
+  }
+  if(commands.quarter&&panel.sortedCoverPresets!==false){
+   arrangement[arrangement.indexOf('quarter')]='half';
+   arrangement[2]='quarter';
   }
   const percentages={quarter:25,half:50,threeQuarter:75};
   return keys.flatMap((key,slot)=>{

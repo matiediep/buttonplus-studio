@@ -51,7 +51,7 @@ function projectRuntimeDesign(entry,id) {
   const runtimeNative=native&&{
     token:native.token,pageCount:native.pageCount,values:native.values,switches:native.switches,
     audioLayout:native.audioLayout,foreignController:native.foreignController,configurationRevision:native.configurationRevision,
-    localPageRoutes:native.localPageRoutes,ntpClock:native.ntpClock,
+    sortedCoverPresets:native.sortedCoverPresets,localPageRoutes:native.localPageRoutes,ntpClock:native.ntpClock,
     sections:Object.hasOwn(native.sections||{},'0b0000')?{'0b0000':true}:undefined,
     contextButtons:native.contextButtons&&Object.fromEntries(Object.entries(native.contextButtons)
       .map(([context,buttons])=>[context,buttonActions(buttons)])),

@@ -1166,7 +1166,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   if (wire.length > maxDesignBytes)
     throw new Error(firmwareBuild >= 115 ? 'Het paneelontwerp overschrijdt 1,5 MiB.' :
       'Het paneelontwerp overschrijdt de opslaggrens van deze firmware. Werk het paneel bij naar 0.3.115 of nieuwer.');
-  return {wire, favoriteArtwork, customIconIds:[...customSlots.keys()], values, switches, warnings:[...warnings], pageCount:pages.length, localPageRoutes, contextButtons};
+  return {wire, favoriteArtwork, customIconIds:[...customSlots.keys()], values, switches, warnings:[...warnings], pageCount:pages.length, sortedCoverPresets:firmwareBuild>=366, localPageRoutes, contextButtons};
 }
 
 module.exports = {compileDesign,compileSavedDesign};

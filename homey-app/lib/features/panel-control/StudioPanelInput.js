@@ -216,7 +216,9 @@ class StudioPanelInput {
         await require('../../StudioLightScenes').handle(this.studio,d.nativeId,message,item.status,request);
         return true;
       }
-      if(item.groupMembers)return this.runDeviceGroup(d,message,a,panel,item,lampLayout);
+      // Match the physical faces in the confirmed placement, including pre-sort designs.
+      const controls=item.coverType&&!a.native?.sortedCoverPresets?{...panel,sortedCoverPresets:false}:panel;
+      if(item.groupMembers)return this.runDeviceGroup(d,message,a,controls,item,lampLayout);
       if(message.code===30||DevicePages.mediaGroupCode(message.code)){
         if(item.actions?.length!==7||!item.groups?.length)return false;
         const button=message.idx+1;
@@ -233,7 +235,7 @@ class StudioPanelInput {
         return true;
       }
       const action=custom?DevicePages.lampPressCommands(item,message.code)[0]?.action:
-        DevicePages.action(panel,message.context,message.idx+1,message.page,message.code,lampLayout);
+        DevicePages.action(controls,message.context,message.idx+1,message.page,message.code,lampLayout);
       if(!action)return false;
       if(DisplayModel.templateSourceController(item.id)==='Home Assistant'){
         const peerId=a.native?.values.find(binding=>binding.peerId)?.peerId;

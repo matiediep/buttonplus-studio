@@ -38,8 +38,10 @@ class DesktopButtonActions {
     const template=DevicePages.resolve(applied.state,page.templateId);
     const custom=DevicePages.lampPressEvent(code);
     if(custom&&!DevicePages.lampPressAllowed(template,panel,button,code))return;
+    // Keep controls aligned with the last placement until the next upload.
+    const controls=item.coverType&&!applied.sortedCoverPresets?{...panel,sortedCoverPresets:false}:panel;
     const actions=custom?DevicePages.lampPressCommands(item,code):
-     DevicePages.deviceCommands(item,panel,button,code,undefined,
+     DevicePages.deviceCommands(item,controls,button,code,undefined,
       DevicePages.mediaFavoriteCode(code)&&template?.lampGestures?.includes('scenes')?undefined:template?.lampLayout);
     await Promise.all(actions.map(({action,device})=>{
      if(MqttModel.isMqtt(action))return this.runtime.mqtt.sendAction(action);

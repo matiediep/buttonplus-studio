@@ -240,7 +240,7 @@ class DesktopPlacement {
     const status=await adapter.native.read(id);
     if(status.designToken!==hardware.designToken)throw new Error("Panel changed elsewhere. Read its configuration again.");
     const value=Archive.create(snapshot,id,{controller:{kind:'desktop'},starterFingerprint:fingerprint===starterFingerprint?starterFingerprint:undefined,
-     settings:{brokers:this.runtime.data.brokers,dateTime},customIcons:this.runtime.data.customIcons||[],bindings:{values:compiled.values,switches:[],pageCount:compiled.pageCount,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons}});
+     settings:{brokers:this.runtime.data.brokers,dateTime},customIcons:this.runtime.data.customIcons||[],bindings:{values:compiled.values,switches:[],pageCount:compiled.pageCount,sortedCoverPresets:compiled.sortedCoverPresets,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons}});
     restoreNtpServer(value.state.panels,dateTime);
     const expected=this.runtime.data.nativeApplied?.[id]?.token;
     if(!replacing&&(current||hardware.designSize>0)&&expected!==hardware.designToken)throw new Error("Panel has a different configuration. Read it again first.");
@@ -266,7 +266,7 @@ class DesktopPlacement {
     this.runtime.data.nativePrevious??={};
     this.runtime.data.nativePrevious[id]={state:previous.state,token:previous.token};
    }
-   this.runtime.data.nativeApplied[id]={token,values:compiled.values,ntpClock,state:snapshot,pageCount:compiled.pageCount,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons};
+   this.runtime.data.nativeApplied[id]={token,values:compiled.values,ntpClock,state:snapshot,pageCount:compiled.pageCount,sortedCoverPresets:compiled.sortedCoverPresets,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons};
    if(replacing)this.runtime.data.state=initialDesign;
    if(resetDefault)this.runtime.data.state=snapshot;
    this.runtime.data.applied[id]=this.signature(id,snapshot);

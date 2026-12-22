@@ -142,8 +142,8 @@ for (const sourceRoot of roots) {
   assert.equal(Pages.coverAction(blinds,panel,1,22),'adjust|blinds|windowcoverings_tilt_set|-5');
   assert.equal(Pages.coverAction(blinds,panel,2,10),'adjust|blinds|windowcoverings_set|-5');
   for(const count of [4,5]){
-   assert.deepEqual(Pages.coverButtons(blinds,{count}).map(key=>key.id),['open','close','half','stop','tilt','quarter','threeQuarter']);
-   assert.equal(Pages.coverAction(blinds,{count},8,2),'set|'+blinds.level+'|25');
+   assert.deepEqual(Pages.coverButtons(blinds,{count}).map(key=>key.id),['open','close','quarter','stop','tilt','half','threeQuarter']);
+   assert.equal(Pages.coverAction(blinds,{count},5,2),'set|'+blinds.level+'|25');
    assert.equal(Pages.coverAction(blinds,{count},9,2),'set|'+blinds.level+'|75');
   }
   const direct=select('inverted|windowcoverings_state');
@@ -158,15 +158,16 @@ for (const sourceRoot of roots) {
   const positionOnly=select('inverted-position-only|windowcoverings_set');
   assert.deepEqual(positionOnly.actions.slice(0,3).map(action=>action.split('|').at(-1)),['0','100','50']);
   const shutter=select('roller-shutter|windowcoverings_state');
-  assert.deepEqual(Pages.coverButtons(shutter,panel).map(key=>key.id),['open','close','half','quarter','threeQuarter']);
-  assert.deepEqual([5,6,7].map(key=>Pages.coverAction(shutter,panel,key,2)),[50,25,75].map(n=>'set|'+shutter.level+'|'+n));
+  assert.deepEqual(Pages.coverButtons(shutter,panel).map(key=>key.id),['open','close','quarter','half','threeQuarter']);
+  assert.deepEqual([5,6,7].map(key=>Pages.coverAction(shutter,panel,key,2)),[25,50,75].map(n=>'set|'+shutter.level+'|'+n));
+  assert.deepEqual(Pages.coverButtons(shutter,{...panel,sortedCoverPresets:false}).slice(2).map(key=>key.percent),[50,25,75]);
   assert.equal(Pages.coverAction(shutter,panel,1,20),'adjust|'+shutter.level+'|5');
   assert.equal(Pages.coverAction(shutter,panel,2,21),'adjust|'+shutter.level+'|-5');
-  assert.equal(Pages.coverAction(positionOnly,panel,6,2),'set|'+positionOnly.level+'|75');
+  assert.equal(Pages.coverAction(positionOnly,panel,5,2),'set|'+positionOnly.level+'|75');
   const pair={...shutter,groupMembers:[shutter,positionOnly,blinds]};
-  assert.deepEqual(Pages.deviceCommands(pair,panel,6,2).map(item=>item.action),
+  assert.deepEqual(Pages.deviceCommands(pair,panel,5,2).map(item=>item.action),
    [shutter,positionOnly,blinds].map((item,i)=>'set|'+item.level+'|'+[25,75,25][i]));
-  assert.equal(Pages.coverAction({...blinds,adjustTilt:false},panel,7,2),'set|'+blinds.level+'|25');
+  assert.equal(Pages.coverAction({...blinds,adjustTilt:false},panel,7,2),'set|'+blinds.level+'|50');
   assert.equal(Pages.coverAction(blinds,panel,6,2),blinds.actions[3]);
   assert.deepEqual(Pages.coverButtons(shutter,{count:1,barSlots:[1]}).map(key=>key.id),['half']);
   assert.equal(Pages.coverAction(shutter,panel,2,10),null);
@@ -236,13 +237,25 @@ for (const sourceRoot of roots) {
  });
 
  test(title+' validates covering icons and emits only the artwork used by the panel',async()=>{
-  const firmware='0.3.368',slots=[1,2,3,4,5];
+  for(const coverType of ['shutter','blind','generic','curtain','shade','awning']){
+   const icons=['quarter','half','threeQuarter'].map(id=>Pages.coverControlIcon(id,{},{coverType}));
+   assert.equal(new Set(icons).size,3);
+   for(const id of icons)assert(iconCode(id)<255);
+   assert.equal(Pages.coverControlIcon('quarter',{coverQuarterIcon:'snow'},{coverType}),'snow');
+  }
+  const firmware='0.3.374',slots=[1,2,3,4,5];
   const options={id:'icons',name:'Panel',slots,firmware,catalog:{devices:[homey[0]]},weather:[],clock:climate,t:key=>key};
   const state=Starter.create(structuredClone(base),options);
   const template=state.pageTemplates.find(item=>item.kind==='cover');
   const info={firmware,connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]};
   const compile=()=>compileDesign(validateState(JSON.parse(JSON.stringify(state))),options.id,{info},undefined,undefined,climate);
   const original=await compile();
+  assert.equal(original.sortedCoverPresets,true);
+  info.firmware='0.3.373';
+  const previous=await compile();
+  assert(!original.wire.equals(previous.wire));
+  assert.deepEqual(original.values,previous.values);
+  info.firmware=firmware;
   template.appearance={curtainClosedIcon:'home-color-cover'};
   assert.ok(original.wire.equals((await compile()).wire));
   for(const field of [...Pages.appearanceIconFields('cover').filter(key=>key.startsWith('blind')),

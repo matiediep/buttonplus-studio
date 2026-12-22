@@ -315,6 +315,7 @@ class Placement:
             if archive and not valid_archive and not target.get("initialDeployPending"):
                 raise ValueError("Het bestaande herstelarchief is ongeldig.")
             archive_revision=struct.unpack_from("<I",archive,1)[0]+1 if valid_archive else 1
+            sorted_presets = body.get("sortedCoverPresets") is True
             local_page_routes=body.get("localPageRoutes") is True
             context_buttons = body.get("contextButtons") or {}
             available_faces = contextual_screen_faces(snapshot)
@@ -326,7 +327,7 @@ class Placement:
             archived_target={key:value for key,value in target.items()
                              if key not in {"initialDeployPending", "starterBase"}}
             wire+=encode_archive(snapshot,archived_target,self.studio.data["icons"],values,archive_revision,
-                                 status[:4],local_page_routes,context_buttons,self.studio.entry.entry_id,switches)
+                                 status[:4],local_page_routes,context_buttons,self.studio.entry.entry_id,switches,sorted_presets)
 
             wire_size = len(wire)
 
@@ -337,7 +338,7 @@ class Placement:
                 check_placement()
                 self.studio.data["placements"][panel] = {
                     "configurationRevision": archive_revision,
-                    "revision": None if usb_recovery else revision, "token": token, "size": wire_size, "state": snapshot, "starter": body.get("starter") is True, "resetDefault": reset and not usb_recovery, "usbRecovery": usb_recovery, "values": values, "ntpClock": ntp_clock, "switches": switches, "localPageRoutes": local_page_routes, "contextButtons": context_buttons,
+                    "revision": None if usb_recovery else revision, "token": token, "size": wire_size, "state": snapshot, "starter": body.get("starter") is True, "resetDefault": reset and not usb_recovery, "usbRecovery": usb_recovery, "values": values, "ntpClock": ntp_clock, "switches": switches, "sortedCoverPresets": sorted_presets, "localPageRoutes": local_page_routes, "contextButtons": context_buttons,
                 }
                 if confirmed is not None:
                     self.studio.data["placements"][panel]["audioLayout"] = AUDIO_LAYOUT_BUILD

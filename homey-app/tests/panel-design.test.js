@@ -3093,7 +3093,7 @@ for(const edition of editions){
   const calls=[];
   ui.testTemplateDeviceCommand=(_,device,step)=>calls.push(step);
   ui.panelKeyNodes=()=>[];
-  for(const [key,label] of [[5,'Half open (50%)'],[6,'Kwart open (25%)'],[7,'Driekwart open (75%)'],[3,'Open'],[4,'Dicht']]){
+  for(const [key,label] of [[5,'Kwart open (25%)'],[6,'Half open (50%)'],[7,'Driekwart open (75%)'],[3,'Open'],[4,'Dicht']]){
    const node={dataset:{value:'cover-control:'+key},getAttribute:()=>label};
    ui.selectCoverTestKey({},p,pg,node,cursor);
    assert.ok(ui.panelTestBar(p,pg).includes('Knoptesten · 1× indrukken · '+label));

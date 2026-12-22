@@ -36,7 +36,7 @@
      !/^studio-waste-ha:[A-Za-z0-9_.:-]{1,100}\|waste-(?:status|(?:day|label|icon)-(?:[0-9]|1[0-3]))$/.test(source)&&
      !['ha-api','home-assistant-mqtt'].includes(MqttModel.decode(source)?.broker)&&!/^(?:ha-device|ha-entity|studio-light-room|studio-open-meteo|studio-buienradar-gps):/.test(source)))
     throw new Error('Kies een paneelwaarde, weerbron, Home Assistant-entiteit of MQTT-topic als schermbron.');
-   return {...body,mediaFavorites,mediaGroups,wire:b64(compiled.wire),designToken:inventory.designToken,values:compiled.values,switches:compiled.switches,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons,expectedRevision:placementRevision};
+   return {...body,mediaFavorites,mediaGroups,wire:b64(compiled.wire),designToken:inventory.designToken,values:compiled.values,switches:compiled.switches,sortedCoverPresets:compiled.sortedCoverPresets,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons,expectedRevision:placementRevision};
  }
  return {starterSources,starterDesign,preparePlacement};
 });

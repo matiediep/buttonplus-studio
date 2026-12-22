@@ -35,7 +35,7 @@ class PlacementArchive {
     throw new Error('De actieve configuratie komt niet van Studio Desktop.');
   }
   const value=Archive.create(state,device.getData().id,{panelId:device.nativeId,controller:this.studio.sync.profile(),settings:this.studio.backup.backupSettings(),
-   customIcons:this.studio.icons.list(),bindings:{values:compiled.values,switches:compiled.switches,pageCount:compiled.pageCount,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons}});
+   customIcons:this.studio.icons.list(),bindings:{values:compiled.values,switches:compiled.switches,pageCount:compiled.pageCount,sortedCoverPresets:compiled.sortedCoverPresets,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons}});
   Configuration.restoreNtpServer(value.state.panels,Configuration.dateTime(this.studio.homey));
   compiled.configurationRevision=(knownRevision??current?.revision??0)+1;
   return Archive.append(compiled.wire,Archive.encode(value,compiled.configurationRevision,hardware.designToken));

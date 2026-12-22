@@ -1106,7 +1106,7 @@ function bindPageTemplateAppearance(form,item){
    const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
    const symbol=face?.svg?`<img class="builtin-icon" alt="" src="data:image/svg+xml;charset=utf-8,${esc(encodeURIComponent(face.svg))}">`:
     face?.glyph?`<span class="builtin-icon" style="color:${esc(color)}">${esc(face.glyph)}</span>`:
-    icon?iconImage(icon,color):cover?.name.endsWith('%')?cover.name:studioT('Automatisch');
+    icon?iconImage(icon,color):studioT('Automatisch');
    const heading=control?.heading?`<h4 class="weather-icon-heading">${esc(studioT(control.heading))}</h4>`:'';
    return `${heading}<div class="field"><span>${name}</span><div class="row">
     <button type="button" class="icon-value-picker" data-appearance-icon="${key}" aria-label="${esc(name)}" aria-haspopup="dialog">
@@ -3836,9 +3836,9 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
   const tilt=cursor.mode==='tilt';
   const isCompact=slots===1;
   const [open,closed]=DevicePages.coverArtwork(item,style);
-  for(const {key,id,percent} of DevicePages.coverButtons(item,p)){
+  for(const {key,id} of DevicePages.coverButtons(item,p)){
    const icon=DevicePages.coverControlIcon(id,style,item);
-   options[key]=['cover-control:'+key,lang[id],icon||percent,id==='stop'||id==='tilt'&&tilt?style.back:style.accent,percent&&!icon?'cover-position':true,id==='tilt'?tilt:undefined];
+   options[key]=['cover-control:'+key,lang[id],icon,id==='stop'||id==='tilt'&&tilt?style.back:style.accent,true,id==='tilt'?tilt:undefined];
   }
   const value=percent(item,tilt),hasPosition=Boolean(tilt?item.tilt:item.level);
   const sideActive=side=>tilt?item.tiltSet||Boolean(item.tiltDirections[side]):isCompact?Boolean(item.actions[side]):item.adjustPosition;
@@ -4071,8 +4071,6 @@ function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false)
     font-size:${face.label.size*overviewNameFont()/1.6}cqw;line-height:${face.label.height/1.6}cqw">${face.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</span>
   </span>`;
  }
- if(layout==='cover-position')return `<em class="mini-top" style="--layout-label-color:${esc(labelColor)}">${esc(label)}</em>
-  <span class="mini-bottom" style="font-size:25cqw;color:${esc(color)}">${Number(icon)}%</span>`;
  const arrow=layout==='arrow';
  const fullHeight=layout==='icon-only'||layout==='media-control';
  const fit=fullHeight?DevicePages.mediaControlLayout:arrow?DevicePages.sheetArrowLayout(icon):

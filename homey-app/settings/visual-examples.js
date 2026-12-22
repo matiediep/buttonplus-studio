@@ -528,15 +528,13 @@ globalThis.StudioVisualExamples=(()=>{
  }
  function coverDetail(cover,demo){
   const position=coverControl==='position';
-  const [open,closed]=coverIcons(cover);
   const keys=Array(6).fill(null);
   const model={coverType:cover.type,adjustTilt:cover.tilt!=null,
    actions:['open','close',cover.setPosition?'set|demo|position|50':null,cover.stop?'stop':null]};
-  const icons={open,close:closed,tilt:'venetian-blind',stop:'stop'};
   const labels=DevicePages.coverLabels[studioLanguage]||DevicePages.coverLabels.en;
-  for(const {id,slot,percent} of DevicePages.coverButtons(model,{count:3})){
+  for(const {id,slot} of DevicePages.coverButtons(model,{count:3})){
    const color=id==='stop'?'#FFC38D':id==='tilt'&&!position?'#FFB979':coverAccent;
-   keys[slot]=['cover-'+id,labels[id],percent||icons[id],color,false,undefined,undefined,undefined,percent?'cover-position':undefined];
+   keys[slot]=['cover-'+id,labels[id],DevicePages.coverControlIcon(id,{},model),color,false];
   }
   keys[5]=['covers-back','Terug','back',coverPositionStyle.back,false,undefined,undefined,undefined,'arrow'];
   const adjustments=position&&(!cover.setPosition||cover.type==='shutter')?[]:[

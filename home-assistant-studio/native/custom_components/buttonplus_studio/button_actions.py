@@ -60,7 +60,7 @@ def cover_preset(device, amount):
     return half[:-2] + str(amount if cover_increases_to_open(device) else 100 - amount)
 
 
-def cover_button_action(device, keys, button, kind):
+def cover_button_action(device, keys, button, kind, sorted_presets=True):
     """Map a cover gesture to its configured action."""
     opening, closing, half, stop = device["actions"]
     if device.get("coverType") == "shutter":
@@ -76,6 +76,8 @@ def cover_button_action(device, keys, button, kind):
                 slot for slot, used in ((3, stop), (4, tilt)) if not used]
             for index, amount in zip(free, (25, 75)):
                 controls[index] = cover_preset(device, amount)
+            if sorted_presets and free and controls[free[0]]:
+                controls[2], controls[free[0]] = controls[free[0]], controls[2]
         return controls[keys.index(button)]
     if kind in (17, 18) and len(keys) == 1:
         return (opening, closing)[button-1]
@@ -281,7 +283,7 @@ class ButtonActions:
             elif (media or cover) and slot is not None:
                 command = member["actions"][slot]
             elif cover:
-                command = cover_preset(member, preset) if preset else cover_button_action(member, lamp_keys, button, kind)
+                command = cover_preset(member, preset) if preset else cover_button_action(member, lamp_keys, button, kind, applied.get("sortedCoverPresets", False))
             elif heat:
                 if kind == 28:
                     command = self.heating_action(member, lamp_keys, button, kind)
@@ -416,7 +418,7 @@ class ButtonActions:
                                 action = f"adjust|{level}|{direction * 5}"
                     elif cover:
                         lamp_keys = keys[:-1][:7]
-                        action = cover_button_action(device, lamp_keys, button, kind)
+                        action = cover_button_action(device, lamp_keys, button, kind, applied.get("sortedCoverPresets", False))
                     elif heat:
                         action = self.heating_action(device, lamp_keys, button, kind)
                     elif len(actions) == 7:

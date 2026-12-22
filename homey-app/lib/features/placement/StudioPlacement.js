@@ -297,7 +297,7 @@ class StudioPlacement {
       panel.lastSave = new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',
         timeZone:studio.homey.clock.getTimezone()});
       let snapshot = {at:new Date().toISOString(),pageCount,state,active:true,verified:true,
-        native:{values:placedValues,switches,sections,customIconIds,audioLayout,favoriteArtwork:compiled.favoriteArtwork,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons,configurationRevision:compiled.configurationRevision}};
+        native:{values:placedValues,switches,sections,customIconIds,audioLayout,favoriteArtwork:compiled.favoriteArtwork,sortedCoverPresets:compiled.sortedCoverPresets,localPageRoutes:compiled.localPageRoutes,contextButtons:compiled.contextButtons,configurationRevision:compiled.configurationRevision}};
       let commitStarted = false, committedToken;
       const transferStarted = Date.now();
       timings.transferBytes = payload.length;

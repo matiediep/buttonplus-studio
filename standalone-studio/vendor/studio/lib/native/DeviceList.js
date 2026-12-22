@@ -75,7 +75,7 @@ function lampCardImage(on,template,state){
 function wireForList({sceneController,page,pages,number,bars,priorCount,wide,binding,language,template,detailTemplate,firmwareBuild,cardImages=[],heatArc,heatActivities={},overviewShortcut,favoriteArt=()=>0,state,wireIcon=icon=>icon}){
  const lang=language?.split('-')[0];
  const [title,on,off,toggle,less,more,back,level]=labels[lang]||labels.en;
- const panel={count:bars.length,barSlots:bars.map(connector=>connector.id)};
+ const panel={count:bars.length,barSlots:bars.map(connector=>connector.id),sortedCoverPresets:firmwareBuild>=366};
  const layout=Pages.layout(panel);
  const lamp=template.kind==='lamp',media=template.kind==='media',heat=template.kind==='heat',cover=template.kind==='cover';
  const localHeat=heat&&firmwareBuild>=Pages.HEAT_LOCAL_BUILD;
@@ -482,7 +482,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    return [false,true].map(tilt=>{
     const buttons={...detailKeys};
     for(const {id,key,percent} of coverKeys[index]){
-     const chosen=Pages.coverControlIcon(id,style,device);
+     const chosen=Pages.coverControlIcon(id,style,device,firmwareBuild>=374);
      const face=lampKey(coverLabels[id],percent&&!chosen?
       {type:'text',text:percent+'%',size:40,color:style.accent}:
       {type:'icon',icon:wireIcon(chosen),color:id==='stop'||id==='tilt'&&tilt?style.back:style.accent});
