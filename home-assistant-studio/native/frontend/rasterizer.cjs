@@ -6,10 +6,10 @@ module.exports=()=>{
   async render(svg,width,height,background) {
    ready??=Promise.all([
     fetch(new URL('rasterizer.wasm',document.baseURI)).then(response=>response.arrayBuffer()).then(initWasm),
-    fetch(new URL('fonts/roboto_semibold.ttf',document.baseURI)).then(response=>response.arrayBuffer()).then(data=>new Uint8Array(data)),
+    fetch(new URL('fonts/inter_text_semibold.ttf',document.baseURI)).then(response=>response.arrayBuffer()).then(data=>new Uint8Array(data)),
    ]);
    const [,font]=await ready;
-   const options={background,font:{fontBuffers:[font],defaultFontFamily:'Roboto',loadSystemFonts:false}};
+   const options={background,font:{fontBuffers:[font],defaultFontFamily:'Inter',loadSystemFonts:false}};
    const original=new Resvg(svg,options);
    let fitTo;
    try {

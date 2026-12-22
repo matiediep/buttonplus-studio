@@ -48,20 +48,20 @@
 .visual-light-room-title,.visual-light-room-status,.visual-light-state{display:flex;align-items:center;gap:2cqw}
 .visual-light-room-status.is-compact{font-size:5cqw}
 .visual-light-room-status.is-compact .builtin-icon{width:6cqw;height:6cqw}
-.visual-room-group{display:inline-flex;align-items:center;gap:.75cqw;flex:none;padding:.4cqw 1cqw;border-radius:1cqw;background:#193740;color:#a6edff;font:600 4.2cqw/1 "Panel Roboto Condensed",Arial,sans-serif}
+.visual-room-group{display:inline-flex;align-items:center;gap:.75cqw;flex:none;padding:.4cqw 1cqw;border-radius:1cqw;background:#193740;color:#a6edff;font:600 4.2cqw/1 "Panel Inter",Arial,sans-serif}
 .visual-light-title .visual-room-group .builtin-icon,.visual-overview-media .visual-light-room-title .visual-room-group .builtin-icon{display:block;width:5.5cqw;height:5.5cqw}
 .media-group-open{display:inline-flex;align-items:center;justify-content:center}
 .media-group-open .builtin-icon{display:block;width:1.65em;height:1.65em;margin:0}
 .visual-light-room-title,.visual-light-room-status{min-width:0}
-.visual-light-room-title{font:600 4.53cqw/1.15 "Panel Roboto",Arial,sans-serif}
+.visual-light-room-title{font:600 4.53cqw/1.15 "Panel Inter",Arial,sans-serif}
 .visual-heat-activity{display:block;flex:0 0 5.94cqw;width:5.94cqw;height:5.94cqw}
 .visual-heat-activity .builtin-icon{display:block;width:100%;height:100%}
 .visual-light-room-title>span,.visual-light-room-status>span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .visual-light-room-status{color:var(--lamp-status);font-size:6.4cqw;font-weight:600}
 .visual-light-room-status .builtin-icon{width:8.4cqw;height:8.4cqw}
 .visual-overview-lamps .visual-light-room{gap:2cqw;padding-inline:2.8cqw}
-.visual-overview-lamps .visual-light-room-title{color:var(--lamp-status);font:600 5.6cqw/1.2 "Panel Roboto Condensed",Arial,sans-serif}
-.visual-overview-lamps .visual-light-room-status{font:600 5cqw/1.2 "Panel Roboto Condensed",Arial,sans-serif}
+.visual-overview-lamps .visual-light-room-title{color:var(--lamp-status);font:600 5.6cqw/1.2 "Panel Inter",Arial,sans-serif}
+.visual-overview-lamps .visual-light-room-status{font:600 5cqw/1.2 "Panel Inter",Arial,sans-serif}
 .visual-overview-lamps .visual-light-room-status .builtin-icon{width:7.5cqw;height:7.5cqw}
 .visual-light-state{color:var(--lamp-status);font-size:4.2cqw}
 .visual-light-state,.visual-light-page{margin-inline-start:auto}
@@ -72,13 +72,13 @@
 .visual-player-card>span:last-child{display:flex;align-items:center;gap:1.5cqw}
 .visual-player-card>span:last-child>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .visual-extended-overview-card.visual-player-card .builtin-icon{margin:0;width:5.9375cqw;height:5.9375cqw}
-.visual-overview-media .visual-media-room-status{display:flex;justify-content:flex-end;text-align:end;color:var(--lamp-status);font:500 4.05cqw/1.15 "Panel Roboto Condensed",Arial,sans-serif}
+.visual-overview-media .visual-media-room-status{display:flex;justify-content:flex-end;text-align:end;color:var(--lamp-status);font:500 4.05cqw/1.15 "Panel Inter",Arial,sans-serif}
 .visual-overview-media .visual-media-room-status .builtin-icon{width:6.9cqw;height:6.9cqw}
-.visual-media-room-name{position:absolute;inset-inline:2.5cqw;white-space:nowrap;font-family:"Panel Roboto Condensed",Arial,sans-serif;font-weight:600}
+.visual-media-room-name{position:absolute;inset-inline:2.5cqw;white-space:nowrap;font-family:"Panel Inter",Arial,sans-serif;font-weight:600}
 .visual-media-room-name>span{display:block}
 .visual-light-next{position:absolute;right:6cqw;bottom:7cqw;color:#91baff;font-size:4.2cqw}
 .visual-heat-overview .visual-light-room{gap:1.6cqw}
-.visual-heat-readings{display:grid;gap:1.8cqw;font:500 3.6cqw/1.1 "Panel Roboto Condensed",Arial,sans-serif}
+.visual-heat-readings{display:grid;gap:1.8cqw;font:500 3.6cqw/1.1 "Panel Inter",Arial,sans-serif}
 .visual-heat-readings>span{display:flex;align-items:center;gap:1.6cqw;min-width:0}
 .visual-heat-readings .builtin-icon{display:block;width:5.625cqw;height:5.625cqw}
 .visual-heat-readings strong{display:block;color:var(--heat-text,#f2f6f8);font-size:5.9cqw;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -231,7 +231,7 @@
 }
 
 .device-panel-typography :is(.visual-light-title,.visual-light-room-status,.visual-light-reading,.visual-incident-message){
- font-family:"Panel Roboto Condensed",Arial,sans-serif
+ font-family:"Panel Inter",Arial,sans-serif
 }
 .visual-incident-list .visual-light-title{position:absolute;inset:6.6667% 5.94% auto;height:10.4167%}
 .visual-incident-message{position:absolute;inset:20.8333% 3.75% auto;height:19.1667%;display:grid;place-items:center;text-align:center;font-size:5.86cqw}
@@ -243,22 +243,22 @@
 .visual-incident-list.has-incident-bulk .visual-light-title{left:47.8125%;gap:0;justify-content:space-between}
 .visual-incident-list.has-incident-bulk-wide .visual-light-title{justify-content:flex-end}
 .visual-incident-list.has-incident-bulk-wide .visual-incident-title-text{display:none}
-.visual-incident-bulk{position:absolute;left:5.94%;top:6.6667%;height:10.4167%;display:flex;align-items:center;gap:1.55cqw;border:0;padding:0;background:transparent;font:400 4.375cqw "Panel Roboto Condensed",Arial,sans-serif}
+.visual-incident-bulk{position:absolute;left:5.94%;top:6.6667%;height:10.4167%;display:flex;align-items:center;gap:1.55cqw;border:0;padding:0;background:transparent;font:400 4.375cqw "Panel Inter",Arial,sans-serif}
 .visual-incident-bulk .builtin-icon{width:5cqw;height:5cqw}
-.visual-incident-line{position:absolute;left:3.75%;width:92.5%;height:8.75%;border-radius:1.56cqw;display:flex;align-items:center;gap:2.8cqw;padding:0 2.8cqw;font:400 5cqw "Panel Roboto Condensed",Arial,sans-serif}
+.visual-incident-line{position:absolute;left:3.75%;width:92.5%;height:8.75%;border-radius:1.56cqw;display:flex;align-items:center;gap:2.8cqw;padding:0 2.8cqw;font:400 5cqw "Panel Inter",Arial,sans-serif}
 .visual-incident-line .builtin-icon{width:5.3125cqw;height:5.3125cqw;flex:none}
 .visual-incident-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.visual-incident-bulk-summary{position:absolute;inset:25.83% 5.94% auto;text-align:center;font:400 10cqw "Panel Roboto Condensed",Arial,sans-serif}
+.visual-incident-bulk-summary{position:absolute;inset:25.83% 5.94% auto;text-align:center;font:400 10cqw "Panel Inter",Arial,sans-serif}
 .visual-incident-bulk-summary small{display:block;margin-top:3.4cqw;font-size:5.625cqw}
 
 .visual-light-overview .visual-incident-tile{position:absolute;border:0;border-radius:1.6cqw;padding:0;text-align:center;color:inherit;background:var(--lamp-tile)}
 .visual-light-overview .visual-incident-tile:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .visual-incident-tile>.builtin-icon{position:absolute;top:3.4375cqw;left:50%;transform:translateX(-50%);width:10.625cqw;height:10.625cqw}
-.visual-incident-tile-count,.visual-incident-tile-status,.visual-incident-tile-name{position:absolute;font-family:"Panel Roboto Condensed",Arial,sans-serif;font-weight:600}
+.visual-incident-tile-count,.visual-incident-tile-status,.visual-incident-tile-name{position:absolute;font-family:"Panel Inter",Arial,sans-serif;font-weight:600}
 .visual-incident-tile-count,.visual-incident-tile-status{top:2.8125cqw;right:2.5cqw;line-height:7.5cqw;color:#ffd17b;font-variant-numeric:tabular-nums}
 .visual-incident-tile-count{font-size:6.4cqw}
 .visual-incident-tile-status{left:10.3125cqw;font-size:4.2cqw;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.visual-incident-tile-name{top:15cqw;inset-inline:2.5cqw;font-family:"Panel Roboto",Arial,sans-serif}
+.visual-incident-tile-name{top:15cqw;inset-inline:2.5cqw;font-family:"Panel Inter",Arial,sans-serif}
 .visual-incident-tile-name span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .visual-incident-tile.is-device>.builtin-icon{top:2.5cqw;left:2.5cqw;transform:none;width:6.25cqw;height:6.25cqw}
 .visual-incident-tile.is-device .visual-incident-tile-name{text-align:left;top:11.875cqw}
@@ -266,12 +266,12 @@
 .visual-incident-tile.is-compact .visual-incident-tile-count,.visual-incident-tile.is-compact .visual-incident-tile-status{top:.9375cqw;line-height:5.625cqw}
 .visual-incident-tile.is-compact .visual-incident-tile-count{font-size:4.8cqw}
 .visual-incident-tile.is-compact .visual-incident-tile-status{left:8.75cqw;font-size:3.1cqw}
-.visual-incident-tile.is-compact .visual-incident-tile-name{top:7.1875cqw;font-family:"Panel Roboto Condensed",Arial,sans-serif}
+.visual-incident-tile.is-compact .visual-incident-tile-name{top:7.1875cqw;font-family:"Panel Inter",Arial,sans-serif}
 .visual-incident-tile.is-device.is-compact>.builtin-icon{width:4.6875cqw;height:4.6875cqw}
 .visual-incident-tile.is-device.is-compact .visual-incident-tile-name{top:6.25cqw}
 
 .visual-incident-detail .visual-light-title{position:absolute;inset:6.6667% 5.94% auto;height:10.4167%}
-.visual-incident-detail-card{position:absolute;inset:20% 5.94% 7.5%;background:var(--incident-card);border-radius:1.6cqw;font-family:"Panel Roboto Condensed",Arial,sans-serif}
+.visual-incident-detail-card{position:absolute;inset:20% 5.94% 7.5%;background:var(--incident-card);border-radius:1.6cqw;font-family:"Panel Inter",Arial,sans-serif}
 .visual-incident-detail-card>.builtin-icon{position:absolute;top:8.75cqw;left:3.75cqw;width:6.5625cqw;height:6.5625cqw}
 .visual-incident-detail-name{position:absolute;inset:5.9375cqw 3.75cqw auto 12.5cqw;height:13.75cqw;display:flex;flex-direction:column;line-height:6.875cqw;font-weight:600}
 .visual-incident-detail-name span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

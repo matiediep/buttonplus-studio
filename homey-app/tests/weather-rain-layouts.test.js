@@ -13,7 +13,7 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
  test(base+' rain layouts compile with correct day-specific sources, percent units and screen bounds',async()=>{
   const source=W.sources({devices:[fixture()]})[0];
   for(const layout of W.available(source).filter(l=>l.rain)){
-   const elements=W.elements(source,layout.id,'long',{langCode:'nl'});assert(elements.length<=40);assert(elements.every(e=>e.fontFamily==='roboto-condensed'));
+   const elements=W.elements(source,layout.id,'long',{langCode:'nl'});assert(elements.length<=40);assert(elements.every(e=>e.fontFamily==='inter'));
    const rain=elements.filter(e=>e.unit==='%');assert.equal(rain.length,layout.count);assert.equal(elements.filter(e=>e.nativeMedia).length,layout.count);
    for(const [i,e]of rain.entries()){assert.equal(e.source,'forecast|'+source.forecast[i].rain);assert.equal(e.valueIcon,'weather-rain-chance');assert.equal(e.rounding,0);}
    assert.equal(D.value(rain[0],{value:0,type:'number'}),'0');

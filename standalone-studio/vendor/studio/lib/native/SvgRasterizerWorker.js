@@ -10,7 +10,7 @@ async function raster(svg, width, height, background, exactSize=false, alpha=fal
   wasm ??= initWasm(fs.readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')));
   await wasm;
   const options = {background, font:{fontBuffers:[fs.readFileSync(
-    path.join(__dirname, '../../assets/roboto_semibold.ttf'))], defaultFontFamily:'Roboto'}};
+    path.join(__dirname, '../../settings/fonts/inter_text_semibold.ttf'))], defaultFontFamily:'Inter'}};
   const original = new Resvg(svg, options);
   let fitTo;
   try {

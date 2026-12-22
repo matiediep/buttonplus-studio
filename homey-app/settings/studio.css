@@ -241,18 +241,18 @@
 @media(max-width:750px){.configuration-target{padding:18px}.configuration-target select{min-width:160px}.configuration-content .savebar{flex-wrap:wrap}.configuration-field-grid{grid-template-columns:1fr}}
 
 /* Preview BAR TFT proportions: 160x80 pixels; icon 48x48, centered below the top label. */
-.mini-screen{font-family:"Panel Inter",Arial,sans-serif;font-weight:600;--panel-font-em:calc(2048 / 2478);width:100%;aspect-ratio:2/1;container-type:inline-size;display:flex;flex-direction:column;overflow:hidden;background:#000;border-radius:3px;color:#e2e9e8;min-width:0}
+.mini-screen{font-family:"Panel Inter Tight",Arial,sans-serif;font-weight:600;--panel-font-em:calc(2048 / 2478);width:100%;aspect-ratio:2/1;container-type:inline-size;display:flex;flex-direction:column;overflow:hidden;background:#000;border-radius:3px;color:#e2e9e8;min-width:0}
 #app .mini-screen .mini-top,#modal .mini-screen .mini-top{display:block;height:12.5cqw;flex:0 0 12.5cqw;font-size:8.75cqw;line-height:12.5cqw;font-style:normal;margin:0;text-align:center;white-space:nowrap;color:var(--panel-color,#71ddae);overflow:hidden}
 .mini-bottom{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;overflow:hidden;text-align:center;overflow-wrap:anywhere;font-size:15cqw;line-height:1.2}
 .mini-bottom .builtin-icon{width:30cqw;height:30cqw;max-width:none;margin:0;flex-shrink:0}
-#app .mini-screen .mini-top.mini-lamp-label,#modal .mini-screen .mini-top.mini-lamp-label{height:var(--lamp-label-height);flex-basis:var(--lamp-label-height);padding-inline:2.5cqw;font-family:"Panel Roboto Condensed",Arial,sans-serif;font-size:calc(var(--lamp-label-size) * .72);line-height:var(--lamp-line-height)}
+#app .mini-screen .mini-top.mini-lamp-label,#modal .mini-screen .mini-top.mini-lamp-label{height:var(--lamp-label-height);flex-basis:var(--lamp-label-height);padding-inline:2.5cqw;font-family:"Panel Inter Tight",Arial,sans-serif;font-size:calc(var(--lamp-label-size) * .72);line-height:var(--lamp-line-height)}
 .mini-lamp-label>span{display:block}
 .mini-device-overview{position:relative;flex:1}
 .mini-device-overview-icon,.mini-device-overview-label{position:absolute;top:var(--face-y)}
 .device[data-label-position="top"] .mini-device-overview > span{top:auto;bottom:var(--face-y)}
 .device[data-label-position]:not([data-label-position="top"]) .mini-screen > .mini-top{order:1}
 .mini-device-overview-icon .builtin-icon{display:block;width:100%;height:100%;margin:0}
-.mini-device-overview-label{font-family:"Panel Roboto Condensed",Arial,sans-serif;text-align:center;white-space:nowrap;overflow:hidden}
+.mini-device-overview-label{font-family:"Panel Inter Tight",Arial,sans-serif;text-align:center;white-space:nowrap;overflow:hidden}
 .mini-device-overview-label>span{display:block}
 .mini-bottom.mini-lamp-icon{flex:0 0 var(--lamp-icon-height)}
 .mini-lamp-icon .builtin-icon{width:var(--lamp-icon-size);height:var(--lamp-icon-size)}
@@ -1358,8 +1358,7 @@ dialog[open], dialog .modalbody {
 
 
 /* Font and size remain side by side in the narrow Homey editor too. */
-@font-face{font-family:"Panel Roboto";src:url("fonts/roboto_semibold.ttf") format("truetype");font-weight:600;font-display:swap}
-@font-face{font-family:"Panel Roboto Condensed";src:url("fonts/roboto_condensed_semibold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Panel Inter Tight";src:url("fonts/inter_tight_semibold.ttf") format("truetype");font-weight:600;font-display:swap}
 .text-font-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;min-width:0}
 .text-font-row>.field{min-width:0}.text-font-row select,.text-font-row input{width:100%;min-width:0}
 
@@ -1776,7 +1775,7 @@ details[name="screen-editor-energy-source"] > .screen-section-fields,[data-energ
  margin-inline-start: auto;
 }
 
-.energy-price-glyph { display:grid; place-items:center; width:100%; height:100%; font:600 48cqw/1 'Roboto Condensed',sans-serif; }
+.energy-price-glyph { display:grid; place-items:center; width:100%; height:100%; font:600 48cqw/1 'Panel Inter Tight',sans-serif; }
 
 .previewwrap > .panel-price-settings { margin-top: 14px; }
 
@@ -1787,7 +1786,7 @@ details[name="screen-editor-energy-source"] > .screen-section-fields,[data-energ
   grid-template-rows:1fr 1fr;
   padding:0.6cqw 2.2cqw;
   border-radius:1.2cqw;
-  font:500 4.375cqw/1 "Panel Roboto Condensed",sans-serif;
+  font:500 4.375cqw/1 "Panel Inter",sans-serif;
   overflow:hidden;
 }
 .visual-extended-overview-card > span {

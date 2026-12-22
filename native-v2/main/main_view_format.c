@@ -14,7 +14,7 @@ bool main_view_format_read_object(const uint8_t **cursor, const uint8_t *end, ma
     main_object o = {.id=p[0], .type=main_view_format_kind(p), .x=main_view_format_u16(p+2), .y=main_view_format_u16(p+4),
         .width=main_view_format_u16(p+6), .height=main_view_format_u16(p+8), .size=size_word & (0x3fff & ~(MAIN_UNDERLINE_COLOR_FLAG | MAIN_UNDERLINE_SPAN_FLAG)),
         .font_family=size_word >> 14, .color={p[12],p[13],p[14]}};
-    if (o.font_family > 2 || (o.font_family && o.type != 1 && o.type != 3 && o.type != 4)) return false;
+    if (o.font_family && o.type != 1 && o.type != 3 && o.type != 4) return false;
     o.clock_blink = o.type == MAIN_CLOCK_VALUE_TYPE;
     if (o.clock_blink) o.type = 3;
     o.text_alignment = (p[1] & SHARED_TEXT_ALIGN_MASK) >> SHARED_TEXT_ALIGN_SHIFT;

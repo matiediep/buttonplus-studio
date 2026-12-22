@@ -245,7 +245,7 @@
   metrics.forEach((metric,index)=>{
    const y=15+index*40,height=dual?56:120;
    const value=(field,x,top,width,fontBoxHeight,extra={})=>({type:'value',source:historyPrefix+source.id+'|'+field+'~'+metric.cap,
-    x,y:top,width,fontSize:1,fontFamily:'roboto-condensed',fontPixels:'auto',fontBoxHeight,align:1,textAlign:'center',color:'#FFFFFF',
+    x,y:top,width,fontSize:1,fontFamily:'inter',fontPixels:'auto',fontBoxHeight,align:1,textAlign:'center',color:'#FFFFFF',
     rounding:1,unit:metric.unit,showUnit:!!metric.unit,...extra});
    result.push(caption(words[metric.key==='temperature'?1:2],4,y,57,15,'left',metric.color),
     value('min',62,y,16,15),value('max',80,y,16,15),
@@ -353,14 +353,14 @@
  };
  const wordsFor=settings=>layoutWords[(settings.langCode||'en').split('-')[0].toLowerCase()]||layoutWords.en;
  function caption(text,x,y,width,fontPixels=15,textAlign='left',color='#BBCFDF'){
-  return {type:'text',text,x,y,width,fontSize:1,fontFamily:'roboto-condensed',fontPixels,align:1,textAlign,color};
+  return {type:'text',text,x,y,width,fontSize:1,fontFamily:'inter',fontPixels,align:1,textAlign,color};
  }
  function elements(source,id,style='relative',settings={}){
   const layout=available(source).find(l=>l.id===id);
   if(!layout)throw Error('Dit weersjabloon is niet beschikbaar voor deze bron.');
   if(source.radar)return radarElements(source,layout.id,settings);
   const result=[],white='#FFFFFF',mint='#9DE8C9';
-  const value=(cap,x,y,width,height,extra={})=>({type:'value',source:source.id+'|'+cap,x,y,width,fontSize:1,fontFamily:'roboto-condensed',fontPixels:'auto',fontBoxHeight:Math.max(1,Math.round(height)),align:1,textAlign:'center',color:white,rounding:0,showUnit:false,...extra});
+  const value=(cap,x,y,width,height,extra={})=>({type:'value',source:source.id+'|'+cap,x,y,width,fontSize:1,fontFamily:'inter',fontPixels:'auto',fontBoxHeight:Math.max(1,Math.round(height)),align:1,textAlign:'center',color:white,rounding:0,showUnit:false,...extra});
   const label=(offset,x,y,width,height,dayStyle=style)=>source.timestamp?
    value(source.timestamp,x,y,width,height,{valueFormat:`weather-day-${offset}-${dayStyle}`,color:mint}):
    {...value('',x,y,width,height,{color:mint}),source:`studio-system|weather-day-${offset}-${dayStyle}`};
@@ -443,7 +443,7 @@
    const {x,y,mode}=layout.quarterMetrics,day=source.forecast[0],metric=quarterMetric(source,mode);
    const names={nl:{rain:'Regenkans',uv_max:'UV max',wind_max:'Wind max',wind_today:'Wind dag',wind_now:'Wind nu'},en:{rain:'Rain (%)',uv_max:'UV max',wind_max:'Wind max',wind_today:'Wind day',wind_now:'Wind now'},fr:{rain:'Pluie (%)',uv_max:'UV max',wind_max:'Vent max',wind_today:'Vent jour',wind_now:'Vent act.'}};
    const words=names[(settings.langCode||'en').split('-')[0].toLowerCase()]||names.en;
-   const caption=(text,left,top,width)=>({type:'text',text,x:left,y:top,width,fontSize:1,fontFamily:'roboto-condensed',align:1,textAlign:'center',color:mint});
+   const caption=(text,left,top,width)=>({type:'text',text,x:left,y:top,width,fontSize:1,fontFamily:'inter',align:1,textAlign:'center',color:mint});
    result.push(label(0,x+1,y+1,46,16),icon(day.condition,x+2,y+9,15),temp(day.max,x+21,y+10,26,34),
     caption(words.rain,x+1,y+29,22),value(day.rain,x+1,y+38,22,22,{unit:'%',showUnit:true,valueIcon:'weather-rain-chance',color:'#A8CDFB'}),
     caption(words[metric.label],x+25,y+29,22),value(metric.cap,x+25,y+38,22,22,{unit:metric.unit,showUnit:!!metric.unit,rounding:metric.rounding,valueIcon:metric.icon,color:metric.label==='uv_max'?'#FFD38B':mint}));
@@ -474,7 +474,7 @@
     fr:{max:'MAX',min:'MIN',rain_chance:'Risque pluie',wind_now:'Vent act.',wind_max:'Vent max',wind_today:'Vent du jour',humidity_now:'Humid. act.',uv_max:'UV max',solar_now:'Soleil act.',sun_chance:'Chance soleil',rain_total:'Pluie jour',pressure_now:'Pression act.'},
    };
    const wordsFor=words[(settings.langCode||'en').split('-')[0].toLowerCase()]||words.en;
-   const text=(key,x,y,width)=>({type:'text',text:wordsFor[key],x,y,width,fontSize:1,fontFamily:'roboto-condensed',align:1,textAlign:'center',color:mint});
+   const text=(key,x,y,width)=>({type:'text',text:wordsFor[key],x,y,width,fontSize:1,fontFamily:'inter',align:1,textAlign:'center',color:mint});
    const day=source.forecast[0];
    result.push(label(0,4,2,92,23),icon(day.condition,3,15,23),temp(day.max,33,13,47,43),temp(day.min,33,32,47,29),text('max',80,17,18),text('min',80,35,18));
    const metrics=source.details.slice(0,6),columns=metrics.length<=4?2:3,rows=Math.ceil(metrics.length/columns),step=94/columns,rowHeight=46/rows;
@@ -526,8 +526,8 @@
    fr:{rain:'Pluie',soon:'Pluie attendue',dry:'Temps sec prévu',unknown:'Pas de données',starts:'Début à',until:'Prévision jusqu’à',intensity:'Pluie par quart d’heure · mm/h',sum:'Précipitations prévues'},
   };
   const words=phrases[(settings.langCode||'en').split('-')[0].toLowerCase()]||phrases.en;
-  const base=(x,y,width,fontBoxHeight)=>({x,y,width,fontBoxHeight,fontFamily:'roboto-condensed',fontPixels:'auto',align:1,textAlign:'center'});
-  const text=(content,x,y,width,height=22)=>({type:'text',text:content,x,y,width,fontSize:height>26?2:1,fontFamily:'roboto-condensed',align:1,textAlign:'center',color:'#9DE8C9'});
+  const base=(x,y,width,fontBoxHeight)=>({x,y,width,fontBoxHeight,fontFamily:'inter',fontPixels:'auto',align:1,textAlign:'center'});
+  const text=(content,x,y,width,height=22)=>({type:'text',text:content,x,y,width,fontSize:height>26?2:1,fontFamily:'inter',align:1,textAlign:'center',color:'#9DE8C9'});
   const value=(cap,x,y,width,height,unit='')=>({type:'value',source:source.id+'|'+cap,...base(x,y,width,height),rounding:1,unit,showUnit:Boolean(unit),color:'#FFFFFF'});
   const credit=text(source.provider,3,88,94,19);
   if(id==='rain-next-chart'){

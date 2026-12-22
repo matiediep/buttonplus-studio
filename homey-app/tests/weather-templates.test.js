@@ -50,11 +50,11 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
    assert.equal(caps.find(c=>c.id==='weather-day-2-long').value,names[lang][3]);
   }
  });
- test(base+' quarter blocks use today forecast, stay in one quarter, and all inserted text uses Roboto Condensed',()=>{
+ test(base+' quarter blocks use today forecast, stay in one quarter, and all inserted text uses Inter',()=>{
   const source=W.sources({devices:[device(true,5)]})[0];
   for(const layout of W.available(source)){
    const elements=W.elements(source,layout.id,'long');
-   assert(elements.filter(e=>e.type!=='image').every(e=>e.fontFamily==='roboto-condensed'));
+   assert(elements.filter(e=>e.type!=='image').every(e=>e.fontFamily==='inter'));
    if(layout.quarter){
     assert.equal(elements.length,2);assert.equal(elements[1].source,source.id+'|expected_today_max_temp');
     for(const e of elements){const box=Display.elementSize(e);assert(e.x>=layout.quarter.x);assert(e.y>=layout.quarter.y);assert(e.x*3.2+box.width<=(layout.quarter.x+48)*3.2+1);assert(e.y*2.4+box.height<=(layout.quarter.y+48)*2.4+1);}

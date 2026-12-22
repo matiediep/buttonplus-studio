@@ -2,7 +2,7 @@
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
-const cacheVersion='rgb565-resvg-2.6.2-roboto-v1';
+const cacheVersion='rgb565-resvg-2.6.2-inter-v1';
 
 /** Identify pixels by renderer version, dimensions, options and source. */
 function key([svg,width,height,background,exactSize=false]){

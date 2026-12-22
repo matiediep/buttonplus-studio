@@ -132,12 +132,19 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const index=selectable.indexOf(page);
     return index<0?0:pageNumber(selectable[(index+step+selectable.length)%selectable.length]);
   }
-  function fontFor(object, key='fontFamily') {
+  function fontFor(object, key='fontFamily', button=false) {
     const fontFamily = object?.[key];
     if (!Display.validFontFamily(fontFamily)) throw new Error('Kies een beschikbaar lettertype.');
-    if (fontFamily && fontFamily !== 'inter' && !(firmwareBuild >= 123))
-      throw new Error('Voor Roboto-lettertypen is paneelfirmware 0.3.123 of nieuwer nodig.');
-    return fontFamily;
+    const family=Display.fontFamily({fontFamily},button).id;
+    if (family==='inter-tight' && !(firmwareBuild>=Display.INTER_TIGHT_BUILD)) {
+      warnings.add(`Voor Inter Tight is paneelfirmware 0.3.${Display.INTER_TIGHT_BUILD} of nieuwer nodig. Dit paneel gebruikt Inter.`);
+      return 'inter';
+    }
+    return family;
+  }
+  // Resolve both label and content fonts against the small display defaults.
+  function buttonFont(object,key) {
+    return fontFor(object,key,true);
   }
   const hasDimmerIcons = firmwareBuild >= 88;
   const legacyDimmerIcons = {'brightness-up':'sun','dimmer-down':'brightness-down'};
@@ -781,11 +788,11 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         const {svg, ...fields} = object;
         fields.color=ColorPalette.fieldColor(state,object);
         fields.colorScale=ColorPalette.scaleColors(state,object.colorScale);
-        if (fields.type === 'text') return {...fields,textFit:fitFor(object),fontFamily:fontFor(object),textIcon:textIconFor(object)};
+        if (fields.type === 'text') return {...fields,textFit:fitFor(object),fontFamily:buttonFont(object),textIcon:textIconFor(object)};
         if (fields.type === 'value') {
           const {x,y,width,height,size,color,colorScale,source,unit,decimals,showUnit,valueFormat}=fields;
           const valueId=binding(source,{measurement:{source,unit,decimals,showUnit,valueFormat}});
-          const reading={type:'text',text:'—',x,y,width,height,size,color,colorScale,valueId,fontFamily:fontFor(object),
+          const reading={type:'text',text:'—',x,y,width,height,size,color,colorScale,valueId,fontFamily:buttonFont(object),
             textFit:fitFor(object),textAlign:textAlignment(fields,'center')};
           if(!object.valueIcon||width<2||height<2)return reading;
           const position=object.valueIconPosition||'before';
@@ -813,7 +820,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const foreground = async on => {
         const box = {x:0,y:label&&!labelBottom?23:0,width:160,height:label?57:80,size:'auto'};
         const freeView = (content, topColor = labelColor) => ({type:5,objects:[
-          ...(label ? [{type:'text',x:0,y:labelBottom?57:0,width:160,height:23,size:measurement?.labelSize ?? layout?.labelSize ?? (measurement ? 18 : 20),color:topColor,text:label,textFit:fitFor(measurement||layout,'labelFit'),fontFamily:fontFor(measurement || layout,'labelFontFamily')}] : []),
+          ...(label ? [{type:'text',x:0,y:labelBottom?57:0,width:160,height:23,size:measurement?.labelSize ?? layout?.labelSize ?? (measurement ? 18 : 20),color:topColor,text:label,textFit:fitFor(measurement||layout,'labelFit'),fontFamily:buttonFont(measurement || layout,'labelFontFamily')}] : []),
           {...box,color:'#FFFFFF',...content},
         ]});
         if (measurement) {
@@ -823,7 +830,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           const color = ColorPalette.fieldColor(state,measurement,'textColor');
           const colorScale = ColorPalette.scaleColors(state,measurement.colorScale);
           const view = freeView({...content,valueId,colorScale,
-            textFit:measurement.media?undefined:fitFor(measurement),size:measurement.size ?? 'auto',fontFamily:fontFor(measurement), color});
+            textFit:measurement.media?undefined:fitFor(measurement),size:measurement.size ?? 'auto',fontFamily:buttonFont(measurement), color});
           if (label) view.objects[0].colorScale = labelScale({...measurement,colorScale},valueId);
           if (!measurement.media && measurement.valueIcon) {
             const icon = valueIconBox(box,wireIcon(measurement.valueIcon),color,colorScale,valueId,isMulticolor(measurement.valueIcon));
@@ -858,7 +865,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         if (isMulticolor(icon)) return freeView({type:'icon',icon,size:keepLayout?layout?.size ?? 'auto':'auto'},templateShortcut?topColor:undefined);
         if (keepLayout && (layout?.textFit || layout?.labelFit || layout?.fontFamily || layout?.labelFontFamily || layout?.labelSize)) {
           const result = freeView(icon ? {type:'icon',icon,size:layout.size ?? 'auto',color:f.color || '#FFFFFF'} :
-            {type:'text',text:f.text || ' ',textFit:fitFor(layout),size:layout.size ?? 'auto',color:f.color || '#FFFFFF',fontFamily:fontFor(layout)},
+            {type:'text',text:f.text || ' ',textFit:fitFor(layout),size:layout.size ?? 'auto',color:f.color || '#FFFFFF',fontFamily:buttonFont(layout)},
             ColorPalette.fieldColor(state,layout,'labelColor',labelColor));
           return result;
         }
@@ -938,7 +945,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       if(button<=2||gesture!=='click')continue;
       const {iconY,iconHeight,iconSize}=DevicePages.mediaControlLayout;
       views[button]={type:5,objects:[glyph?
-        {type:'text',text:glyph,fontFamily:'roboto-condensed',color,x:4,y:iconY,width:152,height:iconHeight,size:70}:
+        {type:'text',text:glyph,color,x:4,y:iconY,width:152,height:iconHeight,size:70}:
         {type:'icon',icon:wireIcon(icon),color,x:4,y:iconY,width:152,height:iconHeight,size:iconSize}]};
     }
     for(const {button,gesture,icon,color,label,back,cancel,overflowSource} of scheduleViews.get(page.id)||[]){
@@ -995,7 +1002,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       [view,view?.off,view?.on].some(face=>face?.type===5&&face.objects.length>4))) {
       throw new Error('Voor meer dan vier objecten op één knopscherm, inclusief de achtergrond, is paneelfirmware 0.3.234 of nieuwer nodig.');
     }
-    records.push(record(3,page,0,encodeButtons(page,views,buttonCount)));
+    records.push(record(3,page,0,encodeButtons(page,views,buttonCount,Display.buttonFontForBuild(firmwareBuild))));
   }
   if (highlight) rgb(highlight).copy(core,2);
   records.unshift(record(1,0,0,core));

@@ -333,7 +333,7 @@ int main(int argc,char **argv) {
     const button_view *font_view=button_views_get(3);assert(font_view && font_view->type==VIEW_FREE);
     const uint8_t *font_cursor=button_views_objects(font_view);view_object font_object;
     assert(button_views_next_object(font_view, &font_cursor,&font_object) && font_object.font_family==1 && font_object.size==18);
-    assert(button_views_next_object(font_view, &font_cursor,&font_object) && font_object.font_family==2 && font_object.size==32);
+    assert(button_views_next_object(font_view, &font_cursor,&font_object) && font_object.font_family==3 && font_object.size==32);
     for(size_t i=0;i<fonts.size;++i)assert(button_views_save(fonts.data,i,2)==ESP_ERR_INVALID_ARG);
     const blob many=load(dir,"many-objects.bin");
     assert(button_views_save(many.data,many.size,2)==ESP_OK);

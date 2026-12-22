@@ -77,7 +77,7 @@ bool button_view_format_read_object(const uint8_t **cursor, const uint8_t *end, 
     const bool custom_font = p[0] & 0x10;
     p += 9;
     if (custom_font) {
-        if (p == end || *p < 1 || *p > 2 ||
+        if (p == end || *p < 1 || *p > 3 ||
             (object->type != VIEW_OBJECT_TEXT && object->type != VIEW_OBJECT_BOUND_TEXT && object->type != VIEW_OBJECT_MEDIA_MAP)) return false;
         object->font_family = *p++;
     }

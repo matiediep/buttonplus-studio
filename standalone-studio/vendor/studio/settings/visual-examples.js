@@ -249,7 +249,7 @@ globalThis.StudioVisualExamples=(()=>{
    {value:16,color:'#8BC8FF'},{value:20.5,color:'#FFBA80'},{value:27,color:'#FF8C75'}
   ]},indoorTemperature);
   const indoor={type:'text',text:new Intl.NumberFormat(studioLanguage).format(indoorTemperature)+' °C',
-   x:74,y:24,width:26,boxHeight:22,fontFamily:'roboto-condensed',fontPixels:20,textAlign:'center',
+   x:74,y:24,width:26,boxHeight:22,fontFamily:'inter',fontPixels:20,textAlign:'center',
    color:indoorColor,textIcon:'temperature',iconColor:indoorColor};
   const frost={stops:[{value:-1,color:'#70BFFF'},{value:0,color:minimum.color}]};
   return lcd([...clockLayout,

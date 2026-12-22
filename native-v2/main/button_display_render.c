@@ -24,7 +24,7 @@ static font_rect button_value_ink[HARDWARE_SLOT_COUNT][2];
 static unsigned painted_page;
 
 // Builds the existing text and icon jobs for a single button display.
-static unsigned mini_view_jobs(text_job *jobs, int slot, int side) {
+static unsigned collect_mini_jobs(text_job *jobs, int slot, int side) {
     const unsigned button=2*slot+side+1;
     static const button_view blank;
     static char pin_labels[HARDWARE_SLOT_COUNT][2][24];
@@ -59,7 +59,7 @@ static unsigned mini_view_jobs(text_job *jobs, int slot, int side) {
         jobs[0]=(text_job){.box={(MINI_WIDTH-view->size)/2,view->label_bottom?(dismiss?4:9):(dismiss?38:41),view->size,view->size,NULL,view_color(view->color),0},
                            .slot=slot,.side=side,.view=view};
         jobs[1]=(text_job){.box={4,view->label_bottom?(dismiss?43:42):(dismiss?3:0),152,dismiss?34:38,view->label,view_color(view->label_color),0},
-                           .slot=slot,.side=side,.size=dismiss?29:24,.font_family=2,
+                           .slot=slot,.side=side,.size=dismiss?29:24,
                            .alignment=FONT_ALIGN_CENTER,.incident_label=!dismiss};
         return 2;
     }
@@ -84,6 +84,13 @@ static unsigned mini_view_jobs(text_job *jobs, int slot, int side) {
     return labeled ? 2 : 1;
 }
 
+// Classic labels, PIN entry and built-in controls share the small display font.
+static unsigned mini_view_jobs(text_job *jobs, int slot, int side) {
+    const unsigned count = collect_mini_jobs(jobs, slot, side);
+    for (unsigned i = 0; i < count; ++i) jobs[i].font_family = PANEL_FONT_INTER_TIGHT;
+    return count;
+}
+
 // Composes objects in their existing free-layout order into the borrowed region.
 static esp_err_t compose_free_view(uint16_t *pixels, font_rect window, const button_view *view, uint8_t page) {
     const uint8_t *cursor = button_views_objects(view);
@@ -99,7 +106,7 @@ static esp_err_t compose_free_view(uint16_t *pixels, font_rect window, const but
         }
         const text_job job = {
             .box = {object.x, object.y, object.width, object.height, object.text, view_color(object.color), 0},
-            .text_fit=object.text_fit, .size = object.size, .font_family = object.font_family, .alignment = object.text_alignment, .highlighted = object.highlighted,
+            .text_fit=object.text_fit, .size = object.size, .font_family = object.font_family ? PANEL_FONT_INTER_TIGHT : 0, .alignment = object.text_alignment, .highlighted = object.highlighted,
         };
         if (object.text_icon.position) {
             text_job combined = job;

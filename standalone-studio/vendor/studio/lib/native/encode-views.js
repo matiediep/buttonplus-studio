@@ -7,9 +7,9 @@ const {icons, extendedIcons, images} = require('./catalog.json');
 const {encodeColorScale} = require('./encode-color-scale.cjs');
 const {encodeMediaMap, encodeImageReference} = require('./encode-media-map.cjs');
 const {encodeValueId} = require('./value-id.cjs');
-function fontCode(object) {
-    const code = {inter:0,roboto:1,'roboto-condensed':2}[object.fontFamily ?? 'inter'];
-    assert(code !== undefined, 'Kies een beschikbaar lettertype');
+function fontCode(object, defaultFont='inter') {
+    const code = {inter:0,'inter-tight':3,roboto:1,'roboto-condensed':2}[object.fontFamily ?? defaultFont];
+    assert(Number.isInteger(code), 'Kies een beschikbaar lettertype');
     assert(!code || ['text','mediaMap'].includes(object.type), 'Een lettertype hoort bij tekst');
     return code;
 }
@@ -61,7 +61,7 @@ function encodeTextIcon(object) {
     return Buffer.concat([Buffer.of(textIcon.position==='before'?1:2),assetId(icons,textIcon.icon),rgb(textIcon.color)]);
 }
 
-function encodeObject(object) {
+function encodeObject(object, defaultFont) {
     const { type, x, y, width, height } = object;
     const kind = {text: 1, icon: 2, image: 3, mediaMap: 5}[type];
     const size = object.size === 'auto' ? 0 : object.size;
@@ -91,7 +91,8 @@ function encodeObject(object) {
         wireKind |= 0x08;
         content = Buffer.concat([content,encodeTextIcon(object)]);
     }
-    const font = fontCode(object);
+    const text = kind===1 || (kind===5 && (object.fallback?.mode==='text' || object.options.some(choice=>choice.mode==='text')));
+    const font = fontCode(object, text ? defaultFont : 'inter');
     if (font) { wireKind |= 0x10; content = Buffer.concat([Buffer.of(font),content]); }
     const scale = encodeColorScale(object, rgb);
     if (scale) {
@@ -101,14 +102,14 @@ function encodeObject(object) {
     return Buffer.concat([Buffer.from([wireKind, x, y, width, height, size]), rgb(object.color), content]);
 }
 
-function encodeButtonView(view) {
+function encodeButtonView(view, defaultFont) {
     if (!view) return Buffer.of(0);
     const { type } = view;
     assert([1, 2, 3, 4, 5].includes(type), 'Ongeldig weergavetype');
     if (type === 5) {
         assert(Array.isArray(view.objects) && view.objects.length >= 1 && view.objects.length <= 255,
             'De knopconfiguratie kan 1 tot 255 objecten per weergave coderen');
-        return Buffer.concat([Buffer.of(type, view.objects.length), ...view.objects.map(encodeObject)]);
+        return Buffer.concat([Buffer.of(type, view.objects.length), ...view.objects.map(object=>encodeObject(object, defaultFont))]);
     }
     const fields = [];
     const labeled = type >= 3;
@@ -124,14 +125,14 @@ function encodeButtonView(view) {
     return Buffer.concat(fields);
 }
 
-function encodeLegacy(page, views, buttonCount=8) {
+function encodeLegacy(page, views, buttonCount=8, defaultFont='inter') {
     assert(Number.isInteger(page) && page >= 1 && page <= 16, 'Ongeldig paginanummer');
     assert(views && Object.keys(views).every(key => /^\d{1,2}$/.test(key) && Number(key)>=3 && Number(key)<=buttonCount),
         'Ongeldig knopschermnummer');
     const fields = [Buffer.from([buttonCount>8?0x81:1, page])];
     for (let button = 3; button <= buttonCount; ++button) {
         const view = views[String(button).padStart(2, '0')] ?? views[button];
-        fields.push(encodeButtonView(view));
+        fields.push(encodeButtonView(view, defaultFont));
     }
     const wire = Buffer.concat(fields);
     const limit=buttonCount>8?8192:4096;
@@ -139,11 +140,11 @@ function encodeLegacy(page, views, buttonCount=8) {
     return wire;
 }
 
-function encodeButtons(page, views, buttonCount=8) {
+function encodeButtons(page, views, buttonCount=8, defaultFont='inter') {
     assert(views && typeof views === 'object', 'Geef knopconfiguraties op');
     const dual = Object.values(views).some(view => view?.off || view?.on);
     const liveFront = Object.values(views).some(view => view?.liveFront);
-    if (!dual && !liveFront) return encodeLegacy(page, views, buttonCount);
+    if (!dual && !liveFront) return encodeLegacy(page, views, buttonCount, defaultFont);
     assert(!dual || !liveFront, 'Gebruik één soort LED-aansturing per pagina');
     // Validate page and button keys with the same rules as schema 1.
     encodeLegacy(page, Object.fromEntries(Object.keys(views).map(key => [key, null])), buttonCount);
@@ -154,7 +155,7 @@ function encodeButtons(page, views, buttonCount=8) {
             const rule = view?.liveFront;
             fields.push(Buffer.of(rule ? 1 : 0));
             if (rule) fields.push(encodeValueId(rule.valueId), characters(rule.value, 48), rgb(rule.color));
-            fields.push(encodeButtonView(view));
+            fields.push(encodeButtonView(view, defaultFont));
         } else if (view?.off || view?.on) {
             assert(view.off && view.on && !view.type, 'Een schakelknop heeft off en on');
             assert(view.initial === undefined || typeof view.initial === 'boolean', 'initial is true of false');
@@ -163,9 +164,9 @@ function encodeButtons(page, views, buttonCount=8) {
                 assert(state.type >= 1 && state.type <= 5 && !state.off && !state.on,
                     'Elke stand heeft één weergave van type 1 tot en met 5');
                 assert(state.leds && state.leds.front !== undefined, 'Geef leds.front op, ook voor uit (#000000)');
-                fields.push(rgb(state.leds.front), rgb(state.leds.rear ?? '#000000'), encodeButtonView(state));
+                fields.push(rgb(state.leds.front), rgb(state.leds.rear ?? '#000000'), encodeButtonView(state, defaultFont));
             }
-        } else fields.push(Buffer.from([0]), encodeButtonView(view));
+        } else fields.push(Buffer.from([0]), encodeButtonView(view, defaultFont));
     }
     const wire = Buffer.concat(fields);
     const limit=buttonCount>8?8192:4096;

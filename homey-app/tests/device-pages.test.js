@@ -297,7 +297,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   page.devices=Pages.mediaDevices([{id:'speaker',name:'Woonkamer links',class:'speaker',
    capabilities:[{id:'speaker_playing',type:'boolean',getable:true,setable:true}]}],false);
   assert.equal(page.devices.length,1);
-  const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.373'}});
+  const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.376'}});
   const data=records(compiled.wire).find(entry=>entry.kind===15).data;
   const tile=Pages.lampCard(0);
   assert(data.includes(Buffer.of(2,tile.x+8,0,tile.y+9,0,28,0,28,0,28,0)));
@@ -309,7 +309,8 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   for(const [name,y] of [['Woonkamer',16],['links',40]]){
    const start=data.indexOf(Buffer.concat([Buffer.from(name),scale]));
    assert(start>0,name);
-   assert.deepEqual(data.subarray(start-13,start-4),Buffer.concat([Buffer.of(0xb1,45,y,110,24,25),off]));
+   assert.deepEqual(data.subarray(start-13,start-4),Buffer.concat([Buffer.of(0xb1,45,y,110,24,23),off]));
+   assert.equal(data[start-4],3);
   }
  });
 
@@ -438,7 +439,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    fields:[],appearance:{on:'#123456',off:'#789ABC'}};
   state.pageTemplates=[template];
   page.devices=Pages.lampDevices(template,[{...page.devices[0],name:'Buiten Jasper'}]);
-  const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.371'}});
+  const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.376'}});
   const data=records(compiled.wire).find(entry=>entry.kind===15).data;
   const off=Buffer.from('789abc','hex'),on=Buffer.from('123456','hex');
   // The wide overview status reference is shared by the tile, icon and both text lines.

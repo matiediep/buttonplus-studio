@@ -390,7 +390,7 @@
     const anchor=markerRatio>.7?'end':'start', offset=font*(markerRatio>.7?-.24:.24);
     return `<path d="M ${x} ${height*.28} V ${y+thickness}" stroke="#AABBC6" stroke-width="${height*.035}"/><text x="${x+offset}" y="${height*.31}" text-anchor="${anchor}" fill="#AABBC6">${Number(marker.toFixed(2))}%</text>`;
    })():'';
-   return svg(`<rect x="${padding}" y="${y}" width="${span}" height="${thickness}" rx="${thickness/2}" fill="${inactive}"/><rect x="${padding}" y="${y}" width="${span*fraction}" height="${thickness}" rx="${thickness/2}" fill="${color}"/><g font-family="Roboto, sans-serif" font-size="${font}" fill="#AABBC6">${guide}<text x="${padding}" y="${height*.89}" text-anchor="middle">${Number(min.toFixed(2))}</text><text x="${padding+span}" y="${height*.89}" text-anchor="middle">${Number(max.toFixed(2))}</text></g>`);
+   return svg(`<rect x="${padding}" y="${y}" width="${span}" height="${thickness}" rx="${thickness/2}" fill="${inactive}"/><rect x="${padding}" y="${y}" width="${span*fraction}" height="${thickness}" rx="${thickness/2}" fill="${color}"/><g font-family="Inter, sans-serif" font-size="${font}" fill="#AABBC6">${guide}<text x="${padding}" y="${height*.89}" text-anchor="middle">${Number(min.toFixed(2))}</text><text x="${padding+span}" y="${height*.89}" text-anchor="middle">${Number(max.toFixed(2))}</text></g>`);
   }
   if(style==='segments'||style==='bars'){
    const cell=width/METER_STEPS, rising=style==='bars';

@@ -73,6 +73,7 @@ function assetNotices(isDesktop) {
   const assets = [
     ['Button+ Studio', 'GPL-3.0', 'homey-app/LICENSE'],
     ['Inter', 'OFL-1.1', 'homey-app/settings/fonts/Inter-OFL.txt'],
+    ['Inter Tight', 'OFL-1.1', 'homey-app/settings/fonts/Inter-Tight-OFL.txt'],
     ['Roboto', 'OFL-1.1', 'homey-app/settings/fonts/Roboto-OFL.txt'],
     ['Roboto Condensed', 'OFL-1.1', 'Docs/third-party-licenses/Roboto-Condensed-OFL.txt'],
     ['Studio Button Glyphs', 'OFL-1.1', 'homey-app/lib/StudioButtonGlyphs-OFL.txt'],

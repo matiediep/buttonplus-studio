@@ -1,5 +1,5 @@
 // cc -O2 -I native-v2/main native-v2/tools/generate-panel-font-metrics.c -o /tmp/panel-font-metrics
-// /tmp/panel-font-metrics homey-app/settings/fonts/roboto_condensed_semibold.ttf homey-app/settings/fonts/roboto_semibold.ttf > homey-app/settings/panel-font-metrics.js
+// /tmp/panel-font-metrics homey-app/settings/fonts/inter_tight_semibold.ttf homey-app/settings/fonts/inter_text_semibold.ttf > homey-app/settings/panel-font-metrics.js
 #include <stdio.h>
 #include <stdlib.h>
 #define STB_TRUETYPE_IMPLEMENTATION
@@ -43,13 +43,13 @@ static int print_metrics(const char *path) {
 
 int main(int argc, char **argv) {
     if (argc != 3) return EXIT_FAILURE;
-    fputs("/* Generated from Roboto Condensed SemiBold and Roboto SemiBold by native-v2/tools/generate-panel-font-metrics.c. */\n"
+    fputs("/* Generated from Inter Tight SemiBold and Inter SemiBold by native-v2/tools/generate-panel-font-metrics.c. */\n"
           "(function(root,metrics){\n"
           " if(typeof module==='object'&&module.exports)module.exports=metrics;\n"
           " else root.PanelFontMetrics=metrics;\n"
           "})(globalThis,{", stdout);
     if (print_metrics(argv[1]) != EXIT_SUCCESS) return EXIT_FAILURE;
-    fputs(",roboto:{", stdout);
+    fputs(",inter:{", stdout);
     if (print_metrics(argv[2]) != EXIT_SUCCESS) return EXIT_FAILURE;
     puts("}});");
     return ferror(stdout) ? EXIT_FAILURE : EXIT_SUCCESS;

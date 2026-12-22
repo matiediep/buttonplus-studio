@@ -45,8 +45,7 @@ static void copy_text(char *out,size_t limit,field value) {
 // Builds a field from a string for immediate rendering.
 static field literal(const char *text) { return (field){strlen(text),(const uint8_t *)text}; }
 
-enum { INCIDENT_FONT_ROBOTO=1, INCIDENT_FONT_CONDENSED=2,
-       INCIDENT_TITLE_SIZE=21, INCIDENT_CARD_LABEL_SIZE=17, INCIDENT_READING_SIZE=21 };
+enum { INCIDENT_TITLE_SIZE=21, INCIDENT_CARD_LABEL_SIZE=17, INCIDENT_READING_SIZE=21 };
 
 static const char dismiss_label[]="Afmelden";
 
@@ -196,8 +195,7 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
 // Fills one display object with geometry, color and text.
 static void object(main_object *out,unsigned type,unsigned x,unsigned y,unsigned w,unsigned h,
                    unsigned size,panel_rgb shade,field value) {
-    *out=(main_object){.type=type,.x=x,.y=y,.width=w,.height=h,.size=size,.color=shade,
-                       .font_family=type==SHARED_MEDIA_ICON||type==MAIN_OVERLAY_RECT?0:INCIDENT_FONT_CONDENSED};
+    *out=(main_object){.type=type,.x=x,.y=y,.width=w,.height=h,.size=size,.color=shade};
     copy_text(out->text,sizeof(out->text),value);
 }
 
@@ -229,7 +227,6 @@ static unsigned overview_tile(main_object *out,unsigned x,unsigned y,unsigned wi
     const unsigned label_top=category_tile?(compact?23:48):(compact?20:38);
     object(&out[n],category_tile?INCIDENT_TILE_NAME:INCIDENT_DEVICE_NAME,x+8,y+label_top,width-16,
            height-label_top,compact?12:INCIDENT_CARD_LABEL_SIZE,text,name);
-    if(!compact)out[n].font_family=INCIDENT_FONT_ROBOTO;
     out[n++].text_alignment=category_tile?FONT_ALIGN_CENTER:FONT_ALIGN_LEFT;
     return n;
 }

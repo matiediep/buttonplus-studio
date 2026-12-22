@@ -89,7 +89,7 @@
  function elements(template,translate,page=0,look=defaultLook) {
   const rows=layout(template),barWidth=296;
   const box=(x,y,w,h)=>({x:x/3.2,y:y/2.4,width:w/3.2,boxHeight:h});
-  const text=(x,y,w,h,size,color)=>({type:'text',fontFamily:'roboto-condensed',fontPixels:size,color,...box(x,y,w,h)});
+  const text=(x,y,w,h,size,color)=>({type:'text',fontFamily:'inter',fontPixels:size,color,...box(x,y,w,h)});
   const reading=(id,x,y,w,h,size,color)=>({...text(x,y,w,h,size,color),type:'value',
    source:template.device+'|'+id,showLabel:false,showUnit:false});
   const options=Object.entries(icons).map(([value,color])=>{

@@ -1,9 +1,20 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.375**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.375. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.376**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Display fonts in 0.3.376
+
+Inter SemiBold is the main display default. Inter Tight SemiBold is the button default.
+Both are available on editable text. Update firmware and place the design again.
+Code 3 selects Inter Tight. Earlier firmware receives Inter from Studio.
+Both small-font atlases reside directly in flash, eliminating the old PSRAM copies.
+Generate the Tight subset with `tools/prepare-inter-tight.py` from the Google Fonts
+Inter Tight variable TTF and `assets/inter_text_semibold.ttf`, then run
+`tools/generate-font-hints.c` and `tools/generate-panel-font-metrics.c`.
+The OFL notice is in `assets/Inter-Tight-OFL.txt`.
 
 ## Covering detail layouts in 0.3.375
 

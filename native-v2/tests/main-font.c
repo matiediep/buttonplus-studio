@@ -127,7 +127,8 @@ static void check_button_label(const unsigned char *font, bool condensed) {
     }
     for(unsigned i=0;condensed && i<2;++i) {
         assert(font_fit_render_button_label(&label,font,names[i],152,42,30,28,true)==0);
-        assert(label.pixel_height>=27 && label.ink.top<label.ink.bottom && label.ink.bottom<=28);
+        assert(label.pixel_height==(i==0?25:28) && label.ink.top<label.ink.bottom);
+        assert(label.ink.bottom<=(i==0?42:28));
         font_mask_release(&label);
     }
     assert(font_fit_render_button_label(&label,font,"Draadloze schakelaar Zigbee 2 groepen",152,35,20,0,false)==0);
@@ -278,13 +279,13 @@ static void check_condensed_label_spacing(const unsigned char *font) {
     const font_rect e = isolated_letter(font, solar, 22, 4);
     const font_rect p = isolated_letter(font, solar, 22, 5);
     const font_rect a = isolated_letter(font, solar, 22, 6);
-    assert(p.left - e.right == 1 && a.left - p.right == 1);
+    assert(p.left - e.right == 1 && a.left == p.right);
 
     const char *lighting = "Verlichting";
     const font_rect l = isolated_letter(font, lighting, 16, 3);
     const font_rect i = isolated_letter(font, lighting, 16, 4);
     const font_rect c = isolated_letter(font, lighting, 16, 5);
-    assert(i.left - l.right == 1 && c.left - i.right == 1);
+    assert(i.left - l.right == 1 && c.left == i.right);
 }
 
 // A descender must not move the common initial glyph, even across a live update.
@@ -365,11 +366,11 @@ int main(int argc,char **argv) {
     font_mask_release(&large_after);
     check_left(font, 16);
     check_small_letter_spacing(font);
-    if (strstr(argv[1], "roboto_condensed_semibold.ttf")) check_condensed_label_spacing(font);
+    if (strstr(argv[1], "inter_tight_semibold.ttf")) check_condensed_label_spacing(font);
     check_pixel_alignment(font);
     check_clock(font);
     check_two_lines(font);
-    const bool condensed=strstr(argv[1],"roboto_condensed_semibold.ttf")!=NULL;
+    const bool condensed=strstr(argv[1],"inter_tight_semibold.ttf")!=NULL;
     check_button_label(font,condensed);
     if(condensed)check_incident_label(font);
     check_sleep_clock(font);

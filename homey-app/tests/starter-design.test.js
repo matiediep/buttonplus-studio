@@ -172,7 +172,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    const day=Display.mainBox(homeElements.find(element=>element.source==='studio-system|date-day'));
    const month=Display.mainBox(homeElements.find(element=>element.source==='studio-system|date-month'));
    const reading=Display.mainBox(temperature);
-   assert.equal(temperature.fontFamily,'roboto-condensed');
+   assert.equal(temperature.fontFamily,'inter');
    assert.equal(temperature.textAlign,'center');
    const readingCenter=reading.x+(reading.width+Display.valueIconWidth(reading))/2;
    const dayCenter=day.x+day.width/2;

@@ -9,7 +9,7 @@ const web = path.join(__dirname, 'www');
 const baseURI = pathToFileURL(web + path.sep);
 const assets = new Set([
   new URL('rasterizer.wasm', baseURI).href,
-  new URL('fonts/roboto_semibold.ttf', baseURI).href,
+  new URL('fonts/inter_text_semibold.ttf', baseURI).href,
 ]);
 globalThis.document = {baseURI};
 globalThis.fetch = async url => {

@@ -156,7 +156,7 @@
    value('date-day',3,14,46,102),
    value('date-month',3,57,46,32,{color:gold}),
    // Centre the temperature's visible text under the day digits, allowing space for the thermometer.
-   {...value('panel_temperature',2.8,77,38.4,40,{color:blue}),fontFamily:'roboto-condensed',valueIcon:'temperature',
+   {...value('panel_temperature',2.8,77,38.4,40,{color:blue}),fontFamily:'inter',valueIcon:'temperature',
     colorScale:{stops:[
      {value:0,color:'#4A86FF'},{value:10,color:'#51D8F3'},{value:17,color:'#64DE91'},
      {value:19,color:'#F9E65C'},{value:20,color:'#FFCB50'},{value:21,color:'#FFA447'},

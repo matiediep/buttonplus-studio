@@ -9,7 +9,7 @@ cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -g \
 ASAN_OPTIONS=detect_leaks=0 "$task_tmp/test" "$task_tmp"
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -g \
   -I main tests/main-font.c main/font_fit.c -o "$task_tmp/font-test"
-for family in inter_text roboto roboto_condensed; do
+for family in inter_text inter_tight; do
   ASAN_OPTIONS=detect_leaks=0 "$task_tmp/font-test" "assets/${family}_semibold.ttf" "assets/${family}_small.hints"
 done
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -g \

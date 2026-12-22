@@ -203,7 +203,7 @@
  function chargerElements(template,translate,keys,look=templateStyle(template)){
   const bounds=(x,y,width,boxHeight)=>({x:x/3.2,y:y/2.4,width:width/3.2,boxHeight});
   const text=(name,x,y,width,height,size,color=look.text,textAlign='left')=>({type:'text',
-   text:translate(name),fontFamily:'roboto-condensed',fontPixels:size,color,textAlign,...bounds(x,y,width,height)});
+   text:translate(name),fontFamily:'inter',fontPixels:size,color,textAlign,...bounds(x,y,width,height)});
   const icon=(name,color,x,y,size)=>({type:'icon',icon:name,iconColor:color,...bounds(x,y,size,size)});
   const sideKeys=keys.filter(key=>key.button<=2&&!key.cancel);
   const cancel=keys.find(key=>key.cancel);
@@ -235,7 +235,7 @@
    planValue('more',17,grouped?148:178,286,18,13,look.off),
    ...(cancel?[
     {type:'mediaMap',source:template.device+'|'+chargerForcedCapability,
-     color:cancel.color,fontFamily:'roboto-condensed',fontPixels:20,...bounds(cancel.button===1?36:72,217,218,23),
+     color:cancel.color,fontFamily:'inter',fontPixels:20,...bounds(cancel.button===1?36:72,217,218,23),
      textAlign:cancel.button===1?'left':'right',
      options:[{value:'true',mode:'text',text:(cancel.gesture==='triple'?'3× ':'')+translate(cancel.name)}],
      fallback:{hidden:true}},
@@ -258,7 +258,7 @@
  }
  function fitChargerLabel(label,width=126,size=22){
   const words=label.trim().split(/\s+/);
-  while(words.length>1&&panelLabelWidth(words.join(' '),size)>width)words.pop();
+  while(words.length>1&&panelLabelWidth(words.join(' '),size,fontMetrics.inter)>width)words.pop();
   return words.join(' ');
  }
  function energyChargerLink(state,panel,page){
@@ -428,7 +428,7 @@
   const source=(kind,terms)=>energyFlowSource(kind,terms.every(([key])=>energySensorSource(key))?terms:null);
   const bounds=(x,y,w,h)=>({x:x/3.2,y:y/2.4,width:w/3.2,boxHeight:h});
   const label=(name,x,y,w,h=18,fontPixels=15,textAlign='center')=>({type:'text',text:translate(name),fontPixels,
-   fontFamily:'roboto-condensed',color:look.text,textAlign,...bounds(x,y,w,h)});
+   fontFamily:'inter',color:look.text,textAlign,...bounds(x,y,w,h)});
   const icon=(face,x,y,size)=>({type:'icon',icon:face.icon,iconColor:face.color,...bounds(x,y,size,size)});
   const power=(kind,terms,x,y,w)=>({...label('—',x,y,w,22,19),type:'value',showUnit:false,
    valueFormat:'energy-flow-power',source:source(kind,terms)});
@@ -602,7 +602,7 @@
   const {power,level}=batteryRows(template.battery,look);
   const bounds=(x,y,width,height)=>({x:x/3.2,y:y/2.4,width:width/3.2,boxHeight:height});
   const label=(name,x,y,w,h,fontPixels,textAlign='center',color=look.text)=>({type:'text',text:translate(name),
-   fontFamily:'roboto-condensed',textAlign,fontPixels,color,...bounds(x,y,w,h)});
+   fontFamily:'inter',textAlign,fontPixels,color,...bounds(x,y,w,h)});
   const neutral='#536873';
   const {green,orange}=energyFlowColors;
   const arrows=[
@@ -664,7 +664,7 @@
   const source=key=>priceId+'|'+view+'_'+key+suffix;
   const bounds=(x,y,width,height)=>({x:x/3.2,y:y/2.4,width:width/3.2,boxHeight:height});
   const label=(text,x,y,width,height=20,fontPixels=15,textAlign='left',color=look.text)=>
-   ({type:'text',text,fontPixels,textAlign,color,fontFamily:'roboto-condensed',...bounds(x,y,width,height)});
+   ({type:'text',text,fontPixels,textAlign,color,fontFamily:'inter',...bounds(x,y,width,height)});
   const value=(field,element)=>({...element,type:'value',valueFormat:'raw',source:source(field),showUnit:false});
   const tabs=(keys||[]).filter(key=>key.chartTab);
   const hint=look.energyFaces.pricesIcon.glyph?
@@ -704,7 +704,7 @@
   const {titleIcon,gridImportIcon,gridExportIcon,solarIcon,todayIcon}=look.energyFaces;
   const heading=view==='solar'?solarIcon:view==='battery'?look.energyFaces.batteryIcon:titleIcon;
   const label=(text,x,y,width,extra={})=>({type:'text',text,x,y,width,boxHeight:27,
-   fontPixels:16,fontFamily:'roboto-condensed',color:look.text,...extra});
+   fontPixels:16,fontFamily:'inter',color:look.text,...extra});
   const installations=template.solar||[];
   const solar=installations.length>0;
   const total=(kind,field)=>solar&&installations.every(item=>item[field])?solarSource(kind,installations.map(item=>item[field])):null;
@@ -1681,9 +1681,9 @@
   }
   return right-left+(size<=22?3:0); // Reserve room for rounded bearings in the small hint atlas.
  }
- function fitOverviewName(value,width,singleSize,twoLineSize,minSize,truncate=false){
+ function fitOverviewName(value,width,singleSize,twoLineSize,minSize,truncate=false,metrics=fontMetrics){
   const name=cleanPanelLabel(value);
-  const fits=(line,size)=>Boolean(line)&&labelBytes(line)<=48&&panelLabelWidth(line,size)<=width-4;
+  const fits=(line,size)=>Boolean(line)&&labelBytes(line)<=48&&panelLabelWidth(line,size,metrics)<=width-4;
   if(fits(name,singleSize))return {lines:[name],size:singleSize};
   const split=index=>[name.slice(0,index).trimEnd(),name.slice(index).trimStart()];
   const wordBreaks=[...name.matchAll(/[ \u002D\u2010\u2011\u2012\u2013\u2014]/gu)]
@@ -1692,7 +1692,7 @@
    for(let size=twoLineSize;size>=minSize;size--){
     const fitting=candidates.filter(lines=>lines.every(line=>fits(line,size)));
     if(fitting.length){
-     const longest=lines=>Math.max(...lines.map(line=>panelLabelWidth(line,size)));
+     const longest=lines=>Math.max(...lines.map(line=>panelLabelWidth(line,size,metrics)));
      const lines=fitting.reduce((best,pair)=>longest(pair)<longest(best)?pair:best);
      return {lines,size};
     }
@@ -1741,7 +1741,7 @@
  }
  // Category and device labels share the same type scale for each tile density.
  const incidentDeviceTileLabel=(value,compact)=>fitIncidentLabel(value,122,
-  compact?12:lampOverviewStyle.nameSize,compact?fontMetrics:fontMetrics.roboto);
+  compact?12:lampOverviewStyle.nameSize,fontMetrics.inter);
  const incidentCategoryLabel=incidentDeviceTileLabel;
  // Fits the device name beside its icon on the detail page.
  function incidentDetailLabel(value){
@@ -1750,7 +1750,7 @@
    while(labelBytes(name)>53)name=name.slice(0,-1);
    name=name.trimEnd()+'…';
   }
-  return fitIncidentLabel(name,230,23);
+  return fitIncidentLabel(name,230,23,fontMetrics.inter);
  }
  /** Reflect the two blocks as units to retain reading order within multi-line names. */
  function deviceOverviewButtonLayout(value,kind,position){
@@ -1789,7 +1789,7 @@
  }
  function mediaOverviewCardLabel(value,nameSize=mediaStyle.nameSize){
   const width=lampCard(0).width-16;
-  const {lines,size}=fitOverviewName(value,width,nameSize,nameSize,14);
+  const {lines,size}=fitOverviewName(value,width,nameSize,nameSize,13,false,fontMetrics.inter);
   const single=lines.length===1;
   return {label:{x:8,y:single?44:40,width,height:single?24:20,size},lines};
  }

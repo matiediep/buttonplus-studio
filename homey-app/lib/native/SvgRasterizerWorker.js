@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {parentPort} = require('node:worker_threads');
 
-const fontPath=path.join(__dirname,'../../assets/roboto_semibold.ttf');
+const fontPath=path.join(__dirname,'../../settings/fonts/inter_text_semibold.ttf');
 let Engine, backend, wasm, fontBuffer;
 async function loadRenderer() {
   if (Engine) return;
@@ -24,7 +24,7 @@ async function raster(svg, width, height, background, exactSize = false, alpha =
   await loadRenderer();
   const font={loadSystemFonts:false};
   if (!exactSize) {
-    font.defaultFontFamily='Roboto';
+    font.defaultFontFamily='Inter';
     if (backend==='native') font.fontFiles=[fontPath];
     else font.fontBuffers=[fontBuffer??=fs.readFileSync(fontPath)];
   }

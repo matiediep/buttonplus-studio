@@ -1208,15 +1208,15 @@ test('headscreen values encode exact pixels, automatic fit and a right-hand icon
  validateState(state);
  main=await mainRecord('0.3.123');
  assert.equal(main.readUInt16LE(14),28);
- assert.equal(main.readUInt16LE(16),1<<14); // Roboto SemiBold with automatic sizing.
+ assert.equal(main.readUInt16LE(16),0); // Inter SemiBold with automatic sizing.
 
  state.screens[0].elements[0].underline=true;
  state.screens[0].elements[0].underlineColorId='bright-blue';
  validateState(state);
  main=await mainRecord('0.3.233');
- assert.equal(main.readUInt16LE(16),0x4000);
+ assert.equal(main.readUInt16LE(16),0);
  main=await mainRecord('0.3.234');
- assert.equal(main.readUInt16LE(16),0x6000);
+ assert.equal(main.readUInt16LE(16),0x2000);
  assert.deepEqual([...main.subarray(-3)],[0,0,255]);
 });
 
@@ -1361,8 +1361,8 @@ for(const [name,root] of [['Homey','..'],['Desktop','../../standalone-studio/ven
   vm.runInContext(fs.readFileSync(require.resolve(root+'/settings/button-module-ui.js'),'utf8'),context);
   vm.runInContext('resetModuleSide(editor.item,1)',context);
   assert.equal(module.right,'');
-  assert.equal(module.buttonLayouts[1].fontFamily,'roboto');
-  assert.equal(module.buttonLayouts[1].labelFontFamily,'roboto');
+  assert.equal(module.buttonLayouts[1].fontFamily,'inter-tight');
+  assert.equal(module.buttonLayouts[1].labelFontFamily,'inter-tight');
   assert.deepEqual([...module.topLabels],['KEUKEN','']);
   assert.deepEqual(module.actions,['toggle|lights|onoff','none']);
   assert.deepEqual(module.doubleActions,['none','none']);

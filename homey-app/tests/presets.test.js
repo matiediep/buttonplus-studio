@@ -105,7 +105,7 @@ test('device module drafts produce existing compiler actions and preserve the ch
   const draft = Faces.deviceModuleDraft(device, capability, layout, zone, text => text);
   assert.deepEqual(draft, desktop.deviceModuleDraft(device, capability, layout, zone, text => text));
   assert.deepEqual(draft.actions, actions);
-  assert(draft.buttonLayouts.every(layout => layout.fontFamily==='roboto' && layout.labelFontFamily==='roboto'));
+  assert(draft.buttonLayouts.every(layout => layout.fontFamily==='inter-tight' && layout.labelFontFamily==='inter-tight'));
   assert(draft.topLabels.every(label => Buffer.byteLength(label) <= 24));
   assert(draft.topLabels.some(label => label.startsWith('Één kamer')));
   assert.doesNotThrow(() => validateState({version:1,screens:[],panels:[],modules:[{...draft,id:'test'}]}));
@@ -118,8 +118,8 @@ test('device module drafts produce existing compiler actions and preserve the ch
   assert.equal(draft.measurements[side].source,'device|measure_temperature');
   assert.equal(draft.measurements[1-side],null);
   assert.equal(draft.measurements[side].unit,'');
-  assert.equal(draft.measurements[side].fontFamily,'roboto');
-  assert.equal(draft.measurements[side].labelFontFamily,'roboto');
+  assert.equal(draft.measurements[side].fontFamily,'inter-tight');
+  assert.equal(draft.measurements[side].labelFontFamily,'inter-tight');
   assert.doesNotThrow(() => validateState({version:1,screens:[],panels:[],modules:[{...draft,id:'test'}]}));
  }
  assert.deepEqual(Faces.deviceModuleLayouts({...onoff,getable:false}), ['switch-pair']);

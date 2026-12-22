@@ -14,7 +14,7 @@ const images = [...fs.readFileSync(path.join(__dirname, '../main/button_images.i
     .matchAll(/^BUTTON_IMAGE\(([a-z0-9_]+),/gm)].map(match => match[1]);
 
 function fontCode(object) {
-    const code = {inter:0,roboto:1,'roboto-condensed':2}[object.fontFamily ?? 'inter'];
+    const code = {inter:0,'inter-tight':3,roboto:1,'roboto-condensed':2}[object.fontFamily ?? 'inter'];
     assert(code !== undefined && (!code || ['text','mediaMap'].includes(object.type)), 'Kies een beschikbaar tekstlettertype');
     return code;
 }

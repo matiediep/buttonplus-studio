@@ -388,7 +388,7 @@ function lampFieldText(device,kind){
  return source.includes('|light_temperature.light.')?Math.round(value)+' K':Math.round(value*100)+'%';
 }
 
-const devicePageText=(text,x,y,width,fontPixels,color='#F3F7F8')=>({type:'text',text,x,y,width,fontPixels,fontFamily:'roboto-condensed',color});
+const devicePageText=(text,x,y,width,fontPixels,color='#F3F7F8')=>({type:'text',text,x,y,width,fontPixels,fontFamily:'inter',color});
 
 /** Builds the compact overview using the selected template's colors. */
 function lampOverviewElements(name,sheet,sheets,devices,status,look){
@@ -442,7 +442,7 @@ function lampOverviewMarkup(name,sheet,rooms,nextHint=false,layout='tiles',style
   ${nextHint?`<span class="visual-light-next" aria-hidden="true">${iconImage('next',style.next)}</span>`:''}</div>`;
 }
 
-const overviewNameFont=()=>DisplayModel.fontFamily({fontFamily:'roboto-condensed'}).em;
+const overviewNameFont=()=>DisplayModel.fontFamily({fontFamily:'inter'}).em;
 
 function mediaOverviewCardName(name,size){
  const {label,lines}=DevicePages.mediaOverviewCardLabel(name,size);
@@ -468,7 +468,7 @@ function lampDetailElements(fields,device){
  return fields.flatMap(field=>{
   const label=field.kind==='text'?field.text:lampFieldText(device,field.kind);
   return label===null?[]:[{type:'text',text:String(label||'—'),x:field.x,y:field.y,width:field.width,
-   height:Math.min(100-field.y,field.size*1.3/2.4),fontPixels:field.size,fontFamily:'roboto-condensed',color:field.color}];
+   height:Math.min(100-field.y,field.size*1.3/2.4),fontPixels:field.size,fontFamily:'inter',color:field.color}];
  });
 }
 
@@ -3823,7 +3823,7 @@ function devicePagePreview(p,pg,compact,interactive){
   const controls=[['',studioT('Aan / uit'),'power'],['',studioT('Minder'),'minus'],['',studioT('Meer'),'plus']];
   layout.actions.forEach((key,index)=>{if(item.actions[index]&&(index===0||dim))options[key]=controls[index];});
   if(item.level&&dim)elements.push({type:'value',source:item.level,x:4,y:63,width:90,
-   fontPixels:25,fontFamily:'roboto-condensed',unit:'%',rounding:0,color:look.text});
+   fontPixels:25,fontFamily:'inter',unit:'%',rounding:0,color:look.text});
  }else if(!item){
   currentDevices.forEach((device,index)=>{
    const on=isLamp&&lampOverviewRoom(device,'status').on;
@@ -3954,7 +3954,7 @@ function heatPreviewExample(id,name){
 function heatDetailElements(device,measured,target,style,mode){
  const layout=DevicePages.heatDetailLayout;
  const position=({x,y,width,height})=>({x:x*100/320,y:y*100/240,width:width*100/320,boxHeight:height});
- const label=(box,text,color)=>({...position(box),type:'text',text,color,fontFamily:'roboto-condensed',fontPixels:box.size,textAlign:box.textAlign});
+ const label=(box,text,color)=>({...position(box),type:'text',text,color,fontFamily:'inter',fontPixels:box.size,textAlign:box.textAlign});
  const reading=value=>Number.isFinite(value)?new Intl.NumberFormat(studioLanguage,{
   minimumFractionDigits:1,maximumFractionDigits:1,
  }).format(value)+' '+device.unit:'—';

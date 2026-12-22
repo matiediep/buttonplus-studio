@@ -146,14 +146,17 @@
     return '';
   }
   const validTextAlignment = value => value === undefined || TEXT_ALIGNMENTS.some(([id])=>id===value);
+  const INTER_TIGHT_BUILD = 376;
   const FONT_FAMILIES = [
-    {id:'roboto',name:'Roboto SemiBold',code:1,family:'Panel Roboto',em:2048/2400},
-    {id:'roboto-condensed',name:'Roboto Condensed SemiBold',code:2,family:'Panel Roboto Condensed',em:2048/2400},
-    {id:'inter',name:'Inter (bestaand)',code:0,family:'Panel Inter',em:2048/2478},
+    {id:'inter',name:'Inter SemiBold',code:0,family:'Panel Inter',em:2048/2478},
+    {id:'inter-tight',name:'Inter Tight SemiBold',code:3,family:'Panel Inter Tight',em:2048/2478},
   ];
-  function fontFamily(e) { return FONT_FAMILIES.find(f=>f.id===(e?.fontFamily || 'inter')) || FONT_FAMILIES[2]; }
-  function validFontFamily(id) { return id === undefined || FONT_FAMILIES.some(f=>f.id===id); }
-  function fontStyle(e) { const f=fontFamily(e); return `font-family:'${f.family}',Arial,sans-serif;--panel-font-em:${f.em}`; }
+  // Missing and legacy families use the default of the destination display.
+  function fontFamily(e,button=false) { return FONT_FAMILIES.find(f=>f.id===e?.fontFamily) || FONT_FAMILIES[button?1:0]; }
+  // Older decoders reject code 3, so use their original Inter face.
+  function buttonFontForBuild(build) { return build>=INTER_TIGHT_BUILD ? 'inter-tight' : 'inter'; }
+  function validFontFamily(id) { return id === undefined || id==='roboto' || id==='roboto-condensed' || FONT_FAMILIES.some(f=>f.id===id); }
+  function fontStyle(e,button=false) { const f=fontFamily(e,button); return `font-family:'${f.family}',Arial,sans-serif;--panel-font-em:${f.em}`; }
   function fontId(e) { return e.fontSize ?? (e.size >= 50 ? 3 : e.size >= 32 ? 2 : 1); }
   function font(e) { return FONTS.find(f => f.id === fontId(e)) || FONTS[0]; }
   function fontPixels(e) {
@@ -758,5 +761,5 @@
     return true;
   }
 
-  return {screenRectangle,defaultTextFit,fitTextRows,fitModes,validFit,isChargingPlanFormat,FONT_FAMILIES,fontFamily,validFontFamily,fontStyle,isMainDisplay,hasMainDisplayRgb,hasPanelRgb,detectedRgbConnectors,syncPanelBars,visibleOn,setHiddenOn,validScreenSvg,isShape,screenBackground,displayEntries,elements,editScreen,saveScreen,dateTimeOptions,topLabels,WIDTH,HEIGHT,FONTS,TEXT_ALIGNMENTS,validTextAlignment,elementSize,mainBox,UNIT_GROUPS,VARIABLE_SOURCE_ID,isReadableValue,sourceController,templateSourceController,MAX_ICON_VALUES,iconValueKey,checkIconValues,fontId,font,fontPixels,valueIconWidth,valueIconStackSize,normalize,position,screenDrag,screenResize,screenTextSize,fitScreenBox,screenSelectionBounds,screenSelectionGesture,buttonLayoutGesture,unit,unitSuffix,value,durationSeconds};
+  return {screenRectangle,defaultTextFit,fitTextRows,fitModes,validFit,isChargingPlanFormat,INTER_TIGHT_BUILD,buttonFontForBuild,FONT_FAMILIES,fontFamily,validFontFamily,fontStyle,isMainDisplay,hasMainDisplayRgb,hasPanelRgb,detectedRgbConnectors,syncPanelBars,visibleOn,setHiddenOn,validScreenSvg,isShape,screenBackground,displayEntries,elements,editScreen,saveScreen,dateTimeOptions,topLabels,WIDTH,HEIGHT,FONTS,TEXT_ALIGNMENTS,validTextAlignment,elementSize,mainBox,UNIT_GROUPS,VARIABLE_SOURCE_ID,isReadableValue,sourceController,templateSourceController,MAX_ICON_VALUES,iconValueKey,checkIconValues,fontId,font,fontPixels,valueIconWidth,valueIconStackSize,normalize,position,screenDrag,screenResize,screenTextSize,fitScreenBox,screenSelectionBounds,screenSelectionGesture,buttonLayoutGesture,unit,unitSuffix,value,durationSeconds};
 });

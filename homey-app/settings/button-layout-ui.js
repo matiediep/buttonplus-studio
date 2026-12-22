@@ -6,7 +6,7 @@ function iconTile(id,color,target,label='Icoon wijzigen',mark=false) {
 }
 
 function buttonFontFamilyField(value, attributes) {
- return `<label class="field"><span>${studioT('Lettertype')}</span><select ${attributes}>${DisplayModel.FONT_FAMILIES.map(f=>`<option value="${f.id}" ${DisplayModel.fontFamily(value).id===f.id?'selected':''}>${esc(studioT(f.name))}</option>`).join('')}</select></label>`;
+ return `<label class="field"><span>${studioT('Lettertype')}</span><select ${attributes}>${DisplayModel.FONT_FAMILIES.map(f=>`<option value="${f.id}" ${DisplayModel.fontFamily(value,true).id===f.id?'selected':''}>${esc(studioT(f.name))}</option>`).join('')}</select></label>`;
 }
 // Shared controls for screen objects, module faces, readings and top labels.
 function textFitFields(object,target,key='textFit') {
@@ -773,7 +773,7 @@ function freeFieldStyle(object) {
  const {x,y,width,height,size}=object;
  const color=ColorPalette.fieldColor(state,object);
  const px=Number.isInteger(size)?size:Math.min(height,width);
- return `left:${x/1.6}%;top:${y/0.8}%;width:${width/1.6}%;height:${height/0.8}%;--face-size:${px/1.6}cqw;${DisplayModel.fontStyle(object)};color:${color}`;
+ return `left:${x/1.6}%;top:${y/0.8}%;width:${width/1.6}%;height:${height/0.8}%;--face-size:${px/1.6}cqw;${DisplayModel.fontStyle(object,true)};color:${color}`;
 }
 
 function freeFieldContent(object) {

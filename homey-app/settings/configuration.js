@@ -1322,7 +1322,7 @@ function customIconConfigurationView(panels=configuration.panels) {
  const supported=panels.filter(panel=>panel.peerId?panel.iconReadback===true:panel.available!==false &&
   Number(/^0\.3\.(\d+)$/.exec(panel.firmware||'')?.[1])>=CustomIcons.MIN_BUILD);
  return `<div class="configuration-section-heading"><h2>${studioT('Eigen iconen')}</h2>
-  <p>${studioT('Gebruik statische SVG Tiny 1.2-iconen tot 16 KiB. Eigen kleuren en verlopen blijven behouden. Tekst wordt Roboto SemiBold-vectoren. Voor plaatsing is firmware 0.3.125 vereist.')}</p></div>
+  <p>${studioT('Gebruik statische SVG Tiny 1.2-iconen tot 16 KiB. Eigen kleuren en verlopen blijven behouden. Tekst wordt Inter SemiBold-vectoren. Voor plaatsing is firmware 0.3.125 vereist.')}</p></div>
   <section class="box configuration-card custom-icons">
    <label class="field"><span>${studioT('Icoonnaam bij één bestand (optioneel)')}</span><input id="custom-icon-name" maxlength="80" ${customIconsBusy?'disabled':''}></label>
    <input id="custom-icon-file" type="file" accept=".svg,image/svg+xml" multiple hidden>

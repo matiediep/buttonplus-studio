@@ -41,7 +41,7 @@ console.log('Encoder: five layouts, mixed actions, large dual layouts and invali
 
 fs.writeFileSync(`${out}/fonts.bin`,encode(1,{3:{type:5,objects:[
  {type:'text',text:'Roboto',fontFamily:'roboto',x:0,y:0,width:160,height:23,size:18,color:'#FFFFFF'},
- {type:'text',text:'12:34',valueId:42,fontFamily:'roboto-condensed',x:0,y:23,width:160,height:57,size:32,color:'#FFFFFF'}]}}));
+ {type:'text',text:'12:34',valueId:42,fontFamily:'inter-tight',x:0,y:23,width:160,height:57,size:32,color:'#FFFFFF'}]}}));
 
 const moreFace={type:'mediaMap',valueId:143,fallback:{hidden:true},x:4,width:152,color:'#B7C8D0'};
 fs.writeFileSync(`${out}/conditional-more.bin`,encode(2,{3:{type:5,objects:[

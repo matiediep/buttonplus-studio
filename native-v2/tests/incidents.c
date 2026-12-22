@@ -672,7 +672,7 @@ int main(int argc,char **argv){
     assert(panel_incidents_receive(wire,bytes,200));
     test_generation(2,200);
     assert(panel_incidents_objects(2,objects,&background)==14);
-    assert(objects[0].font_family==2 && objects[0].size==21);
+    assert(objects[0].font_family==0 && objects[0].size==21);
     // v4 uses the same icons on the display and buttons and validates all optional bytes.
     layout[0]=0x84|INCIDENT_CONFIG_LABEL_TOP;
     layout_size=INCIDENT_ICONS_CONFIG_SIZE;
@@ -701,14 +701,14 @@ int main(int argc,char **argv){
     assert(objects[5].x+objects[5].width==163+138-8 && objects[5].y==objects[2].y);
     for(unsigned i=2;i<=11;i+=3) {
         assert(objects[i].color.red==255 && objects[i].color.green==209 && objects[i].color.blue==123);
-        assert(objects[i].font_family==2);
-        assert(objects[i+1].type==INCIDENT_TILE_NAME && objects[i+1].font_family==1 && objects[i+1].size==17);
+        assert(objects[i].font_family==0);
+        assert(objects[i+1].type==INCIDENT_TILE_NAME && objects[i+1].font_family==0 && objects[i+1].size==17);
     }
     assert(objects[6].y==objects[3].y && objects[6].height==objects[3].height && objects[6].size==objects[3].size);
     assert(!strcmp(objects[3].text,"Onbeschikbaar") && objects[3].text_alignment==FONT_ALIGN_CENTER);
     assert(objects[3].type==INCIDENT_TILE_NAME && objects[3].width==122 && objects[3].y>objects[1].y+objects[1].height);
     assert(objects[4].icon==texture_find_icon("battery-25") && !strcmp(objects[5].text,"1"));
-    assert(objects[13].text_alignment==FONT_ALIGN_RIGHT && objects[13].y==17 && objects[13].font_family==2);
+    assert(objects[13].text_alignment==FONT_ALIGN_RIGHT && objects[13].y==17 && objects[13].font_family==0);
     assert(objects[13].x+objects[13].width==301 && !strcmp(objects[13].text,"1 / 2"));
     const button_view *back=panel_incidents_button(2,8);
     assert(back->type==VIEW_ICON && back->icon==texture_find_icon("back") && !back->label[0]);
@@ -730,7 +730,7 @@ int main(int argc,char **argv){
     assert(objects[1].icon==texture_find_icon("door") && objects[1].x==27);
     assert(panel_incidents_button(2,3)->icon==objects[1].icon);
     assert(!strcmp(objects[2].text,"15%") && objects[2].text_alignment==FONT_ALIGN_RIGHT);
-    assert(objects[3].type==INCIDENT_DEVICE_NAME && objects[3].text_alignment==FONT_ALIGN_LEFT && objects[3].font_family==1);
+    assert(objects[3].type==INCIDENT_DEVICE_NAME && objects[3].text_alignment==FONT_ALIGN_LEFT && objects[3].font_family==0);
     assert(panel_incidents_click(2,3,&destination));
     assert(panel_incidents_objects(2,objects,&background)==7);
     assert(!strcmp(objects[0].text,"Batterij laag"));
@@ -751,7 +751,7 @@ int main(int argc,char **argv){
     assert(objects[4].type==MAIN_OVERLAY_RECT && objects[4].height==1);
     assert(!strcmp(objects[5].text,"Batterij") && objects[5].size==21);
     assert(!strcmp(objects[6].text,"15%") && objects[6].text_alignment==FONT_ALIGN_RIGHT);
-    assert(objects[6].x+objects[6].width==289 && objects[6].y==164 && objects[6].font_family==2 && objects[6].size==34);
+    assert(objects[6].x+objects[6].width==289 && objects[6].y==164 && objects[6].font_family==0 && objects[6].size==34);
     assert(objects[6].color.red==255 && objects[6].color.green==209 && objects[6].color.blue==123);
     send_dismissal = false;
     assert(panel_incidents_click(2,3,&destination));

@@ -1,5 +1,5 @@
 'use strict';
-const {encodeMain,encodeButtons}=require('./encode-views');
+const {encodeMain,encodeButtons:encodePanelButtons}=require('./encode-views');
 const OVERVIEW_STATUS_LEDS_BUILD = 199;
 const LIVE_MEDIA_OVERVIEW_BUILD = 329;
 const MEDIA_VOLUME_FEEDBACK_BUILD = 349;
@@ -8,7 +8,7 @@ const Pages=require('../../settings/device-pages');
 const Faces=require('../../settings/button-faces');
 const Display=require('../../settings/display-model');
 const ValueLayouts=require('../../settings/value-layouts');
-const {glyphs}=require('../../settings/custom-icon-font');
+const {inter:{glyphs,span}}=require('../../settings/panel-font-metrics');
 
 const MEDIA_PLAYBACK_BUTTON_BUILD=181;
 const FAVORITE_COUNTER_BUILD=181;
@@ -23,7 +23,7 @@ const labels={
 };
 const white='#FFFFFF',accent='#9DE8C9',backColor='#FFC38D';
 const text=(x,y,width,height,copy,color=white,valueId)=>({type:'text',x,y,width,height,size:'auto',
-  fontFamily:'roboto-condensed',color,text:copy,valueId});
+  color,text:copy,valueId});
 const positionedText=({x,y,width,height,...style},copy,color,valueId)=>({...text(x,y,width,height,copy,color,valueId),...style});
 const key=(icon,label,color=accent)=>({type:2,size:'auto',icon,label,labelColor:color,color});
 function labelWithin(value,fallback,limit){
@@ -38,9 +38,8 @@ function labelWithin(value,fallback,limit){
  return label||fallback;
 }
 function cardTitle(title,width,size=Pages.lampOverviewStyle.nameSize){
- // Roboto SemiBold has a 2400-unit ascender-to-descender height.
- const budget=(width-6)*2400/size;
- const advance=char=>(glyphs[char]||glyphs['?'])[0];
+ const budget=(width-6)*span/size;
+ const advance=char=>(glyphs[char.codePointAt(0)]||glyphs[63])[0];
  let remaining=budget;
  for(const char of title)remaining-=advance(char);
  if(remaining>=0)return title;
@@ -75,6 +74,8 @@ function lampCardImage(on,template,state){
 function wireForList({sceneController,page,pages,number,bars,priorCount,wide,binding,language,template,detailTemplate,firmwareBuild,cardImages=[],heatArc,heatActivities={},overviewShortcut,favoriteArt=()=>0,state,wireIcon=icon=>icon}){
  const lang=language?.split('-')[0];
  const [title,on,off,toggle,less,more,back,level]=labels[lang]||labels.en;
+ // All generated button layouts use the same firmware-dependent typeface.
+ const encodeButtons=(page,views,count)=>encodePanelButtons(page,views,count,Display.buttonFontForBuild(firmwareBuild));
  const panel={count:bars.length,barSlots:bars.map(connector=>connector.id),sortedCoverPresets:firmwareBuild>=366};
  const layout=Pages.layout(panel);
  const lamp=template.kind==='lamp',media=template.kind==='media',heat=template.kind==='heat',cover=template.kind==='cover';

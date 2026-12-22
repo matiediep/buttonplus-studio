@@ -50,9 +50,9 @@ async function prepareSvg(source) {
     const options = {
         background: '#080c10',
         font: {
-            fontBuffers: [fs.readFileSync(path.join(__dirname, '../assets/roboto_semibold.ttf'))],
-            defaultFontFamily: 'Roboto',
-            sansSerifFamily: 'Roboto',
+            fontBuffers: [fs.readFileSync(path.join(__dirname, '../assets/inter_text_semibold.ttf'))],
+            defaultFontFamily: 'Inter',
+            sansSerifFamily: 'Inter',
         },
     };
     const original = new Resvg(svg, options);

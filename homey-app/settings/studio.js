@@ -373,7 +373,7 @@ function panelTextLayout(value, width, height, font, alignment, pixels) {
  const left=alignment==='center'?Math.trunc((width-ink.width)/2):
   alignment==='right'?width-inset-ink.width:inset;
  // Match the hhea ascent and descent of the bundled fonts and the firmware's row origin.
- const ascent=font.id==='inter'?1984/2478:1900/2400;
+ const ascent=1984/2478;
  const baseline=Math.floor((height-size)/2)+Math.round(size*ascent);
  const centered=Math.trunc((height-ink.height)/2)-ink.top;
  const y=pixels==='auto'||ink.height>height?centered:Math.max(-ink.top,Math.min(height-ink.height-ink.top,baseline));
@@ -403,7 +403,7 @@ function fittedSpans(value,width,height,font,alignment,pixels,fit) {
 // Reserve icon space before fitting the same field on either display.
 function fittedPreview(e,value,box,color,button=false) {
  if(!box.width||!box.height)return '';
- const font=DisplayModel.fontFamily(e),alignment=DisplayModel.validTextAlignment(e.textAlign)&&e.textAlign||(button?'center':'left');
+ const font=DisplayModel.fontFamily(e,button),alignment=DisplayModel.validTextAlignment(e.textAlign)&&e.textAlign||(button?'center':'left');
  const pixels=button?e.size??'auto':DisplayModel.fontPixels(e);
  const position=e.textIcon?e.textIconPosition:e.valueIconPosition;
  const stack=e.valueIcon?DisplayModel.valueIconStackSize(box,position):0;
@@ -414,7 +414,7 @@ function fittedPreview(e,value,box,color,button=false) {
  const legacy=!e.textFit?panelTextLayout(value,width,height,font,alignment,pixels):null;
  const direction=stack?'column':'row',reverse=['after','below'].includes(position)?'-reverse':'';
  loadPanelPreviewFont(font);
- return `<span class="fitted-copy" style="color:${esc(color||'currentColor')};${DisplayModel.fontStyle(e)};flex-direction:${direction}${reverse}">
+ return `<span class="fitted-copy" style="color:${esc(color||'currentColor')};${DisplayModel.fontStyle(e,button)};flex-direction:${direction}${reverse}">
   ${icon?`<span class="fit-icon" style="width:${side*100/box.width}%;height:${side*100/box.height}%">${icon}</span>`:''}
   <svg class="panel-text-preview" viewBox="0 0 ${width} ${height}" ${legacy?'':`data-fit="${esc(JSON.stringify(e.textFit))}"`}
    data-full="${esc(value)}" data-font-family="${font.id}" data-alignment="${alignment}" data-pixels="${esc(pixels)}"
@@ -733,7 +733,7 @@ function releaseUnusedInfoAssets(keepLoadingPreview=false){
 
 async function ensureVisualExamples(){
  if(visualExamplesReady())return;
- const file='visual-examples.js?v=studio-combined-media-weather-heat-478';
+ const file='visual-examples.js?v=panel-inter-376';
  try{
   await loadStudioAsset(file);
   if(!visualExamplesReady())throw Error(studioT('Studio kon niet laden:')+' '+file);
@@ -784,10 +784,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=cooling-white').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=panel-inter-376').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=cooling-white'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=panel-inter-376'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){
@@ -1916,7 +1916,7 @@ case'remove-text-icon':{
  break;
 }case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'screen-multiselect':if(!editor)return;editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection(editor.inlineScreen?[screenSelection().at(-1)]:[]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
  const draft=editor;
- const fontFamily='roboto';
+ const fontFamily='inter';
  if(document.fonts){
   const font=DisplayModel.fontFamily({fontFamily});
   try{await document.fonts.load(`600 16px "${font.family}"`);}catch{}
@@ -2019,7 +2019,7 @@ document.addEventListener('input',e=>{let t=e.target;
  else if(key==='allScreens')el[key]=t.checked;
  else if(key==='fontFamily'){el.fontFamily=t.value;fitAutoScreenTextBox(el);redrawEditorAt('[data-prop="fontFamily"]');return;}
  else if(key==='fontSize'){
-  if(t.value==='auto'){el.fontPixels='auto';el.fontFamily??='roboto';}
+  if(t.value==='auto'){el.fontPixels='auto';el.fontFamily??='inter';}
   else if (t.value==='pixels') el.fontPixels=DisplayModel.font(el).value;
   else {el.fontSize=Number(t.value);delete el.fontPixels;}
   if(el.fontPixels==='auto')fitAutoScreenTextBox(el);
@@ -2488,7 +2488,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
    ${key}
    <${screen} class="mini-screen${background?' has-background':''}" ${screenAttrs} style="--layout-label-color:${esc(shortcut?.labelColor || !ButtonFaces.isMeasurement(module,side) && ColorPalette.fieldColor(state,module?.buttonLayouts?.[side],'labelColor','') || '')}">
      ${backgroundImage(background,'mini-screen-background')}
-     ${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
+     ${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont,true)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
      <span class="mini-bottom">${shortcut?shortcutIconPreview(module,side,shortcut):module ? moduleFace(module, side) : '—'}</span>
    </${screen}>
  </div>`;
@@ -2505,7 +2505,7 @@ function moduleFace(module, side) {
   const {text,color}=measurementPreview(measure);
   if(measure.textFit&&!measure.media)return fittedPreview(measure,text,{width:160,height:ButtonFaces.topLabel(module,side)?57:80},color||ColorPalette.fieldColor(state,measure,'textColor'),true);
   const size = Number.isInteger(measure.size) ? `font-size:calc(${measure.size/1.6}cqw * var(--panel-font-em));` : '';
-  return `<span style="${DisplayModel.fontStyle(measure)};${size}color:${esc(color || ColorPalette.fieldColor(state,measure,'textColor'))}">${previewValueIcon(measure.valueIcon)}${esc(text)}</span>`;
+  return `<span style="${DisplayModel.fontStyle(measure,true)};${size}color:${esc(color || ColorPalette.fieldColor(state,measure,'textColor'))}">${previewValueIcon(measure.valueIcon)}${esc(text)}</span>`;
  }
  const layout = module?.buttonLayouts?.[side];
  if (layout?.type === 5) return freeButtonPreview(layout);
@@ -2518,7 +2518,7 @@ function moduleFace(module, side) {
 function fixedFacePreview(layout,face,labeled) {
  const pixels = Number.isInteger(layout?.size) ? layout.size : IconLibrary.dimmerButtonSize(face.icon,labeled);
  const size = pixels ? `--face-size:${pixels/1.6}cqw;` : '';
- return `<span class="mini-face-content" style="${DisplayModel.fontStyle(layout)};${size}color:${esc(face.color || '#FFFFFF')}">${face.icon ? iconImage(face.icon, face.color) : esc(face.text)}</span>`;
+ return `<span class="mini-face-content" style="${DisplayModel.fontStyle(layout,true)};${size}color:${esc(face.color || '#FFFFFF')}">${face.icon ? iconImage(face.icon, face.color) : esc(face.text)}</span>`;
 }
 
 function refreshButtonIcons(side, mode) {

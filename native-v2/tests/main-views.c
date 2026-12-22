@@ -307,7 +307,8 @@ int main(int argc,char **argv) {
     assert(main_views_object(0,&o) && o.font_family==1 && o.size==20);
     assert(main_views_object(1,&o) && o.font_family==2 && o.size==32 && o.value_id==42);
     for(size_t i=0;i<font_bytes;++i) assert(main_views_save(fonts,i,2)==ESP_ERR_INVALID_ARG);
-    fonts[17]=0xc0;assert(main_views_save(fonts,font_bytes,2)==ESP_ERR_INVALID_ARG);
+    fonts[17]=0xc0;assert(main_views_save(fonts,font_bytes,2)==ESP_OK);main_views_select(1);
+    assert(main_views_object(0,&o) && o.font_family==3 && o.size==20);
     check_status_colors();
     uint8_t chart[] = {1,1,0,0,0,1,1,7,0,0,0,0,32,1,114,0,0,0,64,169,255,77};
     assert(main_views_save(chart,sizeof(chart),1)==ESP_OK);main_views_select(1);

@@ -1,5 +1,8 @@
 #pragma once
 
+// Font codes 1 and 2 from older designs follow the screen default.
+enum { PANEL_FONT_INTER_TIGHT = 3 };
+
 #include <stdbool.h>
 #include "button_views.h"
 #include "esp_err.h"

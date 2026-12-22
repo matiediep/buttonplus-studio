@@ -121,7 +121,7 @@
   const initialHomeReturn=(newPanel??!previous)?defaultHomeReturnSeconds(firmware):undefined;
   const homeReturnSeconds=previous?.homeReturnSeconds??initialHomeReturn;
   const build=firmwareBuild(firmware);
-  const fontFamily=build>=123?'roboto-condensed':'inter';
+  const fontFamily='inter';
   const colors=key=>Palette.defaultId(state,key);
   const home='home-'+id;
   let prefix='starter-'+id+'-';

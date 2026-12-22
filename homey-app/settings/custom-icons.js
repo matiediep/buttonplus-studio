@@ -9,7 +9,7 @@
  const FORMAT_ERROR='De SVG bevat een ongeldige of niet-ondersteunde instelling. Exporteer het icoon opnieuw als statische SVG Tiny 1.2.';
  const XML_ERROR='De SVG-opmaak is ongeldig. Controleer of de tags en aanhalingstekens correct zijn afgesloten.';
  const animationTags=new Set(['animate','animateColor','animateMotion','animateTransform','animation','discard','mpath','set']);
- const TEXT_ERROR='SVG-tekst gebruikt Roboto SemiBold. Zet andere lettertypen of niet-ondersteunde tekst naar vectorpaden om.';
+ const TEXT_ERROR='SVG-tekst gebruikt Inter SemiBold. Zet andere lettertypen of niet-ondersteunde tekst naar vectorpaden om.';
  const idPattern=/^custom-[a-f0-9]{64}$/;
  const header='<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny" width="96" height="96" viewBox="';
  const number='[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?',numeric=new RegExp('^'+number+'$');
@@ -150,7 +150,7 @@
   }
   function fontStyle(attrs,inherited){
    const font={...inherited};for(const k of fontKeys)if(attrs[k]!==undefined)font[k]=attrs[k];
-   if(font['font-family']!==undefined&&!/^(Roboto(?: SemiBold)?|sans-serif)$/.test(font['font-family'])||font['font-weight']!==undefined&&!/^(normal|600)$/.test(font['font-weight'])||font['font-style']!==undefined&&font['font-style']!=='normal')textFail();
+   if(font['font-family']!==undefined&&!/^((?:Inter|Roboto)(?: SemiBold)?|sans-serif)$/.test(font['font-family'])||font['font-weight']!==undefined&&!/^(normal|600)$/.test(font['font-weight'])||font['font-style']!==undefined&&font['font-style']!=='normal')textFail();
    if(font['font-size']!==undefined){const value=font['font-size'].replace(/px$/,'');if(!numeric.test(value)||+value<=0||+value>320)textFail();font['font-size']=String(+value);}
    if(font['text-anchor']!==undefined&&!/^(start|middle|end)$/.test(font['text-anchor']))textFail();return font;
   }

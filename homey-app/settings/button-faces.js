@@ -113,7 +113,7 @@
   const isIconLayout = type => type === 2 || type === 3;
   const hasLabel = type => type === 3 || type === 4;
   const maxSize = type => type === 5 ? 160 : hasLabel(type) ? 50 : 72;
-  const defaultFontFamily = 'roboto';
+  const defaultFontFamily = 'inter-tight';
   function newLayout(type = 1) {
     return {type,size:'auto',fontFamily:defaultFontFamily,labelFontFamily:defaultFontFamily};
   }

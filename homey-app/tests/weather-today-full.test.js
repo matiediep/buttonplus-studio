@@ -28,7 +28,7 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   const selected=source(fixture());assert.equal(selected.details.length,6);assert(W.available(selected).some(l=>l.id==='today-full'));
   for(const [lang,humidity,rain]of [['nl','Vocht nu','Regenkans'],['en','Humidity now','Rain chance'],['fr','Humid. act.','Risque pluie']]){
    const elements=W.elements(selected,'today-full','relative',{langCode:lang});assert.equal(elements.length,18);
-   assert(elements.some(e=>e.text===humidity));assert(elements.some(e=>e.text===rain));assert(elements.every(e=>e.fontFamily==='roboto-condensed'));
+   assert(elements.some(e=>e.text===humidity));assert(elements.some(e=>e.text===rain));assert(elements.every(e=>e.fontFamily==='inter'));
    for(const e of elements){const box=D.elementSize(e);assert(e.x>=0&&e.y>=0);assert(e.x*3.2+box.width<=321);assert(e.y*2.4+box.height<=241);}
    const compiled=await compileDesign(state(elements),'p',{info:{firmware:'0.3.129',connectors:[{id:0,type:2},{id:1,type:1}]}});
    assert(compiled.values.some(v=>v.source.endsWith('|expected_today_uv_index')));assert(compiled.values.some(v=>v.source.endsWith('|humidity')));

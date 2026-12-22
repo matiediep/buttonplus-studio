@@ -20,7 +20,7 @@ function pickLayoutSource(opener, applyChoice) {
 
 // A bare reading uses the same dimensions for every source.
 function plainScreenValue(source){
- return {type:'value',source,text:'',x:10,y:45,width:45,boxHeight:52,fontFamily:'roboto',fontPixels:'auto',align:1,showUnit:true};
+ return {type:'value',source,text:'',x:10,y:45,width:45,boxHeight:52,fontFamily:'inter',fontPixels:'auto',align:1,showUnit:true};
 }
 
 // MQTT topics are configured in the object editor before a reading is available.

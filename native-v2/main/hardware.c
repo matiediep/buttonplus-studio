@@ -14,7 +14,6 @@
 #include "font_fit.h"
 #include "pixel_geometry.h"
 #include "clock_text.h"
-#include "miniz.h"
 #include "button_views.h"
 #include "main_views.h"
 #include "shared_values.h"
@@ -48,12 +47,9 @@ static const char *TAG = "hardware";
 extern const unsigned char probe_ttf[] asm("_binary_inter_text_semibold_ttf_start");
 extern const uint8_t small_font_hints[] asm("_binary_inter_text_small_hints_start");
 extern const uint8_t small_font_hints_end[] asm("_binary_inter_text_small_hints_end");
-extern const unsigned char roboto_ttf[] asm("_binary_roboto_semibold_ttf_start");
-extern const unsigned char condensed_ttf[] asm("_binary_roboto_condensed_semibold_ttf_start");
-extern const uint8_t roboto_hints[] asm("_binary_roboto_small_hints_z_start");
-extern const uint8_t roboto_hints_end[] asm("_binary_roboto_small_hints_z_end");
-extern const uint8_t condensed_hints[] asm("_binary_roboto_condensed_small_hints_z_start");
-extern const uint8_t condensed_hints_end[] asm("_binary_roboto_condensed_small_hints_z_end");
+extern const unsigned char tight_ttf[] asm("_binary_inter_tight_semibold_ttf_start");
+extern const uint8_t tight_hints[] asm("_binary_inter_tight_small_hints_start");
+extern const uint8_t tight_hints_end[] asm("_binary_inter_tight_small_hints_end");
 static void start_font_worker(void);
 static i2c_master_bus_handle_t modules_bus, sensors_bus;
 static i2c_master_dev_handle_t modules[HARDWARE_SLOT_COUNT];
@@ -655,48 +651,15 @@ static SemaphoreHandle_t font_access;
 static const text_job *pending_text;
 static text_result completed_text;
 
-// Expand each new font atlas once in PSRAM; keep all 8–22 px hinted glyphs.
-static uint8_t *expanded_font_hints[2];
-static bool font_hints_attempted[2];
-static const uint8_t *select_font_hints(unsigned family, size_t *bytes) {
-    if (!family) {
-        *bytes=(uintptr_t)small_font_hints_end-(uintptr_t)small_font_hints;
-        return small_font_hints;
-    }
-    const unsigned index=family-1;
-    const uint8_t *data=index ? condensed_hints : roboto_hints;
-    const uint8_t *end=index ? condensed_hints_end : roboto_hints_end;
-    const size_t size=data[0] | (size_t)data[1]<<8 | (size_t)data[2]<<16 | (size_t)data[3]<<24;
-    if (!font_hints_attempted[index]) {
-        font_hints_attempted[index]=true;
-        uint8_t *atlas=heap_caps_malloc(size,MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-        // The ROM mem-to-mem helper places the large inflater on the caller's
-        // stack. The font worker has 4 KiB; keep that state in PSRAM instead.
-        tinfl_decompressor *decoder=heap_caps_malloc(sizeof(*decoder),MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-        size_t input_bytes=end-data-4,output_bytes=size;
-        tinfl_status status=TINFL_STATUS_FAILED;
-        if (atlas && decoder) {
-            tinfl_init(decoder);
-            status=tinfl_decompress(decoder,data+4,&input_bytes,atlas,atlas,&output_bytes,
-                TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF);
-        }
-        free(decoder);
-        if (status==TINFL_STATUS_DONE && output_bytes==size && input_bytes==(size_t)(end-data-4))
-            expanded_font_hints[index]=atlas;
-        else free(atlas); // TrueType rastering remains available when PSRAM is exhausted.
-    }
-    *bytes=expanded_font_hints[index] ? size : 0;
-    return expanded_font_hints[index];
-}
-
 static text_result rasterize(const text_job *job) {
     text_result result = {0};
     const text_box *box = &job->box;
     if (!box->text) return result;
-    const unsigned char *ttf = job->font_family == 1 ? roboto_ttf : job->font_family == 2 ? condensed_ttf : probe_ttf;
-    size_t hint_bytes;
-    const uint8_t *hints=select_font_hints(job->font_family,&hint_bytes);
-    font_fit_use_hints(ttf,hints,hint_bytes);
+    const bool tight = job->font_family == PANEL_FONT_INTER_TIGHT;
+    const unsigned char *ttf = tight ? tight_ttf : probe_ttf;
+    const uint8_t *hints = tight ? tight_hints : small_font_hints;
+    const uint8_t *end = tight ? tight_hints_end : small_font_hints_end;
+    font_fit_use_hints(ttf, hints, (uintptr_t)end - (uintptr_t)hints);
     int error;
     if (job->text_fit)
         error = font_fit_layout(&result.mask,ttf,box->text,box->width,box->height,job->size,job->alignment,job->text_fit);

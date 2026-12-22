@@ -18,7 +18,7 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   const source=W.sources({devices:[fixture()]})[0];
   for(const layout of W.available(source).filter(l=>l.quarterMetrics)){
    const elements=W.elements(source,layout.id,'relative',{langCode:'nl'});assert.equal(elements.length,7);const q=layout.quarterMetrics;
-   for(const e of elements){const box=D.elementSize(e);assert.equal(e.fontFamily,'roboto-condensed');assert(e.x>=q.x&&e.y>=q.y);assert(e.x*3.2+box.width<=(q.x+48)*3.2+1);assert(e.y*2.4+box.height<=(q.y+48)*2.4+1);}
+   for(const e of elements){const box=D.elementSize(e);assert.equal(e.fontFamily,'inter');assert(e.x>=q.x&&e.y>=q.y);assert(e.x*3.2+box.width<=(q.x+48)*3.2+1);assert(e.y*2.4+box.height<=(q.y+48)*2.4+1);}
    const chance=elements.find(e=>e.source==='forecast|expected_today_precipitation');assert.equal(chance.unit,'%');assert.equal(D.value(chance,{value:0,type:'number'}),'0');
    const compiled=await compileDesign(state(elements),'p',{info:{firmware:'0.3.129',connectors:[{id:0,type:2},{id:1,type:1}]}});
    assert(compiled.values.some(v=>v.source.endsWith('|expected_today_precipitation')));
