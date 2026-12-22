@@ -2321,10 +2321,10 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .module-assignments span{color:#53656a}
 [data-module-sections]{display:grid;gap:12px;min-width:0}
 [data-module-sections] .page-appearance-grid{margin:0}
-/* Keep tile display and colours in one continuous accordion. */
-[data-compose-options]:has(> .screen-editor-sections [name="cover-overview"]){row-gap:0}
-#app [data-compose-options] > .screen-editor-sections:has([name="cover-overview"]){border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
-#app [data-compose-options]:has([name="cover-overview"]) > [data-module-sections] > .screen-editor-sections{border-top-left-radius:0;border-top-right-radius:0}
+/* Keep layout controls and colours in one continuous accordion. */
+[data-compose-options]:has(> .screen-editor-sections :is([name="cover-overview"],[name="waste-large-text"])){row-gap:0}
+#app [data-compose-options] > .screen-editor-sections:has(:is([name="cover-overview"],[name="waste-large-text"])){border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+#app [data-compose-options]:has(:is([name="cover-overview"],[name="waste-large-text"])) > [data-module-sections] > .screen-editor-sections{border-top-left-radius:0;border-top-right-radius:0}
 [data-module-source] :is(.field,.page-device-settings){min-width:0}
 [data-module-source] .page-device-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
 [data-module-source] [data-weather-page-source-name]{overflow-wrap:anywhere}

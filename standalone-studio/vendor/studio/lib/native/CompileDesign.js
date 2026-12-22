@@ -278,8 +278,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       wasteOverflows.set(page.id,{id:overflow,button:next});
 
       scheduleViews.set(page.id,[{button:back,gesture:'click',
-        icon:'back',color:'#FFC38D',back:true},
-        {button:next,gesture:'click',icon:'next',color:look.off,label:translate('Meer'),overflowSource:Waste.overflowSource(template)}]);
+        icon:look.backIcon||'back',color:'#FFC38D',back:true},
+        {button:next,gesture:'click',icon:look.moreIcon||'next',color:look.off,label:translate('Meer…'),overflowSource:Waste.overflowSource(template)}]);
       return {...page,screen:id};
     }
     if(template?.kind==='charger'){

@@ -17,7 +17,7 @@ for(const edition of editions){
   const pg={id:'a',name:'Thuis',enabled:true,modules:['m',null]};
   const p={id:'p',count:2,barSlots:[1,3],pages:[pg,{...pg,id:'b',name:'Zolder',modules:[]}]};
   const state={panels:[p],screens:[],modules:[{id:'m',name:'Keuken'}],pageTemplates:[]};
-  const ui=vm.createContext({WeatherTemplates:require(file("weather-templates")),IconLibrary:require(file("icon-library")),DevicePages,DisplayModel,TextEncoder,TextDecoder,structuredClone,state,selected:-1,ScreenObjects:require(file('screen-objects')),
+  const ui=vm.createContext({WasteTemplates:require(file('waste-templates')),WeatherTemplates:require(file("weather-templates")),IconLibrary:require(file("icon-library")),DevicePages,DisplayModel,TextEncoder,TextDecoder,structuredClone,state,selected:-1,ScreenObjects:require(file('screen-objects')),
    ButtonFaces:require(file('button-faces')),studioActionLocked:()=>false,studioT:key=>key,view:'config',editor:null,api(){},
    iconImage:id=>`<img data-icon="${id}">`,screen:()=>null,moduleBy:id=>state.modules.find(x=>x.id===id),panel:()=>p,page:()=>pg,
    document:{addEventListener(){}},render(){},mark(){},selectPage(){},$:()=>null,
@@ -29,6 +29,8 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
   vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
+  const palette=readFileSync(file('palette-ui'),'utf8');
+  vm.runInContext(palette.slice(palette.indexOf('function palettePickerField('),palette.indexOf('function paletteSelect(')),ui);
   ui.newStudioUuid=require('node:crypto').randomUUID;
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf("document.addEventListener('toggle',event=>",studio.indexOf('function revealEditorSection('))),ui);
@@ -1583,7 +1585,8 @@ for(const edition of editions){
    const html=()=>ui.panelInspector(p,pg,false);
    for(const index of [2,2,3]){
     ui.inspectTemplateButton(index,'Selected key',kind+':today',{target:{closest:()=>true}});
-    assert.ok(html().includes('data-compose-devices="'+ui.moduleSourceTitle(model)+'"'),kind);
+    if(kind==='waste')assert.match(html(),/data-waste-app/);
+    else assert.ok(html().includes('data-compose-devices="'+ui.moduleSourceTitle(model)+'"'),kind);
     await ui.panelDesignAction({},'module-tab','actions');
     assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
     assert.match(html(),/screen-editor-sections/);
@@ -1968,7 +1971,7 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
-   if(['cover','lamp','media','heat','weather','charger','energy'].includes(kind)){
+   if(['cover','lamp','media','heat','weather','charger','waste','energy'].includes(kind)){
     assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
     assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
     assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
@@ -2416,6 +2419,9 @@ for(const edition of editions){
    if(kind==='charger'){
     assert.match(html(),/>Instellingen<[^]*>Weergave<[^]*data-page-options[^]*<summary>Algemeen<[^]*<summary>Paginaknop<[^]*data-inline-page-button[^]*<summary>Laadpaal<[^]*data-module-source/);
     assert.doesNotMatch(html(),/data-value="source"|data-compose-devices|data-compose-options|data-screen-section="source" open/);
+   }else if(kind==='waste'){
+    assert.match(html(),/>Instellingen<[^]*>Weergave<[^]*data-inline-page-button[^]*<summary>Afvalapp<[^]*data-waste-app[^]*<summary>Notificaties<[^]*waste-notification-days/);
+    assert.doesNotMatch(html(),/data-value="source"|data-compose-devices/);
    }else{
     assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
     assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
@@ -2424,7 +2430,7 @@ for(const edition of editions){
     assert.ok(html().includes('data-compose-devices="'+label+'"'));
    }
    await ui.panelDesignAction({},'module-tab','look');
-   if(['cover','lamp','media','heat','weather','charger','energy'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
+   if(['cover','lamp','media','heat','weather','charger','waste','energy'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
@@ -2453,7 +2459,7 @@ for(const edition of editions){
   buttons.auto();
   assert.equal(room.controls,undefined);
  });
- for(const kind of ['cover','lamp','media','heat','weather','charger','energy'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
+ for(const kind of ['cover','lamp','media','heat','weather','charger','waste','energy'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const model={id:kind,kind,name:kind};
@@ -2707,10 +2713,10 @@ for(const edition of editions){
   const group={isConnected:true,addEventListener:(name,fn)=>{controls[name]=fn;},querySelector:()=>null};
   const form={hasAttribute:()=>true,elements:{namedItem:()=>({value:model.kind,addEventListener(){}})},
    addEventListener:(name,fn)=>{events[name]=fn;},dispatchEvent:event=>events[event.type](event),
-   closest:()=>({querySelector:()=>canvas}),querySelector:q=>q==='[data-template-appearance]'?group:
+   querySelectorAll:()=>[],closest:()=>({querySelector:()=>canvas}),querySelector:q=>q==='[data-template-appearance]'?group:
     q==='.compose-apply'?{querySelector:()=>({})}:null};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
-  Object.assign(ui,{Event,WeatherTemplates:require(file('weather-templates')),
+  Object.assign(ui,{Event,WasteTemplates:require(file('waste-templates')),WeatherTemplates:require(file('weather-templates')),
    ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,
    palettePickerField:()=>'',openIconPicker:(_,choose)=>choose('snow'),mountDesignKeys(){},
    // Read the same draft and icon defaults as the page being refreshed.
@@ -2915,34 +2921,59 @@ for(const edition of editions){
   assert.equal(shade.actions[3],'cover|b|windowcoverings_state|idle');
   assert.equal(shade.coverPress[3],'move');
  });
- test(edition+' previews covering text immediately and saves it only for the edited page',async()=>{
+ test(edition+' separates waste app and notifications from the display size',()=>{
+  const {ui}=fixture();
+  ui.WasteTemplates=require(file('waste-templates'));
+  ui.catalog={homey:true};
+  const item={kind:'waste',device:'studio-waste-homey:test',notificationDays:'both',largeText:true};
+  const choices=[{id:item.device,name:'Test'}];
+  const source=ui.wasteSourceFields(item,choices,true,true);
+  assert.match(source,/<summary>Afvalapp<[^]*name="waste-device"[^]*<summary>Notificaties<[^]*name="waste-notification-days"[^]*value="both" selected/);
+  assert.doesNotMatch(source,/waste-large-text/);
+  assert.match(ui.wasteSourceFields(item,[],true,false),/Installeer en configureer eerst een afvalapp/);
+  assert.match(ui.wasteSourceFields(item,choices,null,true),/name="waste-large-text" checked/);
+  const look=ui.moduleOptionSections(item,[],false);
+  assert.match(look,/<summary>Tekst- en icoongrootte<[^]*name="waste-large-text" checked[^]*data-template-appearance/);
+  assert.doesNotMatch(look,/waste-device|waste-notification-days/);
+  assert.match(look,/<summary>Notificaties<[^]*data-waste-color="gft"[^]*data-waste-color="trees"/);
+  assert.equal(look.match(/data-waste-color=/g).length,9);
+ });
+ for(const [kind,key,name,value] of [['cover','overview','cover-overview','status'],['waste','largeText','waste-large-text',true],
+  ['waste','largeText','waste-large-text',false]])test(edition+' previews '+name+' '+value+' and saves only the edited page',async()=>{
   const {ui,p,pg}=fixture();
-  const model={id:'covers',kind:'cover',name:'Raambekleding'};
+  const model={id:kind,kind,name:kind};
+  if(kind==='waste')Object.assign(model,{device:'studio-waste-homey:test',notificationDays:'both',...(value?{}:{largeText:true})});
+  const initial=model[key];
   ui.state.pageTemplates.push(model);
   for(const entry of p.pages)entry.templateId=model.id;
-  const canvas={},listeners={},select={value:'status',tagName:'SELECT',closest:()=>null};
-  const fields={kind:{value:'cover',addEventListener(){}},'cover-overview':select};
+  const canvas={},listeners={},select={value,checked:value,tagName:kind==='cover'?'SELECT':'INPUT',closest:()=>null};
+  const fields={kind:{value:kind,addEventListener(){}},[name]:select};
   const nodes={'[data-template-appearance]':{addEventListener(){}},'.compose-apply':{querySelector:()=>({})},'button[type=submit]':{}};
   const form={isConnected:true,hasAttribute:()=>true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   querySelectorAll:()=>[{dataset:{wasteColor:'pmd'},value:'violet'}],
    elements:{namedItem:name=>fields[name]},closest:()=>({querySelector:()=>canvas}),querySelector:q=>nodes[q]};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
   ui.trackPanelSession=()=>{};
   ui.mountDesignKeys=()=>{};
-  ui.deviceHTML=()=>ui.previewDeviceTemplate(p,pg,false,false).overview;
+  ui.deviceHTML=()=>ui.previewDeviceTemplate(p,pg,false,false)[key]??false;
   ui.panelPagesError=()=>null;
   ui.persist=()=>{};
   ui.queueSave=async()=>{};
   vm.runInContext("panelDesign={mode:'edit',moduleTab:'look',slot:-1}",ui);
-  Object.assign(ui,{ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,palettePickerField:()=>''});
+  Object.assign(ui,{WasteTemplates:require(file('waste-templates')),ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,palettePickerField:()=>''});
   ui.bindDesignOptions();
   listeners.change({target:select,type:'change'});
-  assert.equal(canvas.innerHTML,'status');
-  assert.equal(model.overview,undefined);
+  assert.equal(canvas.innerHTML,value);
+  assert.equal(model[key],initial);
   assert.equal(await form.stagePanel(),true);
   const saved=JSON.parse(JSON.stringify(ui.state));
   const [first,other]=saved.panels[0].pages;
-  assert.equal(DevicePages.resolve(saved,first.templateId).overview,'status');
-  assert.equal(DevicePages.resolve(saved,other.templateId).overview,undefined);
+  assert.equal(DevicePages.resolve(saved,first.templateId)[key],value||undefined);
+  if(kind==='waste'){
+   assert.equal(DevicePages.resolve(saved,first.templateId).notificationDays,'both');
+   assert.deepEqual(DevicePages.resolve(saved,first.templateId).notificationColors,{pmd:'violet'});
+  }
+  assert.equal(DevicePages.resolve(saved,other.templateId)[key],initial);
  });
  test(edition+' stages page options until save and keeps the original on cancel',async()=>{
   const {ui,pg}=fixture();

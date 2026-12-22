@@ -20,7 +20,7 @@ test('formats Homey schedules only for the next seven dates and only reminds for
  assert.equal(projected.values['waste-day-2'],'dinsdag');
  assert.equal(projected.values['waste-icon-2'],'rest');
  assert.equal(projected.values['waste-label-3'],undefined);
- assert.equal(projected.message,'Morgen ophaling · PMD');
+ assert.equal(projected.reminders[0].text,'Morgen ophaling · PMD');
 });
 
 test('interprets the limited Kliko source and the dated Trash Checker address or fraction',()=>{
@@ -31,7 +31,7 @@ test('interprets the limited Kliko source and the dated Trash Checker address or
  assert.deepEqual(dates.entries,[{date:'2026-12-23',label:'GFT'},{date:'2026-12-16',label:'PMD'}]);
  assert.equal(Waste.dateValue('January 2','2026-12-31'),'2027-01-02');
  assert.equal(Waste.dateValue('2026-02-31',today),null);
- assert.equal(Waste.projection(Waste.plan(source('be.recycle',{upcoming_json:'{}'}),today),today,'nl').message,'');
+ assert.equal(Waste.projection(Waste.plan(source('be.recycle',{upcoming_json:'{}'}),today),today,'nl').reminders.length,0);
 });
 
 test('shows tomorrow’s paper pickup and reminder when Trash Checker sends Morgen',async t=>{
@@ -48,7 +48,7 @@ test('shows tomorrow’s paper pickup and reminder when Trash Checker sends Morg
  assert.equal(result.values['waste-label-1'],'PMD');
  assert.equal(result.values['waste-day-1'],'woensdag');
  assert.equal(result.values['waste-label-2'],undefined);
- assert.equal(result.message,'Morgen ophaling · Papier');
+ assert.equal(result.reminders.find(row=>row.day==='tomorrow').text,'Morgen ophaling · Papier');
  assert.equal(result.expires,Date.parse('2026-12-14T00:00:00+01:00')/1000);
 });
 
@@ -100,10 +100,46 @@ test('a controller restart during a calendar outage leaves the stored reminder a
  const restarted=new StudioBindings(panel);
  readings={...readings,available:false};
  await refresh(restarted);
- assert.equal(commands.length,1);
+ assert.equal(commands.length,12);
  readings=source('be.recycle',{upcoming_json:'[]'});
  await refresh(restarted);
- assert.deepEqual(commands.map(({action})=>action),['upsert_notification','remove_notification']);
+ assert.equal(commands.length,24);
+ assert.ok(commands.slice(12).every(row=>row.action==='remove_notification'));
+ await refresh(restarted);
+ assert.equal(commands.length,24);
+});
+
+test('reconciles multiple pickups, then only colour changes and obsolete slots',async t=>{
+ const StudioBindings=require('../lib/StudioBindings');
+ t.mock.timers.enable({apis:['Date'],now:new Date(today+'T12:00:00Z')});
+ const commands=[],id='studio-waste-homey:test';
+ let labels=['GFT','Kerstbomen','Plastic'];
+ const bindings=new StudioBindings({nativeId:'test-panel',firmwareVersion:'0.3.335',error:assert.fail,
+  homey:{settings:{get:()=>undefined},clock:{getTimezone:()=> 'Europe/Amsterdam'},app:{
+   api:{devices:{getDevice:async()=>source('be.recycle',{upcoming_json:JSON.stringify([
+    {date:'2026-12-12',fractions:labels.map(name=>({name}))}])})}},
+   runtime:{native:{updateNotification:async(_panel,action,fields)=>commands.push({action,...fields})}},
+  }}});
+ const refresh=async colors=>{
+  commands.length=0;
+  await bindings.refreshWaste(bindings.generation,[id+'|waste-label-0'],false,new Map([[id,{tomorrow:colors}]]));
+  clearTimeout(bindings.wasteTimer);
+ };
+ await refresh({});
+ const active=commands.filter(entry=>entry.action==='upsert_notification');
+ assert.equal(new Set(active.map(entry=>entry.notification_id)).size,3);
+ assert.deepEqual(active.map(entry=>entry.color),['green','green','orange']);
+ await refresh({});
+ assert.equal(commands.length,0);
+ await refresh({pmd:'blue'});
+ assert.deepEqual(commands,[{...active[2],color:'blue'}]);
+ labels.pop();
+ await refresh({pmd:'blue'});
+ assert.deepEqual(commands,[{action:'remove_notification',notification_id:active[2].notification_id}]);
+ labels=Array.from({length:14},(_,i)=>'Afval '+i);
+ await refresh({});
+ assert.equal(commands.length,12);
+ assert.ok(commands.every(row=>row.color==='green'));
 });
 
 test('Homey clears an expired waste label without replacing it with a dash',async()=>{
@@ -165,7 +201,12 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
     assert.equal(render().includes('waste:more'),count>rows);
    }
    context.readings[Templates.overflowSource(template)]='pmd';
+   Object.assign(template.appearance,{moreIcon:'snow',backIcon:'clock'});
+   assert.match(render(),/waste:more","Meer…","snow"/);
+   assert.match(render(),/"Terug","clock"/);
    context.subview='waste:more';
+   assert.match(render(),/"Terug","clock"/);
+   assert.doesNotMatch(render(),/"Meer…","snow"/);
    assert.match(render(),new RegExp(`waste-day-${rows}`));
    assert.match(render(),/waste:overview/);
    assert.match(render(),/#112233/);
@@ -198,8 +239,22 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.equal(values.filter(row=>row.raw).length,Templates.rowCount);
    assert.ok(values.some(row=>row.source===Templates.overflowSource({device:id})&&row.raw));
    assert.ok(wire.includes(Buffer.from('Meer')));
-   const largeTemplate={...state.pageTemplates[0],largeText:true,notificationDays:'both',
-    appearance:{backgroundId:'waste-night',card:'#203040',text:'#FFEECC',off:'#EEDDCC'}};
+   const categories=['gft','pmd','paper','glass','textile','rest','other'];
+   const fields=['titleIcon',...categories.map(name=>name+'Icon'),'moreIcon','backIcon'];
+   assert.deepEqual(Pages.appearanceIconFields('waste'),fields);
+   const overrides=Object.fromEntries(fields.map(key=>[key,'snow']));
+   assert.throws(()=>validateState({...state,pageTemplates:[{...state.pageTemplates[0],
+    appearance:{glassIcon:'unknown-icon-for-waste'}}]}),/kleuren en iconen/i);
+   for(const largeText of [false,true])for(const page of [0,1]){
+    const template={device:id,largeText,appearance:{titleIcon:'clock',gftIcon:'snow'}};
+    const screen=Templates.elements(template,String,page);
+    assert.equal(screen[0].icon,'clock');
+    const choices=screen[4].options;
+    assert.deepEqual(choices[0],{value:'gft',icon:'snow',color:'#86D696'});
+    assert.ok(choices.slice(1).every(option=>option.svg));
+   }
+   const largeTemplate={...state.pageTemplates[0],largeText:true,notificationDays:'both',notificationColors:{pmd:'red',trees:'lime'},
+    appearance:{...overrides,backgroundId:'waste-night',card:'#203040',text:'#FFEECC',off:'#EEDDCC'}};
    const palette=[...Palette.defaults(),{id:'waste-night',name:'Nachtdonker',color:'#104050'}];
    const largeState=validateState({...state,palette,pageTemplates:[largeTemplate]});
    const restored=validateState(JSON.parse(JSON.stringify(largeState)));
@@ -211,9 +266,13 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.notEqual(Archive.designFingerprint(state,'panel'),Archive.designFingerprint(recovered,'panel'));
    assert.throws(()=>validateState({...largeState,pageTemplates:[{...largeTemplate,largeText:'true'}]}),/tekstgrootte/);
    assert.throws(()=>validateState({...largeState,pageTemplates:[{...largeTemplate,notificationDays:'never'}]}),/afvalnotificatie/);
+   for(const notificationColors of [{gft:'#123456'},{missing:'red'},['green'],{rest:'constructor'}])
+    assert.throws(()=>validateState({...largeState,pageTemplates:[{...largeTemplate,notificationColors}]}),/afvalnotificatie/);
    const look=Pages.templateStyle(largeTemplate,restored);
    const largeRows=Templates.elements(largeTemplate,String,0,look);
    const barsLarge=largeRows.filter(element=>element.wasteArtwork&&element.width>90);
+   assert.equal(largeRows[0].icon,'snow');
+   assert.ok(largeRows[4].options.every(choice=>choice.icon==='snow'));
    assert.equal(barsLarge.length,4);
    assert.ok(barsLarge[0].boxHeight>bars[0].boxHeight);
    assert.match(barsLarge[0].options[0].svg,/#203040/);
@@ -243,16 +302,22 @@ test('uses the confirmed template mode for each enabled waste page',()=>{
  const testPanel={id:'panel',pages:[{templateId:'waste',enabled:true},{templateId:'other',enabled:false}]};
  const waste={id:'waste',kind:'waste',device:id};
  const other={...waste,id:'other',notificationDays:'both'};
- const sourceResult=[{todayMessage:'Vandaag ophaling · GFT',message:'Morgen ophaling · PMD'}];
- for(const [mode,expected] of [
-  [undefined,'Morgen ophaling · PMD'],
-  ['tomorrow','Morgen ophaling · PMD'],
-  ['today','Vandaag ophaling · GFT'],
-  ['both','Vandaag ophaling · GFT / Morgen ophaling · PMD'],
- ]){
+ const sourceResult=[Waste.projection({entries:[{date:today,label:'GFT'},{date:'2026-12-12',label:'PMD'}]},today,'nl')];
+ for(const [mode,expected] of [[undefined,['orange']],['tomorrow',['orange']],['today',['green']],['both',['green','orange']]]){
   const state={panels:[testPanel],pageTemplates:[{...waste,notificationDays:mode},other]};
-  assert.equal(Waste.reminderMessage([id],sourceResult,Waste.reminderModes(state,testPanel.id)),expected);
+  assert.deepEqual(Waste.reminderMessages([id],sourceResult,Waste.reminderModes(state,testPanel.id)).map(row=>row.color),expected);
  }
+});
+
+test('one notification per fraction, including identical colours, custom colours and unknown labels',()=>{
+ const labels=['GFT','Kerstbomen','PMD','Plastic','KCA','Chemisch afval','Papier','Glas','Textiel','Restafval','Overig','GFT'];
+ const result=Waste.projection({entries:labels.map(label=>({label,date:'2026-12-12'}))},today,'nl');
+ const modes=new Map([['a',{tomorrow:{paper:'indigo'}}]]);
+ const messages=Waste.reminderMessages(['a','b'],[result,result],modes);
+ assert.equal(messages.length,11);
+ assert.deepEqual(Object.fromEntries(messages.map(({text,color})=>[text.split(' · ')[1],color])),
+  {GFT:'green',Kerstbomen:'green',PMD:'orange',Plastic:'orange',KCA:'red','Chemisch afval':'red',
+   Papier:'indigo',Glas:'yellow',Textiel:'purple',Restafval:'charcoal',Overig:'green'});
 });
 
 test('retains a confirmed Kliko collection across local midnight and a process restart',async t=>{
@@ -263,14 +328,14 @@ test('retains a confirmed Kliko collection across local midnight and a process r
  const after=source('nl.klikokalender',{collection_tomorrow:false});
  const read=async(device,storage=settings)=>Waste.read({devices:{getDevice:async()=>device}},id,clock,storage);
  t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-11T22:59:00Z')});
- assert.equal((await read(before)).message,'Morgen ophaling · GFT');
+ assert.equal((await read(before)).reminders[0].text,'Morgen ophaling · GFT');
  t.mock.timers.setTime(Date.parse('2026-12-11T23:00:00Z'));
- assert.equal((await read(after,{get:()=>null,set:()=>{}})).todayMessage,'');
+ assert.equal((await read(after,{get:()=>null,set:()=>{}})).reminders.length,0);
  const resumed=await read(after,{...settings});
- assert.equal(resumed.todayMessage,'Vandaag ophaling · GFT');
- assert.equal(resumed.message,'');
+ assert.equal(resumed.reminders[0].text,'Vandaag ophaling · GFT');
+ assert.equal(resumed.reminders.length,1);
  assert.equal(resumed.values['waste-label-0'],undefined);
  assert.equal(resumed.expires,Date.parse('2026-12-12T23:00:00Z')/1000);
  t.mock.timers.setTime(Date.parse('2026-12-12T23:00:00Z'));
- assert.equal((await read(after)).todayMessage,'');
+ assert.equal((await read(after)).reminders.length,0);
 });

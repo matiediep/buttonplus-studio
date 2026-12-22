@@ -494,7 +494,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return ['cover','lamp','media','heat','weather','charger','energy'].includes(template?.kind);
+ return ['cover','lamp','media','heat','weather','charger','waste','energy'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
@@ -1320,7 +1320,7 @@ function inspectDesignKey(index,face='',deviceId=''){
  const part=panelPart(panel(),page(),index);
  const link=DevicePages.activeNavigationEntry(state,panel(),page(),part.button);
  panelDesign={mode:'edit',slot:index,face,deviceId,pending:panelDesign.pending,gesture:link?.gesture||'click'};
- if(index>=0&&modulePageKinds.includes(part.template?.kind))panelDesign.moduleTab='source';
+ if(index>=0&&part.template?.kind!=='waste'&&modulePageKinds.includes(part.template?.kind))panelDesign.moduleTab='source';
  render();
  focusDesignSettings();
 }
@@ -1492,17 +1492,17 @@ function moduleInspector(p,pg,part){
  const selected=panelDesign.slot>=0;
  const sourceSection=kind==='charger';
  const openSource=sourceSection&&panelDesign.moduleTab==='source';
- const tab=openSource?'actions':panelDesign.moduleTab||'actions';
+ const tab=openSource||kind==='waste'&&panelDesign.moduleTab==='source'?'actions':panelDesign.moduleTab||'actions';
  const readyMade=modulePageKinds.includes(kind);
  const showKey=selected&&!(readyMade&&tab==='actions');
  const heading=showKey?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
  const source=moduleSourceTitle(template);
  const subtitle=showKey?pg.name:readyMade||template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
- const tabs=[['actions',readyMade?'Instellingen':'Acties'],...(sourceSection?[]:[['source',source]]),['look','Weergave']];
+ const tabs=[['actions',readyMade?'Instellingen':'Acties'],...(sourceSection||kind==='waste'?[]:[['source',source]]),['look','Weergave']];
  const header=panelCaption(heading,readyMade&&heading===subtitle?'':subtitle,template)+
   `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
  const sourceHost=`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
- if(tab==='source')return header+sourceHost;
+ if(tab==='source'||kind==='waste'&&panelDesign.draft&&tab==='actions')return header+sourceHost;
  if(tab==='look'){
   if(inlinePageSettings(template))return header+moduleOptionsForm(template,values,moduleOptionSections(values,[],false));
   const shortcut=`<div class="page-button-sample">

@@ -10,12 +10,13 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .notification_commands import EXPIRY_FIRMWARE, update_notification
+from .notification_commands import COLORS, EXPIRY_FIRMWARE, update_notification
 from .firmware_packages import build
 
 LOGGER = logging.getLogger(__name__)
 PREFIX = "studio-waste-ha:"
 ROWS = 14
+MAX_NOTIFICATIONS = 12
 FIELDS = ["waste-status", *(f"waste-{part}-{i}" for i in range(ROWS) for part in ("day", "label", "icon"))]
 APPS = {
     "waste_collection_schedule": "Waste Collection Schedule",
@@ -38,6 +39,10 @@ CATEGORIES = {
     "glass": r"glas|glass",
     "textile": r"textiel|textile|kleding",
     "rest": r"restafval|huisvuil|residual|zwarte kliko",
+}
+NOTIFICATION_DEFAULTS = {
+    "gft": "green", "pmd": "orange", "paper": "blue", "glass": "yellow",
+    "textile": "purple", "rest": "charcoal", "chemical": "red", "trees": "green", "other": "green",
 }
 DAY_NAMES = {
     "nl": ("maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"),
@@ -128,17 +133,27 @@ def _projection(entries, today, language):
         values[f"waste-day-{i}"] = DAY_NAMES[language][day.weekday()]
         values[f"waste-label-{i}"] = label
         values[f"waste-icon-{i}"] = _category(label)
-    def message_for(target, titles):
-        """Format confirmed pickups for the requested local date."""
-        labels = [label for day, label in dated if day == target and label and
-                  not re.search(r"recyclagepark|recycleplein|milieustraat", label, re.I)]
-        return _shorten(titles[lng] + " · " + ", ".join(labels), 88) if labels else ""
-
-    messages = {
-        "today": message_for(today, ("Vandaag ophaling", "Collection today", "Collecte aujourd’hui")),
-        "tomorrow": message_for(tomorrow, ("Morgen ophaling", "Collection tomorrow", "Collecte demain")),
-    }
+    messages = []
+    for day, label in dated:
+        if day > tomorrow or not label or re.search(r"recyclagepark|recycleplein|milieustraat", label, re.I):
+            continue
+        title = (("Vandaag ophaling", "Collection today", "Collecte aujourd’hui") if day == today else
+                 ("Morgen ophaling", "Collection tomorrow", "Collecte demain"))[lng]
+        messages.append(("today" if day == today else "tomorrow", label, _shorten(title + " · " + label, 88)))
     return values, messages, entries is not None
+
+
+def _notification_type(label):
+    """Recognize notification-only fractions without changing the existing row artwork."""
+    if re.search(r"\b(?:kca|kga)\b|chemisch|chemical waste|déchets chimiques|klein gevaarlijk", label, re.I):
+        return "chemical"
+    if re.search(r"\bpmc\b|p\+md|plastique", label, re.I):
+        return "pmd"
+    if re.search(r"\brest\b|rest afval|grijze (?:kliko|container)|déchets résiduels", label, re.I):
+        return "rest"
+    if re.search(r"kerstbo(?:om|men)|christmas trees?|sapins? de noël", label, re.I):
+        return "trees"
+    return _category(label)
 
 
 def _shorten(message, limit):
@@ -156,22 +171,31 @@ def _reminder_modes(design, panel):
         if template.get("kind") == "waste" and template["id"] in active:
             source = template.get("device")
             mode = template.get("notificationDays", "tomorrow")
-            modes[source] = mode if modes.get(source, mode) == mode else "both"
+            settings = modes.setdefault(source, {})
+            for day in ("today", "tomorrow"):
+                if mode in (day, "both"):
+                    settings.setdefault(day, template.get("notificationColors", {}))
     return modes
 
 
-def _reminder_message(sources, plans, modes):
-    """Join the enabled day messages within the existing single green notification."""
-    today = tomorrow = ""
-    for source in sources:
-        _, messages, _ = plans[source]
-        mode = modes.get(source, "tomorrow")
-        if mode in ("today", "both"):
-            today = today or messages["today"]
-        if mode != "today":
-            tomorrow = tomorrow or messages["tomorrow"]
-    return _shorten(today, 42) + " / " + _shorten(tomorrow, 43) if today and tomorrow else today or tomorrow
-
+def _reminder_messages(sources, plans, modes):
+    """Deduplicate shared calendars by date and fraction, preserving same-colour pickups."""
+    result = {}
+    for day in ("today", "tomorrow"):
+        for source in sources:
+            colors = modes.get(source, {"tomorrow": {}}).get(day)
+            if colors is None:
+                continue
+            for when, label, text in plans[source][1]:
+                key = (day, label.strip().lower())
+                if when != day or key in result:
+                    continue
+                category = _notification_type(label)
+                color = colors.get(category)
+                result[key] = (text, color if color in COLORS else NOTIFICATION_DEFAULTS[category])
+                if len(result) == MAX_NOTIFICATIONS:
+                    return list(result.values())
+    return list(result.values())
 
 
 class WasteSchedule:
@@ -269,7 +293,7 @@ class WasteSchedule:
         return [_descriptor(key, "", values) for key, (values, _, _) in (await self.projections(identifiers)).items()]
 
     async def reminders(self):
-        """Reconcile the green reminder for each locally managed, placed design."""
+        """Reconcile individual collection reminders for each locally managed, placed design."""
         active = {}
         for panel, design in self.studio.data["applied"].items():
             identifiers = dict.fromkeys(source.split("|", 1)[0] for row in design.get("values", ())
@@ -283,18 +307,23 @@ class WasteSchedule:
             firmware = self.studio.data["panels"].get(panel, {}).get("firmware", "")
             if build(firmware) < EXPIRY_FIRMWARE:
                 continue
-            message = _reminder_message(identifiers, plans, modes)
-            # Keep the panel’s saved reminder when its calendar is temporarily unavailable.
-            if not message and any(not plans[source][2] for source in identifiers):
-                continue
-            if self.messages.get(panel) == (message, expires):
-                continue
+            if any(not plans[source][2] for source in identifiers):
+                continue  # Preserve stored reminders until all requested calendars answer.
+            messages = _reminder_messages(identifiers, plans, modes)
+            sent = self.messages.setdefault(panel, [None] * MAX_NOTIFICATIONS)
             try:
-                await update_notification(self.studio.automation, panel,
-                                          "upsert_notification" if message else "remove_notification",
-                                          {"notification_id": "studio-waste-tomorrow", "text": message, "color": "green",
-                                           "expires_at": expires})
+                for index, previous in enumerate(sent):
+                    current = (*messages[index], expires) if index < len(messages) else ()
+                    if current == previous:
+                        continue
+                    fields = {"notification_id": f"studio-waste-tomorrow-{index + 1}" if index else "studio-waste-tomorrow"}
+                    if current:
+                        fields.update(text=current[0], color=current[1], expires_at=expires)
+                    await update_notification(self.studio.automation, panel,
+                                              "upsert_notification" if current else "remove_notification", fields)
+                    sent[index] = current
             except (HomeAssistantError, OSError, TimeoutError, ValueError) as error:
                 LOGGER.debug("Could not reconcile waste reminder on Button+ panel %s: %s", panel, error)
             else:
-                self.messages[panel] = (message, expires)
+                if not identifiers:
+                    self.messages.pop(panel, None)

@@ -5,11 +5,12 @@ const {isDeepStrictEqual}=require('node:util');
 
 const prefix='studio-waste-homey:';
 const fields=Waste.capabilities();
+const maxNotifications=12;
 const klikoCacheKey='studioWasteConfirmedPickups';
 const months=Array.from({length:12},(_,i)=>new Date(Date.UTC(2020,i,1))).map(date=>
  ['en','nl','fr'].flatMap(locale=>['long','short'].map(month=>
   new Intl.DateTimeFormat(locale,{month,timeZone:'UTC'}).format(date).toLowerCase().replace(/\.$/,''))));
-const labels={gft:'GFT',papier:'Papier',pmd:'PMD',rest:'Restafval',glas:'Glas',textiel:'Textiel'};
+const labels={gft:'GFT',papier:'Papier',pmd:'PMD',rest:'Restafval',glas:'Glas',textiel:'Textiel',kca:'KCA',kerstbomen:'Kerstbomen'};
 // Trash Checker reports nearby pickups using its translated time indicators.
 const relativeDays=new Map([
  ['gisteren',-1],['yesterday',-1],['hier',-1],['i går',-1],
@@ -150,14 +151,25 @@ function projection(schedule,today,locale,remembered=[]){
   values[`waste-label-${i}`]=label;
   values[`waste-icon-${i}`]=category(label);
  });
- /** Formats one date's known collections for the notification. */
- const messageFor=(day,title)=>{
-  const types=dated.filter(row=>row.date===day&&!/recyclagepark|recycleplein|milieustraat/i.test(row.label))
-   .map(row=>row.label);
-  return types.length?shortenMessage(title+' · '+types.join(', '),88):'';
- };
- return {values,message:messageFor(tomorrow,t('Morgen ophaling','Collection tomorrow','Collecte demain')),
-  todayMessage:messageFor(today,t('Vandaag ophaling','Collection today','Collecte aujourd’hui'))};
+ // Keep provider labels separate even when two fractions use the same colour.
+ const reminders=[];
+ for(const {date,label} of dated){
+  if(date>tomorrow||/recyclagepark|recycleplein|milieustraat/i.test(label))continue;
+  const day=date===today?'today':'tomorrow';
+  const title=day==='today'?t('Vandaag ophaling','Collection today','Collecte aujourd’hui'):
+   t('Morgen ophaling','Collection tomorrow','Collecte demain');
+  reminders.push({day,label,text:shortenMessage(title+' · '+label,88)});
+ }
+ return {values,reminders};
+}
+
+/** Notification-only categories leave the seven existing artwork keys unchanged. */
+function notificationType(label){
+ if(/\b(?:kca|kga)\b|chemisch|chemical waste|déchets chimiques|klein gevaarlijk/i.test(label))return 'chemical';
+ if(/\bpmc\b|p\+md|plastique/i.test(label))return 'pmd';
+ if(/\brest\b|rest afval|grijze (?:kliko|container)|déchets résiduels/i.test(label))return 'rest';
+ if(/kerstbo(?:om|men)|christmas trees?|sapins? de noël/i.test(label))return 'trees';
+ return category(label);
 }
 
 /** Keeps notification text within the firmware byte limit without breaking UTF-8. */
@@ -179,22 +191,30 @@ function reminderModes(state,panelId){
  for(const template of state?.pageTemplates||[]){
   if(template.kind!=='waste'||!active.has(template.id))continue;
   const mode=template.notificationDays??'tomorrow';
-  const previous=modes.get(template.device);
-  modes.set(template.device,previous&&previous!==mode?'both':mode);
+  const settings=modes.get(template.device)||{};
+  for(const day of ['today','tomorrow']){
+   if(mode===day||mode==='both')settings[day]??=template.notificationColors||{};
+  }
+  modes.set(template.device,settings);
  }
  return modes;
 }
 
-/** Selects the enabled date messages and retains the existing single green notification. */
-function reminderMessage(keys,results,modes){
- let today='',tomorrow='';
- for(const [index,key] of keys.entries()){
-  const mode=modes.get(key)??'tomorrow';
-  const result=results[index];
-  if(mode!=='tomorrow')today||=result.todayMessage;
-  if(mode!=='today')tomorrow||=result.message;
+/** Deduplicate shared calendars by day and fraction, never by colour. */
+function reminderMessages(keys,results,modes){
+ const messages=new Map();
+ for(const day of ['today','tomorrow'])for(const [index,key] of keys.entries()){
+  const colors=(modes.get(key)??{tomorrow:{}})[day];
+  if(!colors)continue;
+  for(const row of results[index].reminders){
+   const id=day+'|'+row.label.trim().toLowerCase();
+   if(row.day!==day||messages.has(id))continue;
+   const type=notificationType(row.label);
+   messages.set(id,{text:row.text,color:colors[type]||Waste.notificationDefaults[type]});
+   if(messages.size===maxNotifications)return [...messages.values()];
+  }
  }
- return today&&tomorrow?shortenMessage(today,42)+' / '+shortenMessage(tomorrow,43):today||tomorrow;
+ return [...messages.values()];
 }
 
 /** Remembers only current and next-day pickups confirmed by the limited Kliko source. */
@@ -234,10 +254,10 @@ async function read(api,id,clock,settings){
  const remembered=settings&&(!device||provider(device)==='nl.klikokalender')
   ?rememberKliko(settings,id,today,schedule):[];
  const result=projection(schedule,today,clock.langCode,remembered);
- return {...result,available:schedule!==null,expires:result.message||result.todayMessage?nextMidnight(now,timeZone,today):null};
+ return {...result,available:schedule!==null,expires:result.reminders.length?nextMidnight(now,timeZone,today):null};
 }
 
 /** Checks if a native binding belongs to the local Homey adapter. */
 const isSource=source=>typeof source==='string'&&source.startsWith(prefix)&&Waste.validId(source.split('|')[0]);
 
-module.exports={catalogue,category,dateValue,descriptor,isSource,plan,projection,read,reminderMessage,reminderModes};
+module.exports={catalogue,category,dateValue,descriptor,isSource,maxNotifications,plan,projection,read,reminderMessages,reminderModes};

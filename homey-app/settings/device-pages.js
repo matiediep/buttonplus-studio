@@ -142,10 +142,11 @@
  const chargerPlanCapability='sem_charging_plan';
  const chargerForcedCapability='sem_forced';
  const chargerCancel={capability:'sem_resume',name:'Stop tijdelijk laden',icon:'next',color:'#FF9A9F',ledColor:'#FF0000'};
- const gridIcon='<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M6 26 12 2h4l6 24M8 19h12M10 12h8M4 12l8-5h4l8 5M4 12v3m20-3v3M8 20l12-7m-12 0 12 7" fill="none" stroke="#FFB389" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ // Resolve artwork on demand so controller startup keeps the catalogue unloaded.
+ const gridIcon=()=>icons.svg('power-grid','#FFB389',28);
  // Each planning state has its own override even when two defaults share a glyph.
  const chargerModes=[
-  {key:'gridIcon',value:'net',name:'Netladen',svg:gridIcon,color:'#FFB389'},
+  {key:'gridIcon',value:'net',name:'Netladen',color:'#FFB389'},
   {key:'solarIcon',value:'solar',name:'Zonladen',icon:'sun',color:'#FFE29A'},
   {key:'forcedIcon',value:'forced',name:'Tijdelijk laden',icon:'charging',color:chargerFace.color},
   {key:'peakIcon',value:'peak_blocked',name:'Piekpauze',icon:'pause',color:'#FFB389'},
@@ -277,7 +278,7 @@
  const energyAccent=palette.templateColor({},palette.templateColors.energy.gridExport);
  const energyIcons={
   homeIcon:{name:'Huis',icon:'home',color:'#84D9FF'},
-  gridIcon:{name:'Elektriciteitsnet',svg:gridIcon,color:'#FFB389'},
+  gridIcon:{name:'Elektriciteitsnet',get svg(){return gridIcon();},color:'#FFB389'},
   chargerIcon:chargerFace,
   pricesIcon:{name:'Stroomprijzen',glyph:'€',color:'prices'},
   titleIcon:{name:'Energie',icon:'bolt',color:'title'},
@@ -592,14 +593,13 @@
   const neutral='#536873';
   const {green,orange}=energyFlowColors;
   const arrows=[
-   {x:46,width:58,path:'M7 4 V27 Q7 50 30 50 H57 M47 43 L57 50 47 57',color:green},
-   {x:222,width:55,path:'M0 50 H21 Q45 50 45 26 V4 M38 14 L45 4 52 14',color:orange},
+   {x:46,width:58,id:'flow-charge',color:green},
+   {x:222,width:55,id:'flow-discharge',color:orange},
   ];
   const arrow=({source,format},index)=>{
-   const {x,width,path,color}=arrows[index];
-   const svg=stroke=>`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="62">
-    <path d="${path}" fill="none" stroke="${stroke}" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
-   </svg>`;
+   const {x,width,id,color}=arrows[index];
+   // Restore the rectangular canvas of the arrow beside the battery.
+   const svg=stroke=>icons.svg(id,stroke,62).replace('width="62"',`width="${width}"`);
    const terms=energySensorSource(source)?[[source,format==='grid-positive'?1:-1,0]]:null;
    return {type:'mediaMap',energyArrow:true,batteryFlowRole:index?'discharge':'charge',
     source:energyFlowSource('direction',terms),...bounds(x,99,width,62),matte:look.background,
@@ -1506,7 +1506,7 @@
   offModeIcon:['Uit','power'],heatModeIcon:['Verwarming','temperature'],coolModeIcon:['Koelen','temperature'],
   defrostModeIcon:['Vorstbeveiliging','snow'],autoModeIcon:['Automatisch','sync'],boostModeIcon:['Boost','bolt'],
   otherModeIcon:['Overig','temperature'],detailIcon:['Detailpagina','temperature'],
-  roomIcon:['Kamer','room-living'],measuredIcon:['Gemeten','temperature'],targetIcon:['Doel',null],
+  roomIcon:['Kamer','room-living'],measuredIcon:['Gemeten','temperature'],targetIcon:['Doel','target-temperature'],
   heatingIcon:['Verwarmt','heat-waves'],coolingIcon:['Koelt','snow'],
   minusIcon:['Koeler','minus'],plusIcon:['Warmer','plus'],
   pagePreviousIcon:['Vorige','previous'],pageNextIcon:['Volgende','next'],backIcon:['Terug','back'],
@@ -1518,12 +1518,14 @@
   ['Navigatie',['backIcon','pageNextIcon','pagePreviousIcon']],
  ].map(([name,keys],index)=>({name,type:String(index),fields:keys.map(key=>({key,name:heatIcons[key][0],icon:heatIcons[key][1]}))}));
  // Keep the sun used for sunshine readings independent of the clear-sky symbol.
+ // The same category keys drive the collection rows and the conditional More button.
+ const wasteIconFields=['titleIcon',...waste.overflowChoices({}).map(({value})=>value+'Icon'),'moreIcon','backIcon'];
  const appearanceIconFields=kind=>kind==='heat'?Object.keys(heatIcons):
   kind==='weather'?[...weather().pageControls.map(tab=>tab.id+'Icon'),
   ...Array.from(new Set(Object.values(weather().icons)),id=>'condition-weather-'+id),
   ...['rain-chance','wind-speed','humidity','uv-index','clear-day','rainfall','pressure','wind-direction','wind-gusts'].map(id=>'metric-weather-'+id)]:
   kind==='energy'?Object.keys(energyIcons):kind==='media'?mediaIconFields:kind==='cover'?coverIconFields:
-  kind==='charger'?Object.keys(chargerIcons):['waste','detail','list','incidents','pin'].includes(kind)?[]:appearanceIcons;
+  kind==='charger'?Object.keys(chargerIcons):kind==='waste'?wasteIconFields:['detail','list','incidents','pin'].includes(kind)?[]:appearanceIcons;
  const appearanceHex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
  const templateAppearance=kind=>Object.hasOwn(appearanceColors,kind);
  /** Resolves template palette references and defaults for the preview and panel. */
@@ -1534,12 +1536,12 @@
   const custom=Object.fromEntries(Object.keys(fields).map(key=>[key,palette.fieldColor(state,appearance,key,null)]));
   const colors=Object.fromEntries(Object.entries(fields).map(([key,id])=>[key,custom[key]||palette.templateColor(state,id)]));
   if(kind==='charger')colors.chargerFaces=Object.fromEntries(Object.entries(chargerIcons).map(([key,face])=>
-   [key,appearance[key]?{name:face.name,color:face.color,icon:appearance[key]}:face]));
+   [key,appearance[key]?{name:face.name,color:face.color,icon:appearance[key]}:key==='gridIcon'?{...face,svg:gridIcon()}:face]));
   if(kind==='energy')return {...colors,energyFaces:Object.fromEntries(Object.entries(energyIcons).map(([key,{name,color,...symbol}])=>
    [key,{name,color:colors[color]||color,...(appearance[key]?{icon:appearance[key]}:symbol)}]))};
   if(kind==='media'){colors.mediaLayout=template.mediaLayout;colors.mediaControls=!!(template.mediaGestures||template.mediaLayout);}
   if(kind==='media')for(const key of mediaIconFields)if(appearance[key])colors[key]=appearance[key];
-  if(kind==='cover'||kind==='heat')for(const key of appearanceIconFields(kind))if(appearance[key])colors[key]=appearance[key];
+  if(kind==='cover'||kind==='heat'||kind==='waste')for(const key of appearanceIconFields(kind))if(appearance[key])colors[key]=appearance[key];
   return {...lampOverviewStyle,...defaults,...colors,icon:appearance.icon,iconOn:appearance.iconOn,iconOff:appearance.iconOff,
    muted:custom.off||(['list','detail'].includes(kind)?colors.off:palette.templateColor(state,'template-muted')),
    accent:colors.on||defaults.accent,customOff:custom.off,customOn:custom.on,customCardOn:custom.cardOn,customText:custom.text};
@@ -1858,12 +1860,10 @@
   {id:'target',label:'Doel',x:8,y:56,color:'accent'},
  ];
  const heatCardIconSize=18;
+ /** Share the measured and target symbols with the icon picker. */
  function heatCardIcon(reading,color,style={}){
-  if(style[reading.id+'Icon'])return icons.svg(style[reading.id+'Icon'],color,heatCardIconSize);
-  if(reading.id==='measured')return icons.svg('temperature',color,heatCardIconSize);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${heatCardIconSize}" viewBox="0 0 24 24">
-   <circle cx="12" cy="12" r="8.5" fill="none" stroke="${color}" stroke-width="2.8"/>
-   <circle cx="12" cy="12" r="3" fill="${color}"/></svg>`;
+  const key=reading.id+'Icon';
+  return icons.svg(style[key]||heatIcons[key][1],color,heatCardIconSize);
  }
  const extendedOverviewCard=(index,slots)=>{
   const rows=Math.ceil(slots/2),height=Math.floor((192-4*(rows-1))/rows);
@@ -2557,6 +2557,10 @@
    if(template.kind==='waste'){
     if(!waste.validId(template.device))return 'Kies een beschikbare afvalapp.';
     if(template.largeText!==undefined&&typeof template.largeText!=='boolean')return 'Ongeldige tekstgrootte.';
+    const colors=template.notificationColors;
+    if(colors!==undefined&&(!colors||typeof colors!=='object'||Array.isArray(colors)||
+     Object.entries(colors).some(([type,id])=>!Object.hasOwn(waste.notificationDefaults,type)||
+      typeof id!=='string'||!Object.hasOwn(waste.notificationPalette,id))))return 'Ongeldige afvalnotificatie.';
     if(template.notificationDays!==undefined&&(typeof template.notificationDays!=='string'||
       !Object.hasOwn(waste.notificationChoices,template.notificationDays)))return 'Ongeldige afvalnotificatie.';
    }

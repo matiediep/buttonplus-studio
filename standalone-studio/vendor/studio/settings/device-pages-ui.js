@@ -1124,6 +1124,12 @@ function bindPageTemplateAppearance(form,item){
   }
   // Render only the selected icon group. Browsing groups does not change the template.
   let selector='',iconFields,weatherControls;
+  if(type==='waste'){
+   const names={titleIcon:'Paginatitel',gftIcon:'GFT',pmdIcon:'PMD',paperIcon:'Papier',glassIcon:'Glas',
+    textileIcon:'Textiel',restIcon:'Restafval',otherIcon:'Overig',moreIcon:'Meer…',backIcon:'Terug'};
+   const defaults={titleIcon:WasteTemplates.icon,moreIcon:'next',backIcon:'back'};
+   iconFields=DevicePages.appearanceIconFields(type).map(key=>({key,name:names[key],icon:defaults[key]||'waste-'+key.slice(0,-4)}));
+  }
   if(['cover','media','heat','weather'].includes(type)){
    const groups=type==='weather'?[{type:'buttons',name:'Knoppen'},{type:'condition',name:'Weerbeeld'},{type:'metric',name:'Meetwaarden'}]:
     DevicePages[type+'IconGroups'];
@@ -1149,7 +1155,7 @@ function bindPageTemplateAppearance(form,item){
     ['groupButtonIcon','groupBadgeIcon','groupTitleIcon','linkIcon'].includes(key)?current.groupIcon:null);
    const icon=type==='charger'&&key==='cancelIcon'&&!face.icon&&typeof panel==='function'&&panel()?
     DevicePages.chargerKeys(panel(),{...item,appearance:current}).find(entry=>entry.cancel).icon:
-    type==='media'||type==='heat'?current[key]||inherited||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
+    cover&&type!=='cover'?current[key]||inherited||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
     face?face.icon:current[key]||(control?control.icon:defaultIcons[type][index]);
    const color=cover?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
    const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
@@ -1416,8 +1422,8 @@ function wastePagePreview(p,pg,template,compact,interactive){
  const elements=WasteTemplates.elements(template,studioT,showingMore?1:0,look);
  const sources=new Set([moreSource,...elements.map(element=>element.source).filter(Boolean)]);
  const back=DevicePages.layout(p).back||2;
- const entries={[back]:[showingMore?'waste:overview':'back',studioT('Terug'),'back','#FFC38D','icon-only']};
- if(hasMore&&!showingMore)entries[back-1]=[interactive?'waste:more':'',studioT('Meer'),'next',look.off];
+ const entries={[back]:[showingMore?'waste:overview':'back',studioT('Terug'),look.backIcon||'back','#FFC38D','icon-only']};
+ if(hasMore&&!showingMore)entries[back-1]=[interactive?'waste:more':'',studioT('Meer…'),look.moreIcon||'next',look.off];
  return `<div class="device ${compact?'compact':''}" data-device-page-preview
    data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}"
    data-device-preview-interactive="${interactive?'true':'false'}" data-waste-more-source="${esc(moreSource)}" data-waste-more="${hasMore}" data-preview-sources="${esc([...sources].join(' '))}">
@@ -1637,6 +1643,73 @@ function editPageTemplate(id,options={}){
  mountTemplateForm(id,options,null);
 }
 
+/** Offer only the panel notification palette, with a reset to each category default. */
+function wasteColorFields(item){
+ const names={gft:'GFT',pmd:'PMD / plastic',paper:'Papier',glass:'Glas',textile:'Textiel',
+  rest:'Restafval',chemical:'Chemisch afval',trees:'Kerstbomen',other:'Overig'};
+ const palette=WasteTemplates.notificationPalette;
+ const options=Object.entries(palette).map(([value,[name]])=>({value,name:studioT(name)}));
+ const fields=Object.entries(WasteTemplates.notificationDefaults).map(([type,fallback])=>{
+  const selected=item.notificationColors?.[type]||'';
+  return palettePickerField(studioT(names[type]),`data-waste-color="${type}" data-palette-fallback="${palette[fallback][1]}"`,
+   selected,[{value:'',name:studioT('Standaard')+' · '+studioT(palette[fallback][0])},...options],palette[selected||fallback][1]);
+ });
+ return '<div class="page-appearance-grid">'+fields.join('')+'</div>';
+}
+
+/** Share the size toggle between Display and the standalone page dialog. */
+function wasteSizeField(item){
+ return `<label class="toggleline"><input type="checkbox" name="waste-large-text" ${item.largeText===true?'checked':''}>
+  ${studioT('Dubbele tekstgrootte en grotere iconen')}</label>`;
+}
+
+/** Show only available local calendars and the existing installation help. */
+function wasteAppField(item,choices){
+ return pageTemplateField('Afvalapp',`<select name="waste-device" ${choices.length?'':'disabled'}>
+  ${pageTemplateOptions(choices,item.device,'Kies een beschikbare afvalapp.')}</select>`)+
+  (choices.length?'':`<p>${esc(studioT('Installeer en configureer eerst een afvalapp.'))}</p><ul>
+   ${WasteTemplates.installationLinks(catalog.homey===true).map(([name,url])=>
+    `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a></li>`).join('')}</ul>`);
+}
+
+/** Use the same notification choices for new and existing waste pages. */
+function wasteNotificationField(item){
+ return pageTemplateField('Toon notificatie',`<select name="waste-notification-days">
+  ${Object.entries(WasteTemplates.notificationChoices).map(([value,label])=>
+   `<option value="${value}" ${(item.notificationDays??'tomorrow')===value?'selected':''}>${esc(studioT(label))}</option>`).join('')}</select>`);
+}
+
+/** Fetch calendars only when the user expands the app section. */
+function bindWasteApp(slot,item){
+ const section=slot.closest('details');
+ const load=async()=>{
+  if(!section.open||slot.firstElementChild||slot.hasAttribute('aria-busy'))return;
+  slot.setAttribute('aria-busy','true');
+  try{
+   const choices=await editorDeviceChoices('waste');
+   if(!slot.isConnected||!choices)return;
+   slot.innerHTML=wasteAppField(item,WasteTemplates.choices(choices));
+   // An unavailable saved app stays selected until a replacement is chosen.
+   const select=slot.querySelector('select');
+   select.options[0].disabled=true;
+  }catch(error){
+   if(slot.isConnected)toast(studioError(error.message));
+  }finally{slot.removeAttribute('aria-busy');}
+ };
+ section.addEventListener('toggle',load);
+ void load();
+}
+
+/** Keep the preview outside the collapsible source and notification controls. */
+function wasteSourceFields(item,choices,host,placed){
+ const app=wasteAppField(item,choices);
+ const notifications=placed&&!host?'':wasteNotificationField(item);
+ const controls=host?screenEditorSections('waste-source',[
+  ['app','Afvalapp',app],['notifications','Notificaties',notifications],
+ ]):app+notifications+wasteSizeField(item);
+ return controls+'<div data-template-waste-preview></div>';
+}
+
 /** Mount only the selected source fields inline, keeping the library validators and copy-on-edit rule. */
 function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choiceCatalog=catalog},host){
  const draft=host?.selection?.draft;
@@ -1656,16 +1729,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  const sources={
   weather:()=>weatherTemplateEditor(),
   energy:()=>energyTemplateEditor(item),
-  waste:()=>pageTemplateField('Afvalapp',`<select name="waste-device" ${wasteChoices.length?'':'disabled'}>
-   ${pageTemplateOptions(wasteChoices,item.device,'Kies een beschikbare afvalapp.')}</select>`)+
-   (wasteChoices.length?'':`<p>${esc(studioT('Installeer en configureer eerst een afvalapp.'))}</p><ul>
-    ${WasteTemplates.installationLinks(catalog.homey===true).map(([name,url])=>
-     `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a></li>`).join('')}</ul>`)+
-   (wastePage&&!host?'':pageTemplateField('Toon notificatie',`<select name="waste-notification-days">
-    ${Object.entries(WasteTemplates.notificationChoices).map(([value,label])=>
-     `<option value="${value}" ${(item.notificationDays??'tomorrow')===value?'selected':''}>${esc(studioT(label))}</option>`).join('')}</select>`))+
-   `<label class="toggleline"><input type="checkbox" name="waste-large-text" ${item.largeText===true?'checked':''}>
-    ${studioT('Dubbele tekstgrootte en grotere iconen')}</label><div data-template-waste-preview></div>`,
+  waste:()=>wasteSourceFields(item,wasteChoices,host,!!wastePage),
   charger:()=>pageTemplateField('PowerWizard',`<select name="charger-device">
    ${templateSourceOptions(energySourceChoices(chargers,item.device),item.device||chargers[0]?.id,'Kies een beschikbare PowerWizard.')}</select>`)+
    '<div data-template-charger-preview></div>',
@@ -1743,6 +1807,8 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  const readBattery=gridSelect&&bindBatteryTemplate(form,()=>previewLook());
  const wasteSelect=form.elements.namedItem('waste-device');
  const wasteLargeText=form.elements.namedItem('waste-large-text');
+ // The source tab keeps the size chosen on Display.
+ const largeWasteRows=()=>wasteLargeText?.checked??item.largeText===true;
  const chargerSelect=form.elements.namedItem('charger-device');
  if(chargerSelect)bindTemplateSourceSelect(chargerSelect);
  const priceInputs=gridSelect?DevicePages.energyPriceFields.map(([name])=>form.elements.namedItem(name)):[];
@@ -1791,7 +1857,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
     energyPagePreview(p,{id:'battery-template-preview'},design,true,false,'battery'):'';
   }
   if(type==='waste')form.querySelector('[data-template-waste-preview]').innerHTML=wasteSelect.value?
-   pageTemplatePreview({...template,id:item.id||'waste-preview',device:wasteSelect.value,largeText:wasteLargeText.checked}):'';
+   pageTemplatePreview({...template,id:item.id||'waste-preview',device:wasteSelect.value,largeText:largeWasteRows()}):'';
   if(type==='charger'){
    const target=form.querySelector('[data-template-charger-preview]');
    target.innerHTML=chargerSelect.value?pageTemplatePreview({...template,id:item.id||'charger-preview',device:chargerSelect.value}):'';
@@ -1881,7 +1947,8 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
    template.device=wasteSelect.value;
    const notificationDays=wastePage&&!host?item.notificationDays:fields.get('waste-notification-days');
    if(notificationDays!==undefined&&notificationDays!=='tomorrow')template.notificationDays=notificationDays;
-   if(wasteLargeText.checked)template.largeText=true;
+   if(largeWasteRows())template.largeText=true;
+   if(item.notificationColors)template.notificationColors=item.notificationColors;
   }
   if(template.kind==='charger'){
    const device=chargerSelect.value;
@@ -4217,6 +4284,8 @@ function weatherActionFields(item){
 
 /** Group page-wide controls identically in the inspector and template settings. */
 function moduleBehaviorSections(item){
+ if(item.kind==='waste')return [['app','Afvalapp','<div data-waste-app></div>'],
+  ['notifications','Notificaties',wasteNotificationField(item)]];
  if(item.kind==='weather')return [['weather-actions','Knopacties',weatherActionFields(item)]];
  if(item.kind==='media')return [
   ['media-actions','Knopacties',pageGestureFields(DevicePages.mediaGestures(item),DevicePages.mediaPressOptions,DevicePages.mediaPressNames,'data-media-press')+
@@ -4237,6 +4306,8 @@ function moduleBehaviorSections(item){
 
 /** Share the green sections between the module appearance tab and page settings. */
 function moduleOptionSections(item,sections,openFirst){
+ if(item.kind==='waste')sections.push(['size','Tekst- en icoongrootte',wasteSizeField(item)],
+  ['notifications','Notificaties',wasteColorFields(item)]);
  if(item.kind==='cover')sections.push(['overview','Weergave op tegels',coverReadingField(item)]);
  if(item.kind==='lamp'&&item.deviceType!=='socket')sections.push(['overview','Weergave',lampReadingField(item)]);
  const appearance=DevicePages.templateAppearance(item.kind)?'<div data-template-appearance data-module-sections></div>':'';
@@ -4411,6 +4482,7 @@ function bindDesignOptions(){
  }
  const readAppearance=look&&DevicePages.templateAppearance(item.kind)?bindPageTemplateAppearance(form,item):null;
  const field=name=>form.elements.namedItem(name);
+ if(behavior&&item.kind==='waste')bindWasteApp(form.querySelector('[data-waste-app]'),item);
  const media=behavior&&item.kind==='media'&&form.querySelector('[data-media-layout]')?.hasAttribute?.('data-media-layout');
  const detail=(media||behavior&&item.kind==='lamp'&&item.deviceType!=='socket')?form.querySelector('[data-lamp-layout]'):null;
  const detailSection=detail?.closest('[data-screen-section]')||detail;
@@ -4435,6 +4507,13 @@ function bindDesignOptions(){
     if(Object.keys(actions).length)values.weatherActions=actions;
     else delete values.weatherActions;
    }
+   if(item.kind==='waste'){
+    const device=field('waste-device')?.value;
+    if(device)values.device=device;
+    const days=field('waste-notification-days').value;
+    if(days==='tomorrow')delete values.notificationDays;
+    else values.notificationDays=days;
+   }
    if(item.kind==='media')values.volumeStep=field('media-default-volume-step').valueAsNumber;
    if(item.kind==='incidents')values.autoDismissDays=incidentDismissDays(form);
    if(item.kind==='list')values.detail=field('detail').value;
@@ -4453,11 +4532,23 @@ function bindDesignOptions(){
     detailSection.hidden=!readLampPressFields(form,values);
    }
   }
+  if(look&&item.kind==='waste'){
+   if(field('waste-large-text').checked)values.largeText=true;
+   else delete values.largeText;
+   const colors={...item.notificationColors};
+   for(const select of form.querySelectorAll('[data-waste-color]')){
+    if(select.value)colors[select.dataset.wasteColor]=select.value;
+    else delete colors[select.dataset.wasteColor];
+   }
+   if(Object.keys(colors).length)values.notificationColors=colors;
+   else delete values.notificationColors;
+  }
   if(look&&item.kind==='cover')values.overview=field('cover-overview').value;
   if(look&&item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const previous=panelDesign.pending?.values||item;
-  const redraw=settings||item.kind==='weather'||event?.type==='template-look-change'||values.overview!==previous.overview;
+  const redraw=settings||item.kind==='weather'||event?.type==='template-look-change'||
+   values.device!==previous.device||values.overview!==previous.overview||values.largeText!==previous.largeText;
   panelDesign.pending={original,values};
   actions.hidden=false;
   if(layout||item.kind==='weather'&&behavior){

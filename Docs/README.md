@@ -571,24 +571,25 @@ revisiecontrole en paneelbevestiging.
 
 ## Afvalbeheer
 
+De standaardiconen van de kant-en-klare modules kun je opnieuw kiezen in de iconenbibliotheek. In de categorie **Afvalbeheer** staan het titelicoon en de zeven afvalsymbolen. Bij gebruik in de afvalregels kosten die zeven symbolen geen extra SVG-plaatsen op het paneel.
+
 Kies bij **Pagina toevoegen → Kant-en-klare module toevoegen** de optie **Afvalbeheer**, selecteer één actieve
 afvalapp en locatie en plaats de pagina op een paneel met firmware 0.3.329 of
 nieuwer. De controller verwerkt alleen geselecteerde bronnen van geplaatste
 ontwerpen. De pagina toont bekende ophaalmomenten voor morgen tot zeven dagen
 vooruit. Elke getoonde ophaling krijgt een eigen balk met de weekdag
-en het afvaltype. De paneelknop toont het vaste label **AFVALBEHEER** en een
-appelklokhuis. Lege rijen zijn verborgen. Standaard staan er maximaal zeven
-ophalingen per scherm. Vink **Dubbele tekstgrootte en grotere iconen** aan
+en het afvaltype. Bewerk de paginaknop via **Instellingen → Paginaknop**. Lege rijen zijn verborgen. Standaard staan er maximaal zeven
+ophalingen per scherm. Vink onder **Weergave → Tekst- en icoongrootte** de optie **Dubbele tekstgrootte en grotere iconen** aan
 voor vier hogere regels per scherm met tweemaal zo grote tekst en afvaliconen.
 **Meer** toont nog één scherm met de volgende ophalingen, tot acht in de grote
 weergave en veertien in de standaardweergave. Pas de achtergrond, balken en
-tekstkleuren aan via **Vormgeving → Kleuren**. Studio bewaart deze instellingen
+tekstkleuren aan via **Weergave → Kleuren** en de pictogrammen via **Weergave → Iconen**. Studio bewaart deze instellingen
 bij het paginasjabloon. Plaats het bijgewerkte ontwerp opnieuw op het paneel.
 Vaste pagina’s en wisselpagina’s gebruiken de kleuren uit hun gekoppelde
 hoofdschermen en knopmodules.
 Op paneelfirmware met ondersteuning voor
 verborgen navigatieknoppen opent drukken op een lege knop geen tweede pagina.
-In **Afvalbeheer → Pagina-instellingen** kies je bij
+In **Afvalbeheer → Instellingen → Notificaties** kies je bij
 **Toon notificatie** voor alleen de dag ervoor, alleen op de ophaaldag of beide
 dagen. Bestaande sjablonen gebruiken de dag ervoor. Plaats het bijgewerkte
 ontwerp opnieuw op elk paneel dat het sjabloon gebruikt. De planning op de
@@ -600,7 +601,7 @@ Op de ophaaldag gebruikt Homey deze gegevens voor de melding, ook na een
 herstart. Als Homey de datum eerder niet heeft kunnen ophalen, kan het op
 die dag geen melding geven.
 
-Kies boven het paneel de pagina **AFVALBEHEER** en wijzig de bron op het tabblad **Afvalapp**.
+Kies boven het paneel de pagina **AFVALBEHEER** en wijzig de bron via **Instellingen → Afvalapp**.
 
 De bestaande broncatalogus brengt apparaten en entiteiten naar de editor.
 De Homey-adapter leest de geselecteerde apparaatwaarden. Voor Afval
@@ -619,13 +620,23 @@ afvalsjabloon. De waarden zijn `tomorrow`, `today` en `both`. De controller
 leest de keuze uit het bevestigde ontwerp. Home Assistant deelt voor beide
 meldingsdagen één agenda-opvraging per bron met de paginaweergave.
 
-De planning blijft op de controller. Het paneel ontvangt alleen beperkte
-tekstvelden en icoonkeuzen via de bestaande beveiligde verbinding. De
-controller werkt de groene melding bij met een vast ID en een vervaltijd op
-lokale middernacht, zodat de melding ook zonder verbinding op tijd verdwijnt.
-Vanaf paneelfirmware 0.3.335 draait de groene afvalherinnering mee in dezelfde
-notificatiebalk als rode storingen en meldingen in andere kleuren. Elke
-zichtbare melding wordt drie seconden getoond.
+Kies in **Weergave → Notificaties** per afvalsoort een van de twintig vaste
+paneelkleuren. GFT, kerstbomen en overige soorten zijn standaard groen,
+PMD en plastic oranje, papier blauw, glas geel, textiel paars, restafval
+antraciet en chemisch afval rood. Het paneel kiest zelf zwarte of witte
+letters. Rood kan niet worden geblokkeerd.
+
+Het optionele sjabloonveld `notificationColors` bevat alleen gekozen
+kleur-ID’s per categorie. Beide controllers lezen het geplaatste ontwerp.
+Per dag en afvalnaam komt er één melding, ook als verschillende soorten
+dezelfde kleur hebben. Bij gedeelde bronnen bepaalt het eerste actieve
+sjabloon voor die dag de kleuren. De controller verwerkt vandaag vóór
+morgen en deelt de twaalf beschikbare plaatsen met andere meldingen.
+De bestaande beveiligde paneelopdracht laat de meldingen op lokale
+middernacht vervallen. Vanaf firmware 0.3.335 wisselen alle zichtbare
+kleuren elkaar elke drie seconden af. Bij 0.3.329 t/m 0.3.334 hebben
+rode meldingen voorrang.
+
 Bij tijdelijk ontbrekende brondata verschijnt een bronstatus. Het paneel bewaart
 een bestaande herinnering tot de ingestelde vervaltijd of tot de bron bevestigt
 dat de ophaling vervalt. Na herstart gebruikt het paneel een geldige klok om

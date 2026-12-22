@@ -14,7 +14,7 @@ let catalogue;
 const builtins=()=>catalogue??=buildCatalogue();
 
 const categories=['Verlichting','Meubels','Kamers','Weer','Weer in kleur','Klimaat','Deuren en ramen',
-  'Huis en beveiliging','Tuin en water','Media','Stroom','Netwerk','Scènes en routines','Navigatie','Auto’s','Volle kleur','Wit met accent',CustomIcons?.CATEGORY??'Eigen iconen'];
+  'Huis en beveiliging','Tuin en water','Media','Stroom','Netwerk','Scènes en routines','Navigatie','Afvalbeheer','Auto’s','Volle kleur','Wit met accent',CustomIcons?.CATEGORY??'Eigen iconen'];
 let custom=[];
 const setCustom=icons=>{custom=icons.map(icon=>({...icon,category:'Eigen iconen'}));};
 const withCustom=(icons,work)=>{
@@ -28,12 +28,8 @@ function all(){
  return [...items,...custom.filter(icon=>!bundledAliases.has(icon.id))];
 }
 function get(id){
- const {items,bundledAliases,statusDot,templateIcons,audioGroupLink,audioGroupUnlink}=builtins();
- if(id===audioGroupLink.id)return audioGroupLink;
- if(id===audioGroupUnlink.id)return audioGroupUnlink;
- if(id===statusDot.id)return statusDot;
- return items.find(icon=>icon.id===id)||templateIcons.find(icon=>icon.id===id)
-  ||bundledAliases.get(id)||custom.find(icon=>icon.id===id);
+ const {items,bundledAliases}=builtins();
+ return items.find(icon=>icon.id===id)||bundledAliases.get(id)||custom.find(icon=>icon.id===id);
 }
 // Set the SVG width in pixels for Studio previews and rasterization.
 // BAR TFT: 160x80, with space reserved for its top label. 48px fits the label area.

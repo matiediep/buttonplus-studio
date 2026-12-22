@@ -787,7 +787,7 @@ async function loadInfoGuide(guide){
    if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=charger-icons').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=media-icons'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=template-icons'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){

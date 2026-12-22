@@ -15,6 +15,13 @@ test('Firmware, Studio editions and automation selectors use the same palette ID
   const definition = fs.readFileSync(path.join(root, 'native-v2/main/notification_palette.def'), 'utf8');
   assert.deepEqual([...definition.matchAll(/^NOTIFICATION_COLOR\((\w+),/gm)].map(match => match[1]), colors);
   assert.equal(colors.length, 20);
+  const rgb=Object.fromEntries([...definition.matchAll(/COLOR\((\w+),\s*0x(\w+)\)/g)].map(([,id,hex])=>[id,'#'+hex.toUpperCase()]));
+  for(const root of ['../settings','../../standalone-studio/vendor/studio/settings']){
+    const {notificationPalette,notificationDefaults}=require(root+'/waste-templates');
+    assert.deepEqual(Object.keys(notificationPalette),colors);
+    for(const id of colors)assert.equal(notificationPalette[id][1],rgb[id]);
+    for(const id of Object.values(notificationDefaults))assert.ok(colors.includes(id));
+  }
   assert.deepEqual(require('../../home-assistant-studio/native/custom_components/buttonplus_studio/notification-colors.json'), colors);
   assert.deepEqual(require('../../standalone-studio/vendor/studio/lib/native/notification-colors.json'), colors);
   for (const card of require('../app.json').flow.actions.filter(card => Object.hasOwn(operations, card.id))) {
