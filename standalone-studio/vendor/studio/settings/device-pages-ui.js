@@ -4305,6 +4305,11 @@ function bindModuleSourceSection(slot){
    return;
   }
   if(opening){
+   // Resolve the source against the updated template before the browser fires the close toggle.
+   if(editor?.inlinePageButton){
+    leavePanelEditor(()=>root.querySelector('[data-inline-page-button]').replaceChildren());
+    if(editor?.inlinePageButton)return event.preventDefault();
+   }
    const container=document.createElement('div');
    container.dataset.composeDevices=summary.textContent;
    container.setAttribute('aria-busy','true');
@@ -4340,12 +4345,12 @@ function bindHeatDetail(host,pg){
 function bindDesignOptions(){
  const slot=document.querySelector?.('[data-module-source]');
  if(slot?.hasAttribute?.('data-module-source'))bindModuleSourceSection(slot);
+ const options=document.querySelector?.('[data-page-options]');
+ if(options)bindInlinePageButton(options.querySelector('[data-inline-page-button]'));
  const host=document.querySelector?.('[data-compose-devices]');
  if(host?.dataset?.composeDevices)return void mountModuleSource(host);
  const fallback=document.querySelector?.('[data-compose-return] select');
  if(fallback)bindReturnPage(fallback,panel(),page());
- const options=document.querySelector?.('[data-page-options]');
- if(options)bindInlinePageButton(options.querySelector('[data-inline-page-button]'));
  const heatDetail=options&&DevicePages.pageKind(state,page())==='heat'&&options.querySelector('[data-heat-detail]');
  if(heatDetail)bindHeatDetail(heatDetail,page());
  const form=document.querySelector?.('[data-compose-options]');

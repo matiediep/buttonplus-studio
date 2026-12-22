@@ -1803,7 +1803,7 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
-   if(['cover','lamp','media','heat','weather'].includes(kind)){
+   if(['cover','lamp','media','heat','weather','charger'].includes(kind)){
     assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
     assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
     assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
@@ -2249,7 +2249,7 @@ for(const edition of editions){
    assert.equal(html().includes('name="return-page"'),hasReturn);
    assert.match(html(),/module-badge[\s\S]*Sjabloon/);
    if(kind==='charger'){
-    assert.match(html(),/>Instellingen<[^]*>Weergave<[^]*<summary>Algemeen<[^]*<summary>Laadpaal<[^]*data-module-source/);
+    assert.match(html(),/>Instellingen<[^]*>Weergave<[^]*data-page-options[^]*<summary>Algemeen<[^]*<summary>Paginaknop<[^]*data-inline-page-button[^]*<summary>Laadpaal<[^]*data-module-source/);
     assert.doesNotMatch(html(),/data-value="source"|data-compose-devices|data-compose-options|data-screen-section="source" open/);
    }else{
     assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
@@ -2259,7 +2259,7 @@ for(const edition of editions){
     assert.ok(html().includes('data-compose-devices="'+label+'"'));
    }
    await ui.panelDesignAction({},'module-tab','look');
-   if(['cover','lamp','media','heat','weather'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
+   if(['cover','lamp','media','heat','weather','charger'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
@@ -2288,7 +2288,7 @@ for(const edition of editions){
   buttons.auto();
   assert.equal(room.controls,undefined);
  });
- for(const kind of ['cover','lamp','media','heat','weather'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
+ for(const kind of ['cover','lamp','media','heat','weather','charger'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const model={id:kind,kind,name:kind};
@@ -2316,6 +2316,18 @@ for(const edition of editions){
   ui.refreshPanelKeyPreview();
   assert.match(preview.innerHTML,/Zonwering/);
   assert.match(html(),/data-screen-section="shortcut" open[^]*Zonwering/);
+  if(kind==='charger'){
+   // Clicking the next summary precedes the native close event on the page button.
+   let click,loaded;
+   const source={name:'screen-editor-module-settings',open:false,matches:()=>true};
+   const root={addEventListener:(_,handler)=>{click=handler;},querySelector:()=>holder};
+   ui.document.createElement=()=>({dataset:{},setAttribute(){}});
+   ui.mountModuleSource=()=>{loaded=DevicePages.resolve(ui.state,pg.templateId);};
+   ui.bindModuleSourceSection({closest:q=>q==='details'?source:root,querySelector:()=>null,replaceChildren(){}});
+   await click({target:{closest:()=>({parentElement:source,textContent:'Laadpaal'})}});
+   assert.equal(loaded.defaultButton.topLabels[0],'Zonwering');
+   assert.equal(ui.editor,null);
+  }
   section.open=false;
   toggle();
   assert.equal(ui.editor,null);
