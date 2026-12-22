@@ -2182,7 +2182,7 @@ function placeTemplatePage(target,template,{choiceCatalog=catalog,existing,name,
   selectPage(next.id);
   return;
  }
- if(existing&&typeof panelDesign!=='undefined'&&(template.kind==='incidents'||panelDesign.moduleTab==='source'||panelDesign.mode==='template-settings')){
+ if(existing&&typeof panelDesign!=='undefined'&&(template.kind==='incidents'||panelDesign.moduleTab==='source')){
   const host=document.querySelector?.('[data-compose-devices]');
   if(host?.staging||panelDesign.pending?.incident){mark();return;}
   panelDesign={mode:'edit',slot:-1};
@@ -3831,7 +3831,7 @@ function previewDeviceTemplate(p,pg,compact,interactive){
  if(draft&&draft.template.id===pg.templateId&&p.id.startsWith('draft:'))return draft.template;
  const saved=DevicePages.resolve(state,pg.templateId);
  if(!saved||compact||interactive&&saved.kind!=='media'||typeof panelDesign==='undefined'||
-    !['edit','template-settings'].includes(panelDesign.mode)||panelDesign.pending?.original!==saved||p!==panel()||pg!==page())return saved;
+    panelDesign.mode!=='edit'||panelDesign.pending?.original!==saved||p!==panel()||pg!==page())return saved;
  return panelDesign.pending.values;
 }
 
@@ -4611,19 +4611,10 @@ function bindDesignOptions(){
  const actions=form.querySelector('.compose-apply');
  const pending=panelDesign.pending?.original===existing?panelDesign.pending.values:undefined;
  const item=pending||existing;
- const settings=panelDesign.mode==='template-settings';
- const look=settings||panelDesign.moduleTab==='look';
- const behavior=settings||!look;
+ const look=panelDesign.moduleTab==='look';
+ const behavior=!look;
  const incident=behavior&&options&&item.kind==='incidents';
  if(incident)bindIncidentSections(form,panel(),owner,item);
- // Render only when expanded, using the same button draft as the appearance editor.
- if(look&&!settings){
-  const shortcut=form.querySelector('[data-screen-section="shortcut"]');
-  shortcut?.addEventListener('toggle',()=>{
-   const preview=shortcut.querySelector('.default-button-preview');
-   if(shortcut.open&&!preview.firstElementChild)preview.innerHTML=miniScreenHTML(defaultButtonDraft(owner,item),0);
-  });
- }
  const readAppearance=look&&DevicePages.templateAppearance(item.kind)?bindPageTemplateAppearance(form,item):null;
  const readWeatherMain=look&&item.kind==='weather'?bindWeatherMain(form,item,readAppearance):null;
  const field=name=>form.elements.namedItem(name);
@@ -4693,7 +4684,7 @@ function bindDesignOptions(){
   if(look&&item.kind==='cover')values.overview=field('cover-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const previous=panelDesign.pending?.values||item;
-  const redraw=settings||item.kind==='weather'||event?.type==='template-look-change'||
+  const redraw=item.kind==='weather'||event?.type==='template-look-change'||
    values.device!==previous.device||values.overview!==previous.overview||values.largeText!==previous.largeText;
   panelDesign.pending={original,values};
   if(readWeatherMain&&event?.target?.closest?.('[data-weather-main]')){
