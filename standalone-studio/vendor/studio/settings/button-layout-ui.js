@@ -92,7 +92,7 @@ function buttonLayoutChoice(module, side) {
  ];
  const housing = side ? 'mini-button mini-button-right' : 'mini-button';
  const below=typeof editor!=='undefined'&&editor?.placement&&!editor.defaultButton&&
-  DevicePages.buttonSheets(panel(),page())[0].buttonLabelPosition==='bottom';
+  DevicePages.buttonSheets(panel(),page())[0].buttonLabelPosition!=='top';
  const rows=layouts.map(option=>{
   const name=`<span class="button-layout-name">${esc(studioT(option.name))}</span>`;
   const preview=`<span class="${housing} layout-thumbnail" aria-hidden="true">

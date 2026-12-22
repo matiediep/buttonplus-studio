@@ -249,7 +249,7 @@
 .mini-device-overview{position:relative;flex:1}
 .mini-device-overview-icon,.mini-device-overview-label{position:absolute;top:var(--face-y)}
 .device[data-label-position="top"] .mini-device-overview > span{top:auto;bottom:var(--face-y)}
-.device[data-label-position="bottom"] .mini-screen > .mini-top{order:1}
+.device[data-label-position]:not([data-label-position="top"]) .mini-screen > .mini-top{order:1}
 .mini-device-overview-icon .builtin-icon{display:block;width:100%;height:100%;margin:0}
 .mini-device-overview-label{font-family:"Panel Roboto Condensed",Arial,sans-serif;text-align:center;white-space:nowrap;overflow:hidden}
 .mini-device-overview-label>span{display:block}

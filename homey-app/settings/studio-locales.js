@@ -1,5 +1,6 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Op dit paneel blijven sommige labels boven staan tot je de firmware bijwerkt naar 0.3.372 of nieuwer.": ["Some labels stay above the content until you update the panel to firmware 0.3.372 or later.","Certains libellés restent en haut jusqu’à la mise à jour du micrologiciel du panneau vers la version 0.3.372 ou ultérieure.","Einige Beschriftungen bleiben oben, bis die Panel-Firmware auf 0.3.372 oder neuer aktualisiert wird.","Algunas etiquetas permanecerán arriba hasta que actualices el firmware del panel a la versión 0.3.372 o posterior."],
   "Labelpositie": ["Label position","Position du libellé","Position der Beschriftung","Posición de la etiqueta"],
   "Label boven": ["Label above","Libellé en haut","Beschriftung oben","Etiqueta arriba"],
   "Label onder": ["Label below","Libellé en bas","Beschriftung unten","Etiqueta abajo"],
