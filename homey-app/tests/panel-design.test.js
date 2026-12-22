@@ -1218,7 +1218,12 @@ for(const edition of editions){
     assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
     assert.match(html(),/screen-editor-sections/);
    }
-   if(kind==='cover')assert.match(html(),/Terugkeerpagina[^]*<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand/);
+   if(kind==='cover'){
+    assert.match(html(),/Terugkeerpagina/);
+    assert.doesNotMatch(html(),/cover-overview/);
+    await ui.panelDesignAction({},'module-tab','look');
+    assert.match(html(),/<summary>Paginaknop<[^]*<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand[^]*data-template-appearance/);
+   }
    if(kind==='media')assert.match(html(),/<summary>Volume<[^]*media-default-volume-step/);
    if(kind==='incidents')assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days/);
    if(['energy','weather','waste','charger'].includes(kind))assert.match(html(),/<summary>Algemeen<[^]*data-compose-title/);
@@ -1545,7 +1550,7 @@ for(const edition of editions){
   assert.equal(object.x,63);
   assert.equal(object.y,15);
  });
- test(edition+' opens the page template controls next to the panel for every built-in module',async()=>{
+ test(edition+' keeps template settings for built-in modules except coverings',async()=>{
   for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents']){
    const {ui,p,pg}=fixture();
    vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
@@ -1558,6 +1563,15 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
+   if(kind==='cover'){
+    assert.match(html(),/>Algemeen<[^]*>Paginaknop</);
+    assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab="template"/);
+    await ui.panelDesignAction({},'settings-tab','template');
+    assert.match(html(),/data-default-tab="general" aria-pressed="true"/);
+    await ui.panelDesignAction({},'close-settings');
+    assert.deepEqual(ui.state,before);
+    continue;
+   }
    assert.match(html(),/>Algemeen<[^]*>Paginaknop<[^]*>Sjablooninstellingen</);
    await ui.panelDesignAction({},'settings-tab','template');
    assert.match(html(),/data-default-tab="template" aria-pressed="true"[^]*data-template-appearance/);
@@ -2153,9 +2167,10 @@ for(const edition of editions){
   ui.state.pageTemplates.push(model);
   for(const entry of p.pages)entry.templateId=model.id;
   const canvas={},listeners={},select={value:'status',tagName:'SELECT',closest:()=>null};
-  const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
-   elements:{namedItem:name=>name==='cover-overview'?select:null},
-   closest:()=>({querySelector:()=>canvas}),querySelector:()=>({querySelector:()=>({})})};
+  const fields={kind:{value:'cover',addEventListener(){}},'cover-overview':select};
+  const nodes={'[data-template-appearance]':{addEventListener(){}},'.compose-apply':{querySelector:()=>({})},'button[type=submit]':{}};
+  const form={isConnected:true,hasAttribute:()=>true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   elements:{namedItem:name=>fields[name]},closest:()=>({querySelector:()=>canvas}),querySelector:q=>nodes[q]};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
   ui.trackPanelSession=()=>{};
   ui.mountDesignKeys=()=>{};
@@ -2163,7 +2178,8 @@ for(const edition of editions){
   ui.panelPagesError=()=>null;
   ui.persist=()=>{};
   ui.queueSave=async()=>{};
-  vm.runInContext("panelDesign={mode:'edit',moduleTab:'actions',slot:-1}",ui);
+  vm.runInContext("panelDesign={mode:'edit',moduleTab:'look',slot:-1}",ui);
+  Object.assign(ui,{ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,palettePickerField:()=>''});
   ui.bindDesignOptions();
   listeners.change({target:select,type:'change'});
   assert.equal(canvas.innerHTML,'status');

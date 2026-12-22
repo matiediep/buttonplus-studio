@@ -513,6 +513,11 @@ function panelPageNameField(pg){
  return `<label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>`;
 }
 
+/* Coverings expose all options directly on the three module tabs. */
+function hasTemplateSettingsTab(template){
+ return template?.kind!=='cover'&&modulePageKinds.includes(template?.kind);
+}
+
 /** Show naming and appearance for every page, with a list only for freely placed button objects. */
 function defaultButtonInspector(pg,template){
  const title=panelCaption(studioT('Pagina-instellingen'),pg.name,template,true);
@@ -520,7 +525,7 @@ function defaultButtonInspector(pg,template){
  const face=settings?template.defaultButton||pg.defaultButton:editor.item;
  const free=face&&activeFreeButtonLayout(face,0);
  const tabs=[['general','Algemeen'],['style','Paginaknop']];
- if(template&&modulePageKinds.includes(template.kind))tabs.push(['template','Sjablooninstellingen']);
+ if(hasTemplateSettingsTab(template))tabs.push(['template','Sjablooninstellingen']);
  if(free)tabs.push(['objects','Objectenlijst']);
  const active=settings?'template':tabs.some(([id])=>id===editor.defaultTab)?editor.defaultTab:'general';
  const group=id=>`data-default-section="${id}" ${active===id?'':'hidden'}`;
@@ -695,7 +700,7 @@ function panelInspector(p,pg,editable){
  const index=panelDesign.slot,part=panelPart(p,pg,Math.max(0,index));
  const {title,design,template}=part;
  const cmd=panelCommand;
- if(editor?.defaultButton||panelDesign.mode==='template-settings'&&template&&modulePageKinds.includes(template.kind))return defaultButtonInspector(pg,template);
+ if(editor?.defaultButton||panelDesign.mode==='template-settings'&&hasTemplateSettingsTab(template))return defaultButtonInspector(pg,template);
  if(panelDesign.mode==='sides')return copySideChoices(p,pg,part);
  if(panelDesign.mode==='add')return panelPageChoices(p);
  if(panelDesign.draft)return moduleInspector(p,panelDesign.draft.page,{template:panelDesign.draft.template});
@@ -1393,7 +1398,7 @@ async function panelDesignAction(b,command,value){
  if(panelDesign.removing&&command!=='unlink')panelDesign.removing=false;
  if(command==='settings-tab'){
   if(value==='template'){
-   if(!editor?.defaultButton||!modulePageKinds.includes(DevicePages.resolve(state,pg.templateId)?.kind))return;
+   if(!editor?.defaultButton||!hasTemplateSettingsTab(DevicePages.resolve(state,pg.templateId)))return;
    return leavePanelEditor(()=>{
     panelDesign={mode:'template-settings',slot:-1,moduleTab:panelDesign.moduleTab};
     render();

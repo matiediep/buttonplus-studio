@@ -3685,7 +3685,6 @@ function moduleActionFields(item){
 
 /** Group page-wide controls identically in the inspector and template settings. */
 function moduleBehaviorSections(item){
- if(item.kind==='cover')return [['overview','Weergave op tegels',coverReadingField(item)]];
  if(item.kind!=='lamp'){
   const action=moduleActionFields(item);
   const title=({media:'Volume',incidents:'Afmelden'})[item.kind]||'Acties';
@@ -3700,6 +3699,7 @@ function moduleBehaviorSections(item){
 
 /** Share the green sections between the module appearance tab and page settings. */
 function moduleOptionSections(item,sections,openFirst){
+ if(item.kind==='cover')sections.push(['overview','Weergave op tegels',coverReadingField(item)]);
  if(item.kind==='lamp'&&item.deviceType!=='socket')sections.push(['overview','Weergave',lampReadingField(item)]);
  const appearance=DevicePages.templateAppearance(item.kind)?'<div data-template-appearance data-module-sections></div>':'';
  return (sections.length?screenEditorSections('template',sections,{openFirst}):'')+appearance;
@@ -3838,7 +3838,6 @@ function bindDesignOptions(){
  const changed=event=>{
   const values={...item};
   if(behavior){
-   if(item.kind==='cover')values.overview=field('cover-overview').value;
    if(item.kind==='media')values.volumeStep=field('media-default-volume-step').valueAsNumber;
    if(item.kind==='incidents')values.autoDismissDays=incidentDismissDays(form);
    if(item.kind==='list')values.detail=field('detail').value;
@@ -3850,6 +3849,7 @@ function bindDesignOptions(){
     else delete values.lampLayout;
    }
   }
+  if(look&&item.kind==='cover')values.overview=field('cover-overview').value;
   if(look&&item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const previous=panelDesign.pending?.values||item;
