@@ -93,6 +93,10 @@ for(const edition of editions){
      const device=pg.devices[count===1?1:4];
      ui.inspectDesignKey(2,device.name,device.id);
      assert.ok(draw().includes(device.name));
+     // The inline source form redraws the same page with its own draft panel ID.
+     const draft={...p,id:'draft:'+p.id};
+     assert.ok(ui.devicePagePreview(draft,{...pg},false,false).includes(shown));
+     assert.ok(ui.devicePagePreview(draft,{...pg,id:'other'},false,false).includes('1 / '+total));
      assert.equal(vm.runInContext('panelDesign.deviceId',ui),device.id);
      ui.inspectDesignKey(index,'Volgende','next');
     }

@@ -3803,7 +3803,9 @@ function devicePagePreview(p,pg,compact,interactive){
  const id=p.id+':'+pg.id;
  if(interactive&&devicePagePreviewState.id!==id)devicePagePreviewState={id,sheet:0,selected:null,mode:null};
  // A completed test returns to key selection. Retain only its sheet, never its active controls.
- const testedSheet=!interactive&&!compact&&devicePagePreviewState.id===id&&view==='config'?
+ // The source form redraws this same page under a draft ID to isolate unsaved values.
+ const tested=devicePagePreviewState.id;
+ const testedSheet=!interactive&&!compact&&tested&&(id===tested||id==='draft:'+tested)&&view==='config'?
   devicePagePreviewState.sheet:0;
  const cursor=interactive?devicePagePreviewState:{sheet:p.previewSheet??testedSheet,selected:null};
  if(template?.kind==='media')return mediaPagePreview(p,pg,cursor,compact,interactive,template);
