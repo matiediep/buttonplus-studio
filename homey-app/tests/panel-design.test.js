@@ -2664,6 +2664,7 @@ for(const edition of editions){
   const listeners={},actions={querySelector:()=>({})};
   const options={querySelector:()=>({})};
   const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   closest:()=>null,elements:{namedItem:name=>name==='lamp-overview'?{value:'level'}:null},
    querySelector:q=>q==='.compose-apply'?actions:{closest:()=>null,
     value:q.includes('triple')?'hueUp':q.includes('longpress')?'dim':q.includes('double')?'toggle':'detail'}};
   vm.runInContext('panelSession={}',ui);
@@ -2686,6 +2687,8 @@ for(const edition of editions){
   }
   const edited=DevicePages.resolve(ui.state,ui.page().templateId);
   assert.notEqual(edited.id,model.id);
+  assert.equal(edited.overview,'level');
+  assert.equal(model.overview,'status');
   assert.deepEqual([...edited.lampGestures],['detail','toggle','hueUp','dim']);
   assert.equal(edited.defaultButton.topLabels[0],'Avond');
   assert.equal(ui.panel().pages[1].templateId,model.id);
@@ -2767,8 +2770,11 @@ for(const edition of editions){
   assert.doesNotMatch(html(),/compose-gestures|data-action="compose-device"/);
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'double'),'Aan / uit');
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'longpress'),'Dimmen');
+  assert.match(html(),/data-screen-section="overview"[^]*<summary>Verlichtingswaarde op de tegel<\/summary>[^]*name="lamp-overview"[^]*Dimniveau/);
+  assert.equal(html().match(/name="lamp-overview"/g).length,1);
   await ui.panelDesignAction({},'module-tab','look');
-  assert.match(html(),/data-screen-section="overview"[^]*<summary>Weergave<\/summary>[^]*Verlichtingswaarde op de tegel/);
+  assert.doesNotMatch(html(),/lamp-overview|<summary>Weergave<\/summary>/);
+  assert.match(html(),/data-template-appearance/);
   ui.capabilityFor=({source})=>({value:source===lamp.level?0.43:true});
   const reading=(compact=false,live=false)=>ui.lampOverviewRoom(lamp,ui.previewDeviceTemplate(p,pg,compact,live).overview).reading;
   assert.equal(reading(),'Aan');

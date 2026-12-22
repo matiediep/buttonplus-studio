@@ -311,8 +311,8 @@ function coverReadingField(item){
 }
 
 /** Reading displayed on each lamp tile. */
-function lampReadingField(item){
- return pageTemplateField('Verlichtingswaarde op de tegel',`<select name="lamp-overview">
+function lampReadingField(item,label='Verlichtingswaarde op de tegel'){
+ return pageTemplateField(label,`<select name="lamp-overview">
     ${Object.entries(DevicePages.lampOverviewReadings).map(([id,reading])=>actionOption(id,studioT(reading.label),item.overview||'status')).join('')}</select>`);
 }
 
@@ -4307,7 +4307,8 @@ function moduleBehaviorSections(item){
  const socket=item.deviceType==='socket';
  const press=socket?`<strong>${studioT('Direct aan/uit schakelen')}</strong>`:lampPressFields(item);
  const sections=[['actions',socket?'Lampbediening':'Knopacties',press]];
- if(!socket)sections.push(['detail','Detailpagina',`<div data-lamp-layout>${lampLayoutControls()}</div>`]);
+ if(!socket)sections.push(['overview','Verlichtingswaarde op de tegel',lampReadingField(item,'Waarde')],
+  ['detail','Detailpagina',`<div data-lamp-layout>${lampLayoutControls()}</div>`]);
  return sections;
 }
 
@@ -4316,7 +4317,6 @@ function moduleOptionSections(item,sections,openFirst){
  if(item.kind==='waste')sections.push(['size','Tekst- en icoongrootte',wasteSizeField(item)],
   ['notifications','Notificaties',wasteColorFields(item)]);
  if(item.kind==='cover')sections.push(['overview','Weergave op tegels',coverReadingField(item)]);
- if(item.kind==='lamp'&&item.deviceType!=='socket')sections.push(['overview','Weergave',lampReadingField(item)]);
  const appearance=DevicePages.templateAppearance(item.kind)?'<div data-template-appearance data-module-sections></div>':'';
  return (sections.length?screenEditorSections('template',sections,{openFirst}):'')+appearance;
 }
@@ -4525,6 +4525,7 @@ function bindDesignOptions(){
    }
    if(item.kind==='media')values.volumeStep=field('media-default-volume-step').valueAsNumber;
    if(item.kind==='incidents')values.autoDismissDays=incidentDismissDays(form);
+   if(item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
    if(item.kind==='list')values.detail=field('detail').value;
    if(item.kind==='detail')values.level=field('level').checked;
    if(media){
@@ -4553,7 +4554,6 @@ function bindDesignOptions(){
    else delete values.notificationColors;
   }
   if(look&&item.kind==='cover')values.overview=field('cover-overview').value;
-  if(look&&item.kind==='lamp'&&item.deviceType!=='socket')values.overview=field('lamp-overview').value;
   if(readAppearance)values.appearance=readAppearance(item.kind);
   const previous=panelDesign.pending?.values||item;
   const redraw=settings||item.kind==='weather'||event?.type==='template-look-change'||
