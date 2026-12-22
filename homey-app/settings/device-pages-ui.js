@@ -1969,13 +1969,20 @@ function newTemplatePage(template,existing,name){
 }
 
 /** Validate the page and its optional new template together before changing the panel draft. */
-function placeTemplatePage(target,template,{choiceCatalog=catalog,existing,name,devices,deviceGroups,returnPage,shortcutSource,incidentCategories,incidentRecentHours,incidentBannerHours,incidentBannerMode}={}){
+function placeTemplatePage(target,template,{choiceCatalog=catalog,existing,name,devices,deviceGroups,returnPage,shortcutSource,incidentCategories,incidentRecentHours,incidentBannerHours,incidentBannerMode,autoDismissDays}={}){
  const draft=typeof panelDesign!=='undefined'&&panelDesign.draft;
  const creating=draft&&existing===draft.page;
  if(creating&&(draft.template.id!==template.id||target!==panel()))
   throw Error('Kies een bruikbaar paginasjabloon.');
  if(creating)shortcutSource=draft.shortcutSource;
- const design=creating?{...state,pageTemplates:[...(state.pageTemplates||[]),...(draft.extra||[]),template]}:state;
+ // Validate the dismissal interval and page settings together before committing either.
+ let change;
+ if(template.kind==='incidents'&&autoDismissDays!==undefined){
+  const updated={...template,autoDismissDays};
+  if(!creating)change=pageModuleChange(existing,template,updated,message=>{throw Error(message);});
+  template=change?.item||updated;
+ }
+ const design=change?{...state,pageTemplates:change.pageTemplates}:creating?{...state,pageTemplates:[...(state.pageTemplates||[]),...(draft.extra||[]),template]}:state;
  const next=newTemplatePage(template,existing,name||(creating?existing.name:undefined));
  if(creating)existing=undefined;
  if(DevicePages.designTemplate(template.kind)){
@@ -2040,7 +2047,7 @@ function placeTemplatePage(target,template,{choiceCatalog=catalog,existing,name,
  const error=panelPagesError(target,updatedPanel,design);
  if(error)throw Error(error);
  if(copyShortcut)copyShortcut();
- if(creating)state.pageTemplates=design.pageTemplates;
+ if(creating||change)state.pageTemplates=design.pageTemplates;
  Object.assign(target,updatedPanel);
  if(creating){
   panelDesign={mode:'edit',slot:-1};
@@ -2048,7 +2055,7 @@ function placeTemplatePage(target,template,{choiceCatalog=catalog,existing,name,
   selectPage(next.id);
   return;
  }
- if(existing&&typeof panelDesign!=='undefined'&&(panelDesign.moduleTab==='source'||panelDesign.mode==='template-settings')){
+ if(existing&&typeof panelDesign!=='undefined'&&(template.kind==='incidents'||panelDesign.moduleTab==='source'||panelDesign.mode==='template-settings')){
   const host=document.querySelector?.('[data-compose-devices]');
   if(host?.staging){mark();return;}
   panelDesign={mode:'edit',slot:-1};

@@ -417,6 +417,8 @@
   "Recent": true,
   "Sinds": true,
   "Batterijniveau": true,
+  "Storingscategorieën": true,
+  "Notificatie-instellingen": true,
   "Storingen": true,
   "Storingsmeldingen": true,
   "Automatisch afmelden na (dagen)": true,

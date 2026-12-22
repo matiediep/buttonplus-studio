@@ -148,7 +148,7 @@ ook de namen die het gekoppelde paneel teruggeeft. Passen ze niet binnen de
 Na bevestiging blijft de bron op dit paneel verborgen in het
 overzicht, onder Recent en op de rode balk. Open in de Studio-editie die het
 paneel beheert **Panelen → [jouw paneel]**. Kies boven het paneel de pagina
-**Storingen** en open de broninstellingen. Studio haalt **Permanente afmeldingen** op bij het openen en
+**Storingen → Instellingen → Permanente afmeldingen**. Studio haalt de lijst op zodra je deze sectie opent en
 werkt de lijst bij zodra je een afmelding opheft.
 Elke regel toont de kamer, het apparaat en de categorie. **Opheffen**
 laat een eventueel nog actieve melding meteen weer zien. Een verversing van de
@@ -285,7 +285,7 @@ proberen. Dit werkt ook met bestaande geplaatste storingspagina’s.
 
 ### Meldingen in de rode balk kiezen
 
-Open **Storingen → Bewerken**. Kies bovenaan of de rode balk alle actieve
+Kies in **Storingen → Instellingen → Storingscategorieën** welke storingen je wilt zien. Onder **Afmelden** stel je de automatische afmeldtermijn in. Open **Notificatie-instellingen** voor de duur van Recent en de rode balk. Kies daar of de rode balk alle actieve
 meldingen of alleen urgente meldingen toont. Vanaf paneelfirmware
 0.3.294 is **Alle actieve meldingen** de standaard bij een plaatsing vanuit
 bijgewerkte Studio. Op oudere firmware wordt de bestaande urgente balk

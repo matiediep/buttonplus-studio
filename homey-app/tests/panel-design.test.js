@@ -39,6 +39,8 @@ for(const edition of editions){
    studio.slice(studio.indexOf('function screenObjectToolbar'),studio.indexOf('function inlineScreenFields')),ui);
   vm.runInContext(readFileSync(file('artwork-ui'),'utf8'),ui);
   vm.runInContext(source,ui);
+  vm.runInContext(readFileSync(file('incident-pages-ui'),'utf8'),ui);
+  Object.assign(ui,{catalog:{homey:true},sharedPanelEditor:null,panelPresence:()=>({firmware:'0.3.340'}),previewFirmwareSupports:()=>true});
   return {ui,p,pg};
  }
  test(edition+' keeps the 24-byte limit and clears the toolbar alert after correction',()=>{
@@ -2227,12 +2229,45 @@ for(const edition of editions){
   pg.navigation={3:{page:'b',gesture:'click',templateButton:true}};
   vm.runInContext("panelDesign={mode:'edit',slot:2,face:'Recent'}",ui);
   const html=ui.panelInspector(p,pg,false);
-  assert.doesNotMatch(html,/Recent|Vast in sjabloon/);
+  assert.doesNotMatch(html,/>Recent<|Vast in sjabloon/);
   for(const name of ['<summary>Naar pagina</summary>','Open pagina','Zolder'])assert.ok(html.includes(name),name);
   assert.doesNotMatch(html,/data-compose-gesture|Koppeling verwijderen/);
   assert.match(ui.panelObjectControls(),/compose-remove-link/);
  });
- test(edition+' gives each module its own source tab, appearance and a template badge',async()=>{
+ test(edition+' stages incident categories, banner and automatic dismissal only for the edited page',()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'alerts',kind:'incidents',name:'Storingen',autoDismissDays:28};
+  ui.state.pageTemplates.push(model);
+  for(const item of p.pages)Object.assign(item,{templateId:model.id,screen:null,modules:[],incidentCategories:['homey:battery']});
+  const settings={existing:pg,name:pg.name,incidentCategories:['homey:alarm'],incidentRecentHours:48,
+   incidentBannerHours:null,incidentBannerMode:'urgent',autoDismissDays:14};
+  ui.document.querySelector=()=>({staging:true});
+  const before=structuredClone(ui.state);
+  assert.throws(()=>ui.placeTemplatePage(p,model,{...settings,incidentCategories:[]}));
+  assert.deepEqual(ui.state,before);
+  ui.placeTemplatePage(p,model,settings);
+  assert.equal(p.incidentBannerMode,'urgent');
+  assert.equal(p.pages[0].incidentRecentHours,48);
+  assert.deepEqual(p.pages[0].incidentCategories,['homey:alarm']);
+  assert.equal(DevicePages.resolve(ui.state,p.pages[0].templateId).autoDismissDays,14);
+  assert.equal(DevicePages.resolve(ui.state,p.pages[1].templateId).autoDismissDays,28);
+  assert.deepEqual(p.pages[1].incidentCategories,['homey:battery']);
+ });
+ test(edition+' fetches permanent dismissals only on the first expansion',()=>{
+  const {ui,p,pg}=fixture();
+  let listener,reads=0;
+  const section={isConnected:true,open:false,addEventListener:(type,fn)=>{listener=fn;},removeEventListener:()=>{listener=null;}};
+  const form={addEventListener(){},querySelector:()=>({closest:()=>section,addEventListener(){}})};
+  ui.document.querySelector=()=>({querySelector:()=>form});
+  ui.bindIncidentPermanentDismissals=target=>{assert.equal(target,p);reads++;};
+  ui.openIncidentPlacement({},pg,p,assert.fail);
+  assert.equal(reads,0);
+  section.open=true;
+  listener();
+  assert.equal(reads,1);
+  assert.equal(listener,null);
+ });
+ test(edition+' groups incident sources under Settings and keeps other source tabs and appearance',async()=>{
   for(const [kind,label] of Object.entries({lamp:'Lampen',media:'Spelers',cover:'Raambekleding',heat:'Kamers',list:'Apparaten',detail:'Apparaten',energy:'Bronnen',weather:'Weerbron',charger:'Laadpaal',waste:'Afvalapp',incidents:'Storingen'})){
    const {ui,p,pg}=fixture();
    const model={id:'model',name:'Example',kind};
@@ -2243,11 +2278,18 @@ for(const edition of editions){
    const html=()=>ui.panelInspector(p,pg,false);
    assert.equal(html().includes('name="return-page"'),hasReturn);
    assert.match(html(),/module-badge[\s\S]*Sjabloon/);
-   assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
-   assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
-   await ui.panelDesignAction({},'module-tab','source');
-   assert.doesNotMatch(html(),/return-page/);
-   assert.ok(html().includes('data-compose-devices="'+label+'"'));
+   if(kind==='incidents'){
+    assert.match(html(),/>Instellingen<[^]*>Weergave</);
+    assert.doesNotMatch(html(),/>Storingen<\/button>|data-value="source"/);
+    assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days[^]*<summary>Storingscategorieën<[^]*name="category"[^]*<summary>Notificatie-instellingen<[^]*incidentBannerMode[^]*recent-hours[^]*banner-hours[^]*<summary>Permanente afmeldingen<[^]*data-permanent-list/);
+    assert.equal(html().match(/<form/g).length,1);
+   }else{
+    assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
+    assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
+    await ui.panelDesignAction({},'module-tab','source');
+    assert.doesNotMatch(html(),/return-page/);
+    assert.ok(html().includes('data-compose-devices="'+label+'"'));
+   }
    await ui.panelDesignAction({},'module-tab','look');
    if(['cover','lamp','media','heat','weather'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);

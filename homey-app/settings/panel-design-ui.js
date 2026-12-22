@@ -1452,13 +1452,14 @@ function moduleInspector(p,pg,part){
  const template=part.template,kind=template.kind,cmd=panelCommand;
  const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
  const selected=panelDesign.slot>=0;
- const tab=panelDesign.moduleTab||'actions';
+ const embedded=kind==='incidents';
+ const tab=embedded&&panelDesign.moduleTab==='source'?'actions':panelDesign.moduleTab||'actions';
  const readyMade=modulePageKinds.includes(kind);
  const showKey=selected&&!(readyMade&&tab==='actions');
  const heading=showKey?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
  const source=moduleSourceTitle(template);
  const subtitle=showKey?pg.name:readyMade||template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
- const tabs=[['actions',readyMade?'Instellingen':'Acties'],['source',source],['look','Weergave']];
+ const tabs=[['actions',readyMade?'Instellingen':'Acties'],...(embedded?[]:[['source',source]]),['look','Weergave']];
  const header=panelCaption(heading,readyMade&&heading===subtitle?'':subtitle,template)+
   `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
  if(tab==='source')return header+`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
@@ -1489,7 +1490,10 @@ function moduleInspector(p,pg,part){
   if(!sections.length)sections.unshift(['general','Algemeen',panelPageNameField(pg)]);
   if(controls)sections.push(['link','Naar pagina',controls]);
   const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':undefined;
+  if(embedded)sections.push(...incidentPlacementFields(panelDesign.draft?.page||pg,p,true));
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});
+  if(embedded)return header+`<div class="compose-inline" data-compose-devices="${esc(studioT(source))}">
+   <form id="place-incident-template">${fields}</form></div>`;
   const content=inline?`<div class="compose-inline" data-page-options>${fields}</div>`:fields;
   return header+(inline&&['cover','heat'].includes(kind)?content:moduleOptionsForm(template,values,content));
  }
