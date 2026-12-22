@@ -116,6 +116,26 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.match(preview('percentage'),/>Open</);
   }
  });
+ test(root+' renders heating room keys like lighting while retaining the configurable icon',()=>{
+  const ui=editorContext(root);
+  ui.catalog={devices:[]};
+  ui.panelPresence=()=>({});
+  ui.displayPreviewRgbAttribute=ui.setLampNavigation=()=>'';
+  let first;
+  ui.templateShortcutBars=(_p,_pg,options)=>{first=Object.values(options)[0];return '';};
+  const page=ui.heatPreviewExample('example','Verwarming');
+  page.devices[0].name='Woonkamer linkerzijde';
+  for(const count of [3,5]){
+   for(const position of [undefined,'top','bottom']){
+    page.buttonLabelPosition=position;
+    ui.heatPagePreview({count},page,{sheet:0},false,false,{kind:'heat',appearance:{icon:'sun'}});
+    assert.equal(first.appearanceIcon,'icon');
+    assert.equal(first[2],'sun');
+    assert.equal(first[3],'#FFD84D');
+    assert.equal(first[4],position?'lamp-stacked':'lamp-overview');
+   }
+  }
+ });
  test(root+' uses stacked cards and confines the saved volume step to media',()=>{
   const context=editorContext(root);
   context.panel=()=>({count:2});

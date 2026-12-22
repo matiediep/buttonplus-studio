@@ -1725,9 +1725,9 @@
   }
   return face;
  }
- /** Share the horizontal lighting and covering layout unless the page explicitly stacks the label. */
+ /** Share the horizontal lighting, heating and covering layout unless the page explicitly stacks the label. */
  function defaultOverviewButtonLayout(value,kind,position){
-  const sideBySide=kind==='lamp'||kind==='cover';
+  const sideBySide=kind==='lamp'||kind==='cover'||kind==='heat';
   if(sideBySide&&!position){
    const width=110,height=24;
    const {lines,size}=fitOverviewName(value,width,25,25,16);

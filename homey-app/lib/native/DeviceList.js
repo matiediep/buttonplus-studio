@@ -311,9 +311,9 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   return {type:5,objects:[
    {...icon,...face},
    ...lines.map((line,index)=>({
-    ...positionedText({...label,y:label.y+index*label.height},line,style.text),
+    ...positionedText({...label,y:label.y+index*label.height},line,heat?face.color:style.text),
     ...(cover?coverInk(face.valueId):lamp&&lampInk(face.valueId)),
-    ...((lamp||cover)&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
+    ...((lamp||cover||heat)&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
    })),
   ]};
  };
