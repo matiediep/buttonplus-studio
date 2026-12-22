@@ -2504,6 +2504,23 @@ for(const edition of editions){
   assert.equal(reads,1);
   assert.equal(listener,null);
  });
+ test(edition+' opens and focuses categories when adding an incident page',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.newStudioUuid=require('node:crypto').randomUUID;
+  await ui.panelDesignAction({},'add');
+  const calls=[];
+  const summary={focus:options=>calls.push(options.preventScroll),scrollIntoView:options=>calls.push(options.block)};
+  ui.document.querySelector=selector=>selector==='.compose-inspector'?{
+   querySelector:query=>query.includes('#place-incident-template')?summary:null,
+   focus(){},getBoundingClientRect:()=>({top:-1}),scrollIntoView(){}
+  }:null;
+  ui.startModulePage({dataset:{value:'incidents'},isConnected:true},p,pg);
+  const html=ui.panelInspector(p,pg,false);
+  assert.match(html,/data-screen-section="incident-categories" open>\s*<summary>Storingscategorieën<\/summary>/);
+  assert.equal(html.match(/data-screen-section="[^"]+" open/g).length,1);
+  assert.deepEqual(calls,[true,'center']);
+  assert.equal(p.pages.length,2);
+ });
  test(edition+' groups incident sources under Settings and keeps other source tabs and appearance',async()=>{
   for(const [kind,label] of Object.entries({lamp:'Lampen',media:'Spelers',cover:'Raambekleding',heat:'Kamers',list:'Apparaten',detail:'Apparaten',energy:'Bronnen',weather:'Weerbron',charger:'Laadpaal',waste:'Afvalapp',incidents:'Storingen'})){
    const {ui,p,pg}=fixture();
@@ -2522,6 +2539,7 @@ for(const edition of editions){
     assert.match(html(),/>Instellingen<[^]*>Weergave<[^]*data-inline-page-button[^]*<summary>Afvalapp<[^]*data-waste-app[^]*<summary>Notificaties<[^]*waste-notification-days/);
     assert.doesNotMatch(html(),/data-value="source"|data-compose-devices/);
    }else if(kind==='incidents'){
+    assert.doesNotMatch(html(),/data-screen-section="incident-categories" open/);
     assert.match(html(),/>Instellingen<[^]*>Weergave</);
     assert.doesNotMatch(html(),/>Storingen<\/button>|data-value="source"/);
     assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days[^]*<summary>Storingscategorieën<[^]*name="category"[^]*<summary>Notificatie-instellingen<[^]*incidentBannerMode[^]*recent-hours[^]*banner-hours[^]*<summary>Permanente afmeldingen<[^]*data-permanent-list/);

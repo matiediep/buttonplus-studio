@@ -289,7 +289,7 @@ Geef de storingspagina bij het toevoegen of later een eigen naam via **Instellin
 
 Bewerk de paginaknop rechtstreeks in **Storingen → Instellingen → Paginaknop**. Bij een vrije indeling kun je daar ook de objectenlijst openen.
 
-Kies in **Storingen → Instellingen → Storingscategorieën** welke storingen je wilt zien. Onder **Afmelden** stel je de automatische afmeldtermijn in. Open **Notificatie-instellingen** voor de duur van Recent en de rode balk. Kies daar of de rode balk alle actieve
+Bij een nieuwe storingspagina opent **Storingscategorieën** automatisch. Kies in **Storingen → Instellingen → Storingscategorieën** welke storingen je wilt zien. Onder **Afmelden** stel je de automatische afmeldtermijn in. Open **Notificatie-instellingen** voor de duur van Recent en de rode balk. Kies daar of de rode balk alle actieve
 meldingen of alleen urgente meldingen toont. Vanaf paneelfirmware
 0.3.294 is **Alle actieve meldingen** de standaard bij een plaatsing vanuit
 bijgewerkte Studio. Op oudere firmware wordt de bestaande urgente balk
