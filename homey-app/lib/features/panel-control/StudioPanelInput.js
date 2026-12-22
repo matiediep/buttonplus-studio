@@ -131,8 +131,28 @@ class StudioPanelInput {
     return true;
   }
 
-  /** Routes physical input using the confirmed panel design. */
+  /** Keep cover starts and releases ordered, even for slow peers and groups. */
   async handleButton(d,message){
+    const code=message.code;
+    if(code!==DevicePages.COVER_STOP&&code!==DevicePages.overviewShortcuts.primary&&code!==DevicePages.overviewShortcuts.close)
+      return this.dispatchButton(d,message);
+    const applied=AppliedDesigns.runtime(this.studio.homey.settings)[message.id];
+    const panel=applied?.state?.panels.find(entry=>entry.id===message.id);
+    const item=panel&&DevicePages.deviceEntry(panel,message.context,message.page);
+    if(!item?.coverType)return this.dispatchButton(d,message);
+    const key=JSON.stringify([message.id,message.page,item.id]);
+    this.coverWrites??=new Map();
+    const previous=this.coverWrites.get(key);
+    const execute=()=>AppliedDesigns.runtime(this.studio.homey.settings)[message.id]===applied?
+      this.dispatchButton(d,message):false;
+    const pending=previous?previous.then(execute,execute):execute();
+    this.coverWrites.set(key,pending);
+    try{return await pending;}
+    finally{if(this.coverWrites.get(key)===pending)this.coverWrites.delete(key);}
+  }
+
+  /** Routes physical input using the confirmed panel design. */
+  async dispatchButton(d,message){
     if(message.id!==d.getData().id)return false;
     const a=AppliedDesigns.runtime(this.studio.homey.settings)[message.id];
     if(!a?.active)return false;

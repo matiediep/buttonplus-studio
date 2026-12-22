@@ -12,6 +12,55 @@ for(const edition of editions){
  const configurationSource=readFileSync(resolve(__dirname,edition,'configuration.js'),'utf8');
  const DevicePages=require(resolve(__dirname,edition,'device-pages.js'));
 
+ test(edition+' mounts saved device lists before the catalogue and ignores stale or failed updates',async()=>{
+  const source=readFileSync(resolve(__dirname,edition,'device-pages-ui.js'),'utf8');
+  for(const kind of ['cover','heat','lamp','media','list']){
+   for(const outcome of ['ready','left','failed','saving','cached']){
+    const template={kind,id:'t'},pg={templateId:'t',devices:[{id:'one'}]},panel={};
+    const events=[];
+    const host={isConnected:true,querySelector:key=>key==='form'?{}:null,
+     removeAttribute:key=>events.push(key)};
+    let finish;
+    const pending=new Promise(resolve=>{finish=resolve;});
+    const ui=vm.createContext({document:{addEventListener(){}},DevicePages,state:{pageTemplates:[template]},
+     panelDesign:{},page:()=>pg,panel:()=>panel,studioError:String,toast:assert.fail,
+     ensureEditorCatalogue(){events.push('request');return pending;},
+     mockPlacement({existing}){
+      assert.equal(existing,pg);
+      events.push('rows');
+      host.sourceChanged=()=>true;
+      if(outcome!=='cached')host.refreshChoices=()=>events.push('choices');
+     }});
+    vm.runInContext(source,ui);
+    ui.openPlacePageTemplate=ui.mockPlacement;
+    const mounted=ui.mountModuleSource(host);
+    const initial=outcome==='cached'?['rows']:['rows','request'];
+    assert.deepEqual(events,outcome==='cached'?['rows','aria-busy']:initial);
+    if(outcome==='left')ui.panelDesign={moduleTab:'actions'};
+    if(outcome==='saving')host.staging=true;
+    finish(outcome!=='failed');
+    await mounted;
+    assert.deepEqual(events,[...initial,...(outcome==='ready'?['choices']:[]),'aria-busy']);
+   }
+  }
+ });
+
+ test(edition+' waits for available choices when placing an empty device list',async()=>{
+  const template={kind:'cover',id:'t'},pg={templateId:'t',devices:[]},panel={};
+  let finish,opened=false;
+  const ui=vm.createContext({document:{addEventListener(){}},DevicePages,state:{pageTemplates:[template]},
+   panelDesign:{},page:()=>pg,panel:()=>panel,studioError:String,toast:assert.fail,
+   ensureEditorCatalogue:()=>new Promise(resolve=>{finish=resolve;}),
+   mockPlacement(){opened=true;}});
+  vm.runInContext(readFileSync(resolve(__dirname,edition,'device-pages-ui.js'),'utf8'),ui);
+  ui.openPlacePageTemplate=ui.mockPlacement;
+  const mounted=ui.mountModuleSource({isConnected:true,querySelector:()=>null,removeAttribute(){}});
+  assert.equal(opened,false);
+  finish(true);
+  await mounted;
+  assert.equal(opened,true);
+ });
+
  test(edition+' includes every solar and battery control in the integrated source FormData',()=>{
   const editor=readFileSync(resolve(__dirname,edition,'device-pages-ui.js'),'utf8');
   const controls=editor.match(/<(?:input|select) [^>]*data-(?:solar-|battery-field)[^>]*>/g);

@@ -141,15 +141,16 @@ def lamp_repeat(kind):
 WIDE_DEVICE_CONTEXT = 128
 MEDIA_GROUP_CONTEXT = 0x8000
 MEDIA_VOLUME_REPEAT = 31
+COVER_STOP = 229
 OVERVIEW_PRIMARY, OVERVIEW_CLOSE, OVERVIEW_LOWER, OVERVIEW_RAISE = range(224, 228)
 
 
 def device_input(context, button, kind):
-    if context < 98:
+    if context < (WIDE_DEVICE_CONTEXT if kind == COVER_STOP else 98):
         return False
     if kind in (28, MEDIA_VOLUME_REPEAT):
         return button in {1, 2}
-    if kind in (2, 19, 29, 30, 228) or OVERVIEW_PRIMARY <= kind <= OVERVIEW_RAISE or 64 <= kind < 192 or group_event(kind):
+    if kind in (2, 19, 29, 30, 228, COVER_STOP) or OVERVIEW_PRIMARY <= kind <= OVERVIEW_RAISE or 64 <= kind < 192 or group_event(kind):
         return button >= 3
     if lamp_repeat(kind):
         return button == 1 + (kind - 20) % 2

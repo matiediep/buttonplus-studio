@@ -1,5 +1,6 @@
 #pragma once
 #include "panel_model.h"
+#include "cover_gestures.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -23,7 +24,7 @@ typedef struct {
     const uint8_t *groups;
     uint8_t group_count;
     uint16_t group_value;
-    uint16_t tilt;
+    uint16_t cover_gestures, tilt;
     uint8_t cover_tilt_key, cover_tilt_directions;
     bool cover_adjust_position, cover_adjust_tilt;
     uint16_t adjustment_step;
@@ -145,14 +146,20 @@ static inline bool device_list_read_entry(const uint8_t **cursor, const uint8_t 
         volume_step=p[metadata+1];
         if (!volume_step || volume_step>100) return false;
     }
-    if (shortcuts && p[prefix-1]>15) return false;
+    const unsigned mask=shortcuts?p[prefix-1]:0;
+    uint16_t gestures=0;
+    if (cover && (mask & COVER_CUSTOM)) {
+        if (end-p<prefix+3 || !cover_gestures_valid(mask,p[prefix])) return false;
+        gestures=device_list_u16(p+prefix-1);
+        ++prefix;
+    } else if (mask>15) return false;
     const uint8_t *refs=p+2+2*width;
     uint16_t ids[4]={0};
     for (unsigned i=0;i<references;++i) ids[i]=wide?device_list_u16(refs+i*width):refs[i];
     const uint8_t *next=p+prefix;
     const char *name=device_list_read_name(&next,end);
     if (!name) return false;
-    *entry=(device_list_entry){.event=p[0],.status=status,.level=level,.actions=actions,.overview_actions=shortcuts?p[prefix-1]:0,.color=ids[0],
+    *entry=(device_list_entry){.event=p[0],.status=status,.level=level,.actions=actions,.overview_actions=mask,.cover_gestures=gestures,.color=ids[0],
         .temperature=ids[1],.hue=ids[2],.saturation=media?(p[metadata]&DEVICE_LIST_MEDIA_TV):ids[3],
         .media_volume_hold=media && (p[metadata]&DEVICE_LIST_MEDIA_VOLUME_HOLD),.volume_step=volume_step,.name=name};
     if (cover) {

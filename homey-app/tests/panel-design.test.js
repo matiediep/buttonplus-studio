@@ -1218,7 +1218,12 @@ for(const edition of editions){
     assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
     assert.match(html(),/screen-editor-sections/);
    }
-   if(kind==='cover')assert.match(html(),/Terugkeerpagina[^]*<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand/);
+   if(kind==='cover'){
+    assert.match(html(),/Terugkeerpagina/);
+    assert.doesNotMatch(html(),/cover-overview/);
+    await ui.panelDesignAction({},'module-tab','look');
+    assert.match(html(),/<summary>Paginaknop<[^]*<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand[^]*data-template-appearance/);
+   }
    if(kind==='media')assert.match(html(),/<summary>Volume<[^]*media-default-volume-step/);
    if(kind==='incidents')assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days/);
    if(['energy','weather','waste','charger'].includes(kind))assert.match(html(),/<summary>Algemeen<[^]*data-compose-title/);
@@ -1443,7 +1448,7 @@ for(const edition of editions){
   ui.miniScreenHTML=item=>'<span>'+item.left+'</span>';
   ui.screenEditorSections=(_group,fields)=>fields.map(([,label,body])=>label+body).join('');
   ui.buttonLayoutChoice=()=>'<fieldset>Layout</fieldset>';
-  ui.moduleEditor=()=>'<fieldset>Tekst</fieldset>';
+  ui.fixedButtonLayoutSections=()=>[['text','Tekst','<fieldset>Label</fieldset>']];
   ui.catalog={};
   ui.prepareDesignDraft=()=>{ui.editor={item:{id:'s',elements:[]}};};
   ui.checkButtonActionInputs=ui.artworkError=()=>'';
@@ -1467,7 +1472,10 @@ for(const edition of editions){
   assert.doesNotMatch(html,/Objectenlijst/);
   assert.doesNotMatch(moduleSettings,/Objectenlijst/);
   assert.match(html,/data-compose-title/);
-  assert.match(html,/data-compose-title[^]*Indeling paginaknop[^]*Layout[^]*data-default-section="style"[^]*Tekst/);
+  for(const settings of [html,moduleSettings]){
+   assert.match(settings,/data-compose-title[^]*data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*Tekst/);
+   assert.equal(settings.match(/Indeling paginaknop/g).length,1);
+  }
   assert.doesNotMatch(html,/compose-gestures|Statuslampje/);
   assert.equal(ui.inlineDesignChanged(),false);
   ui.editor.item.left='Naar huis';
@@ -1485,11 +1493,12 @@ for(const edition of editions){
   ui.editor.item.buttonLayouts[0]=layout;
   ui.screenEditorSections=(_group,fields)=>fields.map(([,label,body])=>label+body).join('');
   ui.buttonLayoutChoice=()=>'<fieldset>Layout</fieldset>';
-  ui.moduleEditor=()=>ui.freeButtonFields(layout,0);
+
   ui.screenObjectList=({elements},free)=>free?elements[0].text:'wrong list';
   const inspect=()=>ui.defaultButtonInspector(pg,null);
   assert.match(inspect(),/>Algemeen<[^]*>Paginaknop<[^]*>Objectenlijst</);
   assert.doesNotMatch(inspect(),/Voorbeeld|Eigenschappen/);
+  assert.match(inspect(),/data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*data-free-selected-object/);
   assert.match(inspect(),/data-default-section="general"[^]*data-action="remove-page" class="danger" data-value="a" >Pagina verwijderen[^]*data-default-section="style"/);
   ui.panel().pages=[pg];
   assert.match(inspect(),/data-action="remove-page"[^>]+disabled>/);
@@ -1545,7 +1554,7 @@ for(const edition of editions){
   assert.equal(object.x,63);
   assert.equal(object.y,15);
  });
- test(edition+' opens the page template controls next to the panel for every built-in module',async()=>{
+ test(edition+' keeps template settings for built-in modules except coverings',async()=>{
   for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents']){
    const {ui,p,pg}=fixture();
    vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
@@ -1558,6 +1567,15 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
+   if(kind==='cover'){
+    assert.match(html(),/>Algemeen<[^]*>Paginaknop</);
+    assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab="template"/);
+    await ui.panelDesignAction({},'settings-tab','template');
+    assert.match(html(),/data-default-tab="general" aria-pressed="true"/);
+    await ui.panelDesignAction({},'close-settings');
+    assert.deepEqual(ui.state,before);
+    continue;
+   }
    assert.match(html(),/>Algemeen<[^]*>Paginaknop<[^]*>Sjablooninstellingen</);
    await ui.panelDesignAction({},'settings-tab','template');
    assert.match(html(),/data-default-tab="template" aria-pressed="true"[^]*data-template-appearance/);
@@ -2147,15 +2165,70 @@ for(const edition of editions){
    assert.equal(model.appearance,undefined);
   }
  });
+ test(edition+' keeps covering actions with their device and stops a held test even after redraw',async()=>{
+  const {ui,p,pg}=fixture();
+  const model={kind:'cover',name:'Raambekleding',id:'cover'};
+  ui.state.pageTemplates.push(model);
+  const blind={id:'a|state',status:'a|state',name:'A',coverType:'blind',actions:['open','close',null,'cover|a|state|idle']};
+  const shade={...blind,id:'b|state',name:'B',actions:['open','close',null,null]};
+  Object.assign(pg,{templateId:model.id,screen:null,devices:[blind,shade],returnPage:'b'});
+  ui.inspectDesignKey(2,'A',blind.id);
+  await ui.panelDesignAction({},'module-tab','actions');
+  const html=ui.panelInspector(p,pg,false);
+  assert.match(html,/Knopacties[^]*1× indrukken[^]*2× indrukken[^]*3× indrukken[^]*Lang indrukken/);
+  assert.equal(html.match(/data-cover-press=/g).length,4);
+  assert.equal(html.match(/Bewegen tot loslaten/g).length,1);
+  assert.match(ui.panelTestBar(p,pg),/1× indrukken · Detailpagina[^]*2× indrukken · Openen \/ sluiten/);
+  const set=(coverPress,value)=>ui.changeCoverAction({dataset:{coverPress},value});
+  set('triple','move');
+  assert.equal(blind.coverPress,undefined);
+  set('triple','close');
+  set('longpress','move');
+  assert.match(ui.panelTestBar(p,pg),/3× indrukken · Sluiten[^]*Bewegen tot loslaten/);
+  const ordered=[{...shade},{...blind,coverPress:undefined}];
+  ui.retainCoverActions(ordered,[],pg);
+  assert.deepEqual(ordered[1].coverPress,['detail','toggle','close','move']);
+  assert.equal(ordered[0].coverPress,undefined);
+  const commands=[],button={isConnected:true};
+  let now=0;
+  Object.assign(ui,{performance:{now:()=>now},clearTimeout,clearInterval,capabilityFor:()=>({value:'open'}),
+   testTemplateDeviceCommand:async(_,device,command)=>commands.push(command)});
+  for(const time of [0,999,2000]){
+   now=time;
+   button.isConnected=true;
+   ui.beginCoverPreviewHold({button,device:blind,key:'a'},4,true);
+   button.isConnected=false;
+   ui.endOverviewPreviewHold({pointerId:4});
+   ui.endOverviewPreviewHold({pointerId:4});
+   await new Promise(done=>setImmediate(done));
+  }
+  assert.deepEqual(commands,['close',blind.actions[3],'open',blind.actions[3],'close',blind.actions[3]]);
+  ui.inspectDesignKey(3,'B',shade.id);
+  await ui.panelDesignAction({},'module-tab','actions');
+  assert.doesNotMatch(ui.panelInspector(p,pg,false),/Bewegen tot loslaten/);
+  assert.equal(shade.coverPress,undefined);
+  Object.assign(shade,{coverType:'shutter',id:'b|windowcoverings_state'});
+  ui.catalog={devices:[{id:'b',name:'B',class:'shutter',capabilities:[
+   {id:'windowcoverings_state',getable:true,setable:true,values:['up','down','idle'].map(id=>({id}))}
+  ]}]};
+  ui.inspectDesignKey(3,'B',shade.id);
+  await ui.panelDesignAction({},'module-tab','actions');
+  assert.match(ui.panelInspector(p,pg,false),/Bewegen tot loslaten/);
+  assert.equal(shade.actions[3],null);
+  set('longpress','move');
+  assert.equal(shade.actions[3],'cover|b|windowcoverings_state|idle');
+  assert.equal(shade.coverPress[3],'move');
+ });
  test(edition+' previews covering text immediately and saves it only for the edited page',async()=>{
   const {ui,p,pg}=fixture();
   const model={id:'covers',kind:'cover',name:'Raambekleding'};
   ui.state.pageTemplates.push(model);
   for(const entry of p.pages)entry.templateId=model.id;
   const canvas={},listeners={},select={value:'status',tagName:'SELECT',closest:()=>null};
-  const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
-   elements:{namedItem:name=>name==='cover-overview'?select:null},
-   closest:()=>({querySelector:()=>canvas}),querySelector:()=>({querySelector:()=>({})})};
+  const fields={kind:{value:'cover',addEventListener(){}},'cover-overview':select};
+  const nodes={'[data-template-appearance]':{addEventListener(){}},'.compose-apply':{querySelector:()=>({})},'button[type=submit]':{}};
+  const form={isConnected:true,hasAttribute:()=>true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   elements:{namedItem:name=>fields[name]},closest:()=>({querySelector:()=>canvas}),querySelector:q=>nodes[q]};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
   ui.trackPanelSession=()=>{};
   ui.mountDesignKeys=()=>{};
@@ -2163,7 +2236,8 @@ for(const edition of editions){
   ui.panelPagesError=()=>null;
   ui.persist=()=>{};
   ui.queueSave=async()=>{};
-  vm.runInContext("panelDesign={mode:'edit',moduleTab:'actions',slot:-1}",ui);
+  vm.runInContext("panelDesign={mode:'edit',moduleTab:'look',slot:-1}",ui);
+  Object.assign(ui,{ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,palettePickerField:()=>''});
   ui.bindDesignOptions();
   listeners.change({target:select,type:'change'});
   assert.equal(canvas.innerHTML,'status');

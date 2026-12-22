@@ -224,7 +224,7 @@ class Placement:
                 if device.get("coverType") == "shutter":
                     device.pop("tilt", None)
                     device.update(adjustPosition=False, adjustTilt=False, tiltSet=False,
-                                  tiltDirections=[None, None], actions=[*device["actions"][:3], None])
+                                  tiltDirections=[None, None])
         if saved_inputs is not None and body.get("sceneSnapshot"):
             if light_scenes.populate(self.studio, snapshot, panel) != body["sceneSnapshot"]:
                 raise ValueError("De scènes zijn intussen gewijzigd. Probeer opnieuw.")

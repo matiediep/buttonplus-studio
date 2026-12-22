@@ -77,3 +77,40 @@ class CoveringsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cover_button_action(simple, [3], 1, 17), f"cover|{status}|open")
         self.assertEqual(cover_button_action(simple, [3], 2, 18), f"cover|{status}|close")
         self.assertIsNone(cover_button_action(simple, keys, 2, 10))
+
+    async def test_hold_release_waits_for_the_confirmed_start_and_uses_stop(self):
+        """Decode the wide release event and retain a delayed stop for a pair of covers."""
+        import struct
+        from unittest.mock import AsyncMock
+        from custom_components.buttonplus_studio.button_actions import ButtonActions
+        from custom_components.buttonplus_studio.transport import decode_input
+        members = [{"id": name, "coverType": "blind", "actions": [
+            f"cover|{name}|state|open", f"cover|{name}|state|close", None, f"cover|{name}|state|stop"
+        ]} for name in ["a", "b"]]
+        group = {"members": ["a", "b"], "coverPress": ["detail", "toggle", "open", "move"]}
+        page = {"enabled": True, "devices": members, "deviceGroups": [group]}
+        applied = {"token": "deadbeef", "state": {"panels": [{"id": "p", "count": 3, "pages": [page]}]}}
+        studio = SimpleNamespace(confirmed_design=lambda _: applied, queue_values=lambda _: None,
+                                 transport=SimpleNamespace(lock=lambda _: asyncio.Lock(),
+                                                           status=AsyncMock(return_value=bytes.fromhex("deadbeef"))))
+        actions = ButtonActions(studio)
+        calls = []
+        gate = asyncio.Event()
+
+        async def send(panel, device, action, config):
+            """Simulate a controller that has not acknowledged the start yet."""
+            calls.append(action)
+            await gate.wait()
+
+        actions.dispatch_device = send
+        payload = struct.pack("<BBBIIH", 1, 3, 229, 1, 2, 0)
+        self.assertEqual(decode_input(payload)[:4], (1, 3, 229, 128))
+        start = asyncio.create_task(actions.run_gesture("p", applied, 1, 3, "click", 128, 225))
+        stop = asyncio.create_task(actions.run_gesture("p", applied, 1, 3, "click", 128, 229))
+        await asyncio.sleep(0)
+        gate.set()
+        await asyncio.gather(start, stop)
+        self.assertEqual(calls, [m["actions"][slot] for slot in (1, 3) for m in members])
+        group.pop("coverPress")
+        await actions.run_gesture("p", applied, 1, 3, "click", 128, 229)
+        self.assertEqual(len(calls), 4)

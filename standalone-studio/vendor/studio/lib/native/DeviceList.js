@@ -80,6 +80,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const lamp=template.kind==='lamp',media=template.kind==='media',heat=template.kind==='heat',cover=template.kind==='cover';
  const localHeat=heat&&firmwareBuild>=Pages.HEAT_LOCAL_BUILD;
  const shortcuts=wide&&firmwareBuild>=Pages.OVERVIEW_SHORTCUTS_BUILD&&(lamp||media||cover);
+ if(cover&&page.devices.some(device=>device.coverPress)&&(!shortcuts||!(firmwareBuild>=Pages.COVER_GESTURE_BUILD)))
+  throw Error('Aangepaste knopacties voor raambekleding vereisen paneelfirmware 0.3.365 of nieuwer.');
  const direct=shortcuts&&lamp&&template.lampPress==='toggle';
  const overviewReading=lamp&&Pages.lampOverviewReadings[template.overview];
  const mediaKeys=media?Pages.mediaKeys(panel):[];
@@ -716,7 +718,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   // Kind 16 adds five keys in protocol mode order and the start mode (5 = last).
   ...(custom?[Buffer.of(...actionKeys,custom.start==='last'?5:custom.start==='scenes'?(sceneKey?6:5):Pages.lampModeIds.indexOf(custom.start),...(sceneKey?[sceneKey]:[]))]:[]),
   ...devices.map((tuple,index)=>Buffer.concat([tuple,
-   ...(shortcuts?[Buffer.of(Object.values(Pages.overviewShortcuts).reduce((mask,code,bit)=>
+   ...(cover&&page.devices[index].coverPress?[Buffer.from(Pages.coverGestureBytes(page.devices[index]))]:
+    shortcuts?[Buffer.of(Object.values(Pages.overviewShortcuts).reduce((mask,code,bit)=>
     Pages.overviewShortcutAction(page.devices[index],code)?mask|1<<bit:mask,0))]:[]),names[index],...(favorites[index]?[favorites[index]]:[]),...(groups[index]?[groups[index]]:[])])),
   ...detailViews,...sheets,
  ]);

@@ -513,6 +513,11 @@ function panelPageNameField(pg){
  return `<label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>`;
 }
 
+/* Coverings expose all options directly on the three module tabs. */
+function hasTemplateSettingsTab(template){
+ return template?.kind!=='cover'&&modulePageKinds.includes(template?.kind);
+}
+
 /** Show naming and appearance for every page, with a list only for freely placed button objects. */
 function defaultButtonInspector(pg,template){
  const title=panelCaption(studioT('Pagina-instellingen'),pg.name,template,true);
@@ -520,7 +525,7 @@ function defaultButtonInspector(pg,template){
  const face=settings?template.defaultButton||pg.defaultButton:editor.item;
  const free=face&&activeFreeButtonLayout(face,0);
  const tabs=[['general','Algemeen'],['style','Paginaknop']];
- if(template&&modulePageKinds.includes(template.kind))tabs.push(['template','Sjablooninstellingen']);
+ if(hasTemplateSettingsTab(template))tabs.push(['template','Sjablooninstellingen']);
  if(free)tabs.push(['objects','Objectenlijst']);
  const active=settings?'template':tabs.some(([id])=>id===editor.defaultTab)?editor.defaultTab:'general';
  const group=id=>`data-default-section="${id}" ${active===id?'':'hidden'}`;
@@ -534,7 +539,6 @@ function defaultButtonInspector(pg,template){
  }
  return heading+`<div ${group('general')}>
     ${panelPageNameField(pg)}
-    ${screenEditorSections('default-layout',[['display','Indeling paginaknop',buttonLayoutChoice(editor.item,0)]])}
     <div class="compose-page-delete">
      <button type="button" data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(panel(),pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
     </div>
@@ -695,7 +699,7 @@ function panelInspector(p,pg,editable){
  const index=panelDesign.slot,part=panelPart(p,pg,Math.max(0,index));
  const {title,design,template}=part;
  const cmd=panelCommand;
- if(editor?.defaultButton||panelDesign.mode==='template-settings'&&template&&modulePageKinds.includes(template.kind))return defaultButtonInspector(pg,template);
+ if(editor?.defaultButton||panelDesign.mode==='template-settings'&&hasTemplateSettingsTab(template))return defaultButtonInspector(pg,template);
  if(panelDesign.mode==='sides')return copySideChoices(p,pg,part);
  if(panelDesign.mode==='add')return panelPageChoices(p);
  if(panelDesign.draft)return moduleInspector(p,panelDesign.draft.page,{template:panelDesign.draft.template});
@@ -757,6 +761,10 @@ function selectedKeyTest(p,pg,gesture,extra){
   if(!key&&!device&&(gesture!=='click'||!panelDesign.deviceId))return;
   const label=key?studioT(key.name):moduleKeySummary(p,pg,part.template,part,device,gesture);
   if(!label||label===studioT('Geen actie'))return;
+  if(device&&part.template.kind==='cover'){
+   const cover=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
+   return {native:true,label,cover,device};
+  }
   return {native:true,label};
  }
  const face=editor?.inlineKey?buttonActionDraft():part.slot<0?part.design?.mainButtons:part.design;
@@ -772,8 +780,9 @@ function panelTestBar(p,pg){
   const test=selectedKeyTest(p,pg,gesture,extra);
   const action=test?.label||studioT('Geen actie');
   const hint=[studioT('Knoptesten'),studioT(panelGestureLabels[gesture]),action].join(' · ');
+  const hold=test?.cover==='move'?'data-cover-hold-test ':'';
   const button=panelCommand('test-key',i===3?studioT('Lang'):(i+1)+'×',gesture,'',
-   `aria-label="${esc(hint)}" ${test?'':'disabled'}`);
+   `${hold}aria-label="${esc(hint)}" ${test?'':'disabled'}`);
   return `<span class="compose-test-trigger">${button}<span class="compose-test-tip" aria-hidden="true">${esc(action)}</span></span>`;
  });
  return `<div class="compose-tests" role="group" aria-label="${studioT('Knoptesten')}">
@@ -812,6 +821,10 @@ function testSelectedKey(p,pg,gesture,button){
  if(!test)return;
  const index=panelDesign.slot;
  const key=()=>panelKeyNodes($('[data-compose-canvas]'))[index];
+ if(test.cover&&test.cover!=='detail'){
+  if(test.cover!=='move')return previewCoverAction({device:test.device,button},test.cover);
+  return;
+ }
  const {action,native}=test;
  const alternate=action&&(action.startsWith('switch|')||ButtonFaces.screenTarget(action));
  const navigating=native||alternate||ButtonFaces.pageTarget(action)||['back','next','previous'].includes(action);
@@ -825,7 +838,7 @@ function testSelectedKey(p,pg,gesture,button){
   if(native){
    const selection=panelDesign;
    selection.testPage=pg.id;
-   selection.testGesture=gesture;
+   selection.testGesture=current.cover==='detail'?'click':gesture;
    try{
     render();
     const node=key();
@@ -977,6 +990,57 @@ async function completePanelActionFields(draft,action,side,gesture){
  while(next.nextSibling)root.append(next.nextSibling);
 }
 
+const coverActionNames={none:'Geen actie',detail:'Detailpagina',open:'Openen',close:'Sluiten',
+ toggle:'Openen / sluiten',move:'Bewegen tot loslaten'};
+
+/** Only a selected overview device or group owns these settings, never the navigation keys. */
+function selectedCover(pg){
+ if(!panelDesign.deviceId||panelDesign.slot<2||DevicePages.pageKind(state,pg)!=='cover')return;
+ const tile=DevicePages.overviewDevices(pg).find(device=>device.id===panelDesign.deviceId);
+ if(!tile)return;
+ // Earlier designs discarded the shutter's Stop command. Recover only that binding by source ID.
+ const members=tile.groupMembers||[tile];
+ if(!members.some(item=>item.coverType==='shutter'&&!item.actions[3]))return tile;
+ const available=DevicePages.coverDevices(catalog.devices);
+ const refreshed=members.map(item=>{
+  if(item.coverType!=='shutter'||item.actions[3])return item;
+  const stop=available.find(current=>current.id===item.id)?.actions[3];
+  return stop?{...item,actions:[...item.actions.slice(0,3),stop]}:item;
+ });
+ return tile.groupMembers?{...tile,actions:refreshed[0].actions,groupMembers:refreshed}:refreshed[0];
+}
+
+/** Show only gestures supported by the selected tile, in the hardware's order. */
+function coverActionFields(device){
+ const values=DevicePages.coverGestures(device);
+ return `<strong>${esc(device.name)}</strong>`+DevicePages.navigationGestures.map((gesture,i)=>
+  pageTemplateField(panelGestureLabels[gesture],`<select data-cover-press="${gesture}">
+   ${DevicePages.coverOptions(device,gesture).map(key=>actionOption(key,studioT(coverActionNames[key]),values[i])).join('')}
+  </select>`)).join('');
+}
+
+/** Update the page draft by identity so sorting and switching tabs never reassign a key. */
+function changeCoverAction(input){
+ const pg=page(),device=selectedCover(pg);
+ const gesture=input.dataset.coverPress;
+ const index=DevicePages.navigationGestures.indexOf(gesture);
+ if(!device||index<0||!DevicePages.coverOptions(device,gesture).includes(input.value))return;
+ const owner=(device.groupMembers?pg.deviceGroups:pg.devices).find(item=>item.id===device.id);
+ const actions=DevicePages.coverGestures(device);
+ if(actions[index]===input.value)return;
+ actions[index]=input.value;
+ if(input.value==='move'){
+  for(const member of device.groupMembers||[device]){
+   const saved=pg.devices.find(item=>item.id===member.id);
+   if(saved!==member)saved.actions=member.actions;
+  }
+ }
+ DevicePages.setCoverGestures(owner,device,actions);
+ mark();
+ const bar=$('.compose-tests');
+ if(bar)bar.outerHTML=panelTestBar(panel(),pg);
+}
+
 /** Use the hardware gesture order in the inspector and in button tests. */
 function moduleKeySummary(p,pg,template,part,device,gesture){
  const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
@@ -984,13 +1048,17 @@ function moduleKeySummary(p,pg,template,part,device,gesture){
  const key=fixedGestureKeys(p,pg).find(item=>item.button===part.button&&item.gesture===gesture);
  if(key?.name)return studioT(key.name);
  const none=studioT('Geen actie');
+ if(device&&template.kind==='cover'){
+  const action=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
+  return studioT(coverActionNames[action]||'Geen actie');
+ }
  const direct=template.lampPress==='toggle'||template.deviceType==='socket';
- if(device&&['lamp','media','cover'].includes(template.kind)){
+ if(device&&['lamp','media'].includes(template.kind)){
   if(gesture==='click')return direct?studioT('Direct aan/uit schakelen'):studioT('Detailpagina');
   if(direct)return none;
   const codes=DevicePages.overviewShortcuts;
   if(gesture==='double'&&DevicePages.overviewShortcutAction(device,codes.primary))
-   return studioT(template.kind==='media'?'Afspelen / pauzeren':template.kind==='cover'?'Openen / sluiten':'Aan / uit');
+   return studioT(template.kind==='media'?'Afspelen / pauzeren':'Aan / uit');
   if(gesture==='longpress'&&DevicePages.overviewShortcutAction(device,codes.lower)&&DevicePages.overviewShortcutAction(device,codes.raise))
    return studioT(template.kind==='media'?'Volume':'Dimmen');
  }
@@ -1039,6 +1107,8 @@ function moduleInspector(p,pg,part){
  const fallback=pg.returnPage?returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage):'';
  if(readyMade){
   const sections=moduleBehaviorSections(values);
+  const cover=selectedCover(pg);
+  if(cover)sections.push(['cover-actions','Knopacties',coverActionFields(cover)]);
   if(fallback)sections.unshift(['return','Terugkeerpagina',`<div data-compose-return>${fallback}</div>`]);
   if(!sections.length)sections.push(['general','Algemeen',panelPageNameField(pg)]);
   if(controls)sections.push(['link','Naar pagina',controls]);
@@ -1393,7 +1463,7 @@ async function panelDesignAction(b,command,value){
  if(panelDesign.removing&&command!=='unlink')panelDesign.removing=false;
  if(command==='settings-tab'){
   if(value==='template'){
-   if(!editor?.defaultButton||!modulePageKinds.includes(DevicePages.resolve(state,pg.templateId)?.kind))return;
+   if(!editor?.defaultButton||!hasTemplateSettingsTab(DevicePages.resolve(state,pg.templateId)))return;
    return leavePanelEditor(()=>{
     panelDesign={mode:'template-settings',slot:-1,moduleTab:panelDesign.moduleTab};
     render();
@@ -1918,6 +1988,10 @@ function bindTestDesignKey(node,p,pg,i,gesture,extra){
   if(target&&link.pin&&!replaced)return testPanelPin(node,p,pg,link,action);
   if(!target&&!fixed&&node.matches(overviewPreviewSelector)){
    const model=DevicePages.resolve(state,pg.templateId);
+   if(device?.coverType){
+    const choice=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
+    return previewCoverAction({device,button:node},choice);
+   }
    if(device&&model?.lampPress!=='toggle'){
     const shortcut={device,button:node};
     if(gesture==='double')return previewOverviewPrimary(shortcut);

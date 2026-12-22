@@ -49,6 +49,54 @@ for (const sourceRoot of roots) {
  const {encodeMain,iconCode}=load('lib/native/encode-views');
  const title=sourceRoot===root?'Homey':'Desktop and native Home Assistant';
 
+ test(title+' configures only supported covering gestures and gates the extended record',async()=>{
+  const slots=[1,2,3],firmware='0.3.365';
+  const options={id:'covers',name:'Panel',slots,firmware,catalog:{devices:homey},weather:[],clock:climate,t:key=>key};
+  const state=Starter.create(structuredClone(base),options);
+  const panel=state.panels[0],pg=panel.pages.find(item=>Pages.resolve(state,item.templateId)?.kind==='cover');
+  const lookup=id=>pg.devices.find(item=>item.id.startsWith(id+'|'));
+  const blind=lookup('blinds'),shutter=lookup('roller-shutter'),curtain=lookup('curtain');
+  const compile=version=>compileDesign(validateState(structuredClone(state)),options.id,
+   {info:{firmware:version,connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]}},undefined,undefined,climate);
+  const defaults=['detail','toggle','none','none'];
+  assert.deepEqual(Pages.coverGestures(blind),defaults);
+  assert.equal(Pages.isDeviceInput(101,3,229),false);
+  assert.deepEqual(Pages.coverOptions(blind,'click'),['none','detail','open','close','toggle']);
+  assert.deepEqual(Pages.coverOptions(blind,'longpress'),['none','open','close','move']);
+  assert.deepEqual(Pages.coverOptions(curtain,'longpress'),['none','open','close']);
+  assert.deepEqual(Pages.coverOptions({...blind,actions:[null,'close',null,null]},'double'),['none','detail','close']);
+  assert.ok(Pages.coverOptions(shutter,'longpress').includes('move'));
+  const custom=['open','detail','close','move'];
+  Pages.setCoverGestures(blind,blind,custom);
+  assert.deepEqual(Pages.coverGestureBytes(blind),[138,43]);
+  const saved=validateState(structuredClone(state));
+  const savedPage=saved.panels[0].pages.find(item=>item.id===pg.id);
+  Pages.refreshCoverDevices(savedPage,Pages.coverDevices(homey));
+  assert.deepEqual(savedPage.devices.find(d=>d.id===blind.id).coverPress,custom);
+  await assert.rejects(compile('0.3.364'),/0\.3\.365/);
+  const compiled=await compile(firmware);
+  assert.ok(compiled.wire.includes(Buffer.concat([Buffer.of(138,43,Buffer.byteLength(blind.name)),Buffer.from(blind.name)])));
+  const context=128+pg.devices.indexOf(blind),pageNo=panel.pages.indexOf(pg)+1;
+  assert.equal(Pages.action(panel,context,3,pageNo,229),blind.actions[3]);
+  assert.equal(Pages.action(panel,context,1,pageNo,229),null);
+  for(const invalid of [['move','toggle','none','none'],['open','close','none','toggle'],['none'],['none','bad','close','none']]){
+   blind.coverPress=invalid;
+   assert.throws(()=>validateState(structuredClone(state)),/knopacties/);
+  }
+  Pages.setCoverGestures(blind,blind,defaults);
+  assert.equal(blind.coverPress,undefined);
+  assert.equal(Pages.action(panel,context,3,pageNo,229),null);
+  await compile('0.3.364');
+  const group={id:'pair',name:'Pair',members:[blind.id,shutter.id]};
+  pg.deviceGroups=[group];
+  const grouped=()=>Pages.overviewDevices(pg).find(entry=>entry.id===group.id);
+  Pages.setCoverGestures(group,grouped(),custom);
+  assert.deepEqual(Pages.deviceCommands(grouped(),panel,3,229).map(row=>row.action),[blind.actions[3],shutter.actions[3]]);
+  await compile(firmware);
+  group.members[1]=curtain.id;
+  assert.ok(!Pages.coverOptions(grouped(),'longpress').includes('move'));
+  assert.throws(()=>validateState(structuredClone(state)),/knopacties/);
+ });
  test(title+' selects cover capabilities per device and preserves real positions',()=>{
   const devices=Pages.coverDevices([...homey,...hass]);
   assert.equal(devices.length,12);
@@ -220,3 +268,28 @@ for (const sourceRoot of roots) {
   }
  });
 }
+
+test('Homey releases a moving cover group behind a pending start, also after a failed member',async()=>{
+ const Pages=require('../settings/device-pages');
+ const Input=require('../lib/features/panel-control/StudioPanelInput');
+ const devices=Pages.coverDevices([homey[0],homey[2]]);
+ const group={id:'row',name:'Row',members:devices.map(item=>item.id),coverPress:['detail','toggle','open','move']};
+ const panel={id:'p',count:3,pages:[{enabled:true,devices,deviceGroups:[group]}]};
+ const stored={p:{state:{panels:[panel]},active:true,native:{values:[]}}};
+ const writes=[];
+ let release;
+ const first=new Promise(done=>{release=done;});
+ const input=new Input({homey:{settings:{get:key=>key==='studioApplied'?stored:undefined}},log(){}},
+  {executeButtonAction:async action=>{
+   writes.push(action);
+   if(writes.length===1){await first;throw Error('offline');}
+  }});
+ const physical={nativeId:'test',getData:()=>({id:'p'}),getSettings:()=>({})};
+ const press=code=>input.handleButton(physical,{id:'p',page:1,idx:2,code,context:128,event:'click'});
+ const start=press(225),stop=press(229);
+ assert.deepEqual(writes,devices.map(item=>item.actions[1]));
+ release();
+ await Promise.all([start,stop]);
+ assert.deepEqual(writes,devices.flatMap(item=>item.actions[1]).concat(devices.map(item=>item.actions[3])));
+ assert.equal(input.coverWrites.size,0);
+});
