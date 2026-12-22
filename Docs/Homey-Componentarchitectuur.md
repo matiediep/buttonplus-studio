@@ -109,3 +109,11 @@ Alleen numerieke acties lezen relatieve Flow-kaarten, inclusief hun grenzen. Bij
 is die controle alleen nodig voor schrijfbare velden zonder leesmogelijkheid.
 De algemene waardekiezer blijft de volledige bronnenlijst gebruiken omdat ook logica,
 systeemwaarden en virtuele bronnen beschikbaar moeten zijn.
+
+### Mediadetail in de Studio-preview
+
+De preview opent de gekozen speler met de opgeslagen favorieten en kamers en
+de bekende live waarden. Bij een onvolledige catalogus volgt de mediakeuze
+op de achtergrond via de bovenstaande route. Alleen favorieten en kamers
+blijven bij de preview. De bestaande live route beheert de actuele waarden.
+Een laat antwoord voor een andere selectie of werkruimte wordt genegeerd.

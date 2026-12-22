@@ -2611,9 +2611,24 @@ function confirmRemovePanelPage(id){
  selectPage(DevicePages.startPage(p,state).id);
 }
 
+// Read optional metadata from the current preview without replacing live capability values.
+function previewPlayerMetadata(id){
+ return (!catalog.complete&&devicePagePreviewState.mediaMetadata?.get(id))||catalog.devices.find(device=>device.id===id);
+}
+
+// Fetch only media choices after rendering. Ignore replies for a closed or replaced detail.
+async function loadPreviewPlayers(cursor,selection){
+ const workspace=state,request=cursor.mediaRequest=Symbol();
+ const result=await editorDeviceChoices('media');
+ if(!result||state!==workspace||cursor!==devicePagePreviewState||cursor.mediaRequest!==request||cursor.selected!==selection)return;
+ if(result!==catalog)cursor.mediaMetadata=new Map(result.devices.map(({id,mediaFavorites,mediaGroups})=>[id,{mediaFavorites,mediaGroups}]));
+ render();
+}
+
+// Prefer live favourites over the saved selection.
 function previewMediaFavorites(item,panel){
  const [id,status]=item.status.split('|');
- const source=catalog.devices.find(device=>device.id===id)?.mediaFavorites;
+ const source=previewPlayerMetadata(id)?.mediaFavorites;
  const live=status.startsWith('state.media_player.')?source?.[status.slice('state.'.length)]:source;
  const items=live==null?item.favorites||[]:DevicePages.mediaFavorites(live);
  const all=previewFirmwareSupports(panel,DevicePages.MEDIA_FAVORITES_ALL_BUILD);
@@ -2634,7 +2649,7 @@ function mediaGroupBadgeMarkup(number,color){
 function previewMediaGroups(item){
  if(!catalog.homey&&!catalog.nativeHomeAssistant)return [];
  const [id,status]=item.status.split('|');
- const source=catalog.devices.find(device=>device.id===id)?.mediaGroups;
+ const source=previewPlayerMetadata(id)?.mediaGroups;
  const peers=status.startsWith('state.media_player.')?source?.[status.slice('state.'.length)]:source;
  return peers??item.groups??[];
 }
@@ -2974,10 +2989,6 @@ async function navigateDevicePagePreview(action,button,shortcut){
    try{await ensureVisualExamples();}catch(error){toast(error.message);return;}
    if(cursor!==devicePagePreviewState||cursor.id!==p.id+':'+pg.id)return;
   }
-  if(template?.kind==='media'&&!catalog.complete&&(catalog.homey||catalog.nativeHomeAssistant)){
-   await ensureEditorCatalogue();
-   if(cursor!==devicePagePreviewState||cursor.id!==p.id+':'+pg.id)return;
-  }
   cursor.selected=action;
   cursor.mediaAnchor=audio?.entries.find(entry=>entry.device.id===action&&entry.number)?.device.id;
   cursor.mediaMembersOpen=cursor.mediaIndividual=false;
@@ -2989,6 +3000,8 @@ async function navigateDevicePagePreview(action,button,shortcut){
   cursor.groups=null;
  }else return;
  render();
+ if(template?.kind==='media'&&cursor.selected===action&&!catalog.complete&&(catalog.homey||catalog.nativeHomeAssistant))
+  void loadPreviewPlayers(cursor,action);
  const candidates=document.querySelectorAll('[data-device-page-preview] [data-action="device-page-preview"]');
  const focus=[...candidates].find(key=>key.dataset.value===focusAction)||candidates[0];
  focus?.focus({preventScroll:true});
