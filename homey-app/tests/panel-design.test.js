@@ -612,11 +612,20 @@ for(const edition of editions){
   assert.equal(p.pages.length,2);
   assert.equal(ui.moduleBy(p.pages[0].modules[1]).left,'Previous');
  });
- test(edition+' edits the shared sheet icon and palette colours only on the parent',async()=>{
-  const {ui,p,pg}=fixture();
+ /** Load the real palette fields for either entry into the generated More key. */
+ function sheetPalette(ui){
   ui.ColorPalette=require(file('color-palette'));
   const palette=readFileSync(file('palette-ui'),'utf8');
   vm.runInContext(palette.slice(0,palette.indexOf('let palettePickerTarget')),ui);
+ }
+ /** Navigate only via the single-press test on the selected More key. */
+ async function testNextSheet(ui,p){
+  await ui.panelDesignAction({},'select',String(2*p.count));
+  await ui.panelDesignAction({isConnected:true},'test-key','click');
+ }
+ test(edition+' edits the shared sheet icon and palette colours only on the parent',async()=>{
+  const {ui,p,pg}=fixture();
+  sheetPalette(ui);
   ui.pageId=pg.id;
   ui.page=()=>p.pages.find(page=>page.id===ui.pageId);
   ui.selectPage=id=>{ui.pageId=id;};
@@ -630,6 +639,12 @@ for(const edition of editions){
   assert.match(fields(),/<summary>Weergave<[^]*compose-sheet-icon[^]*Icoonkleur[^]*Tekstkleur/);
   const face=page=>DevicePages.shortcutOptions(ui.state,p,page,key);
   assert.equal(face(child).icon,'next');
+  await ui.panelDesignAction({},'select',String(p.count*2));
+  assert.equal(ui.page(),root);
+  assert.match(fields(),/data-screen-section="4" open[^]*Meer[^]*data-screen-section="appearance" open/);
+  await ui.panelDesignAction({isConnected:true},'test-key','click');
+  assert.equal(ui.page(),child);
+  assert.match(fields(),/data-sheet-label value="" placeholder="2 \/ 2"/);
   ui.openIconPicker=(target,select)=>{assert.equal(target,'sheet-icon');select('sun');};
   await ui.panelDesignAction({},'sheet-icon');
   const color=(key,value)=>ui.panelDesignChange({value,dataset:{sheetColor:key},hasAttribute:k=>k==='data-sheet-color'});
@@ -703,8 +718,14 @@ for(const edition of editions){
   const press=gesture=>ui.panelDesignAction({isConnected:true},'test-key',gesture);
   const snapshot=JSON.stringify(ui.state);
   assert.equal((bar().match(/disabled/g)||[]).length,4);
-  await ui.panelDesignAction({},'next-sheet');
+  await ui.panelDesignAction({},'select',String(p.count*2));
+  assert.equal(ui.page(),sheets[2]);
+  await ui.panelDesignAction({},'collapse-key');
+  assert.equal((bar().match(/disabled/g)||[]).length,4);
+  await ui.panelDesignAction({},'select',String(p.count*2));
+  await press('click');
   for(const sheet of sheets){
+   await ui.panelDesignAction({},'select',String(p.count*2));
    assert.equal(ui.page(),sheet);
    assert.match(bar(),/data-value="click" aria-label="Knoptesten · 1× indrukken · Volgend knopblad" >/);
    assert.equal((bar().match(/disabled/g)||[]).length,3);
@@ -742,11 +763,11 @@ for(const edition of editions){
   assert.match(dialog[3],/data-action="close" autofocus/);
   ui.closeModal();
   assert.equal(JSON.stringify(ui.state),before);
-  await ui.panelDesignAction({},'next-sheet');
+  await testNextSheet(ui,p);
   assert.doesNotMatch(controls(),/compose-remove-sheet/);
   ui.confirmRemovePanelPage(sheets[2].id);
   assert.equal(JSON.stringify(ui.state),before);
-  await ui.panelDesignAction({},'next-sheet');
+  await testNextSheet(ui,p);
   ui.page().modules[0]='m';
   ui.editor={inlineKey:true,placement:{page:ui.page().id}};
   await ui.panelDesignAction({},'remove-sheet');
@@ -758,7 +779,7 @@ for(const edition of editions){
   assert.equal(ui.page().screen,'s');
   assert.equal(p.startPageId,'b');
   assert.match(controls(),/Knopblad 1 \/ 2/);
-  await ui.panelDesignAction({},'next-sheet');
+  await testNextSheet(ui,p);
   assert.equal(ui.page().id,sheets[2].id);
   await ui.panelDesignAction({},'remove-sheet');
   assert.match(dialog[2],/bladerknop linksonder verdwijnt/);
@@ -794,15 +815,16 @@ for(const edition of editions){
    assert.equal(ui.moduleBy(root.modules.at(-1)).right,'Keep');
    assert.equal(DevicePages.shortcutFace(ui.state,p,root,more).page,sheets[1].id);
    assert.doesNotMatch(ui.designPagePicker(p,root),/Thuis · 2/);
-   await ui.panelDesignAction({},'next-sheet');
+   await testNextSheet(ui,p);
    assert.equal(ui.page(),sheets[1]);
    assert.equal(ui.panelPart(p,ui.page(),0).design.id,'s');
    const moved=ui.panelPart(p,ui.page(),slots.length===1?3:2);
    assert.equal(moved.design[moved.side?'right':'left'],'Light');
    assert.equal(moved.design.tripleActions[moved.side],'next');
    assert.equal(ui.page().navigation[moved.button].gesture,'double');
-   assert.equal(ui.panelInspector(p,ui.page(),true).match(/screen-editor-page-keys/g).length,slots.length*2+1);
-   await ui.panelDesignAction({},'next-sheet');
+   sheetPalette(ui);
+   assert.equal(ui.panelInspector(p,ui.page(),true).match(/screen-editor-page-keys/g).length,slots.length*2+2);
+   await testNextSheet(ui,p);
    assert.equal(ui.page(),root);
    await ui.panelDesignAction({},'screen-settings');
    ui.panelDesignChange({checked:false,hasAttribute:k=>k==='data-compose-sheets'});
