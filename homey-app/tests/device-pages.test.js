@@ -265,6 +265,29 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert(compiled.values.some(value=>value.source==='node|speaker_track'));
  });
 
+ test(root+' encodes the larger player tile and two left-aligned lines with playback and power colours',async()=>{
+  const state=fixture(),[home,page]=state.panels[0].pages;
+  delete home.deviceLinks;
+  state.pageTemplates=[{id:'list',name:'Audio',kind:'media',appearance:{on:'#123456',off:'#789ABC'}}];
+  page.devices=Pages.mediaDevices([{id:'speaker',name:'Woonkamer links',class:'speaker',
+   capabilities:[{id:'speaker_playing',type:'boolean',getable:true,setable:true}]}],false);
+  assert.equal(page.devices.length,1);
+  const compiled=await compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.373'}});
+  const data=records(compiled.wire).find(entry=>entry.kind===15).data;
+  const tile=Pages.lampCard(0);
+  assert(data.includes(Buffer.of(2,tile.x+8,0,tile.y+9,0,28,0,28,0,28,0)));
+  const off=Buffer.from('789abc','hex'),on=Buffer.from('123456','hex');
+  const icon=data.indexOf(Buffer.concat([Buffer.of(5,7,24,32,32,32),off]));
+  assert(icon>=0);
+  const id=data.subarray(icon+9,icon+(data[icon+9]?10:12));
+  const scale=Buffer.concat([id,Buffer.of(0x82,7),Buffer.from('Playing'),on,Buffer.of(2),Buffer.from('On'),on]);
+  for(const [name,y] of [['Woonkamer',16],['links',40]]){
+   const start=data.indexOf(Buffer.concat([Buffer.from(name),scale]));
+   assert(start>0,name);
+   assert.deepEqual(data.subarray(start-13,start-4),Buffer.concat([Buffer.of(0xb1,45,y,110,24,25),off]));
+  }
+ });
+
  test(root+' fits overview device names below the corner icon',()=>{
   const short=Pages.deviceOverviewButtonLayout('Zolder');
   assert.deepEqual(short.lines,['Zolder']);

@@ -306,14 +306,18 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    {x:4,y:labelBottom?80-layout.iconY-layout.iconHeight:layout.iconY,width:152,height:layout.iconHeight,size:layout.iconSize,...face},
   ]};
  };
+ // Derive text colours from the same player states as the icon, including custom colours.
  const overviewDeviceKey=(name,face)=>{
   const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,template.kind,page.buttonLabelPosition);
+  const horizontal=(lamp||media||cover)&&!page.buttonLabelPosition;
+  const ink=cover?coverInk(face.valueId):lamp?lampInk(face.valueId):media&&face.options?
+   {colorScale:{valueId:face.valueId,matches:face.options.map(({value,color})=>({value,color}))}}:{};
   return {type:5,objects:[
    {...icon,...face},
    ...lines.map((line,index)=>({
-    ...positionedText({...label,y:label.y+index*label.height},line,style.text),
-    ...(cover?coverInk(face.valueId):lamp&&lampInk(face.valueId)),
-    ...((lamp||cover)&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
+    ...positionedText({...label,y:label.y+index*label.height},line,media?face.color:style.text),
+    ...ink,
+    ...(horizontal&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
    })),
   ]};
  };
@@ -364,10 +368,11 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     else if(heat)main.push({...card,type:'image',imageId:cardImages[0],color:white,size:'auto'});
     else if(cover)main.push({...card,type:'rainChart',chartStyle:'level-fill',size:'auto',color:style.card,valueId:fullCoverCard,
      colorScale:{valueId:statusId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}});
+    const symbolSize=media?19:15;
     main.push({...text(card.x+7,card.y+3,124,18,cardTitle(deviceNames[i],124,14),style.text),size:14,...(lamp&&lampInk(statusId)),...(cover&&{textAlign:'center'})},
      {...(lamp?lampFace(statusId):cover?coverFace(device,statusId):icon(media?Pages.mediaPlayerIcon(device.icon,style):style.icon||(heat?'temperature':'bulb'),0,0,style.accent)),
-      x:card.x+7,y:card.y+22,size:15,width:15,height:15});
-    main.push({...text(card.x+27,card.y+21,cover?card.width-54:105,19,'—',style.text,valueId||undefined),size:14,
+      x:card.x+7,y:card.y+(media?21:22),size:symbolSize,width:symbolSize,height:symbolSize});
+    main.push({...text(card.x+12+symbolSize,card.y+21,cover?card.width-54:120-symbolSize,19,'—',style.text,valueId||undefined),size:14,
      ...(lamp&&lampInk(statusId)),...(cover&&{textAlign:'center',...coverInk(statusId)})});
    }else if(heat){
     const card=Pages.lampCard(slot);
@@ -396,11 +401,11 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     main.push({type:'mediaMap',...card,size:'auto',color:white,valueId,
      fallback:{imageId:cardImages[0]},options:[{value:playing,imageId:cardImages[1]},
       ...(style.customCardOn?[{value:on,imageId:cardImages[1]}]:[])]},
-     icon(Pages.mediaPlayerIcon(device.icon,style),card.x+8,card.y+18,style.muted),
-     playbackStatusIcon(valueId,card.x+card.width-8,card.y+16),
-     playbackStatusText(valueId,card.x+card.width-8,card.y+16),
+     {...icon(Pages.mediaPlayerIcon(device.icon,style),card.x+8,card.y+9,style.muted),size:28,width:28,height:28},
+     playbackStatusIcon(valueId,card.x+card.width-8,card.y+12),
+     playbackStatusText(valueId,card.x+card.width-8,card.y+12),
      ...lines.map((line,index)=>positionedText({...label,x:card.x+label.x,y:card.y+label.y+index*label.height},line,style.text)));
-    if(groupBadges&&device.groups?.length)main.push(groupBadge(card.x+29,card.y+16,groupValue(device)));
+    if(groupBadges&&device.groups?.length)main.push(groupBadge(card.x+40,card.y+12,groupValue(device)));
    }else if(cover){
     const card=Pages.lampCard(slot),device=page.devices[i],valueId=deviceValue(i,1);
     const width=card.width-16;
