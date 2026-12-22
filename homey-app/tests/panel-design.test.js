@@ -536,6 +536,14 @@ for(const edition of editions){
   assert.match(css,/compose-test-trigger[^{}]*:hover[^{}]*compose-test-tip[^{}]*\{[^}]*visibility:visible/);
   assert.match(css,/compose-test-trigger[^{}]*:focus-visible[^{}]*compose-test-tip/);
  });
+ test(edition+' joins adjacent appearance sections independently of the template fields',()=>{
+  const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8').replace(/\s+/g,'');
+  const sections='.screen-editor-sections',appearance='[data-module-sections]';
+  const visible=appearance+':not([hidden])';
+  assert.ok(css.includes(`[data-compose-options]:has(>${sections}+${visible}){row-gap:0}`));
+  assert.ok(css.includes(`${sections}:has(+${visible}){border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}`));
+  assert.ok(css.includes(`${sections}+${appearance}>${sections}{border-top-left-radius:0;border-top-right-radius:0}`));
+ });
  test(edition+' enables only runnable test presses and tests the selected side without changing its edit tab',async()=>{
   const {ui,p,pg}=fixture();
   const calls=[];
