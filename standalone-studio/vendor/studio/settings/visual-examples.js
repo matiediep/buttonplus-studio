@@ -554,7 +554,7 @@ globalThis.StudioVisualExamples=(()=>{
   const {icon,color}=DevicePages.heatOverviewButtonFace(style);
   const entries=overviewEntries(heatRooms,heatPage);
   const keys=entries.map(([id,room])=>[id,room.name,icon,color,false,color,text,
-   `${studioT(room.name)} · ${studioT('Gemeten')} ${temperature(room.measured)} · ${studioT('Doel')} ${temperature(room.target)}`,'device-overview']);
+   `${studioT(room.name)} · ${studioT('Gemeten')} ${temperature(room.measured)} · ${studioT('Doel')} ${temperature(room.target)}`,'lamp-overview']);
   const cards=entries.map(([,room])=>`<div class="visual-light-room">
    <span class="visual-light-room-title">${iconImage(room.icon,off)}<span>${t(room.name)}</span></span>
    ${heatCardReadingsMarkup([temperature(room.measured),temperature(room.target)],{text,accent})}</div>`);

@@ -59,7 +59,9 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   for(const kind of ['lamp','heat','media','cover','incident','incident-dismiss']){
    const layout=position=>pages.deviceOverviewButtonLayout('Woonkamer linkerzijde',kind,position);
    const original=layout(),top=layout('top'),bottom=layout('bottom');
-   if(kind==='lamp'||kind==='cover'||kind==='media'){
+   if(kind==='lamp'||kind==='cover'||kind==='heat'||kind==='media'){
+    assert.deepEqual(original,pages.deviceOverviewButtonLayout('Woonkamer linkerzijde','lamp'));
+    assert.equal(original.lines.length,2);
     assert.ok(original.icon.x+original.icon.width<=original.label.x);
     assert.ok(bottom.icon.y+bottom.icon.height<=bottom.label.y);
    }else assert.deepEqual(original,bottom);

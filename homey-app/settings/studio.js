@@ -733,7 +733,7 @@ function releaseUnusedInfoAssets(keepLoadingPreview=false){
 
 async function ensureVisualExamples(){
  if(visualExamplesReady())return;
- const file='visual-examples.js?v=cover-presets-cover-overview-media-icons-media-volume-step-weather-tab-faces-sibling-views-heat-room-face-audio-overview-media-control-colors-heat-knopkleur-audio-overview-color-heat-back-icon-lamp-overview-face-larger-bulb-coverings-icons-local-weather';
+ const file='visual-examples.js?v=studio-combined-heat';
  try{
   await loadStudioAsset(file);
   if(!visualExamplesReady())throw Error(studioT('Studio kon niet laden:')+' '+file);
@@ -784,10 +784,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=cover-layout-375').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=heat-cover-479').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=cover-layout-375'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=heat-cover-479'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){

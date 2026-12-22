@@ -3981,7 +3981,11 @@ function heatPagePreview(p,pg,cursor,compact,interactive,template){
   };
  }else{
   const {icon,color}=DevicePages.heatOverviewButtonFace(style);
-  current.forEach((device,index)=>{options[layout.select[index]]=[device.id,device.name,icon,color,'device-overview'];});
+  current.forEach((device,index)=>{
+   const entry=[device.id,device.name,icon,color,pg.buttonLabelPosition?'lamp-stacked':'lamp-overview'];
+   entry.appearanceIcon='icon';
+   options[layout.select[index]]=entry;
+  });
   content=slots>4?extendedOverviewMarkup(pg.name,`${sheet+1} / ${total}`,current.map(device=>({
    name:device.name,icon:style.icon||'temperature',reading:captions(device)[0]})),slots,style):
    `<div class="visual-light-display visual-light-overview visual-heat-overview" style="background:${style.background};color:${style.text};--lamp-tile:${style.card};--lamp-tile-on:${style.cardOn};--heat-accent:${accent};--heat-muted:${style.customOff||'#B6C9D4'};--heat-text:${style.text}">
