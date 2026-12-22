@@ -98,6 +98,14 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     throw new Error('De aangesloten knopmodules komen niet overeen met de Studio-indeling.');
   const warnings = new Set();
   const firmwareBuild = Number(/^0\.3\.(\d+)$/.exec(hardware.info.firmware)?.[1]);
+  /** Preserve compact keys on older panels unless the user specifically requires a bottom label. */
+  function compactLabelBelow(position){
+    if(position==='top')return false;
+    if(firmwareBuild>=designFeatures.buttonLabelPosition.firmware)return true;
+    if(position==='bottom')throw new Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
+    warnings.add('Op dit paneel blijven sommige labels boven staan tot je de firmware bijwerkt naar 0.3.372 of nieuwer.');
+    return false;
+  }
   const extended = hardware.info.connectors.some(connector=>connector.id>3);
   if(extended && !(firmwareBuild>=DevicePages.EXTENDED_BARS_BUILD))
     throw new Error('Voor extra knopmodules is paneelfirmware 0.3.'+DevicePages.EXTENDED_BARS_BUILD+' of nieuwer nodig.');
@@ -727,7 +735,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   let highlight;
   for (const [index, page] of pages.entries()) {
     const number = index+1, offset = 5+corePageSize*index;
-    const labelBottom=DevicePages.buttonSheets(panel,page)[0].buttonLabelPosition==='bottom';
+    const position=DevicePages.buttonSheets(panel,page)[0].buttonLabelPosition;
+    const labelBottom=position!=='top';
     const highlights=Buffer.alloc((buttonCount-2)*4);
     const oldPageSize = hardware.nativeCore?.[0]===2 ? 88 : 60;
     const previous = hardware.nativeCore?.subarray(5+oldPageSize*index,5+oldPageSize*(index+1));
@@ -970,8 +979,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     if(labelBottom)for(const view of Object.values(views)){
       for(const face of view?.off?[view.off,view.on]:[view]){
         if(face?.type!==3&&face?.type!==4)continue;
-        if(!(firmwareBuild>=designFeatures.buttonLabelPosition.firmware))throw new Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
-        face.labelBottom=true;
+        face.labelBottom=compactLabelBelow(position);
       }
     }
     buttonPages.push(views);
@@ -1071,8 +1079,10 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       for(const level of ValueLayouts.meterLevels(meter))options.push({value:String(level),imageId:await frame(level)});
       heatArc={options,fallback:{imageId:await frame('—')}};
     }
+    const overviewShortcut=shortcut(page,DevicePages.layout(shortcutPanel).next);
+    if(overviewShortcut)compactLabelBelow(page.buttonLabelPosition);
     records.push(record(15,index+1,0,wireForList({sceneController:hardware.sceneController,page,pages,number:index+1,bars,priorCount,wide:wideDeviceLists,binding,cardImages,heatArc,heatActivities:hardware.heatActivities,firmwareBuild,favoriteArt,language:clockSettings?.langCode,
-      template,state,wireIcon,overviewShortcut:shortcut(page,DevicePages.layout(shortcutPanel).next),detailTemplate:template.kind==='detail'?template:DevicePages.resolve(state,template.detail)})));
+      template,state,wireIcon,overviewShortcut,detailTemplate:template.kind==='detail'?template:DevicePages.resolve(state,template.detail)})));
     priorCount+=page.devices.length;
   }
   // Bind one transient source per player and preference across both kinds of screen.

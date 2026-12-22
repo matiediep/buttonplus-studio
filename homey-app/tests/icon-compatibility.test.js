@@ -227,7 +227,7 @@ test('dimmer fills compile for older firmware and use stable native icon IDs on 
   assert(!current.some(record=>record.kind===4), 'modern firmware uses bundled artwork');
   assert.equal(current.find(record=>record.kind===2).data[21],icons.indexOf('brightness-up'));
   assert(current.find(record=>record.kind===3).data.includes(
-    Buffer.from([2,0,23,160,57,57,255,128,0,icons.indexOf('brightness-up')])
+    Buffer.from([2,0,0,160,57,57,255,128,0,icons.indexOf('brightness-up')])
   ),'native alpha icon receives the same size and palette color');
   assert.equal(state.modules[0].iconsOn[0],'brightness-up');
 });

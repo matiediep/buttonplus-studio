@@ -21,10 +21,12 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   const modules=['a','b','c'].map(id=>({id,name:id,topLabels:['L','R'],left:'1',right:'2',actions:['none','none']}));
   const panel={id:'p',name:'Test',count:3,pages:['first','second'].map(id=>({id,name:id,enabled:true,screen:'s',modules:['a','b','c']}))};
   const state={version:1,palette:palette.defaults(),panels:[panel],modules,screens:[{id:'s',name:'Home',elements:[]}]};
-  const compile=async(build=372)=>buttonRecords((await compileDesign(state,'p',{info:{firmware:'0.3.'+build,
-   connectors:[{id:0,type:2},...[1,2,3].map(id=>({id,type:1}))]}})).wire);
+  const design=(build=372)=>compileDesign(state,'p',{info:{firmware:'0.3.'+build,
+   connectors:[{id:0,type:2},...[1,2,3].map(id=>({id,type:1}))]}});
+  const compile=async build=>buttonRecords((await design(build)).wire);
+  const defaults=await compile();
+  for(const page of panel.pages)page.buttonLabelPosition='top';
   const original=await compile(371);
-  panel.pages[0].buttonLabelPosition='top';
   panel.pages[1].buttonLabelPosition='bottom';
   const support=require(root+'/settings/design-support');
   assert.ok(support.used(state).some(feature=>feature.id==='buttonLabelPosition'));
@@ -37,7 +39,12 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   }
   assert.equal(expected.length,74);
   assert.deepEqual(second,expected);
+  assert.deepEqual(second,defaults[1]);
   await assert.rejects(compile(371),/0.3.372/);
+  delete panel.pages[1].buttonLabelPosition;
+  const legacy=await design(371);
+  assert.deepEqual(buttonRecords(legacy.wire),original);
+  assert.equal(legacy.warnings.filter(text=>text.includes('0.3.372')).length,1);
   modules[0].measurements=[{source:'station|wind',topLabel:'L',unit:'Bft',decimals:0},null];
   const [above,below]=await compile();
   // First object is the caption, second the live value. Only their vertical positions change.
@@ -51,9 +58,12 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
  test(root+' keeps multi-line captions readable above the same icon',()=>{
   for(const kind of ['lamp','heat','media','cover','incident','incident-dismiss']){
    const layout=position=>pages.deviceOverviewButtonLayout('Woonkamer linkerzijde',kind,position);
-   const original=layout(),top=layout('top');
-   assert.deepEqual(original,layout('bottom'));
-   assert.deepEqual(top.lines,original.lines);
+   const original=layout(),top=layout('top'),bottom=layout('bottom');
+   if(kind==='lamp'){
+    assert.ok(original.icon.x+original.icon.width<=original.label.x);
+    assert.ok(bottom.icon.y+bottom.icon.height<=bottom.label.y);
+   }else assert.deepEqual(original,bottom);
+   assert.deepEqual(top.lines,bottom.lines);
    assert.ok(top.label.y>=0&&top.label.y+top.label.height*top.lines.length<=top.icon.y);
    assert.ok(top.icon.y+top.icon.height<=80);
   }

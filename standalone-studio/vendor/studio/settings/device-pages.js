@@ -1718,16 +1718,22 @@
  }
  /** Reflect the two blocks as units to retain reading order within multi-line names. */
  function deviceOverviewButtonLayout(value,kind,position){
-  const face=defaultOverviewButtonLayout(value,kind);
+  const face=defaultOverviewButtonLayout(value,kind,position);
   if(position==='top'){
    face.icon.y=80-face.icon.y-face.icon.height;
    face.label.y=80-face.label.y-face.label.height*(kind==='incident'?2:face.lines.length);
   }
   return face;
  }
- /** Original device names and incident captions sit below their icons. */
- function defaultOverviewButtonLayout(value,kind){
-  const lamp=kind==='lamp';
+ /** Use the horizontal lamp layout unless the page explicitly stacks labels above or below icons. */
+ function defaultOverviewButtonLayout(value,kind,position){
+  if(kind==='lamp'&&!position){
+   const width=110,height=24;
+   const {lines,size}=fitOverviewName(value,width,25,25,16);
+   return {icon:{x:7,y:24,width:32,height:32,size:32},
+    label:{x:45,y:40-lines.length*height/2,width,height,size},lines};
+  }
+  const stackedLamp=kind==='lamp';
   if(kind==='incident-dismiss'){
    const {lines,size}=fitIncidentLabel(value,152,29);
    const height=34/lines.length;
@@ -1737,11 +1743,11 @@
    const {lines,size}=fitIncidentLabel(value,152,24);
    return {icon:{x:65,y:9,width:30,height:30,size:30},label:{x:4,y:42,width:152,height:19,size},lines};
   }
-  const icon=lamp?{x:5,y:2,width:34,height:34,size:34}:{x:7,y:5,width:21,height:21,size:21};
+  const icon=stackedLamp?{x:5,y:2,width:34,height:34,size:34}:{x:7,y:5,width:21,height:21,size:21};
   const width=152;
   const {lines,size}=fitOverviewName(value,width,30,25,16);
   const single=lines.length===1;
-  const label=lamp?{x:4,y:36,width,height:single?40:22,size}:
+  const label=stackedLamp?{x:4,y:36,width,height:single?40:22,size}:
    {x:4,y:single?35:28,width,height:single?41:24,size};
   return {icon,label,lines};
  }

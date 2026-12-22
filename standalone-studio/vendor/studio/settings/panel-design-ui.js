@@ -781,9 +781,9 @@ function buttonSheetControls(p,pg){
 
 /** Position all labelled keys on the page without editing shared modules. */
 function buttonLabelField(pg){
- const choices=[['','Standaard'],['top','Label boven'],['bottom','Label onder']];
+ const choices=[['bottom','Label onder'],['top','Label boven']];
  return `<label class="field"><span>${studioT('Labelpositie')}</span>
-  <select data-button-label-position>${choices.map(([id,text])=>actionOption(id,studioT(text),pg.buttonLabelPosition||'')).join('')}</select></label>`;
+  <select data-button-label-position>${choices.map(([id,text])=>actionOption(id,studioT(text),pg.buttonLabelPosition||'bottom')).join('')}</select></label>`;
 }
 
 /** Show naming and appearance for every page, with a list only for freely placed button objects. */
@@ -2209,9 +2209,8 @@ function panelDesignChange(input){
  const p=panel(),pg=page(),value=input.value;
  if(input.hasAttribute('data-button-label-position')){
   const target=panelDesign.draft?.page||pg;
-  if(!['','top','bottom'].includes(value))return;
-  if(value)target.buttonLabelPosition=value;
-  else delete target.buttonLabelPosition;
+  if(!['top','bottom'].includes(value))return;
+  target.buttonLabelPosition=value;
   const preview=$('[data-compose-canvas] .device');
   if(preview)preview.dataset.labelPosition=value;
   if(!panelDesign.draft)mark();
