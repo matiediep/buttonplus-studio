@@ -40,7 +40,7 @@ test('Studio transport uses the registered native identity for repair and Wi-Fi'
   selected:id=>id===panel.nativeId,
   status:id=>({selected:id===panel.nativeId,connected:true}),
   startWifi:async(id,options,update)=>{
-   calls.push(['wifi',id,options.scan]);
+   calls.push([options.diagnostics?'diagnostics':'wifi',id,options.scan]);
    if(!options.scan)await update('192.0.2.21');
    return {ok:true};
   },
@@ -52,13 +52,14 @@ test('Studio transport uses the registered native identity for repair and Wi-Fi'
  await assert.rejects(transport('wifi-change'),/paneelbewerking/);
  app.studio.uploading.clear();
  await transport('wifi-scan');
+ await transport('wifi-diagnostics');
  await transport('wifi-change',{ssid:'Test network'});
  assert.deepEqual(calls,[
-  ['repair',panel.ip,'ABCDE'],['wifi',panel.nativeId,true],['wifi',panel.nativeId,false],['address','192.0.2.21'],
+  ['repair',panel.ip,'ABCDE'],['wifi',panel.nativeId,true],['diagnostics',panel.nativeId,true],['wifi',panel.nativeId,false],['address','192.0.2.21'],
  ]);
  runtime.panelConnection.httpPanels.selected=()=>false;
  await assert.rejects(transport('wifi-change'),/Gebruik Repareren/);
- assert.equal(calls.length,4);
+ assert.equal(calls.length,5);
 });
 
 test('a fresh Homey process leaves MQTT modules unloaded for unused and inactive brokers', () => {

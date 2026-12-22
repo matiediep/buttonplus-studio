@@ -1,9 +1,15 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.376**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.377**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Nightly Wi-Fi survey in 0.3.377
+
+The station supervisor owns the [nightly decision and diagnostics](../Docs/Firmware-Developer-Reference.html). A synchronized panel clock, record 29 enabled or absent, an established wireless connection and an idle station are required. No catch-up is attempted after 05:00. A single NVS date in the existing Wi-Fi namespace prevents repeat scans after resets. Failure to reserve the date skips the scan. Manual setup and normal outage recovery remain independent. The targeted BSSID is held in RAM only. After 20 seconds without an IP the station tries the original BSSID for 20 seconds, then returns to unrestricted recovery.
+
+The asynchronous scan is filtered by SSID. Results are consumed individually and at most eight alternative radios are retained in RAM. Owner-only diagnostics use the existing authenticated job on demand without automatic polling, password fields or additional storage. A restart clears the report. Physical roaming, timing under load and signal quality remain to be verified.
 
 ## Display fonts in 0.3.376
 
@@ -69,7 +75,7 @@ The design storage optimization tested in 0.3.362 speeds up LittleFS design comm
 
 Firmware 0.3.363 includes the binary live artwork and MQTT image transfer introduced in 0.3.359. See the [media transfer reference](../Docs/Media-artwork.md).
 
-Firmware 0.3.357 adds an hourly station RSSI check at −75 dBm or weaker. The existing supervisor reads the active design only when due. Disabling the check adds eight bytes to the design, with no separate flash writes, polling from Studio or credential changes. The station retries normally if reselection fails. Physical roaming remains to be verified.
+Firmware 0.3.357 through 0.3.376 used an hourly station RSSI check at −75 dBm or weaker. The existing supervisor reads the active design only when due. Disabling the check adds eight bytes to the design, with no separate flash writes, polling from Studio or credential changes. The station retries normally if reselection fails. Physical roaming remains to be verified.
 
 Firmware 0.3.356 updates the Studio build to ESP-IDF 5.5.7. It keeps the panel protocol, controls and minimum feature versions unchanged. The signed image fits a 3 MiB slot. Physical boot, network recovery and migration checks are pending.
 

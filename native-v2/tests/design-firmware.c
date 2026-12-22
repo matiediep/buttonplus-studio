@@ -105,17 +105,26 @@ int main(void) {
         }
         if (line[0] == 'w') {
             // Exercise station scheduling and the active design without an ESP radio.
-            int64_t due = 0;
-            const int64_t hour = INT64_C(3600000000);
-            assert(!wifi_check_due(1, &due, true));
-            assert(!wifi_check_due(hour, &due, true));
-            assert(wifi_check_due(hour + 1, &due, true));
-            assert(wifi_check_due(hour + 2, &due, true));
-            assert(!wifi_check_due(hour + 3, &due, false));
-            assert(!wifi_check_due(hour + 4, &due, true));
-            assert(wifi_check_due(2 * hour + 4, &due, true));
-            assert(!wifi_signal_weak(-74) && wifi_signal_weak(-75) && wifi_signal_weak(-90));
-            assert(!wifi_signal_weak(0) && !wifi_signal_weak(-128));
+            assert(!wifi_check_due(-1,0,0));
+            assert(!wifi_check_due(299,20261222,0));
+            assert(wifi_check_due(300,20261222,0));
+            assert(!wifi_check_due(300,20261222,20261222));
+            assert(!wifi_check_due(301,20261222,0));
+            assert(wifi_check_due(300,20261223,20261222));
+            assert(!wifi_better_signal(-74,-50));
+            assert(!wifi_better_signal(-75,-66));
+            assert(wifi_better_signal(-75,-65));
+            assert(!wifi_better_signal(-128,-60));
+            assert(!wifi_better_signal(-80,0));
+            const uint8_t current[6]={1}, other[6]={2};
+            assert(!wifi_matching_alternative("A",current,"A",current,true,-50));
+            assert(!wifi_matching_alternative("A",current,"B",other,true,-50));
+            assert(!wifi_matching_alternative("A",current,"A",other,false,-50));
+            assert(wifi_matching_alternative("A",current,"A",other,true,-50));
+            assert(wifi_recovery_step(19,20,false)==WIFI_WAIT);
+            assert(wifi_recovery_step(20,20,false)==WIFI_RESTORE_ORIGINAL);
+            assert(wifi_recovery_step(40,40,true)==WIFI_RESUME_NORMAL);
+            assert(wifi_recovery_step(30,-1,false)==WIFI_RESUME_NORMAL);
             size_t bytes;
             const uint8_t *setting = panel_design_record(DESIGN_WIFI_AUTO_RECONNECT, 0, 0, &bytes);
             response[0] = setting ? setting[0] : 1;

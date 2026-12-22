@@ -79,13 +79,13 @@ class PanelRegistration:
         if payload is not None:
             payload = token + payload
         job = self.wifi_jobs[panel] = {"status": "pending"}
-        self.studio.spawn(self.run_panel_wifi(panel, record, job, token, payload))
+        self.studio.spawn(self.run_panel_wifi(panel, record, job, token, payload, action == "wifi-diagnostics"))
         return dict(job)
 
-    async def run_panel_wifi(self, panel, record, job, token, payload):
+    async def run_panel_wifi(self, panel, record, job, token, payload, diagnostics=False):
         """Record the existing wifi outcome after any reported address is verified."""
         try:
-            result = await self.transport.wifi(panel, token, payload)
+            result = await self.transport.wifi(panel, token, payload, diagnostics=diagnostics)
             if address := result.get("address"):
                 await self.recover_panel_address(panel, record, address)
                 if record["address"] != address:

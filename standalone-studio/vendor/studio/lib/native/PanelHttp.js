@@ -333,14 +333,15 @@ class PanelHttp {
     return {status, ...result, error};
   }
 
-  startWifi(id, {scan, ssid, password}, saveAddress) {
+  // Diagnostics append a selector to the scan token and never carry credentials.
+  startWifi(id, {scan, diagnostics=false, ssid, password}, saveAddress) {
     const record = this.records[id];
     if (!record || !this.status(id).connected) throw new Error('Het paneel moet bereikbaar zijn.');
     if (this.wifiJobs.get(id)?.status === 'pending') throw new Error('De vorige wifi-opdracht is nog bezig.');
     const token = randomBytes(4);
     if (!token.readUInt32LE()) token[0] = 1;
-    const job = {status:'pending', token, scan};
-    let payload = token;
+    const job = {status:'pending', token, scan, diagnostics};
+    let payload = diagnostics ? Buffer.concat([token,Buffer.of(1)]) : token;
     if (!scan) {
       if (typeof ssid !== 'string' || typeof password !== 'string') throw new Error('Vul de wifi-netwerknaam en het wachtwoord in.');
       const name = Buffer.from(ssid), secret = Buffer.from(password);
@@ -373,6 +374,7 @@ class PanelHttp {
     finally { if (!job.scan) payload.fill(0); }
     if (job.scan) {
       await until(() => job.networks !== undefined, 8000);
+      if (job.diagnostics) return {diagnostics:JSON.parse(job.networks)};
       const {networks, current} = JSON.parse(job.networks);
       return {networks, current};
     }

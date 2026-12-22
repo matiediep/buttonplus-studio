@@ -36,6 +36,10 @@ test('wifi changes confirm the new address before saving and retain the pairing 
     let succeeds = true;
     link.request = async (_id, record, _state, route, bytes) => {
       if (route === 'core/wifi/scan') {
+        if (bytes.length===5) {
+          assert.equal(bytes[4],1);
+          return report('core/wifi/networks',Buffer.concat([bytes.subarray(0,4),Buffer.from('{"losses":2,"alternatives":[]}')]));
+        }
         report('core/wifi/networks', Buffer.concat([bytes, Buffer.from(JSON.stringify({current:'Old',networks:['Old','Test 🌱']}))]));
       } else if (route === 'core/wifi/set') {
         assert.equal(record.address, succeeds ? oldAddress : newAddress);
@@ -57,6 +61,9 @@ test('wifi changes confirm the new address before saving and retain the pairing 
       }
       throw new Error('Pending wifi job did not finish.');
     };
+    link.startWifi(id,{scan:true,diagnostics:true});
+    assert.deepEqual((await wait()).diagnostics,{losses:2,alternatives:[]});
+    assert.equal(saved.length,0);
     link.startWifi(id, {scan:true});
     const scan = await wait();
     assert.equal(scan.current, 'Old');

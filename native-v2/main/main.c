@@ -162,10 +162,10 @@ static void supervisor(void *arg) {
             ESP_LOGE(TAG, "Studio factory reset: %s", esp_err_to_name(error));
             next_reset_attempt = now + 5000000;
         }
+        const bool clock_changed = panel_clock_tick(wifi_setup_connected());
         wifi_setup_tick(confirmed == CONFIG_BUTTON_WIFI);
         confirmed = CONFIG_BUTTON_IDLE;
         const bool wifi_online = wifi_setup_connected();
-        const bool clock_changed = panel_clock_tick(wifi_online);
         const char *setup_code = wifi_setup_code();
         const bool wifi_portal = *setup_code != '\0';
         if (showing_wifi != wifi_portal) {

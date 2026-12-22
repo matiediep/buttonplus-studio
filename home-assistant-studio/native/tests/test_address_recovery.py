@@ -36,6 +36,29 @@ class TestAddressRecovery(IsolatedAsyncioTestCase):
         studio.transport = PanelTransport(studio.hass, studio.data, studio.receive)
         studio.transport.observe_address = studio.panel_registration.observe_panel_address
 
+    async def test_wifi_diagnostics_reads_without_scanning_or_changing_address(self):
+        """The owner request selects cached diagnostics and matches the four-byte token."""
+        studio = self.studio
+        body = {"id": PANEL, "action": "wifi-diagnostics"}
+        route = "/studio/panel-transport"
+        with self.assertRaises(ValueError):
+            await studio._dispatch("POST", route, body)
+        studio.data["panels"][PANEL] = {"transport": "http", "address": OLD, "key": KEY.hex()}
+        studio.transport.available = Mock(return_value=True)
+        async def answer(panel, command, payload, event, matches, timeout):
+            """Reply with a cached result without the selector byte."""
+            self.assertEqual((panel, command, event), (PANEL, "core/wifi/scan", "core/wifi/networks"))
+            self.assertEqual((len(payload), payload[4]), (5, 1))
+            reply = payload[:4] + b'{"losses":2,"alternatives":[]}'
+            self.assertTrue(matches(reply))
+            return reply
+        studio.transport.command = answer
+        await studio._dispatch("POST", route, body)
+        await asyncio.sleep(0)
+        job = await studio._dispatch("POST", route, dict(body, action="wifi-status"))
+        self.assertEqual(job, {"status": "succeeded", "diagnostics": {"losses": 2, "alternatives": []}})
+        studio.save.assert_not_awaited()
+
     async def test_ethernet_commands_require_a_direct_pairing_and_valid_payload(self):
         studio = self.studio
         transport = studio.transport

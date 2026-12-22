@@ -190,3 +190,8 @@ bool panel_clock_text(uint8_t id, char *text, size_t max) {
     }
     return true;
 }
+
+// Use the same zone and daylight saving transitions as the display clock.
+uint32_t panel_clock_date(void) {
+    return has_local ? (local.tm_year+1900)*10000 + (local.tm_mon+1)*100 + local.tm_mday : 0;
+}

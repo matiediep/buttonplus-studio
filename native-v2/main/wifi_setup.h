@@ -24,3 +24,6 @@ bool wifi_setup_connected(void);
 void wifi_setup_ip(char *label, size_t size);
 
 esp_err_t wifi_setup_station_client(int fd);
+
+// Return an allocated owner-only JSON snapshot without starting a radio scan.
+char *wifi_setup_diagnostics_json(void);

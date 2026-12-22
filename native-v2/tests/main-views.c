@@ -221,6 +221,7 @@ int main(int argc,char **argv) {
     panel_clock_configure(ntp);
     assert(panel_clock_tick(true));
     assert(panel_clock_minute()==55);
+    assert(panel_clock_date()==20261201);
     assert(main_views_object(0,&o) && strcmp(o.text,"00:55")==0);
     char date[48];
     assert(panel_clock_text(43,date,sizeof(date)) && strcmp(date,"01 dec 2026")==0);
@@ -228,8 +229,10 @@ int main(int argc,char **argv) {
     test_clock=1782858300; // 2026-06-30 22:25 UTC
     assert(panel_clock_tick(false));
     assert(panel_clock_minute()==25);
+    assert(panel_clock_date()==20260701);
     assert(panel_clock_text(44,date,sizeof(date)) && strcmp(date,"1")==0);
     panel_clock_configure(NULL);
+    assert(panel_clock_date()==0);
     assert(main_views_object(0,&o) && strcmp(o.text,"12:45")==0);
     bad[21]=0; // A blinking clock must be a bound value.
     assert(main_views_save(bad,clock_size,2)==ESP_ERR_INVALID_ARG);

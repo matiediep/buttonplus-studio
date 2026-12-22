@@ -85,7 +85,7 @@ async function run() {
                     assert.equal((await call('w'))[0],0);
                 }
             }
-            console.log('Hourly Wi-Fi timing, threshold, compatibility and design validation passed');
+            console.log('Nightly Wi-Fi timing, threshold, compatibility and design validation passed');
             return;
         }
         if(process.argv.includes('--text-fit')){

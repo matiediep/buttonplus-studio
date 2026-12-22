@@ -684,7 +684,7 @@ class Studio:
                 if not isinstance(panel, str) or not self.panel_registration.record(panel):
                     raise ValueError("Het paneel moet rechtstreeks gekoppeld zijn.")
                 return await self.transport.ethernet(panel, body["action"], body.get("mode"), body.get("token"))
-            if route=="/studio/panel-transport" and body.get("action") in {"wifi-status", "wifi-scan", "wifi-change"}:
+            if route=="/studio/panel-transport" and body.get("action") in {"wifi-status", "wifi-diagnostics", "wifi-scan", "wifi-change"}:
                 return self.panel_registration.panel_wifi(body)
             if route=="/studio/panel-transport" and body.get("action")=="pair":
                 return await self.panel_registration.reconnect(body)

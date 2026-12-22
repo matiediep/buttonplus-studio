@@ -9,3 +9,5 @@ bool panel_clock_tick(bool online);
 int panel_clock_minute(void);
 bool panel_clock_incident_stamp(uint32_t seconds,char *text,size_t size);
 bool panel_clock_text(uint8_t id, char *text, size_t max);
+// Current synchronized local date (YYYYMMDD), zero while unavailable.
+uint32_t panel_clock_date(void);

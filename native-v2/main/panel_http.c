@@ -709,6 +709,7 @@ static bool update_live_grant(const uint8_t *wire, size_t size) {
     return job.error == ESP_OK;
 }
 
+// Handle authenticated owner commands, including read-only diagnostics.
 static const char *wifi_command(const char *route, const uint8_t *bytes, size_t size) {
     uint32_t token;
     if (size < sizeof(token)) return "422 Unprocessable Content";
@@ -717,14 +718,15 @@ static const char *wifi_command(const char *route, const uint8_t *bytes, size_t 
     if (!strcmp(route, "core/wifi/confirm"))
         return size == sizeof(token) && wifi_setup_confirm_remote(token) ? "202 Accepted" : "422 Unprocessable Content";
     if (!strcmp(route, "core/wifi/scan")) {
-        if (size != sizeof(token)) return "422 Unprocessable Content";
-        char *networks = wifi_setup_scan_json();
+        const bool diagnostics = size == sizeof(token)+1 && bytes[4] == 1;
+        if (!diagnostics && size != sizeof(token)) return "422 Unprocessable Content";
+        char *networks = diagnostics ? NULL : wifi_setup_scan_json();
         cJSON *result = networks ? cJSON_CreateObject() : NULL;
         wifi_ap_record_t ap;
         if (result && esp_wifi_sta_get_ap_info(&ap) == ESP_OK)
             cJSON_AddStringToObject(result, "current", (const char *)ap.ssid);
         cJSON *list = networks ? cJSON_Parse(networks) : NULL;
-        char *json = NULL;
+        char *json = diagnostics ? wifi_setup_diagnostics_json() : NULL;
         if (result && list && cJSON_AddItemToObject(result, "networks", list))
             json = cJSON_PrintUnformatted(result);
         else cJSON_Delete(list);

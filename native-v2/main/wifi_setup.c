@@ -1,4 +1,6 @@
 #include "wifi_setup.h"
+#include "wifi_diagnostics.h"
+#include "panel_clock.h"
 #include "wifi_maintenance.h"
 #include "panel_design.h"
 #include "firmware_update.h"
@@ -64,6 +66,7 @@ static atomic_uint station_ipv4;
 static atomic_int feedback;
 static int64_t offline_since, next_retry, trial_deadline, switch_at;
 static credentials saved, trial;
+static uint32_t last_survey;
 static atomic_uint remote_offer, remote_confirmed;
 static uint32_t remote_trial, remote_result;
 static uint8_t remote_result_phase;
@@ -77,6 +80,7 @@ static bool valid_credentials(const credentials *value) {
     return pass_len == 0 || pass_len >= 8;
 }
 
+// Load the station and last reserved survey date from the existing Wi-Fi store.
 static esp_err_t init_store(void) {
     const esp_partition_t *partition = NULL;
     esp_err_t error = esp_partition_register_external(NULL, WIFI_STORE_OFFSET, WIFI_STORE_SIZE,
@@ -88,6 +92,8 @@ static esp_err_t init_store(void) {
     error = nvs_open_from_partition(WIFI_STORE_LABEL, WIFI_STORE_NS, NVS_READONLY, &handle);
     if (error == ESP_ERR_NVS_NOT_FOUND) return ESP_OK;
     if (error != ESP_OK) return error;
+    error = nvs_get_u32(handle,"survey_date",&last_survey);
+    if (error != ESP_OK && error != ESP_ERR_NVS_NOT_FOUND) last_survey = UINT32_MAX;
     uint8_t resetting = 0;
     reset_pending = nvs_get_u8(handle, WIFI_RESET_KEY, &resetting) == ESP_OK && resetting == 1;
     size_t length = sizeof(saved);
@@ -98,6 +104,7 @@ static esp_err_t init_store(void) {
     return ESP_OK;
 }
 
+// Save verified credentials and drop the previous network survey.
 static esp_err_t save_trial(void) {
     if (!storage_ready) return ESP_ERR_INVALID_STATE;
     if (strcmp(saved.ssid, trial.ssid) == 0 && strcmp(saved.password, trial.password) == 0)
@@ -108,7 +115,10 @@ static esp_err_t save_trial(void) {
     error = nvs_set_blob(handle, WIFI_STORE_KEY, &trial, sizeof(trial));
     if (error == ESP_OK) error = nvs_commit(handle);
     nvs_close(handle);
-    if (error == ESP_OK) saved = trial;
+    if (error == ESP_OK) {
+        saved = trial;
+        wifi_publish_survey(&(wifi_survey){0});
+    }
     return error;
 }
 
@@ -256,12 +266,12 @@ esp_err_t wifi_setup_prepare_reset(void) {
     return ESP_OK;
 }
 
-// Use signal-ranked all-channel selection only for a weak-signal reconnect.
-static void set_station(const credentials *value, bool reselect) {
+// Direct a roaming attempt to the measured radio without changing saved credentials.
+static void set_station(const credentials *value, const uint8_t *bssid) {
     wifi_config_t config = {0};
-    if (reselect) {
-        config.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
-        config.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
+    if (bssid) {
+        config.sta.bssid_set = true;
+        memcpy(config.sta.bssid,bssid,6);
     }
     memcpy(config.sta.ssid, value->ssid, strlen(value->ssid));
     memcpy(config.sta.password, value->password, strlen(value->password));
@@ -271,33 +281,131 @@ static void set_station(const credentials *value, bool reselect) {
     if (error != ESP_OK) ESP_LOGW(TAG, "Start station connection: %s", esp_err_to_name(error));
 }
 
-// Sample once per hour on the supervisor, without blocking on a manual scan.
-static void check_station_signal(int64_t now, bool connected) {
-    static int64_t deadline;
-    if (!wifi_check_due(now, &deadline, connected) || forced || trying || switch_pending ||
-        now < remote_result_until || wifi_portal_active() || wifi_portal_has_ap() ||
-        firmware_update_trial() || wifi_transfer_recent() || !atomic_load(&accept_input) ||
-        atomic_exchange(&scanning, true)) return;
-    if (atomic_load(&accept_input)) {
-        deadline = now + WIFI_CHECK_INTERVAL_US;
-        size_t size;
-        const uint8_t *setting = panel_design_record(DESIGN_WIFI_AUTO_RECONNECT, 0, 0, &size);
-        int rssi;
-        if ((!setting || (size == 1 && setting[0])) && esp_wifi_sta_get_rssi(&rssi) == ESP_OK &&
-            wifi_signal_weak(rssi) && esp_wifi_disconnect() == ESP_OK) {
-            ESP_LOGI(TAG, "Weak signal (%d dBm), reselecting access point", rssi);
-            atomic_store(&station_ipv4, 0);
-            set_station(&saved, true);
-            next_retry = now + RETRY_US;
-        }
-    }
-    atomic_store(&scanning, false);
+// Reserve the local date before scanning, including across a reboot at 05:00.
+static bool reserve_night(uint32_t date) {
+    nvs_handle_t handle;
+    if (nvs_open_from_partition(WIFI_STORE_LABEL, WIFI_STORE_NS, NVS_READWRITE, &handle) != ESP_OK)
+        return false;
+    esp_err_t error = nvs_set_u32(handle, "survey_date", date);
+    if (!error) error = nvs_commit(handle);
+    nvs_close(handle);
+    return error == ESP_OK;
 }
 
+static atomic_int scan_result;
+static uint8_t original[6];
+static int64_t roam_deadline;
+static bool restoring;
+
+// Limit BSSID pinning to a single connection. Try the old AP before normal recovery.
+static void recover_station(int64_t now, bool connected) {
+    if (!roam_deadline) return;
+    if (trying || switch_pending || !atomic_load(&radio_on) || panel_ethernet_ip()) {
+        roam_deadline = 0;
+    } else if (connected) {
+        roam_deadline = -1;
+    } else {
+        enum wifi_recovery step = wifi_recovery_step(now,roam_deadline,restoring);
+        if (step == WIFI_WAIT) return;
+        restoring = step == WIFI_RESTORE_ORIGINAL;
+        if (roam_deadline > 0) esp_wifi_disconnect();
+        set_station(&saved, restoring ? original : NULL);
+        roam_deadline = restoring ? now + TRIAL_TIMEOUT_US : 0;
+        next_retry = now + RETRY_US;
+    }
+}
+
+// Read the strongest matching radios from the driver, without holding the entire scan in RAM.
+static void finish_survey(int64_t now, uint32_t date, int strongest, bool eligible) {
+    wifi_ap_record_t current;
+    uint16_t count = 0;
+    if (esp_wifi_sta_get_ap_info(&current) != ESP_OK || memcmp(current.bssid,original,6) ||
+        esp_wifi_scan_get_ap_num(&count) != ESP_OK) return;
+    wifi_survey survey = {.date=date};
+    for (unsigned i=0; i<count && survey.count<WIFI_ALTERNATIVES; ++i) {
+        wifi_ap_record_t ap;
+        if (esp_wifi_scan_get_ap_record(&ap) != ESP_OK) return;
+        if (wifi_matching_alternative(saved.ssid,original,(char *)ap.ssid,ap.bssid,
+                                      ap.authmode == current.authmode,ap.rssi))
+            survey.points[survey.count++] = wifi_point_from_ap(&ap);
+    }
+    wifi_publish_survey(&survey);
+    if (current.rssi < -127 || !atomic_load(&station_ipv4)) return;
+    if (current.rssi > strongest) strongest = current.rssi;
+    if (!eligible || !survey.count || !wifi_better_signal(strongest,survey.points[0].signal) ||
+        panel_clock_minute()!=300 || panel_clock_date()!=date || esp_wifi_disconnect()!=ESP_OK) return;
+    if (atomic_exchange(&station_ipv4,0)) wifi_record_loss(WIFI_REASON_ASSOC_LEAVE);
+    restoring = false;
+    roam_deadline = now + TRIAL_TIMEOUT_US;
+    set_station(&saved,survey.points[0].mac);
+    next_retry = now + RETRY_US;
+}
+
+// Sample three times within 05:00, then scan asynchronously so buttons remain responsive.
+static void check_station_signal(int64_t now, bool connected) {
+    static int64_t scan_until, next_sample;
+    static int strongest;
+    static unsigned samples;
+    static uint32_t sample_date;
+    recover_station(now,connected);
+    const uint32_t date = panel_clock_date();
+    if (!scan_until && !wifi_check_due(panel_clock_minute(),date,last_survey)) {
+        samples = 0;
+        return;
+    }
+    if (!scan_until && now < next_sample) return;
+    if (!scan_until) next_sample = now + 2000000;
+    size_t size;
+    const uint8_t *setting = panel_design_record(DESIGN_WIFI_AUTO_RECONNECT,0,0,&size);
+    const bool eligible = connected && !forced && !trying && !switch_pending &&
+        now >= remote_result_until && !wifi_portal_active() && !wifi_portal_has_ap() &&
+        !firmware_update_trial() && !wifi_transfer_recent() && atomic_load(&accept_input) &&
+        (!setting || (size==1 && setting[0]));
+    if (scan_until) {
+        int result = atomic_load(&scan_result);
+        if (!result && now < scan_until) return;
+        if (!result) esp_wifi_scan_stop();
+        if (result > 0 && connected) finish_survey(now,last_survey,strongest,eligible);
+        esp_wifi_clear_ap_list();
+        scan_until = 0;
+        atomic_store(&scanning,false);
+        return;
+    }
+    if (!eligible || sample_date!=date || atomic_load(&scanning)) samples = 0;
+    if (!eligible || atomic_exchange(&scanning,true)) return;
+    wifi_ap_record_t ap;
+    if (atomic_load(&accept_input) && esp_wifi_sta_get_ap_info(&ap)==ESP_OK &&
+        !strncmp((char *)ap.ssid,saved.ssid,sizeof(ap.ssid)) && ap.rssi<0 && ap.rssi>=-127) {
+        if (!samples || memcmp(original,ap.bssid,6)) {
+            samples = 0;
+            sample_date = date;
+            strongest = ap.rssi;
+            memcpy(original,ap.bssid,6);
+        }
+        if (ap.rssi>strongest) strongest = ap.rssi;
+        if (++samples==3) {
+            last_survey = date;
+            wifi_scan_config_t request = {.ssid=(uint8_t *)saved.ssid, .show_hidden=true};
+            atomic_store(&scan_result,0);
+            if (reserve_night(date) && esp_wifi_scan_start(&request,false)==ESP_OK) {
+                scan_until = now + 12000000;
+                return;
+            }
+        }
+    } else samples = 0;
+    atomic_store(&scanning,false);
+}
+
+// Forward scan completion to the supervisor and count only established link losses.
 static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
+    if (base == WIFI_EVENT && id == WIFI_EVENT_SCAN_DONE) {
+        atomic_store(&scan_result, ((wifi_event_sta_scan_done_t *)data)->status ? -1 : 1);
+        return;
+    }
     if ((base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) ||
         (base == IP_EVENT && id == IP_EVENT_STA_LOST_IP)) {
-        atomic_store(&station_ipv4, 0);
+        if (atomic_exchange(&station_ipv4, 0) && base == WIFI_EVENT)
+            wifi_record_loss(((wifi_event_sta_disconnected_t *)data)->reason);
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP && atomic_load(&radio_on)) {
         ip_event_got_ip_t *event = data;
         atomic_store(&station_ipv4, event->ip_info.ip.addr);
@@ -316,6 +424,7 @@ esp_err_t wifi_setup_init(void) {
     init.nvs_enable = 0;
     if ((error = esp_wifi_init(&init)) != ESP_OK) return error;
     if ((error = esp_wifi_set_storage(WIFI_STORAGE_RAM)) != ESP_OK) return error;
+    if ((error = esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_SCAN_DONE, wifi_event, NULL)) != ESP_OK) return error;
     if ((error = esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, wifi_event, NULL)) != ESP_OK) return error;
     if ((error = esp_event_handler_register(IP_EVENT, ESP_EVENT_ANY_ID, wifi_event, NULL)) != ESP_OK) return error;
     if ((error = esp_wifi_set_mode(WIFI_MODE_STA)) != ESP_OK) return error;
@@ -335,7 +444,7 @@ esp_err_t wifi_setup_init(void) {
     atomic_store(&radio_on, true);
     if (saved.ssid[0]) {
         ESP_LOGI(TAG, "Stored network found; trying station before starting setup");
-        set_station(&saved, false);
+        set_station(&saved, NULL);
         offline_since = esp_timer_get_time();
         next_retry = offline_since + RETRY_US;
     } else {
@@ -417,7 +526,7 @@ void wifi_setup_tick(bool requested) {
         if (needs_radio) {
             if (esp_wifi_start() == ESP_OK) {
                 atomic_store(&radio_on, true);
-                if (!switch_pending && saved.ssid[0]) set_station(&saved, false);
+                if (!switch_pending && saved.ssid[0]) set_station(&saved, NULL);
             }
         } else {
             if (wifi_portal_active() || wifi_portal_has_ap()) wifi_portal_stop();
@@ -431,7 +540,7 @@ void wifi_setup_tick(bool requested) {
         atomic_store(&station_ipv4, 0);
         if (remote_trial) esp_wifi_disconnect();
         const credentials *target = trying ? &trial : &saved;
-        if (target->ssid[0]) set_station(target, false);
+        if (target->ssid[0]) set_station(target, NULL);
         switch_pending = false;
         next_retry = now + RETRY_US;
     }

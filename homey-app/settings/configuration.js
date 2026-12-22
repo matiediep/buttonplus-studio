@@ -515,7 +515,8 @@ async function refreshAutomaticBrightness(){
  }catch{/* The next refresh can recover a missed reading. */}
  finally{brightnessReadPending=false;}
 }
-function settingsField(id,general=false){const f=ConfigSchema.find(f=>f.id===id),value=general?configuration.dateTime[id]:panelSetting(id);if(!f)return '';const attrs=`data-${general?'app':'panel'}-setting="${id}"`;return f.type==='checkbox'?`<label class="configuration-switch"><span><strong>${esc(studioT(f.label))}</strong>${f.hint?`<small>${esc(studioT(f.hint))}</small>`:''}</span><input type="checkbox" ${attrs} ${value?'checked':''}></label>`:`<label class="field"><span>${esc(studioT(f.label))}${id.includes('Luminance')?' (lux)':id.includes('Percent')?' (%)':id==='temperatureCalibration'?' (°C)':''}</span>${f.values?`<select ${attrs}>${f.values.map(v=>`<option value="${esc(v.id)}" ${value===v.id?'selected':''}>${esc(studioT(v.label))}</option>`).join('')}</select>`:`<input ${attrs} type="${f.type==='number'?'number':'text'}" ${f.min!==undefined?`min="${f.min}"`:''} ${f.max!==undefined?`max="${f.max}"`:''} ${f.type==='number'?'step="any"':'maxlength="2"'} value="${esc(value)}">`}</label>`}
+// Allow firmware-specific help for existing design fields.
+function settingsField(id,general=false,hint){const f=ConfigSchema.find(f=>f.id===id),value=general?configuration.dateTime[id]:panelSetting(id);if(!f)return '';const attrs=`data-${general?'app':'panel'}-setting="${id}"`;return f.type==='checkbox'?`<label class="configuration-switch"><span><strong>${esc(studioT(f.label))}</strong>${f.hint?`<small>${esc(studioT(hint||f.hint))}</small>`:''}</span><input type="checkbox" ${attrs} ${value?'checked':''}></label>`:`<label class="field"><span>${esc(studioT(f.label))}${id.includes('Luminance')?' (lux)':id.includes('Percent')?' (%)':id==='temperatureCalibration'?' (°C)':''}</span>${f.values?`<select ${attrs}>${f.values.map(v=>`<option value="${esc(v.id)}" ${value===v.id?'selected':''}>${esc(studioT(v.label))}</option>`).join('')}</select>`:`<input ${attrs} type="${f.type==='number'?'number':'text'}" ${f.min!==undefined?`min="${f.min}"`:''} ${f.max!==undefined?`max="${f.max}"`:''} ${f.type==='number'?'step="any"':'maxlength="2"'} value="${esc(value)}">`}</label>`}
 function configurationCard(icon,title,note,body){return `<section class="box configuration-card"><div class="boxtitle"><div class="row"><span class="configuration-card-icon" aria-hidden="true">${icon}</span><div><h3>${title}</h3><p>${note}</p></div></div></div><div class="configuration-card-body">${body}</div></section>`}
 const studioAssetLoads=new Map();
 function loadStudioAsset(file){
@@ -748,8 +749,9 @@ function panelWifiSettings(p){
  return configurationCard(IconLibrary.svg('wifi','#126c58',24),studioT('Wifi van het paneel'),studioT(supported
   ?'Kies een ander 2,4 GHz-netwerk of wijzig het wifi-wachtwoord. De koppeling blijft behouden.'
   :'Wifi wijzigen vanuit Studio vereist paneelfirmware 0.3.232 of nieuwer.'),
-  `${build&&Number(build[1])>=357?settingsField('wifiAutoReconnect'):
+  `${build&&Number(build[1])>=357?settingsField('wifiAutoReconnect',false,Number(build[1])>=377?'Alleen om 05.00 uur lokale paneeltijd. Bij −75 dBm of zwakker wisselt het paneel alleen als een ander toegangspunt minstens 10 dB sterker is. Plaats het ontwerp om de wijziging toe te passen.':null):
     `<p>${studioT('Automatisch opnieuw verbinden bij zwakke wifi vereist paneelfirmware 0.3.357 of nieuwer.')}</p>`}
+   ${build&&Number(build[1])>=377?`<button type="button" data-action="panel-wifi-diagnostics" data-value="${esc(p.id)}" ${disabled?'disabled':''}>${studioT('Wifi-diagnose')}</button>`:''}
    <button type="button" data-action="panel-wifi-open" data-value="${esc(p.id)}" ${disabled?'disabled':''}>${studioT('Wifi wijzigen')}</button>`);
 }
 function showPanelWifi(id){
@@ -768,24 +770,60 @@ function showPanelWifi(id){
   networks.value=[...networks.options].some(option=>option.value===name.value)?name.value:'';
  });
 }
+// Display live radio data separately from the last local 05:00 survey.
+function wifiDiagnosticView(data){
+ const point=ap=>`<p><strong>${esc(String(ap.rssi))} dBm</strong> · ${studioT('Kanaal')} ${esc(String(ap.channel))} · ${esc(String(ap.bssid))}</p>`;
+ const date=String(data.date);
+ const reason={200:'BEACON_TIMEOUT',201:'NO_AP_FOUND',202:'AUTH_FAIL',203:'ASSOC_FAIL',204:'HANDSHAKE_TIMEOUT',205:'CONNECTION_FAIL',8:'ASSOC_LEAVE',4:'ASSOC_EXPIRE',15:'4WAY_HANDSHAKE_TIMEOUT'}[data.reason];
+ const stamp=data.when?new Date(data.when*1000).toLocaleString():'—';
+ return `<h3>${studioT('Huidige verbinding')}</h3>
+  ${data.station?esc(String(data.ssid))+point(data.station):'—'}
+  <h3>${studioT('Alternatieven bij de nachtmeting')}</h3>
+  ${data.date?`<p>${esc(date.slice(6)+'-'+date.slice(4,6)+'-'+date.slice(0,4))} · 05:00</p>${data.alternatives.slice(0,8).map(point).join('')||studioT('Geen alternatief gevonden.')}`:studioT('Nog geen nachtmeting beschikbaar.')}
+  <h3>${studioT('Onderbrekingen sinds de herstart')} · ${esc(String(data.losses))}</h3>
+  ${data.losses?`<p>${studioT('Laatste onderbreking')} · ${esc(stamp)} · ${studioT('Redencode')} ${esc(String(data.reason))} ${esc(reason||'')}</p>`:''}`;
+}
+
+// Use the existing owner job without requesting an active radio scan.
+async function showWifiDiagnostics(id){
+ const panel=state.panels.find(item=>item.id===id);
+ if(!panel||panelPresence(id).available!==true)return;
+ modal(studioT('Wifi-diagnose'),panel.name,'<div id="wifi-diagnostics" role="status">…</div>',
+  `<button type="button" data-action="close">${studioT('Sluiten')}</button>`);
+ const target=$('#wifi-diagnostics');
+ try{
+  const result=await panelWifiJob(id,{action:'wifi-diagnostics'},target);
+  if(target.isConnected)target.innerHTML=wifiDiagnosticView(result.diagnostics);
+ }catch(error){if(target.isConnected)target.textContent=studioError(error.message);}
+}
+
+// Poll only while the originating dialog remains open.
+async function panelWifiJob(id,data,status){
+ const request=body=>api('POST','/studio/panel-transport',{id,...body});
+ let job=await request(data);
+ const deadline=Date.now()+115000;
+ while(job.status==='pending'&&status.isConnected&&Date.now()<deadline){
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  if(!status.isConnected)return;
+  job=await request({action:'wifi-status'});
+ }
+ if(job.status!=='succeeded')throw new Error(job.error||'Geen bevestiging van het paneel. Controleer het netwerk.');
+ return job;
+}
+
+// Scan manually or change credentials from the Wi-Fi dialog.
 async function runPanelWifi(id,action){
  const input=$('#panel-wifi-ssid'), password=$('#panel-wifi-password'), status=$('#panel-wifi-status');
  const controls=[...$('#modal').querySelectorAll('[data-action^="panel-wifi-"],#panel-wifi-networks,#panel-wifi-ssid,#panel-wifi-password')];
  if(!input||controls.some(control=>control.disabled))return;
  const scan=action==='wifi-scan';
- const request=(data)=>api('POST','/studio/panel-transport',{id,...data});
  controls.forEach(control=>{control.disabled=true;});
  try {
   status.textContent=studioT(scan?'Zoekt wifi-netwerken…':'Het paneel probeert het nieuwe wifi-netwerk…');
-  let job=await request(scan?{action}:{action,ssid:input.value,password:password.value});
+  const pending=panelWifiJob(id,scan?{action}:{action,ssid:input.value,password:password.value},status);
   if(!scan)password.value='';
-  const deadline=Date.now()+115000;
-  while(job.status==='pending'&&status.isConnected&&Date.now()<deadline){
-   await new Promise(resolve=>setTimeout(resolve,1000));
-   job=await request({action:'wifi-status'});
-  }
+  const job=await pending;
   if(!status.isConnected)return;
-  if(job.status!=='succeeded')throw new Error(job.error||'Geen bevestiging van het paneel. Controleer het netwerk.');
   if(scan){
    const networks=$('#panel-wifi-networks');
    networks.replaceChildren(new Option(studioT('Kies een gevonden netwerk'),''),...job.networks.map(name=>new Option(name,name)));
@@ -1471,6 +1509,7 @@ case'panel-firmware-open':{
  $(compactSettings()?'.settings-back':'#configuration-tab-firmware')?.focus({preventScroll:true});
  return true;
 }
+case'panel-wifi-diagnostics':await showWifiDiagnostics(value);return true;
 case'panel-wifi-open':showPanelWifi(value);return true;
 case'panel-wifi-scan':await runPanelWifi(value,'wifi-scan');return true;
 case'panel-wifi-change':await runPanelWifi(value,'wifi-change');return true;

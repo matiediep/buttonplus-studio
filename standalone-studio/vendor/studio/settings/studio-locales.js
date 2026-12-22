@@ -1,5 +1,15 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Alleen om 05.00 uur lokale paneeltijd. Bij −75 dBm of zwakker wisselt het paneel alleen als een ander toegangspunt minstens 10 dB sterker is. Plaats het ontwerp om de wijziging toe te passen.": ["Only at 05:00 panel time. At −75 dBm or weaker, the panel switches only if another access point is at least 10 dB stronger. Deploy the design to apply.", "À 05 h 00 heure locale uniquement. À −75 dBm ou moins, le panneau change de point d’accès uniquement pour un gain de 10 dB minimum. Déployez le projet.", "Nur um 05:00 Uhr Ortszeit. Bei −75 dBm oder schwächer wechselt das Panel nur zu einem mindestens 10 dB stärkeren Zugangspunkt. Design übertragen.", "Solo a las 05:00 hora local. Con −75 dBm o menos, el panel solo cambia a un punto de acceso que mejore la señal al menos 10 dB. Aplica el diseño."],
+  "Wifi-diagnose": ["Wi-Fi diagnostics", "Diagnostic Wi-Fi", "WLAN-Diagnose", "Diagnóstico wifi"],
+  "Kanaal": ["Channel", "Canal", "Kanal", "Canal"],
+  "Huidige verbinding": ["Current connection", "Connexion actuelle", "Aktuelle Verbindung", "Conexión actual"],
+  "Alternatieven bij de nachtmeting": ["Alternatives at the nightly scan", "Alternatives lors du relevé nocturne", "Alternativen beim Nachtscan", "Alternativas en la medición nocturna"],
+  "Geen alternatief gevonden.": ["No alternative found.", "Aucune alternative trouvée.", "Keine Alternative gefunden.", "No se encontró ninguna alternativa."],
+  "Nog geen nachtmeting beschikbaar.": ["No nightly scan yet.", "Aucun relevé nocturne disponible.", "Noch kein Nachtscan verfügbar.", "Todavía no hay medición nocturna."],
+  "Onderbrekingen sinds de herstart": ["Disconnections since restart", "Déconnexions depuis le redémarrage", "Abbrüche seit Neustart", "Desconexiones desde el reinicio"],
+  "Laatste onderbreking": ["Last disconnection", "Dernière déconnexion", "Letzter Abbruch", "Última desconexión"],
+  "Redencode": ["Reason code", "Code du motif", "Grundcode", "Código de motivo"],
   "Op dit paneel blijven sommige labels boven staan tot je de firmware bijwerkt naar 0.3.372 of nieuwer.": ["Some labels stay above the content until you update the panel to firmware 0.3.372 or later.","Certains libellés restent en haut jusqu’à la mise à jour du micrologiciel du panneau vers la version 0.3.372 ou ultérieure.","Einige Beschriftungen bleiben oben, bis die Panel-Firmware auf 0.3.372 oder neuer aktualisiert wird.","Algunas etiquetas permanecerán arriba hasta que actualices el firmware del panel a la versión 0.3.372 o posterior."],
   "Labelpositie": ["Label position","Position du libellé","Position der Beschriftung","Posición de la etiqueta"],
   "Label boven": ["Label above","Libellé en haut","Beschriftung oben","Etiqueta arriba"],

@@ -599,12 +599,14 @@ class PanelTransport:
             except (ClientError, OSError, ValueError):
                 LOGGER.debug("Could not correct the standby clock for Button+ panel %s", panel)
 
-    async def wifi(self, panel, token, payload=None):
+    async def wifi(self, panel, token, payload=None, *, diagnostics=False):
+        """Read a cached survey, request a manual scan or change the station."""
         async with self.lock(panel):
             if payload is None:
-                reply = await self.command(panel, "core/wifi/scan", token, "core/wifi/networks",
+                reply = await self.command(panel, "core/wifi/scan", token + b"\x01" if diagnostics else token, "core/wifi/networks",
                                            lambda data: data.startswith(token), timeout=8)
-                return json.loads(reply[4:])
+                result = json.loads(reply[4:])
+                return {"diagnostics": result} if diagnostics else result
 
             def matches(data):
                 return len(data) == 21 and data.startswith(token)

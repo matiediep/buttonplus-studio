@@ -78,9 +78,9 @@ class StudioPanelConnection {
         return this.native.ethernetCommand(panel.nativeId,action,mode,token).then(()=>({accepted:true}));
       }
       if(action==='wifi-status')return this.httpPanels.wifiStatus(panel.nativeId);
-      if(action==='wifi-scan'||action==='wifi-change'){
+      if(action==='wifi-diagnostics'||action==='wifi-scan'||action==='wifi-change'){
         this.requireIdle(studio);
-        return this.httpPanels.startWifi(panel.nativeId,{scan:action==='wifi-scan',ssid,password},
+        return this.httpPanels.startWifi(panel.nativeId,{scan:action!=='wifi-change',diagnostics:action==='wifi-diagnostics',ssid,password},
           ip=>panel.updateDiscoveryAddress(ip));
       }
       if(action==='firmware-probe'){

@@ -141,9 +141,9 @@ class DesktopPanelConnection {
    }
   }
   if(action==='wifi-status')return this.httpPanels?.wifiStatus(id)||{status:'idle'};
-  if((action==='wifi-scan'||action==='wifi-change')&&this.httpPanels?.selected(id)){
+  if((action==='wifi-diagnostics'||action==='wifi-scan'||action==='wifi-change')&&this.httpPanels?.selected(id)){
    if(this.runtime.operationBusy||this.runtime.usbBusy||this.runtime.firmware?.busy)throw new Error('Wait for the panel operation to finish.');
-   return this.httpPanels.startWifi(id,{scan:action==='wifi-scan',ssid,password},ip=>{
+   return this.httpPanels.startWifi(id,{scan:action!=='wifi-change',diagnostics:action==='wifi-diagnostics',ssid,password},ip=>{
     record.address=ip;
     this.runtime.persist();
    });
