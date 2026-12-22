@@ -294,7 +294,7 @@ function incidentTilesMarkup(title,counter,items,selectors,offset,style,showCoun
  const geometry=compact?DevicePages.extendedOverviewCard:DevicePages.lampCard;
  return `<div class="visual-light-display visual-light-overview visual-incident-list${bulkAction?bulkAction.wide?' has-incident-bulk has-incident-bulk-wide':' has-incident-bulk':''}" style="background:${style.background};color:${style.text}">
   ${hint}
-  <div class="visual-light-title"><span class="visual-incident-title-text">${esc(title)}</span><span class="visual-light-page">${esc(counter)}</span></div>
+  <div class="visual-light-title"><span class="visual-incident-title-text"${showCounts?' data-compose-preview-title':''}>${esc(title)}</span><span class="visual-light-page">${esc(counter)}</span></div>
   ${bulkAction?`<${interactive?'button':'span'} class="visual-incident-bulk hy-nostyle" style="color:${esc(style.on)}"
     ${interactive?'type="button" data-action="device-page-preview" data-value="incident:bulk-open"':''}>
    ${iconImage('check',style.on)} ${esc(bulkAction.label)}</${interactive?'button':'span'}>`:''}
@@ -525,14 +525,16 @@ async function navigateIncidentPagePreview(action,p,pg,button){
  render();
 }
 
-/** Edits a placed incident page and shows the selected panel’s permanent dismissals. */
-function openIncidentPlacement(model,existing,target,place){
+/** Share the panel-specific fields between placement and the settings inspector. */
+function incidentPlacementFields(existing,target,inline){
  const supported=previewFirmwareSupports(target,DevicePages.INCIDENT_BANNER_BUILD);
  const presence=existing&&!sharedPanelEditor&&!target.demo?panelPresence(target.id):null;
  const showDismissals=presence&&!presence.missing;
  const manageDismissals=showDismissals&&previewFirmwareSupports(target,incidentPermanentDismissBuild);
- const dismissals=showDismissals?`<section aria-labelledby="incident-permanent-heading">
-  <h3 id="incident-permanent-heading" tabindex="-1">${studioT('Permanente afmeldingen')}</h3>
+ const heading=inline?`<section id="incident-permanent-heading" tabindex="-1" aria-label="${esc(studioT('Permanente afmeldingen'))}">`:
+  `<section aria-labelledby="incident-permanent-heading">
+   <h3 id="incident-permanent-heading" tabindex="-1">${studioT('Permanente afmeldingen')}</h3>`;
+ const dismissals=showDismissals?`${heading}
   ${manageDismissals?`<div data-permanent-list></div><p data-permanent-status role="status"></p>
    <button type="button" data-permanent-retry hidden>${studioT('Opnieuw proberen')}</button>`:
    `<p>${esc(studioT('Geïnstalleerd ⟦0⟧ · vereist ⟦1⟧ of nieuwer',{
@@ -546,9 +548,7 @@ function openIncidentPlacement(model,existing,target,place){
  const {recent,banner}=DevicePages.incidentDisplayHours(existing);
  const hoursInput=(name,value,required='')=>`<input type="number" name="${name}" min="1"
    max="${DevicePages.incidentHoursMax}" step="1" value="${value??''}" ${required}>`;
- const host=existing&&typeof document!=='undefined'&&document.querySelector?.('#app [data-compose-devices]');
- const body=`<form id="place-incident-template">
-  <div class="field">
+ const notifications=`  <div class="field">
    <select name="incidentBannerMode" aria-label="${esc(studioT('Rode balk op dit paneel'))}">
     <option value="all" ${bannerMode==='all'?'selected':''}>${esc(studioT('Rode balk op dit paneel – alle actieve meldingen'))}</option>
     <option value="urgent" ${bannerMode==='urgent'?'selected':''}>${esc(studioT('Rode balk op dit paneel – alleen urgente meldingen'))}</option>
@@ -558,29 +558,99 @@ function openIncidentPlacement(model,existing,target,place){
    ${pageTemplateField('Recent tonen (uren)',hoursInput('recent-hours',recent,'required'))}
    ${pageTemplateField('Rode balk tonen (uren)',hoursInput('banner-hours',banner))}
   </div>
-  <p class="configuration-hint">${studioT('Laat de duur leeg om meldingen in de rode balk te tonen tot herstel of afmelden.')}</p>
-  ${Array.from(choices,([id,label])=>`<label class="toggleline"><input type="checkbox" name="category" value="${esc(id)}"
-   ${existing?.incidentCategories?.includes(id)?'checked':''}>${esc(studioT(label))}</label>`).join('')}
-  <p role="alert" data-incident-placement-error></p>
- </form>${dismissals}`;
- if(host)host.innerHTML=body+moduleSourceFooter('place-incident-template',false);
- else modal(studioT('Storingspagina instellen'),model.name,body,`<button data-action="close">${studioT('Annuleren')}</button>
-  <button class="primary" type="submit" form="place-incident-template">${studioT('Opslaan')}</button>`);
- const form=host?host.querySelector('form'):$('#place-incident-template');
- if(host||form.closest?.('.compose-module-grid'))watchPlacementPreview(form,()=>{
-  const values=new FormData(form);
-  return incidentPagePreview(panel(),{...existing,id:'draft',incidentCategories:values.getAll('category'),
-   name:values.get('name')||model.name},model,false,false);
+  <p class="configuration-hint">${studioT('Laat de duur leeg om meldingen in de rode balk te tonen tot herstel of afmelden.')}</p>`;
+ const categories=`  ${Array.from(choices,([id,label])=>`<label class="toggleline"><input type="checkbox" name="category" value="${esc(id)}"
+   ${existing?.incidentCategories?.includes(id)?'checked':''}>${esc(studioT(label))}</label>`).join('')}`;
+ if(!inline)return {notifications,categories,dismissals,manageDismissals};
+ const sections=[['incident-categories','Storingscategorieën',categories],
+  ['incident-notifications','Notificatie-instellingen',notifications]];
+ if(showDismissals)sections.push(['incident-permanent','Permanente afmeldingen',dismissals]);
+ return sections;
+}
+
+/** Retain just the incident inputs across a redraw, including incomplete numeric values. */
+function incidentFieldDraft(form){
+ const values=new FormData(form);
+ return {categories:values.getAll('category'),hours:values.get('recent-hours'),
+  banner:values.get('banner-hours'),mode:values.get('incidentBannerMode'),days:values.get('incident-dismiss-days')};
+}
+
+/** Bind the panel-specific sections in both the creation and inline page forms. */
+function bindIncidentSections(form,target,existing,model){
+ const fields=typeof panelDesign!=='undefined'&&panelDesign.pending?.incident;
+ if(fields){
+  for(const input of form.querySelectorAll('[name="category"]'))input.checked=fields.categories.includes(input.value);
+  for(const [name,value] of [['incident-dismiss-days',fields.days],['incidentBannerMode',fields.mode],
+   ['recent-hours',fields.hours],['banner-hours',fields.banner]])form.elements.namedItem(name).value=value;
+ }
+ const section=form.querySelector('[data-permanent-list]')?.closest('details');
+ // Do not request private panel data until this section is actually opened.
+ if(section){
+  const load=()=>{
+   if(!section.open||!section.isConnected)return;
+   section.removeEventListener('toggle',load);
+   bindIncidentPermanentDismissals(target);
+  };
+  section.addEventListener('toggle',load);
+  load();
+ }
+ // Only category edits affect this preview. Button layout redraws must leave it alone.
+ form.querySelector('[data-screen-section="incident-categories"]').addEventListener('change',()=>{
+  const canvas=form.closest('.compose-work')?.querySelector('[data-compose-canvas]');
+  if(!canvas)return;
+  canvas.innerHTML=incidentPlacementPreview(form,existing,model);
+  mountDesignKeys();
  });
+}
+
+/** Preview selected categories without modifying the active page. */
+function incidentPlacementPreview(form,existing,model){
+ const values=new FormData(form);
+ return incidentPagePreview(panel(),{...existing,id:'draft',incidentCategories:values.getAll('category'),
+  name:values.get('name')||existing?.name||model.name},model,false,false);
+}
+
+/** Read the page and panel settings separately from the page button draft. */
+function readIncidentSettings(form,model){
+ const values=new FormData(form);
+ const banner=values.get('banner-hours');
+ const settings={incidentCategories:values.getAll('category'),incidentRecentHours:Number(values.get('recent-hours')),
+  incidentBannerHours:banner===''?null:Number(banner),incidentBannerMode:values.get('incidentBannerMode')};
+ DevicePages.incidentDisplayHours(settings);
+ if(model){
+  const days=incidentDismissDays(form);
+  if(!DevicePages.incidentDays(days))throw Error('Kies een afmeldtermijn tussen 1 en 3650 dagen, of schakel automatisch afmelden uit.');
+  if(days!==(model.autoDismissDays===undefined?DevicePages.incidentDefaultDays:model.autoDismissDays))settings.autoDismissDays=days;
+ }
+ return settings;
+}
+
+/** Edits a placed incident page and shows the selected panel’s permanent dismissals. */
+function openIncidentPlacement(model,existing,target,place){
+ const host=existing&&typeof document!=='undefined'&&document.querySelector?.('#app [data-compose-devices]');
+ const inline=host&&host.querySelector('#place-incident-template');
+ let manageDismissals=false;
+ if(!inline){
+  const fields=incidentPlacementFields(existing,target,false);
+  manageDismissals=fields.manageDismissals;
+  const body=`<form id="place-incident-template">
+   ${fields.notifications}
+   ${fields.categories}
+   <p role="alert" data-incident-placement-error></p>
+  </form>${fields.dismissals}`;
+  if(host)host.innerHTML=body+moduleSourceFooter('place-incident-template',false);
+  else modal(studioT('Storingspagina instellen'),model.name,body,`<button data-action="close">${studioT('Annuleren')}</button>
+   <button class="primary" type="submit" form="place-incident-template">${studioT('Opslaan')}</button>`);
+ }
+ const form=inline||(host?host.querySelector('form'):$('#place-incident-template'));
+ if(inline){
+  form.addEventListener('invalid',event=>revealEditorSection(event.target),true);
+  bindIncidentSections(form,target,existing,model);
+ }else if(host||form.closest?.('.compose-module-grid'))watchPlacementPreview(form,()=>incidentPlacementPreview(form,existing,model));
  /** Validate incident settings before a transition or explicit confirmation. */
  const applyIncidentSettings=()=>{
-  const values=new FormData(form);
-  const incidentRecentHours=Number(values.get('recent-hours'));
-  const banner=values.get('banner-hours');
-  const incidentBannerHours=banner===''?null:Number(banner);
   try {
-   DevicePages.incidentDisplayHours({incidentRecentHours,incidentBannerHours});
-   return place({incidentCategories:values.getAll('category'),incidentRecentHours,incidentBannerHours,incidentBannerMode:values.get('incidentBannerMode')})!==false;
+   return place(readIncidentSettings(form,inline&&model))!==false;
   }catch(error){
    if(host)panelFormError(form,error.message);
    else form.querySelector('[data-incident-placement-error]').textContent=studioError(error.message);

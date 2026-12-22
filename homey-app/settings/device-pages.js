@@ -1546,8 +1546,9 @@
    muted:custom.off||(['list','detail'].includes(kind)?colors.off:palette.templateColor(state,'template-muted')),
    accent:colors.on||defaults.accent,customOff:custom.off,customOn:custom.on,customCardOn:custom.cardOn,customText:custom.text};
  }
- const defaultEnergyFaces=templateStyle({kind:'energy'}).energyFaces;
- const gridRows=[defaultEnergyFaces.gridImportIcon,defaultEnergyFaces.gridExportIcon];
+ // Only the two grid labels are needed at startup. Keep SVG artwork lazy.
+ const gridRows=[energyIcons.gridImportIcon,energyIcons.gridExportIcon].map(face=>
+  ({...face,color:palette.templateColor({},palette.templateColors.energy[face.color])}));
  const lampOverviewIcon=(on,style=lampOverviewStyle)=>({
   icon:on?style.iconOn||'bulb-on':style.iconOff||'bulb',color:on?style.on:style.off,
  });

@@ -460,6 +460,8 @@ const StudioMessages = {
   "Recent": ["Recent", "Récent", "Kürzlich", "Recientes"],
   "Sinds": ["Since", "Depuis", "Seit", "Desde"],
   "Batterijniveau": ["Battery level", "Niveau de pile", "Batteriestand", "Nivel de pila"],
+  "Storingscategorieën": ["Incident categories", "Catégories d’incidents", "Störungskategorien", "Categorías de incidencias"],
+  "Notificatie-instellingen": ["Notification settings", "Paramètres de notification", "Benachrichtigungseinstellungen", "Configuración de notificaciones"],
   "Storingen": ["Incidents", "Incidents", "Störungen", "Incidencias"],
   "Storingsmeldingen": ["Incidents", "Incidents", "Störungsmeldungen", "Incidencias"],
   "Automatisch afmelden na (dagen)": ["Automatically dismiss after (days)", "Masquer automatiquement après (jours)", "Automatisch ausblenden nach (Tagen)", "Descartar automáticamente después de (días)"],

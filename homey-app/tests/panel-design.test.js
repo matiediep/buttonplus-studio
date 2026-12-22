@@ -41,6 +41,8 @@ for(const edition of editions){
    studio.slice(studio.indexOf('function screenObjectToolbar'),studio.indexOf('function inlineScreenFields')),ui);
   vm.runInContext(readFileSync(file('artwork-ui'),'utf8'),ui);
   vm.runInContext(source,ui);
+  vm.runInContext(readFileSync(file('incident-pages-ui'),'utf8'),ui);
+  Object.assign(ui,{catalog:{homey:true},sharedPanelEditor:null,panelPresence:()=>({firmware:'0.3.340'}),previewFirmwareSupports:()=>true});
   return {ui,p,pg};
  }
  test(edition+' keeps the 24-byte limit and clears the toolbar alert after correction',()=>{
@@ -1238,6 +1240,14 @@ for(const edition of editions){
    assert.equal(preview.includes('compose-screen-settings'),!ui.inlinePageSettings(draft.template),kind);
    assert.equal(draft.template.kind,kind);
    assert.equal(draft.page.templateId,draft.template.id);
+   if(kind==='incidents'){
+    assert.match(ui.panelInspector(p,pg,true),/<summary>Algemeen<[^]*data-compose-title/);
+    const initialTitle=pg.name,templateName=draft.template.name;
+    ui.panelDesignChange({value:'  Alarmen  ',hasAttribute:key=>key==='data-compose-title'});
+    assert.equal(draft.page.name,'Alarmen');
+    assert.equal(pg.name,initialTitle);
+    assert.equal(draft.template.name,templateName);
+   }
    assert.ok(ui.panelInspector(p,pg,true).includes('data-compose-devices="'+label+'"'));
    assert.equal(ui.state.pageTemplates.length,0);
    assert.equal(p.pages.length,2);
@@ -1586,6 +1596,7 @@ for(const edition of editions){
    for(const index of [2,2,3]){
     ui.inspectTemplateButton(index,'Selected key',kind+':today',{target:{closest:()=>true}});
     if(kind==='waste')assert.match(html(),/data-waste-app/);
+    else if(kind==='incidents')assert.match(html(),/data-page-options[^]*data-inline-page-button/);
     else assert.ok(html().includes('data-compose-devices="'+ui.moduleSourceTitle(model)+'"'),kind);
     await ui.panelDesignAction({},'module-tab','actions');
     assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
@@ -1620,6 +1631,26 @@ for(const edition of editions){
    }
    if(['energy','waste','charger'].includes(kind))assert.match(html(),/<summary>Algemeen<[^]*data-compose-title/);
   }
+ });
+ test(edition+' updates the incident overview title and retains it after changing categories',()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'alerts',kind:'incidents',name:'Storingsmeldingen'};
+  ui.state.pageTemplates.push(model);
+  Object.assign(pg,{templateId:model.id,screen:null,modules:[],incidentCategories:['homey:battery']});
+  const preview={},caption={},option={};
+  ui.$=key=>key.includes('data-compose-preview-title')?preview:key.includes('compose-caption')?caption:
+   key==='[data-compose-page]'?{selectedOptions:[option]}:null;
+  ui.panelDesignChange({value:'  Overzicht  ',hasAttribute:key=>key==='data-compose-title'});
+  for(const field of [caption,option,preview])assert.equal(field.textContent,'Overzicht');
+  assert.equal(pg.name,'Overzicht');
+  assert.equal(model.name,'Storingsmeldingen');
+  ui.FormData=class{getAll(){return ['homey:alarm'];}get(){return null;}};
+  ui.incidentPagePreview=(_panel,shown)=>shown.name;
+  assert.equal(ui.incidentPlacementPreview({},pg,model),'Overzicht');
+  Object.assign(ui,{overviewNameFont:()=>1});
+  const tiles=overview=>ui.incidentTilesMarkup('Titel','1/1',[],2,0,{},overview,false,'');
+  assert.match(tiles(true),/data-compose-preview-title/);
+  assert.doesNotMatch(tiles(false),/data-compose-preview-title/);
  });
  test(edition+' validates a module page title without renaming its template',()=>{
   const {ui,pg}=fixture();
@@ -1971,7 +2002,7 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
-   if(['cover','lamp','media','heat','weather','charger','waste','energy'].includes(kind)){
+   if(['cover','lamp','media','heat','weather','charger','incidents','waste','energy'].includes(kind)){
     assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
     assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
     assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
@@ -1999,15 +2030,15 @@ for(const edition of editions){
  });
  test(edition+' returns from page settings to the active template tab',async()=>{
   const {ui,pg}=fixture();
-  ui.state.pageTemplates.push({id:'charger',kind:'charger',name:'Laadpaal'});
-  pg.templateId='charger';
+  ui.state.pageTemplates.push({id:'list',kind:'list',name:'Lijst'});
+  pg.templateId='list';
   vm.runInContext("panelDesign={mode:'edit',slot:-1,moduleTab:'source'}",ui);
   await ui.panelDesignAction({},'screen-settings');
   assert.equal(ui.editor.defaultButton,true);
   await ui.panelDesignAction({},'close-settings');
   assert.equal(ui.editor,null);
   assert.equal(vm.runInContext('panelDesign.moduleTab',ui),'source');
-  assert.equal(pg.templateId,'charger');
+  assert.equal(pg.templateId,'list');
  });
  test(edition+' isolates copied page labels and clears only the unlinked side on a sparse bar',async()=>{
   for(const side of [0,1]){
@@ -2400,12 +2431,80 @@ for(const edition of editions){
   pg.navigation={3:{page:'b',gesture:'click',templateButton:true}};
   vm.runInContext("panelDesign={mode:'edit',slot:2,face:'Recent'}",ui);
   const html=ui.panelInspector(p,pg,false);
-  assert.doesNotMatch(html,/Recent|Vast in sjabloon/);
+  assert.doesNotMatch(html,/>Recent<|Vast in sjabloon/);
   for(const name of ['<summary>Naar pagina</summary>','Open pagina','Zolder'])assert.ok(html.includes(name),name);
   assert.doesNotMatch(html,/data-compose-gesture|Koppeling verwijderen/);
   assert.match(ui.panelObjectControls(),/compose-remove-link/);
  });
- test(edition+' gives each module its own source tab, appearance and a template badge',async()=>{
+ test(edition+' stages incident categories, banner and automatic dismissal only for the edited page',()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'alerts',kind:'incidents',name:'Storingen',autoDismissDays:28};
+  ui.state.pageTemplates.push(model);
+  for(const item of p.pages)Object.assign(item,{templateId:model.id,screen:null,modules:[],incidentCategories:['homey:battery']});
+  const settings={existing:pg,name:pg.name,incidentCategories:['homey:alarm'],incidentRecentHours:48,
+   incidentBannerHours:null,incidentBannerMode:'urgent',autoDismissDays:14};
+  ui.document.querySelector=()=>({staging:true});
+  const before=structuredClone(ui.state);
+  assert.throws(()=>ui.placeTemplatePage(p,model,{...settings,incidentCategories:[]}));
+  assert.deepEqual(ui.state,before);
+  ui.placeTemplatePage(p,model,settings);
+  assert.equal(p.incidentBannerMode,'urgent');
+  assert.equal(p.pages[0].incidentRecentHours,48);
+  assert.deepEqual(p.pages[0].incidentCategories,['homey:alarm']);
+  assert.equal(DevicePages.resolve(ui.state,p.pages[0].templateId).autoDismissDays,14);
+  assert.equal(DevicePages.resolve(ui.state,p.pages[1].templateId).autoDismissDays,28);
+  assert.deepEqual(p.pages[1].incidentCategories,['homey:battery']);
+ });
+ for(const order of ['button first','button last','button open'])test(edition+' isolates a shared incident button and preserves its settings: '+order,async()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'alerts',kind:'incidents',name:'Storingen',autoDismissDays:28};
+  ui.state.pageTemplates.push(model);
+  for(const entry of p.pages)Object.assign(entry,{templateId:model.id,modules:[],screen:null,incidentCategories:['homey:battery']});
+  const listeners={},options={querySelector:()=>({})};
+  const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   elements:{namedItem:()=>({value:'14',valueAsNumber:14})},
+   querySelector:q=>q==='[data-permanent-list]'?null:{addEventListener(){}}};
+  Object.assign(ui,{page:()=>p.pages[0],bindInlinePageButton(){},FormData:class{
+   getAll(){return ['homey:alarm'];}
+   get(key){return {'recent-hours':'38','banner-hours':'',incidentBannerMode:'urgent','incident-dismiss-days':'14'}[key];}
+  }});
+  ui.document.querySelector=q=>q==='[data-compose-options]'?form:q==='[data-page-options]'?options:null;
+  ui.bindDesignOptions();
+  ui.editor={...ui.placedButtonEditor(p,pg,model,'style'),inlinePageButton:true};
+  ui.editor.item.topLabels[0]='Alarmen';
+  if(order==='button first')assert.ok(ui.saveDefaultButton(ui.editor.item));
+  listeners.change();
+  if(order==='button last')assert.ok(ui.saveDefaultButton(ui.editor.item));
+  if(order!=='button open')ui.editor=null;
+  assert.ok(await form.stagePanel());
+  if(order==='button open'){
+   assert.ok(ui.placementCurrent(ui.editor.placement));
+   assert.ok(ui.saveDefaultButton(ui.editor.item));
+  }
+  const edited=DevicePages.resolve(ui.state,ui.page().templateId);
+  assert.equal(edited.defaultButton.topLabels[0],'Alarmen');
+  assert.equal(edited.autoDismissDays,14);
+  assert.equal(ui.page().incidentRecentHours,38);
+  assert.equal(p.incidentBannerMode,'urgent');
+  assert.equal(p.pages[1].templateId,model.id);
+  assert.equal(model.defaultButton,undefined);
+  assert.equal(model.autoDismissDays,28);
+ });
+ test(edition+' fetches permanent dismissals only on the first expansion',()=>{
+  const {ui,p,pg}=fixture();
+  let listener,reads=0;
+  const section={isConnected:true,open:false,addEventListener:(type,fn)=>{listener=fn;},removeEventListener:()=>{listener=null;}};
+  const form={addEventListener(){},querySelector:()=>({closest:()=>section,addEventListener(){}})};
+  ui.document.querySelector=()=>({querySelector:()=>form});
+  ui.bindIncidentPermanentDismissals=target=>{assert.equal(target,p);reads++;};
+  ui.openIncidentPlacement({},pg,p,assert.fail);
+  assert.equal(reads,0);
+  section.open=true;
+  listener();
+  assert.equal(reads,1);
+  assert.equal(listener,null);
+ });
+ test(edition+' groups incident sources under Settings and keeps other source tabs and appearance',async()=>{
   for(const [kind,label] of Object.entries({lamp:'Lampen',media:'Spelers',cover:'Raambekleding',heat:'Kamers',list:'Apparaten',detail:'Apparaten',energy:'Bronnen',weather:'Weerbron',charger:'Laadpaal',waste:'Afvalapp',incidents:'Storingen'})){
    const {ui,p,pg}=fixture();
    const model={id:'model',name:'Example',kind};
@@ -2422,6 +2521,11 @@ for(const edition of editions){
    }else if(kind==='waste'){
     assert.match(html(),/>Instellingen<[^]*>Weergave<[^]*data-inline-page-button[^]*<summary>Afvalapp<[^]*data-waste-app[^]*<summary>Notificaties<[^]*waste-notification-days/);
     assert.doesNotMatch(html(),/data-value="source"|data-compose-devices/);
+   }else if(kind==='incidents'){
+    assert.match(html(),/>Instellingen<[^]*>Weergave</);
+    assert.doesNotMatch(html(),/>Storingen<\/button>|data-value="source"/);
+    assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days[^]*<summary>Storingscategorieën<[^]*name="category"[^]*<summary>Notificatie-instellingen<[^]*incidentBannerMode[^]*recent-hours[^]*banner-hours[^]*<summary>Permanente afmeldingen<[^]*data-permanent-list/);
+    assert.equal(html().match(/<form/g).length,1);
    }else{
     assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
     assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
@@ -2430,7 +2534,7 @@ for(const edition of editions){
     assert.ok(html().includes('data-compose-devices="'+label+'"'));
    }
    await ui.panelDesignAction({},'module-tab','look');
-   if(['cover','lamp','media','heat','weather','charger','waste','energy'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
+   if(['cover','lamp','media','heat','weather','charger','incidents','waste','energy'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
@@ -2459,7 +2563,7 @@ for(const edition of editions){
   buttons.auto();
   assert.equal(room.controls,undefined);
  });
- for(const kind of ['cover','lamp','media','heat','weather','charger','waste','energy'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
+ for(const kind of ['cover','lamp','media','heat','weather','charger','incidents','waste','energy'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const model={id:kind,kind,name:kind};
@@ -2589,9 +2693,9 @@ for(const edition of editions){
   assert.equal(model.lampGestures,undefined);
   assert.equal(model.lampPress,'detail');
  });
- test(edition+' previews the current charger shortcut on expand and returns from its appearance editor',async()=>{
+ test(edition+' previews the current list shortcut on expand and returns from its appearance editor',async()=>{
   const {ui,pg}=fixture();
-  const model={id:'charger',kind:'charger',name:'Laadpaal'};
+  const model={id:'list',kind:'list',name:'Lijst'};
   pg.templateId=model.id;
   ui.state.pageTemplates.push(model);
   model.defaultButton=structuredClone(ui.defaultButtonDraft(pg,model));

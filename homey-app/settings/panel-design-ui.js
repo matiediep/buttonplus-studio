@@ -494,7 +494,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return ['cover','lamp','media','heat','weather','charger','waste','energy'].includes(template?.kind);
+ return ['cover','lamp','media','heat','weather','charger','incidents','waste','energy'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
@@ -1491,14 +1491,16 @@ function moduleInspector(p,pg,part){
  const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
  const selected=panelDesign.slot>=0;
  const sourceSection=kind==='charger';
+ const embedded=kind==='incidents';
+ const settingsSource=sourceSection||embedded||kind==='waste';
  const openSource=sourceSection&&panelDesign.moduleTab==='source';
- const tab=openSource||kind==='waste'&&panelDesign.moduleTab==='source'?'actions':panelDesign.moduleTab||'actions';
+ const tab=settingsSource&&panelDesign.moduleTab==='source'?'actions':panelDesign.moduleTab||'actions';
  const readyMade=modulePageKinds.includes(kind);
  const showKey=selected&&!(readyMade&&tab==='actions');
  const heading=showKey?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
  const source=moduleSourceTitle(template);
  const subtitle=showKey?pg.name:readyMade||template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
- const tabs=[['actions',readyMade?'Instellingen':'Acties'],...(sourceSection||kind==='waste'?[]:[['source',source]]),['look','Weergave']];
+ const tabs=[['actions',readyMade?'Instellingen':'Acties'],...(settingsSource?[]:[['source',source]]),['look','Weergave']];
  const header=panelCaption(heading,readyMade&&heading===subtitle?'':subtitle,template)+
   `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
  const sourceHost=`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
@@ -1527,7 +1529,7 @@ function moduleInspector(p,pg,part){
   const inline=inlinePageSettings(template)&&!panelDesign.draft;
   if(inline)sections.unshift(['general','Algemeen',panelPageNameField(pg)+pageDeleteControl(pg)],
    pageButtonSection());
-  if(!sections.length&&!(sourceSection&&panelDesign.draft))sections.unshift(['general','Algemeen',panelPageNameField(pg)]);
+  if(embedded&&!inline||!sections.length&&!(sourceSection&&panelDesign.draft))sections.unshift(['general','Algemeen',panelPageNameField(pg)]);
   if(sourceSection){
    // A new page needs its source form even when collapsed, until placement succeeds.
    sections.push(['source',source,panelDesign.draft?sourceHost:
@@ -1535,7 +1537,10 @@ function moduleInspector(p,pg,part){
   }
   if(controls)sections.push(['link','Naar pagina',controls]);
   const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':openSource?'source':undefined;
+  if(embedded)sections.push(...incidentPlacementFields(panelDesign.draft?.page||pg,p,true));
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});
+  if(embedded&&!inline)return header+`<div class="compose-inline" data-compose-devices="${esc(studioT(source))}">
+   <form id="place-incident-template">${fields}</form></div>`;
   // The source owns its form and must remain outside the appearance form.
   const content=inline||sourceSection?`<div class="compose-inline" ${inline?'data-page-options':''}>${fields}</div>`:fields;
   return header+(sourceSection||inline&&['cover','heat'].includes(kind)?content:moduleOptionsForm(template,values,content));
@@ -2139,14 +2144,17 @@ function panelDesignChange(input){
   return leavePanelEditor(()=>changeButtonSheets(p,pg,enable?'enable':'disable'));
  }
  if(input.hasAttribute('data-compose-title')){
-  if(panelDesign.mode!=='page-settings'&&!editor?.defaultButton&&(panelDesign.draft||panelDesign.mode!=='edit'||!modulePageKinds.includes(DevicePages.pageKind(state,pg))))return;
+  // A new module owns a temporary page until placement validates all required settings.
+  const draft=panelDesign.draft?.page;
+  const target=draft||pg;
+  if(!draft&&panelDesign.mode!=='page-settings'&&!editor?.defaultButton&&(panelDesign.mode!=='edit'||!modulePageKinds.includes(DevicePages.pageKind(state,pg))))return;
   const name=value.trim();
-  input.value=pg.name;
-  if(!name||name===pg.name||name.length>80)return;
-  const error=panelPagesError(p,{...p,pages:p.pages.map(q=>q===pg?{...q,name}:q)});
+  input.value=target.name;
+  if(!name||name===target.name||name.length>80)return;
+  const error=!draft&&panelPagesError(p,{...p,pages:p.pages.map(q=>q===pg?{...q,name}:q)});
   if(error)return toast(studioError(error));
-  if(!pg.templateId&&editor)editor.defaultName=name;
-  if(editor&&!pg.templateId&&!pg.defaultButton&&!inlineDesignChanged()){
+  if(!draft&&!pg.templateId&&editor)editor.defaultName=name;
+  if(!draft&&editor&&!pg.templateId&&!pg.defaultButton&&!inlineDesignChanged()){
    editor.item.left=defaultFaceText(name);
    const layout=editor.item.buttonLayouts[0];
    layout.textFit=defaultFaceFit(editor.item.left,layout);
@@ -2155,12 +2163,14 @@ function panelDesignChange(input){
    if(label)label.value=editor.item.left;
    refreshPanelKeyPreview();
   }
-  input.defaultValue=input.value=pg.name=name;
+  input.defaultValue=input.value=target.name=name;
   const caption=$('#app .compose-inspector > .compose-caption '+(editor?.defaultButton&&!editor.inlinePageButton?'small':'h2'));
   if(caption)caption.textContent=name;
   const option=$('[data-compose-page]')?.selectedOptions?.[0];
   if(option)option.textContent=name;
-  mark();
+  const preview=$('[data-compose-canvas] [data-compose-preview-title]');
+  if(preview)preview.textContent=name;
+  if(!draft)mark();
   return;
  }
  if(input.hasAttribute('data-compose-start-page')){

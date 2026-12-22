@@ -784,10 +784,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=charger-icons').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=studio-templates-470').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=template-icons'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=studio-templates-470'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){
