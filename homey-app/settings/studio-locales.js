@@ -1346,6 +1346,8 @@ const StudioMessages = {
 
   "Vandaag — volledig weerstation": ["Today — full weather screen", "Aujourd’hui — météo complète", "Heute - Vollwetterbildschirm", "Hoy — pantalla meteorológica completa"],
   "Weerpagina": ["Weather page", "Page météo", "Wetterseite", "Página meteorológica"],
+  "Indeling voor Voorspelling": ["Forecast layout", "Présentation des prévisions", "Vorhersagelayout", "Diseño del pronóstico"],
+  "Indeling voor Regenradar": ["Rain radar layout", "Présentation du radar de pluie", "Regenradarlayout", "Diseño del radar de lluvia"],
   "Indeling voor Vandaag": ["Today layout", "Présentation d’aujourd’hui", "Heute Layout", "Hoy en día diseño"],
   "Voorspellingsbron": ["Forecast source", "Source de prévisions", "Prognosequelle", "Fuente de predicción"],
   "Radarbron": ["Rain radar source", "Source radar de pluie", "Regenradarquelle", "Fuente de radar de lluvia"],

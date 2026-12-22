@@ -1247,7 +1247,10 @@ for(const edition of editions){
    if(kind==='weather'){
     assert.match(html(),/data-compose-title[^]*data-inline-page-button[^]*Knopacties[^]*data-weather-action="7-triple"/);
     assert.doesNotMatch(html(),/data-weather-action="5-click"/);
-    assert.match(ui.weatherTemplateEditor(),/<summary>Weer<[^]*data-weather-page-source="forecast"[^]*<summary>Regenradar<[^]*data-weather-page-source="radar"/);
+    const fields=ui.weatherTemplateEditor();
+    assert.match(fields,/<summary>Weer<[^]*name="weather-today"[^]*name="weather-forecast"[^]*data-weather-page-source="forecast"/);
+    assert.match(fields,/<summary>Regenradar<[^]*name="weather-radar"[^]*data-weather-page-source="radar"/);
+    assert.doesNotMatch(fields,/five-footer|today-quarter|five-rain-footer|value="now"/);
     await ui.panelDesignAction({},'module-tab','look');
     assert.doesNotMatch(html(),/Paginaknop|data-compose-title/);
    }

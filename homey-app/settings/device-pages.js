@@ -2524,6 +2524,8 @@
     return 'Kies een aparte vermogenssensor voor de laadpaal.';
    if(template.kind==='weather'&&(template.weatherActions!==undefined&&!validWeatherActions(template.weatherActions)||
     !weather().pageToday.some(layout=>layout.id===template.today)||
+    template.forecastLayout!==undefined&&!weather().layouts.some(layout=>layout.forecastPage&&layout.id===template.forecastLayout)||
+    template.radarLayout!==undefined&&!weather().available({radar:true}).some(layout=>layout.id===template.radarLayout)||
     template.forecast!=null&&!weather().storedPageSource(template.forecast,false)||
     template.radar!=null&&!weather().storedPageSource(template.radar,true)))
     return 'Kies geldige weerbronnen en een indeling voor Vandaag.';

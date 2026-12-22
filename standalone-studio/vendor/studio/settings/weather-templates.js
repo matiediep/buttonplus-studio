@@ -187,11 +187,12 @@
  const isHistorySource=source=>typeof source==='string'&&source.startsWith(historyPrefix)&&source.includes('|');
  const pageLedColor='#91BAFF';
  const pageControls=[...pageTabs,{id:'back',name:'Terug',icon:'back'},historyTab];
- const pageToday=[
-  adaptive,
-  {id:'today-full',name:'Vandaag — volledig weerstation'},
-  {id:'today-horizon',name:'Vandaag aan de horizon'},
- ];
+ // Only full-screen presets belong on a module page. Keep small overlays in the screen editor.
+ const pageToday=layouts.filter(layout=>layout.adaptive||layout.periods||
+  layout.count===1&&!layout.quarter&&!layout.quarterMetrics);
+ for(const layout of layouts){
+  if(layout.daily||layout.count>=3&&!layout.id.endsWith('-footer'))layout.forecastPage=true;
+ }
  function pageTabText(id,settings={}){
   const labels={
    nl:['Vandaag','Voorspelling','Buienradar','Terug','Historie'],
@@ -262,8 +263,9 @@
   const useRadar=radar||Boolean(radarOnly&&tab==='today');
   const source=storedPageSource(useRadar?template.radar:template.forecast,useRadar);
   const offered=available(source).map(layout=>layout.id);
-  const choices=useRadar?['rain-next-chart']:tab==='today'?[template.today,'today',adaptive.id,daily.id]:
-   ['five-temperature-ranges',daily.id];
+  // Older pages omit the two layout overrides. Retain the original source-dependent defaults.
+  const choices=useRadar?[template.radarLayout,'rain-next-chart']:tab==='today'?[template.today,'today',adaptive.id,daily.id]:
+   [template.forecastLayout,'five-temperature-ranges',daily.id];
   const layout=choices.find(id=>offered.includes(id));
   if(!layout)return [];
   const items=elements(source,layout,tab==='forecast'?'short':'relative',settings||{});
