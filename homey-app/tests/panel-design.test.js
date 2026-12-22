@@ -1310,6 +1310,31 @@ for(const edition of editions){
   pg.navigation={8:{page:'b',gesture:'click'}};
   assert.doesNotMatch(ui.panelObjectControls(),/compose-link-module/);
  });
+ test(edition+' groups energy inputs in five green source sections without hiding the page preview',()=>{
+  const {ui}=fixture();
+  Object.assign(ui,{studioLanguage:'nl',showStudioSourceIcons:()=>false,studioSourceController:()=>undefined,
+   controllerConnections:{},catalog:{devices:[]}});
+  const html=ui.energyTemplateEditor({kind:'energy'});
+  const groups=[...html.matchAll(/<details name="screen-editor-energy-source" data-screen-section="(.*?)" (open)?>\s*<summary>(.*?)<\/summary>([^]*?)<\/details>/g)];
+  assert.deepEqual(groups.map(([,id,open,label])=>[id,!!open,label]),[
+   ['grid',true,'Netvermogensbron'],['solar',false,'Zonnepanelen'],['battery',false,'Accu’s'],
+   ['charger',false,'Laadpaalvermogen'],['prices',false,'Stroomprijzen']]);
+  ['grid-source','data-energy-solar-add','battery-mode','energy-charger-power','energyTaxCtPerKwh'].forEach(
+   (field,index)=>assert.ok(groups[index][4].includes(field),field));
+  assert.ok(html.indexOf('data-template-energy-preview')>html.lastIndexOf('</details>'));
+ });
+ test(edition+' asks for current solar power separately from daily production on every installation',()=>{
+  const {ui}=fixture();
+  const rows={children:[],append(node){this.children.push(node);},addEventListener(){}};
+  Object.assign(ui,{studioLanguage:'nl',catalog:{devices:[]},showStudioSourceIcons:()=>false,studioTrashIcon:()=>''});
+  ui.document.createElement=()=>({dataset:{},querySelectorAll:()=>[]});
+  ui.bindSolarTemplate({querySelector:()=>rows},{solar:[{},{}]},()=>{});
+  assert.equal(rows.children.length,2);
+  for(const row of rows.children){
+   assert.match(row.innerHTML,/data-solar-power><option value="">Kies het actuele vermogen van je zonnepanelen<\/option>/);
+   assert.match(row.innerHTML,/data-solar-today><option value="">Geen<\/option>/);
+  }
+ });
  test(edition+' defaults only an unconfigured energy grid to the available controller suggestion',async()=>{
   const {ui,p,pg}=fixture();
   Object.assign(ui,{studioLanguage:'nl',showStudioSourceIcons:()=>false,studioSourceController:()=>undefined,
@@ -1329,6 +1354,7 @@ for(const edition of editions){
    assert.match(grid(saved),/value="meter[|]power" selected/);
    assert.doesNotMatch(grid(saved),/value="automatic" selected/);
    ui.catalog.gridPower=null;
+   assert.match(grid(draft),/^<option value="">Kies je actuele stroomafname en teruglevering<\/option>/);
    assert.doesNotMatch(grid(draft),/value="automatic"| selected/);
    assert.match(grid({...draft,...suggestion,automaticGrid:true}),/value="automatic" selected/);
   }
@@ -1942,7 +1968,7 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
-   if(['cover','lamp','media','heat','weather','charger'].includes(kind)){
+   if(['cover','lamp','media','heat','weather','charger','energy'].includes(kind)){
     assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
     assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
     assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
@@ -1970,15 +1996,15 @@ for(const edition of editions){
  });
  test(edition+' returns from page settings to the active template tab',async()=>{
   const {ui,pg}=fixture();
-  ui.state.pageTemplates.push({id:'energy',kind:'energy',name:'Energie'});
-  pg.templateId='energy';
+  ui.state.pageTemplates.push({id:'charger',kind:'charger',name:'Laadpaal'});
+  pg.templateId='charger';
   vm.runInContext("panelDesign={mode:'edit',slot:-1,moduleTab:'source'}",ui);
   await ui.panelDesignAction({},'screen-settings');
   assert.equal(ui.editor.defaultButton,true);
   await ui.panelDesignAction({},'close-settings');
   assert.equal(ui.editor,null);
   assert.equal(vm.runInContext('panelDesign.moduleTab',ui),'source');
-  assert.equal(pg.templateId,'energy');
+  assert.equal(pg.templateId,'charger');
  });
  test(edition+' isolates copied page labels and clears only the unlinked side on a sparse bar',async()=>{
   for(const side of [0,1]){
@@ -2398,7 +2424,7 @@ for(const edition of editions){
     assert.ok(html().includes('data-compose-devices="'+label+'"'));
    }
    await ui.panelDesignAction({},'module-tab','look');
-   if(['cover','lamp','media','heat','weather','charger'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
+   if(['cover','lamp','media','heat','weather','charger','energy'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
@@ -2427,7 +2453,7 @@ for(const edition of editions){
   buttons.auto();
   assert.equal(room.controls,undefined);
  });
- for(const kind of ['cover','lamp','media','heat','weather','charger'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
+ for(const kind of ['cover','lamp','media','heat','weather','charger','energy'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const model={id:kind,kind,name:kind};
@@ -2557,9 +2583,9 @@ for(const edition of editions){
   assert.equal(model.lampGestures,undefined);
   assert.equal(model.lampPress,'detail');
  });
- test(edition+' previews the current energy shortcut on expand and returns from its appearance editor',async()=>{
+ test(edition+' previews the current charger shortcut on expand and returns from its appearance editor',async()=>{
   const {ui,pg}=fixture();
-  const model={id:'energy',kind:'energy',name:'Energie'};
+  const model={id:'charger',kind:'charger',name:'Laadpaal'};
   pg.templateId=model.id;
   ui.state.pageTemplates.push(model);
   model.defaultButton=structuredClone(ui.defaultButtonDraft(pg,model));
@@ -2649,13 +2675,21 @@ for(const edition of editions){
   const {ui}=fixture();
   Object.assign(ui,{ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,
    palettePickerField:(label,attrs)=>attrs,iconImage:()=>''});
-  for(const value of ['lamp','media','heat','cover']){
+  for(const value of ['lamp','media','heat','cover','energy']){
    const group={addEventListener(){},hasAttribute:()=>true,querySelector:()=>null};
    const form={hasAttribute:()=>true,elements:{namedItem:()=>({value,addEventListener(){}})},
     querySelector:q=>q==='[data-template-appearance]'?group:null};
    ui.bindPageTemplateAppearance(form,{kind:value});
    assert.match(group.innerHTML,/data-appearance-color="background"/);
    assert.match(group.innerHTML,/data-appearance-icon=/);
+   if(value==='energy'){
+    const rows=[...group.innerHTML.matchAll(/<div class="battery-level-row">([^]*?)<\/div>/g)];
+    assert.equal(rows.length,3);
+    for(const [index,[key,percent]] of DevicePages.batteryLevelStops.entries()){
+     assert.ok(rows[index][1].includes('data-battery-threshold="'+key+'At" value="'+percent+'"'));
+     assert.ok(rows[index][1].includes('data-appearance-color="'+key+'"'));
+    }
+   }
    if(value==='cover')assert.match(group.innerHTML,/data-screen-section="icons"[^]*data-cover-icon-group/);
    assert.doesNotMatch(group.innerHTML,/data-reset-appearance>/);
   }

@@ -137,6 +137,13 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    const energyRoutes=designRecord(wire,13,energyNumber);
    assert.equal(energyRoutes[routeOffset],0x80|chargerNumber);
    const energyTemplate=Pages.resolve(state,energy.templateId);
+   if(slots.length===3){
+    energyTemplate.appearance={...energyTemplate.appearance,chargerIcon:'sun'};
+    const updated=await compileDesign(state,panel.id,{info:{firmware:'0.3.206',connectors}},[],undefined,clock);
+    assert(!designRecord(updated.wire,3,energyNumber).equals(designRecord(wire,3,energyNumber)));
+    assert.deepEqual(designRecord(updated.wire,3,chargerNumber),designRecord(wire,3,chargerNumber));
+    assert.deepEqual(designRecord(updated.wire,13,energyNumber),energyRoutes);
+   }
    const energyKeys=Pages.energyKeys(panel,energy,undefined,Pages.energyDetailViews(energyTemplate,206),true,true,link);
    const expectedLEDs=new Set(energyKeys.filter(key=>key.view&&
     !(key.button===link.button&&key.gesture===link.gesture)).map(key=>key.button));

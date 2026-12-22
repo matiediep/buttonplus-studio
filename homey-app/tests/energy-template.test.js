@@ -4,6 +4,43 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 for (const root of ['..', '../../standalone-studio/vendor/studio']) {
+  test(`Energy symbols share the selected icons with the panel and keep the original defaults in ${root}`, async () => {
+    const Pages=require(root+'/settings/device-pages');
+    const {compileDesign}=require(root+'/lib/native/CompileDesign');
+    const template={id:'energy',kind:'energy',name:'Energie',gridSource:Pages.gridPowerSource,chargerPower:'car|power'};
+    const page={id:'energy',name:'Energie',enabled:true,screen:null,modules:[],templateId:template.id};
+    const panel={id:'panel',name:'Test',count:1,pages:[page]};
+    const state={version:1,screens:[],modules:[],pageTemplates:[template],panels:[panel]};
+    const keys=()=>Pages.energyKeys(panel,page,Pages.templateStyle(template),['today','tomorrow'],true,true);
+    const price=()=>keys().find(key=>key.view==='today'&&!key.chartTab);
+    const overview=()=>Pages.energyElements(template,key=>key);
+    const chart=()=>Pages.energyElements(template,key=>key,'today',Pages.templateStyle(template),panel,page,keys().filter(key=>!key.chartTab));
+    const hardware={info:{firmware:'0.3.230',connectors:[{id:0,type:2},{id:1,type:1}]},energyPrices:true};
+    const original=await compileDesign(state,panel.id,hardware);
+    assert.equal(price().glyph,'€');
+    assert(chart().some(el=>el.text==='Dubbeldruk € voor morgen'));
+    assert(overview().some(el=>el.svg?.includes('viewBox="0 0 28 28"')));
+    assert.deepEqual(overview().filter(el=>el.icon).map(el=>el.icon),['home','charging']);
+    template.appearance={pricesIcon:'sun',homeIcon:'bolt',gridIcon:'up',chargerIcon:'down',prices:'#123456'};
+    assert.equal(Pages.check(state),'');
+    assert.deepEqual(overview().filter(el=>el.icon).map(el=>el.icon),['up','bolt','down']);
+    assert.equal(price().icon,'sun');
+    assert.equal(price().glyph,undefined);
+    assert.equal(price().color,'#123456');
+    assert(chart().some(el=>el.text==='Dubbeldruk voor morgen'));
+    assert.equal(Pages.energyChargerKey({page:'car',button:3,gesture:'click'},Pages.templateStyle(template)).icon,'down');
+    const custom=await compileDesign(state,panel.id,hardware);
+    const {iconY,iconHeight,iconSize}=Pages.mediaControlLayout;
+    assert(custom.wire.includes(Buffer.from([5,1,2,4,iconY,152,iconHeight,iconSize,0x12,0x34,0x56])));
+    template.appearance.pricesIcon='bolt';
+    const changedPrice=await compileDesign(state,panel.id,hardware);
+    assert(!changedPrice.wire.equals(custom.wire));
+    assert.deepEqual(custom.values,original.values);
+    template.appearance.gridIcon='missing-energy-icon';
+    assert(Pages.check(state));
+    delete template.appearance;
+    assert.deepEqual((await compileDesign(state,panel.id,hardware)).wire,original.wire);
+  });
   test(`Energy Management keeps the house and net when optional sources are absent in ${root}`, async () => {
     const DevicePages = require(root + '/settings/device-pages');
     const Display = require(root + '/settings/display-model');
