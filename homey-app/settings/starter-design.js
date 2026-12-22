@@ -70,7 +70,7 @@
  function withoutUnused(state,panelId){
   const prefix='starter-'+panelId+'-';
   const generated=id=>id.startsWith(prefix)&&
-   /^(?:x-)*(?:(?:fixed-)?(?:home|media|lamp|rooms|plugs|cover|heat|weather|energy|charger|incidents|menu-[0-9]+)|bar-[1-5]|menu-[0-9]+-bar-[1-5]|energy-back)$/.test(id.slice(prefix.length));
+   /^(?:x-)*(?:(?:fixed-)?(?:home|media|lamp|rooms|plugs|cover|heat|weather|energy|charger|incidents|menu-[0-9]+)|bar-[1-5]|(?:menu|sheet)-[0-9]+-bar-[1-5]|energy-back)$/.test(id.slice(prefix.length));
   const pages=state.panels.filter(panel=>panel.id!==panelId).flatMap(panel=>panel.pages);
   const templates=(state.pageTemplates||[]).filter(template=>!generated(template.id)||
    pages.some(page=>page.templateId===template.id)||
@@ -202,7 +202,7 @@
    templates.push({id:target.templateId,name:target.name,kind,...settings});
   };
 
-  // Shares the same shortcut layout between the home page and the additional menu pages.
+  // Shares the same shortcut layout between the home page and its button sheets.
   const shortcuts=(target,entries,namespace='')=>{
    for(const [index,slot]of slots.entries()){
     const buttons=entries.slice(index*2,index*2+2);
@@ -250,32 +250,44 @@
   const menu=sections.filter(section=>!secondary.includes(section));
   const main=[null,null];
   const moduleKeys=slots.length*2;
-  if(!secondary.length){
+  // With one bar, each link needs its own sheet. Use both display keys for large starters.
+  if(!secondary.length||slots.length===1&&sections.length>7){
    if(menu.length>moduleKeys)main[1]=menu.pop();
    if(menu.length>moduleKeys)main[0]=menu.pop();
   }
-  const overflow=[...menu.splice(moduleKeys-(secondary.length?1:0)),...secondary];
-  const menuPage=overflow.length?page('menu-'+id,t('Menu')):null;
-  const more=destination=>({label:'',icon:Pages.moreArrow.icon,color:Pages.moreArrow.color,arrow:true,page:destination});
-  // Reserve the bottom-left module button for More and bottom-right for Back.
-  const navigationButtons=(entries,left,right)=>{
-   let entry=0;
-   return Array.from({length:moduleKeys},(_,index)=>{
-    if(left&&index===moduleKeys-2)return left;
-    if(right&&index===moduleKeys-1)return right;
-    return entries[entry++];
-   });
-  };
-  if(!secondary.length&&menuPage){
-   if(slots.length)overflow.unshift(menu.pop());
-   else overflow.unshift(main[0]);
-   const onward=more(menuPage.id);
-   if(slots.length)menu.push(onward);else main[0]=onward;
+  const extraSheets=[];
+  const overflow=[];
+  const entries=[...menu,...secondary];
+  const canBrowse=slots.length&&build>=Pages.SWITCH_BUILD;
+  const separate=secondary.length>0&&menu.length>0;
+  if(canBrowse&&(separate||entries.length>moduleKeys)){
+   // DevicePages generates the lower-left key. Never store another link or face there.
+   const capacity=moduleKeys-1;
+   const first=separate?Math.min(menu.length,capacity):capacity;
+   for(let offset=0,number=1;offset<entries.length;number++){
+    const target=number===1?homePage:{
+     ...page(home+'-sheet-'+number,homePage.name+' · '+number),buttonSheetOf:home,
+     modules:Array(slots.length).fill(null)
+    };
+    const batch=entries.slice(offset,offset+(number===1?first:capacity));
+    offset+=batch.length;
+    if(batch.length===capacity)batch.splice(moduleKeys-2,0,null);
+    shortcuts(target,batch,number===1?'':'sheet-'+number+'-');
+    if(number>1)extraSheets.push(target);
+   }
+  }else{
+   // Older firmware and panels without bars cannot swap button modules.
+   if(entries.length>moduleKeys){
+    if(slots.length)overflow.push(...entries.splice(moduleKeys-1));
+    else overflow.push(main[0],...entries.splice(0));
+    const onward={label:'',icon:Pages.moreArrow.icon,color:Pages.moreArrow.color,arrow:true,page:'menu-'+id};
+    if(slots.length)entries.push(onward);else main[0]=onward;
+   }
+   shortcuts(homePage,entries);
   }
   const elements=homeElements(Boolean(main[0]));
   fixed(homePage,'home',elements,main.map(section=>section?.page));
   screenShortcuts(elements,main);
-  shortcuts(homePage,secondary.length?navigationButtons(menu,more(menuPage.id)):menu);
   const pages=[homePage,...sections.map(section=>{
    const target=page(section.page,section.name);
    if(section.selected){
@@ -311,24 +323,9 @@
    if(key)(energy.navigation??={})[key.button]={page:target.id,gesture:key.gesture};
    pages.push(target);
   }
-  if(secondary.length){
-   const menuId=index=>index?menuPage.id+'-'+index:menuPage.id;
-   for(let offset=0,index=0;offset<overflow.length;index++){
-    const target=index?page(menuId(index),menuPage.name):menuPage;
-    const back={label:t('Terug'),icon:'back',color:'#FFC38D',page:index?menuId(index-1):home};
-    const next=overflow.length-offset>=moduleKeys?more(menuId(index+1)):null;
-    // One module has only two buttons: use the screen's right key for onward paging.
-    const nextOnBar=moduleKeys>2?next:null;
-    const nextOnScreen=nextOnBar?null:next;
-    const end=offset+moduleKeys-1-Number(Boolean(nextOnBar));
-    const elements=homeElements(false);
-    fixed(target,'menu-'+index,elements,[null,nextOnScreen?.page]);
-    screenShortcuts(elements,[null,nextOnScreen]);
-    shortcuts(target,navigationButtons(overflow.slice(offset,end),nextOnBar,back),'menu-'+index+'-');
-    pages.push(target);
-    offset=end;
-   }
-  }else if(menuPage){
+  pages.push(...extraSheets);
+  if(overflow.length){
+   const menuPage=page('menu-'+id,t('Menu'));
    const menuPages=overflow.map((section,index)=>{
     const target=index?page(menuPage.id+'-'+index,menuPage.name):menuPage;
     target.name=t('Menu')+' · '+section.name;

@@ -26,7 +26,16 @@ for(const controller of ['desktop','home-assistant','homey']){
   const forecast=state.pageTemplates.find(item=>item.kind==='weather');
   assert.ok(forecast);
   assert.ok(Pages.templateIdsForPanel(state,panel.id).has(forecast.id));
-  for(const page of state.panels[0].pages)assert.ok(state.pageTemplates.some(item=>item.id===page.templateId));
+  const layout=state.panels[0],home=layout.pages[0];
+  const sheets=Pages.buttonSheets(layout,home);
+  assert.equal(sheets.length,controller==='desktop'?1:2);
+  for(const page of layout.pages){
+   if(page.buttonSheetOf){
+    assert.equal(page.buttonSheetOf,home.id);
+    assert.equal(page.templateId,undefined);
+    assert.equal(page.screen,null);
+   }else assert.ok(state.pageTemplates.some(item=>item.id===page.templateId));
+  }
  });
 }
 

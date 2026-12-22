@@ -282,5 +282,10 @@
     "en": "Recognise more vehicle readings, climate controls and charging limits in the car template.",
     "nl": "Herken meer voertuiggegevens, klimaatbediening en laadlimieten op de autopagina.",
     "fr": "La page Auto reconnaît davantage de données, de commandes de climatisation et de limites de charge."
+  },
+  "0.1.768": {
+    "en": "Edit page buttons inline and save extra button sheets on fixed pages such as Home and Menu.",
+    "nl": "Bewerk de paginaknop naast het paneel en bewaar extra knopbladen op vaste pagina’s zoals Thuis en Menu.",
+    "fr": "Modifiez le bouton de page à côté du panneau et enregistrez des volets supplémentaires sur les pages fixes comme Accueil et Menu."
   }
 }
