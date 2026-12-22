@@ -2554,8 +2554,9 @@ for(const edition of editions){
   assert.doesNotMatch(html(),/Keuken/);
   assert.match(html(),/Knopacties[^]*data-media-press="longpress"[^]*Detailpagina[^]*data-media-layout/);
   assert.doesNotMatch(html(),/compose-gestures/);
-  for(const [gesture,expected] of [['double','Afspelen / pauzeren'],['triple','Geen actie'],['longpress','Volume']])
+  for(const [gesture,expected] of [['double','Afspelen / pauzeren'],['triple','Geen actie'],['longpress','Volume afwisselend zachter en harder']])
    assert.equal(ui.moduleKeySummary(p,pg,template,ui.panelPart(p,pg,2),player,gesture),expected);
+  assert.match(html(),/binnen één seconde opnieuw ingedrukt/);
   assert.equal(template.volumeStep,3);
   assert.equal(DevicePages.mediaVolumeStep(player),5);
  });

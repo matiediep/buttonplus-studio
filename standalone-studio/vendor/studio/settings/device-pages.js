@@ -972,7 +972,7 @@
  // Wire IDs are append-only. A missing configuration retains the original panel layout.
  const mediaPressNames={none:'Geen actie',detail:'Detailpagina',toggle:'Afspelen / pauzeren',play:'Afspelen',
   pause:'Pauze',previous:'Vorig nummer',next:'Volgend nummer',favorites:'Favorieten',groups:'Kamers koppelen',
-  lower:'Volume −',raise:'Volume +',volume:'Volume',power:'Aan / uit'};
+  lower:'Volume −',raise:'Volume +',volume:'Volume afwisselend zachter en harder',power:'Aan / uit'};
  const mediaPressIds=Object.keys(mediaPressNames);
  const mediaSlots=['toggle','favorites','previous','next','groups'];
  const mediaGestures=item=>item.mediaGestures||['detail','toggle','none','volume'];

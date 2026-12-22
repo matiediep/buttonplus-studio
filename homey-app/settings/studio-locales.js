@@ -986,6 +986,8 @@ const StudioMessages = {
   "Kies spelers en tv’s wanneer je dit sjabloon op een paneelpagina gebruikt.": ["Choose players and TVs when using this template on a panel page.", "Choisissez les lecteurs et téléviseurs lorsque vous utilisez ce modèle sur une page du panneau.", "Wählen Sie Player und Fernseher aus, wenn Sie diese Vorlage auf einer Panel-Seite verwenden.", "Elija jugadores y televisores cuando use esta plantilla en una página de panel."],
   "Status ophalen…": ["Reading status…", "Lecture de l’état…", "Lesestatus…", "Estado de lectura…"],
   "Status onbekend": ["Status unknown", "État inconnu", "Status unbekannt", "Estado desconocido"],
+  "Volume afwisselend zachter en harder": ["Alternate volume down and up", "Alterner baisse et hausse du volume", "Abwechselnd leiser und lauter", "Alternar bajar y subir el volumen"],
+  "Bij afwisselend volume gaat het geluid eerst zachter. Laat los en houd dezelfde knop binnen één seconde opnieuw ingedrukt om van richting te wisselen.": ["Alternating volume starts by turning the sound down. Release and hold the same button again within one second to reverse direction.", "Le volume baisse d’abord. Relâchez puis maintenez à nouveau le même bouton dans la seconde pour changer de sens.", "Die Lautstärke sinkt zuerst. Loslassen und dieselbe Taste innerhalb einer Sekunde erneut gedrückt halten, um die Richtung zu wechseln.", "Primero baja el volumen. Suelta y vuelve a mantener pulsado el mismo botón en un segundo para cambiar de dirección."],
   "Kamers koppelen": ["Group rooms", "Grouper les pièces", "Gruppenräume", "Habitaciones de grupo"],
   "Gekoppeld aan": ["Grouped with", "Groupé avec", "Gruppiert mit", "Grupos con"],
   "Los": ["Ungrouped", "Dissocié", "Nicht gruppiert", "Ungrouped"],

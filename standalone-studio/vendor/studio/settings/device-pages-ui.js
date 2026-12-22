@@ -4062,7 +4062,8 @@ function moduleActionFields(item){
 /** Group page-wide controls identically in the inspector and template settings. */
 function moduleBehaviorSections(item){
  if(item.kind==='media')return [
-  ['media-actions','Knopacties',pageGestureFields(DevicePages.mediaGestures(item),DevicePages.mediaPressOptions,DevicePages.mediaPressNames,'data-media-press')],
+  ['media-actions','Knopacties',pageGestureFields(DevicePages.mediaGestures(item),DevicePages.mediaPressOptions,DevicePages.mediaPressNames,'data-media-press')+
+   `<p class="configuration-hint">${esc(studioT('Bij afwisselend volume gaat het geluid eerst zachter. Laat los en houd dezelfde knop binnen één seconde opnieuw ingedrukt om van richting te wisselen.'))}</p>`],
   ['detail','Detailpagina',`<div data-media-layout data-lamp-layout>${lampLayoutControls()}</div>`],
   ['actions','Volume',moduleActionFields(item)]];
  if(item.kind!=='lamp'){
