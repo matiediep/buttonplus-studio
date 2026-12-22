@@ -2063,6 +2063,7 @@ function bindCoverDirection(fields,select,choices,saved){
   showDirection();
  });
  selectCover();
+ setting.defaultChecked=setting.checked;
 }
 
 /** Only enabled destinations other than this page can receive a fallback navigation. */
@@ -2109,17 +2110,23 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
  const plugs=lamp&&model.deviceType==='socket';
  const hueRooms=lamp&&model.deviceType==='room';
  const localHue=(plugs||hueRooms)&&manual&&catalog.homey===false&&studioEditingController()==='desktop';
- const hueChoices=localHue?DevicePages.availablePageDevices({devices:catalog.devices.filter(device=>
-  device.class===(plugs?'socket':'hue-room')&&device.id.startsWith('studio-light-room:hue-'))},hueRooms,true):[];
- const selectable=(plugs||hueRooms?hueChoices:cover?DevicePages.coverDevices(catalog.devices):heat?DevicePages.heatDevices(catalog.devices):media?DevicePages.mediaDevices(catalog.devices,catalog.nativeHomeAssistant):manual?[]:availablePageDevices(lamp)).sort(byName);
- const savedCovers={devices:cover?existing?.devices||model.devices||[]:[]};
- if(cover)DevicePages.refreshCoverDevices(savedCovers,selectable);
- const savedCoverById=new Map(savedCovers.devices.map(device=>[device.id,device]));
- const rooms=lamp&&!plugs&&!hueRooms&&!manual?availablePageDevices(true,true).sort(byName):[];
+ const host=existing&&document.querySelector?.('#app [data-compose-devices]');
+ let selectable=[],rooms=[],savedCoverById=new Map();
+ let awaitingChoices=host&&existing.devices?.length&&catalog.selectiveLive&&!catalog.complete&&!adding;
+ /** Derive options once from a complete catalogue. Live readings alone lack device commands. */
+ function loadChoices(){
+  const hueChoices=localHue?DevicePages.availablePageDevices({devices:catalog.devices.filter(device=>
+   device.class===(plugs?'socket':'hue-room')&&device.id.startsWith('studio-light-room:hue-'))},hueRooms,true):[];
+  selectable=(plugs||hueRooms?hueChoices:cover?DevicePages.coverDevices(catalog.devices):heat?DevicePages.heatDevices(catalog.devices):media?DevicePages.mediaDevices(catalog.devices,catalog.nativeHomeAssistant):manual?[]:availablePageDevices(lamp)).sort(byName);
+  const savedCovers={devices:cover?existing?.devices||model.devices||[]:[]};
+  if(cover)DevicePages.refreshCoverDevices(savedCovers,selectable);
+  savedCoverById=new Map(savedCovers.devices.map(device=>[device.id,device]));
+  rooms=lamp&&!plugs&&!hueRooms&&!manual?availablePageDevices(true,true).sort(byName):[];
+ }
+ if(!awaitingChoices)loadChoices();
  const brokerOptions=(configuration.brokers||[]).filter(item=>item.enabled&&!item.protected).map(item=>({id:item.brokerid,name:item.name||item.brokerid}));
  const field=(title,name,value,required=false)=>pageTemplateField(title,`<input name="${name}" value="${esc(value||'')}" ${required?'required':''}>`);
  const headerActions=existing&&!modulePageKinds.includes(model.kind)?`<button type="button" class="small" data-device-page-template>${studioT('Sjablooninstellingen bewerken')}</button>`:'';
- const host=existing&&document.querySelector?.('#app [data-compose-devices]');
  const stale=()=>panel()!==target||host&&(adding?panelDesign.draft!==draft:page()!==existing);
  const formId=host?'compose-device-form':'place-page-template';
  const body=`<form id="${formId}">
@@ -2275,8 +2282,13 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
   const fields=document.createElement('div');
   fields.className='page-device-fields';
   if(usesCatalogue){
-   const options=room?rooms:selectable;
-   const choices=initial&&!options.some(device=>device.id===initial.id)?[...options,initial]:options;
+   const sources={};
+   /** Keep a missing source selectable and bind direction only when the real endpoints are known. */
+   function populateChoices(){
+    const options=room?rooms:selectable;
+    sources.choices=initial&&!options.some(device=>device.id===initial.id)?[...options,initial]:options;
+    if(cover&&!locked&&!awaitingChoices)bindCoverDirection(fields,select,options,savedCoverById.get(initial?.id));
+   }
    const label=plugs?'Stekker':hueRooms||room?'Ruimte':lamp?'Lamp':heat?'Thermostaat':cover?'Raambekleding':'Apparaat';
    const placeholder=plugs?'Kies een stekker':hueRooms||room?'Kies een ruimte':lamp?'Kies een lamp':heat?'Kies een thermostaat':cover?'Kies een raambekleding':'Kies een apparaat';
    fields.innerHTML=`<div class="page-device-source" data-template-source></div>`+
@@ -2284,24 +2296,31 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
     field('Weergavenaam','device-name',initial?.name);
    const select=fields.querySelector('select[name="device"]');
    const displayName=fields.querySelector('[name="device-name"]');
-   deviceChoices.set(select,{choices,placeholder});
-   if(cover&&!locked)bindCoverDirection(fields,select,options,savedCoverById.get(initial?.id));
+   sources.placeholder=placeholder;
+   deviceChoices.set(select,sources);
+   populateChoices();
    const badge=fields.querySelector('[data-template-source]');
    const updateBadge=()=>{badge.innerHTML=studioSourceBadge(studioSourceController(select.value),locked);};
    updateBadge();
    const heatFields=document.createElement('div');
    if(heat)fields.append(heatFields);
-   const updateHeatFields=device=>{
+   const updateHeatFields=(device,refresh=false)=>{
     if(!heat)return;
     if(!device){heatFields.replaceChildren();return;}
+    const measured=refresh?heatFields.querySelector('[name=heat-measured]')?.value:device.measured;
     const slots=DevicePages.heatKeys(target).length;
     const defaults=(device.controls||device.modes).slice(0,slots);
     const checked=mode=>defaults.some(choice=>choice.source===mode.source&&choice.value===mode.value);
-    const measuredOptions=catalog.devices.flatMap(item=>(item.capabilities||[])
+    const measuredOptions=awaitingChoices?[]:catalog.devices.flatMap(item=>(item.capabilities||[])
      .filter(cap=>cap.id.split('.')[0]==='measure_temperature'&&cap.type==='number'&&cap.getable&&(!cap.units||cap.units===device.unit))
      .map(cap=>({id:item.id+'|'+cap.id,name:item.name+' · '+(cap.title||studioT('Gemeten temperatuur'))})));
-    if(!measuredOptions.some(choice=>choice.id===device.measured))
-     measuredOptions.unshift({id:device.measured,name:studioT('Gemeten temperatuur')});
+    if(!measuredOptions.some(choice=>choice.id===measured))
+     measuredOptions.unshift({id:measured,name:studioT('Gemeten temperatuur')});
+    if(refresh){
+     const choice=heatFields.querySelector('[name=heat-measured]');
+     if(choice)choice.innerHTML=pageTemplateOptions(measuredOptions,measured,'Kies een temperatuurbron');
+     return;
+    }
     heatFields.innerHTML=pageTemplateField('Gemeten temperatuur',`<select name="heat-measured">${pageTemplateOptions(measuredOptions,device.measured,'Kies een temperatuurbron')}</select>`)+
      (device.modes.length?`<p>${esc(studioT('Standen (maximaal ⟦0⟧)',{0:slots}))}</p>`+
       device.modes.map((mode,index)=>`<label class="toggleline"><input type="checkbox" name="heat-control" value="${index}" ${checked(mode)?'checked':''}> ${esc(studioT(mode.label))}</label>`).join(''):'');
@@ -2323,11 +2342,15 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
     volumeFields.innerHTML=adjustable?mediaVolumeStepField('Volumestap (%)','media-volume-step',step):'';
     volumeFields.hidden=!adjustable;
    };
-   if(media)updateVolumeFields(choices.find(device=>device.id===initial?.id));
+   if(awaitingChoices)sources.refresh=()=>{
+    populateChoices();
+    if(select.value===initial?.id)updateHeatFields(initial,true);
+   };
+   if(media)updateVolumeFields(sources.choices.find(device=>device.id===initial?.id));
    updateHeatFields(initial);
    if(locked)for(const control of fields.querySelectorAll('input,select'))control.disabled=true;
    select.addEventListener('change',()=>{
-    const device=choices.find(device=>device.id===select.value);
+    const device=sources.choices.find(device=>device.id===select.value);
     displayName.value=device?.name||'';
     updateHeatFields(device);
     if(media)updateVolumeFields(device);
@@ -2396,8 +2419,25 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
  addRoom?.addEventListener('click',()=>addAndFocus(true));
  const templateButton=form.closest('dialog')?.querySelector('[data-device-page-template]');
  if(templateButton||host){
-  const deviceDraft=()=>JSON.stringify([deviceRows().map(row=>row.closest('.page-device-group')?.dataset.deviceGroup||''),...new FormData(form)]);
+  /** Compare direction edits relative to the saved endpoints, even when they arrive later. */
+  const deviceDraft=()=>{
+   const data=new FormData(form);
+   if(cover)data.delete('cover-direction');
+   const arrangement=deviceRows().map(row=>{
+    const direction=cover&&row.querySelector('[name=cover-direction]');
+    return [row.closest('.page-device-group')?.dataset.deviceGroup||'',
+     Boolean(direction&&direction.checked!==direction.defaultChecked)];
+   });
+   return JSON.stringify([arrangement,...data]);
+  };
   const originalDraft=deviceDraft();
+  // Enrich the mounted rows without replacing edits, group order, focus or scroll position.
+  if(host&&awaitingChoices)host.refreshChoices=()=>{
+   awaitingChoices=false;
+   loadChoices();
+   for(const select of rows.querySelectorAll('select[name="device"]'))deviceChoices.get(select).refresh();
+   refreshRows();
+  };
   const changed=()=>{
    if(deviceDraft()!==originalDraft){
     const error=form.querySelector('[data-page-template-error]');
@@ -3836,7 +3876,8 @@ async function mountModuleSource(host){
  host.selection=panelDesign;
  const current=()=>host.isConnected&&page()===pg&&panel()===target&&host.selection===panelDesign;
  try{
-  if(template.kind!=='incidents'&&!await ensureEditorCatalogue()){
+  const savedList=!draft&&pg.devices?.length&&!moduleSourceKinds.includes(template.kind)&&template.kind!=='incidents';
+  if(!savedList&&template.kind!=='incidents'&&!await ensureEditorCatalogue()){
    if(current())finishModuleSource(host);
    return;
   }
@@ -3862,8 +3903,16 @@ async function mountModuleSource(host){
    const row=[...form.querySelectorAll('select[name=device]')].find(select=>select.value===id);
    row?.closest('.page-device-card')?.classList.add('compose-current');
   }
+  if(host.refreshChoices){
+   const refresh=host.refreshChoices;
+   delete host.refreshChoices;
+   if(await ensureEditorCatalogue()&&current()&&!host.staging)refresh();
+  }
  }catch(error){
-  if(current()){toast(studioError(error.message));finishModuleSource(host);}
+  if(current()){
+   toast(studioError(error.message));
+   if(!host.sourceChanged)finishModuleSource(host);
+  }
  }finally{host.removeAttribute('aria-busy');}
 }
 
