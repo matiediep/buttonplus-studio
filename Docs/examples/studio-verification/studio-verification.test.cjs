@@ -52,6 +52,6 @@ for(const [edition,settings] of [
     const preview=vm.runInContext("state=sample;screenHTML(state.screens[0],'#ffffff')",context);
     assert.ok(preview.includes(fixture.state.screens[0].elements[0].text));
     assert.match(preview,/firmware-display/);
-    assert.match(preview,/font-family:'Panel Roboto'/);
+    assert.match(preview,/font-family:'Panel Inter'/);
   });
 }

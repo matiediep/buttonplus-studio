@@ -7,7 +7,7 @@
         "id": "status",
         "name": "Status",
         "elements": [
-          {"type": "text", "text": "Shared status", "x": 8, "y": 12, "width": 84, "fontSize": 2, "fontFamily": "roboto"}
+          {"type": "text", "text": "Shared status", "x": 8, "y": 12, "width": 84, "fontSize": 2, "fontFamily": "roboto", "textAlign": "center"}
         ]
       }
     ],
@@ -27,8 +27,8 @@
     "designToken": "01234567",
     "previousValues": []
   },
-  "wireSha256": "088c3dd92b0f3c688b07102e8142b8141a73d337e8e77fb8fe6c63ba98f3fc41",
-  "unsupportedFirmware": "0.3.122",
-  "requiredFirmware": "0.3.123",
+  "wireSha256": "6412b971b63080e6b724a89ebccac348ef33618856704d8eeead04355a723769",
+  "unsupportedFirmware": "0.3.67",
+  "requiredFirmware": "0.3.68",
   "laterText": "Later draft"
 }
