@@ -406,10 +406,11 @@ function extendedOverviewMarkup(name,sheet,rooms,slots,style,media,lighting=fals
   <div class="visual-light-title">${esc(name)}<span class="visual-light-page">${esc(sheet)}</span></div>
   ${rooms.map((room,index)=>{
    const {x,y,width,height}=DevicePages.extendedOverviewCard(index,slots);
-   const color=media&&mediaGroupColor(room.group);
+   const color=room.coverState?DevicePages.coverStateColor(room.coverState,style):media&&mediaGroupColor(room.group);
+   const ink=room.coverState&&DevicePages.coverStateInk(room.coverState,style);
    const face=lighting&&DevicePages.lampOverviewIcon(room.on,style);
-   return `<div class="visual-extended-overview-card" style="${face?`color:${face.color};`:''}left:${x/3.2}%;top:${y/2.4}%;width:${width/3.2}%;height:${height/2.4}%;background:${color||(room.on?style.cardOn:style.card)}">
-    <span title="${esc(room.name)}">${esc(room.name)}</span><span>${iconImage(face?face.icon:media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,face.color||style.accent)}<span style="color:${room.statusColor||face.color||style.text}">${esc(room.reading||'—')}</span></span></div>`;
+   return `<div class="visual-extended-overview-card${room.coverState?' visual-overview-covers':''}" style="${face?`color:${face.color};`:''}left:${x/3.2}%;top:${y/2.4}%;width:${width/3.2}%;height:${height/2.4}%;background:${color||(room.on?style.cardOn:style.card)}">
+    <span title="${esc(room.name)}">${esc(room.name)}</span><span>${iconImage(face?face.icon:media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,ink||face.color||style.accent)}<span style="color:${room.statusColor||ink||face.color||style.text}">${esc(room.reading||'—')}</span></span></div>`;
   }).join('')}</div>`;
 }
 
@@ -418,16 +419,16 @@ function lampOverviewMarkup(name,sheet,rooms,nextHint=false,layout='tiles',style
  const media=layout==='media',lighting=layout==='tiles';
  if(slots>4)return extendedOverviewMarkup(name,sheet,rooms,slots,style,media,lighting);
  const {background,on,off,card,cardOn,text}=style;
- return `<div class="visual-light-display visual-light-overview${media?' visual-overview-media':lighting?' visual-overview-lamps':''}" style="background:${background};color:${text};--lamp-tile:${card};--lamp-tile-on:${cardOn}">
+ return `<div class="visual-light-display visual-light-overview${media?' visual-overview-media':lighting?' visual-overview-lamps':layout==='cover'?' visual-overview-covers':''}" style="background:${background};color:${text};--lamp-tile:${card};--lamp-tile-on:${cardOn}">
   <div class="visual-light-title">${esc(name)}<span class="visual-light-page">${esc(sheet)}</span></div>
   <div class="visual-light-rooms">${rooms.map(room=>{
    const active=room.on||media&&room.status==='Aan';
    const color=active?on:off;
-   const title=esc(media||lighting?room.name:DevicePages.lampOverviewName(room.name));
+   const title=esc(media||lighting||layout==='cover'?room.name:DevicePages.lampOverviewName(room.name));
    const reading=esc(room.reading===null?'':room.reading||'—');
    const group=media?mediaGroupBadgeMarkup(room.group,style.accent,style.groupBadgeIcon||style.groupIcon):'';
    const groupColor=media&&mediaGroupColor(room.group);
-   const deviceIcon=lighting?'':iconImage(media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,style.muted);
+   const deviceIcon=lighting||layout==='cover'?'':iconImage(media?DevicePages.mediaPlayerIcon(room.icon,style):style.icon||room.icon,style.muted);
    const playbackIcon=media&&DevicePages.mediaPlaybackIcon(room.status);
    const status=room.statusColor?`<span class="visual-light-room-status" style="color:${room.statusColor}">${reading}</span>`:media?`<span class="visual-media-room-status"${playbackIcon?` role="img" aria-label="${reading}"`:''}>${
     playbackIcon?iconImage(active?style.iconOn||playbackIcon:style.iconOff||playbackIcon,color):reading}</span>`:
@@ -3869,15 +3870,15 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
    </div><div class="visual-light-hints visual-cover-hints${isCompact&&!tilt?' visual-cover-endpoints':''}" aria-hidden="true">
     ${sideHints.map(hint=>`<span>${hint}</span>`).join('')}</div></div>`;
  }else{
-  current.forEach((device,index)=>{options[layout.select[index]]=[device.id,device.name,face(device),DevicePages.coverStateInk(status(device),style),'cover-overview'];});
+  current.forEach((device,index)=>{options[layout.select[index]]=[device.id,device.name,face(device),DevicePages.coverStateInk(status(device),style),pg.buttonLabelPosition?'lamp-stacked':'lamp-overview'];});
   content=slots>4?extendedOverviewMarkup(pg.name,`${sheet+1} / ${total}`,current.map(device=>({
-   name:device.name,icon:face(device),reading:label(device)})),slots,style):
-   `<div class="visual-light-display visual-light-overview" style="background:${style.background};color:${style.text}">
+   name:device.name,icon:face(device),reading:label(device),coverState:status(device)})),slots,style):
+   `<div class="visual-light-display visual-light-overview visual-overview-covers" style="background:${style.background};color:${style.text}">
    <div class="visual-light-title">${esc(pg.name)}<span class="visual-light-page">${sheet+1} / ${total}</span></div>
    <div class="visual-light-rooms">${current.map(device=>{
     const stand=status(device),ink=DevicePages.coverStateInk(stand,style);
     return `<div class="visual-light-room" style="--lamp-tile:${DevicePages.coverStateColor(stand,style)};--lamp-status:${ink}">
-     <span class="visual-light-room-title"><span title="${esc(device.name)}">${esc(DevicePages.lampOverviewName(device.name))}</span></span>
+     <span class="visual-light-room-title"><span title="${esc(device.name)}">${esc(device.name)}</span></span>
      <span class="visual-light-room-status is-compact">${iconImage(face(device),ink)}<span>${esc(label(device))}</span></span></div>`;
    }).join('')}</div>${total>1&&layout.next===2?`<span class="visual-light-next" aria-hidden="true">${iconImage(style.coverNextIcon||'next',style.next)}</span>`:''}</div>`;
  }
@@ -4060,9 +4061,9 @@ function weatherPagePreview(p,pg,template,compact,interactive,preview){
 
 function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false){
  const horizontal=layout==='lamp-overview',lighting=horizontal||layout==='lamp-stacked';
- const stacked=layout==='lamp-stacked'||layout==='cover-overview';
+ const stacked=layout==='lamp-stacked';
  if(layout==='device-overview'||stacked||horizontal||layout==='incident'||layout==='incident-dismiss'){
-  const face=DevicePages.deviceOverviewButtonLayout(label,lighting||stacked?'lamp':layout,stacked?'bottom':undefined);
+  const face=DevicePages.deviceOverviewButtonLayout(label,lighting?'lamp':layout,stacked?'bottom':undefined);
   const bounds=({x,y,width,height})=>`left:${x/1.6}cqw;--face-y:${y/1.6}cqw;width:${width/1.6}cqw;height:${height/1.6}cqw`;
   return `<span class="mini-device-overview">
    <span class="mini-device-overview-icon" style="${bounds(face.icon)}">${iconImage(icon,color)}</span>

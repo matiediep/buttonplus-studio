@@ -188,6 +188,9 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   valueMedia:{text:{choices:[],fallback:'100%'}},
  }):0;
  // Register only icons used by this panel, including live transitions.
+ const coverInk=valueId=>({color:style.off,colorScale:{valueId,matches:Pages.coverStates.map(value=>({
+  value,color:Pages.coverStateInk(value,style),
+ }))}});
  const coverFace=(device,valueId)=>({type:'mediaMap',valueId,color:style.off,
   fallback:{icon:wireIcon(Pages.coverStateIcon(device,'closed',style))},
   options:Pages.coverStates.map(value=>({value,icon:wireIcon(Pages.coverStateIcon(device,value,style)),color:Pages.coverStateInk(value,style)}))});
@@ -265,6 +268,10 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const name=labelWithin(page.name,title,96);
  const deviceNames=page.devices.map(device=>labelWithin(device.name,title,96));
  const geometry=objects=>objects.map((object,index)=>({...object,id:index+1}));
+ // Use the same localized text binding in the centered tile and both detail modes.
+ const coverLabelsByDevice=cover?page.devices.map(device=>bind(Pages.coverStateSource(device),{valueMedia:{text:{
+  choices:Pages.coverStates.map(value=>[value,tileLabels[value]]),fallback:'—',
+ }}})):null;
  const sheets=[];
  const statusChoices=(on,off)=>[{value:on.text,...on.choice},{value:off.text,...off.choice}];
  const lit=Pages.lampOverviewIcon(true,style),unlit=Pages.lampOverviewIcon(false,style);
@@ -305,8 +312,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    {...icon,...face},
    ...lines.map((line,index)=>({
     ...positionedText({...label,y:label.y+index*label.height},line,style.text),
-    ...(lamp&&lampInk(face.valueId)),
-    ...(lamp&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
+    ...(cover?coverInk(face.valueId):lamp&&lampInk(face.valueId)),
+    ...((lamp||cover)&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
    })),
   ]};
  };
@@ -347,21 +354,21 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   for(let slot=0;slot<count;slot++){
    const i=offset+slot,y=56+slot*43;
    const coverPosition=cover&&!showCoverState?deviceValue(i,2):0;
+   const coverReading=cover&&(coverPosition||coverLabelsByDevice[i]);
    if(slots>4){
     const card=Pages.extendedOverviewCard(slot,slots),device=page.devices[i];
-    const valueId=heat?heatSources[i][0]:cover?coverPosition:overviewReading?.mode?overviewValue(device):deviceValue(i,1);
+    const valueId=heat?heatSources[i][0]:cover?coverReading:overviewReading?.mode?overviewValue(device):deviceValue(i,1);
     const statusId=deviceValue(i,1);
     if(lamp||media)main.push({...card,type:'mediaMap',valueId:statusId,color:white,size:'auto',
      fallback:{imageId:cardImages[0]},options:[{value:lamp?on:playing,imageId:cardImages[1]}]});
     else if(heat)main.push({...card,type:'image',imageId:cardImages[0],color:white,size:'auto'});
     else if(cover)main.push({...card,type:'rainChart',chartStyle:'level-fill',size:'auto',color:style.card,valueId:fullCoverCard,
      colorScale:{valueId:statusId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}});
-    main.push({...text(card.x+7,card.y+3,124,18,cardTitle(deviceNames[i],124,14),style.text),size:14,...(lamp&&lampInk(statusId))},
+    main.push({...text(card.x+7,card.y+3,124,18,cardTitle(deviceNames[i],124,14),style.text),size:14,...(lamp&&lampInk(statusId)),...(cover&&{textAlign:'center'})},
      {...(lamp?lampFace(statusId):cover?coverFace(device,statusId):icon(media?Pages.mediaPlayerIcon(device.icon,style):style.icon||(heat?'temperature':'bulb'),0,0,style.accent)),
       x:card.x+7,y:card.y+22,size:15,width:15,height:15});
-    const reading={...text(card.x+27,card.y+21,105,19,'—',style.text,valueId||undefined),size:14,...(lamp&&lampInk(statusId))};
-    main.push(cover&&!valueId?{...reading,type:'mediaMap',valueId:statusId,fallback:{mode:'text',text:'—'},
-     options:Pages.coverStates.map(value=>({value,mode:'text',text:tileLabels[value]}))}:reading);
+    main.push({...text(card.x+27,card.y+21,cover?card.width-54:105,19,'—',style.text,valueId||undefined),size:14,
+     ...(lamp&&lampInk(statusId)),...(cover&&{textAlign:'center',...coverInk(statusId)})});
    }else if(heat){
     const card=Pages.lampCard(slot);
     const [measured,target]=heatSources[i];
@@ -397,13 +404,14 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    }else if(cover){
     const card=Pages.lampCard(slot),device=page.devices[i],valueId=deviceValue(i,1);
     const width=card.width-16;
-    const readingBox={...text(card.x+33,card.y+40,card.width-40,29,'—',style.text),size:19};
+    // Equal insets keep the reading on the title axis while the icon stays on the left.
+    const readingBox={...text(card.x+30,card.y+40,card.width-60,29,'—',style.text,coverReading),
+     size:coverPosition?19:17,textAlign:'center',...coverInk(valueId)};
     main.push({type:'rainChart',chartStyle:'level-fill',...card,size:'auto',color:style.card,valueId:fullCoverCard,
      colorScale:{valueId,matches:Pages.coverStates.map(value=>({value,color:Pages.coverStateColor(value,style)}))}},
-     {...text(card.x+8,card.y+12,width,23,cardTitle(deviceNames[i],width,18),style.text),size:18},
+     {...text(card.x+8,card.y+12,width,23,cardTitle(deviceNames[i],width,18),style.text),size:18,textAlign:'center'},
      {...coverFace(device,valueId),x:card.x+8,y:card.y+44,width:18,height:18,size:18},
-     coverPosition?{...readingBox,valueId:coverPosition}:{...readingBox,type:'mediaMap',valueId,fallback:{mode:'text',text:'—'},
-      options:Pages.coverStates.map(value=>({value,mode:'text',text:tileLabels[value],color:Pages.coverStateInk(value,style)}))});
+     readingBox);
    }else if(lamp){
     const card=Pages.lampCard(slot);
     const statusId=deviceValue(i,1);
@@ -483,9 +491,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     const source=tilt?device.tilt:device.level;
     const readId=reading(source,tilt?'cover':Pages.coverPositionReading(device));
     const statePosition=showCoverState&&!tilt;
-    const labelId=bind(Pages.coverStateSource(device),{valueMedia:{text:{
-     choices:Pages.coverStates.map(value=>[value,tileLabels[value]]),fallback:'—',
-    }}});
+    const labelId=coverLabelsByDevice[index];
     const status=box=>({...box,valueId:labelId,color:style.muted});
     const main=[
      {...icon(open,19,18,style.accent),...coverFace(device,valueId)},

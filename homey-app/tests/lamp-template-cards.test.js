@@ -46,8 +46,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    const tile=ui.lampOverviewMarkup('Lampen','1 / 1',[room],false,'tiles',style);
    assert(tile.includes('--lamp-status:'+face.color));
    assert(tile.includes('>Buiten Jasper</span>'));
-   const cover=ui.devicePageButtonFace('Scherm',face.icon,face.color,'#FFFFFF','cover-overview');
-   assert(cover.includes('color:#FFFFFF;'));
+   assert.deepEqual(ui.DevicePages.deviceOverviewButtonLayout('Buiten Jasper','cover'),ui.DevicePages.deviceOverviewButtonLayout('Buiten Jasper','lamp'));
   }
  });
  test(root+' renders complete lamp overviews with physically matching button rows',()=>{
@@ -81,12 +80,25 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
  test(root+' matches covering tiles and details on regular and extended displays',()=>{
   const ui=editorContext(root);
   ui.templateShortcutBars=ui.displayPreviewRgbAttribute=ui.setLampNavigation=()=>'';
+  let buttons;
+  ui.templateShortcutBars=(_p,_pg,options)=>{buttons=options;return '';};
   const page=ui.coverPreviewExample('example','Raambekleding');
+  page.devices[0].name='Badkamer';
   for(const count of [3,5]){
    const preview=(overview,selected)=>ui.coverPagePreview({count},page,{sheet:0,selected},false,false,{kind:'cover',overview});
    assert.match(preview(),/>35%</);
    assert.equal(preview(),preview('percentage'));
    const labels=preview('status');
+   assert.match(labels,/visual-overview-covers/);
+   assert.match(labels,/>Badkamer</);
+   const first=Object.values(buttons)[0];
+   assert.equal(first[4],'lamp-overview');
+   const button=ui.devicePageButtonFace(first[1],first[2],first[3],'#FFFFFF',first[4]);
+   assert.ok(button.includes('color:'+first[3]+';text-align:left;'));
+   page.buttonLabelPosition='top';
+   preview('status');
+   assert.equal(Object.values(buttons)[0][4],'lamp-stacked');
+   delete page.buttonLabelPosition;
    for(const text of ['Half open','Dicht','Open'])assert.ok(labels.includes('>'+text+'<'),text);
    assert.doesNotMatch(labels,/>35%</);
    const device=page.devices[0];

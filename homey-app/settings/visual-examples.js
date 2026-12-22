@@ -502,7 +502,7 @@ globalThis.StudioVisualExamples=(()=>{
  }
  function coverOverview(demo){
   const keys=overviewEntries(covers,coverPage).map(([id,cover])=>[
-   id,cover.name,coverIcons(cover)[0],coverAccent,false,coverAccent,coverPositionStyle.text,undefined,'cover-overview'
+   id,cover.name,coverIcon(cover),coverState(cover)==='Gesloten'?coverPositionStyle.off:coverAccent,false,coverAccent,coverPositionStyle.text,undefined,'lamp-overview'
   ]);
   return lcd([],demo.values,coverOverviewMarkup())+
    bars(overviewKeys(keys,coverPage,coverPageCount,'covers-page','arrow'));

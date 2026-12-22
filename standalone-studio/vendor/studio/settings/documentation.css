@@ -37,6 +37,13 @@
  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:1.2cqw;padding-inline:2.6cqw;
  border-radius:1.6cqw;background:var(--lamp-tile);min-width:0;overflow:hidden
 }
+.visual-overview-covers .visual-light-room-title,.visual-extended-overview-card.visual-overview-covers{text-align:center}
+.visual-overview-covers .visual-light-room-status,.visual-extended-overview-card.visual-overview-covers>span:last-child{
+ position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding-inline:6.875cqw
+}
+.visual-overview-covers .visual-light-room-status .builtin-icon,.visual-extended-overview-card.visual-overview-covers .builtin-icon{
+ position:absolute;left:0;margin:0
+}
 .visual-light-room.is-on{background:var(--lamp-tile-on)}
 .visual-light-room-title,.visual-light-room-status,.visual-light-state{display:flex;align-items:center;gap:2cqw}
 .visual-light-room-status.is-compact{font-size:5cqw}

@@ -274,6 +274,12 @@ for (const sourceRoot of roots) {
    const status=await compile();
    assert.ok(!original.wire.equals(status.wire));
    assert.ok(status.wire.includes(Buffer.from('Half open')));
+   const count=Pages.layout(state.panels.find(panel=>panel.id===options.id)).select.length;
+   const large=count>4,card=large?Pages.extendedOverviewCard(0,count):Pages.lampCard(0);
+   const titleBytes=encodeMain(1,{objects:[{id:1,type:'text',x:card.x+(large?7:8),y:card.y+(large?3:12),
+    width:large?124:122,height:large?18:23,fontFamily:'roboto-condensed',text:'Curtain',
+    color:Pages.templateStyle(template,state).text,size:large?14:18,textAlign:'center'}]}).subarray(7);
+   for(const design of [original,status])assert.ok(design.wire.includes(titleBytes));
    const scaleStart=encodeMain(1,{objects:[{id:1,type:'text',x:40,y:150,width:29,height:20,
     fontFamily:'roboto-condensed',text:'0%',color:Pages.templateStyle(template,state).muted,size:14,textAlign:'center'}]}).subarray(7);
    assert.ok(original.wire.includes(scaleStart));
