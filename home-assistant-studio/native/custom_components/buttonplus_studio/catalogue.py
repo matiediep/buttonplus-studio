@@ -95,6 +95,19 @@ def numeric(value):
     return number if math.isfinite(number) else None
 
 
+def vehicle_limit(state):
+    """Describe percentage limits only on recognised vehicle number entities."""
+    if not state or state.domain != "number" or not re.search(
+        r"(?:^|_)(charge_limit|target_soc|charge_target|charging_target|battery_target|target_state_of_charge|charging_limit|charge_limit_soc)$",
+        state.entity_id.split(".")[-1],
+    ) or state.attributes.get("unit_of_measurement") not in (None, "%"):
+        return None
+    limits = {key: numeric(state.attributes.get(key)) for key in ("min", "max", "step")}
+    if None in limits.values() or limits["step"] <= 0 or not 0 <= limits["min"] < limits["max"] <= 100:
+        return None
+    return limits
+
+
 def capability(state, kind, title, value, value_type, unit=None):
     if state.state in {STATE_UNKNOWN, STATE_UNAVAILABLE}:
         value = None
@@ -388,6 +401,11 @@ class DeviceCatalogue:
             for cap in device["capabilities"]:
                 key, _, entity = cap["id"].partition(".")
                 if kind == "car":
+                    if (device["id"].startswith(DEVICE_PREFIX) and entity.startswith("number.")
+                            and (limits := vehicle_limit(self.hass.states.get(entity)))):
+                        capabilities.append({**{k: v for k, v in cap.items() if k != "value"},
+                                             **limits, "type": "number", "setable": True})
+                        continue
                     keep = device["id"].startswith(DEVICE_PREFIX) and entity.startswith((
                         "sensor.", "binary_sensor.", "lock.", "switch.", "device_tracker.",
                     ))

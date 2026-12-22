@@ -582,13 +582,28 @@ class Studio {
       const byId=new Map(candidates.filter(({item,selection})=>selection?
         !selection.controls.heat||!selection.controls.charge:['car','vehicle'].includes(item.class))
         .map(({item})=>[item.id,item]));
+      // Prefer a single card lookup when only the writable limit is missing.
+      const limits=candidates.filter(({selection})=>selection?.fields.goal==='measure_max_soc'&&!selection.target);
+      if(api.flow?.getFlowCardAction){
+        await Promise.all(limits.map(async({item})=>{
+          const id='homey:device:'+item.id+':configure_max_soc';
+          const card=await api.flow.getFlowCardAction({id}).catch(()=>null);
+          const preset=DevicePages.car.targetCard(card,item.id);
+          if(preset)item.carTarget=preset;
+        }));
+      }
+      for(const {item} of limits)if(!item.carTarget)byId.set(item.id,item);
       // Never send the full Flow inventory to the editor or retain card arguments.
       if(byId.size&&api.flow?.getFlowCardActions){
         const cards=await api.flow.getFlowCardActions().catch(()=>({}));
         for(const card of Object.values(cards||{})){
           const [,id,name]=/^homey:device:([^:]+):([a-z0-9_-]+)$/.exec(card.id)||[];
           const target=byId.get(id);
-          if(target&&!card.deprecated&&DevicePages.car.cardRole(name)&&Array.isArray(card.args)&&!card.args.length)
+          if(!target||card.deprecated)continue;
+          if(name==='configure_max_soc'){
+            const preset=DevicePages.car.targetCard(card,id);
+            if(preset)target.carTarget=preset;
+          }else if(DevicePages.car.cardRole(name)&&Array.isArray(card.args)&&!card.args.length)
             (target.carCards??=[]).push(name);
         }
       }

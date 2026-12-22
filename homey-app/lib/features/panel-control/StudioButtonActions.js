@@ -114,7 +114,12 @@ class StudioButtonActions {
 
   /** Writes the selected Homey capability and reports its resulting value. */
   async writeCapability(device, capability, deviceId, capabilityId, value) {
-    if (value !== capability.value) await device.setCapabilityValue({capabilityId,value});
+    // A vehicle's remote command can still hold the previous request after it has stopped.
+    const remote=capabilityId.startsWith('remote_')&&DevicePages.car.describe({
+      id:deviceId,class:device.class,driverId:device.driverId,capabilities:Object.values(device.capabilitiesObj||{}),
+    })?.controls;
+    if (value !== capability.value || remote&&Object.values(remote).includes(capabilityId))
+      await device.setCapabilityValue({capabilityId,value});
     return {deviceId,capabilityId,value};
   }
 

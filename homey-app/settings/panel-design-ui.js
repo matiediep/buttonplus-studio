@@ -2599,6 +2599,7 @@ function bindTestDesignKey(node,p,pg,i,gesture,extra){
      return previewOverviewCommand(shortcut,codes.lower);
    }
   }
+  if(moduleKey?.role==='target')return navigateDevicePagePreview('car:target:'+moduleKey.level,node);
   if(moduleKey?.view)return navigateDevicePagePreview(moduleKey.view==='charge'?'car:charge':'energy:'+moduleKey.view,node);
   if(moduleKey?.target)return testPreviewButton(node,'page|'+moduleKey.target);
   if(moduleKey?.back||moduleKey?.id==='back')return testPreviewButton(node,'back');

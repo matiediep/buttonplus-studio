@@ -274,21 +274,38 @@ class StudioPanelInput {
     }
     const page = panel?.pages.filter(page=>page.enabled)[message.page-1];
     if (!page) return false;
-    const pageLink=!message.context&&DevicePages.navigationEntry(page,message.idx+1);
+    const pageLink=!message.context&&DevicePages.activeNavigationEntry(a.state,panel,page,message.idx+1);
     if (pageLink&&(pageLink.gesture===message.event||pageLink.gesture==='longpress'&&message.event==='repeat')) return true;
     const template=DevicePages.resolve(a.state,page.templateId);
-    if(!message.context&&template?.kind==='car'&&mainConnector){
+    if(!message.context&&template?.kind==='car'){
       const key=DevicePages.car.keys(panel,template).find(k=>k.button===message.idx+1&&k.gesture===message.event);
       if(!key?.role)return Boolean(key);
       const role=key.role, cap=template.controls[role], api=this.studio.app.api;
       try{
         const device=await api.devices.getDevice({id:template.device,$cache:false,$updateCache:false});
         if(device.available===false||AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
+        if(role==='target'){
+          const source=template.target.source;
+          if(source==='configure_max_soc'){
+            const id='homey:device:'+device.id+':configure_max_soc';
+            const card=await api.flow.getFlowCardAction({id});
+            if(!DevicePages.car.targetCard(card,device.id)?.levels.includes(key.level)||
+              AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
+            if(await api.flow.runFlowCardAction({id,args:{max_soc:key.level}})===false)throw Error('Laaddoel geweigerd.');
+          }else{
+            const live=DevicePages.car.describe({id:device.id,driverId:device.driverId,class:device.class,
+              capabilities:Object.values(device.capabilitiesObj||{})});
+            if(live?.target?.source!==source||!live.target.levels.includes(key.level))return false;
+            const value=device.capabilitiesObj[source].type==='enum'?String(key.level):key.level;
+            await device.setCapabilityValue({capabilityId:source,value});
+          }
+          return true;
+        }
         if(role==='heat'||role==='charge'){
           const live=DevicePages.car.describe({...device,id:device.id,driverId:device.driverId,class:device.class,
             capabilities:Object.values(device.capabilitiesObj||{})});
-          if(live?.controls[role]!==cap||role==='charge'&&typeof device.capabilitiesObj[cap]?.value!=='boolean')return false;
-          return this.runGestureAction(d,message,[role==='heat'?'on':'toggle',device.id,cap].join('|'));
+          if(live?.controls[role]!==cap||key.command==='toggle'&&typeof device.capabilitiesObj[cap]?.value!=='boolean')return false;
+          return this.runGestureAction(d,message,key.action);
         }
         const id='homey:device:'+device.id+':'+cap;
         const card=await api.flow.getFlowCardAction({id});

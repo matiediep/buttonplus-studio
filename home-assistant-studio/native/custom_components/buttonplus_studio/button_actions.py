@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from . import light_scenes
 from . import media_favorites
-from .catalogue import room_id
+from .catalogue import room_id, vehicle_limit
 from .design_snapshot import ACTION_FIELDS
 from .media_groups import JOIN_EVENT, LEAVE_EVENT, group_event
 from .mqtt_sources import source_config as mqtt_source
@@ -326,6 +326,38 @@ class ButtonActions:
         if any(isinstance(result, Exception) for result in results):
             raise ValueError("Een of meer apparaten hebben de groepsactie niet bevestigd.")
 
+    async def _vehicle_limit(self, panel, applied, vehicle, bars, button, gesture):
+        """Recheck the placed design, entity ownership and current limits before one write."""
+        target = vehicle.get("target") or {}
+        buttons = [slot * 2 + side for slot in bars[2:] for side in (1, 2)][:-1]
+        if button not in buttons or gesture not in ("click", "longpress"):
+            return
+        index = buttons.index(button)
+        if gesture == "longpress":
+            if button != buttons[-1]:
+                return
+            index += 1
+        levels = target.get("levels", [])
+        if levels != [n for n in (80, 100, 70, 90) if n in levels] or index >= len(levels):
+            return
+        source = target.get("source", "")
+        if not source.startswith("state.number."):
+            return
+        entity = source.removeprefix("state.")
+        value = levels[index]
+        async with self.studio.transport.lock(panel):
+            current = await self.studio.transport.status(panel)
+            if self.studio.confirmed_design(panel) is not applied or current[:4].hex() != applied["token"]:
+                return
+            _, cap = self.studio.devices.reading(vehicle["device"] + "|" + source)
+            limits = vehicle_limit(self.studio.hass.states.get(entity))
+            if not limits or not cap or cap.get("value") is None or not limits["min"] <= value <= limits["max"]:
+                return
+            steps = (value - limits["min"]) / limits["step"]
+            if abs(steps - round(steps)) > 1e-7:
+                return
+        await self.studio.hass.services.async_call("number", "set_value", {"entity_id": entity, "value": value}, blocking=True)
+
     async def run_gesture(self,panel,applied,page,button,gesture,context=0,kind=2,scene_request=b""):
         """Resolve and run a gesture against the confirmed panel layout."""
         if self.studio.confirmed_design(panel) is not applied or not applied.get("token"):
@@ -530,11 +562,28 @@ class ButtonActions:
             item["id"] == slot and item["type"] in (2, 3) for item in connectors
         )
         vehicle = next((t for t in state.get("pageTemplates", ()) if t.get("kind") == "car"
-                        and t.get("id") == selected.get("templateId")), None) if main and not context else None
+                        and t.get("id") == selected.get("templateId")), None) if not context else None
         if vehicle:
-            if gesture != "click" or button not in (1, 2):
+            # Match CarTemplate.keys using physical connector numbers, including gaps.
+            bars = configuration.get("barSlots") or list(range(1, configuration["count"] + 1))
+            first = bars[0] if bars else 0
+            if (bars and main) or (not bars and not main):
                 return
-            role = "heat" if button == 1 else "charge"
+            if slot in bars[2:] and vehicle.get("target"):
+                await self._vehicle_limit(panel, applied, vehicle, bars, button, gesture)
+                return
+            if slot == first and button % 2 and gesture == "click":
+                role, command = "heat", "on"
+            elif len(bars) >= 3 and slot == bars[1] and gesture == "click":
+                role, command = "charge", "on" if button % 2 else "off"
+            elif len(bars) < 3 and slot == first and not button % 2:
+                role = "charge"
+                split = vehicle["controls"].get(role) != vehicle.get("fields", {}).get("charging")
+                if gesture != "click" and not (split and gesture == "longpress"):
+                    return
+                command = ("on" if gesture == "click" else "off") if split else "toggle"
+            else:
+                return
             capability = vehicle["controls"].get(role)
             if not capability or not capability.startswith("onoff.switch."):
                 return
@@ -542,7 +591,7 @@ class ButtonActions:
             _, current = self.studio.devices.reading(source)
             if not current or not current.get("setable") or not isinstance(current.get("value"), bool):
                 return
-            face = {ACTION_FIELDS["click"]: ["on|" + source, "toggle|" + source]}
+            face = {ACTION_FIELDS[gesture]: [command + "|" + source] * 2}
         elif context:
             if not main:
                 return

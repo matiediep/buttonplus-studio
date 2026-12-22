@@ -116,3 +116,113 @@ test('Homey car picker filters deprecated, parameterised and unrelated device ca
  const {devices}=await Studio.prototype.editorDevices.call({app:{api},homey:{}},'car');
  assert.deepEqual(devices[0].carCards,['start_precond']);
 });
+
+test('Audi status is independent of remembered commands and the last right key returns',async()=>{
+ const PanelInput=require('../lib/features/panel-control/StudioPanelInput');
+ const Actions=require('../lib/features/panel-control/StudioButtonActions');
+ const car=require('../settings/car-template');
+ const data={measure_battery:50,measure_range:280,ev_charging_state:'plugged_in',is_charging:null,
+  is_climating:false,is_plug_connected:true,measure_charge_target_num:80,measure_remaining_charge_time:0,
+  is_moving:false,alarm_warning_light:false,remote_climatisation_v3:true,remote_battery_charge:true};
+ const capabilitiesObj=Object.fromEntries(Object.entries(data).map(([id,value])=>[id,{id,value,
+  type:id==='ev_charging_state'?'enum':typeof value==='number'?'number':'boolean',getable:true,setable:id.startsWith('remote_')}]));
+ const sent=[];
+ const device={id:'ev',class:'car',capabilitiesObj,setCapabilityValue:async command=>sent.push(command)};
+ const t={id:'car',kind:'car',...car.describe({...device,capabilities:Object.values(capabilitiesObj)})};
+ assert(car.valid(t));
+ assert.deepEqual(t.controls,{heat:'remote_climatisation_v3',charge:'remote_battery_charge'});
+ assert.deepEqual(t.fields,{battery:'measure_battery',range:'measure_range',charging:'ev_charging_state',
+  heat:'is_climating',plug:'is_plug_connected',goal:'measure_charge_target_num',remaining:'measure_remaining_charge_time',
+  driving:'is_moving',warning:'alarm_warning_light'});
+ const panel={id:'p',count:3,barSlots:[1,3,4],pages:[{id:'one',enabled:true,templateId:'car',modules:[null,null,null]}]};
+ const state={panels:[panel],screens:[],modules:[],pageTemplates:[t]};
+ const settings={get:()=>({p:{active:true,state,native:{values:[]}}})};
+ const studio={homey:{settings},app:{api:{devices:{getDevice:async()=>device}}},log:()=>{}};
+ const input=new PanelInput(studio,new Actions(studio));
+ for(const button of [1,2,3,4,7,8,9,10]){
+  await input.dispatchButton({getData:()=>({id:'p'}),getSettings:()=>({connect0Type:2})},
+   {id:'p',idx:button-1,event:'click',page:1});
+ }
+ assert.deepEqual(sent,[{capabilityId:'remote_climatisation_v3',value:true},
+  {capabilityId:'remote_battery_charge',value:true},{capabilityId:'remote_battery_charge',value:false}]);
+ for(const slots of [[],[2],[1,3],[1,2,3],[1,3,4,5]]){
+  const keys=car.keys({count:slots.length,barSlots:slots},t);
+  assert.equal(keys.find(k=>k.back).button,(slots.at(-1)||0)*2+2);
+  assert.equal(keys.find(k=>k.view).gesture,slots.length>=2?'click':'double');
+  assert.equal(new Set(keys.map(k=>[k.button,k.gesture].join(':'))).size,keys.length);
+  assert(keys.every(k=>!slots.length||k.button>2));
+  assert.deepEqual(keys.filter(k=>k.role==='charge').map(k=>k.command),['on','off']);
+ }
+});
+
+test('Charge presets preserve Back and put optional choices only on additional bars',async()=>{
+ for(const root of ['..','../../standalone-studio/vendor/studio']){
+  const Pages=require(root+'/settings/device-pages'),car=Pages.car;
+  const {compileDesign}=require(root+'/lib/native/CompileDesign');
+  const target={id:'measure_charge_target',type:'enum',getable:true,setable:true,
+   values:['100','90','80','70','60','50'].map(id=>({id}))};
+  const t={id:'auto',kind:'car',name:'Auto',...car.describe({...vehicle,capabilities:[...vehicle.capabilities,target]})};
+  assert.deepEqual(t.target,{source:target.id,levels:[80,100,70,90]});
+  assert(!car.valid({...t,target:{source:'locked',levels:[80]}}));
+  assert(!car.valid({...t,target:{source:target.id,levels:[80,110]}}));
+  assert(!car.valid({...t,target:{source:target.id,levels:[100,80]}}));
+  for(const slots of [[1,2],[1,2,3],[1,3,4],[1,2,3,4],[1,2,3,4,5]]){
+   const page={id:'car',name:'Auto',enabled:true,screen:null,modules:slots.map(()=>null),templateId:t.id};
+   const panel={id:'panel',name:'Panel',count:slots.length,barSlots:slots,pages:[page]};
+   const state={version:1,screens:[],modules:[],pageTemplates:[t],panels:[panel]};
+   const keys=car.keys(panel,t),goals=keys.filter(k=>k.role==='target');
+   assert.deepEqual(goals.map(k=>k.level),slots.length===2?[]:slots.length===3?[80,100]:[80,100,70,90]);
+   assert.equal(keys.find(k=>k.back).button,slots.at(-1)*2+2);
+   assert.equal(new Set(keys.map(k=>k.button+'-'+k.gesture)).size,keys.length);
+   if(slots.length===3)assert.deepEqual(goals.map(k=>[k.button,k.gesture]),[[slots[2]*2+1,'click'],[slots[2]*2+1,'longpress']]);
+   assert.equal(Pages.check(state),'');
+   await compileDesign(state,panel.id,{info:{firmware:'0.3.379',connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]}});
+  }
+ }
+});
+
+test('Homey picker and confirmed keys send exactly one supported vehicle target',async()=>{
+ const Studio=require('../lib/Studio');
+ const PanelInput=require('../lib/features/panel-control/StudioPanelInput');
+ const car=require('../settings/car-template');
+ for(const cardMode of [true,false]){
+  const caps=[...vehicle.capabilities];
+  const target={id:'measure_charge_target',type:'enum',getable:true,setable:true,values:['80','100'].map(id=>({id}))};
+  if(!cardMode)caps.push(target);
+  const writes=[];
+  const device={id:'ev',class:'car',capabilitiesObj:Object.fromEntries(caps.map(c=>[c.id,c])),
+   setCapabilityValue:async value=>writes.push(value)};
+  const card={id:'homey:device:ev:configure_max_soc',args:[{name:'max_soc',type:'number',min:30,max:100,step:10}]};
+  const api={devices:{getDevices:async()=>({ev:device}),getDevice:async()=>device},
+   flow:{getFlowCardActions:async()=>[card],getFlowCardAction:async()=>card,runFlowCardAction:async args=>writes.push(args)}};
+  const {devices}=await Studio.prototype.editorDevices.call({app:{api},homey:{}},'car');
+  const t={kind:'car',id:'t',...car.describe(devices[0])};
+  assert(car.valid(t));
+  assert.equal(t.target.source,cardMode?'configure_max_soc':target.id);
+  const panel={id:'p',count:3,pages:[{id:'one',enabled:true,templateId:'t',modules:[null,null,null]}]};
+  const state={panels:[panel],screens:[],modules:[],pageTemplates:[t]};
+  const settings={get:()=>({p:{active:true,state,native:{values:[]}}})};
+  const input=new PanelInput({homey:{settings},app:{api},log:()=>{}},{});
+  const press=event=>input.dispatchButton({getData:()=>({id:'p'}),getSettings:()=>({connect0Type:2})},{id:'p',idx:6,event,page:1});
+  await press('click');
+  await press('longpress');
+  await press('repeat');
+  target.values.pop();
+  card.args[0].max=90;
+  await press('longpress');
+  card.deprecated=true;
+  target.setable=false;
+  await press('click');
+  assert.deepEqual(writes,[80,100].map(level=>cardMode?{id:card.id,args:{max_soc:level}}:{capabilityId:target.id,value:String(level)}));
+ }
+});
+
+test('HA percentage entities use their reported range, step and device ID',()=>{
+ const car=require('../settings/car-template');
+ const id='state.number.ev_charge_limit';
+ const d={id:'ha-device:ev',class:'car',capabilities:[{id,type:'number',units:'%',setable:true,getable:true,min:40,max:100,step:20}]};
+ const t=car.describe(d);
+ assert(car.valid(t));
+ assert.deepEqual(t.target,{source:id,levels:[80,100]});
+ assert(!car.valid({...t,target:{source:'state.number.ev_temperature',levels:[80]}}));
+});

@@ -98,7 +98,7 @@ function pageTemplatePreview(template){
  const previewPanel=panel()?.count?panel():{count:3};
  if(template.kind==='incidents')return incidentPagePreview(previewPanel,null,template,true,false);
  if(template.kind==='waste')return wastePagePreview(previewPanel,{id:template.id},template,true,false);
- if(template.kind==='car')return carPagePreview(previewPanel,{id:template.id},template,true,false);
+ if(template.kind==='car')return carPagePreview(panel()||previewPanel,{id:template.id},template,true,false);
  if(template.kind==='charger')return chargerPagePreview(previewPanel,{id:template.id},template,true,false);
  if(template.kind==='energy')return energyPagePreview(previewPanel,{id:template.id},template,true,false);
  if(template.kind==='weather'){
@@ -1440,7 +1440,10 @@ function carPagePreview(p,pg,template,compact,interactive){
  const elements=DevicePages.car.elements(template,studioT,detail,look,p);
  const keys=DevicePages.car.keys(p,template);
  const entries={};
- for(const key of keys)if(key.button>2)entries[key.button]=[key.back?'back':'car:charge',studioT(key.name),key.icon,key.color,'icon-only'];
+ for(const key of keys)if(key.button>2&&key.gesture==='click'){
+  const action=key.back?'back':key.view?'car:charge':key.role==='target'?'car:target:'+key.level:catalog.homey?key.action:'';
+  entries[key.button]=[action,studioT(key.name),key.icon,key.color,key.back?'icon-only':undefined,undefined,look.text];
+ }
  const sources=[...new Set(elements.map(e=>e.source).filter(Boolean))];
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id||'')}" data-label-position="${esc(pg.buttonLabelPosition||'')}"
@@ -3044,6 +3047,9 @@ async function navigateDevicePagePreview(action,button,shortcut){
  const pg=DevicePages.overviewPage(DevicePages.resolve(state,savedPage?.templateId)?.kind==='cover'?
   coverPreviewPage(savedPage):savedPage);
  if(action.startsWith('incident:'))return navigateIncidentPagePreview(action,p,pg,button);
+ if(/^(on|off|toggle)\|/.test(action)&&DevicePages.resolve(state,pg?.templateId)?.kind==='car')
+  return testPreviewButton(button,action);
+ if(action.startsWith('car:target:'))return toast(studioT('Laaddoel')+' '+action.split(':').at(-1)+'% · '+studioT('Voorbeeld'));
  if(action.startsWith('car:')||action.startsWith('waste:')){
   if(!p||!pg)return;
   navigatePreviewSubview(p,pg,action==='waste:more'||action==='car:charge'?action:undefined,Boolean(button?.closest('[data-overview-panel]')));
