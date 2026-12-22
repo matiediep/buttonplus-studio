@@ -85,6 +85,7 @@ const scheduleColors={text:'template-schedule-text',card:'template-schedule-card
 const templateColors = {
  detail:deviceColors,
  list:deviceColors,
+ car:deviceColors,
  waste:{background:'template-waste-background',...scheduleColors},
  charger:{background:'template-black',...scheduleColors},
  cover:{background:'template-black',text:'template-white',card:'template-cover-card',

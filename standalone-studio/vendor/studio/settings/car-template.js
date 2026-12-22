@@ -1,0 +1,201 @@
+/* Vehicle capabilities and page layout shared by the picker, compiler and preview. */
+(function(root,factory){
+ if(typeof module==='object'&&module.exports)module.exports=factory();
+ else root.CarTemplate=factory();
+})(globalThis,function(){
+ 'use strict';
+ const safe=id=>typeof id==='string'&&/^[a-zA-Z0-9_:.-]{1,160}$/.test(id);
+ const patterns={
+  battery:/^(measure_battery|measure_battery_soc|battery_level|battery_percentage|soc|state_of_charge|battery_soc|ev_battery_level)$/,
+  range:/^(measure_distance_range|measure_range(_km|_electric)?|measure_battery_autonomy|fiat_vehicle_measurement_distance_to_empty|measure_polestar_range|electric_range|battery_range|range|range_electric|electric_range_km|ev_range|distance_to_empty|estimated_range|driving_range)$/,
+  home:/^(measure_is_home|measure_polestar_at_home|at_home|is_home|vehicle_home)$/,
+  location:/^(location|measure_location|measure_polestar_location|vehicle_location|car_location|location_name|address)$/,
+  lock:/^(locked|is_locked|door_locked|doors_locked|central_lock|lock_status|door_lock|lock|car_lock)$/,
+  driving:/^(driving|is_driving|vehicle_moving|moving|is_moving)$/,
+  speed:/^(measure_speed|speed|vehicle_speed|measure_polestar_speed)$/,
+  plug:/^(onoff_connector|measure_plug_status|fiat_vehicle_state_plugged_in|charging_cable(_connected)?|cable_connected|charger_connected|plugged_in|is_plugged_in|plug_connected|charging_plug|charge_cable(_connected)?|plug_status)$/,
+  charging:/^(onoff_charging|ev_charging_state|evcharger_charging|charging|is_charging|measure_charging_status|battery_charging|charge_status|charging_status|charging_state|text_charging_status|charger|charge)$/,
+  power:/^(measure_power(_charge|_charging)?|measure_charge_power|measure_charging_power|charging_power|charge_power|charger_power|measure_polestar_power)$/,
+  goal:/^(target_polestar_charge_limit|charge_limit|target_soc|charge_target|charging_target|battery_target|target_state_of_charge|charging_limit|measure_max_soc|charge_limit_soc)$/,
+  remaining:/^(time_to_full_charge|measure_charging_remaining_time|remaining_charging_time|charging_time_remaining|remaining_charge_time|time_to_charge_limit|charge_time_remaining|charging_remaining_time|time_to_full|time_to_target_soc)$/,
+  warning:/^(alarm_generic|warning|vehicle_warning|warning_message|vehicle_warnings|vehicle_alert|warning_light|malfunction|check_control_messages)$/,
+  tyre:/^(alarm_tire_pressure|alarm_polestar_tyre_pressure|tyre_pressure_warning|tire_pressure_warning|low_tire_pressure)$/,
+  heat:/^(onoff_climate|onoff_precond|climate_control|preconditioning|precondition|preheat|preheating|parking_climate|climate|air_conditioning|climatization|climatisation|climate_active|hvac|climate_control_active)$/,
+ };
+ const actions={warm:/^(start_precond|start_preconditioning|start_preheating|start_climate|climate_start_simple|start_airco|start_hvac|startairco_my(citroen|ds|opel|peugeot))$/,
+  start:/^(charge_start|start_charging|start_charge|startcharging_my(citroen|ds|opel|peugeot))$/,
+  stop:/^(charge_stop|stop_charging|stop_charge|stopcharging_my(citroen|ds|opel|peugeot))$/};
+ /** Only unambiguous device cards with no parameters can be invoked. */
+ function cardRole(id){
+  return Object.keys(actions).find(key=>actions[key].test(id.replaceAll('-','_')));
+ }
+ /** Keep exact Homey keys and strip only the vehicle prefix of HA entity names. */
+ function names(cap,ha){
+  const key=cap.id.replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase();
+  if(!ha)return [key.replaceAll('.','_')];
+  const parts=key.split('.');
+  if(parts.length!==3)return [];
+  const entity=parts[2].split('_');
+  return entity.map((_,i)=>entity.slice(i).join('_'));
+ }
+ /** Classify only readings with compatible types and units. */
+ function match(cap,ha){
+  if(!safe(cap.id))return;
+  const unit=String(cap.units||'').trim().toLowerCase();
+  if(ha&&/^state\.device_tracker\./.test(cap.id))return 'location';
+  const keys=names(cap,ha);
+  if(ha&&cap.id.startsWith('onoff.switch.')&&/(?:^|_)(?:schedule|scheduled|timer|limit|auxiliary|smart|solar|steering|seat|battery|fast|delayed|remote_start)_/.test(keys[0]))return;
+  if(ha&&/(^|_)(starter|12v|auxiliary|average|maximum|limit_speed|wheel|tyre|tire|key_fob)_/.test(keys[0]))return;
+  if(ha&&cap.id.startsWith('measure_battery.sensor.')&&keys[0]?.endsWith('_battery'))keys.push('battery_level');
+  for(const key of keys){
+   const role=Object.keys(patterns).find(k=>patterns[k].test(key));
+   if(!role)continue;
+   if(['power','battery','speed','goal'].includes(role)&&cap.type!=='number')return;
+   if(role==='power'&&!['w','kw'].includes(unit))return;
+   if(['battery','goal'].includes(role)&&unit!=='%'&&unit)return;
+   if(['range','remaining'].includes(role)&&!['number','string'].includes(cap.type))return;
+   if(ha&&role==='charging'&&/(_plugged|_connected|_port|_limit|_target|_cable|_current|_mode|_speed|_schedule|_power)/.test(keys[0]))return;
+   return role;
+  }
+ }
+ /** Resolve one vehicle without saving live values, coordinates or credentials. */
+ function describe(device){
+  if(!safe(device?.id)||device.id.length>128||device.class==='evcharger')return null;
+  const ha=device.id.startsWith('ha-device:');
+  const caps=Array.isArray(device.capabilities)?device.capabilities:[];
+  const known=['car','vehicle'].includes(device.class)||/^homey:app:(com\.mercedes\.mbapi|com\.audi\.etron|be\.mgismart|eu\.nissanconnect|com\.nissan\.connect|com\.hyundai|com\.kia|com\.smart\.hashtag|cz\.severa\.byd|be\.functor\.skoda|nl\.error404\.porsche):/.test(device.driverId||'');
+  const fields={},rank={},controls={},candidates={heat:[],charge:[]};
+  for(const c of caps){
+   let role=match(c,ha);
+   if(c.id==='onoff'&&device.driverId?.startsWith('homey:app:se.cohen.renaultze:'))role='heat';
+   if(!role)continue;
+   const control=c.type==='boolean'&&c.setable===true&&(!ha||c.id.startsWith('onoff.switch.'));
+   if(control&&role==='heat')candidates.heat.push(c.id);
+   if(control&&role==='charging'&&c.getable)candidates.charge.push(c.id);
+   if(!c.getable)continue;
+   const score=role==='charging'&&c.id==='ev_charging_state'?3:control?2:1;
+   if((rank[role]||0)>=score)continue;
+   fields[role]=c.id;rank[role]=score;
+  }
+  for(const [role,ids] of Object.entries(candidates))if(ids.length===1)controls[role]=ids[0];
+  if(!ha){
+   const has=id=>caps.some(c=>c.id===id&&c.getable);
+   if(!fields.home&&!fields.location&&has('measure_latitude')&&has('measure_longitude'))fields.home='@home';
+   if(!fields.remaining&&has('text_end_charge_time')&&has('onoff_charging')&&has('onoff_connector'))fields.remaining='@remaining';
+  }
+  if(!known&&!(fields.range&&(fields.battery||fields.charging||fields.plug)||
+    fields.battery&&fields.plug&&(fields.goal||fields.charging||fields.lock)))return null;
+  for(const card of device.carCards||[]){
+   const role=cardRole(card);
+   if(role&&!controls[role])controls[role]=card;
+  }
+  if(!Object.keys(fields).length&&!Object.keys(controls).length)return null;
+  const warningText=fields.warning&&caps.some(c=>c.id===fields.warning&&c.type==='string');
+  return {device:device.id,fields,controls,...(warningText?{warningText:true}:{})};
+ }
+ /** Validate saved identifiers independently of current availability. */
+ function valid(t){
+  if(!safe(t.device)||t.device.length>128||![t.fields,t.controls].every(v=>v&&typeof v==='object'&&!Array.isArray(v)))return false;
+  const ha=t.device.startsWith('ha-device:');
+  return !!(Object.keys(t.fields).length||Object.keys(t.controls).length)&&
+   Object.entries(t.fields).every(([k,v])=>{
+    if(!Object.hasOwn(patterns,k))return false;
+    if(!ha&&['home','remaining'].includes(k)&&v==='@'+k)return true;
+    if(!ha&&k==='heat'&&v==='onoff')return true;
+    return match({id:v,type:'number',units:k==='power'?'W':''},ha)===k;
+   })&&
+   Object.entries(t.controls).every(([k,v])=>safe(v)&&(
+    ['charge','heat'].includes(k)?(!ha||v.startsWith('onoff.switch.'))&&
+     (match({id:v,type:'boolean'},ha)===(k==='heat'?'heat':'charging')||!ha&&k==='heat'&&v==='onoff'):
+     !ha&&cardRole(v)===k));
+ }
+ /** Charge details exist independently of writable actions. */
+ const detail=t=>!!(t.controls?.charge||t.controls?.start||t.controls?.stop||
+  ['charging','power','goal','remaining','plug'].some(key=>t.fields?.[key]));
+ /** Keep physical operations on the same display keys in either view. */
+ function keys(panel,t){
+  const c=t.controls||{},bar=panel.count?(panel.barSlots?.[0]||1)*2:0;
+  const list=[];
+  if(c.heat||c.warm)list.push({button:1,gesture:'click',role:c.heat?'heat':'warm',name:'Voorverwarmen',icon:'car-heating'});
+  if(c.charge||c.start||c.stop)list.push({button:2,gesture:'click',role:c.charge?'charge':c.start?'start':'stop',
+   name:c.charge?'Laden aan/uit':c.start?'Start laden':'Stop laden',icon:'car-charging'});
+  if(!c.charge&&c.start&&c.stop)list.push({button:2,gesture:'longpress',role:'stop',name:'Stop laden'});
+  if(detail(t))list.push({button:bar+1,gesture:bar?'click':'double',view:'charge',name:'Laden',icon:'car-charging',color:'#8EE9BB'});
+  list.push({button:bar+2,gesture:bar?'click':'double',back:true,name:'Terug',icon:'back',color:'#FFC38D'});
+  for(const key of list)if(key.role==='heat'||key.role==='charge')
+   key.action=[key.role==='heat'?'on':'toggle',t.device,c[key.role]].join('|');
+  return list;
+ }
+ /** Build the two 320 × 240 screens from the same supported readings. */
+ function elements(t,translate,charging,look,panel){
+  const f=t.fields||{},out=[],blue='#89D7FF',yellow='#FFD284',green=look.on,white=look.text;
+  const box=(x,y,w,h)=>({x:x/3.2,y:y/2.4,width:w/3.2,boxHeight:h});
+  const label=(text,x,y,w,h,fontPixels=17,color=white,textAlign='left')=>({type:'text',text,fontPixels,fontFamily:'inter',color,textAlign,...box(x,y,w,h)});
+  const icon=(icon,x,y,z)=>out.push({type:'icon',icon,iconColor:blue,...box(x,y,z,z)});
+  const source=k=>f[k].startsWith('@')?'studio-car|'+k+':'+t.device:t.device+'|'+f[k];
+  const value=(k,x,y,w,h,size,color=white,align='center',values)=>{
+   if(!f[k])return;
+   const base={...label('',x,y,w,h,size,color,align),source:source(k)};
+   if(values)out.push({...base,type:'mediaMap',options:Object.entries(values).map(([value,text])=>({value,mode:'text',text:translate(text)})),fallback:{mode:'text',text:'—'}});
+   else out.push({...base,type:'value',showLabel:false,showUnit:k!=='power',rounding:k==='remaining'?null:0,...(['battery','goal'].includes(k)?{unit:'%'}:{}),...(k==='power'?{valueFormat:'battery-positive'}:{})});
+  };
+  const bool=(yes,no)=>({true:yes,false:no});
+  const state={...bool('Laadt','Laadt niet'),charging:'Laadt',plugged_in_charging:'Laadt',plugged_in_paused:'Gepauzeerd',plugged_in_stopped:'Gestopt',unplugged:'Kabel los',charging_paused:'Gepauzeerd',paused:'Gepauzeerd',plugged_in:'Aangesloten',disconnected:'Kabel los',not_charging:'Laadt niet',fully_charged:'Volgeladen',charged:'Volgeladen',stopped:'Gestopt',idle:'Inactief'};
+  const mapped={home:bool('Thuis','Weg'),lock:{...bool('Afgesloten','Open'),locked:'Afgesloten',unlocked:'Open'},driving:bool('Rijdt','Staat stil'),
+   plug:{...bool('Aangesloten','Kabel los'),connected:'Aangesloten',disconnected:'Kabel los'},charging:state,heat:bool('Klimaat aan','Klimaat uit'),tyre:bool('Bandenspanning laag','Bandenspanning OK')};
+  icon(charging?'car-charging':'car-color',10,3,33);
+  out.push(label(charging?translate('Laden'):t.name,48,5,charging?130:153,30,22));
+  if(charging)value('charging',166,8,144,26,17,green,'center',state);
+  else if(f.home||f.location)value(f.home?'home':'location',204,7,111,28,16,blue,'center',f.home?mapped.home:null);
+  const rows=(charging?['goal','power','remaining','plug']:['lock',f.driving?'driving':'speed','plug','heat']).filter(k=>f[k]);
+  const cx=rows.length?77:160;
+  if(f.battery){
+   out.push({type:'mediaMap',source:source('battery'),meter:{style:'car-ring',min:0,max:100},options:[],fallback:{hidden:true},color:green,...box(cx-66,40,132,132)});
+   value('battery',cx-50,f.range?76:86,100,39,32);
+  }
+  value('range',cx-50,f.battery?114:84,100,27,19,blue);
+  const titles={goal:'Laaddoel',power:'Vermogen',remaining:'Resterend',speed:'Snelheid'};
+  const images={lock:'lock',plug:'charging',driving:'car-color',heat:'temperature'};
+  const left=f.battery||f.range?149:16,width=308-left;
+  const step=Math.min(48,132/rows.length);
+  rows.forEach((k,i)=>{
+   const y=Math.round(106+step*(i-rows.length/2));
+   if(titles[k]){
+    out.push(label(translate(titles[k]),left,y,width,15,13,look.off,'center'));
+    value(k,left,y+14,width,step-13,Math.min(23,step-14),k==='goal'?yellow:green);
+   }else{
+    if(images[k])icon(images[k],left+2,y+(step-22)/2,22);
+    value(k,left+29,y,width-29,step,17,white,'left',mapped[k]);
+   }
+  });
+  const status=charging?null:f.warning?'warning':f.tyre?'tyre':null;
+  if(status){
+   const alarm=f.warning==='alarm_generic';
+   const labels=status==='tyre'?mapped.tyre:t.warningText?null:bool(alarm?'Alarm actief':'Voertuigwaarschuwing',alarm?'Geen alarm':'Geen waarschuwingen');
+   value(status,8,168,f.charging?177:304,25,15,yellow,'center',labels);
+   value('charging',186,168,128,25,16,green,'center',state);
+  }else if(!charging){
+   value('charging',12,168,f.power?145:296,25,17,green,'center',state);
+   value('power',f.charging?161:12,168,f.charging?148:296,25,18,green);
+  }
+  const ops=keys(panel,t);
+  for(const side of [1,2]){
+   const x=side===1?10:165,primary=ops.find(k=>k.button===side&&k.gesture==='click');
+   const extra=ops.find(k=>k.button===side&&k.gesture!=='click');
+   if(primary){
+    icon(primary.icon,x,201,30);
+    out.push(label(translate(primary.name),x+32,extra?196:200,113,extra?21:30,15,side===1?yellow:green,'center'));
+   }
+   if(extra)out.push(label((extra.gesture==='double'?'2× ':translate('Lang')+' ')+translate(extra.name),x,primary?217:202,145,20,14,look.off,'center'));
+  }
+  return out;
+ }
+ /** Expand vehicle-only derived sources to their exact Homey readings. */
+ function dependencies(source){
+  const m=/^studio-car\|(home|remaining):([a-zA-Z0-9_.-]{1,128})$/.exec(source);
+  if(!m)return;
+  return (m[1]==='home'?['measure_latitude','measure_longitude']:['text_end_charge_time','onoff_charging','onoff_connector'])
+   .map(id=>m[2]+'|'+id);
+ }
+ return {dependencies,describe,valid,cardRole,keys,elements,detail};
+});

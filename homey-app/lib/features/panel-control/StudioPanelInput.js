@@ -277,6 +277,29 @@ class StudioPanelInput {
     const pageLink=!message.context&&DevicePages.navigationEntry(page,message.idx+1);
     if (pageLink&&(pageLink.gesture===message.event||pageLink.gesture==='longpress'&&message.event==='repeat')) return true;
     const template=DevicePages.resolve(a.state,page.templateId);
+    if(!message.context&&template?.kind==='car'&&mainConnector){
+      const key=DevicePages.car.keys(panel,template).find(k=>k.button===message.idx+1&&k.gesture===message.event);
+      if(!key?.role)return Boolean(key);
+      const role=key.role, cap=template.controls[role], api=this.studio.app.api;
+      try{
+        const device=await api.devices.getDevice({id:template.device,$cache:false,$updateCache:false});
+        if(device.available===false||AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
+        if(role==='heat'||role==='charge'){
+          const live=DevicePages.car.describe({...device,id:device.id,driverId:device.driverId,class:device.class,
+            capabilities:Object.values(device.capabilitiesObj||{})});
+          if(live?.controls[role]!==cap||role==='charge'&&typeof device.capabilitiesObj[cap]?.value!=='boolean')return false;
+          return this.runGestureAction(d,message,[role==='heat'?'on':'toggle',device.id,cap].join('|'));
+        }
+        const id='homey:device:'+device.id+':'+cap;
+        const card=await api.flow.getFlowCardAction({id});
+        if(card.deprecated||card.id!==id||DevicePages.car.cardRole(cap)!==role||!Array.isArray(card.args)||card.args.length||
+          AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
+        await api.flow.runFlowCardAction({id,args:{}});
+      }catch{
+        this.studio.log('error',message.id,'Auto-opdracht mislukt.');
+      }
+      return true;
+    }
     if(!message.context&&template?.kind==='charger'){
       const key=DevicePages.chargerKeys(panel,template).find(key=>key.button===message.idx+1&&key.gesture===message.event);
       if(key?.action)return this.runGestureAction(d,message,key.action);

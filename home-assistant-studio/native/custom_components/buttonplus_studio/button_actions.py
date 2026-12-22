@@ -529,7 +529,21 @@ class ButtonActions:
         main = slot == 0 if connectors is None else any(
             item["id"] == slot and item["type"] in (2, 3) for item in connectors
         )
-        if context:
+        vehicle = next((t for t in state.get("pageTemplates", ()) if t.get("kind") == "car"
+                        and t.get("id") == selected.get("templateId")), None) if main and not context else None
+        if vehicle:
+            if gesture != "click" or button not in (1, 2):
+                return
+            role = "heat" if button == 1 else "charge"
+            capability = vehicle["controls"].get(role)
+            if not capability or not capability.startswith("onoff.switch."):
+                return
+            source = vehicle["device"] + "|" + capability
+            _, current = self.studio.devices.reading(source)
+            if not current or not current.get("setable") or not isinstance(current.get("value"), bool):
+                return
+            face = {ACTION_FIELDS["click"]: ["on|" + source, "toggle|" + source]}
+        elif context:
             if not main:
                 return
             face = applied.get("contextButtons", {}).get(str(context), {})

@@ -334,6 +334,15 @@
   const inactive='#34434D';
   const svg=content=>`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
   const fraction=meterFrame(level==='—'?0:level,style);
+  if(style==='car-ring'){
+   const x=width/2,y=height/2,r=Math.min(x,y)*.89;
+   // The centre stays clear for the exact percentage and range.
+   const arc=(ratio,stroke)=>{
+    const angle=Math.PI*(.75+1.5*ratio);
+    return ratio?`<path d="M ${x-r*Math.SQRT1_2} ${y+r*Math.SQRT1_2} A ${r} ${r} 0 ${ratio>2/3?1:0} 1 ${x+r*Math.cos(angle)} ${y+r*Math.sin(angle)}" fill="none" stroke="${stroke}" stroke-width="${r*.16}" stroke-linecap="round"/>`:'';
+   };
+   return svg(arc(1,inactive)+arc(fraction,color));
+  }
   if(style==='shade-position'){
    if(level==='—')return svg('');
    const line=Math.max(1,width*.035),w=width-line*2,h=height-line*2;

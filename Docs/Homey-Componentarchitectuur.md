@@ -91,11 +91,13 @@ De editor vraagt per zichtbare bron en voorkeur om de acht seconden een controle
 
 De editor gebruikt bij `catalog.deviceChoices: true` de geauthenticeerde, alleen-lezen
 `POST /studio/editor/devices` met één `kind` (heat, cover, lamp, list, media, artwork,
-waste, charger, switch of numeric). POST draagt het filter, er is geen schrijfopdracht. Het antwoord
+waste, car, charger, switch of numeric). POST draagt het filter, er is geen schrijfopdracht. Het antwoord
 `{devices: [...]}` beschrijft alleen de keuzes voor dat formulier. Bij knopacties bevat het ook `zones`. Het is geen volledige
 catalogus en verleent geen bedieningsrechten. De opslag- en bedieningscontroles blijven
 ongewijzigd. De Desktop-brug controleert de bestaande autorisatie en volgt de actieve
 controller. Oudere controllers zonder deze vlag gebruiken de bestaande volledige route.
+
+Bij `car` herkent het gedeelde car-template voertuigen en koppelt de editor leesvelden en bediening aan één apparaat. Alleen de bron-ID’s en actie-ID’s gaan in het ontwerp. Het formulier vraagt Homey alleen bij kandidaten om apparaatkaarten zonder argumenten. Home Assistant groepeert entiteiten per apparaat en gebruikt schrijfbare schakelaars. StudioCar berekent nabijheid en minuten uit bestaande Homey-metingen. Alleen de resterende tijd vereist klokupdates. Dit vraagt geen extra opslag of polling bij de autofabrikant. Ontbrekende metingen blijven onbekend. Herselecteer na een wijziging van de integratie en plaats opnieuw. Paneelinvoer gebruikt het bevestigde ontwerp en controleert de bediening opnieuw.
 
 De volledige catalogus vooraf laden kostte op Diepenveen 3,96–5,97 s en circa 326 kB.
 Een gerichte lezing bij openen vermijdt die kosten bij ongebruikte formulieren. Studio

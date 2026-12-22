@@ -49,7 +49,7 @@ class EditorSources:
             return {"devices": []}
         if kind in ("switch", "numeric"):
             return self.studio.devices.action_devices(kind)
-        if kind not in ("heat", "cover", "lamp", "list", "media", "artwork"):
+        if kind not in ("car", "heat", "cover", "lamp", "list", "media", "artwork"):
             raise ValueError("Invalid device choice")
         devices = self.studio.devices.page_devices(kind)
         if kind == "media":

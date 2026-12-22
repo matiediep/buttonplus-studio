@@ -387,7 +387,11 @@ class DeviceCatalogue:
             capabilities = []
             for cap in device["capabilities"]:
                 key, _, entity = cap["id"].partition(".")
-                if kind == "heat":
+                if kind == "car":
+                    keep = device["id"].startswith(DEVICE_PREFIX) and entity.startswith((
+                        "sensor.", "binary_sensor.", "lock.", "switch.", "device_tracker.",
+                    ))
+                elif kind == "heat":
                     keep = key in ("measure_temperature", "target_temperature", "onoff") or cap["type"] == "enum"
                 elif kind == "cover":
                     keep = entity.startswith("cover.")
@@ -397,6 +401,11 @@ class DeviceCatalogue:
                     keep = key in ("onoff", "dim", "light_hue", "light_saturation", "light_temperature")
                 if keep:
                     capabilities.append({k: v for k, v in cap.items() if k != "value"})
+            if kind == "car" and not any(
+                any(word in cap["id"].lower() for word in ("range", "battery", "soc", "autonomy", "charging", "preheat"))
+                for cap in capabilities
+            ):
+                continue
             if capabilities and (kind != "heat" or any(c["id"].startswith("measure_temperature.") for c in capabilities)):
                 result.append({**device, "capabilities": capabilities})
         return result

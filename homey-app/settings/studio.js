@@ -612,6 +612,7 @@ function barHTML(module, interactive = false, pageId, routes=[], shortcuts=[]) {
 function deviceHTML(p,pg,compact=false,interactive=false){
  const template=previewDeviceTemplate(p,pg,compact,interactive);
  if(template?.kind==='waste')return wastePagePreview(p,pg,template,compact,interactive);
+ if(template?.kind==='car')return carPagePreview(p,pg,template,compact,interactive);
  if(template?.kind==='charger')return chargerPagePreview(p,pg,template,compact,interactive);
  if(template?.kind==='energy')return energyPagePreview(p,pg,template,compact,interactive);
  if(template?.kind==='incidents')return incidentPagePreview(p,pg,template,compact,interactive);

@@ -24,9 +24,9 @@ function belongsToPageRoute(kind,readyMade){
  return readyMade?kind==='pin':custom;
 }
 // Only independent, configurable pages can be added directly to a panel.
-const moduleSourceKinds=['weather','energy','waste','charger'];
+const moduleSourceKinds=['weather','energy','car','waste','charger'];
 const modulePageKinds=['lamp','cover','media','heat',...moduleSourceKinds,'incidents'];
-const pageTemplateTitles={fixed:'Zelf samengestelde pagina',switch:'Zelf samengestelde pagina · Onderdelen wisselen',detail:'Apparaatpagina',list:'Apparaatoverzicht',lamp:'Verlichting',cover:'Raambekleding',media:'Media',heat:'Verwarming/airco',energy:'Energie',weather:'Weer',charger:'Laadpaal',waste:'Afvalbeheer',incidents:'Storingsmeldingen',pin:'PIN-scherm'};
+const pageTemplateTitles={fixed:'Zelf samengestelde pagina',switch:'Zelf samengestelde pagina · Onderdelen wisselen',detail:'Apparaatpagina',list:'Apparaatoverzicht',lamp:'Verlichting',cover:'Raambekleding',media:'Media',heat:'Verwarming/airco',energy:'Energie',weather:'Weer',car:'Auto',charger:'Laadpaal',waste:'Afvalbeheer',incidents:'Storingsmeldingen',pin:'PIN-scherm'};
 
 /** Keep automatic designs separate from manually created PIN templates. */
 const panelPinPrefix='panel-pin-';
@@ -98,6 +98,7 @@ function pageTemplatePreview(template){
  const previewPanel=panel()?.count?panel():{count:3};
  if(template.kind==='incidents')return incidentPagePreview(previewPanel,null,template,true,false);
  if(template.kind==='waste')return wastePagePreview(previewPanel,{id:template.id},template,true,false);
+ if(template.kind==='car')return carPagePreview(previewPanel,{id:template.id},template,true,false);
  if(template.kind==='charger')return chargerPagePreview(previewPanel,{id:template.id},template,true,false);
  if(template.kind==='energy')return energyPagePreview(previewPanel,{id:template.id},template,true,false);
  if(template.kind==='weather'){
@@ -1432,6 +1433,23 @@ function wastePagePreview(p,pg,template,compact,interactive){
  </div>`;
 }
 
+/** Draw a vehicle and its optional charge view from the compiled page model. */
+function carPagePreview(p,pg,template,compact,interactive){
+ const look=DevicePages.templateStyle(template,state);
+ const detail=interactive&&DevicePages.car.detail(template)&&activePreviewSubview(p,pg)==='car:charge';
+ const elements=DevicePages.car.elements(template,studioT,detail,look,p);
+ const keys=DevicePages.car.keys(p,template);
+ const entries={};
+ for(const key of keys)if(key.button>2)entries[key.button]=[key.back?'back':'car:charge',studioT(key.name),key.icon,key.color,'icon-only'];
+ const sources=[...new Set(elements.map(e=>e.source).filter(Boolean))];
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview
+  data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id||'')}" data-label-position="${esc(pg.buttonLabelPosition||'')}"
+  data-device-preview-interactive="${interactive?'true':'false'}" data-preview-sources="${esc(sources.join(' '))}">
+  ${screenHTML({id:pg.id,elements},undefined,{navigation:interactive,mapPage:pg,background:look.background})}
+  ${templateShortcutBars(p,pg,entries,interactive,false,{historyBack:true,leds:false})}
+ </div>`;
+}
+
 /** Previews the charging schedule with the same palette as the panel. */
 function chargerPagePreview(p,pg,template,compact,interactive){
  const look=DevicePages.templateStyle(template,state);
@@ -1720,6 +1738,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  const item=existing||{name:'',kind:readyMade?'pin':'fixed',screen:null,modules:[]};
  const usage=existing&&!host?pageTemplateUsage(existing.id):null;
 
+ const cars=item.kind==='car'?(choiceCatalog.devices||[]).map(d=>({id:d.id,name:d.name,selection:DevicePages.car.describe(d)})).filter(d=>d.selection):[];
  const chargers=!host||item.kind==='charger'?DevicePages.chargerDevices(choiceCatalog):[];
  const wasteChoices=!host||item.kind==='waste'?WasteTemplates.choices(choiceCatalog):[];
  const kinds=Object.entries(pageTemplateTitles)
@@ -1730,6 +1749,8 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
   weather:()=>weatherTemplateEditor(weatherSourceSection(item,host?.selection)),
   energy:()=>energyTemplateEditor(item),
   waste:()=>wasteSourceFields(item,wasteChoices,host,!!wastePage),
+  car:()=>pageTemplateField('Auto',`<select name="car-device">${templateSourceOptions(cars,item.device,'Kies een beschikbare auto.')}</select>`)+
+   '<div data-template-car-preview></div>',
   charger:()=>pageTemplateField('PowerWizard',`<select name="charger-device">
    ${templateSourceOptions(energySourceChoices(chargers,item.device),item.device||chargers[0]?.id,'Kies een beschikbare PowerWizard.')}</select>`)+
    '<div data-template-charger-preview></div>',
@@ -1809,6 +1830,8 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  const wasteLargeText=form.elements.namedItem('waste-large-text');
  // The source tab keeps the size chosen on Display.
  const largeWasteRows=()=>wasteLargeText?.checked??item.largeText===true;
+ const carSelect=form.elements.namedItem('car-device');
+ const selectedCar=()=>cars.find(c=>c.id===carSelect?.value)?.selection;
  const chargerSelect=form.elements.namedItem('charger-device');
  if(chargerSelect)bindTemplateSourceSelect(chargerSelect);
  const priceInputs=gridSelect?DevicePages.energyPriceFields.map(([name])=>form.elements.namedItem(name)):[];
@@ -1858,6 +1881,11 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
   }
   if(type==='waste')form.querySelector('[data-template-waste-preview]').innerHTML=wasteSelect.value?
    pageTemplatePreview({...template,id:item.id||'waste-preview',device:wasteSelect.value,largeText:largeWasteRows()}):'';
+  if(type==='car'){
+   const selection=selectedCar();
+   const target=form.querySelector('[data-template-car-preview]');
+   target.innerHTML=selection?pageTemplatePreview({...template,...selection,id:item.id||'car-preview'}):esc(studioT('Kies een beschikbare auto.'));
+  }
   if(type==='charger'){
    const target=form.querySelector('[data-template-charger-preview]');
    target.innerHTML=chargerSelect.value?pageTemplatePreview({...template,id:item.id||'charger-preview',device:chargerSelect.value}):'';
@@ -1879,6 +1907,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  form.elements.namedItem('cover-overview')?.addEventListener('change',previewLook);
  wasteSelect?.addEventListener('change',previewLook);
  wasteLargeText?.addEventListener('change',previewLook);
+ carSelect?.addEventListener('change',previewLook);
  chargerSelect?.addEventListener('change',previewLook);
  gridSelect?.addEventListener('change',previewLook);
  gridReverse?.addEventListener('change',previewLook);
@@ -1950,6 +1979,11 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
    if(notificationDays!==undefined&&notificationDays!=='tomorrow')template.notificationDays=notificationDays;
    if(largeWasteRows())template.largeText=true;
    if(item.notificationColors)template.notificationColors=item.notificationColors;
+  }
+  if(template.kind==='car'){
+   const selection=selectedCar();
+   if(!selection){showError('Kies een beschikbare auto.');return;}
+   Object.assign(template,selection);
   }
   if(template.kind==='charger'){
    const device=chargerSelect.value;
@@ -2082,6 +2116,10 @@ function placeTemplatePage(target,template,{choiceCatalog=catalog,existing,name,
  }else if(template.kind==='waste'){
   if(!WasteTemplates.choices(choiceCatalog).some(source=>source.id===template.device))
    throw Error('Kies een beschikbare afvalapp.');
+ }else if(template.kind==='car'){
+  if(!DevicePages.car.valid(template))throw Error('Kies een beschikbare auto.');
+  if(!previewFirmwareSupports(target,DevicePages.VIEW_HISTORY_BUILD))
+   throw Error('Auto vereist een hoofdscherm en paneelfirmware 0.3.197 of nieuwer.');
  }else if(template.kind==='charger'){
   if(!DevicePages.chargerDevices(choiceCatalog).some(device=>device.id===template.device))
    throw Error('Kies een beschikbare PowerWizard.');
@@ -3006,9 +3044,9 @@ async function navigateDevicePagePreview(action,button,shortcut){
  const pg=DevicePages.overviewPage(DevicePages.resolve(state,savedPage?.templateId)?.kind==='cover'?
   coverPreviewPage(savedPage):savedPage);
  if(action.startsWith('incident:'))return navigateIncidentPagePreview(action,p,pg,button);
- if(action.startsWith('waste:')){
+ if(action.startsWith('car:')||action.startsWith('waste:')){
   if(!p||!pg)return;
-  navigatePreviewSubview(p,pg,action==='waste:more'?action:undefined,Boolean(button?.closest('[data-overview-panel]')));
+  navigatePreviewSubview(p,pg,action==='waste:more'||action==='car:charge'?action:undefined,Boolean(button?.closest('[data-overview-panel]')));
   if(catalog.selectiveLive)await refreshControllerValues().catch(()=>{});
   return;
  }

@@ -14,8 +14,8 @@ const deviceLoads=new WeakMap();
 
 /** Share pending reads per workspace. Never promote a partial list to the full catalogue. */
 function editorDeviceChoices(kind){
- if(!catalog.selectiveLive||catalog.complete)return Promise.resolve(catalog);
- if(!catalog.deviceChoices||!['heat','cover','lamp','list','media','artwork','charger','waste','switch','numeric'].includes(kind))
+ if(!catalog.selectiveLive||catalog.complete&&kind!=='car')return Promise.resolve(catalog);
+ if(!catalog.deviceChoices||!['heat','cover','lamp','list','media','artwork','car','charger','waste','switch','numeric'].includes(kind))
   return ensureEditorCatalogue().then(ok=>ok?catalog:null);
  const workspace=state,devices=catalog.devices;
  let loads=deviceLoads.get(devices);

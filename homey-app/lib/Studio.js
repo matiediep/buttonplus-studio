@@ -559,7 +559,7 @@ class Studio {
   }
   /** Read only the providers needed to populate one page or artwork picker. */
   async editorDevices(kind){
-    if(!['heat','cover','lamp','list','media','artwork','charger','waste','switch','numeric'].includes(kind))
+    if(!['heat','cover','lamp','list','media','artwork','car','charger','waste','switch','numeric'].includes(kind))
       throw new Error('Ongeldige apparaatkeuze.');
     const api=this.app.api,uncached={$cache:false,$updateCache:false};
     const items=await api.devices.getDevices(uncached);
@@ -576,6 +576,23 @@ class Studio {
       const areas=Object.values(zones).map(({id,name,parent})=>({id,name,parent:typeof parent==='string'?parent:parent?.id??null}));
       const rooms=LightRooms.catalogue(LightRooms.groups(items),areas);
       return {devices:[...choices,...rooms],zones:areas};
+    }
+    if(kind==='car'){
+      const candidates=devices.map(item=>({item,selection:DevicePages.car.describe(item)}));
+      const byId=new Map(candidates.filter(({item,selection})=>selection?
+        !selection.controls.heat||!selection.controls.charge:['car','vehicle'].includes(item.class))
+        .map(({item})=>[item.id,item]));
+      // Never send the full Flow inventory to the editor or retain card arguments.
+      if(byId.size&&api.flow?.getFlowCardActions){
+        const cards=await api.flow.getFlowCardActions().catch(()=>({}));
+        for(const card of Object.values(cards||{})){
+          const [,id,name]=/^homey:device:([^:]+):([a-z0-9_-]+)$/.exec(card.id)||[];
+          const target=byId.get(id);
+          if(target&&!card.deprecated&&DevicePages.car.cardRole(name)&&Array.isArray(card.args)&&!card.args.length)
+            (target.carCards??=[]).push(name);
+        }
+      }
+      return {devices:candidates.filter(({item,selection})=>selection||item.carCards?.length).map(({item})=>item)};
     }
     if(kind==='waste')return {devices:Waste.catalogue(devices)};
     if(kind==='charger')return {devices:DevicePages.chargerDevices({homey:true,devices})};
@@ -662,7 +679,7 @@ class Studio {
   /** Reads current preview values using targeted media-player lookups. */
   async previewValues(sources,allowed) {
     if(!Array.isArray(sources)||sources.length>128)throw new Error('Ongeldige lijst met previewbronnen.');
-    const isAggregate=source=>DevicePages.solarSpec(source)||DevicePages.energyFlowSpec(source);
+    const isAggregate=source=>DevicePages.car.dependencies(source)||DevicePages.solarSpec(source)||DevicePages.energyFlowSpec(source);
     const aggregates=[...new Set(sources)].filter(isAggregate);
     const requested=[...new Set(sources.flatMap(DevicePages.derivedSources))]
       .filter(source=>typeof source==='string'&&/^[^|]{1,128}\|[^|]{1,128}$/.test(source));
@@ -743,11 +760,17 @@ class Studio {
     if(aggregates.length){
       const capabilities=new Map(devices.filter(Boolean).flatMap(device=>
         device.capabilities.map(cap=>[device.id+'|'+cap.id,cap])));
-      for(const id of [DevicePages.solarId,DevicePages.energyFlowId]){
+      for(const id of [DevicePages.solarId,DevicePages.energyFlowId,'studio-car']){
         const items=aggregates.filter(source=>source.startsWith(id+'|')).map(source=>
-          DevicePages.derivedReading(source,key=>capabilities.get(key)));
+          id==='studio-car'?require('./StudioCar')(source,key=>capabilities.get(key),this.homey):
+            DevicePages.derivedReading(source,key=>capabilities.get(key)));
         if(items.length)devices.push({id,capabilities:items});
       }
+    }
+    // Keep intermediate coordinates and raw charging times inside the controller.
+    if(aggregates.some(source=>DevicePages.car.dependencies(source))){
+      const visible=new Set(sources);
+      for(const device of devices)if(device)device.capabilities=device.capabilities.filter(c=>visible.has(device.id+'|'+c.id));
     }
     if(groupReads)devices.push({id:'studio-media-group',capabilities:await groupReads});
     return {devices:devices.filter(Boolean)};

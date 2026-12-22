@@ -267,7 +267,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   const homeShortcut = firmwareBuild >= DevicePages.TEMPLATE_HOME_BUILD;
   const viewHistory = firmwareBuild >= DevicePages.VIEW_HISTORY_BUILD;
   const weatherViews = new Map();
-  const energyViews = new Map();
+  const detailViews = new Map();
   const scheduleViews = new Map();
   const wasteOverflows = new Map();
   const templateScreenBackgrounds = new Map();
@@ -296,6 +296,24 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         icon:look.backIcon||'back',color:'#FFC38D',back:true},
         {button:next,gesture:'click',icon:look.moreIcon||'next',color:look.off,label:translate('Meer…'),overflowSource:Waste.overflowSource(template)}]);
       return {...page,screen:id};
+    }
+    if(template?.kind==='car'){
+      if(!viewHistory||!mainConnectors.some(connector=>connector.id===0))
+        throw Error('Auto vereist een hoofdscherm en paneelfirmware 0.3.197 of nieuwer.');
+      const look=DevicePages.templateStyle(template,state);
+      const keys=DevicePages.car.keys(weatherPanel,template);
+      const translate=key=>StudioLanguage.text(key,clockSettings?.langCode);
+      // Reuse the local view stack so Back first returns to the vehicle.
+      const screen=detail=>{
+        let id='@car-'+displayScreens.length;
+        while(displayScreens.some(s=>s.id===id))id+='-';
+        displayScreens.push({id,name:template.name,elements:DevicePages.car.elements(template,translate,detail,look,weatherPanel)});
+        templateScreenBackgrounds.set(id,look.background);
+        return id;
+      };
+      const overview=screen(false);
+      detailViews.set(page.id,{overview,charge:DevicePages.car.detail(template)?screen(true):undefined,keys,ledColor:look.on});
+      return {...page,screen:overview};
     }
     if(template?.kind==='charger'){
       if(!(firmwareBuild>=DevicePages.CHARGER_BUILD))
@@ -341,7 +359,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         if(!keys.some(key=>key.view))throw new Error('Maak een paneelknop vrij voor de energiedetails.');
       }
       const screens=Object.fromEntries(details.filter(view=>keys.some(key=>key.view===view)).map(view=>[view,createScreen(view)]));
-      energyViews.set(page.id,{overview,...screens,keys,ledColor:look.energyFaces.titleIcon.color});
+      detailViews.set(page.id,{overview,...screens,keys,ledColor:look.energyFaces.titleIcon.color});
       return {...page,screen:overview};
     }
     if(template?.kind!=='weather')return page;
@@ -429,7 +447,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const index=(button-1)*4+gestures.indexOf(gesture);
       routes[index]=id==='back'?backRoute:id===weather.primary&&viewHistory?baseRoute:alternate(weather.tabs[id]);
     }
-    const energy=energyViews.get(page.id);
+    const energy=detailViews.get(page.id);
     if(energy)for(const key of energy.keys.filter(key=>key.view))
       routes[(key.button-1)*4+gestures.indexOf(key.gesture)]=
         key.view==='overview'&&firmwareBuild>=DevicePages.SCREEN_LED_BUILD?baseRoute:alternate(energy[key.view]);
@@ -456,11 +474,11 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const charger=scheduleViews.has(page.id);
     const historyBack=(energy?.keys||scheduleViews.get(page.id))?.find(key=>key.back);
     const backLink=historyBack&&activeNavigation(page,historyBack.button);
-    if(historyBack&&(!charger||backLink?.gesture!=='click'))routes[(historyBack.button-1)*4]=backRoute;
+    if(historyBack&&(!charger||backLink?.gesture!=='click'))routes[(historyBack.button-1)*4+(historyBack.gesture==='double'?1:0)]=backRoute;
     if(homeShortcut){
       const backButtons=[];
       if(DevicePages.listFor(state,page))backButtons.push(DevicePages.layout(weatherPanel).back);
-      if(historyBack&&backLink?.gesture!=='double')
+      if(historyBack&&historyBack.gesture!=='double'&&backLink?.gesture!=='double')
         backButtons.push(historyBack.button);
       // Explicit weather gestures take precedence over the implicit shortcut home.
       for(const key of weather?.keys||[]){
@@ -929,7 +947,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       }
     }
     const weather = weatherViews.get(page.templateId);
-    const energy=energyViews.get(page.id);
+    const energy=detailViews.get(page.id);
     const selectedScreenLeds=routes[index].length>screenRouteCount ?
       routes[index].readUIntLE(screenRouteCount,maskBytes) : 0;
     if (selectedScreenLeds) {

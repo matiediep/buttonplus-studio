@@ -502,7 +502,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return ['cover','lamp','media','heat','weather','charger','incidents','waste','energy'].includes(template?.kind);
+ return ['cover','lamp','media','heat','weather','car','charger','incidents','waste','energy'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
@@ -1548,7 +1548,7 @@ function moduleKeySummary(p,pg,template,part,device,gesture){
 function moduleSourceTitle(template){
  if(template.kind==='lamp')return ({room:'Ruimtes',socket:'Stekkers'})[template.deviceType]||'Lampen';
  return ({media:'Spelers',heat:'Kamers',cover:'Raambekleding',waste:'Afvalapp',energy:'Bronnen',
-  weather:'Weerbron',charger:'Laadpaal',incidents:'Storingen'})[template.kind]||'Apparaten';
+  weather:'Weerbron',car:'Auto',charger:'Laadpaal',incidents:'Storingen'})[template.kind]||'Apparaten';
 }
 
 /** Share the inspector heading and keep the settings back button beside the title. */
@@ -1564,7 +1564,7 @@ function moduleInspector(p,pg,part){
  const template=part.template,kind=template.kind,cmd=panelCommand;
  const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
  const selected=panelDesign.slot>=0;
- const sourceSection=kind==='charger';
+ const sourceSection=kind==='charger'||kind==='car';
  const embedded=kind==='incidents';
  const settingsSource=sourceSection||embedded||kind==='waste';
  const openSource=sourceSection&&panelDesign.moduleTab==='source';
@@ -2408,6 +2408,7 @@ function fixedGestureKeys(p,pg){
  const template=DevicePages.resolve(state,pg.templateId);
  if(template?.kind==='energy')return energyPreviewControls(p,pg,template).keys;
  if(template?.kind==='weather')return WeatherTemplates.pageKeys(p,previewDeviceTemplate(p,pg,false,false));
+ if(template?.kind==='car')return DevicePages.car.keys(p,template);
  if(template?.kind==='charger')return DevicePages.chargerKeys(p,template);
  return [];
 }
@@ -2601,7 +2602,7 @@ function bindTestDesignKey(node,p,pg,i,gesture,extra){
      return previewOverviewCommand(shortcut,codes.lower);
    }
   }
-  if(moduleKey?.view)return navigateDevicePagePreview('energy:'+moduleKey.view,node);
+  if(moduleKey?.view)return navigateDevicePagePreview(moduleKey.view==='charge'?'car:charge':'energy:'+moduleKey.view,node);
   if(moduleKey?.target)return testPreviewButton(node,'page|'+moduleKey.target);
   if(moduleKey?.back||moduleKey?.id==='back')return testPreviewButton(node,'back');
   if(moduleKey?.cancel&&!node.closest('.device')?.querySelector('[data-charger-cancel]:not([hidden])'))return toast(studioT('Actie niet beschikbaar'));
