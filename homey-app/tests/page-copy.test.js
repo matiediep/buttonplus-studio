@@ -251,7 +251,11 @@ for(const edition of editions){
   const dialog={open:true,addEventListener(){},close(){this.open=false;}};
   let selected,watched=0;
   Object.assign(ui,{view:'config',sharedPanelIndex:[],workspaceEnvironment:()=>desktop?'desktop':'homey',panel:()=>target,
-   modal(){},$:key=>key==='#modal'?dialog:form,esc:String,studioError:String,designRevision:1,editor:null,panelDesign:{},
+   modal(title,panelName,body){
+    assert.equal(title,'Bestaande pagina kopiëren');
+    assert.equal(panelName,target.name);
+    assert.match(body,/id="copy-page-form"/);
+   },$:key=>key==='#modal'?dialog:form,esc:String,studioError:String,designRevision:1,editor:null,panelDesign:{},
    mark(){},selectPage:id=>{selected=id;},
    IntersectionObserver:class{observe(){watched++;}},
    document:{createElement(tag){
@@ -261,6 +265,8 @@ for(const edition of editions){
     return {dataset:{},setAttribute(){},closest(){return this;}};
    }}});
   await ui.openPageCopy(target);
+  assert.match(list.children[0].innerHTML,/<h3>Panel<\/h3>/);
+  assert.match(list.children[1].innerHTML,/<h3>Keuken<\/h3>/);
   assert.equal(watched,desktop?source.pages.length+target.pages.length:0);
   const option=list.children[1].querySelectorAll()[0];
   assert.equal(option.innerHTML.includes('copy-page-image'),desktop);
