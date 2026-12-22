@@ -1,0 +1,68 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const editions=['../settings','../../standalone-studio/vendor/studio/settings'];
+if(process.env.TEST_STAGED_HA)editions.push('../../home-assistant-studio/native/custom_components/buttonplus_studio/www');
+
+// Exercise the form and the real catalogue lifecycle without writing a panel design.
+for(const edition of editions)test(edition+' retains independent weather bindings across catalogue release',async()=>{
+ const root=path.resolve(__dirname,edition);
+ const WeatherTemplates=require(path.join(root,'weather-templates'));
+ const caps=(...ids)=>ids.map(id=>({id,getable:true,type:id==='recap'?'string':'number'}));
+ const devices=[
+  {id:'knmi',name:'KNMI',driverId:'homey:app:nl.bochove.knmi:knmi',capabilities:caps('current_temp','recap','expected_today_max_temp','expected_tomorrow_max_temp')},
+  {id:'station',name:'Station',capabilities:caps('measure_temperature','measure_wind_strength')}
+ ];
+ const catalog={devices,selectiveLive:true,complete:true,homey:true};
+ const [forecast,localStation]=WeatherTemplates.sources(catalog).map(source=>WeatherTemplates.pageSource(source));
+ const requests=[],dialog={showModal(){this.open=true;},close(){this.open=false;},addEventListener(){}};
+ const context=vm.createContext({controllerConnections:{homey:{},'home-assistant':{}},catalog,WeatherTemplates,DevicePages:{overviewCharger(){}},state:{},editor:null,configuration:{},
+  document:{addEventListener(){}},$:()=>dialog,Event,studioPoll(){},studioVisible:()=>true,previewSources:()=>[],
+  studioT:String,esc:String,studioError:String,toast:assert.fail,studioSourceBadge:()=>'',studioEditingController:()=>'homey',
+  studioSourceController:()=>undefined,panel:()=>({count:3}),
+  api:async(method,url)=>{requests.push([method,url]);return {devices};}});
+ const sync=fs.readFileSync(path.join(root,'controller-sync-ui.js'),'utf8');
+ const start=sync.indexOf('function refreshEditorCatalogue(');
+ vm.runInContext('let catalogueLoad;const catalogueReads=new WeakMap();'+
+  sync.slice(start,sync.indexOf('\n}',sync.indexOf('async function openWithEditorCatalogue('))+2)+
+  sync.slice(sync.indexOf('function releaseEditorCatalogue('),sync.indexOf('let controllerRefreshBusy')),context);
+ for(const file of ['weather-templates-ui','device-pages-ui'])
+  vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),context,{filename:file});
+ context.weatherPagePreview=()=>'';
+ const field=name=>({name,value:name==='kind'?'weather':'',options:[],selectedOptions:[],parentElement:{},addEventListener(){}});
+ const container={querySelector:field,querySelectorAll:()=>[],addEventListener(type,fn){this[type]=fn;}};
+ const form={id:'compose-source-form',isConnected:true,elements:{namedItem:field},querySelector:()=>container,addEventListener(){},dispatchEvent(){}};
+ const open=async key=>{
+  const button={dataset:{weatherPageSource:key},isConnected:true,setAttribute(){},removeAttribute(){}};
+  container.click({target:{closest:selector=>selector==='[data-weather-page-source]'?button:null}});
+  await new Promise(setImmediate);
+  assert.equal(dialog.open,true);
+  return dialog.innerHTML;
+ };
+ const binding=context.bindWeatherTemplateEditor(form,{id:'copy',forecast,localStation,weatherPrimary:'local'},()=>({}));
+ context.releaseEditorCatalogue();
+ assert.equal(context.catalog.devices.length,0);
+ const choices=await open('forecast');
+ assert.match(choices,/value="knmi" selected/);
+ assert.doesNotMatch(choices,/value="station"/);
+ dialog.close();
+ assert.match(await open('current'),/value="station" selected/);
+ dialog.close();
+ assert.equal(binding.read().forecast,forecast);
+ assert.equal(binding.read().localStation,localStation);
+ assert.equal(binding.read().weatherPrimary,'local');
+ await open('forecast');
+ dialog.onclick({target:{closest:()=>true}});
+ assert.equal(dialog.open,false);
+ assert.equal(binding.read().forecast.id,'knmi');
+ assert.equal(binding.read().localStation,localStation);
+ const confirmed=binding.read().forecast;
+ context.catalog.devices=[];
+ assert.doesNotMatch(await open('forecast'),/value="open-meteo" selected|data-use-weather-page-source/);
+ assert.equal(binding.read().forecast,confirmed);
+ dialog.close();
+ const stationOnly=context.bindWeatherTemplateEditor(form,{id:'existing',localStation},()=>({}));
+ assert.equal(stationOnly.read().forecast,null);
+ assert.equal(stationOnly.read().localStation,localStation);
+ assert.equal(stationOnly.problem(),null);
+ assert.deepEqual(requests,[['GET','/studio/editor/catalogue']]);
+});
