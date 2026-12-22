@@ -44,6 +44,7 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
    assert.match(html,/data-icon="sun"/);
    assert.match(html,/data-icon="snow"/);
    if(slots===4)assert.match(html,/data-icon="pause"/);
+   else assert.equal(html.match(/visual-extended-overview-card visual-player-card/g)?.length,2);
    assert.doesNotMatch(html,/data-icon="(heart|music|play)"/);
   }
  });

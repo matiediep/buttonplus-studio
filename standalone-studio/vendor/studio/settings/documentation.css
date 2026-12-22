@@ -69,7 +69,9 @@
 .visual-overview-media .visual-light-room{position:relative}
 .visual-overview-media .visual-light-room-title{position:absolute;inset-inline:2.5cqw;top:2.8125cqw;height:8.75cqw;gap:1.25cqw}
 .visual-overview-media .visual-light-room-title>.builtin-icon{flex:none;width:8.75cqw;height:8.75cqw}
-.visual-extended-overview-card.visual-player-card .builtin-icon{width:5.9375cqw;height:5.9375cqw}
+.visual-player-card>span:last-child{display:flex;align-items:center;gap:1.5cqw}
+.visual-player-card>span:last-child>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.visual-extended-overview-card.visual-player-card .builtin-icon{margin:0;width:5.9375cqw;height:5.9375cqw}
 .visual-overview-media .visual-media-room-status{display:flex;justify-content:flex-end;text-align:end;color:var(--lamp-status);font:500 4.05cqw/1.15 "Panel Roboto Condensed",Arial,sans-serif}
 .visual-overview-media .visual-media-room-status .builtin-icon{width:6.9cqw;height:6.9cqw}
 .visual-media-room-name{position:absolute;inset-inline:2.5cqw;white-space:nowrap;font-family:"Panel Roboto Condensed",Arial,sans-serif;font-weight:600}
