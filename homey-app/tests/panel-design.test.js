@@ -1469,12 +1469,19 @@ for(const edition of editions){
   assert.equal(face.left,long.left);
   assert.ok(face.topLabels[0]);
  });
+ /** Expand the actual inline editor through its details listener. */
+ function expandPageButton(ui){
+  const section={open:true,addEventListener(type,listener){this[type]=listener;}};
+  ui.document.querySelector=()=>null;
+  ui.bindInlinePageButton({closest:()=>section,isConnected:true,replaceChildren(){}});
+  section.toggle();
+  return section;
+ }
  test(edition+' edits one default button and returns to the screen object list',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   ui.freeButtonEditorCanvas=ui.freeButtonAddMenu=()=>'';
   ui.miniScreenHTML=item=>'<span>'+item.left+'</span>';
-  ui.screenEditorSections=(_group,fields)=>fields.map(([,label,body])=>label+body).join('');
   ui.buttonLayoutChoice=()=>'<fieldset>Layout</fieldset>';
   ui.fixedButtonLayoutSections=()=>[['text','Tekst','<fieldset>Label</fieldset>']];
   ui.catalog={};
@@ -1482,52 +1489,57 @@ for(const edition of editions){
   ui.checkButtonActionInputs=ui.artworkError=()=>'';
   ui.persist=()=>{};
   await ui.panelDesignAction({},'screen-settings');
-  assert.match(ui.panelCanvas(p,pg),/default-button-preview.*Thuis/);
+  const initial=ui.panelInspector(p,pg,true);
+  assert.match(initial,/data-screen-section="name" open>[^]*<summary>Paginanaam<[^]*data-compose-title[^]*data-screen-section="shortcut" >[^]*<summary>Paginaknop</);
+  assert.doesNotMatch(initial,/data-default-tab|data-page-button-preview/);
+  assert.equal(ui.editor,null);
+  ui.panelDesignChange({hasAttribute:key=>key==='data-compose-title',value:'Wonen'});
+  assert.equal(pg.name,'Wonen');
+  const section=expandPageButton(ui);
+  assert.match(ui.inlinePageButtonFields(),/default-button-preview.*Wonen/);
   ui.freeButtonEditorCanvas=()=>'<div data-free-canvas></div>';
-  const free=ui.panelCanvas(p,pg);
+  const free=ui.inlinePageButtonFields();
   assert.match(free,/default-button-preview.*mini-button.*button-led-preview.*data-free-canvas/);
   assert.equal(free.match(/button-led-preview/g).length,1);
   const html=ui.panelInspector(p,pg,true);
-  assert.match(html,/^<div class="compose-caption module-caption"><div><small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*data-action="compose-close-settings"[^>]*>← Terug<\/button><\/div>[^]*<div class="compose-tabs">/);
+  assert.match(html,/^<div class="compose-caption module-caption"><div><small>Wonen<\/small><h2>Pagina-instellingen<\/h2>[^]*data-action="compose-close-settings"[^>]*>← Terug<\/button><\/div>[^]*<div class="compose-tabs">/);
   assert.match(ui.designPagePicker(p,pg),/data-action="compose-close-settings" aria-pressed="true"/);
   const css=readFileSync(resolve(__dirname,edition,'studio.css'),'utf8');
   const backSelector='#app .module-caption > button[data-action="compose-close-settings"]';
   for(const state of ['',':hover',':focus-visible'])assert.ok(css.includes(backSelector+state+'{'));
-  const moduleSettings=ui.defaultButtonInspector(pg,{name:'Lampen',kind:'lamp'});
-  assert.equal(moduleSettings.match(/← Terug/g).length,1);
-  assert.match(moduleSettings,/module-caption[^]*<small>Thuis<\/small><h2>Pagina-instellingen<\/h2>[^]*Sjabloon[^]*Paginanaam/);
-  assert.match(html,/aria-pressed="true">Algemeen[^]*aria-pressed="false">Paginaknop/);
-  assert.doesNotMatch(html,/Objectenlijst/);
-  assert.doesNotMatch(moduleSettings,/Objectenlijst/);
-  assert.match(html,/data-compose-title/);
-  for(const settings of [html,moduleSettings]){
-   assert.match(settings,/data-compose-title[^]*data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*Tekst/);
-   assert.equal(settings.match(/Indeling paginaknop/g).length,1);
-  }
+  assert.match(html,/aria-pressed="true">Algemeen[^]*<summary>Paginaknop<[^]*data-page-button-preview/);
+  assert.doesNotMatch(html,/Objectenlijst|data-default-tab/);
+  assert.match(html,/data-compose-title[^]*data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*Tekst/);
+  assert.equal(html.match(/Indeling paginaknop/g).length,1);
   assert.doesNotMatch(html,/compose-gestures|Statuslampje/);
   assert.equal(ui.inlineDesignChanged(),false);
   ui.editor.item.left='Naar huis';
+  section.open=false;
+  section.toggle();
+  assert.equal(ui.editor,null);
+  assert.equal(pg.defaultButton.left,'Naar huis');
   await ui.panelDesignAction({},'close-settings');
   assert.match(ui.designPagePicker(p,pg),/data-action="compose-screen-settings" aria-pressed="false"/);
   assert.equal(pg.defaultButton.left,'Naar huis');
   assert.equal(ui.editor.inlineScreen,true);
   assert.equal(ui.state.modules.length,1);
  });
- test(edition+' limits the third tab to free default buttons and keeps the list out of appearance',async()=>{
+ test(edition+' limits the inline object list to free default buttons and keeps the list out of appearance',async()=>{
   const {ui,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   await ui.panelDesignAction({},'screen-settings');
+  ui.freeButtonEditorCanvas=ui.freeButtonAddMenu=ui.miniScreenHTML=()=>'';
+  ui.editor={...ui.placedButtonEditor(ui.panel(),pg,null,'style'),inlinePageButton:true};
   const layout={type:5,objects:[{type:'text',text:'Voorbeeld'}]};
   ui.editor.item.buttonLayouts[0]=layout;
-  ui.screenEditorSections=(_group,fields)=>fields.map(([,label,body])=>label+body).join('');
   ui.buttonLayoutChoice=()=>'<fieldset>Layout</fieldset>';
 
   ui.screenObjectList=({elements},free)=>free?elements[0].text:'wrong list';
   const inspect=()=>ui.defaultButtonInspector(pg,null);
-  assert.match(inspect(),/>Algemeen<[^]*>Paginaknop<[^]*>Objectenlijst</);
+  assert.match(inspect(),/>Algemeen<[^]*>Paginaknop<[^]*>Weergave<[^]*>Objectenlijst</);
   assert.doesNotMatch(inspect(),/Voorbeeld|Eigenschappen/);
   assert.match(inspect(),/data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*data-free-selected-object/);
-  assert.match(inspect(),/data-default-section="general"[^]*data-action="remove-page" class="danger" data-value="a" >Pagina verwijderen[^]*data-default-section="style"/);
+  assert.match(inspect(),/data-screen-section="name"[^]*data-action="remove-page" class="danger" data-value="a" >Pagina verwijderen[^]*data-default-section="style"/);
   ui.panel().pages=[pg];
   assert.match(inspect(),/data-action="remove-page"[^>]+disabled>/);
   ui.editor.defaultTab='objects';
@@ -1568,7 +1580,7 @@ for(const edition of editions){
   const studio=readFileSync(file('studio'),'utf8');
   const start=studio.indexOf('function updateObjectPosition(');
   vm.runInContext(studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf('function options(arr,'))+studio.slice(start,studio.indexOf("document.addEventListener('input'",start)),ui);
-  await ui.panelDesignAction({},'screen-settings');
+  ui.editor={...ui.placedButtonEditor(ui.panel(),ui.page(),null,'style'),inlinePageButton:true};
   ui.screenEditorSections=(_group,fields)=>fields.map(([,label,body])=>label+body).join('');
   ui.$=()=>null;
   const object={type:'text',x:10,y:15,width:90,height:30};
