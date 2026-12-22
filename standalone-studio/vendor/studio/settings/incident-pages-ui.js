@@ -568,6 +568,63 @@ function incidentPlacementFields(existing,target,inline){
  return sections;
 }
 
+/** Retain just the incident inputs across a redraw, including incomplete numeric values. */
+function incidentFieldDraft(form){
+ const values=new FormData(form);
+ return {categories:values.getAll('category'),hours:values.get('recent-hours'),
+  banner:values.get('banner-hours'),mode:values.get('incidentBannerMode'),days:values.get('incident-dismiss-days')};
+}
+
+/** Bind the panel-specific sections in both the creation and inline page forms. */
+function bindIncidentSections(form,target,existing,model){
+ const fields=typeof panelDesign!=='undefined'&&panelDesign.pending?.incident;
+ if(fields){
+  for(const input of form.querySelectorAll('[name="category"]'))input.checked=fields.categories.includes(input.value);
+  for(const [name,value] of [['incident-dismiss-days',fields.days],['incidentBannerMode',fields.mode],
+   ['recent-hours',fields.hours],['banner-hours',fields.banner]])form.elements.namedItem(name).value=value;
+ }
+ const section=form.querySelector('[data-permanent-list]')?.closest('details');
+ // Do not request private panel data until this section is actually opened.
+ if(section){
+  const load=()=>{
+   if(!section.open||!section.isConnected)return;
+   section.removeEventListener('toggle',load);
+   bindIncidentPermanentDismissals(target);
+  };
+  section.addEventListener('toggle',load);
+  load();
+ }
+ // Only category edits affect this preview. Button layout redraws must leave it alone.
+ form.querySelector('[data-screen-section="incident-categories"]').addEventListener('change',()=>{
+  const canvas=form.closest('.compose-work')?.querySelector('[data-compose-canvas]');
+  if(!canvas)return;
+  canvas.innerHTML=incidentPlacementPreview(form,existing,model);
+  mountDesignKeys();
+ });
+}
+
+/** Preview selected categories without modifying the active page. */
+function incidentPlacementPreview(form,existing,model){
+ const values=new FormData(form);
+ return incidentPagePreview(panel(),{...existing,id:'draft',incidentCategories:values.getAll('category'),
+  name:values.get('name')||model.name},model,false,false);
+}
+
+/** Read the page and panel settings separately from the page button draft. */
+function readIncidentSettings(form,model){
+ const values=new FormData(form);
+ const banner=values.get('banner-hours');
+ const settings={incidentCategories:values.getAll('category'),incidentRecentHours:Number(values.get('recent-hours')),
+  incidentBannerHours:banner===''?null:Number(banner),incidentBannerMode:values.get('incidentBannerMode')};
+ DevicePages.incidentDisplayHours(settings);
+ if(model){
+  const days=incidentDismissDays(form);
+  if(!DevicePages.incidentDays(days))throw Error('Kies een afmeldtermijn tussen 1 en 3650 dagen, of schakel automatisch afmelden uit.');
+  if(days!==(model.autoDismissDays===undefined?DevicePages.incidentDefaultDays:model.autoDismissDays))settings.autoDismissDays=days;
+ }
+ return settings;
+}
+
 /** Edits a placed incident page and shows the selected panel’s permanent dismissals. */
 function openIncidentPlacement(model,existing,target,place){
  const host=existing&&typeof document!=='undefined'&&document.querySelector?.('#app [data-compose-devices]');
@@ -588,41 +645,12 @@ function openIncidentPlacement(model,existing,target,place){
  const form=inline||(host?host.querySelector('form'):$('#place-incident-template'));
  if(inline){
   form.addEventListener('invalid',event=>revealEditorSection(event.target),true);
-  const section=form.querySelector('[data-permanent-list]')?.closest('details');
-  // Do not request private panel data until this section is actually opened.
-  if(section){
-   const load=()=>{
-    if(!section.open||!section.isConnected)return;
-    section.removeEventListener('toggle',load);
-    bindIncidentPermanentDismissals(target);
-   };
-   section.addEventListener('toggle',load);
-   load();
-  }
- }
- // Keep the live panel preview intact until the category selection actually changes.
- const preview=()=>watchPlacementPreview(form,()=>{
-  const values=new FormData(form);
-  return incidentPagePreview(panel(),{...existing,id:'draft',incidentCategories:values.getAll('category'),
-   name:values.get('name')||model.name},model,false,false);
- });
- if(inline)form.querySelector('[data-screen-section="incident-categories"]').addEventListener('change',preview,{once:true});
- else if(host||form.closest?.('.compose-module-grid'))preview();
+  bindIncidentSections(form,target,existing,model);
+ }else if(host||form.closest?.('.compose-module-grid'))watchPlacementPreview(form,()=>incidentPlacementPreview(form,existing,model));
  /** Validate incident settings before a transition or explicit confirmation. */
  const applyIncidentSettings=()=>{
-  const values=new FormData(form);
-  const incidentRecentHours=Number(values.get('recent-hours'));
-  const banner=values.get('banner-hours');
-  const incidentBannerHours=banner===''?null:Number(banner);
   try {
-   DevicePages.incidentDisplayHours({incidentRecentHours,incidentBannerHours});
-   const settings={incidentCategories:values.getAll('category'),incidentRecentHours,incidentBannerHours,incidentBannerMode:values.get('incidentBannerMode')};
-   if(inline){
-    const days=incidentDismissDays(form);
-    if(!DevicePages.incidentDays(days))throw Error('Kies een afmeldtermijn tussen 1 en 3650 dagen, of schakel automatisch afmelden uit.');
-    if(days!==(model.autoDismissDays===undefined?DevicePages.incidentDefaultDays:model.autoDismissDays))settings.autoDismissDays=days;
-   }
-   return place(settings)!==false;
+   return place(readIncidentSettings(form,inline&&model))!==false;
   }catch(error){
    if(host)panelFormError(form,error.message);
    else form.querySelector('[data-incident-placement-error]').textContent=studioError(error.message);

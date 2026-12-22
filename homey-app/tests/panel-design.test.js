@@ -1415,7 +1415,8 @@ for(const edition of editions){
    const html=()=>ui.panelInspector(p,pg,false);
    for(const index of [2,2,3]){
     ui.inspectTemplateButton(index,'Selected key',kind+':today',{target:{closest:()=>true}});
-    assert.ok(html().includes('data-compose-devices="'+ui.moduleSourceTitle(model)+'"'),kind);
+    if(kind==='incidents')assert.match(html(),/data-page-options[^]*data-inline-page-button/);
+    else assert.ok(html().includes('data-compose-devices="'+ui.moduleSourceTitle(model)+'"'),kind);
     await ui.panelDesignAction({},'module-tab','actions');
     assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
     assert.match(html(),/screen-editor-sections/);
@@ -1800,7 +1801,7 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
-   if(['cover','lamp','media','heat','weather'].includes(kind)){
+   if(['cover','lamp','media','heat','weather','incidents'].includes(kind)){
     assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
     assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
     assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
@@ -2253,6 +2254,41 @@ for(const edition of editions){
   assert.equal(DevicePages.resolve(ui.state,p.pages[1].templateId).autoDismissDays,28);
   assert.deepEqual(p.pages[1].incidentCategories,['homey:battery']);
  });
+ for(const order of ['button first','button last','button open'])test(edition+' isolates a shared incident button and preserves its settings: '+order,async()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'alerts',kind:'incidents',name:'Storingen',autoDismissDays:28};
+  ui.state.pageTemplates.push(model);
+  for(const entry of p.pages)Object.assign(entry,{templateId:model.id,modules:[],screen:null,incidentCategories:['homey:battery']});
+  const listeners={},options={querySelector:()=>({})};
+  const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   elements:{namedItem:()=>({value:'14',valueAsNumber:14})},
+   querySelector:q=>q==='[data-permanent-list]'?null:{addEventListener(){}}};
+  Object.assign(ui,{page:()=>p.pages[0],bindInlinePageButton(){},FormData:class{
+   getAll(){return ['homey:alarm'];}
+   get(key){return {'recent-hours':'38','banner-hours':'',incidentBannerMode:'urgent','incident-dismiss-days':'14'}[key];}
+  }});
+  ui.document.querySelector=q=>q==='[data-compose-options]'?form:q==='[data-page-options]'?options:null;
+  ui.bindDesignOptions();
+  ui.editor={...ui.placedButtonEditor(p,pg,model,'style'),inlinePageButton:true};
+  ui.editor.item.topLabels[0]='Alarmen';
+  if(order==='button first')assert.ok(ui.saveDefaultButton(ui.editor.item));
+  listeners.change();
+  if(order==='button last')assert.ok(ui.saveDefaultButton(ui.editor.item));
+  if(order!=='button open')ui.editor=null;
+  assert.ok(await form.stagePanel());
+  if(order==='button open'){
+   assert.ok(ui.placementCurrent(ui.editor.placement));
+   assert.ok(ui.saveDefaultButton(ui.editor.item));
+  }
+  const edited=DevicePages.resolve(ui.state,ui.page().templateId);
+  assert.equal(edited.defaultButton.topLabels[0],'Alarmen');
+  assert.equal(edited.autoDismissDays,14);
+  assert.equal(ui.page().incidentRecentHours,38);
+  assert.equal(p.incidentBannerMode,'urgent');
+  assert.equal(p.pages[1].templateId,model.id);
+  assert.equal(model.defaultButton,undefined);
+  assert.equal(model.autoDismissDays,28);
+ });
  test(edition+' fetches permanent dismissals only on the first expansion',()=>{
   const {ui,p,pg}=fixture();
   let listener,reads=0;
@@ -2291,7 +2327,7 @@ for(const edition of editions){
     assert.ok(html().includes('data-compose-devices="'+label+'"'));
    }
    await ui.panelDesignAction({},'module-tab','look');
-   if(['cover','lamp','media','heat','weather'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
+   if(['cover','lamp','media','heat','weather','incidents'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
@@ -2320,7 +2356,7 @@ for(const edition of editions){
   buttons.auto();
   assert.equal(room.controls,undefined);
  });
- for(const kind of ['cover','lamp','media','heat','weather'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
+ for(const kind of ['cover','lamp','media','heat','weather','incidents'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const model={id:kind,kind,name:kind};

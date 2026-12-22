@@ -285,6 +285,8 @@ proberen. Dit werkt ook met bestaande geplaatste storingspagina’s.
 
 ### Meldingen in de rode balk kiezen
 
+Bewerk de paginaknop rechtstreeks in **Storingen → Instellingen → Paginaknop**. Bij een vrije indeling kun je daar ook de objectenlijst openen.
+
 Kies in **Storingen → Instellingen → Storingscategorieën** welke storingen je wilt zien. Onder **Afmelden** stel je de automatische afmeldtermijn in. Open **Notificatie-instellingen** voor de duur van Recent en de rode balk. Kies daar of de rode balk alle actieve
 meldingen of alleen urgente meldingen toont. Vanaf paneelfirmware
 0.3.294 is **Alle actieve meldingen** de standaard bij een plaatsing vanuit

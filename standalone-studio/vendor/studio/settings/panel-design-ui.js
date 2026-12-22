@@ -493,7 +493,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return ['cover','lamp','media','heat','weather'].includes(template?.kind);
+ return ['cover','lamp','media','heat','weather','incidents'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
@@ -1492,7 +1492,7 @@ function moduleInspector(p,pg,part){
   const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':undefined;
   if(embedded)sections.push(...incidentPlacementFields(panelDesign.draft?.page||pg,p,true));
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});
-  if(embedded)return header+`<div class="compose-inline" data-compose-devices="${esc(studioT(source))}">
+  if(embedded&&!inline)return header+`<div class="compose-inline" data-compose-devices="${esc(studioT(source))}">
    <form id="place-incident-template">${fields}</form></div>`;
   const content=inline?`<div class="compose-inline" data-page-options>${fields}</div>`:fields;
   return header+(inline&&['cover','heat'].includes(kind)?content:moduleOptionsForm(template,values,content));

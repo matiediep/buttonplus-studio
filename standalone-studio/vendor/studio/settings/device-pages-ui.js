@@ -2057,7 +2057,7 @@ function placeTemplatePage(target,template,{choiceCatalog=catalog,existing,name,
  }
  if(existing&&typeof panelDesign!=='undefined'&&(template.kind==='incidents'||panelDesign.moduleTab==='source'||panelDesign.mode==='template-settings')){
   const host=document.querySelector?.('[data-compose-devices]');
-  if(host?.staging){mark();return;}
+  if(host?.staging||panelDesign.pending?.incident){mark();return;}
   panelDesign={mode:'edit',slot:-1};
  }
  mark();
@@ -4370,6 +4370,8 @@ function bindDesignOptions(){
  const settings=panelDesign.mode==='template-settings';
  const look=settings||panelDesign.moduleTab==='look';
  const behavior=settings||!look;
+ const incident=behavior&&options&&item.kind==='incidents';
+ if(incident)bindIncidentSections(form,panel(),owner,item);
  // Render only when expanded, using the same button draft as the appearance editor.
  if(look&&!settings){
   const shortcut=form.querySelector('[data-screen-section="shortcut"]');
@@ -4428,6 +4430,7 @@ function bindDesignOptions(){
   const previous=panelDesign.pending?.values||item;
   const redraw=settings||item.kind==='weather'||event?.type==='template-look-change'||values.overview!==previous.overview;
   panelDesign.pending={original,values};
+  if(incident)panelDesign.pending.incident=incidentFieldDraft(form);
   actions.hidden=false;
   if(layout||item.kind==='weather'&&behavior){
    const bar=$('.compose-tests');
@@ -4478,6 +4481,15 @@ function bindDesignOptions(){
   if(draft.mediaLayout&&!draft.mediaLayout.slots.some(Boolean))return panelFormError(form,'Kies ten minste één functie.');
   if(draft.lampLayout&&!draft.lampLayout.slots.some(Boolean))return panelFormError(form,'Kies ten minste één functie.');
   if(draft.appearance&&!Object.keys(draft.appearance).length)delete draft.appearance;
+  if(incident){
+   try{
+    const settings=readIncidentSettings(form,original);
+    placeTemplatePage(panel(),original,{existing:owner,name:owner.name,...settings});
+    if(editor?.inlinePageButton&&editor.placement.page===owner.id)editor.placement.template=page().templateId;
+    delete panelDesign.pending;
+    return true;
+   }catch(error){return panelFormError(form,error.message);}
+  }
   if(await saveTemplateForm(draft,original,form,[button],message=>panelFormError(form,message),owner)){
    // A first edit of a shared module gives this page a new template ID.
    if(editor?.inlinePageButton&&editor.placement.template===original.id&&page()?.id===owner.id)
