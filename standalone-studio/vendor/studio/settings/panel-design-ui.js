@@ -476,7 +476,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return template?.kind==='cover'||template?.kind==='lamp';
+ return ['cover','lamp','heat'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
@@ -1239,6 +1239,12 @@ function moduleInspector(p,pg,part){
  const fallback=pg.returnPage?returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage):'';
  if(readyMade){
   const sections=moduleBehaviorSections(values);
+  if(kind==='heat'){
+   const rooms=DevicePages.overviewDevices(pg);
+   const detail=rooms.length?pageTemplateField('Kamer','<select>'+rooms.map(room=>actionOption(room.id,room.name,rooms[0].id)).join('')+'</select>')+
+    '<div data-lamp-layout></div>':studioT('Kamer toevoegen');
+   sections.push(['detail','Detailpagina','<div data-heat-detail>'+detail+'</div>']);
+  }
   if(kind==='cover')sections.push(['cover-actions','Knopacties',coverActionFields(pg)]);
   if(fallback)sections.unshift(['return','Terugkeerpagina',`<div data-compose-return>${fallback}</div>`]);
   const inline=inlinePageSettings(template)&&!panelDesign.draft;
@@ -1249,7 +1255,7 @@ function moduleInspector(p,pg,part){
   const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':undefined;
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});
   const content=inline?`<div class="compose-inline" data-page-options>${fields}</div>`:fields;
-  return header+(inline&&kind==='cover'?content:moduleOptionsForm(template,values,content));
+  return header+(inline&&['cover','heat'].includes(kind)?content:moduleOptionsForm(template,values,content));
  }
  const device=selected&&pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId);
  const summary=selected?moduleKeySummary(p,pg,values,part,device,'click'):'';

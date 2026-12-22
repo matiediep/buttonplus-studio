@@ -1559,7 +1559,7 @@ for(const edition of editions){
   assert.equal(object.x,63);
   assert.equal(object.y,15);
  });
- test(edition+' keeps template settings for built-in modules except coverings and lighting',async()=>{
+ test(edition+' keeps template settings for built-in modules except modules with inline page settings',async()=>{
   for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents']){
    const {ui,p,pg}=fixture();
    vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
@@ -1572,7 +1572,7 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
-   if(['cover','lamp'].includes(kind)){
+   if(['cover','lamp','heat'].includes(kind)){
     assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
     assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
     assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
@@ -1600,7 +1600,7 @@ for(const edition of editions){
  });
  test(edition+' returns from page settings to the active template tab',async()=>{
   const {ui,pg}=fixture();
-  ui.state.pageTemplates.push({id:'lighting',kind:'heat',name:'Verwarming'});
+  ui.state.pageTemplates.push({id:'lighting',kind:'media',name:'Media'});
   pg.templateId='lighting';
   vm.runInContext("panelDesign={mode:'edit',slot:-1,moduleTab:'source'}",ui);
   await ui.panelDesignAction({},'screen-settings');
@@ -2020,14 +2020,36 @@ for(const edition of editions){
    assert.doesNotMatch(html(),/return-page/);
    assert.ok(html().includes('data-compose-devices="'+label+'"'));
    await ui.panelDesignAction({},'module-tab','look');
-   if(['cover','lamp'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
+   if(['cover','lamp','heat'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
    assert.doesNotMatch(html(),/data-compose-devices/);
   }
  });
- for(const kind of ['cover','lamp'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
+ test(edition+' reorders thermostat modes, removes a mode and restores automatic order',()=>{
+  const {ui,p,pg}=fixture();
+  const modes=['eco','cool','off'].map(value=>({value,label:value,source:'room|thermostat_mode'}));
+  const room={name:'Room',modes};
+  pg.devices=[room];
+  const events={},buttons={},picker={selectedIndex:0};
+  const grid={addEventListener:(type,fn)=>events[type]=fn,querySelector:()=>null};
+  const controls=['auto','custom'].map(layoutChoice=>({dataset:{layoutChoice},setAttribute(){},
+   addEventListener:(_,fn)=>buttons[layoutChoice]=fn}));
+  const editor={querySelectorAll:()=>controls,querySelector:key=>key==='[data-layout-slots]'?grid:
+   {closest:()=>({}),addEventListener(){}}};
+  ui.bindHeatDetail({querySelector:key=>key==='select'?picker:editor},pg);
+  buttons.custom();
+  events.dragstart({target:{closest:()=>({dataset:{position:'1'}})},dataTransfer:{setData(){}}});
+  events.drop({target:{closest:()=>({dataset:{position:'0'}})},preventDefault(){}});
+  assert.deepEqual(Array.from(room.controls,m=>m.value),['cool','eco','off']);
+  events.change({target:{matches:()=>true,dataset:{lampSlot:'1'},value:''}});
+  assert.deepEqual(Array.from(room.controls,m=>m.value),['cool','off']);
+  assert.equal(DevicePages.heatActions(room,p)[0],'heat-mode|room|thermostat_mode|cool');
+  buttons.auto();
+  assert.equal(room.controls,undefined);
+ });
+ for(const kind of ['cover','lamp','heat'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const model={id:kind,kind,name:kind};
@@ -2108,9 +2130,9 @@ for(const edition of editions){
   assert.equal(model.lampGestures,undefined);
   assert.equal(model.lampPress,'detail');
  });
- test(edition+' previews the current heating shortcut on expand and returns from its appearance editor',async()=>{
+ test(edition+' previews the current media shortcut on expand and returns from its appearance editor',async()=>{
   const {ui,pg}=fixture();
-  const model={id:'heating',kind:'heat',name:'Verwarming'};
+  const model={id:'media',kind:'media',name:'Media'};
   pg.templateId=model.id;
   ui.state.pageTemplates.push(model);
   model.defaultButton=structuredClone(ui.defaultButtonDraft(pg,model));
@@ -2236,8 +2258,7 @@ for(const edition of editions){
     const style=DevicePages.templateStyle(draft,ui.state);
     if(model.kind==='energy')return keys.map(key=>style.energyFaces[key].icon);
     if(model.kind==='weather')return ui.WeatherTemplates.pageControls.map(tab=>draft.appearance?.[tab.id+'Icon']||tab.icon);
-    if(model.kind==='heat')return [DevicePages.heatOverviewButtonFace(style),...[true,false].map(active=>
-     DevicePages.heatModeFace('eco',active,style))].map(face=>face.icon);
+    if(model.kind==='heat')return keys.map(key=>style[key]);
     if(model.kind==='lamp')return [style.icon,...[true,false].map(on=>DevicePages.lampOverviewIcon(on,style).icon)];
     return keys.map(key=>style[key]);
    }});

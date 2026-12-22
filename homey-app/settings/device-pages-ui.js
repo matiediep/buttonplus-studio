@@ -26,7 +26,7 @@ function belongsToPageRoute(kind,readyMade){
 // Only independent, configurable pages can be added directly to a panel.
 const moduleSourceKinds=['weather','energy','waste','charger'];
 const modulePageKinds=['lamp','cover','media','heat',...moduleSourceKinds,'incidents'];
-const pageTemplateTitles={fixed:'Zelf samengestelde pagina',switch:'Zelf samengestelde pagina · Onderdelen wisselen',detail:'Apparaatpagina',list:'Apparaatoverzicht',lamp:'Verlichting',cover:'Raambekleding',media:'Media',heat:'Verwarming',energy:'Energie',weather:'Weer',charger:'Laadpaal',waste:'Afvalbeheer',incidents:'Storingsmeldingen',pin:'PIN-scherm'};
+const pageTemplateTitles={fixed:'Zelf samengestelde pagina',switch:'Zelf samengestelde pagina · Onderdelen wisselen',detail:'Apparaatpagina',list:'Apparaatoverzicht',lamp:'Verlichting',cover:'Raambekleding',media:'Media',heat:'Verwarming/airco',energy:'Energie',weather:'Weer',charger:'Laadpaal',waste:'Afvalbeheer',incidents:'Storingsmeldingen',pin:'PIN-scherm'};
 
 /** Keep automatic designs separate from manually created PIN templates. */
 const panelPinPrefix='panel-pin-';
@@ -471,14 +471,15 @@ function lampDetailElements(fields,device){
 }
 
 // Edit the five shared positions without losing settings outside the current panel.
-function bindLampLayout(editor,initial,changed){
- const standard=DevicePages.lampDetailButtonOrder(DevicePages.lampModeIds);
+function bindLampLayout(editor,initial,changed,room){
+ const modeIds=room?room.modes.map((_,i)=>String(i)):DevicePages.lampSlotIds;
+ const standard=room?modeIds.slice(0,5):DevicePages.lampDetailButtonOrder(DevicePages.lampModeIds);
  let manual=!!initial,slots=[...(initial?.slots||standard)],start=initial?.start||'on',drag=null;
  const grid=editor.querySelector('[data-layout-slots]');
  const startField=editor.querySelector('[name="lamp-start"]');
  const choices=editor.querySelectorAll('[data-layout-choice]');
  const reset=editor.querySelector('[data-layout-reset]');
- const label=id=>studioT(id==='scenes'?'Scènes':id==='last'?'Laatst gebruikte functie':id?DevicePages.lampModes[id].name:'Geen functie');
+ const label=id=>studioT(room&&room.modes[id]?room.modes[id].label:id==='scenes'?'Scènes':id==='last'?'Laatst gebruikte functie':id?DevicePages.lampModes[id].name:'Geen functie');
  const options=(ids,current)=>ids.map(id=>actionOption(id||'',label(id),current||'')).join('');
  // Preserve keyboard focus while redrawing changed choices.
  function draw(count){
@@ -490,13 +491,14 @@ function bindLampLayout(editor,initial,changed){
   grid.innerHTML=Array.from({length:count*2-1},(_,i)=>{
    const id=visible[i];
    if(i>=capacity)return '<span></span>';
-   const icon=id?iconImage(id==='scenes'?'heart':DevicePages.lampModeIcon(id),'#34585a',24):'—';
+   const icon=id?iconImage(room?DevicePages.heatModeIcon(room.modes[id].value):id==='scenes'?'heart':DevicePages.lampModeIcon(id),'#34585a',24):'—';
    return `<div data-position="${i}" draggable="${manual}">
     <span aria-hidden="true">${manual?'⠿ ':''}</span>${icon}
     <select aria-label="${esc(studioT('Knop'))} ${i+1}" data-lamp-slot="${i}" ${manual?'':'disabled'}>
-     ${options([...DevicePages.lampSlotIds,null],id)}</select></div>`;
+     ${options([...modeIds,null],id)}</select></div>`;
   }).join('')+`<div class="lamp-back">${iconImage('back','#526670',24)} ${studioT('Terug')}</div>`;
   if(focus)grid.querySelector(`[data-lamp-slot="${focus}"]`)?.focus({preventScroll:true});
+  if(room){startField.closest('label').hidden=editor.querySelector('[data-layout-start-hint]').hidden=true;return;}
   startField.disabled=!manual;
   startField.innerHTML=options([...visible.filter(Boolean),'last'],manual?start:'on');
  }
@@ -505,6 +507,7 @@ function bindLampLayout(editor,initial,changed){
   if(!manual)return;
   if(from>=0)slots[from]=slots[to];
   slots[to]=id;
+  if(room)slots=slots.filter(value=>value!=null).slice(0,5);
   if(start!=='last'&&!slots.includes(start))start=slots.find(Boolean)||'last';
   changed();
  }
@@ -743,7 +746,7 @@ function templateSampleFace(kind,device,style){
  if(kind==='media')return device;
  if(kind==='heat'){
   const format=new Intl.NumberFormat(studioLanguage,{minimumFractionDigits:1});
-  return {icon:'radiator',reading:device.example.map(value=>format.format(value)).join(' → ')+' °C'};
+  return {icon:style?.icon||'radiator',reading:device.example.map(value=>format.format(value)).join(' → ')+' °C'};
  }
  const group=DevicePages.coverIconGroups.find(entry=>entry.type===device.coverType);
  const status=DevicePages.coverState(device.example,device.level,device.coverClosedAtZero);
@@ -1029,10 +1032,11 @@ function bindPageTemplateAppearance(form,item){
    const cover=iconFields?.[index];
    const control=weatherControls?.[index];
    const face=style.energyFaces?.[key];
+   const heat=type==='heat'&&DevicePages.heatIcons[key];
    const icon=cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
-    face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
-   const color=cover?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
-   const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
+    heat?current[key]||heat[1]:face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
+   const color=cover||heat?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
+   const name=heat?studioT(heat[0]):cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
    return `<div class="field"><span>${name}</span><div class="row">
     <button type="button" class="icon-value-picker" data-appearance-icon="${key}" aria-label="${esc(name)}" aria-haspopup="dialog">
     ${icon?iconImage(icon,color):cover?.name.endsWith('%')?cover.name:studioT('Automatisch')} ${studioT('Icoon wijzigen')}</button>
@@ -2178,7 +2182,7 @@ function openPlacePageTemplate({templateId,existing,shortcutSource,choiceCatalog
  const formId=host?'compose-device-form':'place-page-template';
  const body=`<form id="${formId}">
   ${host?'':`<p class="page-device-intro">${studioT('Voeg hier jouw apparaten toe aan het sjabloon.')}</p>`}
-  <div class="page-device-settings" ${host&&(cover||lamp)&&!adding?'hidden':''}>
+  <div class="page-device-settings" ${host&&(cover||lamp||heat)&&!adding?'hidden':''}>
    ${pageTemplateField('Paginanaam',`<input name="name" maxlength="80" value="${esc(existing?.name||'')}">`)}
    ${host?'':returnPageField(destinations,existing,defaultReturnId)}
   </div>
@@ -2355,9 +2359,6 @@ function openPlacePageTemplate({templateId,existing,shortcutSource,choiceCatalog
     if(!heat)return;
     if(!device){heatFields.replaceChildren();return;}
     const measured=refresh?heatFields.querySelector('[name=heat-measured]')?.value:device.measured;
-    const slots=DevicePages.heatKeys(target).length;
-    const defaults=(device.controls||device.modes).slice(0,slots);
-    const checked=mode=>defaults.some(choice=>choice.source===mode.source&&choice.value===mode.value);
     const measuredOptions=awaitingChoices?[]:choiceCatalog.devices.flatMap(item=>(item.capabilities||[])
      .filter(cap=>cap.id.split('.')[0]==='measure_temperature'&&cap.type==='number'&&cap.getable&&(!cap.units||cap.units===device.unit))
      .map(cap=>({id:item.id+'|'+cap.id,name:item.name+' · '+(cap.title||studioT('Gemeten temperatuur'))})));
@@ -2368,16 +2369,7 @@ function openPlacePageTemplate({templateId,existing,shortcutSource,choiceCatalog
      if(choice)choice.innerHTML=pageTemplateOptions(measuredOptions,measured,'Kies een temperatuurbron');
      return;
     }
-    heatFields.innerHTML=pageTemplateField('Gemeten temperatuur',`<select name="heat-measured">${pageTemplateOptions(measuredOptions,device.measured,'Kies een temperatuurbron')}</select>`)+
-     (device.modes.length?`<p>${esc(studioT('Standen (maximaal ⟦0⟧)',{0:slots}))}</p>`+
-      device.modes.map((mode,index)=>`<label class="toggleline"><input type="checkbox" name="heat-control" value="${index}" ${checked(mode)?'checked':''}> ${esc(studioT(mode.label))}</label>`).join(''):'');
-    const controls=[...heatFields.querySelectorAll('[name=heat-control]')];
-    const limitControls=()=>{
-     const full=controls.filter(control=>control.checked).length>=slots;
-     controls.forEach(control=>{control.disabled=full&&!control.checked;});
-    };
-    heatFields.onchange=limitControls;
-    limitControls();
+    heatFields.innerHTML=pageTemplateField('Gemeten temperatuur',`<select name="heat-measured">${pageTemplateOptions(measuredOptions,device.measured,'Kies een temperatuurbron')}</select>`);
    };
    const volumeFields=media?document.createElement('div'):null;
    if(volumeFields)fields.append(volumeFields);
@@ -2521,8 +2513,9 @@ function openPlacePageTemplate({templateId,existing,shortcutSource,choiceCatalog
     const name=row.querySelector('[name=device-name]').value.trim();
     if(heat){
      const measured=row.querySelector('[name=heat-measured]').value;
-     const selected=Array.from(row.querySelectorAll('[name=heat-control]:checked'),key=>source.modes[Number(key.value)]);
-     return {...source,name:name||source.name,measured,controls:selected};
+     const previous=existing?.devices?.find(device=>device.id===id);
+     const controls=previous?.controls?.map(old=>source.modes.find(mode=>mode.source===old.source&&mode.value===old.value)).filter(Boolean);
+     return {...source,name:name||source.name,measured,...(controls?{controls}:{})};
     }
     const volumeStep=row.querySelector('[name=media-volume-step]');
     if(volumeStep)return DevicePages.withMediaVolumeStep({...source,name:name||source.name},volumeStep.valueAsNumber);
@@ -3707,7 +3700,7 @@ function heatDetailElements(device,measured,target,style,mode){
  const svg=ValueLayouts.meterSvg(level,width,height,style.accent,meter,DevicePages.heatMeterColors);
  return [
   {type:'rectangle',...position({x:0,y:0,width:320,height:240}),color:style.background},
-  {type:'icon',...position({x:19,y:19,width:18,height:18}),icon:style.icon||device.icon||'temperature',iconColor:style.accent},
+  {type:'icon',...position({x:19,y:19,width:18,height:18}),icon:style.detailIcon||style.icon||device.icon||'temperature',iconColor:style.accent},
   label({x:44,y:13,width:mode?170:254,height:31,size:22},device.name,style.text),
   ...(mode?[label({x:216,y:13,width:85,height:31,size:14,textAlign:'right'},mode.label,mode.color)]:[]),
   {type:'image',...position(layout.arc),svg},
@@ -3715,14 +3708,14 @@ function heatDetailElements(device,measured,target,style,mode){
   label(layout.target,reading(target),style.text),
   label(layout.measuredLabel,studioT('Gemeten'),style.off),
   label(layout.measured,reading(measured),style.text),
-  ...DevicePages.heatAdjustments.map(({icon,color,...box})=>({type:'icon',...position(box),icon,iconColor:color})),
+  ...DevicePages.heatAdjustments.map(({icon,color,...box})=>({type:'icon',...position(box),icon:style[icon+'Icon']||icon,iconColor:color})),
  ];
 }
 
 function heatCardReadingsMarkup(values,style){
  return `<div class="visual-heat-readings">${DevicePages.heatCardReadings.map((reading,index)=>{
   const label=esc(studioT(reading.label));
-  const svg=DevicePages.heatCardIcon(reading,style[reading.color]);
+  const svg=DevicePages.heatCardIcon(reading,style[reading.color],style);
   return `<span><img class="builtin-icon" alt="${label}" title="${label}"
    src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"><strong>${esc(values[index])}</strong></span>`;
  }).join('')}</div>`;
@@ -3748,8 +3741,8 @@ function heatPagePreview(p,pg,cursor,compact,interactive,template){
  const card=device=>{
   const activity=activities.get(device.id);
   const value=device.example?device.activityExample:activity&&capabilityFor({source:activity.source})?.value;
-  const face=DevicePages.heatActivityChoices(activity||{}).find(choice=>choice.value===String(value));
-  return `<span class="visual-light-room-title">${iconImage(style.icon||'room-living',style.off)}<span>${esc(device.name)}</span>
+  const face=DevicePages.heatActivityChoices(activity||{},style).find(choice=>choice.value===String(value));
+  return `<span class="visual-light-room-title">${iconImage(style.roomIcon||style.icon||'room-living',style.off)}<span>${esc(device.name)}</span>
    ${activity||device.example?`<i class="visual-heat-activity"${face?` role="img" aria-label="${esc(studioT(face.label))}"`:' aria-hidden="true"'}>${face?iconImage(face.icon,face.color):''}</i>`:''}</span>`;
  };
  const activeCard=device=>{
@@ -3778,13 +3771,13 @@ function heatPagePreview(p,pg,cursor,compact,interactive,template){
   const {icon,color}=DevicePages.heatOverviewButtonFace(style);
   current.forEach((device,index)=>{options[layout.select[index]]=[device.id,device.name,icon,color,'device-overview'];});
   content=slots>4?extendedOverviewMarkup(pg.name,`${sheet+1} / ${total}`,current.map(device=>({
-   name:device.name,icon:'temperature',reading:captions(device)[0]})),slots,style):
+   name:device.name,icon:style.icon||'temperature',reading:captions(device)[0]})),slots,style):
    `<div class="visual-light-display visual-light-overview visual-heat-overview" style="background:${style.background};color:${style.text};--lamp-tile:${style.card};--lamp-tile-on:${style.cardOn};--heat-accent:${accent};--heat-muted:${style.customOff||'#B6C9D4'};--heat-text:${style.text}">
    <div class="visual-light-title">${esc(pg.name)}<span class="visual-light-page">${sheet+1} / ${total}</span></div>
    <div class="visual-light-rooms">${current.map(device=>`<div class="visual-light-room${activeCard(device)?' is-on':''}">${card(device)}${heatCardReadingsMarkup(captions(device),style)}</div>`).join('')}</div>
-   ${total>1&&layout.next===2?`<span class="visual-light-next" aria-hidden="true">${iconImage('next',style.next)}</span>`:''}</div>`;
+   ${total>1&&layout.next===2?`<span class="visual-light-next" aria-hidden="true">${iconImage(style.coverNextIcon||'next',style.next)}</span>`:''}</div>`;
  }
- setLampNavigation(options,layout,item?1:total,sheet,slots>4?style:undefined,'icon-only');
+ setLampNavigation(options,layout,item?1:total,sheet,style,'icon-only');
  const bindings=(item?[item]:current).flatMap(device=>[device.measured,device.target,...(item?(device.controls||device.modes).map(mode=>mode.source):[DevicePages.heatAppearanceState(device)?.source,activities.get(device.id)?.source].filter(Boolean))]);
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview data-preview-sources="${esc(bindings.join(' '))}"
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">
@@ -4132,6 +4125,28 @@ function bindModuleSourceSection(slot){
  },true);
 }
 
+// Each room exposes its own thermostat modes. Keep the existing ordered controls on its leader.
+function bindHeatDetail(host,pg){
+ const rooms=DevicePages.overviewDevices(pg);
+ const picker=host.querySelector('select');
+ const editor=host.querySelector('[data-lamp-layout]');
+ const draw=()=>{
+  const tile=rooms[picker.selectedIndex];
+  const room=tile.groupMembers?.[0]||tile;
+  editor.innerHTML=lampLayoutControls();
+  const slots=room.controls?.map(mode=>String(room.modes.findIndex(m=>m.source===mode.source&&m.value===mode.value)));
+  const layout=bindLampLayout(editor,slots&&{slots},()=>{
+   const selection=layout.read();
+   if(selection)room.controls=selection.slots.map(id=>room.modes[id]);
+   else delete room.controls;
+   layout.draw(panel().count);
+   mark();
+  },room);
+  layout.draw(panel().count);
+ };
+ if(picker){picker.onchange=draw;draw();}
+}
+
 /** Stage behaviour and appearance in one draft while switching tabs. */
 function bindDesignOptions(){
  const slot=document.querySelector?.('[data-module-source]');
@@ -4142,6 +4157,8 @@ function bindDesignOptions(){
  if(fallback)bindReturnPage(fallback,panel(),page());
  const options=document.querySelector?.('[data-page-options]');
  if(options)bindInlinePageButton(options.querySelector('[data-inline-page-button]'));
+ const heatDetail=options&&DevicePages.pageKind(state,page())==='heat'&&options.querySelector('[data-heat-detail]');
+ if(heatDetail)bindHeatDetail(heatDetail,page());
  const form=document.querySelector?.('[data-compose-options]');
  if(!form){
   options?.addEventListener('change',event=>{

@@ -64,7 +64,7 @@ function lampCardImage(on,template,state){
  const style=Pages.templateStyle(template,state);
  const {background,card,cardOn}=style;
  const readings=template?.kind==='heat'?Pages.heatCardReadings.map(reading=>
-  Pages.heatCardIcon(reading,style[reading.color]).replace('<svg ',
+  Pages.heatCardIcon(reading,style[reading.color],style).replace(/^(<svg[^>]*?) height="[^"]+"/,'$1').replace('<svg ',
    `<svg x="${reading.x}" y="${reading.y}" height="${Pages.heatCardIconSize}" `)).join(''):'';
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
   <rect width="${width}" height="${height}" fill="${background}"/>
@@ -153,7 +153,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    ['true',device.playingStatus?playing:on],['false',device.playingStatus?paused:off]],fallback:'—'}}});
  const mediaRaw=source=>source?bind(source,{raw:true}):0;
  const style=Pages.templateStyle(template,state);
- for(const field of Pages.appearanceIcons)if(style[field])style[field]=wireIcon(style[field]);
+ for(const field of heat?Pages.appearanceIconFields('heat'):Pages.appearanceIcons)if(style[field])style[field]=wireIcon(style[field]);
  const mediaAccent=style.accent;
  const playbackIcons=[{value:playing,icon:style.iconOn||Pages.mediaPlaybackIcon('Speelt'),color:style.on},
   {value:paused,icon:style.iconOff||Pages.mediaPlaybackIcon('Gepauzeerd'),color:style.off}];
@@ -267,12 +267,12 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const iconKey=(face,{iconY,iconHeight,iconSize})=>({type:5,objects:[
   {x:4,y:iconY,width:152,height:iconHeight,size:iconSize,...face},
  ]});
- const navigationIcon=id=>cover?wireIcon(Pages.coverControlIcon(id,style)):id;
+ const navigationIcon=id=>heat?style['cover'+id[0].toUpperCase()+id.slice(1)+'Icon']||id:cover?wireIcon(Pages.coverControlIcon(id,style)):id;
  const sheetArrow=(id,color)=>{
   const icon=navigationIcon(id);
   return iconKey({type:'icon',icon,color},Pages.sheetArrowLayout(icon));
  };
- const backButton=media||heat?iconKey({type:'icon',icon:'back',color:style.back},Pages.mediaControlLayout):
+ const backButton=media||heat?iconKey({type:'icon',icon:navigationIcon('back'),color:style.back},Pages.mediaControlLayout):
   lamp||cover?sheetArrow('back',style.back):key('back',back,backColor);
  const lampDeviceKey=(label,face)=>{
   const layout=Pages.lampButtonLabel(label,lamp);
@@ -350,12 +350,12 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     main.push(status?{...background,type:'mediaMap',valueId:bind(status.source,{raw:true}),
      fallback:{imageId:cardImages[0]},options:status.active.map(value=>({value,imageId:cardImages[1]}))}:
      {...background,type:'image',imageId:cardImages[0]},
-     icon(style.icon||'room-living',card.x+8,card.y+8,style.off),
+     icon(style.roomIcon||style.icon||'room-living',card.x+8,card.y+8,style.off),
      {...text(card.x+30,card.y+7,titleWidth,22,cardTitle(deviceNames[i],titleWidth),style.text),size:17},
      ...(activity?[{type:'mediaMap',valueId:bind(activity.source,{raw:true,heatTarget:device.target,
        ...(activity.kind?{heatActivityKind:activity.kind}:{})}),
       x:card.x+card.width-27,y:card.y+8,width:19,height:19,size:19,color:white,fallback:{hidden:true},
-      options:Pages.heatActivityChoices(activity).map(({value,icon,color})=>({value,color,
+      options:Pages.heatActivityChoices(activity,style).map(({value,icon,color})=>({value,color,
        icon:icon==='heat-waves'&&!(firmwareBuild>=Pages.HEAT_ACTIVITY_WAVES_BUILD)?'heat':icon}))}]:[]),
      ...Pages.heatCardReadings.map((reading,index)=>({
       ...text(card.x+31,card.y+reading.y-3,card.width-39,24,'—',style[reading.color],[measured,target][index]),size:19,
@@ -439,7 +439,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     });
    });
    const main=geometry([
-    icon(style.icon||'temperature',19,19,style.accent),
+    icon(style.detailIcon||style.icon||'temperature',19,19,style.accent),
     {...text(44,13,254,31,cardTitle(deviceNames[index],254),style.text),size:22},
     {type:'mediaMap',...heatLayout.arc,...heatArc,valueId:meterId,size:'auto',color:white},
     positionedText(heatLayout.targetLabel,heatLabels[1],style.off),
@@ -447,7 +447,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     positionedText(heatLayout.measuredLabel,heatLabels[0],style.off),
     positionedText(heatLayout.measured,'—',style.text,measured),
     ...Pages.heatAdjustments.map(({icon,x,y,width,height,color})=>
-     ({type:'icon',icon,x,y,width,height,size:width,color})),
+     ({type:'icon',icon:style[icon+'Icon']||icon,x,y,width,height,size:width,color})),
    ]);
    return section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount));
   });

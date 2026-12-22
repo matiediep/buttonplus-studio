@@ -6609,6 +6609,11 @@ const StudioMessages = {
     "Das Senden gilt nur für dieses Panel.",
     "El envío sólo se aplica a este panel."
   ],
+  "Koelen": ["Cool", "Refroidir", "Kühlen", "Enfriar"],
+  "Comfort": ["Comfort", "Confort", "Komfort", "Confort"],
+  "Overig": ["Other", "Autre", "Sonstige", "Otros"],
+  "Boost": ["Boost", "Boost", "Boost", "Impulso"],
+  "Verwarming/airco": ["Heating/AC","Chauffage/climatisation","Heizung/Klimaanlage","Calefacción/aire acondicionado"],
   "Verwarming": [
     "Heating",
     "Chauffage",

@@ -157,7 +157,7 @@
    {kind:'lamp',key:'plugs',name:t('Slimme stekkers'),label:t('Stekkers'),icon:'plug',color:'#FFFF00',
     devices:plugs.length&&build>=Pages.OVERVIEW_SHORTCUTS_BUILD?
      Pages.lampDevices(plugTemplate,Pages.availablePageDevices({devices:plugs},false,true)):[],settings:plugTemplate},
-   {kind:'heat',name:t('Verwarming'),label:'Heating',icon:shortcutIcon('heating','heat'),color:'#FF8000',
+   {kind:'heat',name:t('Verwarming/airco'),label:'Heating',icon:shortcutIcon('heating','heat'),color:'#FF8000',
     devices:build>=Pages.HEAT_BUILD?Pages.heatDevices(devices):[]},
    {kind:'weather',name:t('Weer'),label:'Weather',icon:shortcutIcon('weather','weather-clear-day'),color:'#FFCA24',
     available:forecast&&build>=190||today.length&&build>=128},
