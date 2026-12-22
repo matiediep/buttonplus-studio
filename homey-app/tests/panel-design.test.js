@@ -1315,6 +1315,18 @@ for(const edition of editions){
    (field,index)=>assert.ok(groups[index][4].includes(field),field));
   assert.ok(html.indexOf('data-template-energy-preview')>html.lastIndexOf('</details>'));
  });
+ test(edition+' asks for current solar power separately from daily production on every installation',()=>{
+  const {ui}=fixture();
+  const rows={children:[],append(node){this.children.push(node);},addEventListener(){}};
+  Object.assign(ui,{studioLanguage:'nl',catalog:{devices:[]},showStudioSourceIcons:()=>false,studioTrashIcon:()=>''});
+  ui.document.createElement=()=>({dataset:{},querySelectorAll:()=>[]});
+  ui.bindSolarTemplate({querySelector:()=>rows},{solar:[{},{}]},()=>{});
+  assert.equal(rows.children.length,2);
+  for(const row of rows.children){
+   assert.match(row.innerHTML,/data-solar-power><option value="">Kies het actuele vermogen van je zonnepanelen<\/option>/);
+   assert.match(row.innerHTML,/data-solar-today><option value="">Geen<\/option>/);
+  }
+ });
  test(edition+' defaults only an unconfigured energy grid to the available controller suggestion',async()=>{
   const {ui,p,pg}=fixture();
   Object.assign(ui,{studioLanguage:'nl',showStudioSourceIcons:()=>false,studioSourceController:()=>undefined,

@@ -1302,7 +1302,7 @@ function bindSolarTemplate(form,item,refresh){
   node.dataset.solarPower=installation.power||'';
   node.innerHTML=`
    ${pageTemplateField('Naam',`<input name="solar-name" data-solar-name maxlength="60" value="${esc(installation.name||'')}">`)}
-   ${pageTemplateField('Opwek nu',`<select name="solar-power" data-solar-power>${templateSourceOptions(energySourceChoices(power,installation.power),installation.power,'Kies een vermogenssensor')}</select>`)}
+   ${pageTemplateField('Opwek nu',`<select name="solar-power" data-solar-power>${templateSourceOptions(energySourceChoices(power,installation.power),installation.power,'Kies het actuele vermogen van je zonnepanelen')}</select>`)}
    ${pageTemplateField('Opwek vandaag',`<select name="solar-today" data-solar-today>${templateSourceOptions(energySourceChoices(today,installation.today),installation.today)}</select>`)}
    <button type="button" class="danger" data-solar-remove aria-label="${esc(studioT('Verwijderen'))}">${studioTrashIcon()}</button>`;
   rows.append(node);

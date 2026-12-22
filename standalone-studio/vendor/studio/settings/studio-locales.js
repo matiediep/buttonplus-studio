@@ -1136,6 +1136,7 @@ const StudioMessages = {
   "Zonne-installatie toevoegen": ["Add solar installation", "Ajouter une installation solaire", "Solaranlage hinzufügen", "Agregar instalación solar"],
   "Geef iedere zonne-installatie een naam.": ["Name each solar installation.", "Nommez chaque installation solaire.", "Nennen Sie jede Solaranlage.", "Nombra cada instalación solar."],
   "Kies unieke bronnen voor de zonnepanelen.": ["Select distinct solar sources.", "Choisissez des sources solaires distinctes.", "Wählen Sie verschiedene Solarquellen.", "Seleccione distintas fuentes solares."],
+  "Kies het actuele vermogen van je zonnepanelen": ["Select the current power output of your solar panels", "Choisissez la puissance actuelle de vos panneaux solaires", "Wähle die aktuelle Leistung deiner Solarmodule", "Selecciona la potencia actual de tus paneles solares"],
   "Opwek nu": ["Current output", "Production actuelle", "Stromausgang", "Producción actual"],
   "Opwek vandaag": ["Generated today", "Production du jour", "Heute erzeugt", "Generado hoy"],
   "Laadmodus": ["Charging mode", "Mode de charge", "Lademodus", "Modo de carga"],
