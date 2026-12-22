@@ -125,6 +125,7 @@ const StudioMessages = {
   "Lang": ["Long","Long","Lang","Larga"],
   "Knoptesten": ["Button tests","Tests des boutons","Tastentests","Pruebas de botones"],
   "Live testen": ["Live test","Test en direct","Live testen","Prueba en vivo"],
+  "ongebruikt": ["unused","inutilisée","ungenutzt","sin usar"],
   "Pagina": ["Page","Page","Seite","Página"],
   "Pagina-instellingen": ["Page settings","Réglages de la page","Seiteneinstellungen","Configuración de la página"],
   "Bestaande pagina kopiëren": ["Copy existing page","Copier une page existante","Vorhandene Seite kopieren","Copiar página existente"],

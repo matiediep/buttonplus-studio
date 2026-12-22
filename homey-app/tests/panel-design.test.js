@@ -231,6 +231,78 @@ for(const edition of editions){
   assert.deepEqual(Array.from(ui.editor.freeMulti[0]),[2,3]);
   assert.deepEqual(objects.map(o=>o.x),[5,140,0,135]);
  });
+ test(edition+' labels only pages outside the start page routes, including isolated cycles and renamed pages',()=>{
+  const {ui,p}=fixture();
+  ui.state.screens=[{id:'fixed',mainButtons:{actions:['none','none']}}];
+  p.pages=['a','b','c','d','e','f'].map(id=>({id,name:id.toUpperCase(),screen:'fixed',enabled:id!=='f',modules:[]}));
+  const [a,b,c,d,e]=p.pages;
+  p.startPageId=b.id;
+  b.navigation={3:{page:c.id,gesture:'longpress'},4:'f'};
+  c.navigation={7:a.id};
+  a.navigation={3:b.id};
+  d.navigation={3:e.id};
+  e.navigation={3:d.id};
+  const picker=()=>ui.designPagePicker(p,d);
+  assert.match(picker(),/selected>D \(ongebruikt\)<\/option>/);
+  assert.deepEqual([...picker().matchAll(/>(.) \(ongebruikt\)</g)].map(m=>m[1]),['D','E','F']);
+  assert.doesNotMatch(ui.panelStartPageField(p),/ongebruikt/);
+  const option={};
+  ui.page=()=>d;
+  ui.$=key=>key==='[data-compose-page]'?{selectedOptions:[option]}:null;
+  ui.panelPagesError=()=>null;
+  vm.runInContext("panelDesign.mode='page-settings'",ui);
+  ui.panelDesignChange({value:'Nieuw',hasAttribute:key=>key==='data-compose-title'});
+  assert.equal(option.textContent,'Nieuw (ongebruikt)');
+  assert.equal(d.name,'Nieuw');
+  c.navigation[8]='d';
+  assert.equal(picker().match(/ongebruikt/g).length,1);
+  delete c.navigation[8];
+  const options=p.pages.map(page=>({value:page.id}));
+  ui.$=key=>key==='[data-compose-page]'?{options}:null;
+  ui.choosePanelStartPage(p,d.id);
+  assert.equal(options[0].textContent,'A (ongebruikt)');
+  assert.equal(options[3].textContent,'Nieuw');
+  assert.equal(picker().match(/ongebruikt/g).length,4);
+ });
+ test(edition+' follows active sheets, physical gesture actions and device links but ignores parked bars',()=>{
+  const {ui,p,pg}=fixture();
+  ui.state.screens=[{id:'fixed',mainButtons:{actions:['none','none']}}];
+  pg.screen='fixed';
+  pg.parkedModules={2:'parked'};
+  pg.navigation={5:'orphan'};
+  ui.state.modules.push({id:'extra',doubleActions:['page|b','none']},{id:'parked',actions:['page|orphan','none']});
+  p.pages[1].screen='fixed';
+  p.pages[1].deviceLinks=[null,null,{page:'lamp',device:'light'}];
+  p.pages.push({id:'sheet',buttonSheetOf:'a',name:'Blad',enabled:true,modules:['extra',null]},
+   {id:'lamp',name:'Lamp',templateId:'lights',enabled:true,devices:[{id:'light'}]},
+   {id:'orphan',name:'Los',enabled:true,modules:[]});
+  ui.state.pageTemplates.push({id:'lights',kind:'lamp',name:'Lamp'});
+  const html=ui.designPagePicker(p,pg);
+  assert.doesNotMatch(html,/Blad|Lamp \(ongebruikt\)|Zolder \(ongebruikt\)/);
+  assert.match(html,/Los \(ongebruikt\)/);
+  assert.equal(html.match(/ongebruikt/g).length,1);
+ });
+ test(edition+' follows a component switch and the fixed page action on its replacement bar',()=>{
+  const {ui,p,pg}=fixture();
+  pg.screen='stop';
+  ui.state.screens=[{id:'stop',mainButtons:{actions:['none','none']}}];
+  ui.state.modules[0].tripleActions=['switch|part','none'];
+  ui.state.modules.push({id:'replacement',actions:['page|b','none']});
+  ui.state.pageTemplates.push({id:'swap',kind:'switch',modules:['replacement',null]});
+  p.pages.push({id:'part',name:'Wissel',templateId:'swap',enabled:true});
+  assert.doesNotMatch(ui.designPagePicker(p,pg),/ongebruikt/);
+  pg.navigation={3:{page:'b',gesture:'triple'}};
+  assert.match(ui.designPagePicker(p,pg),/Wissel \(ongebruikt\)/);
+ });
+ test(edition+' counts previous and next actions unless a navigation link replaces them',()=>{
+  const {ui,p,pg}=fixture();
+  p.pages.push({id:'c',name:'Derde',enabled:true,modules:[],screen:'stop'});
+  ui.state.screens=[{id:'stop',mainButtons:{actions:['none','none']}}];
+  p.pages[1].screen='stop';
+  assert.doesNotMatch(ui.designPagePicker(p,pg),/ongebruikt/);
+  pg.navigation={1:'b'};
+  assert.match(ui.designPagePicker(p,pg),/Derde \(ongebruikt\)/);
+ });
  test(edition+' provides the same navigation on the panel and inside its editors',()=>{
   const {ui,p,pg}=fixture();
   for(const inside of [false,true]){

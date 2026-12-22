@@ -114,6 +114,14 @@ function panelStartPageField(p){
 function choosePanelStartPage(p,id){
  if(!p||DevicePages.startPage(p,state)?.id===id||!DevicePages.navigable(state,p).some(pg=>pg.id===id))return;
  p.startPageId=id;
+ const picker=$('[data-compose-page]');
+ if(picker){
+  const reached=reachableDesignPages(p);
+  for(const option of picker.options){
+   const pg=p.pages.find(item=>item.id===option.value);
+   if(pg)option.textContent=designPageLabel(pg,reached);
+  }
+ }
  panelPreviewPages.delete(p.id);
  resetPreviewHistory(p,true);
  mark();
@@ -1014,11 +1022,62 @@ function panelInspector(p,pg,editable){
   ${index>=0&&!design&&template?designGestures(panelLinkControls(p,pg,part)):''}`;
 }
 
+/** Walk mounted controls from Home once per page, including indirect routes and extra button sheets. */
+function reachableDesignPages(p){
+ const home=DevicePages.startPage(p,state);
+ const reached=new Set();
+ if(!home)return reached;
+ const pages=new Map(p.pages.filter(pg=>pg.enabled).map(pg=>[pg.id,pg]));
+ const order=DevicePages.navigable(state,p);
+ const keys=DevicePages.navigationKeys(p);
+ reached.add(home.id);
+ for(const id of reached){
+  const pg=pages.get(id);
+  const fixed=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
+  const layout=fixed&&pg.templateId?DevicePages.applyFixed(state,{...p,pages:[pg]}).pages[0]:pg;
+  const controls=fixed?[layout.screen&&state.screens.find(item=>item.id===layout.screen)?.mainButtons,
+   ...(layout.modules||[]).map(id=>id&&state.modules.find(item=>item.id===id))]:[];
+  const position=pg.buttonSheetOf?order.findIndex(page=>page.id===pg.buttonSheetOf):order.indexOf(pg);
+  const follow=target=>{
+   if(DevicePages.canConnect(state,pg,pages.get(target)))reached.add(target);
+  };
+  if(p.count&&!pg.buttonSheetOf)for(const sheet of DevicePages.buttonSheets(p,pg)){
+   if(sheet.buttonSheetOf&&sheet.enabled)reached.add(sheet.id);
+  }
+  for(const [index,key] of keys.entries()){
+   const link=DevicePages.activeNavigationEntry(state,p,pg,key);
+   if(link)follow(link.page);
+   else if(pg.deviceLinks?.[key-1])follow(pg.deviceLinks[key-1].page);
+   if(!fixed||index<2&&pg.buttonSheetOf)continue;
+   const buttons=controls[index>>1],side=index%2;
+   if(index>=2&&!buttons)continue;
+   for(const gesture of DevicePages.navigationGestures){
+    if(gesture===link?.gesture)continue;
+    const action=!buttons&&gesture==='click'&&!link?DevicePages.defaultMainPageAction(pg,side):
+     ButtonFaces.action(buttons,side,gesture);
+    if(action==='next'||action==='previous'){
+     if(position>=0)follow(order[(position+(action==='next'?1:-1)+order.length)%order.length].id);
+    }else if(action.startsWith('switch|'))follow(DevicePages.switchTarget(state,p,pg,key,gesture,action)?.id);
+    else if(action.startsWith('page|'))follow(ButtonFaces.pageTarget(action));
+   }
+  }
+ }
+ return reached;
+}
+
+/** Limit the usage hint to the page picker, including inline title edits. */
+function designPageLabel(pg,reached){
+ return reached.has(pg.id)||panelDesign.draft?.page===pg?pg.name:pg.name+' ('+studioT('ongebruikt')+')';
+}
+
 /** Page navigation belongs to the preview, including inside the two detailed editors. */
 function designPagePicker(p,pg){
  // A new module already owns its settings before its template enters the saved design.
  const template=panelDesign.draft?.page===pg?panelDesign.draft.template:pg.templateId&&DevicePages.resolve(state,pg.templateId);
- const options=p.pages.filter(q=>!q.buttonSheetOf).map(q=>actionOption(q.id,q.name,pg.buttonSheetOf||pg.id)).join('');
+ const reached=reachableDesignPages(p);
+ const choices=p.pages.filter(q=>!q.buttonSheetOf);
+ if(panelDesign.draft?.page===pg)choices.push(pg);
+ const options=choices.map(q=>actionOption(q.id,designPageLabel(q,reached),pg.buttonSheetOf||pg.id)).join('');
  return `<div class="compose-picker">
   <label>${studioT('Pagina')}<select data-compose-page>${options}</select></label>
   ${panelDesign.mode==='sample'?'':`<button type="button" class="compose-add" data-action="compose-add"
@@ -1781,7 +1840,7 @@ function panelDesignPreview(p,pg,editable){
  const separateButton=editor?.defaultButton&&!editor.inlinePageButton;
  const tools=!draft&&mode==='edit'?(editable||separateButton?panelObjectControls():selectedPanelLink(p,pg)?panelLinkTools():''):'';
  const preview=separateButton?defaultButtonPreview():draft?deviceHTML(p,draft.page):detail||!editable?deviceHTML(p,pg,false,detail):panelCanvas(p,pg);
- return `${draft?designPagePicker({...p,pages:[...p.pages,draft.page]},draft.page):designPagePicker(p,pg)}
+ return `${designPagePicker(p,draft?.page||pg)}
    <div class="previewwrap" data-compose-canvas ${draft||mode==='template-settings'?'inert':''}>${preview}</div>
    ${(mode==='edit'||mode==='page-settings')&&(!detail||coverDetailCursor(p,pg))&&!separateButton?panelTestBar(p,pg):''}
    ${draft?'':detail?`<div class="compose-foot">${cmd('end-test','← '+studioT('Terug'))}</div>`:tools?`<div class="compose-foot">${tools}</div>`:''}`;
@@ -2191,7 +2250,7 @@ function panelDesignChange(input){
   const caption=$('#app .compose-inspector > .compose-caption '+(editor?.defaultButton&&!editor.inlinePageButton?'small':'h2'));
   if(caption)caption.textContent=name;
   const option=$('[data-compose-page]')?.selectedOptions?.[0];
-  if(option)option.textContent=name;
+  if(option)option.textContent=draft?name:designPageLabel(target,reachableDesignPages(p));
   const preview=$('[data-compose-canvas] [data-compose-preview-title]');
   if(preview)preview.textContent=name;
   if(!draft)mark();
