@@ -2047,6 +2047,38 @@ for(const edition of editions){
    assert.doesNotMatch(group.innerHTML,/data-reset-appearance>/);
   }
  });
+ test(edition+' previews choosing and resetting all heating icons without leaving Appearance',()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'heating',kind:'heat',name:'Verwarming'};
+  pg.templateId=model.id;
+  ui.state.pageTemplates.push(model);
+  const canvas={},events={},controls={};
+  const group={isConnected:true,addEventListener:(name,fn)=>{controls[name]=fn;},querySelector:()=>null};
+  const form={hasAttribute:()=>true,elements:{namedItem:()=>({value:model.kind,addEventListener(){}})},
+   addEventListener:(name,fn)=>{events[name]=fn;},dispatchEvent:event=>events[event.type](event),
+   closest:()=>({querySelector:()=>canvas}),querySelector:q=>q==='[data-template-appearance]'?group:
+    q==='.compose-apply'?{querySelector:()=>({})}:null};
+  ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
+  Object.assign(ui,{Event,ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,
+   palettePickerField:()=>'',openIconPicker:(_,choose)=>choose('bolt'),mountDesignKeys(){},
+   deviceHTML:()=>{
+    const style=DevicePages.templateStyle(ui.previewDeviceTemplate(p,pg,false,false),ui.state);
+    return [DevicePages.heatOverviewButtonFace(style),...[true,false].map(active=>
+     DevicePages.heatModeFace('eco',active,style))].map(face=>face.icon);
+   }});
+  vm.runInContext("panelDesign={mode:'edit',moduleTab:'look',slot:-1}",ui);
+  ui.bindDesignOptions();
+  const original=ui.deviceHTML();
+  for(const [index,key] of ['icon','iconOn','iconOff'].entries()){
+   const click=reset=>controls.click({target:{closest:q=>q.includes('reset')===reset?
+    {dataset:{appearanceIcon:key,resetAppearanceIcon:key}}:null}});
+   click(false);
+   assert.deepEqual(canvas.innerHTML,original.map((icon,i)=>i===index?'bolt':icon));
+   click(true);
+   assert.deepEqual(canvas.innerHTML,original);
+   assert.equal(model.appearance,undefined);
+  }
+ });
  test(edition+' previews covering text immediately and saves it only for the edited page',async()=>{
   const {ui,p,pg}=fixture();
   const model={id:'covers',kind:'cover',name:'Raambekleding'};
