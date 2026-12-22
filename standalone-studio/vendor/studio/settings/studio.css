@@ -2382,12 +2382,17 @@ dialog.panel-exit::backdrop{background:#112a2666}
 
 /* Page reuse keeps the search and name visible while browsing panel groups. */
 #modal:has(#copy-page-form){width:min(980px,calc(100% - 24px));max-width:none}
-#modal:has(#copy-page-form) .modalbody{padding:0;max-height:none;overflow:hidden}
+/* Keep the destination prominent above the scrollable source panels. */
+#modal[open]:has(#copy-page-form){display:flex;flex-direction:column}
+#modal:has(#copy-page-form) .modalhead{flex:none;gap:14px}
+#modal:has(#copy-page-form) .modalhead>div{min-width:0;overflow-wrap:anywhere}
+#modal:has(#copy-page-form) .modalhead p{font-size:clamp(1.5rem,3vw,1.875rem);font-weight:700;line-height:1.2;color:var(--green)}
+#modal:has(#copy-page-form) .modalbody{display:flex;flex-direction:column;padding:0;max-height:none;overflow:hidden}
 #copy-page-form{display:flex;flex-direction:column;height:min(720px,74dvh);min-height:0}
 #copy-page-form input[type=search]{margin:14px 20px;width:calc(100% - 40px);padding:10px 12px;border:1px solid #c9d8d2;border-radius:9px}
 #copy-page-form [hidden]{display:none}
 .copy-page-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 16px;background:#f4f7f6}
-.copy-page-list h3{position:sticky;top:0;z-index:1;background:#f4f7f6;margin:0;padding:14px 0 10px;font-size:16px}
+.copy-page-list h3{position:sticky;top:0;z-index:1;background:#f4f7f6;margin:0;padding:14px 0 10px;font-size:clamp(1.25rem,2.4vw,1.5rem);font-weight:700;line-height:1.25;overflow-wrap:anywhere;color:var(--green)}
 .copy-page-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));gap:10px}
 .copy-page-grid>button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;min-width:0;padding:10px 6px;border:1px solid #cfddd7;font-size:14px;overflow-wrap:anywhere}
 .copy-page-grid>button:hover{border-color:var(--green)}
