@@ -813,8 +813,17 @@ function bindTemplateSourceSelect(select,currentSource=select.value) {
  update();
 }
 
-/** Keep the forecast and radar choices independent in the source inspector. */
-function weatherTemplateEditor(){
+/** Map the actual key assignment to its settings, including remapped and station-only keys. */
+function weatherSourceSection(item,selection){
+ if(!(selection?.slot>=0))return 'forecast';
+ const p=panel(),button=DevicePages.navigationKeys(p)[selection.slot];
+ const key=WeatherTemplates.pageKeys(p,item).find(entry=>entry.button===button&&entry.gesture==='click');
+ if(key?.labelId==='local'||key?.id==='history'&&item.localStation)return 'current';
+ return key?.labelId==='radar'?'radar':'forecast';
+}
+
+/** Keep the forecast, station and radar choices independent in the source inspector. */
+function weatherTemplateEditor(initialSection='forecast'){
  const source=key=>`<div class="weather-location">
   <button type="button" data-weather-page-source="${key}">${esc(studioT(key==='forecast'?'Kies weerbron voor voorspellingen':'Kies een weerbron'))}</button>
   <span data-weather-page-source-name="${key}"></span><span data-weather-page-source-origin="${key}"></span></div>`;
@@ -831,7 +840,7 @@ function weatherTemplateEditor(){
   ${layout('forecast','Indeling voorspellingsscherm',WeatherTemplates.layouts.filter(choice=>choice.forecastPage),true)}
   <p data-weather-horizon-note hidden>${studioT('Voor de horizonindeling heeft de weerbron de actuele temperatuur en weersituatie nodig.')}</p></div>`;
  const radar=`<div class="weather-source-fields">${source('radar')}${layout('radar','Indeling regenradar',WeatherTemplates.available({radar:true}))}</div>`;
- return screenEditorSections('weather-source',[['forecast','Weersvoorspelling',forecast],['current','Actuele weersgegevens',current],['radar','Regenradar',radar]])+`
+ return screenEditorSections('weather-source',[['forecast','Weersvoorspelling',forecast],['current','Actuele weersgegevens',current],['radar','Regenradar',radar]],{initialSection})+`
  <div class="page-template-preview" data-weather-template-preview aria-hidden="true"></div>`;
 }
 
@@ -867,7 +876,8 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
  const today=form.elements.namedItem('weather-today');
  const forecastLayout=form.elements.namedItem('weather-forecast');
  const radarLayout=form.elements.namedItem('weather-radar');
- let preview;
+ const sectionViews={radar:'radar',current:'local',forecast:'today'};
+ let preview=sectionViews[container.querySelector('details[open]')?.dataset?.screenSection];
  forecastLayout.value=item.forecastLayout||'';
  radarLayout.value=item.radarLayout||'rain-next-chart';
  const kind=form.elements.namedItem('kind');
@@ -910,8 +920,14 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
  const draw=()=>{
   const template={id:'weather-preview',kind:'weather',weatherActions:item.weatherActions,appearance:readAppearance('weather'),...read()};
   const active=WeatherTemplates.pageViews(template).some(tab=>tab.id===preview)?preview:undefined;
-  container.querySelector('[data-weather-template-preview]').innerHTML=
-   weatherPagePreview(panel()||{count:3},{id:template.id},template,true,false,active);
+  const target=container.querySelector('[data-weather-template-preview]');
+  target.innerHTML=weatherPagePreview(panel()||{count:3},{id:template.id},template,true,false,active);
+  // Paint from the saved fields first. Only the displayed measurements need live values.
+  if(catalog.selectiveLive&&!catalog.complete){
+   const readings=new Set([...target.querySelectorAll('[data-preview-source]')].map(node=>node.dataset.previewSource));
+   const missing=[...readings].filter(source=>source&&capabilityFor({source})?.value===undefined);
+   if(missing.length)void refreshControllerValues(missing).catch(()=>{});
+  }
  };
  const update=()=>{
   if(form.id==='compose-source-form')form.dispatchEvent(new Event('source-update'));
@@ -975,7 +991,7 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
  for(const section of container.querySelectorAll('details[data-screen-section]')){
   section.addEventListener('toggle',()=>{
    if(!section.open)return;
-   const view={radar:'radar',current:'local',forecast:'today'}[section.dataset.screenSection];
+   const view=sectionViews[section.dataset.screenSection];
    if(preview!==view){preview=view;draw();}
   });
  }
@@ -1647,7 +1663,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
   .filter(([key])=>!wastePage||key==='waste').filter(([key])=>['fixed','switch','pin',item.kind].includes(key)||modulePageKinds.includes(key)&&key!=='charger'||
   key==='charger'&&(chargers.length||existing?.kind==='charger')).map(([key,name])=>`<option value="${key}" ${item.kind===key?'selected':''}>${studioT(key==='lamp'&&item.deviceType==='socket'?'Slimme stekkers':key==='lamp'&&item.deviceType==='room'?'Kamers':name)}</option>`).join('');
  const sources={
-  weather:()=>weatherTemplateEditor(),
+  weather:()=>weatherTemplateEditor(weatherSourceSection(item,host?.selection)),
   energy:()=>energyTemplateEditor(item),
   waste:()=>wasteSourceFields(item,wasteChoices,host,!!wastePage),
   charger:()=>pageTemplateField('PowerWizard',`<select name="charger-device">
@@ -4267,7 +4283,9 @@ async function mountModuleSource(host){
  const current=()=>host.isConnected&&page()===pg&&panel()===target&&host.selection===panelDesign;
  try{
   const savedList=!draft&&pg.devices?.length&&!moduleSourceKinds.includes(template.kind)&&template.kind!=='incidents';
-  const choiceCatalog=savedList||template.kind==='incidents'?catalog:await editorDeviceChoices(template.kind);
+  // Existing weather sources include their field definitions. Only the picker needs all devices.
+  const savedWeather=template.kind==='weather'&&(template.forecast||template.localStation||template.radar);
+  const choiceCatalog=savedList||savedWeather||template.kind==='incidents'?catalog:await editorDeviceChoices(template.kind);
   if(!choiceCatalog){
    if(current())finishModuleSource(host);
    return;

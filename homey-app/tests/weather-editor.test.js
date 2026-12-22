@@ -28,7 +28,7 @@ for(const edition of editions)test(edition+' retains independent weather binding
  for(const file of ['weather-templates-ui','device-pages-ui'])
   vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),context,{filename:file});
  context.weatherPagePreview=()=>'';
- const field=name=>({name,value:name==='kind'?'weather':'',options:[],selectedOptions:[],parentElement:{},addEventListener(){}});
+ const field=name=>({name,querySelectorAll:()=>[],value:name==='kind'?'weather':'',options:[],selectedOptions:[],parentElement:{},addEventListener(){}});
  const container={querySelector:field,querySelectorAll:()=>[],addEventListener(type,fn){this[type]=fn;}};
  const form={id:'compose-source-form',isConnected:true,elements:{namedItem:field},querySelector:()=>container,addEventListener(){},dispatchEvent(){}};
  const open=async key=>{
@@ -60,6 +60,18 @@ for(const edition of editions)test(edition+' retains independent weather binding
  assert.doesNotMatch(await open('forecast'),/value="open-meteo" selected|data-use-weather-page-source/);
  assert.equal(binding.read().forecast,confirmed);
  dialog.close();
+ const live=[];
+ context.refreshControllerValues=async sources=>live.push([...sources]);
+ context.capabilityFor=({source})=>source==='station|measure_temperature'?{value:0}:undefined;
+ context.catalog.complete=false;
+ const visible=['station|measure_temperature','station|measure_wind_strength','station|measure_wind_strength'];
+ container.querySelector=selector=>selector==='details[open]'?{dataset:{screenSection:'current'}}:
+  selector==='[data-weather-template-preview]'?{querySelectorAll:()=>visible.map(previewSource=>({dataset:{previewSource}}))}:field(selector);
+ context.weatherPagePreview=(_p,_pg,_template,_compact,_interactive,view)=>{assert.equal(view,'local');return '';};
+ context.bindWeatherTemplateEditor(form,{id:'existing',forecast,localStation},()=>({}));
+ assert.deepEqual(live,[['station|measure_wind_strength']]);
+ context.catalog.complete=true;
+ context.weatherPagePreview=()=>'';
  const stationOnly=context.bindWeatherTemplateEditor(form,{id:'existing',localStation},()=>({}));
  assert.equal(stationOnly.read().forecast,null);
  assert.equal(stationOnly.read().localStation,localStation);
