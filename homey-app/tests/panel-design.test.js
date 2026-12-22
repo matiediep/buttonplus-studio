@@ -1231,6 +1231,9 @@ for(const edition of editions){
     assert.match(html,/aria-pressed="true">Instellingen<[^]*data-screen-section="source" open>[^]*<summary>Laadpaal<[^]*data-compose-devices/);
     assert.doesNotMatch(html,/data-value="source"|data-compose-options/);
    }
+   const preview=ui.panelDesignPreview(p,pg,true);
+   assert.match(preview,/data-compose-page[^]*compose-add/);
+   assert.equal(preview.includes('compose-screen-settings'),!ui.inlinePageSettings(draft.template),kind);
    assert.equal(draft.template.kind,kind);
    assert.equal(draft.page.templateId,draft.template.id);
    assert.ok(ui.panelInspector(p,pg,true).includes('data-compose-devices="'+label+'"'));

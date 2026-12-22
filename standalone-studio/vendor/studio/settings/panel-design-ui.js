@@ -1007,6 +1007,8 @@ function panelInspector(p,pg,editable){
 
 /** Page navigation belongs to the preview, including inside the two detailed editors. */
 function designPagePicker(p,pg){
+ // A new module already owns its settings before its template enters the saved design.
+ const template=panelDesign.draft?.page===pg?panelDesign.draft.template:pg.templateId&&DevicePages.resolve(state,pg.templateId);
  const options=p.pages.filter(q=>!q.buttonSheetOf).map(q=>actionOption(q.id,q.name,pg.buttonSheetOf||pg.id)).join('');
  return `<div class="compose-picker">
   <label>${studioT('Pagina')}<select data-compose-page>${options}</select></label>
@@ -1016,7 +1018,7 @@ function designPagePicker(p,pg){
     <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9L13 2Zm0 0v7h7"/>
     <path d="M8.5 15h7M12 11.5v7" stroke-width="2.2"/>
    </svg></button>
-   ${!pg.templateId||inlinePageSettings(DevicePages.resolve(state,pg.templateId))?'':designSettingsButton(false)}`}
+   ${!pg.templateId||inlinePageSettings(template)?'':designSettingsButton(false)}`}
  </div>${buttonSheetControls(p,pg)}`;
 }
 
