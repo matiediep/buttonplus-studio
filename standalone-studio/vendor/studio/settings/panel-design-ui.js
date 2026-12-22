@@ -148,7 +148,8 @@ function panelChangeCount(){
  if(!panelSession||view!=='config')return 0;
  const source=$('#app [data-compose-devices]');
  const name=$('#app [data-compose-title]');
- const renaming=name&&name.value.trim()!==name.defaultValue;
+ const label=panelDesign.mode==='page-settings'&&$('#app [data-sheet-label]');
+ const renaming=name&&name.value.trim()!==name.defaultValue||label&&label.value.trim()!==label.defaultValue;
  return Math.max(0,designRevision-lastSavedRevision)+Number(Boolean(
   renaming||inlineDesignChanged()||panelDesign.draft||panelDesign.pending||source?.sourceChanged?.()));
 }
@@ -607,23 +608,41 @@ function hasTemplateSettingsTab(template){
 /** Use the generated face so the picker shows the same icon and colours as the panel. */
 function sheetAppearanceFields(p,pg){
  const style=pg.buttonSheetAppearance;
- const face=DevicePages.shortcutFace(state,p,pg,DevicePages.navigationKeys(p).at(-2));
+ // Get the automatic counter for the placeholder even when a caption is saved.
+ const automatic=style?.label?{...pg,buttonSheetAppearance:{...style,label:''}}:pg;
+ const face=DevicePages.shortcutFace(state,p,automatic,DevicePages.navigationKeys(p).at(-2));
  const icon=`<div class="field"><span>${studioT('Icoon')}</span><div class="row">
   <button type="button" class="icon-value-picker" data-action="compose-sheet-icon" aria-haspopup="dialog">
   ${iconImage(face.icon,face.color)} ${studioT('Icoon wijzigen')}</button>
   ${style?.icon?panelCommand('sheet-reset',studioT('Standaardicoon herstellen')):''}</div></div>`;
- const fields=icon+
+ const label=`<label class="field"><span>${studioT('Tekst boven icoon')}</span>
+  <input data-sheet-label value="${esc(style?.label||'')}" placeholder="${esc(face.label)}">
+  <small>${studioT('Laat leeg om het paginanummer te tonen.')}</small></label>`;
+ const fields=label+icon+
   paletteColorField(studioT('Icoonkleur'),'data-sheet-color="colorId"',style?.colorId,studioT('Standaard'),'#91BAFF')+
   paletteColorField(studioT('Tekstkleur'),'data-sheet-color="labelColorId"',style?.labelColorId,studioT('Standaard'),
    ColorPalette.fieldColor(state,p,'mainColor','#FFD35F'));
  return screenEditorSections('sheet-style',[['appearance','Weergave',fields]],{openFirst:!!panelDesign.sheetStyleOpen});
 }
 
-/** Apply a picker result only to the active parent and keep both sections open after redraw. */
+/** Preview the caption as plain text without redrawing the field or losing keyboard focus. */
+function previewSheetLabel(input){
+ let text=input.value.normalize('NFC').trim();
+ if(DevicePages.shortcutLabel(text)!==text){
+  input.value=input.dataset.lastValid??input.defaultValue;
+  text=input.value.normalize('NFC').trim();
+  toast(studioT('Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder emoji of regeleinden.'));
+ }else input.dataset.lastValid=input.value;
+ const preview=$('[data-compose-canvas] [data-action="compose-next-sheet"] .mini-top');
+ if(preview)preview.textContent=text||input.placeholder;
+ return text;
+}
+
+/** Commit one shared caption or picker result and preserve both open sections. */
 function setSheetAppearance(pg,key,value){
  if(page()!==pg||panelDesign.mode!=='page-settings'||pg.templateId||pg.buttonSheetOf||
-    DevicePages.buttonSheets(panel(),pg).length<2||!['icon','colorId','labelColorId'].includes(key))return;
- if(value&&(key==='icon'?!IconLibrary.get(value)||IconLibrary.isMulticolor(value):!ColorPalette.resolve(state,value)))return;
+    DevicePages.buttonSheets(panel(),pg).length<2||!['label','icon','colorId','labelColorId'].includes(key))return;
+ if(value&&key!=='label'&&(key==='icon'?!IconLibrary.get(value)||IconLibrary.isMulticolor(value):!ColorPalette.resolve(state,value)))return;
  if((pg.buttonSheetAppearance?.[key]||'')===value)return;
  const style={...pg.buttonSheetAppearance};
  if(value)style[key]=value;
@@ -632,6 +651,7 @@ function setSheetAppearance(pg,key,value){
  else delete pg.buttonSheetAppearance;
  panelDesign.navigationOpen=panelDesign.sheetStyleOpen=true;
  mark();
+ if(key==='label')return;
  render();
  const selector=key==='icon'?'[data-action="compose-sheet-icon"]':'[data-sheet-color="'+key+'"]';
  const field=$(selector);
@@ -2080,6 +2100,11 @@ function panelDesignChange(input){
   });
  }
  const p=panel(),pg=page(),value=input.value;
+ if(input.hasAttribute('data-sheet-label')){
+  const text=previewSheetLabel(input);
+  input.defaultValue=input.value=text;
+  return setSheetAppearance(pg,'label',text);
+ }
  if(input.hasAttribute('data-sheet-color'))return setSheetAppearance(pg,input.dataset.sheetColor,value);
  if(input.hasAttribute('data-compose-sheets')){
   const enable=input.checked;

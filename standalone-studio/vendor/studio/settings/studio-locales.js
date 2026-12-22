@@ -1,5 +1,7 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Tekst boven icoon": ["Text above icon", "Texte au-dessus de l’icône", "Text über dem Symbol", "Texto sobre el icono"],
+  "Laat leeg om het paginanummer te tonen.": ["Leave blank to show the page number.", "Laissez vide pour afficher le numéro de page.", "Leer lassen, um die Seitenzahl anzuzeigen.", "Deja el campo vacío para mostrar el número de página."],
   "Knopblad verwijderen": ["Delete button sheet", "Supprimer le volet de boutons", "Tastenblatt löschen", "Eliminar hoja de botones"],
   "Knopblad verwijderen?": ["Delete button sheet?", "Supprimer le volet de boutons ?", "Tastenblatt löschen?", "¿Eliminar la hoja de botones?"],
   "Weet je zeker dat je knopblad ⟦0⟧ van ‘⟦1⟧’ met alle knoppen wilt verwijderen?": ["Are you sure you want to delete button sheet ⟦0⟧ of “⟦1⟧” and all its buttons?", "Voulez-vous vraiment supprimer le volet ⟦0⟧ de « ⟦1⟧ » avec tous ses boutons ?", "Möchtest du Tastenblatt ⟦0⟧ von „⟦1⟧“ mit allen Tasten wirklich löschen?", "¿Quieres eliminar la hoja de botones ⟦0⟧ de «⟦1⟧» con todos sus botones?"],

@@ -626,6 +626,7 @@ for(const edition of editions){
   assert.doesNotMatch(fields(),/data-sheet-color/);
   ui.changeButtonSheets(p,pg,'enable');
   const root=ui.page(),child=p.pages.at(-1),key=DevicePages.navigationKeys(p).at(-2);
+  assert.match(fields(),/Tekst boven icoon[^]*data-sheet-label value="" placeholder="1 \/ 2"/);
   assert.match(fields(),/<summary>Weergave<[^]*compose-sheet-icon[^]*Icoonkleur[^]*Tekstkleur/);
   const face=page=>DevicePages.shortcutOptions(ui.state,p,page,key);
   assert.equal(face(child).icon,'next');
@@ -650,6 +651,45 @@ for(const edition of editions){
   color('labelColorId','');
   assert.equal(root.buttonSheetAppearance,undefined);
   assert.equal(face(child).icon,'next');
+ });
+ test(edition+' previews one optional caption on every sheet and restores the counter when cleared',()=>{
+  const {ui,p,pg}=fixture();
+  ui.pageId=pg.id;
+  ui.page=()=>p.pages.find(page=>page.id===ui.pageId);
+  ui.selectPage=id=>{ui.pageId=id;};
+  ui.changeButtonSheets(p,pg,'enable');
+  const root=ui.page(),child=p.pages.at(-1),key=DevicePages.navigationKeys(p).at(-2);
+  const label=page=>DevicePages.shortcutFace(ui.state,p,page,key).label;
+  const preview={};
+  ui.$=selector=>selector.endsWith('.mini-top')?preview:null;
+  const input={value:' Méér ',placeholder:'1 / 2',defaultValue:'',dataset:{},hasAttribute:k=>k==='data-sheet-label'};
+  ui.previewSheetLabel(input);
+  assert.equal(preview.textContent,'Méér');
+  assert.equal(label(root),'1 / 2');
+  ui.panelDesignChange(input);
+  assert.equal(label(root),'Méér');
+  assert.equal(label(child),'Méér');
+  assert.equal(child.buttonSheetAppearance,undefined);
+  assert.equal(DevicePages.shortcutFace(ui.state,p,p.pages[1],key),undefined);
+  input.value='é'.repeat(12);
+  ui.panelDesignChange(input);
+  assert.equal(label(child),input.value);
+  const invalid=JSON.parse(JSON.stringify(ui.state));
+  const warnings=[];
+  ui.toast=message=>warnings.push(message);
+  for(const value of ['é'.repeat(13),'Meer😀','a\nb']){
+   invalid.panels[0].pages[0].buttonSheetAppearance.label=value;
+   assert.equal(DevicePages.check(invalid),'Ongeldig knopblad.');
+   input.value=value;
+   ui.previewSheetLabel(input);
+   assert.equal(input.value,'é'.repeat(12));
+  }
+  assert.equal(warnings.length,3);
+  input.value=' ';
+  ui.panelDesignChange(input);
+  assert.equal(root.buttonSheetAppearance,undefined);
+  assert.equal(preview.textContent,'1 / 2');
+  assert.equal(label(child),'2 / 2');
  });
  test(edition+' keeps More selected for single presses until another key is selected',async()=>{
   const {ui,p,pg}=fixture();
