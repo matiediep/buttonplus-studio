@@ -515,10 +515,13 @@ async function run() {
                      buttonSheetAppearance:{icon:'sun',colorId:'soft-green',labelColorId:'soft-red'}},
                     sheet('second','new-top','new-middle'),sheet('third','new-top','middle'),{...other,modules:[null,null,null]}
                 ]}]};
-            for(const [edition,compile] of compilers.entries()){
+            for(const [edition,compile] of compilers.entries())for(const caption of ['', 'Meer']){
                 const current={info:{...hardware.info,firmware:'0.3.371'}};
+                const appearance=group.panels[0].pages[0].buttonSheetAppearance;
+                if(caption)appearance.label=caption;
+                else delete appearance.label;
                 const {wire}=await compile(group,'a',current);
-                const token=Buffer.of(22+edition,0,0,0);
+                const token=Buffer.of(22+2*edition+Number(Boolean(caption)),0,0,0);
                 assert.equal((await call('S',Buffer.concat([token,wire])))[0],0);
                 assert.equal((await call('C',token))[4],0);
                 await edge(1,2,10);
@@ -529,7 +532,7 @@ async function run() {
                     assert.equal(next[1],require('../../homey-app/lib/native/catalog.json').icons.indexOf('sun'));
                     assert.equal(next.subarray(3,6).toString('hex'),'7f9e87');
                     assert.equal(next.subarray(7).toString('hex'),'b87570');
-                    assert.equal(next[6],49+index);
+                    assert.equal(next[6],caption?caption.charCodeAt(0):49+index);
                     await click(7);
                 }
                 await expectLayout(1,'Base',['top','middle']);

@@ -2212,7 +2212,7 @@
     const index=sheets.findIndex(item=>item.id===page.id);
     // Resolve the shared appearance once per face for both Studio and the native compiler.
     const style=sheets[0].buttonSheetAppearance;
-    return {page:sheets[(index+1)%sheets.length].id,label:(index+1)+' / '+sheets.length,icon:style?.icon||'next',
+    return {page:sheets[(index+1)%sheets.length].id,label:style?.label||((index+1)+' / '+sheets.length),icon:style?.icon||'next',
      color:palette.fieldColor(state,style,'color','#91BAFF'),
      labelColor:palette.fieldColor(state,style,'labelColor',palette.fieldColor(state,panel,'mainColor','#FFD35F'))};
    }
@@ -2637,7 +2637,8 @@
     const style=page.buttonSheetAppearance;
     if(style!==undefined&&(page.templateId||page.buttonSheetOf!==undefined||!style||typeof style!=='object'||
        Array.isArray(style)||Object.entries(style).some(([key,value])=>typeof value!=='string'||
-        (key==='icon'?!icons.get(value)||icons.isMulticolor(value):
+        (key==='label'?!string(value,shortcutTextLimit)||shortcutLabel(value)!==value:
+         key==='icon'?!icons.get(value)||icons.isMulticolor(value):
          !['colorId','labelColorId'].includes(key)||!palette.resolve(state,value)))))
      return 'Ongeldig knopblad.';
     if(page.buttonSheetOf!==undefined){
