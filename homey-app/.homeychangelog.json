@@ -257,5 +257,10 @@
     "en": "Transfer album artwork and MQTT images in one binary upload with panel firmware 0.3.363. Control mute for a Sonos group from the panel. Studio shares duplicate images between design versions and reuses cached favourite artwork.",
     "nl": "Verstuur albumhoezen en MQTT-afbeeldingen in één keer met paneelfirmware 0.3.363. Demp een Sonos-groep vanaf het paneel. Studio deelt gelijke afbeeldingen tussen ontwerpversies en hergebruikt de afbeeldingen van favorieten.",
     "fr": "Avec le micrologiciel 0.3.363, transférez les pochettes et les images MQTT en un seul envoi. Coupez le son d’un groupe Sonos depuis le panneau. Studio partage les images identiques entre les versions et réutilise les images des favoris."
+  },
+  "0.1.763": {
+    "en": "Updated editor design. Test button presses, copy pages between panels and set page-wide actions for lighting, audio and coverings. With firmware 0.3.379, Wi-Fi checks for a stronger access point at 05:00 and stays connected if none qualifies.",
+    "nl": "Aangepast ontwerp van de editor. Test knopacties, kopieer pagina’s tussen panelen en stel acties per pagina in voor verlichting, audio en raambekleding. Met firmware 0.3.379 zoekt het paneel bij zwakke wifi om 05.00 uur naar een beter toegangspunt en blijft het anders verbonden.",
+    "fr": "Nouvelle interface de l’éditeur. Testez les boutons, copiez des pages entre panneaux et réglez les actions par page pour l’éclairage, l’audio et les stores. Avec le micrologiciel 0.3.379, en cas de signal faible, le panneau recherche à 5 h un meilleur point d’accès Wi-Fi et reste connecté si aucun ne convient."
   }
 }

@@ -159,7 +159,7 @@ Run this check before publishing and whenever asked to build everything. Check t
 
 #### Build versions for the December 2026 beta
 
-Use Node.js 26.15.0 (see `.node-version`) and Homey CLI 4.6.4 in the build environment. Verify both commands on PATH before building. Run the Home Assistant tests on Core 2026.12.2 with the integration requirements. Keep PyCryptodome 3.24.1 because Core includes packages requiring the 3.x ABI, including SwitchBot and Roborock. The ESP-IDF 6.1.1 trial fails at the JSON dependency. Port the JSON and MQTT components and verify the TLS allocator before adopting that SDK.
+Use Node.js 26.15.1 (see `.node-version`) and Homey CLI 4.6.6 in the build environment. Verify both commands on PATH before building. Run the Home Assistant tests on Core 2026.12.3 with the integration requirements. Keep PyCryptodome 3.24.1 because Core includes packages requiring the 3.x ABI, including SwitchBot and Roborock. The ESP-IDF 6.1.1 trial fails at the JSON dependency. Port the JSON and MQTT components and verify the TLS allocator before adopting that SDK.
 
 Desktop and Homey load node-fetch 3 via StudioFetch. Preserve the deadlines, abort signals and retry categories in both copies. Both lockfiles resolve mqtt-packet 10.0.0 for the client and cache configuration so disabling the number cache affects the active MQTT encoder. Verify this override with Node 22.19 or newer and exercise a real broker before publishing.
 
