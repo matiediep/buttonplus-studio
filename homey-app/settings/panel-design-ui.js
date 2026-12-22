@@ -493,7 +493,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return ['cover','lamp','media','heat','weather'].includes(template?.kind);
+ return ['cover','lamp','media','heat','weather','waste'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
