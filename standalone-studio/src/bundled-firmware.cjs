@@ -28,7 +28,7 @@ function latestFirmware(directory, selectedBuild) {
 
 let bundled;
 function bundledFirmware() {
-  return bundled ??= latestFirmware(path.join(__dirname, '../vendor/upgrade-firmware'), 377);
+  return bundled ??= latestFirmware(path.join(__dirname, '../vendor/upgrade-firmware'), 378);
 }
 
 function legacyUsbFirmware() {

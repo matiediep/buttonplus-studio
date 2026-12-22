@@ -542,8 +542,8 @@ test('short and long incident labels keep the same text size and button geometry
   assert.match(wrapped.lines[1],/…$/);
   for(const name of [short,long,'Onbeschikbaar','Afmelden']){
     const face=Pages.deviceOverviewButtonLayout(name,'incident');
-    assert.deepEqual(face.icon,{x:65,y:9,width:30,height:30,size:30});
-    assert.deepEqual(face.label,{x:4,y:42,width:152,height:19,size:24});
+    assert.deepEqual(face.icon,{x:65,y:2,width:30,height:30,size:30});
+    assert.deepEqual(face.label,{x:4,y:34,width:152,height:23,size:28});
   }
 });
 

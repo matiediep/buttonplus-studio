@@ -4118,7 +4118,13 @@ function weatherPagePreview(p,pg,template,compact,interactive,preview){
    `<button type="button" data-action="device-page-preview" data-value="weather:${tab.id}">${esc(labels(tab))}</button>`).join('')}</div>`:''}</div>`;
 }
 
+// Preview the same template label metrics as the encoded panel objects.
 function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false){
+ if(!layout&&!iconOnly&&label){
+  const face=DevicePages.templateButtonLayout(label);
+  return `<em class="mini-top template-caption" style="${labelColor?`--layout-label-color:${esc(labelColor)};`:''}--caption-height:${face.label.height/1.6}cqw;--caption-size:${face.label.size/1.6}cqw">${esc(label)}</em>
+   <span class="mini-bottom template-symbol" style="--symbol-size:${face.icon.size/1.6}cqw">${iconImage(icon,color)}</span>`;
+ }
  const player=layout==='media-overview'||layout==='media-stacked';
  const lighting=layout==='lamp-overview'||layout==='lamp-stacked';
  const horizontal=layout==='lamp-overview'||layout==='media-overview';

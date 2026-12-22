@@ -2474,6 +2474,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
  const top = shortcut?.label ?? ButtonFaces.topLabel(module,side);
  const color = activeColor || moduleLedColor(module, side);
  const measure=ButtonFaces.measurement(module,side);
+ const generated=shortcut&&!shortcut.keepLayout&&top;
  const labelLayout = measure || module?.buttonLayouts?.[side];
  const labelFont = {fontFamily:labelLayout?.labelFontFamily};
  const labelSize = top && !labelLayout?.labelFit && labelLayout?.labelSize === 'auto' ? autoValueFontSize(top,160,23,labelFont) :
@@ -2497,8 +2498,8 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
    ${key}
    <${screen} class="mini-screen${background?' has-background':''}" ${screenAttrs} style="--layout-label-color:${esc(shortcut?.labelColor || !ButtonFaces.isMeasurement(module,side) && ColorPalette.fieldColor(state,module?.buttonLayouts?.[side],'labelColor','') || '')}">
      ${backgroundImage(background,'mini-screen-background')}
-     ${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont,true)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
-     <span class="mini-bottom">${shortcut?shortcutIconPreview(module,side,shortcut):module ? moduleFace(module, side) : '—'}</span>
+     ${generated?devicePageButtonFace(top,shortcut.icon,shortcut.color||ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF',shortcut.labelColor,null):`${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont,true)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
+     <span class="mini-bottom">${shortcut?shortcutIconPreview(module,side,shortcut):module ? moduleFace(module, side) : '—'}</span>`}
    </${screen}>
  </div>`;
 }

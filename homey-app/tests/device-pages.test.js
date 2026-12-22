@@ -314,14 +314,34 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   }
  });
 
+ test(root+' grows short template labels and preserves available icon space on both sides',()=>{
+  for(const position of ['top','bottom']){
+   const short=Pages.templateButtonLayout('Aan',position);
+   const long=Pages.templateButtonLayout('Raambekleding',position);
+   assert.equal(short.label.size,32);
+   assert(short.label.size>long.label.size&&long.label.size>20);
+   for(const {icon,label} of [short,long,Pages.templateButtonLayout('W'.repeat(24),position)]){
+    assert(icon.y>=0&&icon.y+icon.height<=80&&label.y>=0&&label.y+label.height<=80);
+    assert(position==='top'?label.y+label.height<=icon.y:icon.y+icon.height<=label.y);
+    assert(icon.size>=44&&icon.size<=48);
+   }
+  }
+  for(const kind of ['lamp','heat','media','cover']){
+   assert.equal(Pages.deviceOverviewButtonLayout('Berging',kind).label.size,36);
+   const two=Pages.deviceOverviewButtonLayout('Buiten Bar',kind);
+   assert.deepEqual(two.lines,['Buiten','Bar']);
+   assert.equal(two.label.size,33);
+   assert.equal(two.label.y*2+two.label.height*2,80);
+  }
+ });
  test(root+' fits overview device names below the corner icon',()=>{
   const short=Pages.deviceOverviewButtonLayout('Zolder');
   assert.deepEqual(short.lines,['Zolder']);
-  assert.equal(short.label.size,30);
+  assert.equal(short.label.size,38);
   assert(short.icon.x<short.label.width/2);
   const medium=Pages.deviceOverviewButtonLayout('Slaapkamer voorzijde');
   assert.deepEqual(medium.lines,['Slaapkamer','voorzijde']);
-  assert.equal(medium.label.size,25);
+  assert.equal(medium.label.size,28);
   for(const [name,expected] of [
    ['Bluesound NODE',['Bluesound','NODE']],
    ['Gezinskamer-tv',['Gezinskamer-','tv']],
@@ -340,7 +360,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   for(const name of ['Buiten Jasper','Carport midden','Spotjes']){
    const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,'lamp');
    assert.deepEqual(lines,name.split(' '));
-   assert.equal(label.size,25);
+   assert.equal(label.size,lines.length===1?36:33);
    assert(icon.x+icon.width<label.x);
    assert.equal(label.y*2+label.height*lines.length,80);
    assert.equal(icon.y*2+icon.height,80);
@@ -354,8 +374,8 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
  test(root+' fits lamp button names above the icon without changing short names',()=>{
   const short=Pages.lampButtonLabel('Barlampen');
   assert.deepEqual(short.lines,['Barlampen']);
-  assert.equal(short.size,20);
-  assert.equal(short.iconSize,48);
+  assert.equal(short.size,32);
+  assert.equal(short.iconSize,44);
   const label=Pages.lampButtonLabel('Buiten spotjes woonkamer');
   assert.deepEqual(label.lines,['Buiten spotjes','woonkamer']);
   assert.equal(label.size,18);
@@ -371,14 +391,12 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   const longLamp=Pages.lampButtonLabel('Buiten spotjes woonkamer',true);
   const clippedLamp=Pages.lampButtonLabel('É'.repeat(96),true);
   assert.deepEqual(shortLamp.lines,['BARLAMPEN']);
-  assert(shortLamp.size>short.size);
+  assert.equal(shortLamp.size,30);
   assert.deepEqual(longLamp.lines,['BUITEN SPOTJES','WOONKAMER']);
   assert(longLamp.size>label.size);
   assert(clippedLamp.lines.at(-1).endsWith('…'));
   for(const lamp of [shortLamp,longLamp,clippedLamp]){
-   assert.equal(lamp.iconY,shortLamp.iconY);
-   assert.equal(lamp.iconSize,shortLamp.iconSize);
-   assert(lamp.iconY>short.iconY&&lamp.iconY+lamp.iconHeight<=80);
+   assert(lamp.iconSize>=32&&lamp.iconY+lamp.iconHeight<=80);
    assert(lamp.iconY>=1+lamp.lines.length*lamp.lineHeight);
    assert(lamp.lines.every(line=>Buffer.byteLength(line)<=48));
   }

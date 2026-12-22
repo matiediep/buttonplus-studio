@@ -744,6 +744,12 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const number = index+1, offset = 5+corePageSize*index;
     const position=DevicePages.buttonSheets(panel,page)[0].buttonLabelPosition;
     const labelBottom=position!=='top';
+    // Older panels retain compact navigation and its original placement rules.
+    const templateKey=(label,icon,color,ink,legacySize)=>{
+      if(!(firmwareBuild>=372))return {type:3,size:legacySize,icon,label,labelColor:ink,color};
+      const boxes=DevicePages.templateButtonLayout(label,position);
+      return {type:5,objects:[{type:'text',text:label,color:ink,...boxes.label},{type:'icon',icon,color,...boxes.icon}]};
+    };
     const highlights=Buffer.alloc((buttonCount-2)*4);
     const oldPageSize = hardware.nativeCore?.[0]===2 ? 88 : 60;
     const previous = hardware.nativeCore?.subarray(5+oldPageSize*index,5+oldPageSize*(index+1));
@@ -852,6 +858,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         const f=templateShortcut?{...moduleFace,icon:templateShortcut.icon,color:templateShortcut.color||moduleFace.color}:moduleFace;
         const topColor=templateShortcut?.labelColor||ColorPalette.fieldColor(state,layout,'labelColor',labelColor);
         const icon = wireIcon(f.icon);
+        if(templateShortcut&&!keepLayout&&label&&firmwareBuild>=372)
+          return templateKey(label,icon,isMulticolor(icon)?'#FFFFFF':f.color||'#FFFFFF',topColor,'auto');
         const dimmerSize = Icons.dimmerButtonSize(f.icon, Boolean(label));
         if (dimmerSize) {
           const size = Number.isInteger(layout?.size) && layout.size > 0 ? layout.size : dimmerSize;
@@ -936,8 +944,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           views[button]={type:5,objects:[{type:'icon',icon:wireIcon(icon),color:weather.look.back,
             x:4,y:iconY,width:152,height:iconHeight,size:iconSize}]};
         } else {
-          views[button]={type:3,size:50,icon:wireIcon(icon),label:Weather.pageTabText(labelId,clockSettings),
-            labelColor:weather.look.buttonText,color:isMulticolor(icon)?'#FFFFFF':weather.look.buttonIcon};
+          views[button]=templateKey(Weather.pageTabText(labelId,clockSettings),wireIcon(icon),
+            isMulticolor(icon)?'#FFFFFF':weather.look.buttonIcon,weather.look.buttonText,50);
         }
       }
     }
@@ -954,15 +962,16 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       if(overflowSource){
         const valueId=binding(overflowSource,{raw:true});
         const face={type:'mediaMap',valueId,fallback:{hidden:true},x:4,width:152,color};
+        const boxes=DevicePages.templateButtonLayout(label,position);
         views[button]={type:5,objects:[
-          {...face,y:labelBottom?57:0,height:23,size:20,options:Waste.overflowChoices({mode:'text',text:label})},
-          {...face,y:labelBottom?0:23,height:57,size:48,options:Waste.overflowChoices({icon:wireIcon(icon)})},
+          {...face,...boxes.label,options:Waste.overflowChoices({mode:'text',text:label})},
+          {...face,...boxes.icon,options:Waste.overflowChoices({icon:wireIcon(icon)})},
         ]};
         continue;
       }
       views[button]=back?{type:5,objects:[{type:'icon',icon:wireIcon(icon),color,
         x:4,y:iconY,width:152,height:iconHeight,size:iconSize}]}:
-        {type:3,size:48,icon:wireIcon(icon),label,labelColor:'#F3F7F8',color};
+        templateKey(label,wireIcon(icon),color,'#F3F7F8',48);
     }
     records.push(record(2,number,0,encodeMain(number,{background:templateScreenBackgrounds.get(displayPages[index].screen)||background,objects:locals[index]})));
     const pinRoutes=[];

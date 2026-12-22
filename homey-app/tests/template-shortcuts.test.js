@@ -189,6 +189,17 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   const compile=async(firmware='0.3.219')=>readRecords((await compileDesign(state,panel.id,
    {info:{...hardware.info,firmware}})).wire);
   const records=await compile();
+  for(const position of ['top','bottom']){
+   for(const page of [fixed,weather,lamp])page.buttonLabelPosition=position;
+   const expanded=await compile('0.3.377');
+   const {label}=Pages.templateButtonLayout('Lokaal weer',position);
+   for(const key of ['3:1','3:2','15:3']){
+    const bytes=expanded.get(key);
+    assert(bytes.includes(Buffer.of(label.x,label.y,label.width,label.height,label.size)),key);
+    assert(bytes.includes('Lokaal weer'));
+   }
+  }
+  for(const page of [fixed,weather,lamp])delete page.buttonLabelPosition;
   for(const [page,button,faceRecord] of [[1,3,3],[2,weatherButton,3],[3,9,15]]){
    assert.equal(records.get('13:'+page)[(button-1)*4],0x84);
    assert(records.get(faceRecord+':'+page).includes('Lokaal weer'));

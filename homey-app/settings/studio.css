@@ -245,8 +245,10 @@
 #app .mini-screen .mini-top,#modal .mini-screen .mini-top{display:block;height:12.5cqw;flex:0 0 12.5cqw;font-size:8.75cqw;line-height:12.5cqw;font-style:normal;margin:0;text-align:center;white-space:nowrap;color:var(--panel-color,#71ddae);overflow:hidden}
 .mini-bottom{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;overflow:hidden;text-align:center;overflow-wrap:anywhere;font-size:15cqw;line-height:1.2}
 .mini-bottom .builtin-icon{width:30cqw;height:30cqw;max-width:none;margin:0;flex-shrink:0}
-#app .mini-screen .mini-top.mini-lamp-label,#modal .mini-screen .mini-top.mini-lamp-label{height:var(--lamp-label-height);flex-basis:var(--lamp-label-height);padding-inline:2.5cqw;font-family:"Panel Inter Tight",Arial,sans-serif;font-size:calc(var(--lamp-label-size) * .72);line-height:var(--lamp-line-height)}
+#app .mini-screen .mini-top.mini-lamp-label,#modal .mini-screen .mini-top.mini-lamp-label{height:var(--lamp-label-height);flex-basis:var(--lamp-label-height);padding-inline:2.5cqw;font-family:"Panel Inter Tight",Arial,sans-serif;font-size:calc(var(--lamp-label-size) * var(--panel-font-em));line-height:var(--lamp-line-height)}
 .mini-lamp-label>span{display:block}
+#app .mini-screen .mini-top.template-caption,#modal .mini-screen .mini-top.template-caption{height:var(--caption-height);flex-basis:var(--caption-height);line-height:var(--caption-height);font-size:calc(var(--caption-size) * var(--panel-font-em))}
+.mini-bottom.template-symbol .builtin-icon{width:var(--symbol-size);height:var(--symbol-size)}
 .mini-device-overview{position:relative;flex:1}
 .mini-device-overview-icon,.mini-device-overview-label{position:absolute;top:var(--face-y)}
 .device[data-label-position="top"] .mini-device-overview > span{top:auto;bottom:var(--face-y)}

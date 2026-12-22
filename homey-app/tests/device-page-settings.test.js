@@ -150,7 +150,7 @@ for(const edition of editions){
   assert.match(preview(),/…<\/span>/);
   assert.match(preview(),/incident-dismiss/);
   const action=DevicePages.deviceOverviewButtonLayout('Afmelden','incident-dismiss');
-  assert.deepEqual([action.icon.x+action.icon.size/2,action.icon.size,action.label.size],[80,38,29]);
+  assert.deepEqual([action.icon.x+action.icon.size/2,action.icon.size,action.label.size],[80,38,35]);
   assert.match(preview(),/visual-incident-detail-room[^>]*>Garage</);
   assert.match(preview(),/visual-incident-detail-since">Sinds \d{2}-\d{2}-\d{4} \d{2}:\d{2}/);
   assert.match(preview(),/Batterijniveau<\/span><strong>9%/);

@@ -293,10 +293,11 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const lampFace=valueId=>({type:'mediaMap',color:unlit.color,valueId,fallback:unlit,options:bulbOptions});
  const icon=(name,x,y,color)=>({type:'icon',icon:name,x,y,width:18,height:18,size:18,color});
  const labelBottom=page.buttonLabelPosition!=='top';
- const lampKey=(label,face)=>({type:5,objects:[
-  {...text(4,labelBottom?57:1,152,22,label,style.text),size:20},
-  {x:4,y:labelBottom?5:25,width:152,height:50,size:48,...face},
- ]});
+ // Keep generated control labels and their icons inside separate measured boxes.
+ const lampKey=(label,face,labelColor=style.text)=>{
+  const boxes=Pages.templateButtonLayout(label,page.buttonLabelPosition);
+  return {type:5,objects:[positionedText(boxes.label,label,labelColor),{...boxes.icon,...face}]};
+ };
  const lampNav=(label,icon,color)=>lampKey(label,{type:'icon',icon,color});
  const selectionLed=(view,index,color)=>contextualFeedback?
   {...view,liveFront:{valueId:CONTEXT_SELECTION_VALUE,value:String(index+1),color}}:view;
@@ -353,7 +354,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   if(overviewShortcut){
    const {label,icon,color,labelColor}=overviewShortcut;
    if(page.buttonLabelPosition==='bottom'&&!(firmwareBuild>=372))throw Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
-   buttons[layout.next]={type:3,size:'auto',icon:wireIcon(icon),color,label,labelColor,labelBottom:labelBottom&&firmwareBuild>=372};
+   buttons[layout.next]=firmwareBuild>=372?lampKey(label,{type:'icon',icon:wireIcon(icon),color},labelColor):
+    {type:3,size:'auto',icon:wireIcon(icon),color,label,labelColor};
   }
   buttons[layout.back]=backButton;
   return {main,buttons,hint};
