@@ -1246,21 +1246,21 @@ function energyTemplateEditor(item){
  const current=savedManual||(automatic?'automatic':'');
  const choices=automatic?[{id:'automatic',name:studioT('Automatisch via Energie')},...manual]:manual;
  const options=templateSourceOptions(choices,current,'Kies een vermogenssensor');
- return `${pageTemplateField('Netvermogensbron',`<select name="grid-source">${options}</select>`)}
+ const sections=screenEditorSections('energy-source',[
+  ['grid','Netvermogensbron',`<label class="field"><span class="sr-only">${studioT('Netvermogensbron')}</span>
+   <select name="grid-source">${options}</select></label>
   <div data-grid-reverse-control hidden>
    <label class="toggleline"><input type="checkbox" name="grid-reverse" disabled ${item.reverseGrid&&!item.automaticGrid?'checked':''}>
     ${studioT('Negatief vermogen is netafname')}</label>
-  </div>
-  <fieldset><legend>${studioT('Zonnepanelen')}</legend>
-   <div data-energy-solar-rows></div>
-   <button type="button" data-energy-solar-add>${studioT('Zonne-installatie toevoegen')}</button>
-  </fieldset>
-  ${batteryTemplateFields(item)}
-  ${pageTemplateField('Laadpaalvermogen',`<select name="energy-charger-power">${templateSourceOptions(
+  </div>`],
+  ['solar','Zonnepanelen',`<div data-energy-solar-rows></div>
+   <button type="button" data-energy-solar-add>${studioT('Zonne-installatie toevoegen')}</button>`],
+  ['battery','Accu’s',batteryTemplateFields(item)],
+  ['charger','Laadpaalvermogen',`<label class="field"><span class="sr-only">${studioT('Laadpaalvermogen')}</span>
+   <select name="energy-charger-power">${templateSourceOptions(
    energySourceChoices(energySourceOptions(cap=>DevicePages.solarUnit('power',cap.units)),item.chargerPower),
-   item.chargerPower,catalog.homey===true?'Automatisch via Energie':'Geen')}</select>`)}
-  <fieldset><legend>${studioT('Stroomprijzen')}</legend>
-   ${DevicePages.energyPriceFields.map(([name,label])=>{
+   item.chargerPower,catalog.homey===true?'Automatisch via Energie':'Geen')}</select></label>`],
+  ['prices','Stroomprijzen',`${DevicePages.energyPriceFields.map(([name,label])=>{
     const amount=String(item[name]??'');
     const value=studioLanguage==='en'?amount:amount.replace('.',',');
     const placeholder=name==='energyVatPercent'?` placeholder="${DevicePages.defaultEnergyVatPercent}"`:'';
@@ -1274,8 +1274,9 @@ function energyTemplateEditor(item){
    }).join('')}
    <p>${studioT('Laat alle bedragen en het btw-percentage leeg voor de kale marktprijs. Bij ingevulde kosten gebruikt Studio standaard 21% btw. De btw geldt voor de marktprijs en voor energiebelasting die je exclusief btw invoert.')}</p>
    <button type="submit" class="primary" data-template-price-save>${studioT('Sjabloon bewaren')}</button>
-   <div data-template-price-preview></div>
-  </fieldset>
+   <div data-template-price-preview></div>`]
+ ]);
+ return `${sections}
   <div data-template-energy-preview></div>
   <div data-template-battery-preview></div>`;
 }
@@ -1355,7 +1356,7 @@ function batteryTemplateFields(item){
  const power=energySourceOptions(cap=>DevicePages.solarUnit('power',cap.units));
  const level=energySourceOptions(cap=>String(cap.units||'').trim()==='%');
  const choices=(options,value,placeholder)=>templateSourceOptions(energySourceChoices(options,value),value,placeholder);
- return `<fieldset data-energy-battery><legend>${studioT('Accu’s')}</legend>
+ return `<div data-energy-battery>
   ${pageTemplateField('Accubron',`<select name="battery-mode" data-battery-field="mode">${modes.map(mode=>
    `<option value="${mode.id}" ${mode.id===(current.mode||'')?'selected':''}>${esc(mode.name)}</option>`).join('')}</select>`)}
   <div class="energy-battery-fields" data-battery-manual hidden>
@@ -1367,7 +1368,7 @@ function batteryTemplateFields(item){
   <div data-battery-level hidden>
    ${pageTemplateField('Totaal laadpercentage',`<select name="battery-level" data-battery-field="level">${choices(level,current.level)}</select>`)}
   </div>
- </fieldset>`;
+ </div>`;
 }
 
 function bindBatteryTemplate(form,refresh){
@@ -1817,7 +1818,8 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  kind.addEventListener('change',showKindFields);
  if(!host)showKindFields();
  const errorBox=form.querySelector('[data-page-template-error]');
- const showError=message=>{
+ const showError=(message,section)=>{
+  if(section)form.querySelector(`details[name="screen-editor-energy-source"][data-screen-section="${section}"]`).open=true;
   if(host)return panelFormError(form,message);
   errorBox.hidden=false;
   errorBox.textContent=studioError(message);
@@ -1893,15 +1895,15 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
   if(template.kind==='energy'){
    const selection=gridSelect.value;
    const grid=selection==='automatic'?(gridSelect.disabled?currentGrid:catalog.gridPower||currentGrid):manualGrid();
-   if(!grid?.gridSource){showError('Kies een geldige netvermogensbron.');return;}
+   if(!grid?.gridSource){showError('Kies een geldige netvermogensbron.','grid');return;}
    const solar=readSolar();
-   if(solar.some(item=>!item.name)){showError('Geef iedere zonne-installatie een naam.');return;}
+   if(solar.some(item=>!item.name)){showError('Geef iedere zonne-installatie een naam.','solar');return;}
    const battery=readBattery();
-   if(battery?.mode==='manual'&&!battery.power){showError('Kies geldige bronnen voor het accutotaal.');return;}
+   if(battery?.mode==='manual'&&!battery.power){showError('Kies geldige bronnen voor het accutotaal.','battery');return;}
    const prices=readPrices();
    if(Object.entries(prices).some(([name,value])=>!DevicePages.validEnergyPriceField(name,value))||
      !DevicePages.validEnergyPriceAmount(DevicePages.energyPriceTariff(prices).offset)){
-    showError('Vul geldige bedragen en een btw-percentage van 0 tot 100 in.');return;
+    showError('Vul geldige bedragen en een btw-percentage van 0 tot 100 in.','prices');return;
    }
    Object.assign(template,prices);
    Object.assign(template,grid,{automaticGrid:selection==='automatic',...(solar.length?{solar}:{}),
@@ -1942,7 +1944,10 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  });
  if(host)return;
  if(!existing)nameInput.focus();
- else if(focusPrices&&existing.kind==='energy')priceInputs[0].focus();
+ else if(focusPrices&&existing.kind==='energy'){
+  revealEditorSection(priceInputs[0]);
+  priceInputs[0].focus();
+ }
 }
 
 function availablePageDevices(lampsOnly=false, rooms=false){

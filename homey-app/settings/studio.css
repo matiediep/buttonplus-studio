@@ -1623,6 +1623,11 @@ dialog[open], dialog .modalbody {
 :is(#modal,[data-compose-devices]) .page-device-add:not(:disabled):hover{background:#dff1e6}
 .page-device-error{color:#a43a3a;margin:8px 0 0}
 .page-device-error:empty{display:none}
+details[name="screen-editor-energy-source"] > .screen-section-fields,[data-energy-battery]{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+[data-energy-solar-rows]:empty{display:none}
+[data-energy-solar-rows] .energy-solar-source{flex-wrap:wrap;align-items:end}
+[data-energy-solar-rows] .energy-solar-source .field{flex:1 1 180px;min-width:0;margin:0}
+[data-energy-solar-rows] .energy-solar-source + .energy-solar-source{margin-top:12px;padding-top:12px;border-top:1px solid #bad6c4}
 .energy-battery-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
 .energy-battery-fields .field{min-width:0}
 [data-energy-battery] [hidden]{display:none}

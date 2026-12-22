@@ -1302,6 +1302,19 @@ for(const edition of editions){
   pg.navigation={8:{page:'b',gesture:'click'}};
   assert.doesNotMatch(ui.panelObjectControls(),/compose-link-module/);
  });
+ test(edition+' groups energy inputs in five green source sections without hiding the page preview',()=>{
+  const {ui}=fixture();
+  Object.assign(ui,{studioLanguage:'nl',showStudioSourceIcons:()=>false,studioSourceController:()=>undefined,
+   controllerConnections:{},catalog:{devices:[]}});
+  const html=ui.energyTemplateEditor({kind:'energy'});
+  const groups=[...html.matchAll(/<details name="screen-editor-energy-source" data-screen-section="(.*?)" (open)?>\s*<summary>(.*?)<\/summary>([^]*?)<\/details>/g)];
+  assert.deepEqual(groups.map(([,id,open,label])=>[id,!!open,label]),[
+   ['grid',true,'Netvermogensbron'],['solar',false,'Zonnepanelen'],['battery',false,'Accu’s'],
+   ['charger',false,'Laadpaalvermogen'],['prices',false,'Stroomprijzen']]);
+  ['grid-source','data-energy-solar-add','battery-mode','energy-charger-power','energyTaxCtPerKwh'].forEach(
+   (field,index)=>assert.ok(groups[index][4].includes(field),field));
+  assert.ok(html.indexOf('data-template-energy-preview')>html.lastIndexOf('</details>'));
+ });
  test(edition+' defaults only an unconfigured energy grid to the available controller suggestion',async()=>{
   const {ui,p,pg}=fixture();
   Object.assign(ui,{studioLanguage:'nl',showStudioSourceIcons:()=>false,studioSourceController:()=>undefined,
