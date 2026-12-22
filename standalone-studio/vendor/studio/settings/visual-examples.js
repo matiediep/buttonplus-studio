@@ -264,12 +264,15 @@ globalThis.StudioVisualExamples=(()=>{
 
  const mediaLook=DevicePages.templateStyle({kind:'media'});
  const mediaColor=mediaLook.accent;
- const mediaControlBars=(keys,count,isActive,attributes,style=mediaLook)=>{
+ const mediaControlBars=(keys,count,isActive,attributes,style=mediaLook,active=false)=>{
   const faces=keys.map(key=>{
    if(!key)return null;
    const [action,label,icon,ink,ledOn,,,accessibleLabel]=key;
    const more=action==='media-more';
-   const color=more?DevicePages.moreArrow.color:action.startsWith('media-favorite-category:')?ink:DevicePages.mediaControlColor(icon,style);
+   const category=action.startsWith('media-favorite-category:');
+   const playback=icon==='play'||icon==='pause'||icon==='power';
+   const stateColor=category||playback?((category?ledOn:active)?style.keyIconOn:style.keyIconOff):null;
+   const color=stateColor||style.keyIcon||(more?DevicePages.moreArrow.color:category?ink:DevicePages.mediaControlColor(icon,style));
    const face=more?style.moreIcon:action.startsWith('media-favorite-category:')?null:
     ({play:style.playIcon,pause:style.pauseIcon,power:style.powerIcon,heart:style.favoriteIcon,'skip-back':style.previousIcon,
      'skip-next':style.nextIcon,back:style.backIcon,[DevicePages.MEDIA_GROUP_ICON]:style.groupButtonIcon||style.groupIcon})[icon];
@@ -298,7 +301,7 @@ globalThis.StudioVisualExamples=(()=>{
    const group=members?null:member.group;
    const status=mediaStatus(member);
    const {icon,color}=DevicePages.mediaOverviewButtonFace(member.icon,status==='Speelt'||status==='Aan',mediaLook);
-   keys[index]=[members?'media-member:'+id:id,member.name,icon,color,false,color,mediaLook.text,undefined,'media-overview'];
+   keys[index]=[members?'media-member:'+id:id,member.name,icon,color,false,color,color,undefined,'media-overview'];
    return {name:t(member.name),icon:member.icon,reading:t(status),on:status==='Speelt',status,group};
   });
   if(members)keys[mediaPageSize-1]=['media-groups','Kamers koppelen',DevicePages.MEDIA_GROUP_ICON,mediaColor,false,mediaColor,mediaColor,undefined,'lamp'];
@@ -350,7 +353,7 @@ globalThis.StudioVisualExamples=(()=>{
   const sideKeys=adjustable?[['media-volume-down','Volume −',DevicePages.mediaVolumeDownColor],['media-volume-up','Volume +','#FF9B51']]:[];
   return lcd([],new Map(),mediaDisplay(member.name,member.icon,member.status,reading,hints,adjustable,
    style&&{...style,icon:DevicePages.mediaPlayerIcon(member.icon,style)},member.group),sideKeys,attributes)+
-   mediaControlBars(keys,count,()=>false,attributes,style);
+   mediaControlBars(keys,count,()=>false,attributes,style,member.status==='Speelt'||member.status==='Aan');
  }
  function mediaFavoritesView(name,choice,position,keys,count,attributes,playing=false,style,
   {heading='Favorieten',icon='heart',browsable=true}={}){
@@ -363,7 +366,7 @@ globalThis.StudioVisualExamples=(()=>{
    ['media-favorite-next','Volgende favoriet','#FF9B51'],
   ]:[];
   return lcd([],new Map(),mediaDisplay(heading,icon,position,reading,hints,false,{...style,icon}),sideKeys,attributes)+
-   mediaControlBars(keys,count,()=>false,attributes,style);
+   mediaControlBars(keys,count,()=>false,attributes,style,playing);
  }
  function mediaFavorites(){
   const member=player(),favorites=mediaFavoriteChoices();

@@ -888,6 +888,8 @@
   return (icon==='tv'?style.tvIcon:style.speakerIcon)||style.icon||icon;
  }
  function mediaOverviewButtonFace(icon,active,style){
+  const keyColor=active?style.keyIconOn:style.keyIconOff;
+  if(keyColor)return {icon:mediaPlayerIcon(icon,style),color:keyColor};
   const override=active?style.customOn:style.customOff;
   const color=(style.customOn||style.customOff)?(active?style.on:style.off):style.accent;
   return {icon:mediaPlayerIcon(icon,style),color:!override&&color===mediaVolumeDownColor?'#70FAFF':color};
@@ -895,6 +897,7 @@
  const mediaFavoriteColor=palette.templateColor({},'bright-red');
  const mediaTrackColor=palette.templateColor({},'bright-green');
  function mediaControlColor(icon,style){
+  if(style.keyIcon)return style.keyIcon;
   if(icon==='heart')return mediaFavoriteColor;
   if(icon==='skip-back'||icon==='skip-next')return mediaTrackColor;
   return icon==='back'?style.back:style.accent;
@@ -1568,7 +1571,19 @@
   if(kind==='energy')return {...colors,energyFaces:Object.fromEntries(Object.entries(energyIcons).map(([key,{name,color,...symbol}])=>
    [key,{name,color:colors[color]||color,...(appearance[key]?{icon:appearance[key]}:symbol)}]))};
   if(kind==='incidents')for(const {key,icon} of incidentIconFields)colors[key]=appearance[key]||icon;
-  if(kind==='media'){colors.mediaLayout=template.mediaLayout;colors.mediaControls=!!(template.mediaGestures||template.mediaLayout);}
+  if(kind==='media'){
+   colors.mediaLayout=template.mediaLayout;
+   colors.mediaControls=!!(template.mediaGestures||template.mediaLayout);
+   // State colours inherit the button choice first, then the original per-control defaults.
+   const playerDefaults={...colors,accent:colors.on,customOn:custom.on,customOff:custom.off,keyIconOn:null,keyIconOff:null};
+   colors.keyText=custom.keyText;
+   colors.keyIcon=custom.keyIcon;
+   for(const suffix of ['On','Off']){
+    colors['keyText'+suffix]=custom['keyText'+suffix]||colors.keyText||mediaOverviewButtonFace('speaker',suffix==='On',playerDefaults).color;
+    colors['keyIcon'+suffix]=custom['keyIcon'+suffix]||colors.keyIcon;
+   }
+   if(colors.keyIcon)colors.next=colors.back=colors.keyIcon;
+  }
   if(kind==='media')for(const key of mediaIconFields)if(appearance[key])colors[key]=appearance[key];
   if(kind==='cover'||kind==='heat'||kind==='waste')for(const key of appearanceIconFields(kind))if(appearance[key])colors[key]=appearance[key];
   return {...lampOverviewStyle,...defaults,...colors,icon:appearance.icon,iconOn:appearance.iconOn,iconOff:appearance.iconOff,

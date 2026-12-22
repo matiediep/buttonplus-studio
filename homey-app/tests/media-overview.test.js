@@ -29,7 +29,7 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
   const style=DevicePages.templateStyle({kind:'media',appearance:{on:'#123456',off:'#789ABC'}});
   for(const active of [true,false]){
    const {icon,color}=DevicePages.mediaOverviewButtonFace('speaker',active,style);
-   const html=context.devicePageButtonFace('Woonkamer links',icon,color,'#FFFFFF','media-overview');
+   const html=context.devicePageButtonFace('Woonkamer links',icon,color,active?style.keyTextOn:style.keyTextOff,'media-overview');
    assert.ok(html.includes('color:'+(active?'#123456':'#789ABC')+';text-align:left'));
    assert.ok(html.includes('<span>Woonkamer</span><span>links</span>'));
   }
@@ -103,6 +103,24 @@ for(const relative of ['..','../../standalone-studio/vendor/studio']){
   assert.match(overview,/Woonkamer[\s\S]*Kantoor/);
   assert.doesNotMatch(overview,/Keuken/);
   assert.ok(overview.includes('background:#A6422F'));
+
+  const appearance={keyText:'#111122',keyIcon:'#333344',keyTextOn:'#556677',keyIconOff:'#778899'};
+  values.set(solo.status,false);
+  preview(panel,page,active,false,true,{...template,appearance});
+  const colors=id=>controls.find(entry=>entry[0]===id).filter((_,index)=>index===3||index===6);
+  assert.deepEqual(Array.from(colors(living.id)),['#333344','#556677']);
+  assert.deepEqual(Array.from(colors(solo.id)),['#778899','#111122']);
+  const style=DevicePages.templateStyle({...template,appearance});
+  assert.equal(style.text,DevicePages.templateStyle(template).text);
+  const label=context.devicePageButtonFace('Woonkamer links','speaker',style.keyIcon,style.keyTextOn,'media-overview');
+  assert.match(label,/color:#556677;text-align:left/);
+  assert.match(label,/color:#333344/);
+  const iconsOnly=DevicePages.templateStyle({kind:'media',appearance:{keyIcon:'#123456'}});
+  assert.equal(iconsOnly.keyTextOn,DevicePages.templateStyle(template).keyTextOn);
+  assert.equal(DevicePages.mediaControlColor('heart',style),'#333344');
+  values.set(solo.status,true);
+  preview(panel,page,active,false,true,{...template,appearance});
+  assert.deepEqual(Array.from(colors(solo.id)),['#333344','#556677']);
 
   const group={...active,mediaAnchor:living.id,selected:living.id};
   preview(panel,page,group,false,true,template);

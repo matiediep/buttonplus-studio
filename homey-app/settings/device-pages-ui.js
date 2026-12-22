@@ -685,9 +685,9 @@ function mediaTemplateOverview(name,p,template,rooms){
  const layout=DevicePages.layout(p);
  const options=Object.fromEntries(rooms.map((room,index)=>{
   const {icon,color}=DevicePages.mediaOverviewButtonFace(room.icon,room.on,style);
-  return [layout.select[index],['',room.name,icon,color,'media-overview']];
+  return [layout.select[index],['',room.name,icon,color,'media-overview',undefined,room.on?style.keyTextOn:style.keyTextOff]];
  }));
- setLampNavigation(options,layout,1,0,undefined,'icon-only');
+ setLampNavigation(options,layout,1,0,style,'icon-only');
  const content=lampOverviewMarkup(name,'1 / 1',rooms,false,'media',style);
  return `<div class="device compact">${screenHTML({id:'media-template-preview',elements:[]},undefined,{content})}${devicePagePreviewBars(p,options,false,true,style)}</div>`;
 }
@@ -1065,6 +1065,9 @@ function bindPageTemplateAppearance(form,item){
   background:'Schermachtergrond',text:'Tekstkleur',card:'Kaartachtergrond',cardOn:'Kaartachtergrond actief',
   banner:'Urgente meldingsbalk',buttonBackground:'Knopachtergrond',
   buttonText:'Tekstkleur knoplabels',buttonIcon:'Kleur knopiconen',
+  keyText:'Tekstkleur knoplabels',keyIcon:'Kleur knopiconen',
+  keyTextOn:'Knoptekst actief',keyIconOn:'Knopicoon actief',
+  keyTextOff:'Knoptekst inactief',keyIconOff:'Knopicoon inactief',
   on:'Kleur actief',off:'Kleur inactief',icon:'Apparaaticoontje',iconOn:'Icoon actief',iconOff:'Icoon inactief',
   batteryLow:'Accukleur laag',batteryMiddle:'Accukleur midden',batteryHigh:'Accukleur hoog',
   title:'Energie',gridImport:'Netafname',gridExport:'Teruglevering',solar:'Zonnepanelen',prices:'Kleur stroomprijzenknop',battery:'Accu laden',batteryDischarge:'Accu ontladen',back:'Terug',
@@ -1082,9 +1085,22 @@ function bindPageTemplateAppearance(form,item){
   const defaults=ColorPalette.templateColors[type];
   const named=ColorPalette.colors(state);
   const options=named.map(color=>({value:color.id,name:paletteColorName(color)}));
+  const style=DevicePages.templateStyle({kind:type,appearance:current},state);
+  // The default swatch follows the inherited colour, including existing player overrides.
+  const inherited={};
+  if(type==='media'){
+   const base={...style,keyIconOn:null,keyIconOff:null};
+   inherited.keyIcon=DevicePages.mediaOverviewButtonFace('speaker',false,base).color;
+   const active=DevicePages.mediaOverviewButtonFace('speaker',true,base).color;
+   inherited.keyText=inherited.keyIcon;
+   inherited.keyTextOn=style.keyText||active;
+   inherited.keyTextOff=style.keyText||inherited.keyIcon;
+   inherited.keyIconOn=style.keyIcon||active;
+   inherited.keyIconOff=style.keyIcon||inherited.keyIcon;
+  }
   const colorField=key=>{
-   const fallback=ColorPalette.templateColor(state,defaults[key]);
-   const defaultEntry=named.find(color=>color.id===ColorPalette.templateColorId(state,defaults[key]));
+   const fallback=inherited[key]||ColorPalette.templateColor(state,defaults[key]);
+   const defaultEntry=!inherited[key]&&named.find(color=>color.id===ColorPalette.templateColorId(state,defaults[key]));
    const legacy=current[key]&&named.find(color=>color.color.toUpperCase()===current[key].toUpperCase());
    const selected=current[key+'Id']||legacy?.id||(current[key]?'@legacy':'');
    const choices=[{value:'',name:defaultEntry?`${studioT('Standaard')} · ${paletteColorName(defaultEntry)}`:studioT('Standaard')}];
@@ -1097,7 +1113,6 @@ function bindPageTemplateAppearance(form,item){
   };
   const batteryColors=new Set(type==='energy'?DevicePages.batteryLevelStops.map(([key])=>key):[]);
   const fields=DevicePages.appearanceColors[type].filter(key=>!batteryColors.has(key)).map(colorField);
-  const style=DevicePages.templateStyle({kind:type,appearance:current},state);
   const swatches=form.querySelector('[data-lamp-colors]');
   if(swatches&&(type==='lamp'||Object.hasOwn(deviceCardTypes,type))){
    swatches.innerHTML=['background','cardOn','on','next','back']
@@ -3739,14 +3754,15 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template){
     status:state,reading:studioT(state),group:number};
   });
   const options=Object.fromEntries(current.map(({device},index)=>{
-   const {icon,color}=DevicePages.mediaOverviewButtonFace(device.icon,rooms[index].on||rooms[index].status==='Aan',style);
-   return [layout.select[index],[membersOpen?'media-member:'+device.id:device.id,device.name,icon,color,pg.buttonLabelPosition?'media-stacked':'media-overview']];
+   const active=rooms[index].on||rooms[index].status==='Aan';
+   const {icon,color}=DevicePages.mediaOverviewButtonFace(device.icon,active,style);
+   return [layout.select[index],[membersOpen?'media-member:'+device.id:device.id,device.name,icon,color,pg.buttonLabelPosition?'media-stacked':'media-overview',undefined,active?style.keyTextOn:style.keyTextOff]];
   }));
   setLampNavigation(options,layout,sheets,sheet,style,'icon-only');
   if(membersOpen){
    if(options[layout.next])options[layout.next][0]='media-member-next';
    if(slots>1||sheet===sheets-1)options[layout.select.at(-1)]=
-    ['media-groups','Kamers koppelen',style.groupButtonIcon||style.groupIcon||DevicePages.MEDIA_GROUP_ICON,style.accent,'lamp'];
+    ['media-groups','Kamers koppelen',style.groupButtonIcon||style.groupIcon||DevicePages.MEDIA_GROUP_ICON,style.keyIcon||style.accent,'lamp',undefined,style.keyText];
   }
   const markup=lampOverviewMarkup(membersOpen?group.device.name:pg.name,`${sheet+1} / ${sheets}`,rooms,layout.next===2&&sheets>1,'media',style,slots);
   content=screenHTML({id:'media-preview',elements:[]},undefined,{content:markup,deviceNext:interactive&&sheets>1&&layout.next===2})+
@@ -4106,7 +4122,7 @@ function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false)
   const bounds=({x,y,width,height})=>`left:${x/1.6}cqw;--face-y:${y/1.6}cqw;width:${width/1.6}cqw;height:${height/1.6}cqw`;
   return `<span class="mini-device-overview">
    <span class="mini-device-overview-icon" style="${bounds(face.icon)}">${iconImage(icon,color)}</span>
-   <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${lighting||player?color:labelColor};${horizontal?'text-align:left;':''}
+   <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${lighting?color:labelColor};${horizontal?'text-align:left;':''}
     font-size:${face.label.size*overviewNameFont()/1.6}cqw;line-height:${face.label.height/1.6}cqw">${face.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</span>
   </span>`;
  }

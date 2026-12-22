@@ -63,6 +63,31 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert.deepEqual([...wire.subarray(14,24)],[1,3,4,11,3,0,255,1,4,5]);
  });
 
+ test(root+' compiles independent media button text and icon colours without adding status bindings',async()=>{
+  const state=fixture(),panel=state.panels[0];
+  const template={kind:'media',id:'list',name:'Media'};
+  state.pageTemplates=[template];
+  delete panel.pages[0].deviceLinks;
+  panel.pages[1].devices=[{id:'a',name:'Woonkamer linkerzijde',status:'a|speaker_playing',playingStatus:true,playback:true,
+   icon:'speaker',actions:['toggle|a|speaker_playing',null,null,null,null,null,null]}];
+  const compile=()=>compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.374'}});
+  const original=await compile();
+  template.appearance={keyTextId:'bright-green',keyIcon:'#654321',keyTextOn:'#ABCDEF',keyIconOn:'#123456',keyIconOff:'#239876'};
+  assert.equal(Pages.check(state),'');
+  const colored=await compile();
+  assert.deepEqual(colored.values,original.values);
+  const bytes=records(colored.wire).find(entry=>entry.kind===15).data;
+  for(const hex of ['00ff00','654321','abcdef','123456','239876'])assert.ok(bytes.includes(Buffer.from(hex,'hex')),hex);
+  delete template.appearance.keyIconOn;
+  delete template.appearance.keyIconOff;
+  const textOnly=await compile();
+  assert.ok(textOnly.wire.includes(Buffer.from('abcdef','hex')));
+  template.appearance.keyIconOnId='missing';
+  assert.match(Pages.check(state),/kleuren/);
+  delete template.appearance;
+  assert.deepEqual((await compile()).wire,original.wire);
+ });
+
  test(root+' keeps each saved media step and validates the template default',()=>{
   const [player]=Pages.mediaDevices([{id:'ha',name:'Media',capabilities:[
    {id:'state.media_player.sonos',title:'Sonos',getable:true},

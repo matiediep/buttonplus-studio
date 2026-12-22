@@ -306,25 +306,26 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    {x:4,y:labelBottom?80-layout.iconY-layout.iconHeight:layout.iconY,width:152,height:layout.iconHeight,size:layout.iconSize,...face},
   ]};
  };
- // Derive text colours from the same player states as the icon, including custom colours.
- const overviewDeviceKey=(name,face)=>{
+ // Change both lines of a player name with the same status binding as its icon.
+ const mediaLabel=valueId=>({color:style.keyTextOff,...(style.keyTextOn!==style.keyTextOff&&{
+  colorScale:{valueId,matches:[playing,on].map(value=>({value,color:style.keyTextOn}))},
+ })});
+ const overviewDeviceKey=(name,face,ink)=>{
   const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,template.kind,page.buttonLabelPosition);
   const horizontal=(lamp||media||cover||heat)&&!page.buttonLabelPosition;
-  const ink=cover?coverInk(face.valueId):lamp?lampInk(face.valueId):media&&face.options?
-   {colorScale:{valueId:face.valueId,matches:face.options.map(({value,color})=>({value,color}))}}:{};
   return {type:5,objects:[
    {...icon,...face},
    ...lines.map((line,index)=>({
-    ...positionedText({...label,y:label.y+index*label.height},line,media||heat?face.color:style.text),
-    ...ink,
+    ...positionedText({...label,y:label.y+index*label.height},line,heat?face.color:style.text),
+    ...(ink||(cover?coverInk(face.valueId):lamp&&lampInk(face.valueId))),
     ...(horizontal&&firmwareBuild>=350&&{textAlign:'left',textFit:{mode:'ellipsis'}}),
    })),
   ]};
  };
  const mediaDeviceIcon=(device,valueId)=>{
   const fallback=Pages.mediaOverviewButtonFace(device.icon,false,style);
-  if(!style.customOn&&!style.customOff)return {type:'icon',...fallback};
   const active=Pages.mediaOverviewButtonFace(device.icon,true,style);
+  if(active.color===fallback.color)return {type:'icon',...fallback};
   return {type:'mediaMap',valueId,color:fallback.color,fallback:{icon:fallback.icon},
    options:[{value:playing,...active},{value:on,...active}]};
  };
@@ -436,13 +437,14 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    }else{
     main.push(text(13,y,218,33,deviceNames[i]),text(233,y,72,33,'—',accent,deviceValue(i,1)));
    }
-   buttons[layout.select[slot]]=lamp?overviewDeviceKey(page.devices[i].name,lampFace(deviceValue(i,1))):
-    media?overviewDeviceKey(page.devices[i].name,mediaDeviceIcon(page.devices[i],deviceValue(i,1))):
+   const keyStatus=lamp||media||cover?deviceValue(i,1):0;
+   buttons[layout.select[slot]]=lamp?overviewDeviceKey(page.devices[i].name,lampFace(keyStatus)):
+    media?overviewDeviceKey(page.devices[i].name,mediaDeviceIcon(page.devices[i],keyStatus),mediaLabel(keyStatus)):
     heat?overviewDeviceKey(page.devices[i].name,{type:'icon',...Pages.heatOverviewButtonFace(style)}):
-    cover?overviewDeviceKey(page.devices[i].name,coverFace(page.devices[i],deviceValue(i,1))):
+    cover?overviewDeviceKey(page.devices[i].name,coverFace(page.devices[i],keyStatus)):
     key('bulb',labelWithin(deviceNames[i],title,24));
    if(firmwareBuild>=OVERVIEW_STATUS_LEDS_BUILD&&(lamp||media)){
-    buttons[layout.select[slot]].liveFront={valueId:deviceValue(i,1),value:lamp?on:playing,color:lamp?lit.color:style.on};
+    buttons[layout.select[slot]].liveFront={valueId:keyStatus,value:lamp?on:playing,color:lamp?lit.color:style.on};
    }
   }
   sheets.push(overviewSection({main,buttons,hint}));
@@ -531,13 +533,14 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
   });
  }else if(media){
   const names=Pages.mediaControlLabels[lang]||Pages.mediaControlLabels.en;
-  const mediaKey=face=>iconKey({color:mediaAccent,...face},Pages.mediaControlLayout);
+  const mediaKey=face=>iconKey({color:style.keyIcon||mediaAccent,...face},Pages.mediaControlLayout);
   const face=icon=>({play:style.playIcon,pause:style.pauseIcon,power:style.powerIcon,heart:style.favoriteIcon,
    'skip-back':style.previousIcon,'skip-next':style.nextIcon})[icon]||icon;
   const mediaNav=icon=>mediaKey({type:'icon',icon:face(icon),color:Pages.mediaControlColor(icon,style)});
-  const playbackKey=icon=>mediaKey({type:'mediaMap',valueId:2,fallback:{icon:face(icon)},
-   options:[{value:playing,icon:face('pause'),color:style.on},{value:paused,icon:face('play'),color:style.off},
-    ...(contextualFeedback&&playing!=='Playing'?[{value:'Playing',icon:face('pause'),color:style.on}]:[])],
+  const playbackKey=icon=>mediaKey({type:'mediaMap',valueId:2,fallback:{icon:face(icon)},color:style.keyIconOff||mediaAccent,
+   options:[{value:playing,icon:face('pause'),color:style.keyIconOn||style.on},{value:paused,icon:face('play'),color:style.keyIconOff||style.off},
+    ...(icon==='power'&&style.keyIconOn?[{value:on,icon:face(icon),color:style.keyIconOn}]:[]),
+    ...(contextualFeedback&&playing!=='Playing'?[{value:'Playing',icon:face('pause'),color:style.keyIconOn||style.on}]:[])],
   });
   const volumeWaves=firmwareBuild>=VOLUME_WAVES_BUILD;
   const detail=[
@@ -566,7 +569,7 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
     ...(groupBadges?[groupBadge(42,16,7)]:[]),
     ...(group&&firmwareBuild>=337?[{...text(36,162,248,22,({nl:'Groepsvolume',fr:'Volume du groupe',de:'Gruppenlautstärke',es:'Volumen del grupo'})[lang]||'Group volume',style.text),size:16,textAlign:'center'}]:[])]);
    if(group&&(controls?detailMediaKeys[4]:moreKey)){
-    if(firmwareBuild>=338)buttons[detailMediaKeys[4]||moreKey]={...Pages.moreArrow,icon:style.moreIcon||Pages.moreArrow.icon};
+    if(firmwareBuild>=338)buttons[detailMediaKeys[4]||moreKey]={...Pages.moreArrow,icon:style.moreIcon||Pages.moreArrow.icon,color:style.keyIcon||Pages.moreArrow.color};
     else buttons[moreKey]=firmwareBuild>=337?
      lampNav(({nl:'Meer',fr:'Plus',de:'Mehr',es:'Más'})[lang]||'More','menu',mediaAccent):mediaNav('menu');
    }
@@ -601,10 +604,10 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    if(category)Pages.mediaFavoriteCategories.forEach(({icon,id},index)=>{
     icon=style[id+'CategoryIcon']||icon;
     buttons[mediaKeys[index+1]]=selectionLed(mediaKey({type:'icon',icon,
-     color:index===selected?style.accent:style.muted}),index,style.accent);
+     color:index===selected?style.keyIconOn||style.accent:style.keyIconOff||style.muted}),index,style.accent);
    });
    if(withAll)buttons[mediaKeys[4]]=selectionLed(mediaKey({type:'icon',icon:style.favoriteIcon||Pages.allMediaFavorites.icon,
-    color:category===Pages.allMediaFavorites?style.accent:style.muted}),3,style.accent);
+    color:category===Pages.allMediaFavorites?style.keyIconOn||style.accent:style.keyIconOff||style.muted}),3,style.accent);
    return section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount));
   };
   if(mediaFavorites||groupLayout)detailViews.push(favoriteView(
@@ -624,8 +627,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    ]);
    const link=style.linkIcon||groupIcon;
    const customLink=style.unlinkIcon||style.linkIcon||firmwareBuild>=371&&style.groupIcon;
-   const buttons={[mediaKeys[0]]:customLink?mediaKey({type:'mediaMap',valueId:2,fallback:{icon:link},
-    options:[{value:'1',icon:style.unlinkIcon||'audio-unlink',color:mediaAccent}]}):mediaNav(link),[layout.back]:detailKeys[layout.back]};
+   const buttons={[mediaKeys[0]]:customLink||style.keyIconOn!==style.keyIconOff?mediaKey({type:'mediaMap',valueId:2,fallback:{icon:link},color:style.keyIconOff||mediaAccent,
+    options:[{value:'1',icon:customLink?style.unlinkIcon||'audio-unlink':link,color:style.keyIconOn||mediaAccent}]}):mediaNav(link),[layout.back]:detailKeys[layout.back]};
    detailViews.push(section(encodeMain(1,{background:style.background,objects:main}),encodeButtons(number,buttons,buttonCount)));
   }
   if(extendedFavorites)detailViews.push(...Pages.mediaFavoriteCategories.map((category,index)=>
