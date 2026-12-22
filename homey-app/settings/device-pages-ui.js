@@ -2131,7 +2131,7 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
  const formId=host?'compose-device-form':'place-page-template';
  const body=`<form id="${formId}">
   ${host?'':`<p class="page-device-intro">${studioT('Voeg hier jouw apparaten toe aan het sjabloon.')}</p>`}
-  <div class="page-device-settings">
+  <div class="page-device-settings" ${host&&cover&&!adding?'hidden':''}>
    ${pageTemplateField('Paginanaam',`<input name="name" maxlength="80" value="${esc(existing?.name||'')}">`)}
    ${host?'':returnPageField(destinations,existing,defaultReturnId)}
   </div>
@@ -3962,6 +3962,14 @@ function bindDesignOptions(){
  if(host?.dataset?.composeDevices)return void mountModuleSource(host);
  const fallback=document.querySelector?.('[data-compose-return] select');
  if(fallback)bindReturnPage(fallback,panel(),page());
+ const options=document.querySelector?.('[data-page-options]');
+ if(options){
+  bindInlinePageButton(options.querySelector('[data-inline-page-button]'));
+  options.addEventListener('change',event=>{
+   if(event.target.dataset.coverPress)changeCoverAction(event.target);
+  });
+  return;
+ }
  const form=document.querySelector?.('[data-compose-options]');
  if(!form)return;
  const owner=page(),existing=DevicePages.resolve(state,owner.templateId);
@@ -4024,10 +4032,6 @@ function bindDesignOptions(){
  // Palette and layout controls already notify us after updating their internal values.
  const fieldChanged=event=>{
   const field=event?.target;
-  if(field?.dataset?.coverPress){
-   if(event.type==='change')changeCoverAction(field);
-   return;
-  }
   if(field?.closest('[data-template-appearance],[data-lamp-layout],[data-compose-return],[data-compose-title],.compose-links'))return;
   if(event?.type==='input'&&field?.tagName==='SELECT')return;
   changed();

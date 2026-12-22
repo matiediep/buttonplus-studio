@@ -1222,7 +1222,8 @@ for(const edition of editions){
     assert.match(html(),/Terugkeerpagina/);
     assert.doesNotMatch(html(),/cover-overview/);
     await ui.panelDesignAction({},'module-tab','look');
-    assert.match(html(),/<summary>Paginaknop<[^]*<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand[^]*data-template-appearance/);
+    assert.doesNotMatch(html(),/Paginaknop/);
+    assert.match(html(),/<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand[^]*data-template-appearance/);
    }
    if(kind==='media')assert.match(html(),/<summary>Volume<[^]*media-default-volume-step/);
    if(kind==='incidents')assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days/);
@@ -1568,11 +1569,10 @@ for(const edition of editions){
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
    if(kind==='cover'){
-    assert.match(html(),/>Algemeen<[^]*>Paginaknop</);
-    assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab="template"/);
-    await ui.panelDesignAction({},'settings-tab','template');
-    assert.match(html(),/data-default-tab="general" aria-pressed="true"/);
-    await ui.panelDesignAction({},'close-settings');
+    assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
+    assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
+    assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
+    assert.equal(ui.editor,null);
     assert.deepEqual(ui.state,before);
     continue;
    }
@@ -2017,15 +2017,58 @@ for(const edition of editions){
    assert.doesNotMatch(html(),/return-page/);
    assert.ok(html().includes('data-compose-devices="'+label+'"'));
    await ui.panelDesignAction({},'module-tab','look');
-   assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
+   if(kind==='cover')assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
+   else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
    assert.doesNotMatch(html(),/data-compose-devices/);
   }
  });
- test(edition+' previews the current cover shortcut on expand and returns from its appearance editor',async()=>{
+ test(edition+' edits a covering page button in its own accordion and keeps the panel visible',async()=>{
+  const {ui,p,pg}=fixture();
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  const model={id:'cover',kind:'cover',name:'Raambekleding'};
+  ui.state.pageTemplates.push(model);
+  Object.assign(pg,{templateId:model.id,returnPage:'b',screen:null,modules:[]});
+  const html=()=>ui.panelInspector(p,pg,false);
+  assert.match(html(),/data-compose-title[^]*<summary>Paginaknop<[^]*data-inline-page-button[^]*<summary>Terugkeerpagina</);
+  assert.doesNotMatch(html(),/default-button-preview/);
+  let toggle;
+  const section={open:false,addEventListener:(type,fn)=>{if(type==='toggle')toggle=fn;}};
+  const holder={isConnected:true,closest:()=>section,replaceChildren(){this.innerHTML='';}};
+  const preview={};
+  Object.assign(ui,{catalog:{},buttonLayoutChoice:()=>'Layout',fixedButtonLayoutSections:()=>[],
+   freeButtonAddMenu:()=>'',freeButtonEditorCanvas:()=>'',miniScreenHTML:item=>item.topLabels[0],
+   panelTestBar:()=>'',deviceHTML:()=>'Panel preview',panelPagesError:()=>'',persist(){},
+   checkButtonActionInputs:()=>'',artworkError:()=>'',syncFixedButtonSelection(){},
+   $:q=>q==='[data-page-button-preview]'?preview:null});
+  ui.bindInlinePageButton(holder);
+  section.open=true;
+  toggle();
+  assert.match(holder.innerHTML,/default-button-preview[^]*Thuis[^]*Indeling paginaknop/);
+  assert.match(ui.panelDesignPreview(p,pg,false),/data-compose-canvas[^]*Panel preview/);
+  assert.doesNotMatch(ui.panelDesignPreview(p,pg,false),/default-button-preview/);
+  ui.editor.item.topLabels[0]='Zonwering';
+  ui.refreshPanelKeyPreview();
+  assert.match(preview.innerHTML,/Zonwering/);
+  assert.match(html(),/data-screen-section="shortcut" open[^]*Zonwering/);
+  section.open=false;
+  toggle();
+  assert.equal(ui.editor,null);
+  assert.equal(holder.innerHTML,'');
+  assert.equal(DevicePages.resolve(ui.state,pg.templateId).defaultButton.topLabels[0],'Zonwering');
+  section.open=true;
+  toggle();
+  assert.equal(ui.editor.item.topLabels[0],'Zonwering');
+  ui.editor.item.buttonLayouts[0]={type:5,objects:[{type:'text',text:'Voorbeeld'}]};
+  ui.editor.defaultTab='objects';
+  ui.screenObjectList=({elements})=>elements[0].text;
+  ui.freeButtonEditorCanvas=()=>'<div data-free-canvas></div>';
+  assert.match(html(),/data-free-canvas[^]*Objectenlijst[^]*data-default-section="objects" >Voorbeeld/);
+ });
+ test(edition+' previews the current lighting shortcut on expand and returns from its appearance editor',async()=>{
   const {ui,pg}=fixture();
-  const model={id:'blinds',kind:'cover',name:'Raambekleding'};
+  const model={id:'lights',kind:'lamp',name:'Verlichting'};
   pg.templateId=model.id;
   ui.state.pageTemplates.push(model);
   model.defaultButton=structuredClone(ui.defaultButtonDraft(pg,model));
@@ -2257,7 +2300,7 @@ for(const edition of editions){
   const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
    elements:{namedItem:()=>({value:'7',valueAsNumber:7})},
    querySelector:q=>q==='.compose-look'?null:q==='.compose-apply'?actions:button};
-  ui.document.querySelector=()=>form;
+  ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
   let saved;
   ui.saveTemplateForm=async value=>{saved=value;return true;};
   ui.bindDesignOptions();

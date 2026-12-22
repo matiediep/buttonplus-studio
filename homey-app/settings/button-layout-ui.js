@@ -528,7 +528,8 @@ function editableLayout(module, side) {
 
 function refreshButtonLayoutPreview() {
  // The active canvas already reflects the edit. Replacing it would discard keyboard focus.
- if(editor.inlineKey&&!$('[data-compose-canvas] [data-free-canvas]'))refreshPanelKeyPreview();
+ const canvas=editor.inlinePageButton?'[data-page-button-preview]':'[data-compose-canvas]';
+ if(editor.inlineKey&&!$(canvas+' [data-free-canvas]'))refreshPanelKeyPreview();
  const preview = $('#modal .module-editor-preview');
  if (preview) preview.innerHTML = modulePreview(editor.item);
  for (const node of document.querySelectorAll('[data-free-field]')) {
