@@ -294,7 +294,7 @@ function incidentTilesMarkup(title,counter,items,selectors,offset,style,showCoun
  const geometry=compact?DevicePages.extendedOverviewCard:DevicePages.lampCard;
  return `<div class="visual-light-display visual-light-overview visual-incident-list${bulkAction?bulkAction.wide?' has-incident-bulk has-incident-bulk-wide':' has-incident-bulk':''}" style="background:${style.background};color:${style.text}">
   ${hint}
-  <div class="visual-light-title"><span class="visual-incident-title-text">${esc(title)}</span><span class="visual-light-page">${esc(counter)}</span></div>
+  <div class="visual-light-title"><span class="visual-incident-title-text"${showCounts?' data-compose-preview-title':''}>${esc(title)}</span><span class="visual-light-page">${esc(counter)}</span></div>
   ${bulkAction?`<${interactive?'button':'span'} class="visual-incident-bulk hy-nostyle" style="color:${esc(style.on)}"
     ${interactive?'type="button" data-action="device-page-preview" data-value="incident:bulk-open"':''}>
    ${iconImage('check',style.on)} ${esc(bulkAction.label)}</${interactive?'button':'span'}>`:''}
@@ -607,7 +607,7 @@ function bindIncidentSections(form,target,existing,model){
 function incidentPlacementPreview(form,existing,model){
  const values=new FormData(form);
  return incidentPagePreview(panel(),{...existing,id:'draft',incidentCategories:values.getAll('category'),
-  name:values.get('name')||model.name},model,false,false);
+  name:values.get('name')||existing?.name||model.name},model,false,false);
 }
 
 /** Read the page and panel settings separately from the page button draft. */

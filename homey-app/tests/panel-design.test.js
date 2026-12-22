@@ -1118,6 +1118,14 @@ for(const edition of editions){
    const draft=vm.runInContext('panelDesign.draft',ui);
    assert.equal(draft.template.kind,kind);
    assert.equal(draft.page.templateId,draft.template.id);
+   if(kind==='incidents'){
+    assert.match(ui.panelInspector(p,pg,true),/<summary>Algemeen<[^]*data-compose-title/);
+    const initialTitle=pg.name,templateName=draft.template.name;
+    ui.panelDesignChange({value:'  Alarmen  ',hasAttribute:key=>key==='data-compose-title'});
+    assert.equal(draft.page.name,'Alarmen');
+    assert.equal(pg.name,initialTitle);
+    assert.equal(draft.template.name,templateName);
+   }
    assert.ok(ui.panelInspector(p,pg,true).includes('data-compose-devices="'+label+'"'));
    assert.equal(ui.state.pageTemplates.length,0);
    assert.equal(p.pages.length,2);
@@ -1450,6 +1458,26 @@ for(const edition of editions){
    }
    if(['energy','waste','charger'].includes(kind))assert.match(html(),/<summary>Algemeen<[^]*data-compose-title/);
   }
+ });
+ test(edition+' updates the incident overview title and retains it after changing categories',()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'alerts',kind:'incidents',name:'Storingsmeldingen'};
+  ui.state.pageTemplates.push(model);
+  Object.assign(pg,{templateId:model.id,screen:null,modules:[],incidentCategories:['homey:battery']});
+  const preview={},caption={},option={};
+  ui.$=key=>key.includes('data-compose-preview-title')?preview:key.includes('compose-caption')?caption:
+   key==='[data-compose-page]'?{selectedOptions:[option]}:null;
+  ui.panelDesignChange({value:'  Overzicht  ',hasAttribute:key=>key==='data-compose-title'});
+  for(const field of [caption,option,preview])assert.equal(field.textContent,'Overzicht');
+  assert.equal(pg.name,'Overzicht');
+  assert.equal(model.name,'Storingsmeldingen');
+  ui.FormData=class{getAll(){return ['homey:alarm'];}get(){return null;}};
+  ui.incidentPagePreview=(_panel,shown)=>shown.name;
+  assert.equal(ui.incidentPlacementPreview({},pg,model),'Overzicht');
+  Object.assign(ui,{overviewNameFont:()=>1});
+  const tiles=overview=>ui.incidentTilesMarkup('Titel','1/1',[],2,0,{},overview,false,'');
+  assert.match(tiles(true),/data-compose-preview-title/);
+  assert.doesNotMatch(tiles(false),/data-compose-preview-title/);
  });
  test(edition+' validates a module page title without renaming its template',()=>{
   const {ui,pg}=fixture();

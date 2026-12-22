@@ -1487,7 +1487,7 @@ function moduleInspector(p,pg,part){
   const inline=inlinePageSettings(template)&&!panelDesign.draft;
   if(inline)sections.unshift(['general','Algemeen',panelPageNameField(pg)+pageDeleteControl(pg)],
    pageButtonSection());
-  if(!sections.length)sections.unshift(['general','Algemeen',panelPageNameField(pg)]);
+  if(!sections.length||embedded&&!inline)sections.unshift(['general','Algemeen',panelPageNameField(pg)]);
   if(controls)sections.push(['link','Naar pagina',controls]);
   const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':undefined;
   if(embedded)sections.push(...incidentPlacementFields(panelDesign.draft?.page||pg,p,true));
@@ -2087,14 +2087,17 @@ function panelDesignChange(input){
   return leavePanelEditor(()=>changeButtonSheets(p,pg,enable?'enable':'disable'));
  }
  if(input.hasAttribute('data-compose-title')){
-  if(panelDesign.mode!=='page-settings'&&!editor?.defaultButton&&(panelDesign.draft||panelDesign.mode!=='edit'||!modulePageKinds.includes(DevicePages.pageKind(state,pg))))return;
+  // A new module owns a temporary page until placement validates all required settings.
+  const draft=panelDesign.draft?.page;
+  const target=draft||pg;
+  if(!draft&&panelDesign.mode!=='page-settings'&&!editor?.defaultButton&&(panelDesign.mode!=='edit'||!modulePageKinds.includes(DevicePages.pageKind(state,pg))))return;
   const name=value.trim();
-  input.value=pg.name;
-  if(!name||name===pg.name||name.length>80)return;
-  const error=panelPagesError(p,{...p,pages:p.pages.map(q=>q===pg?{...q,name}:q)});
+  input.value=target.name;
+  if(!name||name===target.name||name.length>80)return;
+  const error=!draft&&panelPagesError(p,{...p,pages:p.pages.map(q=>q===pg?{...q,name}:q)});
   if(error)return toast(studioError(error));
-  if(!pg.templateId&&editor)editor.defaultName=name;
-  if(editor&&!pg.templateId&&!pg.defaultButton&&!inlineDesignChanged()){
+  if(!draft&&!pg.templateId&&editor)editor.defaultName=name;
+  if(!draft&&editor&&!pg.templateId&&!pg.defaultButton&&!inlineDesignChanged()){
    editor.item.left=defaultFaceText(name);
    const layout=editor.item.buttonLayouts[0];
    layout.textFit=defaultFaceFit(editor.item.left,layout);
@@ -2103,12 +2106,14 @@ function panelDesignChange(input){
    if(label)label.value=editor.item.left;
    refreshPanelKeyPreview();
   }
-  input.defaultValue=input.value=pg.name=name;
+  input.defaultValue=input.value=target.name=name;
   const caption=$('#app .compose-inspector > .compose-caption '+(editor?.defaultButton&&!editor.inlinePageButton?'small':'h2'));
   if(caption)caption.textContent=name;
   const option=$('[data-compose-page]')?.selectedOptions?.[0];
   if(option)option.textContent=name;
-  mark();
+  const preview=$('[data-compose-canvas] [data-compose-preview-title]');
+  if(preview)preview.textContent=name;
+  if(!draft)mark();
   return;
  }
  if(input.hasAttribute('data-compose-start-page')){
