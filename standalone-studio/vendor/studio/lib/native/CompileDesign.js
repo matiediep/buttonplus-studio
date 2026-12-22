@@ -311,7 +311,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const details=DevicePages.energyDetailViews(template,hardware.energyPrices===false?0:firmwareBuild);
       const chargerLink=DevicePages.energyChargerLink(state,weatherPanel,page);
       const energyKeys=DevicePages.energyKeys(weatherPanel,page,look,details,viewHistory,homeShortcut,chargerLink,state);
-      if(chargerLink)energyKeys.push(DevicePages.energyChargerKey(chargerLink));
+      if(chargerLink)energyKeys.push(DevicePages.energyChargerKey(chargerLink,look));
       const keys=energyKeys.map(key=>({...key,label:translate(key.name)}));
       const createScreen=view=>{
         let id='@energy-'+displayScreens.length;

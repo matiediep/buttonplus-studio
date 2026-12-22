@@ -261,12 +261,17 @@
    if(button)return {button,gesture};
   }
  }
- const energyChargerKey=link=>link&&{...chargerFace,button:link.button,gesture:link.gesture,target:link.page,charger:true};
+ /** Use the energy page's charger symbol for its link without changing the charger page itself. */
+ const energyChargerKey=(link,look)=>link&&{...(look?.energyFaces.chargerIcon||chargerFace),button:link.button,gesture:link.gesture,target:link.page,charger:true};
  const gridPowerSource='studio-energy|net_power';
  const isEnergyValueFormat=format=>['grid-positive','grid-negative','solar-today','battery-percent','battery-positive','battery-negative','energy-flow-power'].includes(format);
  const gridColor=palette.templateColor({},palette.templateColors.energy.card);
  const energyAccent=palette.templateColor({},palette.templateColors.energy.gridExport);
  const energyIcons={
+  homeIcon:{name:'Huis',icon:'home',color:'#84D9FF'},
+  gridIcon:{name:'Elektriciteitsnet',svg:gridIcon,color:'#FFB389'},
+  chargerIcon:chargerFace,
+  pricesIcon:{name:'Stroomprijzen',glyph:'€',color:'prices'},
   titleIcon:{name:'Energie',icon:'bolt',color:'title'},
   gridImportIcon:{name:'Netafname',icon:'down',color:'gridImport'},
   gridExportIcon:{name:'Teruglevering',icon:'up',color:'gridExport'},
@@ -450,12 +455,13 @@
    ...(solarArrow?[icon(faces.solarIcon,147,11,26),power('power',solar,110,37,100),solarArrow]:[]),
    ...(battery?[batteryArrow,icon(faces.batteryIcon,49,bottom,26),
     power('power',storage,14,bottom+28,96)]:[]),
-   gridArrow,{type:'image',svg:gridIcon,matte:look.background,...bounds(244,bottom,28,28)},
+   gridArrow,faces.gridIcon.icon?icon(faces.gridIcon,244,bottom,28):
+    {type:'image',svg:faces.gridIcon.svg,matte:look.background,...bounds(244,bottom,28,28)},
    power('power',net,210,bottom+28,96),
-   icon({icon:'home',color:'#84D9FF'},142,houseIconTop,36),power('house',houseTerms,119,houseValueTop,82),
+   icon(faces.homeIcon,142,houseIconTop,36),power('house',houseTerms,119,houseValueTop,82),
    ...(charger?[
     ...(chargerArrow?[chargerArrow]:[]),
-    icon(chargerFace,146,bottom,28),
+    icon(faces.chargerIcon,146,bottom,28),
     ...(chargerPower?[power('power',[[chargerPower,1,1]],112,bottom+28,96)]:[]),
    ]:[]),
    ...back.map(button=>label('Terug',button===1?15:231,220,73,18,15,button===1?'left':'right')),
@@ -516,7 +522,7 @@
   const prices=details.includes('today');
   if(prices)details=details.filter(view=>!isPriceView(view));
   const detailFace=view=>view==='solar'?look.energyFaces.solarIcon:view==='battery'?look.energyFaces.batteryIcon:
-   {name:'Stroomprijzen',glyph:'€',color:look.prices};
+   look.energyFaces.pricesIcon;
   const preferred=[...free.filter(key=>key>2),...free.filter(key=>key<=2).reverse()];
   // Convert the home link from already generated starter designs to a Back action.
   const starterHome=viewHistory&&configuredHome&&page.templateId?.startsWith('starter-');
@@ -633,6 +639,9 @@
    ({type:'text',text,fontPixels,textAlign,color,fontFamily:'roboto-condensed',...bounds(x,y,width,height)});
   const value=(field,element)=>({...element,type:'value',valueFormat:'raw',source:source(field),showUnit:false});
   const tabs=(keys||[]).filter(key=>key.chartTab);
+  const hint=look.energyFaces.pricesIcon.glyph?
+   (view==='today'?'Dubbeldruk € voor morgen':'Druk € voor vandaag'):
+   (view==='today'?'Dubbeldruk voor morgen':'Druk voor vandaag');
   const action=(tab)=>label(translate(tab.name),tab.button===1?14:158,209,148,24,16,
    tab.button===1?'left':'right',tab.view===view?'#9DE8C9':look.text);
   const selected=view==='today'?'Vandaag':'Morgen';
@@ -659,7 +668,7 @@
     [46,91,156,221,256][index],179,[46,40,40,40,50][index],18,13,
     index===0?'left':index===4?'right':'center'))),
    ...tabs.map(action),
-   ...(!tabs.length?[label(translate(view==='today'?'Dubbeldruk € voor morgen':'Druk € voor vandaag'),14,210,292,20,14)]:[]),
+   ...(!tabs.length?[label(translate(hint),14,210,292,20,14)]:[]),
   ];
  }
  function energyElements(template,translate,view='overview',look=templateStyle(template),panel,page,keys,firmwareBuild=Infinity,automaticCharger,livePrices=false){
@@ -1508,8 +1517,8 @@
   const fields=palette.templateColors[kind]||{};
   const custom=Object.fromEntries(Object.keys(fields).map(key=>[key,palette.fieldColor(state,appearance,key,null)]));
   const colors=Object.fromEntries(Object.entries(fields).map(([key,id])=>[key,custom[key]||palette.templateColor(state,id)]));
-  if(kind==='energy')return {...colors,energyFaces:Object.fromEntries(Object.entries(energyIcons).map(([key,face])=>
-   [key,{name:face.name,icon:appearance[key]||face.icon,color:colors[face.color]}]))};
+  if(kind==='energy')return {...colors,energyFaces:Object.fromEntries(Object.entries(energyIcons).map(([key,{name,color,...symbol}])=>
+   [key,{name,color:colors[color]||color,...(appearance[key]?{icon:appearance[key]}:symbol)}]))};
   if(kind==='media'){colors.mediaLayout=template.mediaLayout;colors.mediaControls=!!(template.mediaGestures||template.mediaLayout);}
   if(kind==='media')for(const key of mediaIconFields)if(appearance[key])colors[key]=appearance[key];
   if(kind==='cover'||kind==='heat')for(const key of appearanceIconFields(kind))if(appearance[key])colors[key]=appearance[key];
