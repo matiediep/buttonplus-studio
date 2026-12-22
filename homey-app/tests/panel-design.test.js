@@ -2047,9 +2047,13 @@ for(const edition of editions){
    assert.doesNotMatch(group.innerHTML,/data-reset-appearance>/);
   }
  });
- test(edition+' previews choosing and resetting all heating icons without leaving Appearance',()=>{
+ // Exercise every icon exposed by the appearance editor, including light sockets.
+ const iconKinds=Object.keys(DevicePages.appearanceColors).filter(kind=>DevicePages.appearanceIconFields(kind).length);
+ for(const type of [...iconKinds,'socket'])test(edition+' previews and resets all '+type+' icons without leaving Appearance',()=>{
   const {ui,p,pg}=fixture();
-  const model={id:'heating',kind:'heat',name:'Verwarming'};
+  const model={id:'template',kind:type==='socket'?'lamp':type,name:type};
+  if(type==='socket')model.deviceType='socket';
+  const keys=DevicePages.appearanceIconFields(model.kind);
   pg.templateId=model.id;
   ui.state.pageTemplates.push(model);
   const canvas={},events={},controls={};
@@ -2059,21 +2063,29 @@ for(const edition of editions){
    closest:()=>({querySelector:()=>canvas}),querySelector:q=>q==='[data-template-appearance]'?group:
     q==='.compose-apply'?{querySelector:()=>({})}:null};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
-  Object.assign(ui,{Event,ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,
-   palettePickerField:()=>'',openIconPicker:(_,choose)=>choose('bolt'),mountDesignKeys(){},
+  Object.assign(ui,{Event,WeatherTemplates:require(file('weather-templates')),
+   ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,
+   palettePickerField:()=>'',openIconPicker:(_,choose)=>choose('snow'),mountDesignKeys(){},
+   // Read the same draft and icon defaults as the page being refreshed.
    deviceHTML:()=>{
-    const style=DevicePages.templateStyle(ui.previewDeviceTemplate(p,pg,false,false),ui.state);
-    return [DevicePages.heatOverviewButtonFace(style),...[true,false].map(active=>
+    const draft=ui.previewDeviceTemplate(p,pg,false,false);
+    const style=DevicePages.templateStyle(draft,ui.state);
+    if(model.kind==='energy')return keys.map(key=>style.energyFaces[key].icon);
+    if(model.kind==='weather')return ui.WeatherTemplates.pageControls.map(tab=>draft.appearance?.[tab.id+'Icon']||tab.icon);
+    if(model.kind==='heat')return [DevicePages.heatOverviewButtonFace(style),...[true,false].map(active=>
      DevicePages.heatModeFace('eco',active,style))].map(face=>face.icon);
+    if(model.kind==='lamp')return [style.icon,...[true,false].map(on=>DevicePages.lampOverviewIcon(on,style).icon)];
+    return keys.map(key=>style[key]);
    }});
   vm.runInContext("panelDesign={mode:'edit',moduleTab:'look',slot:-1}",ui);
   ui.bindDesignOptions();
   const original=ui.deviceHTML();
-  for(const [index,key] of ['icon','iconOn','iconOff'].entries()){
+  for(const [index,key] of keys.entries()){
+   assert.ok(group.innerHTML.includes('data-appearance-icon="'+key+'"'));
    const click=reset=>controls.click({target:{closest:q=>q.includes('reset')===reset?
     {dataset:{appearanceIcon:key,resetAppearanceIcon:key}}:null}});
    click(false);
-   assert.deepEqual(canvas.innerHTML,original.map((icon,i)=>i===index?'bolt':icon));
+   assert.deepEqual(canvas.innerHTML,original.map((icon,i)=>i===index?'snow':icon));
    click(true);
    assert.deepEqual(canvas.innerHTML,original);
    assert.equal(model.appearance,undefined);
