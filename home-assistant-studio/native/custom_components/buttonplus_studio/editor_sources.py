@@ -16,7 +16,7 @@ class EditorSources:
 
     def metadata(self):
         """Return the shared catalogue flags without building a panel overview."""
-        return {"homey": False, "nativeHomeAssistant": True, "selectiveLive": True,
+        return {"homey": False, "nativeHomeAssistant": True, "selectiveLive": True, "deviceChoices": True,
                 "weatherProviders": list(PROVIDERS), "devices": [], "flows": [], "zones": [],
                 **self.studio.incidents.catalogue()}
 
@@ -36,6 +36,28 @@ class EditorSources:
         """Return selectable sources with the existing media and weather additions."""
         catalog = self.studio.devices.catalogue()
         devices = catalog["devices"]
+        await self._media_choices(devices)
+        grid = self.studio.energy_sources.grid_power_sources(devices, self.studio.energy_sources.entries())
+        return {**self.metadata(), **catalog, "gridPower": grid,
+                "devices": [*devices, *self.studio.waste.catalogue(), *await self.studio.weather.devices()]}
+
+    async def device_choices(self, kind):
+        """Read only matching entity metadata, without weather fetches or unrelated media calls."""
+        if kind == "waste":
+            return {"devices": self.studio.waste.catalogue()}
+        if kind == "charger":
+            return {"devices": []}
+        if kind in ("switch", "numeric"):
+            return self.studio.devices.action_devices(kind)
+        if kind not in ("heat", "cover", "lamp", "list", "media", "artwork"):
+            raise ValueError("Invalid device choice")
+        devices = self.studio.devices.page_devices(kind)
+        if kind == "media":
+            await self._media_choices(devices)
+        return {"devices": devices}
+
+    async def _media_choices(self, devices):
+        """Attach favorites and groups to the same player entities as the full catalogue."""
         entities_by_device = [
             [cap["id"][len("state."):] for cap in device["capabilities"]
              if cap["id"].startswith("state.media_player.")]
@@ -49,10 +71,6 @@ class EditorSources:
                 if device_entities:
                     device["mediaFavorites"] = {entity: favorites[entity] for entity in device_entities}
                     device["mediaGroups"] = {entity: groups[entity] for entity in device_entities if entity in groups}
-        grid = self.studio.energy_sources.grid_power_sources(devices, self.studio.energy_sources.entries())
-        return {**self.metadata(), **catalog, "gridPower": grid,
-                "devices": [*devices, *self.studio.waste.catalogue(), *await self.studio.weather.devices()]}
-
     async def live_catalogue(self):
         """Return the existing live catalogue with current weather devices."""
         return {**self.metadata(), "devices": await self.studio.weather.devices()}

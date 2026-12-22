@@ -367,11 +367,51 @@ class DeviceCatalogue:
         caps.append({"id": "lamp_color", "title": "Actuele lampkleur", "type": "string", "getable": True, "setable": False, "value": color})
         return {"id": LIGHT_ROOM_PREFIX + area, "name": item.name if item else area, "capabilities": caps}
 
-    def catalogue(self):
+    def action_devices(self, kind):
+        """Keep writable targets and zones, including numeric defaults and room controls."""
+        data = self._with_rooms()
+        wanted = "boolean" if kind == "switch" else "number"
+        for device in data["devices"]:
+            device["capabilities"] = [c for c in device["capabilities"] if c.get("setable") and c.get("type") == wanted]
+        data["devices"] = [d for d in data["devices"] if d["capabilities"]]
+        return data
+
+    def page_devices(self, kind):
+        """Keep entity grouping and display names identical to the full device list."""
+        if kind == "lamp":
+            devices = self.catalogue()["devices"]
+        else:
+            devices = self._device_groups().values()
+        result = []
+        for device in devices:
+            capabilities = []
+            for cap in device["capabilities"]:
+                key, _, entity = cap["id"].partition(".")
+                if kind == "heat":
+                    keep = key in ("measure_temperature", "target_temperature", "onoff") or cap["type"] == "enum"
+                elif kind == "cover":
+                    keep = entity.startswith("cover.")
+                elif kind in ("media", "artwork"):
+                    keep = entity.startswith("media_player.")
+                else:
+                    keep = key in ("onoff", "dim", "light_hue", "light_saturation", "light_temperature")
+                if keep:
+                    capabilities.append({k: v for k, v in cap.items() if k != "value"})
+            if capabilities and (kind != "heat" or any(c["id"].startswith("measure_temperature.") for c in capabilities)):
+                result.append({**device, "capabilities": capabilities})
+        return result
+
+    def _device_groups(self):
+        """Describe registered entities once per request in stable entity order."""
         groups = {}
         for state in sorted(self.hass.states.async_all(), key=lambda item: item.entity_id):
             if item := self.describe(state):
                 groups.setdefault(item["id"], {**item, "capabilities": []})["capabilities"].extend(item["capabilities"])
+        return groups
+
+    def _with_rooms(self):
+        """Add native light rooms and zones to the grouped device descriptors."""
+        groups = self._device_groups()
         light_states = sorted(self.hass.states.async_all("light"), key=lambda item: item.entity_id)
         result = {
             "devices": [*groups.values(), *(
@@ -385,6 +425,11 @@ class DeviceCatalogue:
             ],
         }
 
+        return result
+
+    def catalogue(self):
+        """Add scene choices to the complete native inventory."""
+        result = self._with_rooms()
         index = light_scenes.choices(self)
         for device in result["devices"]:
             for cap in device["capabilities"]:

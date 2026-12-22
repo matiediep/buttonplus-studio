@@ -10,13 +10,57 @@ panelFirmwareLabel=function(id){const version=configuration?.panels?.find(p=>p.i
 const controllerEditor={studioT,render,valueSourceEditor,panelSettingsView,showPanelPublishDialog,panelFirmwareLabel,mqttConfigurationView,configurationView,firmwareConfigurationView,managementConfigurationView,panelPublicationControl,buttonActionModes:[...buttonActionModes]};
 
 let catalogueLoad;
+const deviceLoads=new WeakMap();
+
+/** Share pending reads per workspace. Never promote a partial list to the full catalogue. */
+function editorDeviceChoices(kind){
+ if(!catalog.selectiveLive||catalog.complete)return Promise.resolve(catalog);
+ if(!catalog.deviceChoices||!['heat','cover','lamp','list','media','artwork','charger','waste','switch','numeric'].includes(kind))
+  return ensureEditorCatalogue().then(ok=>ok?catalog:null);
+ const workspace=state,devices=catalog.devices;
+ let loads=deviceLoads.get(devices);
+ if(!loads||loads.workspace!==workspace){
+  loads={workspace,pending:new Map()};
+  deviceLoads.set(devices,loads);
+ }
+ if(loads.pending.has(kind))return loads.pending.get(kind);
+ const current=()=>studioVisible()&&state===workspace&&catalog.devices===devices;
+ const result=api('POST','/studio/editor/devices',{kind}).then(next=>{
+  if(!current())return studioVisible()&&state===workspace&&catalog.complete?catalog:null;
+  if(!Array.isArray(next?.devices))throw Error(studioT('Apparaten laden mislukt.'));
+  return {homey:catalog.homey,nativeHomeAssistant:catalog.nativeHomeAssistant,devices:next.devices,zones:next.zones||[]};
+ }).catch(error=>{
+  if(current())toast(error.message);
+  return null;
+ }).finally(()=>{
+  loads.pending.delete(kind);
+  if(!loads.pending.size&&deviceLoads.get(devices)===loads)deviceLoads.delete(devices);
+ });
+ loads.pending.set(kind,result);
+ return result;
+}
+
 const actionCatalogueAgeMs=60000;
 const catalogueReads=new WeakMap();
+const actionReads=new WeakMap();
+
+/** Refresh a writable target list independently of the read-only value catalogue. */
+async function refreshActionCatalogue(kind){
+ if(!catalog.deviceChoices||catalog.complete)return await refreshEditorCatalogue()?catalog:null;
+ const devices=catalog.devices,workspace=state;
+ actionReads.delete(devices);
+ const data=await editorDeviceChoices(kind);
+ if(!data||state!==workspace)return null;
+ if(devices===catalog.devices)actionReads.set(devices,{data,kind,workspace,at:Date.now()});
+ return data;
+}
 
 /** Reuse the current workspace's complete list briefly, without retaining released devices. */
-function recentActionCatalogue(){
+function recentActionCatalogue(kind){
+ const partial=actionReads.get(catalog.devices);
+ if(kind&&partial?.kind===kind&&partial.workspace===state&&Date.now()-partial.at<actionCatalogueAgeMs)return partial.data;
  const read=catalogueReads.get(catalog.devices);
- return catalog.complete&&read?.workspace.deref()===state&&Date.now()-read.at<actionCatalogueAgeMs;
+ return catalog.complete&&read?.workspace.deref()===state&&Date.now()-read.at<actionCatalogueAgeMs?catalog:null;
 }
 
 // Shares a fresh catalogue request among choices in the same workspace.
@@ -46,7 +90,7 @@ async function ensureEditorCatalogue(){
 }
 
 // Opens a new choice with current sources from the active controller.
-async function openWithEditorCatalogue(button, open) {
+async function openWithEditorCatalogue(button, open, load=refreshEditorCatalogue) {
  if (button.dataset.catalogueLoading!==undefined) return;
  const currentEditor=editor;
  const currentState=state;
@@ -55,7 +99,7 @@ async function openWithEditorCatalogue(button, open) {
   button.setAttribute('aria-busy','true');
   button.setAttribute('aria-disabled','true');
   try {
-   if (!await refreshEditorCatalogue()) return;
+   if (!await load()) return;
   } finally {
    delete button.dataset.catalogueLoading;
    button.removeAttribute('aria-busy');
@@ -137,7 +181,7 @@ function releaseEditorCatalogue(){
   return capabilities.length?[{id:device.id,name:device.name,capabilities}]:[];
  });
  const energyCharger=catalog.homey===true?DevicePages.overviewCharger(catalog.devices):undefined;
- catalog={homey:catalog.homey,nativeHomeAssistant:catalog.nativeHomeAssistant,selectiveLive:true,revisionOnly:catalog.revisionOnly,devices,flows:[],zones:[],energyCharger};
+ catalog={deviceChoices:catalog.deviceChoices,homey:catalog.homey,nativeHomeAssistant:catalog.nativeHomeAssistant,selectiveLive:true,revisionOnly:catalog.revisionOnly,devices,flows:[],zones:[],energyCharger};
 }
 let controllerRefreshBusy=false;
 $('#modal').addEventListener('close',()=>{

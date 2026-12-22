@@ -12,6 +12,8 @@ module.exports = {
     async studioWeatherSearch({homey,body}) {return homey.app.studio.weather.search(body.query,body.provider);},
     async studioWeatherSelect({homey,body}) {return homey.app.studio.weather.select(body.location);},
     async studioLive({homey}) {return homey.app.studio.catalogue();},
+    /** Return the requested page picker without fetching the full editor catalogue. */
+    async studioEditorDevices({homey,body}) {return homey.app.studio.editorDevices(body?.kind);},
     async studioEditorCatalogue({homey}) {return homey.app.studio.catalogue(true);},
     async studioEditor({homey}) {return homey.app.studio.bootstrap(false);},
     /** Preview artwork from the selected player. */
@@ -94,7 +96,7 @@ for(const [name,handler]of Object.entries(module.exports)){
  module.exports[name]=function(request){return localized(request.homey,()=>handler.call(this,request));};
 }
 
-const editorOperations=new Set(['studioBootstrap','studioEditor','studioEditorCatalogue','studioLive','studioSave']);
+const editorOperations=new Set(['studioBootstrap','studioEditor','studioEditorCatalogue','studioEditorDevices','studioLive','studioSave']);
 for(const [name,handle] of Object.entries(module.exports)) {
     module.exports[name]=function (input) {
         const runtime=input.homey?.app?.runtime;

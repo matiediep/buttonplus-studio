@@ -445,16 +445,18 @@ test('Desktop routes the open Home Assistant panel to its own sources and saved 
  const panelId='a63fe4',revision='a'.repeat(64),owner={kind:'home-assistant',id:'ha-test'};
  const calls=[];
  const workspace=new PanelWorkspace({data:{homeyConnection:{},homeAssistantConnection:{},
-  panelWorkspaces:{['home-assistant:'+panelId]:{snapshot:{owner,revision,panelId}}}},
+  panelWorkspaces:{['home-assistant:'+panelId]:{snapshot:{owner,revision,panelId,deviceChoices:true}}}},
   homey:{call:()=>assert.fail('Homey must not supply a Home Assistant panel')},
   homeAssistant:{request:async(...args)=>calls.push(args),placePanel:async(...args)=>calls.push(args)}});
  const sources=['studio-waste-ha:calendar.collections|waste-label-0'];
  await workspace.assistant('GET',{panelId},'catalogue');
+ await workspace.assistant('POST',{panelId,kind:'heat',ignored:true},'devices');
  await workspace.assistant('POST',{panelId,sources},'values');
  await assert.rejects(workspace.assistant('POST',{panelId,revision:'b'.repeat(64)},'place'),/nieuwste versie/);
  await workspace.assistant('POST',{panelId,revision},'place');
  assert.deepEqual(calls,[
   ['GET','/studio/editor/catalogue',{}],
+  ['POST','/studio/editor/devices',{kind:'heat'}],
   ['POST','/studio/live/values',{sources}],
   [panelId,owner.id,revision],
  ]);

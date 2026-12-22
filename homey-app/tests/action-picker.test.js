@@ -27,7 +27,7 @@ function fixture(root){
   studioT:String,esc:String,studioSourceBadge:()=>'',studioSourceController:()=>'',actionOption:String,
   studioVisible:()=>true,toast(){},redrawEditorAt(){},state:{},Date:{now:()=>time},
   editor:{kind:'modules',item:{actions:['none','none']}},catalog:{selectiveLive:true,devices:[],zones:[]},
-  api:()=>new Promise((resolve,reject)=>requests.push({resolve,reject}))
+  api:(method,path,body)=>new Promise((resolve,reject)=>requests.push({resolve,reject,method,path,body}))
  };
  const source=name=>readFileSync(require.resolve(root+'/'+name),'utf8');
  const sync=source('controller-sync-ui');
@@ -45,6 +45,23 @@ function fixture(root){
 }
 
 for(const root of roots){
+ test(root+' requests writable targets separately and avoids a duplicate read on opening',async()=>{
+  const f=fixture(root);
+  f.context.catalog.deviceChoices=true;
+  f.change('toggle');
+  await f.open();
+  assert.equal(f.requests.length,1);
+  assert.equal(f.requests[0].path,'/studio/editor/devices');
+  assert.equal(f.requests[0].body.kind,'switch');
+  await f.respond('Keuken');
+  assert.match(f.list.innerHTML,/Keuken/);
+  assert.ok(!f.context.catalog.complete);
+  f.dialog.close();
+  f.change('adjust');
+  assert.equal(f.requests[1].body.kind,'numeric');
+  await f.respond();
+ });
+
  test(root+' opens immediately, shares a pending read and filters locally until expiry',async()=>{
   const f=fixture(root);
   f.change('off');

@@ -398,6 +398,7 @@ api=async function(method,route,body){
   return {state,configuration,catalog,syncRevision:snapshot.revision,customIcons:snapshot.customIcons||[]};
  if(method==='GET'&&route==='/studio/configuration')return context.configuration;
  if(method==='GET'&&['/studio/status','/studio/revision'].includes(route))return {syncRevision:snapshot.revision};
+ if(method==='POST'&&route==='/studio/editor/devices')return localStudioRequest(method,route,body);
  if(method==='GET'&&route==='/studio/editor/catalogue'){
   const localCatalogue=await localStudioRequest(method,route,body);
   return {...localCatalogue,flows:[]};

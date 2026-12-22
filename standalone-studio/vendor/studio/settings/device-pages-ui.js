@@ -1469,7 +1469,7 @@ function editPageTemplate(id,options={}){
 }
 
 /** Mount only the selected source fields inline, keeping the library validators and copy-on-edit rule. */
-function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host){
+function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choiceCatalog=catalog},host){
  const draft=host?.selection?.draft;
  const previous=draft?.template||DevicePages.resolve(state,id);
  if(!host&&!wastePage&&modulePageKinds.includes(previous?.kind))return;
@@ -1478,8 +1478,8 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
  const item=existing||{name:'',kind:readyMade?'pin':'fixed',screen:null,modules:[]};
  const usage=existing&&!host?pageTemplateUsage(existing.id):null;
 
- const chargers=!host||item.kind==='charger'?DevicePages.chargerDevices(catalog):[];
- const wasteChoices=!host||item.kind==='waste'?WasteTemplates.choices(catalog):[];
+ const chargers=!host||item.kind==='charger'?DevicePages.chargerDevices(choiceCatalog):[];
+ const wasteChoices=!host||item.kind==='waste'?WasteTemplates.choices(choiceCatalog):[];
  const kinds=Object.entries(pageTemplateTitles)
   .filter(([key])=>existing||wastePage||belongsToPageRoute(key,readyMade))
   .filter(([key])=>!wastePage||key==='waste').filter(([key])=>['fixed','switch','pin',item.kind].includes(key)||modulePageKinds.includes(key)&&key!=='charger'||
@@ -1715,7 +1715,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
   }
   if(template.kind==='charger'){
    const device=chargerSelect.value;
-   if(!(chargerSelect.disabled&&device===item.device)&&!DevicePages.chargerDevices(catalog).some(item=>item.id===device)){showError('Kies een beschikbare PowerWizard.');return;}
+   if(!(chargerSelect.disabled&&device===item.device)&&!DevicePages.chargerDevices(choiceCatalog).some(item=>item.id===device)){showError('Kies een beschikbare PowerWizard.');return;}
    template.device=device;
   }
   if(template.kind==='incidents'){
@@ -1767,7 +1767,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage},host
    showError('Ongeldige afvalbeheerpagina.');return;
   }
   if(draft){
-   try{return placeTemplatePage(panel(),template,{existing:draft.page})!==false;}
+   try{return placeTemplatePage(panel(),template,{existing:draft.page,choiceCatalog})!==false;}
    catch(error){showError(error.message);return;}
   }
   if(!await saveTemplateForm(template,existing,form,saveButtons,showError,host?host.sourcePage:wastePage))return;
@@ -1813,7 +1813,7 @@ function newTemplatePage(template,existing,name){
 }
 
 /** Validate the page and its optional new template together before changing the panel draft. */
-function placeTemplatePage(target,template,{existing,name,devices,deviceGroups,returnPage,shortcutSource,incidentCategories,incidentRecentHours,incidentBannerHours,incidentBannerMode}={}){
+function placeTemplatePage(target,template,{choiceCatalog=catalog,existing,name,devices,deviceGroups,returnPage,shortcutSource,incidentCategories,incidentRecentHours,incidentBannerHours,incidentBannerMode}={}){
  const draft=typeof panelDesign!=='undefined'&&panelDesign.draft;
  const creating=draft&&existing===draft.page;
  if(creating&&(draft.template.id!==template.id||target!==panel()))
@@ -1831,10 +1831,10 @@ function placeTemplatePage(target,template,{existing,name,devices,deviceGroups,r
   next.incidentRecentHours=incidentRecentHours;
   next.incidentBannerHours=incidentBannerHours;
  }else if(template.kind==='waste'){
-  if(!WasteTemplates.choices(catalog).some(source=>source.id===template.device))
+  if(!WasteTemplates.choices(choiceCatalog).some(source=>source.id===template.device))
    throw Error('Kies een beschikbare afvalapp.');
  }else if(template.kind==='charger'){
-  if(!DevicePages.chargerDevices(catalog).some(device=>device.id===template.device))
+  if(!DevicePages.chargerDevices(choiceCatalog).some(device=>device.id===template.device))
    throw Error('Kies een beschikbare PowerWizard.');
   if(!previewFirmwareSupports(target,DevicePages.CHARGER_BUILD))
    throw Error('Voor de laadpaalpagina is paneelfirmware 0.3.197 of nieuwer nodig.');
@@ -1856,7 +1856,7 @@ function placeTemplatePage(target,template,{existing,name,devices,deviceGroups,r
   const energy=template.kind==='energy'?next:energies.find(pg=>pg.id===page()?.id)||energies[0];
   const charger=template.kind==='charger'?next:byKind('charger')[0];
   const layout={...target,pages};
-  if(energy&&charger&&DevicePages.chargerDevices(catalog).some(device=>device.id===DevicePages.resolve(design,charger.templateId)?.device)&&
+  if(energy&&charger&&DevicePages.chargerDevices(choiceCatalog).some(device=>device.id===DevicePages.resolve(design,charger.templateId)?.device)&&
      !DevicePages.energyChargerLink(design,layout,energy)){
    const build=Number(/^0\.3\.(\d+)$/.exec(panelPresence(target.id).firmware||'')?.[1])||Infinity;
    const energyTemplate=DevicePages.resolve(design,energy.templateId);
@@ -2098,7 +2098,7 @@ function bindReturnPage(select,target,pg){
 }
 
 /** Opens device and instance settings for a panel page template. */
-function openPlacePageTemplate({templateId,existing,shortcutSource}){
+function openPlacePageTemplate({templateId,existing,shortcutSource,choiceCatalog}){
  const target=panel(),origin=page();
  const draft=typeof panelDesign!=='undefined'&&panelDesign.draft;
  const adding=draft&&draft.page===existing;
@@ -2107,6 +2107,7 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
  if(model.kind==='waste'&&existing)return editPageTemplate(templateId,{wastePage:existing});
  if(model.kind==='incidents')return openIncidentPlacement(model,existing,target,incidentSettings=>
   placeTemplatePage(target,model,{existing,shortcutSource,name:existing?.name,...incidentSettings}));
+ choiceCatalog??=catalog;
  const destinations=DevicePages.navigable(state,target);
  const defaultReturnId=existing?.returnPage||destinations.find(pg=>pg.id===shortcutSource?.page)?.id||
   (destinations.includes(origin)?origin.id:destinations[0]?.id);
@@ -2121,16 +2122,16 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
  const localHue=(plugs||hueRooms)&&manual&&catalog.homey===false&&studioEditingController()==='desktop';
  const host=existing&&document.querySelector?.('#app [data-compose-devices]');
  let selectable=[],rooms=[],savedCoverById=new Map();
- let awaitingChoices=host&&existing.devices?.length&&catalog.selectiveLive&&!catalog.complete&&!adding;
- /** Derive options once from a complete catalogue. Live readings alone lack device commands. */
+ let awaitingChoices=host&&existing.devices?.length&&choiceCatalog.selectiveLive&&!choiceCatalog.complete&&!adding;
+ /** Derive the mounted form’s choices from its own snapshot, separate from preview readings. */
  function loadChoices(){
-  const hueChoices=localHue?DevicePages.availablePageDevices({devices:catalog.devices.filter(device=>
+  const hueChoices=localHue?DevicePages.availablePageDevices({devices:choiceCatalog.devices.filter(device=>
    device.class===(plugs?'socket':'hue-room')&&device.id.startsWith('studio-light-room:hue-'))},hueRooms,true):[];
-  selectable=(plugs||hueRooms?hueChoices:cover?DevicePages.coverDevices(catalog.devices):heat?DevicePages.heatDevices(catalog.devices):media?DevicePages.mediaDevices(catalog.devices,catalog.nativeHomeAssistant):manual?[]:availablePageDevices(lamp)).sort(byName);
+  selectable=(plugs||hueRooms?hueChoices:cover?DevicePages.coverDevices(choiceCatalog.devices):heat?DevicePages.heatDevices(choiceCatalog.devices):media?DevicePages.mediaDevices(choiceCatalog.devices,catalog.nativeHomeAssistant):manual?[]:DevicePages.availablePageDevices(choiceCatalog,lamp)).sort(byName);
   const savedCovers={devices:cover?existing?.devices||model.devices||[]:[]};
   if(cover)DevicePages.refreshCoverDevices(savedCovers,selectable);
   savedCoverById=new Map(savedCovers.devices.map(device=>[device.id,device]));
-  rooms=lamp&&!plugs&&!hueRooms&&!manual?availablePageDevices(true,true).sort(byName):[];
+  rooms=lamp&&!plugs&&!hueRooms&&!manual?DevicePages.availablePageDevices(choiceCatalog,true,true).sort(byName):[];
  }
  if(!awaitingChoices)loadChoices();
  const brokerOptions=(configuration.brokers||[]).filter(item=>item.enabled&&!item.protected).map(item=>({id:item.brokerid,name:item.name||item.brokerid}));
@@ -2320,7 +2321,7 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
     const slots=DevicePages.heatKeys(target).length;
     const defaults=(device.controls||device.modes).slice(0,slots);
     const checked=mode=>defaults.some(choice=>choice.source===mode.source&&choice.value===mode.value);
-    const measuredOptions=awaitingChoices?[]:catalog.devices.flatMap(item=>(item.capabilities||[])
+    const measuredOptions=awaitingChoices?[]:choiceCatalog.devices.flatMap(item=>(item.capabilities||[])
      .filter(cap=>cap.id.split('.')[0]==='measure_temperature'&&cap.type==='number'&&cap.getable&&(!cap.units||cap.units===device.unit))
      .map(cap=>({id:item.id+'|'+cap.id,name:item.name+' · '+(cap.title||studioT('Gemeten temperatuur'))})));
     if(!measuredOptions.some(choice=>choice.id===measured))
@@ -2441,7 +2442,8 @@ function openPlacePageTemplate({templateId,existing,shortcutSource}){
   };
   const originalDraft=deviceDraft();
   // Enrich the mounted rows without replacing edits, group order, focus or scroll position.
-  if(host&&awaitingChoices)host.refreshChoices=()=>{
+  if(host&&awaitingChoices)host.refreshChoices=next=>{
+   choiceCatalog=next;
    awaitingChoices=false;
    loadChoices();
    for(const select of rows.querySelectorAll('select[name="device"]'))deviceChoices.get(select).refresh();
@@ -3886,16 +3888,17 @@ async function mountModuleSource(host){
  const current=()=>host.isConnected&&page()===pg&&panel()===target&&host.selection===panelDesign;
  try{
   const savedList=!draft&&pg.devices?.length&&!moduleSourceKinds.includes(template.kind)&&template.kind!=='incidents';
-  if(!savedList&&template.kind!=='incidents'&&!await ensureEditorCatalogue()){
+  const choiceCatalog=savedList||template.kind==='incidents'?catalog:await editorDeviceChoices(template.kind);
+  if(!choiceCatalog){
    if(current())finishModuleSource(host);
    return;
   }
   if(!current())return;
-  if(draft&&template.kind==='charger'&&!DevicePages.chargerDevices(catalog).length)
+  if(draft&&template.kind==='charger'&&!DevicePages.chargerDevices(choiceCatalog).length)
    throw Error('Kies een beschikbare PowerWizard.');
   if(moduleSourceKinds.includes(template.kind)){
-   mountTemplateForm(template.id,{wastePage:!draft&&template.kind==='waste'?pg:null},host);
-  }else openPlacePageTemplate({templateId:template.id,existing:draft?.page||pg});
+   mountTemplateForm(template.id,{choiceCatalog,wastePage:!draft&&template.kind==='waste'?pg:null},host);
+  }else openPlacePageTemplate({templateId:template.id,existing:draft?.page||pg,choiceCatalog});
   const form=host.querySelector('form');
   if(!form)return;
   const cancel=host.querySelector('[data-cancel-source]');
@@ -3915,7 +3918,8 @@ async function mountModuleSource(host){
   if(host.refreshChoices){
    const refresh=host.refreshChoices;
    delete host.refreshChoices;
-   if(await ensureEditorCatalogue()&&current()&&!host.staging)refresh();
+   const next=await editorDeviceChoices(template.kind);
+   if(next&&current()&&!host.staging)refresh(next);
   }
  }catch(error){
   if(current()){

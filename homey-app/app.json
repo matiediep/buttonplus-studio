@@ -215,6 +215,10 @@
       "method": "GET",
       "path": "/studio/editor"
     },
+    "studioEditorDevices": {
+      "method": "POST",
+      "path": "/studio/editor/devices"
+    },
     "studioEditorCatalogue": {
       "method": "GET",
       "path": "/studio/editor/catalogue"

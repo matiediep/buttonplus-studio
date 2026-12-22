@@ -3,7 +3,7 @@ const AppliedDesigns=require('./StudioAppliedDesigns');
 const {randomBytes,timingSafeEqual}=require('node:crypto');
 const peers=require('./StudioPanelPeers');
 const {detectedRgbConnectors}=require('../settings/display-model');
-const editorRoutes=new Set(['/studio','/studio/editor','/studio/editor/catalogue','/studio/live','/studio/state']);
+const editorRoutes=new Set(['/studio','/studio/editor','/studio/editor/catalogue','/studio/editor/devices','/studio/live','/studio/state']);
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return !!x.length&&x.length===y.length&&timingSafeEqual(x,y);};
 const matchesPanelGrant=(grants,payload,token)=>typeof token==='string'&&typeof payload?.panelId==='string'&&
  Object.hasOwn(grants,payload.panelId)&&same(grants[payload.panelId],token);
@@ -185,6 +185,7 @@ class StudioDesktopBridge {
     'POST /studio/controller/peer-workspace':()=>peers.request(settings,method,payload),
     'GET /studio':()=>this.studio.bootstrap(true),
     'GET /studio/live':()=>this.studio.catalogue(),
+    'POST /studio/editor/devices':()=>this.studio.editorDevices(payload.kind),
     'GET /studio/editor/catalogue':()=>this.studio.catalogue(true),
     'GET /studio/editor':()=>this.studio.bootstrap(false),
     'POST /studio/live/artwork':()=>this.studio.previewArtwork(payload),

@@ -299,7 +299,10 @@ function changeButtonAction(input,modeSide=input.dataset.buttonActionMode,mode=i
  }
  // Start the shared read only when a newly selected action needs a device.
  if(modeSide!==undefined&&(['toggle','on','off'].includes(mode)||NumericActions.isType(mode))&&
-    catalog.selectiveLive&&!recentActionCatalogue())void refreshEditorCatalogue();
+    catalog.selectiveLive){
+  const kind=NumericActions.isType(mode)?'numeric':'switch';
+  if(!recentActionCatalogue(kind))void refreshActionCatalogue(kind);
+ }
  const attribute = modeSide!==undefined?'mode':targetSide!==undefined?'target':'direction';
  redrawEditorAt(`[data-button-action-${attribute}="${field}"]`);
 }

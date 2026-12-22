@@ -141,8 +141,8 @@ function deviceChoiceField(kind, current, label) {
 }
 
 // Exclude the two sources that have their own picker tabs.
-function pickerDevices(){
- return catalog.devices.filter(device=>![DisplayModel.VARIABLE_SOURCE_ID,SystemValues.id].includes(device.id));
+function pickerDevices(source=catalog){
+ return source.devices.filter(device=>![DisplayModel.VARIABLE_SOURCE_ID,SystemValues.id].includes(device.id));
 }
 
 // Share the variable list between insertion and editing.
@@ -160,13 +160,14 @@ function openDevicePicker(kind, opener) {
  if (!editor) return;
  const side = buttonActionSide();
  let title = studioT("Kies een waarde");
- let current, accepts, applyChoice, showAdjustmentMethod = false;
+ let current, accepts, applyChoice, actionKind, showAdjustmentMethod = false;
  const gesture = ButtonFaces.actionGesture(kind);
  if (gesture) {
   title = studioT("Kies een apparaatfunctie");
   const savedAction=ButtonFaces.action(buttonActionDraft(),side,gesture);
   if(studioActionLocked(savedAction))return;
   const [action, deviceId, capabilityId] = savedAction.split('|');
+  actionKind=NumericActions.isType(action)?'numeric':'switch';
   showAdjustmentMethod = action === 'adjust';
   current = deviceId && capabilityId ? `${deviceId}|${capabilityId}` : '';
   accepts = capability => NumericActions.isType(action) ? NumericActions.supports(capability, action) :
@@ -194,21 +195,22 @@ function openDevicePicker(kind, opener) {
  const reading = !gesture;
  const variableId = DisplayModel.VARIABLE_SOURCE_ID;
  const remoteAction=gesture&&catalog.selectiveLive;
- const loading=remoteAction&&!recentActionCatalogue();
- const choices = loading?[]:deviceChoices(pickerDevices(), accepts, reading);
+ const ready=remoteAction?recentActionCatalogue(actionKind):catalog;
+ const loading=remoteAction&&!ready;
+ const choices = loading?[]:deviceChoices(pickerDevices(ready), accepts, reading);
  const panelValues = reading ? panelValueChoices(accepts) : [];
  const variables = reading ? variableChoices() : [];
  const sourceKind = !reading ? 'devices' :
   current?.startsWith(SystemValues.id+'|') ? 'panel' :
   current?.startsWith(variableId+'|') ? 'variables' : choices.length ? 'devices' : 'panel';
  showDevicePicker({kind, current, applyChoice, opener, editor, choices, variables, panelValues, sourceKind, showAdjustmentMethod,
-  title, reading, loading, actionFilter:remoteAction?accepts:null});
+  title, reading, loading, actionKind, actionData:ready, actionFilter:remoteAction?accepts:null});
  if(loading)void loadActionChoices(devicePickerSession);
 }
 
 /** Populate rooms from the same catalogue as the displayed actions. */
-function deviceZoneOptions(choices) {
- const zones = [...(catalog.zones || [])].sort((a, b) => deviceChoiceCollator.compare(a.name, b.name));
+function deviceZoneOptions(choices,source=catalog) {
+ const zones = [...(source.zones || [])].sort((a, b) => deviceChoiceCollator.compare(a.name, b.name));
  return [
   actionOption('', studioT("Alle ruimtes"), ''),
   ...zones.map(zone => actionOption(zone.id, zone.name, '')),
@@ -226,7 +228,7 @@ async function loadActionChoices(session){
  $('#device-zone').disabled=true;
  $('#device-picker-list').replaceChildren();
  $('#device-picker-count').textContent=studioT('Apparaten laden…');
- const ready=await refreshEditorCatalogue();
+ const ready=await refreshActionCatalogue(session.actionKind);
  if(devicePickerSession!==session||!devicePicker.open)return;
  if(state!==workspace||editor!==session.editor||!session.opener.isConnected||!studioVisible()){
   devicePicker.close();
@@ -238,9 +240,10 @@ async function loadActionChoices(session){
   $('#device-picker-count').textContent=studioT('Apparaten laden mislukt.');
   return;
  }
- session.choices=deviceChoices(pickerDevices(),session.actionFilter);
+ session.actionData=ready;
+ session.choices=deviceChoices(pickerDevices(ready),session.actionFilter);
  const zones=$('#device-zone'),previous=zones.value;
- zones.innerHTML=deviceZoneOptions(session.choices);
+ zones.innerHTML=deviceZoneOptions(session.choices,ready);
  if(previous&&[...zones.options].some(option=>option.value===previous))zones.value=previous;
  zones.disabled=false;
  refresh.textContent=studioT('Vernieuwen');
@@ -252,7 +255,7 @@ async function loadActionChoices(session){
 function showDevicePicker(session) {
  const {choices, title, reading, deviceOnly} = session;
  const variableId = DisplayModel.VARIABLE_SOURCE_ID;
- const zoneOptions=session.loading?'':deviceZoneOptions(choices);
+ const zoneOptions=session.loading?'':deviceZoneOptions(choices,session.actionData);
  devicePickerSession = {...session, shown:[], limit:deviceChoicePageSize};
  const dialog = $('#device-picker');
  dialog.innerHTML = `<div class="modalhead device-picker-head">
@@ -332,6 +335,18 @@ async function chooseDeviceSource(index) {
  }
  $('#device-picker').close();
  if (choice.value === session.current) return;
+ // Retain just the selected metadata for the action label and adjustment editor.
+ if(session.actionFilter&&session.actionData!==catalog&&!catalog.complete){
+  const [id]=choice.value.split('|');
+  const device=session.actionData.devices.find(item=>item.id===id);
+  if(!device)return;
+  const previous=catalog.devices.find(item=>item.id===id);
+  if(previous){
+   previous.name=device.name;
+   previous.capabilities=previous.capabilities.filter(cap=>cap.id!==choice.capability.id);
+   previous.capabilities.push(choice.capability);
+  }else catalog.devices.push({...device,capabilities:[choice.capability]});
+ }
  session.applyChoice(choice);
  if (session.redrawOnChoose!==false) redrawEditorAt(`[data-device-picker="${session.kind}"]`);
 }
