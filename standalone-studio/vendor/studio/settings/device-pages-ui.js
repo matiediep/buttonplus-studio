@@ -4226,7 +4226,7 @@ function finishModuleSource(host){
  render();
 }
 
-/** Load device data only on the source tab. Ignore late responses after changing page or tab. */
+/** Load device data when the source tab or section opens. Ignore late responses after changing page or tab. */
 async function mountModuleSource(host){
  const pg=page(),target=panel(),draft=panelDesign.draft;
  const template=draft?.template||DevicePages.resolve(state,pg.templateId);
@@ -4284,7 +4284,7 @@ function bindModuleSourceSection(slot){
  root.addEventListener('click',async event=>{
   const summary=event.target.closest('summary');
   const section=summary?.parentElement;
-  if(!section?.matches('details[name="screen-editor-template"]'))return;
+  if(!section?.matches('details')||section.name!==source.name)return;
   if(section!==source&&!source.open)return;
   const host=slot.querySelector('[data-compose-devices]');
   const opening=section===source&&!source.open;
@@ -4292,11 +4292,11 @@ function bindModuleSourceSection(slot){
    event.preventDefault();
    if(staging)return;
    staging=true;
-   const owner=panel().id,id=page().id;
+   const owner=panel().id,id=page().id,mode=panelDesign.mode;
    try{
-    if(!await stagePanelFields()||view!=='config'||panel()?.id!==owner||page()?.id!==id||panelDesign.mode!=='template-settings')return;
-    const target=[...document.querySelectorAll('#module-settings details[data-screen-section]')]
-     .find(node=>node.dataset.screenSection===section.dataset.screenSection);
+    if(!await stagePanelFields()||view!=='config'||panel()?.id!==owner||page()?.id!==id||panelDesign.mode!==mode)return;
+    const target=[...document.querySelectorAll('.compose-inline details[data-screen-section]')]
+     .find(node=>node.name===source.name&&node.dataset.screenSection===section.dataset.screenSection);
     if(!target)return;
     const shouldOpen=opening||section!==source;
     if(target.open!==shouldOpen)target.querySelector('summary').click();

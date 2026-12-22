@@ -1452,16 +1452,19 @@ function moduleInspector(p,pg,part){
  const template=part.template,kind=template.kind,cmd=panelCommand;
  const values=panelDesign.pending?.original===template?panelDesign.pending.values:template;
  const selected=panelDesign.slot>=0;
- const tab=panelDesign.moduleTab||'actions';
+ const sourceSection=kind==='charger';
+ const openSource=sourceSection&&panelDesign.moduleTab==='source';
+ const tab=openSource?'actions':panelDesign.moduleTab||'actions';
  const readyMade=modulePageKinds.includes(kind);
  const showKey=selected&&!(readyMade&&tab==='actions');
  const heading=showKey?part.title+' · '+studioT(part.side?'Rechterknop':'Linkerknop'):pg.name;
  const source=moduleSourceTitle(template);
  const subtitle=showKey?pg.name:readyMade||template.name?.toLowerCase()===pg.name.toLowerCase()?studioT(pageTemplateTitles[kind]):template.name;
- const tabs=[['actions',readyMade?'Instellingen':'Acties'],['source',source],['look','Weergave']];
+ const tabs=[['actions',readyMade?'Instellingen':'Acties'],...(sourceSection?[]:[['source',source]]),['look','Weergave']];
  const header=panelCaption(heading,readyMade&&heading===subtitle?'':subtitle,template)+
   `<div class="compose-tabs" data-module-tabs>${tabs.map(([id,label])=>cmd('module-tab',studioT(label),id,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
- if(tab==='source')return header+`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
+ const sourceHost=`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
+ if(tab==='source')return header+sourceHost;
  if(tab==='look'){
   if(inlinePageSettings(template))return header+moduleOptionsForm(template,values,moduleOptionSections(values,[],false));
   const shortcut=`<div class="page-button-sample">
@@ -1486,10 +1489,17 @@ function moduleInspector(p,pg,part){
   const inline=inlinePageSettings(template)&&!panelDesign.draft;
   if(inline)sections.unshift(['general','Algemeen',panelPageNameField(pg)+pageDeleteControl(pg)],
    pageButtonSection());
-  if(!sections.length)sections.unshift(['general','Algemeen',panelPageNameField(pg)]);
+  if(!sections.length&&!(sourceSection&&panelDesign.draft))sections.unshift(['general','Algemeen',panelPageNameField(pg)]);
+  if(sourceSection){
+   // A new page needs its source form even when collapsed, until placement succeeds.
+   sections.push(['source',source,panelDesign.draft?sourceHost:
+    `<div data-module-source>${openSource?sourceHost:''}</div>`]);
+  }
   if(controls)sections.push(['link','Naar pagina',controls]);
-  const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':undefined;
+  const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':openSource?'source':undefined;
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});
+  // The source owns its form and must remain outside the appearance form.
+  if(sourceSection)return header+`<div class="compose-inline">${fields}</div>`;
   const content=inline?`<div class="compose-inline" data-page-options>${fields}</div>`:fields;
   return header+(inline&&['cover','heat'].includes(kind)?content:moduleOptionsForm(template,values,content));
  }

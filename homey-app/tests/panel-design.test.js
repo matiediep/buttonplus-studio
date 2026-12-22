@@ -1114,6 +1114,11 @@ for(const edition of editions){
    await ui.panelDesignAction({},'add');
    await ui.panelDesignAction({dataset:{value:kind},isConnected:true},'module',kind);
    const draft=vm.runInContext('panelDesign.draft',ui);
+   if(kind==='charger'){
+    const html=ui.panelInspector(p,pg,true);
+    assert.match(html,/aria-pressed="true">Instellingen<[^]*data-screen-section="source" open>[^]*<summary>Laadpaal<[^]*data-compose-devices/);
+    assert.doesNotMatch(html,/data-value="source"|data-compose-options/);
+   }
    assert.equal(draft.template.kind,kind);
    assert.equal(draft.page.templateId,draft.template.id);
    assert.ok(ui.panelInspector(p,pg,true).includes('data-compose-devices="'+label+'"'));
@@ -2243,11 +2248,16 @@ for(const edition of editions){
    const html=()=>ui.panelInspector(p,pg,false);
    assert.equal(html().includes('name="return-page"'),hasReturn);
    assert.match(html(),/module-badge[\s\S]*Sjabloon/);
-   assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
-   assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
-   await ui.panelDesignAction({},'module-tab','source');
-   assert.doesNotMatch(html(),/return-page/);
-   assert.ok(html().includes('data-compose-devices="'+label+'"'));
+   if(kind==='charger'){
+    assert.match(html(),/>Instellingen<[^]*>Weergave<[^]*<summary>Algemeen<[^]*<summary>Laadpaal<[^]*data-module-source/);
+    assert.doesNotMatch(html(),/data-value="source"|data-compose-devices|data-compose-options|data-screen-section="source" open/);
+   }else{
+    assert.match(html(),new RegExp('>'+(['list','detail'].includes(kind)?'Acties':'Instellingen')+'</button>[\\s\\S]*>'+label+'</button>[\\s\\S]*>Weergave</button>'));
+    assert.doesNotMatch(html(),/compose-gestures|compose-placed|data-compose-devices/);
+    await ui.panelDesignAction({},'module-tab','source');
+    assert.doesNotMatch(html(),/return-page/);
+    assert.ok(html().includes('data-compose-devices="'+label+'"'));
+   }
    await ui.panelDesignAction({},'module-tab','look');
    if(['cover','lamp','media','heat','weather'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
