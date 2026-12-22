@@ -803,6 +803,11 @@ function saveDefaultButton(item){
  return true;
 }
 
+/** Keep the generated key testable without opening an editable module underneath it. */
+function sheetKeySelected(pg){
+ return panelDesign.mode==='edit'&&panelDesign.slot===-1&&panelDesign.sheetKeyPage===pg.id;
+}
+
 /** Keep all display content and switch faces in their physical location. */
 function panelCanvas(p,pg){
  if(editor?.defaultButton&&!editor.inlinePageButton)return defaultButtonPreview();
@@ -838,7 +843,7 @@ function panelCanvas(p,pg){
   const inspecting=editing&&inline.moduleGroup==='lighting';
   const body=miniScreenHTML(item,side,false,inspecting?undefined:pageKeyColor(item,side,pg.id),shortcut);
   if(i===2*p.count&&shortcut&&DevicePages.buttonSheets(p,pg).length>1)
-   return `<button type="button" class="preview-key" data-action="compose-next-sheet" aria-label="${esc(studioT('Volgend knopblad'))}">${body}</button>`;
+   return `<button type="button" class="preview-key" data-action="compose-next-sheet" aria-pressed="${sheetKeySelected(pg)}" aria-label="${esc(studioT('Volgend knopblad'))}">${body}</button>`;
   return key(i,body,!item&&!shortcut?'preview-key compose-vacant':'preview-key');
  }).join('')}</div>`).join('');
  return `<div class="device compose-device${inline?.inlineScreen?' compose-screen':''}"${displayPreviewRgbAttribute(p)}>${display}${bars}</div>`;
@@ -1057,6 +1062,11 @@ function selectCoverTestKey(root,p,pg,node,cursor){
 function selectedKeyTest(p,pg,gesture,extra){
  const cursor=coverDetailCursor(p,pg);
  if(cursor)return coverDetailTests(p,pg,cursor)?.[gesture];
+ if(sheetKeySelected(pg)){
+  if(gesture==='click'&&p.count&&DevicePages.buttonSheets(p,pg).length>1)
+   return {nextSheet:true,label:studioT('Volgend knopblad')};
+  return;
+ }
  const index=panelDesign.slot;
  if(panelDesign.mode!=='edit'||!Number.isInteger(index)||index<0||!DevicePages.navigationGestures.includes(gesture))return;
  const part=panelPart(p,pg,index);
@@ -1146,6 +1156,7 @@ function testSelectedKey(p,pg,gesture,button){
  if(button.disabled||!button.isConnected||panelDesign.mode!=='edit')return;
  const test=selectedKeyTest(p,pg,gesture,fixedGestureKeys(p,pg));
  if(!test)return;
+ if(test.nextSheet)return panelDesignAction(button,'next-sheet');
  if(test.detail)return navigateDevicePagePreview(test.detail,button);
  if(test.step)return testTemplateDeviceCommand(button,test.device,test.step);
  const index=panelDesign.slot;
@@ -1842,7 +1853,7 @@ async function panelDesignAction(b,command,value){
   return leavePanelEditor(()=>{
    if(command==='add-sheet')return changeButtonSheets(p,pg,'add');
    const next=sheets[(sheets.indexOf(pg)+1)%sheets.length];
-   panelDesign={mode:'edit',slot:-1,buttonList:true};
+   panelDesign={mode:'edit',slot:-1,buttonList:true,sheetKeyPage:next.id};
    selectPage(next.id);
   });
  }

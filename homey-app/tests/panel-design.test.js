@@ -651,6 +651,33 @@ for(const edition of editions){
   assert.equal(root.buttonSheetAppearance,undefined);
   assert.equal(face(child).icon,'next');
  });
+ test(edition+' keeps More selected for single presses until another key is selected',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.pageId=pg.id;
+  ui.page=()=>p.pages.find(page=>page.id===ui.pageId);
+  ui.selectPage=id=>{ui.pageId=id;};
+  ui.changeButtonSheets(p,pg,'enable');
+  ui.changeButtonSheets(p,ui.page(),'add');
+  const sheets=DevicePages.buttonSheets(p,ui.page());
+  const bar=()=>ui.panelTestBar(p,ui.page());
+  const press=gesture=>ui.panelDesignAction({isConnected:true},'test-key',gesture);
+  const snapshot=JSON.stringify(ui.state);
+  assert.equal((bar().match(/disabled/g)||[]).length,4);
+  await ui.panelDesignAction({},'next-sheet');
+  for(const sheet of sheets){
+   assert.equal(ui.page(),sheet);
+   assert.match(bar(),/data-value="click" aria-label="Knoptesten · 1× indrukken · Volgend knopblad" >/);
+   assert.equal((bar().match(/disabled/g)||[]).length,3);
+   for(const gesture of ['double','triple','longpress'])await press(gesture);
+   assert.equal(ui.page(),sheet);
+   await press('click');
+  }
+  assert.equal(ui.page(),sheets[0]);
+  assert.equal(JSON.stringify(ui.state),snapshot);
+  ui.inspectDesignKey(2);
+  assert.doesNotMatch(bar(),/Volgend knopblad/);
+  assert.equal((bar().match(/disabled/g)||[]).length,4);
+ });
  test(edition+' reserves lower left, preserves the existing key and cycles only the bars',async()=>{
   for(const slots of [[2],[1,3],[1,2,3,4,5]]){
    const {ui,p,pg}=fixture();
