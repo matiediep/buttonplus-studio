@@ -1638,6 +1638,8 @@ details[name="screen-editor-energy-source"] > .screen-section-fields,[data-energ
 .page-appearance-section + .page-appearance-section{padding-top:12px;border-top:1px solid #cfe4d8}
 .page-appearance-section h3{margin:0 0 8px;color:#175744;font-size:.9rem}
 .page-appearance-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:12px}
+.battery-level-row{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:end}
+.battery-level-row .palette-current-name{min-width:0;overflow-wrap:anywhere}
 .page-appearance-grid .field{margin:0;min-width:0}
 .page-appearance-grid .row{flex-wrap:wrap;gap:6px}
 

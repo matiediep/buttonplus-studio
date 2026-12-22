@@ -2650,13 +2650,21 @@ for(const edition of editions){
   const {ui}=fixture();
   Object.assign(ui,{ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,
    palettePickerField:(label,attrs)=>attrs,iconImage:()=>''});
-  for(const value of ['lamp','media','heat','cover']){
+  for(const value of ['lamp','media','heat','cover','energy']){
    const group={addEventListener(){},hasAttribute:()=>true,querySelector:()=>null};
    const form={hasAttribute:()=>true,elements:{namedItem:()=>({value,addEventListener(){}})},
     querySelector:q=>q==='[data-template-appearance]'?group:null};
    ui.bindPageTemplateAppearance(form,{kind:value});
    assert.match(group.innerHTML,/data-appearance-color="background"/);
    assert.match(group.innerHTML,/data-appearance-icon=/);
+   if(value==='energy'){
+    const rows=[...group.innerHTML.matchAll(/<div class="battery-level-row">([^]*?)<\/div>/g)];
+    assert.equal(rows.length,3);
+    for(const [index,[key,percent]] of DevicePages.batteryLevelStops.entries()){
+     assert.ok(rows[index][1].includes('data-battery-threshold="'+key+'At" value="'+percent+'"'));
+     assert.ok(rows[index][1].includes('data-appearance-color="'+key+'"'));
+    }
+   }
    if(value==='cover')assert.match(group.innerHTML,/data-screen-section="icons"[^]*data-cover-icon-group/);
    assert.doesNotMatch(group.innerHTML,/data-reset-appearance>/);
   }

@@ -1156,11 +1156,16 @@ function bindPageTemplateAppearance(form,item){
     ${icon?iconImage(icon,color):cover?.name.endsWith('%')?cover.name:studioT('Automatisch')} ${studioT('Icoon wijzigen')}</button>
     ${current[key]?`<button type="button" data-reset-appearance-icon="${key}">${studioT('Standaardicoon herstellen')}</button>`:''}</div></div>`;
   });
-  const batteryThresholds=type==='energy'?DevicePages.batteryLevelStops.map(([key],index)=>
-   pageTemplateField(['Laag accupeil (%)','Midden accupeil (%)','Hoog accupeil (%)'][index],
-    `<input type="number" min="0" max="100" step="1" data-battery-threshold="${key}At" value="${DevicePages.batteryThresholds(current)[index]}">`)+colorField(key)).join(''):'';
   const sections=[['colors','Kleuren',fields.join('')]];
-  if(batteryThresholds)sections.push(['battery','Accuniveau',batteryThresholds]);
+  if(type==='energy'){
+   const levels=DevicePages.batteryThresholds(current);
+   const names=['Laag accupeil (%)','Midden accupeil (%)','Hoog accupeil (%)'];
+   const rows=DevicePages.batteryLevelStops.map(([key],index)=>{
+    const input=`<input type="number" min="0" max="100" step="1" data-battery-threshold="${key}At" value="${levels[index]}">`;
+    return `<div class="battery-level-row">${pageTemplateField(names[index],input)}${colorField(key)}</div>`;
+   });
+   sections.push(['battery','Accuniveau',rows.join('')]);
+  }
   if(choices.length)sections.push(['icons','Iconen',selector+choices.join('')]);
   const grids=sections.map(([key,label,html])=>[key,label,`<div class="page-appearance-grid">${html}</div>`]);
   const prefix=form.hasAttribute('data-compose-options')?'compose-':'';
