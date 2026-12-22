@@ -56,10 +56,10 @@ static unsigned collect_mini_jobs(text_job *jobs, int slot, int side) {
     const button_view *view=panel_pin_active()?&blank:panel_incidents_button(panel_core_page(),button);
     if(view && view->type==VIEW_ICON_LABEL) {
         const bool dismiss=view->size==INCIDENT_DISMISS_ICON_SIZE;
-        jobs[0]=(text_job){.box={(MINI_WIDTH-view->size)/2,view->label_bottom?(dismiss?4:9):(dismiss?38:41),view->size,view->size,NULL,view_color(view->color),0},
+        jobs[0]=(text_job){.box={(MINI_WIDTH-view->size)/2,view->label_bottom?2:(dismiss?40:48),view->size,view->size,NULL,view_color(view->color),0},
                            .slot=slot,.side=side,.view=view};
-        jobs[1]=(text_job){.box={4,view->label_bottom?(dismiss?43:42):(dismiss?3:0),152,dismiss?34:38,view->label,view_color(view->label_color),0},
-                           .slot=slot,.side=side,.size=dismiss?29:24,
+        jobs[1]=(text_job){.box={4,view->label_bottom?(dismiss?42:34):0,152,dismiss?38:46,view->label,view_color(view->label_color),0},
+                           .slot=slot,.side=side,.size=dismiss?35:28,
                            .alignment=FONT_ALIGN_CENTER,.incident_label=!dismiss};
         return 2;
     }

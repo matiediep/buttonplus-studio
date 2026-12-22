@@ -139,11 +139,11 @@ static void check_button_label(const unsigned char *font, bool condensed) {
 // Confirms the same font size and baseline for single-line and wrapped incident labels.
 static void check_incident_label(const unsigned char *font) {
     font_mask short_label, long_label;
-    assert(font_fit_render_incident_label(&short_label,font,"Batterij laag",152,38,24,FONT_ALIGN_CENTER)==0);
-    assert(font_fit_render_incident_label(&long_label,font,"Batterij laag verantwoordelijkheidswijziging",152,38,24,FONT_ALIGN_CENTER)==0);
-    assert(short_label.pixel_height==24 && long_label.pixel_height==24);
-    assert(short_label.ink.bottom<=19 && long_label.ink.bottom>19);
-    assert(!memcmp(short_label.alpha,long_label.alpha,152*19));
+    assert(font_fit_render_incident_label(&short_label,font,"Batterij laag",152,46,28,FONT_ALIGN_CENTER)==0);
+    assert(font_fit_render_incident_label(&long_label,font,"Batterij laag verantwoordelijkheidswijziging",152,46,28,FONT_ALIGN_CENTER)==0);
+    assert(short_label.pixel_height==28 && long_label.pixel_height==28);
+    assert(short_label.ink.bottom<=23 && long_label.ink.bottom>23);
+    assert(!memcmp(short_label.alpha,long_label.alpha,152*23));
     font_mask_release(&short_label);
     font_mask_release(&long_label);
     const char *accented="ÑñàÉé apparaatstatus";
