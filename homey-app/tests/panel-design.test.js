@@ -1248,9 +1248,9 @@ for(const edition of editions){
     assert.match(html(),/data-compose-title[^]*data-inline-page-button[^]*Knopacties[^]*data-weather-action="7-triple"/);
     assert.doesNotMatch(html(),/data-weather-action="5-click"/);
     const fields=ui.weatherTemplateEditor();
-    assert.match(fields,/<summary>Weer<[^]*data-weather-page-source="forecast"[^]*name="weather-local"[^]*Indeling hoofdscherm[^]*name="weather-today"[^]*Indeling voorspellingsscherm[^]*name="weather-forecast"/);
+    assert.match(fields,/<summary>Weersvoorspelling<[^]*data-weather-page-source="forecast"[^]*Indeling hoofdscherm[^]*name="weather-today"[^]*Indeling voorspellingsscherm[^]*name="weather-forecast"[^]*<summary>Actuele weersgegevens<[^]*data-weather-page-source="current"[^]*name="weather-primary"/);
     assert.match(fields,/<summary>Regenradar<[^]*data-weather-page-source="radar"[^]*name="weather-radar"/);
-    assert.doesNotMatch(fields,/data-clear-weather-page-source|five-footer|today-quarter|five-rain-footer|value="now"/);
+    assert.doesNotMatch(fields,/weather-local|Lokaal weerstation|data-clear-weather-page-source|five-footer|today-quarter|five-rain-footer|value="now"/);
     await ui.panelDesignAction({},'module-tab','look');
     assert.doesNotMatch(html(),/Paginaknop|data-compose-title/);
    }

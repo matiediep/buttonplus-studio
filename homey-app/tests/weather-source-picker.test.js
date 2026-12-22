@@ -23,6 +23,14 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   assert.match(view,/Weerapps en weerstations op Homey[^]*Homey KNMI[^]*Via Home Assistant[^]*HA station/);
   context.catalog.homey=false;view=html('');assert(view.includes('Via Home Assistant'));assert(!view.includes('studio-homey-buienalarm'));assert(!view.includes('homey-knmi'));assert(!view.includes('Weerapps en weerstations op Homey'));
   context.catalog.homey=true;context.configuration.homeyConnection={connected:false};view=html('');assert(!view.includes('studio-homey-buienalarm'));delete context.configuration.homeyConnection;
+  const station={id:'measurements',name:'Outdoor',class:'weatherstation',capabilities:[cap('measure_temperature','number',11)]};
+  const daily={...knmi,id:'daily',name:'Only days',capabilities:caps.slice(3)};
+  context.catalog={homey:true,devices:[knmi,station,daily,meteo]};
+  view=html("weatherPageSelection={radar:false,currentOnly:true};weatherTemplateProvider='open-meteo'");
+  assert(view.includes('Outdoor')&&view.includes('Homey KNMI')&&view.includes('Saved town')&&!view.includes('Only days'));
+  view=html("weatherPageSelection={radar:false,forecastOnly:true}");
+  assert(!view.includes('Outdoor')&&view.includes('Homey KNMI')&&view.includes('Saved town')&&view.includes('Only days'));
+  html('weatherPageSelection=null');
   const gps={id:'studio-buienradar-gps:52,5',name:'GPS Utrecht',driverId:'buienradar-gps:forecast',capabilities:[]};
   const wms={id:'studio-knmi-wms:52,5',name:'KNMI Utrecht',driverId:'knmi-wms:forecast',capabilities:[]};
   const dwd={id:'studio-dwd-bright-sky:52.52,13.405',name:'Berlin',driverId:'dwd-bright-sky:forecast',capabilities:[]};

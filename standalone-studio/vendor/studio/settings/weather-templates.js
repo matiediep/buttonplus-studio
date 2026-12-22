@@ -182,7 +182,7 @@
   {id:'forecast',name:'Voorspelling',icon:'weather-partly-cloudy'},
   {id:'radar',name:'Buienradar',icon:'weather-showers'},
  ];
- const localTab={id:'local',name:'Lokaal',icon:'weather-wind-speed'};
+ const localTab={id:'local',name:'Nu',icon:'weather-wind-speed'};
  const historyTab={id:'history',name:'Historie',icon:'clock'};
  const historyPrefix='studio-weather-history:';
  const isHistorySource=source=>typeof source==='string'&&source.startsWith(historyPrefix)&&source.includes('|');
@@ -196,9 +196,9 @@
  }
  function pageTabText(id,settings={}){
   const labels={
-   nl:['Vandaag','Voorspelling','Buienradar','Terug','Historie','Lokaal'],
-   en:['Today','Forecast','Rain radar','Back','History','Local'],
-   fr:['Aujourd’hui','Prévisions','Radar pluie','Retour','Historique','Local'],
+   nl:['Vandaag','Voorspelling','Buienradar','Terug','Historie','Nu'],
+   en:['Today','Forecast','Rain radar','Back','History','Now'],
+   fr:['Aujourd’hui','Prévisions','Radar pluie','Retour','Historique','Maintenant'],
   };
   return (labels[settings?.langCode?.split('-')[0]]||labels.en)[['today','forecast','radar','back','history','local'].indexOf(id)];
  }
@@ -270,7 +270,9 @@
    [template.forecastLayout,'five-temperature-ranges',daily.id];
   const layout=choices.find(id=>offered.includes(id));
   if(!layout)return [];
-  const items=elements(source,layout,tab==='forecast'?'short':'relative',settings||{});
+  // Keep the current screen independent of daily predictions from a combined source.
+  const readings=local?{...source,forecast:[],details:source.details.filter(metric=>!metric.cap.startsWith('expected_'))}:source;
+  const items=elements(readings,layout,tab==='forecast'?'short':'relative',settings||{});
   // Apply page overrides only to fresh elements, keeping standalone screen presets unchanged.
   const appearance=template.appearance;
   if(appearance)for(const item of items){

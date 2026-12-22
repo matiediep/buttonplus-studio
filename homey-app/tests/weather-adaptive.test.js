@@ -57,6 +57,18 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
  async function compile(template){
   return compileDesign(validateState(design(template)),'panel',{info:{firmware:'0.3.213',connectors:[{id:0,type:2},{id:1,type:1}]}});
  }
+ test(base+' uses one service for both screens without forecasts leaking into current readings',async()=>{
+  const service=new HomeyDefaultWeather({read:async()=>rawWeather,timeZone:()=> 'Europe/Amsterdam',now:()=>now});
+  const page=template(W.pageSource(W.pageSources({devices:await service.catalogue()},false)[0]),radar);
+  page.localStation=page.forecast;
+  page.weatherPrimary='local';
+  const readings=W.pageElements(page,'local');
+  assert(readings.some(item=>item.source?.endsWith('|current_temp')));
+  assert(!readings.some(item=>item.source?.includes('|expected_')));
+  assert(W.pageElements(page,'forecast').some(item=>item.source?.includes('|expected_tomorrow')));
+  assert.equal(W.pageTabText('local',{langCode:'nl'}),'Nu');
+  await compile(page);
+ });
  test(base+' keeps the station, forecast and radar independently accessible from either opening screen',async()=>{
   const service=new HomeyDefaultWeather({read:async()=>rawWeather,timeZone:()=> 'Europe/Amsterdam',now:()=>now});
   const page=template(W.pageSource(W.pageSources({devices:await service.catalogue()},false)[0]),radar);

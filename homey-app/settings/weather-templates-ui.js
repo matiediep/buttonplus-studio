@@ -2,12 +2,24 @@
 let weatherTemplateSource='',weatherTemplateProvider='',weatherTemplateDayStyle='relative';
 let weatherPlaceQuery='',weatherPlaceResults=[],weatherPlaceError='',weatherPlaceBusy=false,weatherPlaceRequest=0;
 let weatherPageSelection=null;
+// A weather app and a physical sensor can both supply current readings.
+function weatherCurrentSource(source){
+ return Boolean(source?.current?.temp||source?.current?.condition||
+  source?.details?.some(metric=>!metric.cap.startsWith('expected_')));
+}
+
+/** Apply the same reading requirements when listing and accepting a source. */
+function weatherSelectionMatches(source,selection){
+ return !selection||WeatherTemplates.supportsPageSource(source,selection.radar)&&
+  (!selection.forecastOnly||WeatherTemplates.available(source).some(layout=>layout.daily))&&
+  (!selection.currentOnly||weatherCurrentSource(source));
+}
+
 function weatherTemplateContent(){
  const dialog=$('#weather-template-picker'),allowHomey=catalog?.homey!==false&&(!configuration?.homeyConnection||configuration.homeyConnection.connected===true);
  const fromAssistant=source=>catalog?.nativeHomeAssistant||typeof studioSourceController==='function'&&studioSourceController(source.id)==='home-assistant';
  const sources=WeatherTemplates.sources(catalog).filter(source=>
-  (!weatherPageSelection||WeatherTemplates.supportsPageSource(source,weatherPageSelection.radar))&&
-  (!weatherPageSelection?.forecastOnly||WeatherTemplates.available(source).some(layout=>layout.daily))&&
+  weatherSelectionMatches(source,weatherPageSelection)&&
   (allowHomey||fromAssistant(source)||WeatherTemplates.providers.some(p=>p.online&&p.name===source.provider)));
  const supported=WeatherTemplates.providers.filter(provider=>provider.online&&(!catalog?.weatherProviders||catalog.weatherProviders.includes(provider.id))&&
   (!weatherPageSelection||Boolean(provider.radar)===weatherPageSelection.radar));
@@ -70,7 +82,7 @@ function openWeatherTemplates(selection=null){
  dialog.onclick=event=>{
   if(!event.target.closest('[data-use-weather-page-source]'))return;
   const source=WeatherTemplates.pageSources(catalog,selection.radar).find(source=>source.id===weatherTemplateSource);
-  if(source){selection.select(source);dialog.close();}
+  if(source&&weatherSelectionMatches(source,selection)){selection.select(source);dialog.close();}
  };
  weatherTemplateContent();dialog.showModal();
 }

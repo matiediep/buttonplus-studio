@@ -822,18 +822,19 @@ function weatherTemplateEditor(){
   <span id="weather-label-${key}">${esc(studioT(title))}</span>
   <select name="weather-${key}" hidden>${automatic?actionOption('',studioT('Automatisch'),''):''}${choices.map(choice=>actionOption(choice.id,studioT(choice.name),'')).join('')}</select>
   <button type="button" aria-haspopup="dialog" aria-labelledby="weather-label-${key} weather-choice-${key}" id="weather-choice-${key}" data-weather-layout="${key}"></button></div>`;
+ const current=`<div class="weather-source-fields">${source('current')}
+  <label data-weather-primary>${esc(studioT('Primair scherm'))}<select name="weather-primary">
+   ${['today','local'].map(id=>actionOption(id,studioT(id==='local'?'Nu':'Vandaag'),'')).join('')}</select></label>
+  <div><button type="button" data-weather-disable-current>${esc(studioT('Scherm Nu uitschakelen'))}</button></div></div>`;
  const forecast=`<div class="weather-source-fields">${source('forecast')}
   <div class="weather-location"><button type="button" data-weather-home>${esc(studioT('Gebruik thuislocatie'))}</button>
   <button type="button" data-weather-manual-location>${esc(studioT('Plaats kiezen'))}</button>
   <span role="status" data-weather-home-status></span></div>
-  <label>${esc(studioT('Lokaal weerstation'))}<select name="weather-local"></select></label>
-  <label data-weather-primary>${esc(studioT('Primair scherm'))}<select name="weather-primary">
-   ${['today','local'].map(id=>actionOption(id,studioT(id==='local'?'Lokaal':'Vandaag'),'')).join('')}</select></label>
   ${layout('today','Indeling hoofdscherm',WeatherTemplates.pageToday)}
   ${layout('forecast','Indeling voorspellingsscherm',WeatherTemplates.layouts.filter(choice=>choice.forecastPage),true)}
   <p data-weather-horizon-note hidden>${studioT('Voor de horizonindeling heeft de weerbron de actuele temperatuur en weersituatie nodig.')}</p></div>`;
  const radar=`<div class="weather-source-fields">${source('radar')}${layout('radar','Indeling regenradar',WeatherTemplates.available({radar:true}))}</div>`;
- return screenEditorSections('weather-source',[['forecast','Weer',forecast],['radar','Regenradar',radar]])+`
+ return screenEditorSections('weather-source',[['forecast','Weersvoorspelling',forecast],['current','Actuele weersgegevens',current],['radar','Regenradar',radar]])+`
  <div class="page-template-preview" data-weather-template-preview aria-hidden="true"></div>`;
 }
 
@@ -881,8 +882,7 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
  const predicts=source=>WeatherTemplates.available(source).some(layout=>layout.daily);
  const forecast=all.filter(predicts);
  const original=WeatherTemplates.storedPageSource(item.forecast,false);
- const legacy=original?.station&&!predicts(original);
- const station=form.elements.namedItem('weather-local');
+ const legacy=original&&!item.localStation&&!predicts(original)&&weatherCurrentSource(original);
  const primary=form.elements.namedItem('weather-primary');
  const radars=WeatherTemplates.pageSources(catalog,true);
  const homeyConnected=catalog.homey!==false&&(!configuration?.homeyConnection||configuration.homeyConnection.connected===true);
@@ -896,22 +896,16 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
  };
  const weatherOrigin=source=>controllerConnections[source?.studioController]?source.studioController:studioSourceController(source?.id);
  const weatherLocked=source=>Boolean(weatherOrigin(source)&&weatherOrigin(source)!==studioEditingController());
- let local=item.localStation||(legacy?item.forecast:null);
- const stations=all.filter(source=>source.station&&WeatherTemplates.available(source).some(layout=>layout.adaptive)&&
-  (catalog.nativeHomeAssistant||studioSourceController(source.id)==='home-assistant'||homeyConnected));
- const savedStation=WeatherTemplates.storedPageSource(local,false);
- if(savedStation&&!stations.some(source=>source.id===local.id))stations.push(savedStation);
- station.innerHTML=actionOption('',studioT('Geen lokaal weerstation'),'')+stations.map(source=>actionOption(source.id,source.name,local?.id)).join('');
- station.value=local?.id||'';
- station.disabled=weatherLocked(local);
+ const disableCurrent=container.querySelector('[data-weather-disable-current]');
  primary.value=legacy||item.weatherPrimary==='local'?'local':'today';
  const sources={
+  current:item.localStation||(legacy?item.forecast:null),
   forecast:item.id&&!legacy?item.forecast||null:defaultForecast?taggedSource(defaultForecast):null,
   radar:item.id?item.radar||null:defaultRadar?taggedSource(defaultRadar):null,
  };
- const read=()=>({today:today.value,...sources,
-  ...(local?{localStation:local}:{}),
-  ...(local&&primary.value==='local'?{weatherPrimary:'local'}:{}),
+ const read=()=>({today:today.value,forecast:sources.forecast,radar:sources.radar,
+  ...(sources.current?{localStation:sources.current}:{}),
+  ...(sources.current&&primary.value==='local'?{weatherPrimary:'local'}:{}),
   ...(forecastLayout.value?{forecastLayout:forecastLayout.value}:{}),
   ...(radarLayout.value!=='rain-next-chart'?{radarLayout:radarLayout.value}:{})});
  const nameIfBlank=()=>{
@@ -939,15 +933,16 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
   if(forecastSource&&!offered.has(today.value)&&(today.value!=='today-full'||sources.forecast!==item.forecast))today.value='weather-adaptive';
   container.querySelector('[data-weather-horizon-note]').hidden=!forecastSource||offered.has('today-horizon');
   for(const [key,source] of Object.entries(sources)){
-   const saved=key==='radar'?WeatherTemplates.storedPageSource(source,true):forecastSource;
+   const saved=key==='forecast'?forecastSource:WeatherTemplates.storedPageSource(source,key==='radar');
    container.querySelector(`[data-weather-page-source-name="${key}"]`).textContent=
-    source?`${studioT(saved?.provider||'')} · ${source.name}`:studioT('Kies een weerbron');
+    source?`${studioT(saved?.provider||'')} · ${source.name}`:studioT(key==='current'?'Geen apart scherm':'Kies een weerbron');
 
    const locked=weatherLocked(source);
    container.querySelector(`[data-weather-page-source="${key}"]`).disabled=locked;
    container.querySelector(`[data-weather-page-source-origin="${key}"]`).innerHTML=studioSourceBadge(weatherOrigin(source),locked);
   }
-  container.querySelector('[data-weather-primary]').hidden=!local||!sources.forecast;
+  disableCurrent.parentElement.hidden=!sources.current||weatherLocked(sources.current);
+  container.querySelector('[data-weather-primary]').hidden=!sources.current||!sources.forecast;
   container.querySelector('[data-weather-manual-location]').disabled=weatherLocked(sources.forecast);
   for(const field of [today,forecastLayout,radarLayout]){
    const button=container.querySelector(`[data-weather-layout="${field.name.slice(8)}"]`);
@@ -1044,12 +1039,14 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
   }
   const button=event.target.closest('[data-weather-page-source],[data-weather-manual-location]');
   if(!button)return;
-  ++attempt;setPending(false);homeStatus.textContent='';
   const key=button.dataset.weatherPageSource||'forecast';
   if(weatherLocked(sources[key]))return;
-  openWeatherTemplates({radar:key==='radar',forecastOnly:key==='forecast',id:button.hasAttribute('data-weather-manual-location')?'':sources[key]?.id,select:source=>{
+  if(key==='forecast'){++attempt;setPending(false);homeStatus.textContent='';}
+  const selected=sources[key]||(key==='current'?sources.forecast:null);
+  openWeatherTemplates({radar:key==='radar',forecastOnly:key==='forecast',currentOnly:key==='current',
+   id:button.hasAttribute('data-weather-manual-location')?'':selected?.id,select:source=>{
    sources[key]=taggedSource(source);
-   preview=key==='radar'?'radar':'today';
+   preview=key==='current'?'local':key==='radar'?'radar':'today';
    nameIfBlank();
    update();
   }});
@@ -1057,15 +1054,14 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
  for(const section of container.querySelectorAll('details[data-screen-section]')){
   section.addEventListener('toggle',()=>{
    if(!section.open)return;
-   const view=section.dataset.screenSection==='radar'?'radar':undefined;
+   const view={radar:'radar',current:'local',forecast:'today'}[section.dataset.screenSection];
    if(preview!==view){preview=view;draw();}
   });
  }
- station.addEventListener('change',()=>{
-  const selected=stations.find(source=>source.id===station.value);
-  local=selected?taggedSource(selected):null;
-  if(!local)primary.value='today';
-  preview=local?'local':'today';
+ disableCurrent.addEventListener('click',()=>{
+  sources.current=null;
+  primary.value='today';
+  preview='today';
   update();
  });
  primary.addEventListener('change',()=>{preview=primary.value;update();});
@@ -1075,7 +1071,7 @@ function bindWeatherTemplateEditor(form,item,readAppearance){
  form.addEventListener('template-look-change',()=>{if(kind.value==='weather')draw();});
  update();
  return {read,problem:()=>pending?'Wacht tot het weer voor de thuislocatie is opgehaald.':
-  !sources.forecast&&(!item.id||!sources.radar||local)&&!(legacy&&local)?'Kies een weerbron.':null};
+  !sources.forecast&&(!item.id||!sources.radar||sources.current)&&!(legacy&&sources.current)?'Kies een weerbron.':null};
 }
 
 /** Edits and previews the named palette colors supported by each template. */
