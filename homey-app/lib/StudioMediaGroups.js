@@ -257,11 +257,12 @@ class StudioMediaGroups {
       }else if(operation==='favorite'&&typeof value==='string'&&value){
         await require('./StudioMediaFavorites').playGroup(this.api,this.settings,player,master,value);
       }else{
-        const capabilities={playback:'speaker_playing',previous:'speaker_prev',next:'speaker_next'};
+        const capabilities={play:'speaker_playing',pause:'speaker_playing',playback:'speaker_playing',previous:'speaker_prev',next:'speaker_next'};
         if(!Object.hasOwn(capabilities,operation))throw new Error('Ongeldige groepsbediening.');
         const capability=capabilities[operation];
-        if(bluos)await BluOS.controlPlayback(master,capability,this.request);
-        else await execute((operation==='playback'?'toggle':'on')+'|'+master.id+'|'+capability);
+        const verb=operation==='playback'?'toggle':operation==='pause'?'off':'on';
+        if(bluos)await BluOS.controlPlayback(master,capability,this.request,verb);
+        else await execute(verb+'|'+master.id+'|'+capability);
       }
       return {members:linked.map(item=>item.id),...(operation==='favorite'?{favoriteStarted:true}:{})};
     });

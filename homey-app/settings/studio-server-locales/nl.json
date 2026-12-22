@@ -1,4 +1,11 @@
 {
+  "Mediabediening": true,
+  "Speler": true,
+  "Radiostations": true,
+  "Afspeellijsten": true,
+  "Albums": true,
+  "Aangepaste mediabediening vereist paneelfirmware 0.3.370 of nieuwer.": true,
+  "Kies geldige media-instellingen.": true,
   "Scènes openen": true,
   "Donkerder": true,
   "Helderder": true,

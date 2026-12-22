@@ -574,6 +574,41 @@ int main(int argc,char **argv) {
         test_device_list=NULL;
     }
 
+    // Validate the shared media map and route the reordered Next button to its original command.
+    blob audio=load(dir,"media-controls.bin");
+    device_list parsed_audio;
+    assert(device_list_open(&parsed_audio,audio.data,audio.size,2,config.count));
+    const size_t map_offset=parsed_audio.media_controls-audio.data;
+    const uint8_t *map=audio.data+map_offset;
+    assert(map[4]==3 && map[5]==0 && map[6]==255);
+    assert(!device_list_open(&parsed_audio,audio.data,map_offset+9,2,config.count));
+    audio.data[map_offset+6]=3;
+    assert(!device_list_open(&parsed_audio,audio.data,audio.size,2,config.count));
+    audio.data[map_offset+6]=255;
+    assert(media_open_view(map,4,true,true)==4);
+    assert(media_open_view(map,4,true,false)==0);
+    overview_hold audio_hold={0};
+    assert(media_control_action(&audio_hold,0,map,15,PANEL_DOUBLE,0)==242);
+    assert(media_control_action(&audio_hold,0,map,15,PANEL_TRIPLE,0)==243);
+    assert(!media_control_action(&audio_hold,0,map,15,PANEL_DOWN,0));
+    assert(media_control_action(&audio_hold,0,map,15,PANEL_LONG,1010)==226);
+    assert(media_control_action(&audio_hold,0,map,15,PANEL_REPEAT,1510)==226);
+    assert(!media_control_action(&audio_hold,0,map,15,PANEL_UP,1600));
+    assert(!media_control_action(&audio_hold,0,map,15,PANEL_REPEAT,1620));
+    assert(!media_control_action(&audio_hold,0,map,15,PANEL_DOWN,1720));
+    assert(media_control_action(&audio_hold,0,map,15,PANEL_LONG,2730)==227);
+    test_device_list=audio.data;
+    test_device_list_size=audio.size;
+    panel_core_set_device_input(capture_shutter);
+    panel_core_select(2);
+    shutter_count=0;
+    panel_device_gesture(2,3,PANEL_SINGLE,15000);
+    panel_device_gesture(2,3,PANEL_DOWN,15100);
+    panel_device_gesture(2,3,PANEL_UP,15200);
+    assert(shutter_count==2 && shutter_events[0]==329 && shutter_events[1]==602);
+    panel_core_select(1);
+    test_device_list=NULL;
+
     // Run each real click sequence through a page whose first group member cannot dim or change color.
     blob lighting=load(dir,"lamp-gestures.bin");
     device_list parsed_lights;

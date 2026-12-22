@@ -135,6 +135,26 @@ LAMP_STEPS = ("off", "on", "dimDown", "dimUp", "hueDown", "hueUp", "tintDown", "
               "saturationDown", "saturationUp", "toggle")
 
 
+def media_overview_action(device, kind):
+    """Resolve a confirmed media capability without changing the meaning of toggle."""
+    actions = device.get("actions", [])
+    if len(actions) != 7:
+        return None
+    if kind in (244, 245):
+        return actions[kind - 242]
+    if kind == 246:
+        return None if device.get("playback") else actions[0]
+    if not device.get("playback") or not actions[0]:
+        return None
+    if kind == 241:
+        return actions[0]
+    verb, _, target = actions[0].partition("|")
+    if verb not in ("toggle", "media-toggle") or kind not in (242, 243):
+        return None
+    commands = ("on", "off") if verb == "toggle" else ("media-play", "media-pause")
+    return commands[kind - 242] + "|" + target
+
+
 def lamp_overview_allowed(template, kind):
     """Check a directed event against the placed actions, including reversible holds."""
     choices = template.get("lampGestures") or []
@@ -225,7 +245,7 @@ class ButtonActions:
             await self.studio.source_actions.control_media_group(action)
         elif action.startswith("media-group-"):
             await self.studio.source_actions.media_group_command(action)
-        elif action.startswith(("media-toggle|", "media-press|")):
+        elif action.startswith(("media-toggle|", "media-press|", "media-play|", "media-pause|")):
             await self.studio.source_actions.media_action(action)
         elif action.startswith("cover|"):
             await self.studio.source_actions.cover_action(action)
@@ -256,7 +276,9 @@ class ButtonActions:
         commands = []
         for member in members:
             member_config = None
-            if (media or cover) and slot is not None:
+            if media and 241 <= kind <= 246:
+                command = media_overview_action(member, kind)
+            elif (media or cover) and slot is not None:
                 command = member["actions"][slot]
             elif cover:
                 command = cover_preset(member, preset) if preset else cover_button_action(member, lamp_keys, button, kind)
@@ -350,7 +372,16 @@ class ButtonActions:
                     action_keys=lamp_keys if len(actions)==5 else old_keys
                     config = None
                     cover = bool(device.get("coverType"))
-                    if 230 <= kind <= 240:
+                    if 241 <= kind <= 246:
+                        template = next((t for t in state.get("pageTemplates", [])
+                                         if t["id"] == selected.get("templateId")), {})
+                        choices = template.get("mediaGestures") or (["toggle"] if template.get("mediaLayout") else [])
+                        role = ("toggle", "play", "pause", "previous", "next", "power")[kind - 241]
+                        if (not wide or template.get("kind") != "media" or role not in choices
+                                or button not in keys[:1 if len(keys) == 2 else -2]):
+                            return
+                        action = media_overview_action(device, kind)
+                    elif 230 <= kind <= 240:
                         if (not wide or cover or heat or len(actions) != 5 or button not in keys[:1 if len(keys) == 2 else -2]
                                 or not lamp_overview_allowed(template, kind)):
                             return
@@ -429,7 +460,7 @@ class ButtonActions:
                             operation = "volume" if kind == 28 else "volume-repeat"
                             value = action.rsplit("|", 1)[1]
                         else:
-                            operation = {0: "playback", 2: "previous", 3: "next"}.get(actions.index(action))
+                            operation = {242: "play", 243: "pause"}.get(kind) or {0: "playback", 2: "previous", 3: "next"}.get(actions.index(action))
                             value = ""
                             if not operation:
                                 return

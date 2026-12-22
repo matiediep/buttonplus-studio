@@ -2,6 +2,7 @@
 #include "panel_model.h"
 #include "cover_gestures.h"
 #include "lamp_gestures.h"
+#include "media_controls.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -10,7 +11,7 @@ enum { DEVICE_LIST_MAX = 30, DEVICE_LIST_HEADER = 10, DEVICE_LIST_EVENT_BASE = 9
 enum { DEVICE_LIST_MEDIA_GROUPS = 8, DEVICE_LIST_FAVORITE_ART = 9, DEVICE_LIST_GROUP_STATUS = 30, DEVICE_LIST_GROUP_JOIN = 32, DEVICE_LIST_GROUP_LEAVE = 192, DEVICE_LIST_HEAT = 10, DEVICE_LIST_HEAT_LOCAL = 11, DEVICE_LIST_COVER = 12, DEVICE_LIST_MEDIA_CATEGORIES = 13, DEVICE_LIST_LAMP_SCENES = 14, DEVICE_LIST_ROOM_KEYS = 15, DEVICE_LIST_LAMP_LAYOUT = 16, DEVICE_LIST_SCENE_LAYOUT = 17 };
 enum { DEVICE_LIST_MEDIA_TV = 1, DEVICE_LIST_MEDIA_VOLUME_HOLD = 2, DEVICE_LIST_MEDIA_CATEGORIZED = 4, DEVICE_LIST_MEDIA_FAVORITE_PLAYBACK = 8, DEVICE_LIST_MEDIA_FAVORITE_ALL = 16, DEVICE_LIST_MEDIA_VOLUME_STEP = 32, DEVICE_LIST_MEDIA_VOLUME_REPEAT = 31 };
 
-enum { DEVICE_LIST_EXTENDED = 0x80, DEVICE_LIST_SHORTCUTS = 0x40, DEVICE_LIST_DIRECT = 0x20, DEVICE_LIST_LIVE_MEDIA = 0x10, DEVICE_LIST_MEDIA_GROUP_DETAIL = 0x08, DEVICE_LIST_LAMP_GESTURES = 2, DEVICE_LIST_LIVE_SCENES = 4, DEVICE_SCENE_READ = 228, DEVICE_LIST_MEDIA_SHELLS = 3, DEVICE_LIST_MEDIA_COLUMN_STEP = 144 };
+enum { DEVICE_LIST_EXTENDED = 0x80, DEVICE_LIST_SHORTCUTS = 0x40, DEVICE_LIST_DIRECT = 0x20, DEVICE_LIST_LIVE_MEDIA = 0x10, DEVICE_LIST_MEDIA_GROUP_DETAIL = 0x08, DEVICE_LIST_MEDIA_CONTROLS = 1, DEVICE_LIST_LAMP_GESTURES = 2, DEVICE_LIST_LIVE_SCENES = 4, DEVICE_SCENE_READ = 228, DEVICE_LIST_MEDIA_SHELLS = 3, DEVICE_LIST_MEDIA_COLUMN_STEP = 144 };
 enum { DEVICE_MEDIA_GROUP_CONTEXT = 0x8000 };
 enum { DEVICE_OVERVIEW_PRIMARY = 224, DEVICE_OVERVIEW_CLOSE, DEVICE_OVERVIEW_LOWER, DEVICE_OVERVIEW_RAISE };
 
@@ -38,7 +39,7 @@ typedef struct {
 } device_list_view;
 
 typedef struct {
-    const uint8_t *data, *end, *entries, *views, *lamp_gestures;
+    const uint8_t *data, *end, *entries, *views, *lamp_gestures, *media_controls;
     unsigned count, sheets, room_views;
     bool wide, extended, shortcuts, direct, live_media, group_detail;
 } device_list;
@@ -392,7 +393,7 @@ static inline unsigned device_list_detail_count(const device_list *list) {
 static inline bool device_list_open(device_list *list, const uint8_t *p, size_t size, unsigned page, unsigned pages) {
     if (!p || size<DEVICE_LIST_HEADER || p[0]<1 || p[0]>DEVICE_LIST_SCENE_LAYOUT || !p[1] || p[1]==page || p[1]>pages ||
         (p[0]==DEVICE_LIST_LAMP_COLOUR_PAIR && !p[7])) return false;
-    const bool wide = p[2]==0 && !(p[3] & ~(DEVICE_LIST_EXTENDED|DEVICE_LIST_SHORTCUTS|DEVICE_LIST_DIRECT|DEVICE_LIST_LIVE_MEDIA|DEVICE_LIST_MEDIA_GROUP_DETAIL|DEVICE_LIST_LIVE_SCENES|DEVICE_LIST_LAMP_GESTURES));
+    const bool wide = p[2]==0 && !(p[3] & ~(DEVICE_LIST_EXTENDED|DEVICE_LIST_SHORTCUTS|DEVICE_LIST_DIRECT|DEVICE_LIST_LIVE_MEDIA|DEVICE_LIST_MEDIA_GROUP_DETAIL|DEVICE_LIST_LIVE_SCENES|DEVICE_LIST_LAMP_GESTURES|DEVICE_LIST_MEDIA_CONTROLS));
     if (wide && (p[3]&DEVICE_LIST_LIVE_SCENES) && p[0]!=14 && p[0]!=15 && p[0]!=17) return false;
     const bool extended = wide && (p[3] & DEVICE_LIST_EXTENDED);
     const bool shortcuts = wide && (p[3] & DEVICE_LIST_SHORTCUTS);
@@ -404,14 +405,16 @@ static inline bool device_list_open(device_list *list, const uint8_t *p, size_t 
         (direct && (!shortcuts || !lamp)) ||
         (shortcuts && !lamp && !device_list_is_media(p[0]) && p[0]!=DEVICE_LIST_COVER)) return false;
     const bool gestures=wide && (p[3]&DEVICE_LIST_LAMP_GESTURES);
+    const bool controls=wide && (p[3]&DEVICE_LIST_MEDIA_CONTROLS);
+    if (controls && (!shortcuts || !device_list_is_media(p[0]))) return false;
     if (gestures && (!lamp || direct || !shortcuts)) return false;
     const unsigned base=DEVICE_LIST_HEADER+(wide?4:0)+(extended?4:0);
-    const unsigned header_size = base + (gestures?4:0) + (p[0]==DEVICE_LIST_SCENE_LAYOUT?DEVICE_LIST_ACTIONS+2:p[0]==DEVICE_LIST_LAMP_LAYOUT?DEVICE_LIST_ACTIONS+1:0);
-    if (size<header_size || (gestures && !lamp_gestures_valid(p+base))) return false;
+    const unsigned header_size = base + (controls?MEDIA_CONTROL_BYTES:0) + (gestures?4:0) + (p[0]==DEVICE_LIST_SCENE_LAYOUT?DEVICE_LIST_ACTIONS+2:p[0]==DEVICE_LIST_LAMP_LAYOUT?DEVICE_LIST_ACTIONS+1:0);
+    if (size<header_size || (controls && !media_controls_valid(p+base)) || (gestures && !lamp_gestures_valid(p+base))) return false;
     const unsigned count = wide?device_list_u16(p+DEVICE_LIST_HEADER):p[2];
     const unsigned sheets = wide?device_list_u16(p+DEVICE_LIST_HEADER+2):p[3];
     const uint8_t *entries=p+header_size,*cursor=entries,*end=p+size;
-    device_list header={.lamp_gestures=gestures?p+base:NULL,.data=p,.entries=entries,.end=end,.count=count,.sheets=sheets,.wide=wide,
+    device_list header={.media_controls=controls?p+base:NULL,.lamp_gestures=gestures?p+base:NULL,.data=p,.entries=entries,.end=end,.count=count,.sheets=sheets,.wide=wide,
         .extended=extended,.shortcuts=shortcuts,.direct=direct,.live_media=live_media,.group_detail=group_detail};
     if (!device_list_keys_valid(&header) || !device_list_lamp_layout_valid(&header)) return false;
     if (p[0]==DEVICE_LIST_MEDIA_CATEGORIES &&
@@ -421,7 +424,8 @@ static inline bool device_list_open(device_list *list, const uint8_t *p, size_t 
     if (!count || (group_detail && count>DEVICE_MEDIA_GROUP_CONTEXT) || (!wide && count>DEVICE_LIST_MAX) || (p[0]==2 && count!=1) ||
             sheets!=(live_media?DEVICE_LIST_MEDIA_SHELLS+count:(count+slots-1)/slots)) return false;
     device_list_entry entry;
-    uint8_t allowed=p[0]==DEVICE_LIST_COVER && slots>=6 ? 128 : 0;
+    // Media selectors may open favourites or groups without a dedicated standard key.
+    uint8_t allowed=controls?18:p[0]==DEVICE_LIST_COVER && slots>=6 ? 128 : 0;
     for (unsigned key=0;key<((device_list_is_media(p[0])||device_list_is_heat(p[0])||p[0]==DEVICE_LIST_COVER)?DEVICE_LIST_MEDIA_ACTIONS:DEVICE_LIST_ACTIONS);++key)
         if (device_list_action_key(&header,key)) allowed|=1u<<key;
     for (unsigned i=0;i<count;++i)

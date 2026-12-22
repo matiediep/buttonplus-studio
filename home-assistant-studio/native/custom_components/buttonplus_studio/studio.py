@@ -775,7 +775,7 @@ class Studio:
                 return await self.source_actions.media_group_command(body["action"])
             if route=="/studio/preview/action" and str(body.get("action","")).startswith("media-favorite|"):
                 return await self.source_actions.play_media_favorite(body["action"])
-            if route=="/studio/preview/action" and str(body.get("action","")).startswith(("media-toggle|","media-press|")):
+            if route=="/studio/preview/action" and str(body.get("action","")).startswith(("media-toggle|","media-press|", "media-play|", "media-pause|")):
                 return await self.source_actions.media_action(body["action"])
             if route=="/studio/preview/action" and self.source_actions.is_room_action(body.get("action")):
                 return await self.source_actions.room_action(body["action"])

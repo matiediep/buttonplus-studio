@@ -1,4 +1,11 @@
 {
+  "Mediabediening": "Media controls",
+  "Speler": "Player",
+  "Radiostations": "Radio stations",
+  "Afspeellijsten": "Playlists",
+  "Albums": "Albums",
+  "Aangepaste mediabediening vereist paneelfirmware 0.3.370 of nieuwer.": "Custom media controls require panel firmware 0.3.370 or later.",
+  "Kies geldige media-instellingen.": "Choose valid media settings.",
   "Scènes openen": "Open scenes",
   "Donkerder": "Dimmer",
   "Helderder": "Brighter",

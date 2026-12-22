@@ -91,11 +91,15 @@ async function adjustGroupVolume(group,step,request=fetch) {
   return volumeValue(await requestXml(group.coordinator,`/Volume?level=${level}&tell_slaves=1`,request,4096));
 }
 
-async function controlPlayback(device, capability, request=fetch) {
+async function controlPlayback(device, capability, request=fetch, direction='toggle') {
   const local=playerOrigin(device);
   const sync=await requestXml(local,'/SyncStatus',request);
   const master=sync.match(/<master\b([^>]*)>([^<]+)<\/master>/i);
   const base=master?origin(master[2].trim(),attribute(master[1],'port')||11000):local;
+  if(capability==='speaker_playing'&&['on','off'].includes(direction)){
+    await requestXml(base,direction==='on'?'/Play':'/Pause',request);
+    return;
+  }
   const status=await requestXml(base,'/Status',request);
   let path;
   if(capability==='speaker_playing'){

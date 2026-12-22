@@ -1,5 +1,12 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Mediabediening": ["Media controls", "Commandes multimédias", "Mediensteuerung", "Controles multimedia"],
+  "Speler": ["Player", "Lecteur", "Player", "Reproductor"],
+  "Radiostations": ["Radio stations", "Stations de radio", "Radiosender", "Emisoras de radio"],
+  "Afspeellijsten": ["Playlists", "Listes de lecture", "Wiedergabelisten", "Listas de reproducción"],
+  "Albums": ["Albums", "Albums", "Alben", "Álbumes"],
+  "Aangepaste mediabediening vereist paneelfirmware 0.3.370 of nieuwer.": ["Custom media controls require panel firmware 0.3.370 or later.", "Les commandes multimédias personnalisées nécessitent le micrologiciel 0.3.370 ou ultérieur.", "Eigene Mediensteuerung erfordert Firmware 0.3.370 oder neuer.", "Los controles multimedia personalizados requieren firmware 0.3.370 o posterior."],
+  "Kies geldige media-instellingen.": ["Choose valid media settings.", "Choisissez des paramètres multimédias valides.", "Gültige Medieneinstellungen wählen.", "Elige ajustes multimedia válidos."],
   "Scènes openen": ["Open scenes", "Ouvrir les scènes", "Szenen öffnen", "Abrir escenas"],
   "Donkerder": ["Dimmer", "Moins lumineux", "Dunkler", "Menos brillo"],
   "Helderder": ["Brighter", "Plus lumineux", "Heller", "Más brillo"],

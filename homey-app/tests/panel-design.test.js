@@ -428,7 +428,9 @@ for(const edition of editions){
   ui.state.pageTemplates.push({id:'music',kind:'media',name:'Media'});
   pg.templateId='music';
   pg.devices=[{id:'room',name:'Badkamer',status:'room|playing'}];
-  ui.catalog={complete:true};
+  ui.catalog={homey:true,devices:[]};
+  let finish;
+  ui.editorDeviceChoices=kind=>{assert.equal(kind,'media');return new Promise(resolve=>{finish=resolve;});};
   ui.visualExamplesReady=()=>true;
   ui.document.querySelectorAll=()=>[];
   ui.refreshControllerValues=async()=>{};
@@ -451,13 +453,20 @@ for(const edition of editions){
   await ui.panelDesignAction(button,'test-key','click');
   const selected=()=>vm.runInContext('devicePagePreviewState.selected',ui);
   assert.equal(selected(),'room');
+  finish({devices:[{id:'room',mediaGroups:['Kitchen']}]});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(ui.previewPlayerMetadata('room').mediaGroups,['Kitchen']);
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
   assert.match(ui.panelDesignView(p,pg,false),/Instellingen/);
+  const late=vm.runInContext("loadPreviewPlayers(devicePagePreviewState,'room')",ui);
   vm.runInContext('devicePagePreviewState.favorite=0',ui);
   await ui.navigateDevicePagePreview('back',button);
   assert.equal(selected(),'room');
   await ui.navigateDevicePagePreview('back',button);
   assert.equal(selected(),null);
+  finish({devices:[{id:'room',mediaGroups:['Late']}]});
+  await late;
+  assert.deepEqual(ui.previewPlayerMetadata('room').mediaGroups,['Kitchen']);
   assert.match(preview.innerHTML,/selectable/);
   assert.match(preview.innerHTML,/compose-test-key/);
   assert.equal(form.selection,vm.runInContext('panelDesign',ui));
@@ -1229,7 +1238,11 @@ for(const edition of editions){
     assert.doesNotMatch(html(),/Paginaknop/);
     assert.match(html(),/<summary>Weergave op tegels<[^]*name="cover-overview"[^]*Percentage[^]*Stand[^]*data-template-appearance data-module-sections/);
    }
-   if(kind==='media')assert.match(html(),/<summary>Volume<[^]*media-default-volume-step/);
+   if(kind==='media'){
+    assert.match(html(),/data-compose-options[^]*data-compose-title[^]*data-inline-page-button[^]*<summary>Volume<[^]*media-default-volume-step/);
+    await ui.panelDesignAction({},'module-tab','look');
+    assert.doesNotMatch(html(),/Paginaknop|media-default-volume-step/);
+   }
    if(kind==='incidents')assert.match(html(),/<summary>Afmelden<[^]*incident-dismiss-days/);
    if(['energy','weather','waste','charger'].includes(kind))assert.match(html(),/<summary>Algemeen<[^]*data-compose-title/);
   }
@@ -1572,7 +1585,7 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
-   if(['cover','lamp','heat'].includes(kind)){
+   if(['cover','lamp','media','heat'].includes(kind)){
     assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop</);
     assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
     assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);
@@ -1600,7 +1613,7 @@ for(const edition of editions){
  });
  test(edition+' returns from page settings to the active template tab',async()=>{
   const {ui,pg}=fixture();
-  ui.state.pageTemplates.push({id:'lighting',kind:'media',name:'Media'});
+  ui.state.pageTemplates.push({id:'lighting',kind:'weather',name:'Weer'});
   pg.templateId='lighting';
   vm.runInContext("panelDesign={mode:'edit',slot:-1,moduleTab:'source'}",ui);
   await ui.panelDesignAction({},'screen-settings');
@@ -2020,7 +2033,7 @@ for(const edition of editions){
    assert.doesNotMatch(html(),/return-page/);
    assert.ok(html().includes('data-compose-devices="'+label+'"'));
    await ui.panelDesignAction({},'module-tab','look');
-   if(['cover','lamp','heat'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
+   if(['cover','lamp','media','heat'].includes(kind))assert.doesNotMatch(html(),/data-screen-section="shortcut"|Paginaknop bewerken/);
    else assert.match(html(),/data-screen-section="shortcut"[^>]*>[^]*<summary>Paginaknop<\/summary>[^]*default-button-preview[^]*data-action="compose-screen-settings" data-value="style"[^>]*>Paginaknop bewerken/);
    assert.doesNotMatch(html(),/data-screen-section="[^"]+" open/);
    if(DevicePages.templateAppearance(kind))assert.match(html(),/data-template-appearance data-module-sections/);
@@ -2049,7 +2062,7 @@ for(const edition of editions){
   buttons.auto();
   assert.equal(room.controls,undefined);
  });
- for(const kind of ['cover','lamp','heat'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
+ for(const kind of ['cover','lamp','media','heat'])test(edition+' edits a '+kind+' page button in its own accordion and keeps the panel visible',async()=>{
   const {ui,p,pg}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const model={id:kind,kind,name:kind};
@@ -2091,6 +2104,43 @@ for(const edition of editions){
   ui.freeButtonEditorCanvas=()=>'<div data-free-canvas></div>';
   assert.match(html(),/data-free-canvas[^]*Objectenlijst[^]*data-default-section="objects" >Voorbeeld/);
  });
+ for(const order of ['button first','button last','button open'])test(edition+' preserves media options and a private page button on a shared template: '+order,async()=>{
+  const {ui,p,pg}=fixture();
+  const model={id:'audio',kind:'media',name:'Media',volumeStep:3};
+  ui.state.pageTemplates.push(model);
+  for(const entry of p.pages)Object.assign(entry,{templateId:model.id,returnPage:'home',modules:[],screen:null,
+   devices:[{id:'a|speaker_playing',name:'Audio',status:'a|speaker_playing',icon:'speaker',playingStatus:true,playback:true,actions:['toggle|a|speaker_playing',null,null,null,null,null,null]}]});
+  p.pages.push({id:'home',name:'Start',enabled:true,modules:[],screen:null});
+  const listeners={},actions={querySelector:()=>({})};
+  const options={querySelector:()=>({})};
+  const form={isConnected:true,addEventListener:(name,fn)=>{listeners[name]=fn;},
+   elements:{namedItem:()=>({valueAsNumber:7})},querySelector:q=>q==='.compose-apply'?actions:{closest:()=>null}};
+  vm.runInContext('panelSession={}',ui);
+  Object.assign(ui,{panel:()=>ui.state.panels[0],page:()=>ui.panel().pages[0],persist(){},
+   bindInlinePageButton(){}});
+  ui.document.querySelector=q=>q==='[data-compose-options]'?form:q==='[data-page-options]'?options:null;
+  ui.bindDesignOptions();
+  ui.editor={...ui.placedButtonEditor(p,pg,model,'style'),inlinePageButton:true};
+  ui.editor.item.topLabels[0]='Avond';
+  listeners.input({target:{closest:selector=>selector.includes('[data-inline-page-button]')}});
+  assert.equal(vm.runInContext('panelDesign.pending',ui),undefined);
+  if(order==='button first')assert.ok(ui.saveDefaultButton(ui.editor.item));
+  listeners.change();
+  if(order==='button last')assert.ok(ui.saveDefaultButton(ui.editor.item));
+  if(order!=='button open')ui.editor=null;
+  assert.ok(await form.stagePanel());
+  if(order==='button open'){
+   assert.ok(ui.placementCurrent(ui.editor.placement));
+   assert.ok(ui.saveDefaultButton(ui.editor.item));
+  }
+  const edited=DevicePages.resolve(ui.state,ui.page().templateId);
+  assert.notEqual(edited.id,model.id);
+  assert.equal(edited.volumeStep,7);
+  assert.equal(edited.defaultButton.topLabels[0],'Avond');
+  assert.equal(ui.panel().pages[1].templateId,model.id);
+  assert.equal(model.defaultButton,undefined);
+  assert.equal(model.volumeStep,3);
+ });
  for(const order of ['button first','button last','button open'])test(edition+' preserves lamp options and a private page button on a shared template: '+order,async()=>{
   const {ui,p,pg}=fixture();
   const model={id:'lights',kind:'lamp',name:'Lampen',overview:'status',lampPress:'detail',fields:[],controls:DevicePages.defaultLampControls};
@@ -2130,9 +2180,9 @@ for(const edition of editions){
   assert.equal(model.lampGestures,undefined);
   assert.equal(model.lampPress,'detail');
  });
- test(edition+' previews the current media shortcut on expand and returns from its appearance editor',async()=>{
+ test(edition+' previews the current weather shortcut on expand and returns from its appearance editor',async()=>{
   const {ui,pg}=fixture();
-  const model={id:'media',kind:'media',name:'Media'};
+  const model={id:'weather',kind:'weather',name:'Weer'};
   pg.templateId=model.id;
   ui.state.pageTemplates.push(model);
   model.defaultButton=structuredClone(ui.defaultButtonDraft(pg,model));
@@ -2266,8 +2316,8 @@ for(const edition of editions){
   ui.bindDesignOptions();
   const original=ui.deviceHTML();
   for(const [index,key] of keys.entries()){
-   if(type==='cover'){
-    const entry=DevicePages.coverIconGroups.find(group=>group.fields.some(field=>field.key===key));
+   if(['cover','media'].includes(type)){
+    const entry=(type==='media'?DevicePages.mediaIconGroups:DevicePages.coverIconGroups).find(group=>group.fields.some(field=>field.key===key));
     controls.change({target:{dataset:{coverIconGroup:''},value:entry.type}});
     assert.ok(group.innerHTML.includes('value="'+entry.type+'" selected'));
    }
@@ -2522,7 +2572,8 @@ for(const edition of editions){
   assert.equal(vm.runInContext('panelDesign.deviceId',ui),player.id);
   await ui.panelDesignAction({},'module-tab','actions');
   assert.match(html(),/Standaard volumestap/);
-  assert.doesNotMatch(html(),/Keuken|Detailpagina/);
+  assert.doesNotMatch(html(),/Keuken/);
+  assert.match(html(),/Knopacties[^]*data-media-press="longpress"[^]*Detailpagina[^]*data-media-layout/);
   assert.doesNotMatch(html(),/compose-gestures/);
   for(const [gesture,expected] of [['double','Afspelen / pauzeren'],['triple','Geen actie'],['longpress','Volume']])
    assert.equal(ui.moduleKeySummary(p,pg,template,ui.panelPart(p,pg,2),player,gesture),expected);

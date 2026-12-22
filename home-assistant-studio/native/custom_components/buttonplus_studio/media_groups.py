@@ -127,7 +127,7 @@ class MediaGroups:
                     raise ValueError("Ongeldige volumestap.")
                 await self.adjust_volume(platform, coordinator, members, current, step, adjust)
                 return {}
-            service = {"playback": "media_play_pause", "previous": "media_previous_track",
+            service = {"play": "media_play", "pause": "media_pause", "playback": "media_play_pause", "previous": "media_previous_track",
                        "next": "media_next_track"}.get(operation)
             if service is None:
                 raise ValueError("Ongeldige groepsbediening.")

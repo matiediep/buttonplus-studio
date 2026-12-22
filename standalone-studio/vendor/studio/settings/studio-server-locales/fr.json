@@ -1,4 +1,11 @@
 {
+  "Mediabediening": "Commandes multimédias",
+  "Speler": "Lecteur",
+  "Radiostations": "Stations de radio",
+  "Afspeellijsten": "Listes de lecture",
+  "Albums": "Albums",
+  "Aangepaste mediabediening vereist paneelfirmware 0.3.370 of nieuwer.": "Les commandes multimédias personnalisées nécessitent le micrologiciel 0.3.370 ou ultérieur.",
+  "Kies geldige media-instellingen.": "Choisissez des paramètres multimédias valides.",
   "Scènes openen": "Ouvrir les scènes",
   "Donkerder": "Moins lumineux",
   "Helderder": "Plus lumineux",

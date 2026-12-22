@@ -294,7 +294,9 @@ class SourceActions:
         if not parts or not parts[2].startswith("media_player.") or not device or not cap or not cap.get("setable"):
             raise ValueError("Deze mediafunctie is niet beschikbaar.")
         commands = {"media_previous": "media_previous_track", "media_next": "media_next_track"}
-        if verb == "media-toggle" and kind == "media_playing" and isinstance(cap["value"], bool):
+        if verb in ("media-play", "media-pause") and kind == "media_playing":
+            command = "media_play" if verb == "media-play" else "media_pause"
+        elif verb == "media-toggle" and kind == "media_playing" and isinstance(cap["value"], bool):
             command = "media_pause" if cap["value"] else "media_play"
         elif verb == "media-toggle" and kind == "media_power" and isinstance(cap["value"], bool):
             command = "turn_off" if cap["value"] else "turn_on"

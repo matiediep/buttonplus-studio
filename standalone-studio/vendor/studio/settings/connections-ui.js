@@ -55,7 +55,7 @@ function studioActionSource(action) {
  if(MqttModel.isMqtt(action))return action;
  const [type,id,capability]=String(action||'').split('|');
  if((type==='flow'||type==='advancedflow')&&id)return DisplayModel.VARIABLE_SOURCE_ID+'|'+id;
- if(id&&capability&&(['toggle','on','off','cover','heat-mode','media-toggle','media-press'].includes(type)||NumericActions.isType(type)))return id+'|'+capability;
+ if(id&&capability&&(['toggle','on','off','cover','heat-mode','media-toggle','media-press','media-play','media-pause'].includes(type)||NumericActions.isType(type)))return id+'|'+capability;
 }
 
 function studioActionLocked(action) {

@@ -476,7 +476,7 @@ function defaultButtonEditor(pg,template){
 
 /** Modules with all page settings available in the normal inspector. */
 function inlinePageSettings(template){
- return ['cover','lamp','heat'].includes(template?.kind);
+ return ['cover','lamp','media','heat'].includes(template?.kind);
 }
 
 /** Keep one placement and validation path for both page button editors. */
@@ -870,6 +870,11 @@ function selectedKeyTest(p,pg,gesture,extra){
   if(!key&&!device&&(gesture!=='click'||!panelDesign.deviceId))return;
   const label=key?studioT(key.name):moduleKeySummary(p,pg,part.template,part,device,gesture);
   if(!label||label===studioT('Geen actie'))return;
+  if(device&&part.template.kind==='media'){
+   const model=panelDesign.pending?.original===part.template?panelDesign.pending.values:part.template;
+   const media=DevicePages.mediaGestures(model)[DevicePages.navigationGestures.indexOf(gesture)];
+   return {native:true,label,media,device};
+  }
   if(device&&part.template.kind==='lamp'&&part.template.deviceType!=='socket'){
    const model=panelDesign.pending?.original===part.template?panelDesign.pending.values:part.template;
    const lamp=DevicePages.lampGestures(model)[DevicePages.navigationGestures.indexOf(gesture)];
@@ -897,6 +902,7 @@ function panelTestBar(p,pg){
   const action=test?.label||studioT('Geen actie');
   const hint=[studioT('Knoptesten'),studioT(panelGestureLabels[gesture]),action].join(' · ');
   const hold=test?.step?'data-cover-step-test ':gesture==='longpress'&&test?.cover?'data-cover-hold-test ':
+   gesture==='longpress'&&test?.media&&DevicePages.overviewAdjustment(DevicePages.mediaPressCode(test.media))?'data-lamp-hold-test ':
    gesture==='longpress'&&test?.lamp&&DevicePages.overviewAdjustment(DevicePages.lampPressCode(test.lamp))?'data-lamp-hold-test ':'';
   const button=panelCommand('test-key',i===3?studioT('Lang'):(i+1)+'×',gesture,'',
    `${hold}aria-label="${esc(hint)}" ${test?'':'disabled'}`);
@@ -940,6 +946,10 @@ function testSelectedKey(p,pg,gesture,button){
  if(test.step)return testTemplateDeviceCommand(button,test.device,test.step);
  const index=panelDesign.slot;
  const key=()=>panelKeyNodes($('[data-compose-canvas]'))[index];
+ if(test.media&&test.media!=='detail'){
+  if(!button.hasAttribute?.('data-lamp-hold-test'))return previewMediaAction({device:test.device,button},test.media);
+  return;
+ }
  if(test.lamp&&test.lamp!=='detail'&&test.lamp!=='scenes'){
   if(!button.hasAttribute?.('data-lamp-hold-test'))return previewLampAction({device:test.device,button},test.lamp);
   return;
@@ -1178,20 +1188,25 @@ function moduleKeySummary(p,pg,template,part,device,gesture){
   const action=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
   return coverActionLabel(action,gesture);
  }
+ if(device&&template.kind==='media'){
+  const model=panelDesign.pending?.original===template?panelDesign.pending.values:template;
+  const choice=DevicePages.mediaGestures(model)[DevicePages.navigationGestures.indexOf(gesture)];
+  return DevicePages.mediaSupported(device,choice)?studioT(DevicePages.mediaPressNames[choice]):none;
+ }
  if(device&&template.kind==='lamp'&&template.deviceType!=='socket'){
   const model=panelDesign.pending?.original===template?panelDesign.pending.values:template;
   const choice=DevicePages.lampGestures(model)[DevicePages.navigationGestures.indexOf(gesture)];
   return DevicePages.lampPressSupported(device,choice)?studioT(DevicePages.lampPressNames[choice]):none;
  }
  const direct=template.lampPress==='toggle'||template.deviceType==='socket';
- if(device&&['lamp','media'].includes(template.kind)){
+ if(device&&template.kind==='lamp'){
   if(gesture==='click')return direct?studioT('Direct aan/uit schakelen'):studioT('Detailpagina');
   if(direct)return none;
   const codes=DevicePages.overviewShortcuts;
   if(gesture==='double'&&DevicePages.overviewShortcutAction(device,codes.primary))
-   return studioT(template.kind==='media'?'Afspelen / pauzeren':'Aan / uit');
+   return studioT('Aan / uit');
   if(gesture==='longpress'&&DevicePages.overviewShortcutAction(device,codes.lower)&&DevicePages.overviewShortcutAction(device,codes.raise))
-   return studioT(template.kind==='media'?'Volume':'Dimmen');
+   return studioT('Dimmen');
  }
  return gesture==='click'?panelDesign.face||none:none;
 }
@@ -2152,6 +2167,10 @@ function bindTestDesignKey(node,p,pg,i,gesture,extra){
     if(gesture==='longpress')return; // The paired down/up handlers own held actions.
     const choice=DevicePages.coverGestures(device)[DevicePages.navigationGestures.indexOf(gesture)];
     return previewCoverAction({device,button:node},choice);
+   }
+   if(device&&model?.kind==='media'){
+    const choice=DevicePages.mediaGestures(model)[DevicePages.navigationGestures.indexOf(gesture)];
+    return previewMediaAction({device,button:node},choice);
    }
    if(device&&model?.kind==='lamp'&&model.deviceType!=='socket'){
     const choice=DevicePages.lampGestures(model)[DevicePages.navigationGestures.indexOf(gesture)];
