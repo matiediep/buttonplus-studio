@@ -1266,12 +1266,13 @@ async function testBrokerConnection(index){
  finally{test.busy=false;if(configuration.brokers.includes(broker)&&mqttConnectionTests.get(broker)===test)render();}
 }
 
+/** Use the translated Homey menu labels for the Sonos setup instructions. */
 function sonosConnectionNotice(){
  if(configuration?.homeyConnection?.connected!==true)return '';
  return `<section class="box configuration-card"><div class="configuration-card-body">
   <h3>Sonos</h3>
   <p>${studioT('Vul alleen een Sonos-IP-adres in als Sonos op een apart VLAN staat en Homey de speaker niet automatisch vindt.')}</p>
-  <p>${studioT('Ga in Button+ Studio op Homey naar Configuratie → Beheer → Sonos.')}</p>
+  <p>${studioT('Ga in Button+ Studio op Homey naar ⟦0⟧.',{0:[studioT('Instellingen'),studioT('Beheer'),'Sonos'].join(' → ')})}</p>
  </div></section>`;
 }
 
