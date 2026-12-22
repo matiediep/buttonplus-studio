@@ -1110,6 +1110,8 @@ function selectedKeyTest(p,pg,gesture,extra){
  }
  if(part.template&&!DevicePages.designTemplate(part.template.kind)){
   const key=extra.find(item=>item.button===part.button&&item.gesture===gesture);
+  // Weather views are peers. Dispatch only the tested gesture and keep the other keys selectable.
+  if(part.template.kind==='weather')return key?{detail:'weather:'+key.id,label:studioT(key.name)}:undefined;
   const device=pg.devices?.length&&DevicePages.overviewDevices(pg).find(item=>item.id===panelDesign.deviceId);
   if(!key&&!device&&(gesture!=='click'||!panelDesign.deviceId))return;
   const label=key?studioT(key.name):moduleKeySummary(p,pg,part.template,part,device,gesture);
@@ -1320,7 +1322,7 @@ function inspectDesignKey(index,face='',deviceId=''){
  const part=panelPart(panel(),page(),index);
  const link=DevicePages.activeNavigationEntry(state,panel(),page(),part.button);
  panelDesign={mode:'edit',slot:index,face,deviceId,pending:panelDesign.pending,gesture:link?.gesture||'click'};
- if(index>=0&&part.template?.kind!=='waste'&&modulePageKinds.includes(part.template?.kind))panelDesign.moduleTab='source';
+ if(index>=0&&!['waste','weather'].includes(part.template?.kind)&&modulePageKinds.includes(part.template?.kind))panelDesign.moduleTab='source';
  render();
  focusDesignSettings();
 }
@@ -1536,7 +1538,8 @@ function moduleInspector(p,pg,part){
     `<div data-module-source>${openSource?sourceHost:''}</div>`]);
   }
   if(controls)sections.push(['link','Naar pagina',controls]);
-  const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':openSource?'source':undefined;
+  const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':openSource?'source':
+   kind==='weather'&&selected?'weather-actions':undefined;
   if(embedded)sections.push(...incidentPlacementFields(panelDesign.draft?.page||pg,p,true));
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});
   if(embedded&&!inline)return header+`<div class="compose-inline" data-compose-devices="${esc(studioT(source))}">
@@ -2433,10 +2436,10 @@ function mountDesignKeys(){
   }
   if(node.dataset.action==='compose-select'||node.classList?.contains('compose-free-key'))return;
   const key=keys[i],part=panelPart(p,pg,i);
-  // Only a template's fixed return control navigates in edit mode.
-  const back=['back','weather:back','incident:back'].includes(node.dataset.faceId)||
+  // A configurable weather return gesture is tested from the bar like any other weather key.
+  const back=['back','incident:back'].includes(node.dataset.faceId)||
    extra.some(item=>item.button===key&&item.gesture==='click'&&(item.back||item.id==='back'));
-  if(back&&part.template&&!DevicePages.designTemplate(part.template.kind)){
+  if(back&&part.template&&part.template.kind!=='weather'&&!DevicePages.designTemplate(part.template.kind)){
    node.setAttribute('aria-label',studioT('Terug'));
    bindPanelKey(node,()=>{
     if(p!==panel()||pg!==page())return;
@@ -2518,7 +2521,6 @@ function bindTestDesignKey(node,p,pg,i,gesture,extra){
   if(moduleKey?.target)return testPreviewButton(node,'page|'+moduleKey.target);
   if(moduleKey?.back||moduleKey?.id==='back')return testPreviewButton(node,'back');
   if(moduleKey?.cancel&&!node.closest('.device')?.querySelector('[data-charger-cancel]:not([hidden])'))return toast(studioT('Actie niet beschikbaar'));
-  if(moduleKey?.id&&DevicePages.pageKind(state,pg)==='weather')return navigateDevicePagePreview('weather:'+moduleKey.id,node);
   if(moduleKey&&catalog.homey!==true)return toast(studioT('Geen actie'));
   if(!action||action==='none')return toast(studioT('Geen actie'));
   if(!target&&(studioActionLocked(action)||checkActionInput(action)))return toast(studioT('Actie niet beschikbaar'));

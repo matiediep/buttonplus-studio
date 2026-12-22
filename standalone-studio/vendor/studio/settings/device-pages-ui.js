@@ -4028,7 +4028,11 @@ function refreshDevicePagePreviews(source){
 
 /** The source editor previews its selected layout without navigating the actual panel. */
 function weatherPagePreview(p,pg,template,compact,interactive,preview){
- const active=(interactive?activePreviewSubview(p,pg)?.split(':')[1]:preview)||WeatherTemplates.pageViews(template)[0].id;
+ // Keep the tested view on the passive design canvas without enabling direct key actions.
+ const selected=interactive||!compact&&view==='config'?activePreviewSubview(p,pg):undefined;
+ const requested=selected?.startsWith('weather:')?selected.slice(8):preview;
+ const views=WeatherTemplates.pageViews(template);
+ const active=views.find(tab=>tab.id===requested)?.id||views[0].id;
  const look=DevicePages.templateStyle(template,state);
  const elements=WeatherTemplates.pageElements(template,active,{...configuration?.dateTime,langCode:studioLanguage},look);
  const keys=WeatherTemplates.pageKeys(p,template);
