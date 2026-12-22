@@ -278,12 +278,12 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const iconKey=(face,{iconY,iconHeight,iconSize})=>({type:5,objects:[
   {x:4,y:iconY,width:152,height:iconHeight,size:iconSize,...face},
  ]});
- const navigationIcon=id=>heat?style['cover'+id[0].toUpperCase()+id.slice(1)+'Icon']||id:media?(id==='next'?style.pageNextIcon:style.pagePreviousIcon)||id:cover?wireIcon(Pages.coverControlIcon(id,style)):id;
+ const navigationIcon=id=>heat||media?(id==='next'?style.pageNextIcon:style.pagePreviousIcon)||id:cover?wireIcon(Pages.coverControlIcon(id,style)):id;
  const sheetArrow=(id,color)=>{
   const icon=navigationIcon(id);
   return iconKey({type:'icon',icon,color},Pages.sheetArrowLayout(icon));
  };
- const backButton=media||heat?iconKey({type:'icon',icon:media?style.backIcon||'back':navigationIcon('back'),color:style.back},Pages.mediaControlLayout):
+ const backButton=media||heat?iconKey({type:'icon',icon:style.backIcon||'back',color:style.back},Pages.mediaControlLayout):
   lamp||cover?sheetArrow('back',style.back):key('back',back,backColor);
  const lampDeviceKey=(label,face)=>{
   const layout=Pages.lampButtonLabel(label,lamp);

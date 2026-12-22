@@ -140,3 +140,29 @@ for (const root of ['..','../../standalone-studio/vendor/studio']) {
     assert.deepEqual(Pages.heatActivityChoices(flag).map(({value,icon})=>[value,icon]),[['true','heat-waves']]);
   });
 }
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+  test(root+' uses selected heat icons for readings, activity, preset and both side buttons',()=>{
+    const Pages=require(path.join(__dirname,root,'settings/device-pages'));
+    const {wireForList,lampCardImage}=require(path.join(__dirname,root,'lib/native/DeviceList'));
+    const template={kind:'heat',appearance:{targetIcon:'snow',ecoModeIcon:'sun',coolingIcon:'bolt',
+      minusIcon:'snow',plusIcon:'sun',iconOn:'power'}};
+    const style=Pages.templateStyle(template);
+    assert.equal(Pages.heatActivityChoices({},style)[1].icon,'bolt');
+    assert.equal(Pages.heatModeFace('eco',true,style).icon,'sun');
+    assert.equal(Pages.heatModeFace('auto',true,style).icon,'power');
+    assert.match(lampCardImage(false,template,{}).svg,/path d=/);
+    const device={name:'Room',measured:'room|measured',target:'room|target_temperature',unit:'°C',step:.5,
+      modes:[{source:'room|thermostat_mode',value:'eco',label:'Eco'}]};
+    const page={name:'Room',returnPage:'home',devices:[device]};
+    let id=300;
+    const compile=appearance=>wireForList({template:{kind:'heat',appearance},page,number:2,pages:[{id:'home'},page],
+      bars:[{id:1},{id:2},{id:3}],wide:true,priorCount:0,language:'nl',firmwareBuild:370,cardImages:[128],
+      heatArc:{options:[{value:'20',imageId:129}],fallback:{imageId:129}},binding:()=>id++});
+    const base=compile({});
+    for(const key of ['minusIcon','plusIcon','ecoModeIcon','detailIcon','roomIcon','backIcon']){
+      id=300;
+      assert.notDeepEqual(compile({[key]:'snow'}),base,key);
+    }
+  });
+}

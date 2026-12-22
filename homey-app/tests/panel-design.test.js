@@ -2316,8 +2316,8 @@ for(const edition of editions){
   ui.bindDesignOptions();
   const original=ui.deviceHTML();
   for(const [index,key] of keys.entries()){
-   if(['cover','media'].includes(type)){
-    const entry=(type==='media'?DevicePages.mediaIconGroups:DevicePages.coverIconGroups).find(group=>group.fields.some(field=>field.key===key));
+   if(['cover','media','heat'].includes(type)){
+    const entry=DevicePages[type+'IconGroups'].find(group=>group.fields.some(field=>field.key===key));
     controls.change({target:{dataset:{coverIconGroup:''},value:entry.type}});
     assert.ok(group.innerHTML.includes('value="'+entry.type+'" selected'));
    }

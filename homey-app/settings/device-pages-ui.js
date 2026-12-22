@@ -997,7 +997,7 @@ function bindPageTemplateAppearance(form,item){
   title:'Energie',gridImport:'Netafname',gridExport:'Teruglevering',solar:'Zonnepanelen',prices:'Kleur €-teken',battery:'Accu laden',batteryDischarge:'Accu ontladen',back:'Terug',
  };
  const defaultIcons={
-  lamp:['room-living','bulb-on','bulb'],media:['speaker','play','pause'],heat:['temperature','sun','power'],
+  lamp:['room-living','bulb-on','bulb'],media:['speaker','play','pause'],
  };
  const change=()=>form.dispatchEvent(new Event('template-look-change'));
  const read=type=>stored.get(type)||{};
@@ -1033,8 +1033,8 @@ function bindPageTemplateAppearance(form,item){
   const weatherControls=type==='weather'?WeatherTemplates.pageControls:null;
   // Draw only the selected group. Browsing groups never changes the template.
   let selector='',iconFields;
-  if(type==='cover'||type==='media'){
-   const groups=type==='media'?DevicePages.mediaIconGroups:DevicePages.coverIconGroups;
+  if(['cover','media','heat'].includes(type)){
+   const groups=DevicePages[type+'IconGroups'];
    const selected=coverGroup||(form.hasAttribute('data-compose-options')&&typeof page==='function'&&page()?.devices?.[0]?.coverType);
    const active=groups.find(entry=>entry.type===selected)||groups[0];
    iconFields=active.fields;
@@ -1046,11 +1046,10 @@ function bindPageTemplateAppearance(form,item){
    const cover=iconFields?.[index];
    const control=weatherControls?.[index];
    const face=style.energyFaces?.[key];
-   const heat=type==='heat'&&DevicePages.heatIcons[key];
-   const icon=type==='media'?current[key]||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
-    heat?current[key]||heat[1]:face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
-   const color=cover||heat?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
-   const name=heat?studioT(heat[0]):cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
+   const icon=type==='media'||type==='heat'?current[key]||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
+    face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
+   const color=cover?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
+   const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
    return `<div class="field"><span>${name}</span><div class="row">
     <button type="button" class="icon-value-picker" data-appearance-icon="${key}" aria-label="${esc(name)}" aria-haspopup="dialog">
     ${icon?iconImage(icon,color):cover?.name.endsWith('%')?cover.name:studioT('Automatisch')} ${studioT('Icoon wijzigen')}</button>
@@ -3829,7 +3828,7 @@ function heatPagePreview(p,pg,cursor,compact,interactive,template){
    `<div class="visual-light-display visual-light-overview visual-heat-overview" style="background:${style.background};color:${style.text};--lamp-tile:${style.card};--lamp-tile-on:${style.cardOn};--heat-accent:${accent};--heat-muted:${style.customOff||'#B6C9D4'};--heat-text:${style.text}">
    <div class="visual-light-title">${esc(pg.name)}<span class="visual-light-page">${sheet+1} / ${total}</span></div>
    <div class="visual-light-rooms">${current.map(device=>`<div class="visual-light-room${activeCard(device)?' is-on':''}">${card(device)}${heatCardReadingsMarkup(captions(device),style)}</div>`).join('')}</div>
-   ${total>1&&layout.next===2?`<span class="visual-light-next" aria-hidden="true">${iconImage(style.coverNextIcon||'next',style.next)}</span>`:''}</div>`;
+   ${total>1&&layout.next===2?`<span class="visual-light-next" aria-hidden="true">${iconImage(style.pageNextIcon||'next',style.next)}</span>`:''}</div>`;
  }
  setLampNavigation(options,layout,item?1:total,sheet,style,'icon-only');
  const bindings=(item?[item]:current).flatMap(device=>[device.measured,device.target,...(item?(device.controls||device.modes).map(mode=>mode.source):[DevicePages.heatAppearanceState(device)?.source,activities.get(device.id)?.source].filter(Boolean))]);
