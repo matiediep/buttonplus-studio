@@ -215,7 +215,7 @@ function copyPageParts(design,source,routes){
   checkIcons(copies);
   // Include embedded appearances in resource remapping without adding them to the library.
   const defaults=[...copies,...parts.pageTemplates].map(item=>item.defaultButton).filter(Boolean);
-  const resources={...parts,modules:[...parts.modules,...defaults]};
+  const resources={...parts,panels:[{pages:copies}],modules:[...parts.modules,...defaults]};
   copyPageColors(design,library,resources);
   copyPageAssets(design,library,resources);
  }

@@ -219,7 +219,12 @@ function* designFields(state) {
   const keys=Object.keys(templateColors[template?.kind]||{});
   yield* objectFields(template?.appearance,keys);
  }
- for (const panel of state.panels || []) yield* objectFields(panel,['mainColor']);
+ // Include page-owned navigation colours in validation, usage counts and palette remapping.
+ for (const panel of state.panels || []) {
+  yield* objectFields(panel,['mainColor']);
+  for (const page of Array.isArray(panel?.pages)?panel.pages:[])
+   yield* objectFields(page?.buttonSheetAppearance,['color','labelColor']);
+ }
  for (const screen of [...(state.screens || []),{elements:state.globalElements}]) {
   for (const element of Array.isArray(screen.elements)?screen.elements:[]) yield* objectFields(element,['color','iconColor','underlineColor']);
   yield* objectFields(screen.mainButtons,['highlightColor']);

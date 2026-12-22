@@ -1,6 +1,6 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
-  "Knoppen verdelen over meerdere bladen": ["Split buttons across sheets", "Répartir les boutons sur plusieurs volets", "Tasten auf mehrere Blätter verteilen", "Distribuir los botones en varias hojas"],
+  "Meerdere knoppenpagina's": ["Multiple button pages", "Plusieurs pages de boutons", "Mehrere Tastenseiten", "Varias páginas de botones"],
   "Knopblad toevoegen": ["Add button sheet", "Ajouter un volet de boutons", "Tastenblatt hinzufügen", "Añadir hoja de botones"],
   "Knopblad": ["Button sheet", "Volet de boutons", "Tastenblatt", "Hoja de botones"],
   "Volgend knopblad": ["Next button sheet", "Volet de boutons suivant", "Nächstes Tastenblatt", "Siguiente hoja de botones"],

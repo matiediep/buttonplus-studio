@@ -612,6 +612,45 @@ for(const edition of editions){
   assert.equal(p.pages.length,2);
   assert.equal(ui.moduleBy(p.pages[0].modules[1]).left,'Previous');
  });
+ test(edition+' edits the shared sheet icon and palette colours only on the parent',async()=>{
+  const {ui,p,pg}=fixture();
+  ui.ColorPalette=require(file('color-palette'));
+  const palette=readFileSync(file('palette-ui'),'utf8');
+  vm.runInContext(palette.slice(0,palette.indexOf('let palettePickerTarget')),ui);
+  ui.pageId=pg.id;
+  ui.page=()=>p.pages.find(page=>page.id===ui.pageId);
+  ui.selectPage=id=>{ui.pageId=id;};
+  await ui.panelDesignAction({},'screen-settings');
+  const fields=()=>ui.panelInspector(p,ui.page(),true);
+  assert.match(fields(),/Meerdere knoppenpagina's/);
+  assert.doesNotMatch(fields(),/data-sheet-color/);
+  ui.changeButtonSheets(p,pg,'enable');
+  const root=ui.page(),child=p.pages.at(-1),key=DevicePages.navigationKeys(p).at(-2);
+  assert.match(fields(),/<summary>Weergave<[^]*compose-sheet-icon[^]*Icoonkleur[^]*Tekstkleur/);
+  const face=page=>DevicePages.shortcutOptions(ui.state,p,page,key);
+  assert.equal(face(child).icon,'next');
+  ui.openIconPicker=(target,select)=>{assert.equal(target,'sheet-icon');select('sun');};
+  await ui.panelDesignAction({},'sheet-icon');
+  const color=(key,value)=>ui.panelDesignChange({value,dataset:{sheetColor:key},hasAttribute:k=>k==='data-sheet-color'});
+  color('colorId','soft-green');
+  color('labelColorId','soft-red');
+  for(const item of [root,child]){
+   assert.equal(face(item).icon,'sun');
+   assert.equal(face(item).color,'#7F9E87');
+   assert.equal(face(item).labelColor,'#B87570');
+  }
+  assert.equal(child.buttonSheetAppearance,undefined);
+  assert.equal(p.pages[1].buttonSheetAppearance,undefined);
+  assert.match(fields(),/data-screen-section="appearance" open/);
+  const invalid=JSON.parse(JSON.stringify(ui.state));
+  invalid.panels[0].pages[0].buttonSheetAppearance.icon='missing-icon';
+  assert.equal(DevicePages.check(invalid),'Ongeldig knopblad.');
+  await ui.panelDesignAction({},'sheet-reset');
+  color('colorId','');
+  color('labelColorId','');
+  assert.equal(root.buttonSheetAppearance,undefined);
+  assert.equal(face(child).icon,'next');
+ });
  test(edition+' reserves lower left, preserves the existing key and cycles only the bars',async()=>{
   for(const slots of [[2],[1,3],[1,2,3,4,5]]){
    const {ui,p,pg}=fixture();

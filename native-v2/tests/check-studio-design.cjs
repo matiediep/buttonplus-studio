@@ -511,7 +511,8 @@ async function run() {
             const sheet=(id,top,middle)=>({id,name:id,buttonSheetOf:'home',enabled:true,screen:null,modules:[top,middle,null]});
             const group={...state,pageTemplates:[],modules:['top','middle','new-top','new-middle'].map(id=>module(id,id)),
                 panels:[{id:'a',name:'Test',count:3,pages:[
-                    {...fixed,modules:['top','middle',null],navigation:undefined},
+                    {...fixed,modules:['top','middle',null],navigation:undefined,
+                     buttonSheetAppearance:{icon:'sun',colorId:'soft-green',labelColorId:'soft-red'}},
                     sheet('second','new-top','new-middle'),sheet('third','new-top','middle'),{...other,modules:[null,null,null]}
                 ]}]};
             for(const [edition,compile] of compilers.entries()){
@@ -523,8 +524,11 @@ async function run() {
                 await edge(1,2,10);
                 for(const [index,labels] of [['top','middle'],['new-top','new-middle'],['new-top','middle']].entries()){
                     await expectLayout(1,'Base',labels);
-                    const next=await call('u',Buffer.of(7));
+                    const next=await call('u',Buffer.of(7,1));
                     assert.equal(next[0],3);
+                    assert.equal(next[1],require('../../homey-app/lib/native/catalog.json').icons.indexOf('sun'));
+                    assert.equal(next.subarray(3,6).toString('hex'),'7f9e87');
+                    assert.equal(next.subarray(7).toString('hex'),'b87570');
                     assert.equal(next[6],49+index);
                     await click(7);
                 }

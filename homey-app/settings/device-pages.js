@@ -2192,7 +2192,11 @@
    const sheets=buttonSheets(panel,page);
    if(sheets.length>1){
     const index=sheets.findIndex(item=>item.id===page.id);
-    return {page:sheets[(index+1)%sheets.length].id,label:(index+1)+' / '+sheets.length,icon:'next',color:'#91BAFF'};
+    // Resolve the shared appearance once per face for both Studio and the native compiler.
+    const style=sheets[0].buttonSheetAppearance;
+    return {page:sheets[(index+1)%sheets.length].id,label:(index+1)+' / '+sheets.length,icon:style?.icon||'next',
+     color:palette.fieldColor(state,style,'color','#91BAFF'),
+     labelColor:palette.fieldColor(state,style,'labelColor',palette.fieldColor(state,panel,'mainColor','#FFD35F'))};
    }
   }
   const link=navigationEntry(page,button);
@@ -2611,6 +2615,13 @@
     return 'Kies een actieve startpagina op dit paneel.';
    for(const page of panel.pages){
     const template=resolve(state,page.templateId);
+    // Only the parent owns the style, including while its sheets are switched off.
+    const style=page.buttonSheetAppearance;
+    if(style!==undefined&&(page.templateId||page.buttonSheetOf!==undefined||!style||typeof style!=='object'||
+       Array.isArray(style)||Object.entries(style).some(([key,value])=>typeof value!=='string'||
+        (key==='icon'?!icons.get(value)||icons.isMulticolor(value):
+         !['colorId','labelColorId'].includes(key)||!palette.resolve(state,value)))))
+     return 'Ongeldig knopblad.';
     if(page.buttonSheetOf!==undefined){
      const root=panel.pages.find(item=>item.id===page.buttonSheetOf);
      if(!root?.id||typeof page.buttonSheetOf!=='string'||root.buttonSheetOf!==undefined||root.templateId||

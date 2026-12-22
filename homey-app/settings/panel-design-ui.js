@@ -604,6 +604,40 @@ function hasTemplateSettingsTab(template){
  return !inlinePageSettings(template)&&modulePageKinds.includes(template?.kind);
 }
 
+/** Use the generated face so the picker shows the same icon and colours as the panel. */
+function sheetAppearanceFields(p,pg){
+ const style=pg.buttonSheetAppearance;
+ const face=DevicePages.shortcutFace(state,p,pg,DevicePages.navigationKeys(p).at(-2));
+ const icon=`<div class="field"><span>${studioT('Icoon')}</span><div class="row">
+  <button type="button" class="icon-value-picker" data-action="compose-sheet-icon" aria-haspopup="dialog">
+  ${iconImage(face.icon,face.color)} ${studioT('Icoon wijzigen')}</button>
+  ${style?.icon?panelCommand('sheet-reset',studioT('Standaardicoon herstellen')):''}</div></div>`;
+ const fields=icon+
+  paletteColorField(studioT('Icoonkleur'),'data-sheet-color="colorId"',style?.colorId,studioT('Standaard'),'#91BAFF')+
+  paletteColorField(studioT('Tekstkleur'),'data-sheet-color="labelColorId"',style?.labelColorId,studioT('Standaard'),
+   ColorPalette.fieldColor(state,p,'mainColor','#FFD35F'));
+ return screenEditorSections('sheet-style',[['appearance','Weergave',fields]],{openFirst:!!panelDesign.sheetStyleOpen});
+}
+
+/** Apply a picker result only to the active parent and keep both sections open after redraw. */
+function setSheetAppearance(pg,key,value){
+ if(page()!==pg||panelDesign.mode!=='page-settings'||pg.templateId||pg.buttonSheetOf||
+    DevicePages.buttonSheets(panel(),pg).length<2||!['icon','colorId','labelColorId'].includes(key))return;
+ if(value&&(key==='icon'?!IconLibrary.get(value)||IconLibrary.isMulticolor(value):!ColorPalette.resolve(state,value)))return;
+ if((pg.buttonSheetAppearance?.[key]||'')===value)return;
+ const style={...pg.buttonSheetAppearance};
+ if(value)style[key]=value;
+ else delete style[key];
+ if(Object.keys(style).length)pg.buttonSheetAppearance=style;
+ else delete pg.buttonSheetAppearance;
+ panelDesign.navigationOpen=panelDesign.sheetStyleOpen=true;
+ mark();
+ render();
+ const selector=key==='icon'?'[data-action="compose-sheet-icon"]':'[data-sheet-color="'+key+'"]';
+ const field=$(selector);
+ (field?.closest('.palette-select')?.querySelector('[data-palette-open]')||field)?.focus();
+}
+
 /** Keep only the parent in ordinary page navigation. Extra sheets consume one firmware page each. */
 function sheetSettings(p,pg){
  const enabled=DevicePages.buttonSheets(p,pg).length>1;
@@ -611,7 +645,8 @@ function sheetSettings(p,pg){
  const hint=!p.count?'Sluit minstens één knoppenbalk aan om te bladeren.':
   unavailable?'Gebruik één tot vijftien pagina’s per paneel.':'Blader linksonder door de knoppen. Het hoofdscherm blijft staan.';
  return ['navigation','Navigatie',`<label class="sheet-choice"><input type="checkbox" data-compose-sheets ${enabled?'checked':''} ${unavailable?'disabled':''}>
-  ${studioT('Knoppen verdelen over meerdere bladen')}</label><p class="configuration-hint">${studioT(hint)}</p>`];
+  ${studioT("Meerdere knoppenpagina's")}</label><p class="configuration-hint">${studioT(hint)}</p>
+  ${enabled&&p.count?sheetAppearanceFields(p,pg):''}`];
 }
 
 /** Allocate one empty bar set without duplicating the main screen or consuming library slots. */
@@ -1799,6 +1834,8 @@ async function panelDesignAction(b,command,value){
  if(view!=='config'||!panel())return;
  const p=panel(),pg=page();
  if(panelDesign.removing&&command!=='unlink')panelDesign.removing=false;
+ if(command==='sheet-icon')return openIconPicker('sheet-icon',icon=>setSheetAppearance(pg,'icon',icon));
+ if(command==='sheet-reset')return setSheetAppearance(pg,'icon','');
  if(command==='next-sheet'||command==='add-sheet'){
   const sheets=DevicePages.buttonSheets(p,pg);
   if(sheets.length<2||!p.count)return;
@@ -2027,6 +2064,7 @@ function panelDesignChange(input){
   });
  }
  const p=panel(),pg=page(),value=input.value;
+ if(input.hasAttribute('data-sheet-color'))return setSheetAppearance(pg,input.dataset.sheetColor,value);
  if(input.hasAttribute('data-compose-sheets')){
   const enable=input.checked;
   input.checked=!enable;

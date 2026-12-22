@@ -2044,7 +2044,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-compose-sheets],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-sheet-color],[data-compose-sheets],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();
@@ -2455,10 +2455,11 @@ function iconImage(id,color,size=IconLibrary.BUTTON_SIZE){
 }
 /** Show the saved icon size for page links that retain the source button layout. */
 function shortcutIconPreview(module,side,shortcut) {
- const color=ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF';
+ const color=shortcut.color||ButtonFaces.layoutFace(state,module,side,false).color||'#FFFFFF';
  return shortcut.keepLayout?fixedFacePreview(module?.buttonLayouts?.[side],{icon:shortcut.icon,color},Boolean(shortcut.label)):
   iconImage(shortcut.icon,color);
 }
+/** Apply navigation label colours without changing the underlying button layout. */
 function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
  const top = shortcut?.label ?? ButtonFaces.topLabel(module,side);
  const color = activeColor || moduleLedColor(module, side);
@@ -2484,7 +2485,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
    aria-pressed="${side===(editor.moduleSide ?? 0)}" aria-label="${esc(studioT(side ? 'Rechterknop' : 'Linkerknop'))}"` : '';
  return `<div class="mini-button ${side ? 'mini-button-right' : ''}" data-preview-sources="${esc(previewSources.join(' '))}">
    ${key}
-   <${screen} class="mini-screen${background?' has-background':''}" ${screenAttrs} style="--layout-label-color:${esc(!ButtonFaces.isMeasurement(module,side) && ColorPalette.fieldColor(state,module?.buttonLayouts?.[side],'labelColor','') || '')}">
+   <${screen} class="mini-screen${background?' has-background':''}" ${screenAttrs} style="--layout-label-color:${esc(shortcut?.labelColor || !ButtonFaces.isMeasurement(module,side) && ColorPalette.fieldColor(state,module?.buttonLayouts?.[side],'labelColor','') || '')}">
      ${backgroundImage(background,'mini-screen-background')}
      ${top ? `<em class="mini-top" style="${DisplayModel.fontStyle(labelFont)};font-size:calc(${labelSize/1.6}cqw * var(--panel-font-em));${valueColor?`--layout-label-color:${esc(valueColor)}`:''}">${labelLayout?.labelFit?fittedPreview({...labelFont,size:labelLayout.labelSize??(measure?18:20),textFit:labelLayout.labelFit},top,{width:160,height:23},'',true):esc(top)}</em>` : ''}
      <span class="mini-bottom">${shortcut?shortcutIconPreview(module,side,shortcut):module ? moduleFace(module, side) : '—'}</span>
@@ -2534,7 +2535,7 @@ function renderIconGrid() {
  const query = searchText($('#icon-search').value.trim());
  const category = $('#icon-category').value;
  const collator = new Intl.Collator(studioLanguage,{sensitivity:'base',numeric:true});
- const monoOnly = iconTarget==='text-icon' || iconTarget.startsWith('free-text-icon-');
+ const monoOnly = iconTarget==='sheet-icon' || iconTarget==='text-icon' || iconTarget.startsWith('free-text-icon-');
  const keywords = {Verlichting:'lampen',Meubels:'meubelen',Kamers:'ruimtes'};
  const sections = new Map(IconLibrary.categories.filter(name=>!category || name===category).map(name=>[name,[]]));
  for (const icon of IconLibrary.all()) {

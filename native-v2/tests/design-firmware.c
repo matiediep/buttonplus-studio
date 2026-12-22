@@ -355,12 +355,14 @@ int main(void) {
             reply(button_event, sizeof(button_event));
             if (size) memset(button_event, 0, sizeof(button_event));
         } else if (line[0] == 'u') {
-            assert(size == 1);
+            /* The optional second byte requests the label colour in addition to the face. */
+            assert(size == 1 || size == 2);
             button_views_select(panel_core_page());
             const button_view *view = button_views_get(data[0]);
             const uint8_t fields[] = {view->type,view->icon,view->size,
-                view->color.red,view->color.green,view->color.blue,view->label[0]};
-            reply(fields,sizeof(fields));
+                view->color.red,view->color.green,view->color.blue,view->label[0],
+                view->label_color.red,view->label_color.green,view->label_color.blue};
+            reply(fields,size == 2 ? sizeof(fields) : 7);
         } else if (line[0] == 'U') {
             assert(size >= 1 && size <= 3);
             button_views_select(panel_core_page());
