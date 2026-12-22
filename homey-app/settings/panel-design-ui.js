@@ -539,7 +539,6 @@ function defaultButtonInspector(pg,template){
  }
  return heading+`<div ${group('general')}>
     ${panelPageNameField(pg)}
-    ${screenEditorSections('default-layout',[['display','Indeling paginaknop',buttonLayoutChoice(editor.item,0)]])}
     <div class="compose-page-delete">
      <button type="button" data-action="remove-page" class="danger" data-value="${esc(pg.id)}" ${DevicePages.removePage(panel(),pg.id,state)?'':'disabled'}>${studioT('Pagina verwijderen')}</button>
     </div>

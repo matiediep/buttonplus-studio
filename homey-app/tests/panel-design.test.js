@@ -1448,7 +1448,7 @@ for(const edition of editions){
   ui.miniScreenHTML=item=>'<span>'+item.left+'</span>';
   ui.screenEditorSections=(_group,fields)=>fields.map(([,label,body])=>label+body).join('');
   ui.buttonLayoutChoice=()=>'<fieldset>Layout</fieldset>';
-  ui.moduleEditor=()=>'<fieldset>Tekst</fieldset>';
+  ui.fixedButtonLayoutSections=()=>[['text','Tekst','<fieldset>Label</fieldset>']];
   ui.catalog={};
   ui.prepareDesignDraft=()=>{ui.editor={item:{id:'s',elements:[]}};};
   ui.checkButtonActionInputs=ui.artworkError=()=>'';
@@ -1472,7 +1472,10 @@ for(const edition of editions){
   assert.doesNotMatch(html,/Objectenlijst/);
   assert.doesNotMatch(moduleSettings,/Objectenlijst/);
   assert.match(html,/data-compose-title/);
-  assert.match(html,/data-compose-title[^]*Indeling paginaknop[^]*Layout[^]*data-default-section="style"[^]*Tekst/);
+  for(const settings of [html,moduleSettings]){
+   assert.match(settings,/data-compose-title[^]*data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*Tekst/);
+   assert.equal(settings.match(/Indeling paginaknop/g).length,1);
+  }
   assert.doesNotMatch(html,/compose-gestures|Statuslampje/);
   assert.equal(ui.inlineDesignChanged(),false);
   ui.editor.item.left='Naar huis';
@@ -1490,11 +1493,12 @@ for(const edition of editions){
   ui.editor.item.buttonLayouts[0]=layout;
   ui.screenEditorSections=(_group,fields)=>fields.map(([,label,body])=>label+body).join('');
   ui.buttonLayoutChoice=()=>'<fieldset>Layout</fieldset>';
-  ui.moduleEditor=()=>ui.freeButtonFields(layout,0);
+
   ui.screenObjectList=({elements},free)=>free?elements[0].text:'wrong list';
   const inspect=()=>ui.defaultButtonInspector(pg,null);
   assert.match(inspect(),/>Algemeen<[^]*>Paginaknop<[^]*>Objectenlijst</);
   assert.doesNotMatch(inspect(),/Voorbeeld|Eigenschappen/);
+  assert.match(inspect(),/data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*data-free-selected-object/);
   assert.match(inspect(),/data-default-section="general"[^]*data-action="remove-page" class="danger" data-value="a" >Pagina verwijderen[^]*data-default-section="style"/);
   ui.panel().pages=[pg];
   assert.match(inspect(),/data-action="remove-page"[^>]+disabled>/);

@@ -211,14 +211,12 @@ function moduleEditor(module) {
   : buttonStatusEditor(module,side);
  if(editor.inlineKey&&group==='lighting')return lighting();
  const free=activeFreeButtonLayout(module,side);
- const pageDefault=editor.placement?.defaultButton;
+ const layoutTitle=editor.placement?.defaultButton||editor.drawTemplateButton?'Indeling paginaknop':'Schermindeling';
  const layoutSettings=measurement?measurementLayoutSections(module,side,measurement):
   free?[]:fixedButtonLayoutSections(module,side);
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
- const sections=[...valueSettings,...layoutSettings];
- if(!pageDefault)sections.unshift(['display',editor.drawTemplateButton?'Indeling paginaknop':'Schermindeling',buttonLayoutChoice(module,side)]);
- const display=(sections.length?screenEditorSections(`module-${side}`,sections):'')+
-  (free?freeButtonFields(free,side):'');
+ const sections=[['display',layoutTitle,buttonLayoutChoice(module,side)],...valueSettings,...layoutSettings];
+ const display=screenEditorSections(`module-${side}`,sections)+(free?freeButtonFields(free,side):'');
  if(editor.inlineKey)return display;
  const actions=assignedButtonSections(module,side);
  const count=actions.filter(([id])=>ButtonFaces.action(module,side,id)!=='none').length;
