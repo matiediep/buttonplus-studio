@@ -1891,7 +1891,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
   }
   return;
  }
- if(a==='open-weather-templates')await ensureEditorCatalogue();
+ if(a==='open-weather-templates'&&!await ensureEditorCatalogue())return;
  if(await backupAction(a,v))return;if(await paletteAction(a,v))return;if(await configurationAction(a,v))return;switch(a){case'pick-icon':openIconPicker(v);break;case'close-icons':$('#icon-picker').close();break;case'choose-icon':chooseIcon(v);break;case'info-guide':await openInfoGuide(v);break;case'nav':infoGuide='';if(!['panels','configuration','info'].includes(v))return;if(v==='configuration')settingsOverview=compactSettings();view=v;render();if(['panels','configuration'].includes(v)){await refreshPanelMetadata();if(view===v)render();}break;case'close':closeModal();break;case'keep-editing':$('#discard-confirm')?.remove();break;case'discard-editor':{const inline=editor?.inlineKey;editor=null;$('#modal').close();if(inline&&!b.afterClose)render();await b.afterClose?.();}break;case'remove-page':askRemovePanelPage(v);break;case'confirm-remove':confirmRemovePanelPage(v);break;case'preview-nav':case'screen-nav':{
  navigateBrowserPreview(b,+v);
  break;

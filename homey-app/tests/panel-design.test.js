@@ -45,6 +45,33 @@ for(const edition of editions){
   Object.assign(ui,{catalog:{homey:true},sharedPanelEditor:null,panelPresence:()=>({firmware:'0.3.340'}),previewFirmwareSupports:()=>true});
   return {ui,p,pg};
  }
+ test(edition+' opens saved weather settings synchronously for the assigned key without a catalogue request',async()=>{
+  const {ui,p,pg}=fixture();
+  const localStation={id:'station',name:'Station',driverId:'station',capabilities:[
+   {id:'measure_temperature',type:'number'},{id:'measure_wind_strength',type:'number'}]};
+  const template={id:'weather',name:'Weather',kind:'weather',localStation,forecast:{...localStation,id:'forecast'}};
+  ui.state.pageTemplates.push(template);
+  pg.templateId=template.id;
+  p.count=3;p.barSlots=[1,2,3];
+  ui.catalog={selectiveLive:true,devices:[]};
+  let loads=0,opened;
+  ui.editorDeviceChoices=async()=>{loads++;return ui.catalog;};
+  ui.mountTemplateForm=(_id,_options,host)=>{opened=ui.weatherTemplateEditor(ui.weatherSourceSection(template,host.selection));};
+  const host={isConnected:true,querySelector:()=>null,removeAttribute(){}};
+  ui.inspectDesignKey(5);
+  const ready=ui.mountModuleSource(host);
+  assert.equal(loads,0);
+  assert.match(opened,/data-screen-section="current" open>/);
+  await ready;
+  template.weatherActions={'3-click':'local'};
+  assert.equal(ui.weatherSourceSection(template,{slot:2}),'current');
+  delete template.forecast;
+  delete template.weatherActions;
+  assert.equal(ui.weatherSourceSection(template,{slot:2}),'current');
+  delete template.localStation;
+  await ui.mountModuleSource(host);
+  assert.equal(loads,1);
+ });
  test(edition+' keeps the 24-byte limit and clears the toolbar alert after correction',()=>{
   const {ui,p,pg}=fixture();
   const bar={firstElementChild:{textContent:''},classList:{toggle(_,open){bar.open=open;}},parentElement:{scrollIntoView(){}}};
@@ -1625,7 +1652,7 @@ for(const edition of editions){
     const fields=ui.weatherTemplateEditor();
     assert.match(fields,/<summary>Weersvoorspelling<[^]*data-weather-page-source="forecast"[^]*Indeling hoofdscherm[^]*name="weather-today"[^]*Indeling voorspellingsscherm[^]*name="weather-forecast"[^]*<summary>Actuele weersgegevens<[^]*data-weather-page-source="current"[^]*name="weather-primary"/);
     assert.match(fields,/<summary>Regenradar<[^]*data-weather-page-source="radar"[^]*name="weather-radar"/);
-    assert.doesNotMatch(fields,/weather-local|Lokaal weerstation|data-clear-weather-page-source|five-footer|today-quarter|five-rain-footer|value="now"/);
+    assert.doesNotMatch(fields,/data-weather-home|data-weather-manual-location|Gebruik thuislocatie|Plaats kiezen|weather-local|Lokaal weerstation|data-clear-weather-page-source|five-footer|today-quarter|five-rain-footer|value="now"/);
     await ui.panelDesignAction({},'module-tab','look');
     assert.doesNotMatch(html(),/Paginaknop|data-compose-title/);
    }
