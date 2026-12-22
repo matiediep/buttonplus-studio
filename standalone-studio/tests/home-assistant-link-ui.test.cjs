@@ -54,7 +54,7 @@ function connectionDialog({pendingEdits = false, save, linkError, homeyLink, not
   button.dataset.action = action;
   return handlers[action.startsWith('controller-ha-') ? 0 : 1]({target: {closest: () => button}, preventDefault() {}, stopImmediatePropagation() {}});
  };
- return {actions, output, button, click, form, elements,
+ return {context, actions, output, button, click, form, elements,
   close() {
    const target = elements['#modal'];
    target.open = false;
@@ -221,4 +221,33 @@ test('a late Homey reply leaves another dialog and its editor alone', async () =
  assert.deepEqual(notices, ['Connected to Homey']);
  assert.deepEqual(dialog.actions, ['POST /desktop/homey/connect']);
  assert.equal(dialog.elements['#modal'].open, true);
+});
+
+test('live device refreshes keep one sidebar version and preserve its update shortcut', () => {
+ const {context} = connectionDialog();
+ const children = [];
+ const sidebar = {
+  append: node => children.push(node),
+  querySelector: selector => children.find(node => '.' + node.className === selector),
+ };
+ Object.assign(context.document, {
+  querySelector: selector => selector === '.sidebar' ? sidebar : null,
+  createElement: () => ({children: [], append(node) {this.children.push(node);}, setAttribute() {}}),
+ });
+ // The device editor keeps the sidebar mounted while refreshing its preview.
+ context.desktopAppVersion = '0.3.452';
+ context.render();
+ const footer = children[0];
+ assert.equal(footer.children[0].textContent, 'V0.3.452');
+ const shortcut = {};
+ footer.append(shortcut);
+ for(let i=0;i<4;i++)context.render();
+ assert.equal(children.length, 1);
+ assert.equal(children[0], footer);
+ assert.equal(footer.children.length, 2);
+ assert.equal(footer.children[1], shortcut);
+ children.length = 0;
+ context.render();
+ assert.equal(children.length, 1);
+ assert.equal(children[0].children[0].textContent, 'V0.3.452');
 });

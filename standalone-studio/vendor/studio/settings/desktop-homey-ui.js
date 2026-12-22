@@ -34,13 +34,14 @@ for(const name of ['studioT','valueSourceEditor','panelSettingsView','showPanelP
  globalThis[name]=function(...args){return (isHomeyController()?homey:desktop)(...args);};
 }
 const independentRender=render;
+/** Keep the existing version and update shortcut when only the preview refreshes. */
 render=function(){
  buttonActionModes.splice(0,buttonActionModes.length,...(isHomeyController()?controllerEditor.buttonActionModes:standaloneModes));
  if(isHomeyController())controllerEditor.render();else independentRender();
  const sidebar=document.querySelector('.sidebar');
  if(sidebar&&hasDesktopConnections())desktopHueShortcut(sidebar);
 
- if(sidebar&&desktopAppVersion){
+ if(sidebar&&desktopAppVersion&&!sidebar.querySelector('.desktop-sidebar-version')){
   const version=document.createElement('div');
   version.className='desktop-sidebar-version';
   const label=document.createElement('span');
