@@ -248,7 +248,9 @@
 #app .mini-screen .mini-top.mini-lamp-label,#modal .mini-screen .mini-top.mini-lamp-label{height:var(--lamp-label-height);flex-basis:var(--lamp-label-height);padding-inline:2.5cqw;font-family:"Panel Roboto Condensed",Arial,sans-serif;font-size:calc(var(--lamp-label-size) * .72);line-height:var(--lamp-line-height)}
 .mini-lamp-label>span{display:block}
 .mini-device-overview{position:relative;flex:1}
-.mini-device-overview-icon,.mini-device-overview-label{position:absolute}
+.mini-device-overview-icon,.mini-device-overview-label{position:absolute;top:var(--face-y)}
+.device[data-label-position="top"] .mini-device-overview > span{top:auto;bottom:var(--face-y)}
+.device[data-label-position="bottom"] .mini-screen > .mini-top{order:1}
 .mini-device-overview-icon .builtin-icon{display:block;width:100%;height:100%;margin:0}
 .mini-device-overview-label{font-family:"Panel Roboto Condensed",Arial,sans-serif;text-align:center;white-space:nowrap;overflow:hidden}
 .mini-device-overview-label>span{display:block}

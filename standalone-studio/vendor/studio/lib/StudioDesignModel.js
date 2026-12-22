@@ -256,9 +256,9 @@ function validateState(state) {
       'Ongeldige knopindeling.');
   }
   for (const m of [...state.modules,...defaults]) {
-    required(m.top === undefined || typeof m.top === 'string', 'Ongeldig bovenlabel.');
+    required(m.top === undefined || typeof m.top === 'string', 'Ongeldig label.');
     if (m.topLabels !== undefined) {
-      required(Array.isArray(m.topLabels) && m.topLabels.length === 2 && m.topLabels.every(label => typeof label === 'string'), 'Gebruik twee tekstvelden voor de bovenlabels.');
+      required(Array.isArray(m.topLabels) && m.topLabels.length === 2 && m.topLabels.every(label => typeof label === 'string'), 'Gebruik twee tekstvelden voor de labels.');
     }
     for (const field of ['icons','iconsOn','iconColors','iconColorsOn']) if (m[field] !== undefined) required(Array.isArray(m[field]) && m[field].length === 2, 'Een knopmodule heeft twee icoonvelden.');
     for (const side of [0,1]) {
@@ -342,6 +342,7 @@ function validateState(state) {
       'Kies een actieve startpagina op dit paneel.');
     const ids = new Set();
     for (const pg of p.pages) {
+      required(pg.buttonLabelPosition===undefined||['top','bottom'].includes(pg.buttonLabelPosition),'Ongeldige labelpositie.');
       if(pg.mediaImages!==undefined)required(Array.isArray(pg.mediaImages)&&pg.mediaImages.length<=32&&pg.mediaImages.every(item=>DevicePages.validMediaImage(item,p.count)),'Ongeldige media-afbeelding.');
       required(typeof pg.id === 'string' && !ids.has(pg.id), 'Dubbele pagina-ID.'); ids.add(pg.id);
       required(typeof pg.name === 'string' && pg.name.trim().length > 0 && pg.name.length <= 80, 'Geef elke pagina een naam.');

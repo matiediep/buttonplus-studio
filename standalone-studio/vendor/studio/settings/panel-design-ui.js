@@ -447,7 +447,7 @@ function prepareDefaultButtonLayout(layout,type){
  const label=DevicePages.shortcutLabel(name)||'→';
  const existing=item.topLabels[0];
  if(!existing?.trim()||existing===editor.generatedTop){
-  editor.generatedTop=type===4&&item.left===name?studioT('Bovenlabel'):label;
+  editor.generatedTop=type===4&&item.left===name?studioT('Label'):label;
   item.topLabels[0]=editor.generatedTop;
  }
  if(!existing?.trim()&&layout.labelFit?.mode==='ellipsis'&&layout.labelSize===undefined)delete layout.labelFit;
@@ -614,7 +614,7 @@ function sheetAppearanceFields(p,pg){
   <button type="button" class="icon-value-picker" data-action="compose-sheet-icon" aria-haspopup="dialog">
   ${iconImage(face.icon,face.color)} ${studioT('Icoon wijzigen')}</button>
   ${style?.icon?panelCommand('sheet-reset',studioT('Standaardicoon herstellen')):''}</div></div>`;
- const label=`<label class="field"><span>${studioT('Tekst boven icoon')}</span>
+ const label=`<label class="field"><span>${studioT('Label')}</span>
   <input data-sheet-label value="${esc(style?.label||'')}" placeholder="${sheetPosition(sheets,pg)}">
   <small>${studioT('Laat leeg om het paginanummer te tonen.')}</small></label>`;
  const fields=label+icon+
@@ -771,11 +771,19 @@ function buttonSheetControls(p,pg){
  return `<div class="sheet-controls"><span class="sheet-number"><strong>${studioT('Knopblad')} ${sheetPosition(sheets,pg)}</strong>${remove}</span>${add}</div>`;
 }
 
+/** Position all labelled keys on the page without editing shared modules. */
+function buttonLabelField(pg){
+ const choices=[['','Standaard'],['top','Label boven'],['bottom','Label onder']];
+ return `<label class="field"><span>${studioT('Labelpositie')}</span>
+  <select data-button-label-position>${choices.map(([id,text])=>actionOption(id,studioT(text),pg.buttonLabelPosition||'')).join('')}</select></label>`;
+}
+
 /** Show naming and appearance for every page, with a list only for freely placed button objects. */
 function defaultButtonInspector(pg,template){
  if(panelDesign.mode==='page-settings'){
   const sections=screenEditorSections('page-settings',[
-   ['name','Paginanaam',panelPageNameField(pg)+pageDeleteControl(pg)],pageButtonSection(),sheetSettings(panel(),pg)
+   ['name','Paginanaam',panelPageNameField(pg)+pageDeleteControl(pg)],pageButtonSection(),
+   ['appearance','Weergave','<h4>'+studioT('Knopschermen')+'</h4>'+buttonLabelField(pg)],sheetSettings(panel(),pg)
   ],{initialSection:editor?.inlinePageButton?'shortcut':panelDesign.navigationOpen?'navigation':'name'});
   return pageEditorTabs('screen-settings')+`
    <div class="compose-inline" data-page-options>${sections}</div>`;
@@ -799,6 +807,7 @@ function defaultButtonInspector(pg,template){
  return heading+`<div data-default-section="general" ${active==='general'?'':'hidden'}>
     ${panelPageNameField(pg)}
     ${pageDeleteControl(pg)}
+    ${screenEditorSections('page-look',[['buttons','Knopschermen',buttonLabelField(pg)]],{openFirst:false})}
    </div>
    ${defaultButtonFields(free,active)}
   </div>`;
@@ -872,7 +881,7 @@ function panelCanvas(p,pg){
    return `<button type="button" class="preview-key" data-action="compose-select" data-value="${i}" data-sheet-key aria-pressed="${sheetKeySelected(pg)}" aria-label="${esc(studioT('Volgend knopblad'))}">${body}</button>`;
   return key(i,body,!item&&!shortcut?'preview-key compose-vacant':'preview-key');
  }).join('')}</div>`).join('');
- return `<div class="device compose-device${inline?.inlineScreen?' compose-screen':''}"${displayPreviewRgbAttribute(p)}>${display}${bars}</div>`;
+ return `<div data-label-position="${esc(DevicePages.buttonSheets(p,pg)[0].buttonLabelPosition||'')}" class="device compose-device${inline?.inlineScreen?' compose-screen':''}"${displayPreviewRgbAttribute(p)}>${display}${bars}</div>`;
 }
 
 /** Keep shortcuts and ordinary navigation subject to the existing eligibility rules. */
@@ -1506,12 +1515,13 @@ function moduleInspector(p,pg,part){
  const sourceHost=`<div data-compose-devices="${esc(studioT(source))}" aria-busy="true"></div>`;
  if(tab==='source'||kind==='waste'&&panelDesign.draft&&tab==='actions')return header+sourceHost;
  if(tab==='look'){
-  if(inlinePageSettings(template))return header+moduleOptionsForm(template,values,moduleOptionSections(values,[],false));
+  const displays=['buttons','Knopschermen',buttonLabelField(pg)];
+  if(inlinePageSettings(template))return header+moduleOptionsForm(template,values,moduleOptionSections(values,[displays],false));
   const shortcut=`<div class="page-button-sample">
    <div class="default-button-preview" inert></div>
    ${cmd('screen-settings',studioT('Paginaknop bewerken'),'style')}
   </div>`;
-  return header+moduleOptionsForm(template,values,moduleOptionSections(values,[['shortcut','Paginaknop',shortcut]],false));
+  return header+moduleOptionsForm(template,values,moduleOptionSections(values,[displays,['shortcut','Paginaknop',shortcut]],false));
  }
  const linkable=selected&&(DevicePages.shortcutSlot(state,p,pg,part.button)||DevicePages.navigationEntry(pg,part.button));
  const controls=linkable?panelLinkControls(p,pg,part):'';
@@ -2131,6 +2141,16 @@ function panelDesignChange(input){
   });
  }
  const p=panel(),pg=page(),value=input.value;
+ if(input.hasAttribute('data-button-label-position')){
+  const target=panelDesign.draft?.page||pg;
+  if(!['','top','bottom'].includes(value))return;
+  if(value)target.buttonLabelPosition=value;
+  else delete target.buttonLabelPosition;
+  const preview=$('[data-compose-canvas] .device');
+  if(preview)preview.dataset.labelPosition=value;
+  if(!panelDesign.draft)mark();
+  return;
+ }
  if(input.hasAttribute('data-sheet-label')){
   const text=previewSheetLabel(input);
   input.defaultValue=input.value=text;

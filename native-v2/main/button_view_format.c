@@ -143,6 +143,10 @@ static bool read_view(const uint8_t **cursor, const uint8_t *end,
         const bool labeled = view.type >= VIEW_ICON_LABEL;
         const bool icon = view.type == VIEW_ICON || view.type == VIEW_ICON_LABEL;
         view.size = *p++;
+        if (labeled && (view.size & 0x80)) {
+            view.label_bottom = true;
+            view.size &= 0x7f;
+        }
         if (view.size > (labeled ? VIEW_LABELED_HEIGHT : VIEW_HEIGHT)) return false;
         view.color = (panel_rgb){p[0], p[1], p[2]};
         p += 3;

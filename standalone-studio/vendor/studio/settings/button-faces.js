@@ -106,8 +106,8 @@
   const layouts = [
     {id:1, name:'Alleen vaste tekst'},
     {id:2, name:'Alleen vast icoon'},
-    {id:3, name:'Vast icoon met vast bovenlabel', label:true},
-    {id:4, name:'Vaste tekst met vast bovenlabel', label:true},
+    {id:3, name:'Vast icoon met vast label', label:true},
+    {id:4, name:'Vaste tekst met vast label', label:true},
     {id:5, name:'Vrije indeling'},
   ];
   const isIconLayout = type => type === 2 || type === 3;
@@ -159,7 +159,7 @@
     if (!DisplayModel.validFit(selected.textFit) || !DisplayModel.validFit(selected.labelFit) || !DisplayModel.validFontFamily(selected.fontFamily) || !DisplayModel.validFontFamily(selected.labelFontFamily) ||
         selected.labelSize !== undefined && !validSize(selected.labelSize,50)) return 'Ongeldig lettertype of labelgrootte.';
     if (hasLabel(selected.type) && (!label?.trim() || !validText(label,24,selected.labelFit)))
-      return 'Vul een bovenlabel in.';
+      return 'Vul een label in.';
     if ([1,4].includes(selected.type) && texts.some(text=>!validText(text,48,selected.textFit)))
       return 'Knoptekst mag maximaal 48 UTF-8-bytes bevatten.';
     if (selected.type !== 5) return '';
@@ -261,7 +261,7 @@
         measure.labelSize !== undefined && !validSize(measure.labelSize,50)) return 'Ongeldig lettertype of labelgrootte.';
     if (measure.topLabel !== undefined &&
         (typeof measure.topLabel !== 'string' || !validText(measure.topLabel.trim(),24,measure.labelFit)))
-      return 'Gebruik maximaal 24 UTF-8-bytes voor het bovenlabel.';
+      return 'Gebruik maximaal 24 UTF-8-bytes voor het label.';
     if (measure.size !== undefined && !validSize(measure.size,160) ||
         measure.textColor !== undefined && !validColor(measure.textColor)) return 'Ongeldige grootte of kleur van de waarde.';
     return '';

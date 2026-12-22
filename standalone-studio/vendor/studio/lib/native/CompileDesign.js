@@ -727,6 +727,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   let highlight;
   for (const [index, page] of pages.entries()) {
     const number = index+1, offset = 5+corePageSize*index;
+    const labelBottom=DevicePages.buttonSheets(panel,page)[0].buttonLabelPosition==='bottom';
     const highlights=Buffer.alloc((buttonCount-2)*4);
     const oldPageSize = hardware.nativeCore?.[0]===2 ? 88 : 60;
     const previous = hardware.nativeCore?.subarray(5+oldPageSize*index,5+oldPageSize*(index+1));
@@ -801,9 +802,9 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         return fields;
       };
       const foreground = async on => {
-        const box = {x:0,y:label?23:0,width:160,height:label?57:80,size:'auto'};
+        const box = {x:0,y:label&&!labelBottom?23:0,width:160,height:label?57:80,size:'auto'};
         const freeView = (content, topColor = labelColor) => ({type:5,objects:[
-          ...(label ? [{type:'text',x:0,y:0,width:160,height:23,size:measurement?.labelSize ?? layout?.labelSize ?? (measurement ? 18 : 20),color:topColor,text:label,textFit:fitFor(measurement||layout,'labelFit'),fontFamily:fontFor(measurement || layout,'labelFontFamily')}] : []),
+          ...(label ? [{type:'text',x:0,y:labelBottom?57:0,width:160,height:23,size:measurement?.labelSize ?? layout?.labelSize ?? (measurement ? 18 : 20),color:topColor,text:label,textFit:fitFor(measurement||layout,'labelFit'),fontFamily:fontFor(measurement || layout,'labelFontFamily')}] : []),
           {...box,color:'#FFFFFF',...content},
         ]});
         if (measurement) {
@@ -859,7 +860,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const asset = BackgroundAssets.get(state,module?.backgroundIds?.[side],'button');
       const face = async on => {
         const existing=!templateShortcut&&!on&&!layout&&!measurement&&module?.nativeViews?.[side];
-        const view=existing||await foreground(on);
+        const view=existing?{...existing,labelBottom:false}:await foreground(on);
         const shapes=!templateShortcut&&!measurement&&layout?.type===5?
           layout.objects.filter(object=>object.type==='rectangle'||object.type==='circle'):[];
         if(!asset&&!shapes.length)return view;
@@ -871,9 +872,9 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         else{
           const labeled=view.type===3||view.type===4,icon=view.type===2||view.type===3;
           if(labeled)layers.push({type:'text',text:view.label,color:view.labelColor||labelColor,
-            x:4,y:1,width:152,height:22,size:20});
+            x:4,y:labelBottom?57:1,width:152,height:22,size:20});
           layers.push({type:icon?'icon':'text',...(icon?{icon:view.icon}:{text:view.text}),
-            color:view.color||'#FFFFFF',x:4,y:labeled?25:4,width:152,height:labeled?50:72,size:view.size??'auto'});
+            color:view.color||'#FFFFFF',x:4,y:labeled?(labelBottom?5:25):4,width:152,height:labeled?50:72,size:view.size??'auto'});
         }
         return {type:5,objects:layers};
       };
@@ -938,8 +939,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         const valueId=binding(overflowSource,{raw:true});
         const face={type:'mediaMap',valueId,fallback:{hidden:true},x:4,width:152,color};
         views[button]={type:5,objects:[
-          {...face,y:0,height:23,size:20,options:Waste.overflowChoices({mode:'text',text:label})},
-          {...face,y:23,height:57,size:48,options:Waste.overflowChoices({icon:wireIcon(icon)})},
+          {...face,y:labelBottom?57:0,height:23,size:20,options:Waste.overflowChoices({mode:'text',text:label})},
+          {...face,y:labelBottom?0:23,height:57,size:48,options:Waste.overflowChoices({icon:wireIcon(icon)})},
         ]};
         continue;
       }
@@ -965,6 +966,14 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     }
     if(pinRoutes.length)records.push(record(25,number,0,Buffer.concat(pinRoutes)));
     if (routes[index].some(Boolean)) records.push(record(13,number,0,routes[index]));
+    // Mark only compact labelled faces, including both states and generated navigation.
+    if(labelBottom)for(const view of Object.values(views)){
+      for(const face of view?.off?[view.off,view.on]:[view]){
+        if(face?.type!==3&&face?.type!==4)continue;
+        if(!(firmwareBuild>=designFeatures.buttonLabelPosition.firmware))throw new Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
+        face.labelBottom=true;
+      }
+    }
     buttonPages.push(views);
     if(highlights.some(value=>value))records.push(record(9,number,0,highlights));
   }

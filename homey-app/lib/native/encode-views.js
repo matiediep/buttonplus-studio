@@ -114,7 +114,7 @@ function encodeButtonView(view) {
     const labeled = type >= 3;
     const size = view.size === 'auto' ? 0 : view.size;
     assert(Number.isInteger(size) && size >= 0 && size <= (labeled ? 50 : 72), 'Ongeldige grootte');
-    fields.push(Buffer.from([type, size]), rgb(view.color));
+    fields.push(Buffer.from([type, size | (labeled && view.labelBottom ? 0x80 : 0)]), rgb(view.color));
     if (type === 2 || type === 3) {
         fields.push(assetId(icons, view.icon));
     } else {

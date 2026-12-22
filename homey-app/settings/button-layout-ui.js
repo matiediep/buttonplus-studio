@@ -66,16 +66,18 @@ function layoutSizeField(value, max, attributes) {
    value="${value === 'auto' || value === undefined ? '' : value}"></label>`;
 }
 
-function layoutSample(type) {
+/** Order the label and content like the active page, preserving free layouts. */
+function layoutSample(type,below) {
  const icon = iconImage('sun','#FFD24A');
- const label = `<small>${studioT('Bovenlabel')}</small>`;
+ const label = `<small>${studioT('Label')}</small>`;
  const value = '<span>21,5</span>';
- if(type==='value-with-label')return label+value;
+ const labelled=content=>below?content+label:label+content;
+ if(type==='value-with-label')return labelled(value);
  if(type==='value')return value;
  if (type === 1) return '<span>Aa</span>';
  if (type === 2) return icon;
- if (type === 3) return label + icon;
- if (type === 4) return label + '<span>Aa</span>';
+ if (type === 3) return labelled(icon);
+ if (type === 4) return labelled('<span>Aa</span>');
  return `<span class="layout-sample-free">${icon}<span>Aa</span><small>21,5</small></span>`;
 }
 
@@ -84,16 +86,18 @@ function buttonLayoutChoice(module, side) {
  const selected=buttonMeasurementLayout(module,side)??ButtonFaces.layout(module,side).type;
  const layouts=[
   ...ButtonFaces.layouts.filter(option=>option.id!==5),
-  {id:'value-with-label',name:'Uitgelezen waarde met vast bovenlabel'},
+  {id:'value-with-label',name:'Uitgelezen waarde met vast label'},
   {id:'value',name:'Alleen uitgelezen waarde'},
   ButtonFaces.layouts.find(option=>option.id===5),
  ];
  const housing = side ? 'mini-button mini-button-right' : 'mini-button';
+ const below=typeof editor!=='undefined'&&editor?.placement&&!editor.defaultButton&&
+  DevicePages.buttonSheets(panel(),page())[0].buttonLabelPosition==='bottom';
  const rows=layouts.map(option=>{
   const name=`<span class="button-layout-name">${esc(studioT(option.name))}</span>`;
   const preview=`<span class="${housing} layout-thumbnail" aria-hidden="true">
    <span class="button-led-preview is-lit"></span>
-   <span class="mini-screen layout-sample-face">${layoutSample(option.id)}</span>
+   <span class="mini-screen layout-sample-face">${layoutSample(option.id,below)}</span>
   </span>${name}`;
   return {id:option.id,name,preview};
  });
@@ -170,7 +174,7 @@ function fixedButtonLayoutSections(module,side) {
  const modes=ButtonFaces.hasStates(module,side)?['off','on']:['off'];
  const faces=modes.map(mode=>({...ButtonFaces.layoutFace(state,module,side,mode==='on'),mode}));
  const sections=[];
- const labelText=label?`<label class="field"><span>${studioT('Bovenlabel')}</span>
+ const labelText=label?`<label class="field"><span>${studioT('Label')}</span>
   <textarea rows="2" data-top-label="${side}" maxlength="24">${esc(module.topLabels[side])}</textarea></label>`:'';
  const faceText=icon?'':fixedButtonFaceFields(faces,face=>
   `<label class="field"><span>${studioT('Tekst')}</span>
@@ -180,7 +184,7 @@ function fixedButtonLayoutSections(module,side) {
  const textStyle=icon?'':textFontFields(selected,ButtonFaces.maxSize(type),'data-layout-field="size"','data-layout-field="fontFamily"')+textFitFields(selected,'layout');
  const labelStyle=label?textFontFields({size:selected.labelSize ?? 20,fontFamily:selected.labelFontFamily},
   50,'data-layout-field="labelSize"','data-layout-field="labelFontFamily"')+textFitFields(selected,'layout','labelFit'):'';
- if(textStyle||labelStyle)sections.push(['text-style','Tekstopmaak',textStyle+(label&&textStyle?`<h4>${studioT('Bovenlabel')}</h4>`:'')+labelStyle]);
+ if(textStyle||labelStyle)sections.push(['text-style','Tekstopmaak',textStyle+(label&&textStyle?`<h4>${studioT('Label')}</h4>`:'')+labelStyle]);
 
  if(icon){
   const iconFields=fixedButtonFaceFields(faces,face=>iconTile(face.icon||'sun',face.color,
@@ -195,7 +199,7 @@ function fixedButtonLayoutSections(module,side) {
  const pulseColor=icon&&ButtonFaces.supportsPulse(module,side)&&!IconLibrary.isMulticolor(faces[0].icon)?
   paletteColorField(studioT('Icoonkleur kort na indrukken'),`data-face-pulse data-side="${side}"`,
    module.facePulseColors?.[side],studioT('Geen schermhighlight')):'';
- const labelColor=label?designColorField('Kleur bovenlabel','data-layout-field="labelColorId"',selected,'labelColor','#FFD35F'):'';
+ const labelColor=label?designColorField('Kleur label','data-layout-field="labelColorId"',selected,'labelColor','#FFD35F'):'';
  const colors=faceColor+pulseColor+labelColor;
  if(colors)sections.push(['color','Kleur',colors]);
 

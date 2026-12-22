@@ -31,7 +31,9 @@ function design(panel,template,state,pages,page,firmwareBuild) {
   const customColors=firmwareBuild>=264;
   const bytes=Buffer.alloc(timed?44:customColors?40:31);
   const version=timed?3:customColors?2:1;
-  bytes.set([version|(showAll?0x80:0),keys.back,keys.next,pages[0]===page?0:1,keys.select.length,...keys.select]);
+  const labelTop=page.buttonLabelPosition==='top';
+  if(labelTop&&!(firmwareBuild>=372))throw Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
+  bytes.set([version|(showAll?0x80:0)|(labelTop?0x40:0),keys.back,keys.next,pages[0]===page?0:1,keys.select.length,...keys.select]);
   const colors=[look.background,look.card,look.text,look.buttonText,look.banner,look.buttonBackground];
   if(customColors)colors.push(look.back,look.on,look.off);
   for(const [index,value] of colors.entries())color(value).copy(bytes,13+3*index);

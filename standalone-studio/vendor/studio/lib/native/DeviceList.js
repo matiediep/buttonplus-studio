@@ -270,9 +270,10 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const lit=Pages.lampOverviewIcon(true,style),unlit=Pages.lampOverviewIcon(false,style);
  const bulbOptions=statusChoices({text:on,choice:lit},{text:off,choice:unlit});
  const icon=(name,x,y,color)=>({type:'icon',icon:name,x,y,width:18,height:18,size:18,color});
+ const labelBottom=page.buttonLabelPosition==='bottom';
  const lampKey=(label,face)=>({type:5,objects:[
-  {...text(4,1,152,22,label,style.text),size:20},
-  {x:4,y:25,width:152,height:50,size:48,...face},
+  {...text(4,labelBottom?57:1,152,22,label,style.text),size:20},
+  {x:4,y:labelBottom?5:25,width:152,height:50,size:48,...face},
  ]});
  const lampNav=(label,icon,color)=>lampKey(label,{type:'icon',icon,color});
  const selectionLed=(view,index,color)=>contextualFeedback?
@@ -290,12 +291,12 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
  const lampDeviceKey=(label,face)=>{
   const layout=Pages.lampButtonLabel(label,lamp);
   return {type:5,objects:[
-   ...layout.lines.map((line,index)=>({...text(4,1+index*layout.lineHeight,152,layout.lineHeight,line,style.text),size:layout.size})),
-   {x:4,y:layout.iconY,width:152,height:layout.iconHeight,size:layout.iconSize,...face},
+   ...layout.lines.map((line,index)=>({...text(4,(labelBottom?79-layout.lines.length*layout.lineHeight:1)+index*layout.lineHeight,152,layout.lineHeight,line,style.text),size:layout.size})),
+   {x:4,y:labelBottom?80-layout.iconY-layout.iconHeight:layout.iconY,width:152,height:layout.iconHeight,size:layout.iconSize,...face},
   ]};
  };
  const overviewDeviceKey=(name,face)=>{
-  const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,template.kind);
+  const {icon,label,lines}=Pages.deviceOverviewButtonLayout(name,template.kind,page.buttonLabelPosition);
   return {type:5,objects:[
    {...icon,...face},
    ...lines.map((line,index)=>positionedText({...label,y:label.y+index*label.height},line,style.text)),
@@ -320,7 +321,8 @@ function wireForList({sceneController,page,pages,number,bars,priorCount,wide,bin
    buttons[layout.next]=sheetArrow(total===2&&index===2?'previous':'next',lamp||media||heat||cover||slots>4?style.next:accent);
   if(overviewShortcut){
    const {label,icon,color,labelColor}=overviewShortcut;
-   buttons[layout.next]={type:3,size:'auto',icon:wireIcon(icon),color,label,labelColor};
+   if(labelBottom&&!(firmwareBuild>=372))throw Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
+   buttons[layout.next]={type:3,size:'auto',icon:wireIcon(icon),color,label,labelColor,labelBottom};
   }
   buttons[layout.back]=backButton;
   return {main,buttons,hint};

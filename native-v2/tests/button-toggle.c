@@ -321,6 +321,13 @@ int main(int argc,char **argv) {
     config.pages[0].buttons[7].flags=PANEL_NEXT;
     config.pages[1].buttons[7].flags=PANEL_NEXT;
     assert(panel_core_save(&config,panel_config_size(&config))==ESP_OK);
+    // Label orientation shares the size byte only on compact labelled faces.
+    uint8_t labelled[]={1,1,VIEW_TEXT_LABEL,0x80|50,255,255,255,1,'X',255,255,255,1,'L',0,0,0,0,0};
+    assert(button_views_save(labelled,sizeof(labelled),2)==ESP_OK);
+    button_views_select(1);
+    assert(button_views_get(3)->label_bottom && button_views_get(3)->size==50);
+    labelled[3]=0x80|51;
+    assert(button_views_save(labelled,sizeof(labelled),2)==ESP_ERR_INVALID_ARG);
     blob fonts=load(dir,"fonts.bin");
     assert(button_views_save(fonts.data,fonts.size,2)==ESP_OK);button_views_select(1);
     const button_view *font_view=button_views_get(3);assert(font_view && font_view->type==VIEW_FREE);

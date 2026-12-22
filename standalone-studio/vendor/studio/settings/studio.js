@@ -636,7 +636,7 @@ function deviceHTML(p,pg,compact=false,interactive=false){
    interactive?buttons.map(key=>previewRoute(p,p.pages.find(candidate=>candidate.id===routes[key])||source,key)):[],
    buttons.map(key=>DevicePages.shortcutFace(state,p,source,key)));
  }).join('');
- return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)}>${mainMarkup}${barMarkup}</div>`;
+ return `<div class="device ${compact?'compact':''}" data-label-position="${esc(DevicePages.buttonSheets(p,pg)[0].buttonLabelPosition||'')}"${displayPreviewRgbAttribute(p)}>${mainMarkup}${barMarkup}</div>`;
 }
 
 // Keep the location in sync with the selected settings group.
@@ -2054,7 +2054,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-sheet-label],[data-sheet-color],[data-compose-sheets],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-button-label-position],[data-sheet-label],[data-sheet-color],[data-compose-sheets],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();
@@ -2537,7 +2537,7 @@ function refreshButtonIcons(side, mode) {
 
 function openIconPicker(target,onChoose=null){
  if(!editor&&!onChoose)return;iconTarget=target;iconChoiceCallback=onChoose;
- const d=$('#icon-picker');d.innerHTML=`<div class="modalhead"><div><h2>${studioT("Kies een icoon")}</h2><p>${studioT("⟦0⟧ ingebouwde iconen · werken zonder internet", {0: IconLibrary.items.length})}</p></div><button data-action="close-icons" aria-label="${studioT("Iconenvenster sluiten")}">✕</button></div><div class="modalbody"><div class="icon-filters"><label class="field"><span>${studioT("Zoeken")}</span><input id="icon-search" placeholder="${studioT("Bijvoorbeeld volume, volgende of lamp")}"></label><label class="field"><span>${studioT("Categorie")}</span><select id="icon-category"><option value="">${studioT("Alle categorieën")}</option>${IconLibrary.categories.map(c=>`<option value="${esc(c)}">${esc(studioT(c))}</option>`).join('')}</select></label></div><div id="icon-grid" class="icon-grid"></div>${editor?.kind==='modules'?`<p class="muted">${studioT("Bij een vaste indeling is een icoon maximaal 50 px met bovenlabel en 72 px zonder bovenlabel. De knopactie blijft behouden.")}</p>`:''}</div>`;
+ const d=$('#icon-picker');d.innerHTML=`<div class="modalhead"><div><h2>${studioT("Kies een icoon")}</h2><p>${studioT("⟦0⟧ ingebouwde iconen · werken zonder internet", {0: IconLibrary.items.length})}</p></div><button data-action="close-icons" aria-label="${studioT("Iconenvenster sluiten")}">✕</button></div><div class="modalbody"><div class="icon-filters"><label class="field"><span>${studioT("Zoeken")}</span><input id="icon-search" placeholder="${studioT("Bijvoorbeeld volume, volgende of lamp")}"></label><label class="field"><span>${studioT("Categorie")}</span><select id="icon-category"><option value="">${studioT("Alle categorieën")}</option>${IconLibrary.categories.map(c=>`<option value="${esc(c)}">${esc(studioT(c))}</option>`).join('')}</select></label></div><div id="icon-grid" class="icon-grid"></div>${editor?.kind==='modules'?`<p class="muted">${studioT("Bij een vaste indeling is een icoon maximaal 50 px met label en 72 px zonder label. De knopactie blijft behouden.")}</p>`:''}</div>`;
  renderIconGrid();d.showModal();$('#icon-search').focus();
 }
 function renderIconGrid() {

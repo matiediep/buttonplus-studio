@@ -179,6 +179,7 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
     }
     if(label.size) {
         *view=(button_view){.type=VIEW_ICON_LABEL,.size=(state.detail||state.bulk_count||bulk_button||button==permanent_key)?INCIDENT_DISMISS_ICON_SIZE:30,.icon=icon,
+                            .label_bottom=!(layout[0]&INCIDENT_CONFIG_LABEL_TOP),
                             .color=ink,.label_color=color(layout,CFG_BUTTON_TEXT)};
         copy_text(view->label,sizeof(view->label),label);
     }

@@ -51,7 +51,7 @@ function colorScaleFields(object, capability, {hasLabel=false,includeIcon=true,s
      ${screen&&!exact?`<small class="screen-range-caption" data-scale-range="${index}">${esc(screenColorRange(entries,index))}</small>`:''}
     </div>`).join('')}</div>
    <button type="button" class="${screen?'primary':'small'}" data-scale-add ${entries.length>=(exact?ValueColorScale.maxMatches:ValueColorScale.maxPoints)?'disabled':''}>${studioT(screen?'Kleurregel toevoegen':exact?'Tekstwaarde toevoegen':'Kleurpunt toevoegen')}</button>
-   ${hasLabel?`<label class="toggleline"><input type="checkbox" data-scale-label ${object.colorLabel?'checked':''}> ${studioT('Bovenlabel mee laten kleuren')}</label>`:''}
+   ${hasLabel?`<label class="toggleline"><input type="checkbox" data-scale-label ${object.colorLabel?'checked':''}> ${studioT('Label mee laten kleuren')}</label>`:''}
    <p class="module-settings-error" data-scale-error role="status">${esc(colorScaleDraftMessage(scale))}</p>` : ''}
  </fieldset>` : '';
  return screen?(percentage?'<span hidden data-screen-scale-percentage></span>':'')+modes+(scale?rules:fixed):(includeIcon?valueIconFields(object,iconPosition):'')+rules;

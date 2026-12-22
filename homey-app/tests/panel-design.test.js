@@ -45,6 +45,21 @@ for(const edition of editions){
   Object.assign(ui,{catalog:{homey:true},sharedPanelEditor:null,panelPresence:()=>({firmware:'0.3.340'}),previewFirmwareSupports:()=>true});
   return {ui,p,pg};
  }
+ test(edition+' saves the label position only on the current page and restores the default',()=>{
+  const {ui,p,pg}=fixture();
+  const preview={dataset:{}};
+  ui.$=selector=>selector==='[data-compose-canvas] .device'?preview:null;
+  const choose=value=>ui.panelDesignChange({value,hasAttribute:name=>name==='data-button-label-position'});
+  assert.match(ui.buttonLabelField(pg),/data-button-label-position/);
+  choose('bottom');
+  assert.equal(pg.buttonLabelPosition,'bottom');
+  assert.equal(preview.dataset.labelPosition,'bottom');
+  assert.equal(p.pages[1].buttonLabelPosition,undefined);
+  choose('<invalid>');
+  assert.equal(pg.buttonLabelPosition,'bottom');
+  choose('');
+  assert.ok(!Object.hasOwn(pg,'buttonLabelPosition'));
+ });
  test(edition+' keeps the 24-byte limit and clears the toolbar alert after correction',()=>{
   const {ui,p,pg}=fixture();
   const bar={firstElementChild:{textContent:''},classList:{toggle(_,open){bar.open=open;}},parentElement:{scrollIntoView(){}}};
@@ -59,11 +74,11 @@ for(const edition of editions){
   item.buttonLayouts[0]=ui.ButtonFaces.newLayout(4);
   assert.match(ui.panelDesignToolbar(p,pg),/compose-errors" role="alert" aria-atomic="true"/);
   assert.equal(ui.applyDesignEditor(),false);
-  assert.equal(bar.firstElementChild.textContent,'Vul een bovenlabel in.');
+  assert.equal(bar.firstElementChild.textContent,'Vul een label in.');
   item.topLabels[0]='é'.repeat(13);
   fields.push({dataset:{},textContent:'Kleurschaal'},{dataset:{panelError:'Kleurschaal'}});
   ui.refreshPanelErrors();
-  assert.equal(bar.firstElementChild.textContent,'Vul een bovenlabel in.\nKleurschaal');
+  assert.equal(bar.firstElementChild.textContent,'Vul een label in.\nKleurschaal');
   item.topLabels[0]='é'.repeat(12);
   ui.refreshPanelErrors();
   assert.equal(bar.firstElementChild.textContent,'Kleurschaal');
@@ -639,7 +654,7 @@ for(const edition of editions){
   assert.doesNotMatch(fields(),/data-sheet-color/);
   ui.changeButtonSheets(p,pg,'enable');
   const root=ui.page(),child=p.pages.at(-1),key=DevicePages.navigationKeys(p).at(-2);
-  assert.match(fields(),/Tekst boven icoon[^]*data-sheet-label value="" placeholder="1 \/ 2"/);
+  assert.match(fields(),/Label[^]*data-sheet-label value="" placeholder="1 \/ 2"/);
   assert.match(fields(),/<summary>Weergave<[^]*compose-sheet-icon[^]*Icoonkleur[^]*Tekstkleur/);
   const face=page=>DevicePages.shortcutOptions(ui.state,p,page,key);
   assert.equal(face(child).icon,'next');
@@ -1810,7 +1825,7 @@ for(const edition of editions){
   assert.equal(ui.ButtonFaces.topLabel(item,0),pg.name);
   assert.equal(layout.labelFit.mode,'shrink');
   choose(4);
-  assert.equal(ui.ButtonFaces.topLabel(item,0),'Bovenlabel');
+  assert.equal(ui.ButtonFaces.topLabel(item,0),'Label');
   assert.equal(item.left,pg.name);
   item.topLabels[0]='Eigen label';
   item.left='Eigen tekst';

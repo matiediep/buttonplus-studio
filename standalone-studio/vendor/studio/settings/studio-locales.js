@@ -1,5 +1,10 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Labelpositie": ["Label position","Position du libellé","Position der Beschriftung","Posición de la etiqueta"],
+  "Label boven": ["Label above","Libellé en haut","Beschriftung oben","Etiqueta arriba"],
+  "Label onder": ["Label below","Libellé en bas","Beschriftung unten","Etiqueta abajo"],
+  "Ongeldige labelpositie.": ["Invalid label position.","Position du libellé non valide.","Ungültige Beschriftungsposition.","Posición de etiqueta no válida."],
+  "Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.": ["This label position requires panel firmware 0.3.372 or later.","Cette position du libellé nécessite le firmware 0.3.372 ou ultérieur.","Diese Beschriftungsposition erfordert Panel-Firmware 0.3.372 oder neuer.","Esta posición de etiqueta requiere el firmware 0.3.372 o posterior."],
   "Tekst boven icoon": ["Text above icon", "Texte au-dessus de l’icône", "Text über dem Symbol", "Texto sobre el icono"],
   "Laat leeg om het paginanummer te tonen.": ["Leave blank to show the page number.", "Laissez vide pour afficher le numéro de page.", "Leer lassen, um die Seitenzahl anzuzeigen.", "Deja el campo vacío para mostrar el número de página."],
   "Knopblad verwijderen": ["Delete button sheet", "Supprimer le volet de boutons", "Tastenblatt löschen", "Eliminar hoja de botones"],
@@ -534,9 +539,9 @@ const StudioMessages = {
   "Direct schakelen vanuit het lampoverzicht vereist paneelfirmware 0.3.235 of nieuwer.": ["Toggling lights directly from the overview requires panel firmware 0.3.235 or later.", "La commande directe des lampes depuis la vue d’ensemble nécessite le micrologiciel 0.3.235 ou ultérieur.", "Direktes Schalten in der Lichtübersicht erfordert Panel-Firmware 0.3.235 oder neuer.", "El control directo desde la vista general requiere el firmware 0.3.235 o posterior."],
   "Alleen vaste tekst": ["Static text only", "Texte fixe uniquement", "Nur fester Text", "Solo texto fijo"],
   "Alleen vast icoon": ["Static icon only", "Icône fixe uniquement", "Nur festes Symbol", "Solo icono fijo"],
-  "Vast icoon met vast bovenlabel": ["Static icon with a fixed top label", "Icône fixe avec libellé supérieur fixe", "Festes Symbol mit fester oberer Beschriftung", "Icono fijo con etiqueta superior fija"],
-  "Vaste tekst met vast bovenlabel": ["Static text with a fixed top label", "Texte fixe avec libellé supérieur fixe", "Fester Text mit fester oberer Beschriftung", "Texto fijo con etiqueta superior fija"],
-  "Uitgelezen waarde met vast bovenlabel": ["Reading with a fixed top label", "Valeur lue avec libellé supérieur fixe", "Ausgelesener Wert mit fester oberer Beschriftung", "Valor leído con etiqueta superior fija"],
+  "Vast icoon met vast label": ["Static icon with a fixed label", "Icône fixe avec libellé fixe", "Festes Symbol mit fester Beschriftung", "Icono fijo con etiqueta fija"],
+  "Vaste tekst met vast label": ["Static text with a fixed label", "Texte fixe avec libellé fixe", "Fester Text mit fester Beschriftung", "Texto fijo con etiqueta fija"],
+  "Uitgelezen waarde met vast label": ["Reading with a fixed label", "Valeur lue avec libellé fixe", "Ausgelesener Wert mit fester Beschriftung", "Valor leído con etiqueta fija"],
   "Alleen uitgelezen waarde": ["Reading only", "Valeur lue uniquement", "Nur ausgelesener Wert", "Solo valor leído"],
   "USB-installatielink plakken…": ["Paste USB installation link…", "Coller le lien d’installation USB…", "USB-Installationslink einfügen…", "Pegar enlace de instalación USB…"],
   "USB-installatielink": ["USB installation link", "Lien d’installation USB", "USB-Installationslink", "Enlace de instalación USB"],
@@ -1549,7 +1554,7 @@ const StudioMessages = {
   "Gebruik de exacte tekst zoals die op het scherm staat.": ["Enter the exact text shown on the display.", "Saisissez exactement le texte affiché à l’écran.", "Geben Sie den genauen Text ein, der auf dem Display angezeigt wird.", "Introduzca el texto exacto que se muestra en la pantalla."],
   "Tekstwaarde": ["Text value", "Valeur textuelle", "Textwert", "Valor de texto"],
   "Tekstwaarde toevoegen": ["Add text value", "Ajouter une valeur textuelle", "Textwert hinzufügen", "Agregar valor de texto"],
-  "Bovenlabel mee laten kleuren": ["Color the top label too", "Appliquer aussi la couleur au libellé supérieur", "Farbe auch das Top-Label", "Colorear la etiqueta superior también"],
+  "Label mee laten kleuren": ["Color the label too", "Appliquer aussi la couleur au libellé", "Farbe auch das Label", "Colorear la etiqueta también"],
   "Ongeldige kleurinstelling.": ["Invalid color setting.", "Réglage de couleur invalide.", "Ungültige Farbeinstellung.", "Ajuste de color inválido."],
   "Gebruik één tot zestien tekstwaarden met een kleur.": ["Use one to sixteen text values with a color.", "Utilisez une à seize valeurs textuelles avec une couleur.", "Verwenden Sie 1 bis 16 Textwerte mit einer Farbe.", "Use uno a dieciséis valores de texto con un color."],
   "Gebruik elke tekstwaarde maar één keer.": ["Use each text value only once.", "Utilisez chaque valeur textuelle une seule fois.", "Verwenden Sie jeden Textwert nur einmal.", "Utilice cada valor de texto sólo una vez."],
@@ -1566,8 +1571,8 @@ const StudioMessages = {
   "Kies een geldige kleur voor elk kleurpunt.": ["Choose a valid color for each color stop.", "Choisissez une couleur valide pour chaque point de couleur.", "Wählen Sie eine gültige Farbe für jeden Farbstopp.", "Elija un color válido para cada parada de color."],
   "Alleen tekst": ["Text only", "Texte seul", "Nur Text", "Texto sólo"],
   "Alleen icoon": ["Icon only", "Icône seule", "Nur Icon", "Icon sólo"],
-  "Icoon met bovenlabel": ["Icon with top label", "Icône avec libellé supérieur", "Icon mit Top Label", "Icono con etiqueta superior"],
-  "Tekst met bovenlabel": ["Text with top label", "Texte avec libellé supérieur", "Text mit Top Label", "Texto con etiqueta superior"],
+  "Icoon met label": ["Icon with label", "Icône avec libellé", "Icon mit Label", "Icono con etiqueta"],
+  "Tekst met label": ["Text with label", "Texte avec libellé", "Text mit Label", "Texto con etiqueta"],
   "Voor meer dan vier objecten op één knopscherm, inclusief de achtergrond, is paneelfirmware 0.3.234 of nieuwer nodig.": ["More than four objects on one button display, including its background, require panel firmware 0.3.234 or later.", "Au-delà de quatre objets sur un écran de bouton, arrière-plan compris, le micrologiciel 0.3.234 ou ultérieur est requis.", "Mehr als vier Objekte auf einem Tastendisplay einschließlich Hintergrund erfordern Firmware 0.3.234 oder neuer.", "Más de cuatro objetos en una pantalla de botón, incluido el fondo, requieren el firmware 0.3.234 o posterior."],
   "SVG-afbeelding vervangen": ["Replace SVG image", "Remplacer l’image SVG", "SVG-Bild ersetzen", "Sustituir imagen SVG"],
   "Vrije indeling": ["Free layout", "Disposition libre", "Freies Layout", "Diseño libre"],
@@ -1617,15 +1622,15 @@ const StudioMessages = {
   "Bereik: ⟦0⟧–⟦1⟧": ["Range: ⟦0⟧–⟦1⟧", "Plage : ⟦0⟧–⟦1⟧", "Bereich: ⟦0⟧–⟦1⟧", "Intervalo: ⟦0⟧–⟦1⟧"],
   "Bereik: ⟦0⟧ en hoger": ["Range: ⟦0⟧ and above", "Plage : ⟦0⟧ et plus", "Bereich: ab ⟦0⟧", "Intervalo: ⟦0⟧ o más"],
   "Indeling knopscherm": ["Button screen layout", "Disposition de l’écran du bouton", "Anordnung des Knopfbildschirms", "Diseño de pantalla de botones"],
-  "Kleur bovenlabel": ["Top label color", "Couleur du libellé supérieur", "Top Label Farbe", "Color de etiqueta superior"],
-  "Bovenlabel (optioneel)": ["Top label (optional)", "Libellé supérieur (facultatif)", "Top Label (fakultativ)", "etiqueta superior (opcional)"],
+  "Kleur label": ["Label color", "Couleur du libellé", "Label Farbe", "Color de etiqueta"],
+  "Label (optioneel)": ["Label (optional)", "Libellé (facultatif)", "Label (fakultativ)", "etiqueta (opcional)"],
   "Object toevoegen": ["Add object", "Ajouter un objet", "Objekt hinzufügen", "Agregar objeto"],
   "Object": ["Object", "Objet", "Objekt", "Objeto"],
   "SVG-code": ["SVG code", "Code SVG", "SVG-Code", "Código SVG"],
   "SVG-bestand": ["SVG file", "Fichier SVG", "SVG-Datei", "Archivo SVG"],
   "Het SVG-bestand is te groot.": ["The SVG file is too large.", "Le fichier SVG est trop volumineux.", "Die SVG-Datei ist zu groß.", "El archivo SVG es demasiado grande."],
   "Ongeldige knopindeling.": ["Invalid button layout.", "Disposition du bouton invalide.", "Ungültiges Buttonlayout.", "Diseño de botón inválido."],
-  "Vul een bovenlabel in.": ["Enter a top label.", "Saisissez un libellé supérieur.", "Geben Sie ein Top-Label ein.", "Introduzca una etiqueta superior."],
+  "Vul een label in.": ["Enter a label.", "Saisissez un libellé.", "Geben Sie ein Label ein.", "Introduzca una etiqueta."],
   "Knoptekst mag maximaal 48 UTF-8-bytes bevatten.": ["Button text can contain up to 48 UTF-8 bytes.", "Le texte du bouton peut contenir jusqu’à 48 octets UTF-8.", "Button-Text kann bis zu 48 UTF-8 Bytes enthalten.", "El texto de botón puede contener hasta 48 bytes UTF-8."],
   "Een object moet binnen het knopscherm van 160 × 80 pixels vallen.": ["Each object must fit within the 160 × 80 pixel button screen.", "Chaque objet doit tenir dans l’écran de 160 × 80 pixels.", "Jedes Objekt muss in den 160 × 80-Pixel-Button-Bildschirm passen.", "Cada objeto debe caber dentro de la pantalla del botón 160 × 80 píxeles."],
   "Ongeldige grootte of kleur van het knopobject.": ["Invalid size or color for the button object.", "Taille ou couleur de l’objet invalide.", "Ungültige Größe oder Farbe für das Button-Objekt.", "Tamaño o color inválido para el objeto de botón."],
@@ -2858,11 +2863,11 @@ const StudioMessages = {
     "oben",
     "Top"
   ],
-  "Bovenlabel": [
-    "Top label",
-    "Libellé supérieur",
-    "Oberes Etikett",
-    "etiqueta superior"
+  "Label": [
+    "Label",
+    "Libellé",
+    "Beschriftung",
+    "etiqueta"
   ],
   "Breedte (% van scherm)": [
     "Width (% of screen)",
@@ -3627,11 +3632,11 @@ const StudioMessages = {
     "Verwenden Sie bis zu 16 Zeichen für die Einheit und null bis sechs Dezimalstellen.",
     "Utilice hasta 16 caracteres para la unidad y cero a seis decimales."
   ],
-  "Gebruik twee tekstvelden voor de bovenlabels.": [
-    "Use two top label fields.",
-    "Utilisez deux champs de libellé supérieur.",
-    "Verwenden Sie zwei Top-Labelfelder.",
-    "Use dos campos de etiqueta superior."
+  "Gebruik twee tekstvelden voor de labels.": [
+    "Use two label fields.",
+    "Utilisez deux champs de libellé.",
+    "Verwenden Sie zwei Labelfelder.",
+    "Use dos campos de etiqueta."
   ],
   "Gebruik twee weergavevelden per knopmodule.": [
     "Use two display fields per module.",
@@ -4440,7 +4445,7 @@ const StudioMessages = {
     "Kilowattstunde",
     "Kilowatt-hour"
   ],
-  "Bij een vaste indeling is een icoon maximaal 50 px met bovenlabel en 72 px zonder bovenlabel. De knopactie blijft behouden.": [
+  "Bij een vaste indeling is een icoon maximaal 50 px met label en 72 px zonder label. De knopactie blijft behouden.": [
     "In a fixed layout, icons can be up to 50 px with a label or 72 px without one. The button action stays the same.",
     "Dans une disposition fixe, la taille maximale des icônes est de 50 px avec un libellé et de 72 px sans libellé. L’action du bouton reste inchangée.",
     "Bei festem Layout sind Symbole mit Beschriftung bis zu 50 px groß, ohne Beschriftung bis zu 72 px. Die Tastenaktion bleibt erhalten.",
@@ -5501,11 +5506,11 @@ const StudioMessages = {
     "Ungültiger Anker.",
     "Ancla inválida."
   ],
-  "Ongeldig bovenlabel.": [
-    "Invalid top label.",
-    "Libellé supérieur invalide.",
-    "Ungültiges Top Label.",
-    "Inválido etiqueta superior."
+  "Ongeldig label.": [
+    "Invalid label.",
+    "Libellé invalide.",
+    "Ungültiges Label.",
+    "Etiqueta no válida."
   ],
   "Ongeldig of dubbel ID in ⟦0⟧.": [
     "Invalid or duplicate ID in ⟦0⟧.",
@@ -7743,7 +7748,7 @@ const StudioMessages = {
   "Nee": ["No","Non","Nein","No."],
   "Knopactie": ["Button action","Action du bouton","Tastenaktion","Acción del botón"],
   "Tekst en iconen op het knopscherm laten mee oplichten": ["Highlight text and icons on the button display","Mettre en évidence le texte et les icônes de l’écran du bouton","Markieren Sie Text und Symbole auf dem Button Display","Destacar texto e iconos en la pantalla del botón"],
-  "Ook het bovenlabel en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.": ["The top label and inline icons also use the highlight colour for 0.6 seconds. Requires panel firmware 0.3.119 or later.","Le libellé supérieur et les icônes intégrées utilisent aussi cette couleur pendant 0,6 seconde. Nécessite le firmware 0.3.119 ou ultérieur.","Das Top-Label und die Inline-Symbole verwenden auch die Highlight-Farbe für 0,6 Sekunden. Erfordert Panel-Firmware 0,3.119 oder höher.","La etiqueta superior y los iconos de inline también utilizan el color destacado durante 0.6 segundos. Requiere firmware de panel 0.3.119 o posterior."],
+  "Ook het label en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.": ["The label and inline icons also use the highlight colour for 0.6 seconds. Requires panel firmware 0.3.119 or later.","Le libellé et les icônes intégrées utilisent aussi cette couleur pendant 0,6 seconde. Nécessite le firmware 0.3.119 ou ultérieur.","Das Label und die Inline-Symbole verwenden auch die Highlight-Farbe für 0,6 Sekunden. Erfordert Panel-Firmware 0,3.119 oder höher.","La etiqueta y los iconos de inline también utilizan el color destacado durante 0.6 segundos. Requiere firmware de panel 0.3.119 o posterior."],
   "Tekstuitlijning": ["Text alignment","Alignement du texte","Textausrichtung","Alineación de texto"],
   "Object dupliceren": ["Duplicate object","Dupliquer l’objet","Dupliziertes Objekt","Objeto duplicado"],
   "Object naar achteren": ["Send object backward", "Reculer l’objet", "Objekt nach hinten", "Mover objeto hacia atrás"],

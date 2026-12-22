@@ -56,9 +56,9 @@ static unsigned mini_view_jobs(text_job *jobs, int slot, int side) {
     const button_view *view=panel_pin_active()?&blank:panel_incidents_button(panel_core_page(),button);
     if(view && view->type==VIEW_ICON_LABEL) {
         const bool dismiss=view->size==INCIDENT_DISMISS_ICON_SIZE;
-        jobs[0]=(text_job){.box={(MINI_WIDTH-view->size)/2,dismiss?4:9,view->size,view->size,NULL,view_color(view->color),0},
+        jobs[0]=(text_job){.box={(MINI_WIDTH-view->size)/2,view->label_bottom?(dismiss?4:9):(dismiss?38:41),view->size,view->size,NULL,view_color(view->color),0},
                            .slot=slot,.side=side,.view=view};
-        jobs[1]=(text_job){.box={4,dismiss?43:42,152,dismiss?34:38,view->label,view_color(view->label_color),0},
+        jobs[1]=(text_job){.box={4,view->label_bottom?(dismiss?43:42):(dismiss?3:0),152,dismiss?34:38,view->label,view_color(view->label_color),0},
                            .slot=slot,.side=side,.size=dismiss?29:24,.font_family=2,
                            .alignment=FONT_ALIGN_CENTER,.incident_label=!dismiss};
         return 2;
@@ -71,13 +71,13 @@ static unsigned mini_view_jobs(text_job *jobs, int slot, int side) {
     const bool labeled = view->type >= VIEW_ICON_LABEL;
     const bool icon = view->type == VIEW_ICON || view->type == VIEW_ICON_LABEL;
     jobs[0] = (text_job){
-        .box = {4, labeled ? 25 : 4, 152, labeled ? VIEW_LABELED_HEIGHT : VIEW_HEIGHT,
+        .box = {4, labeled ? (view->label_bottom ? 5 : 25) : 4, 152, labeled ? VIEW_LABELED_HEIGHT : VIEW_HEIGHT,
                 icon ? NULL : view->text, view_color(view->color), 0},
         .slot = slot, .side = side, .view = view, .size = view->size,
     };
     if (labeled) {
         jobs[1] = (text_job){
-            .box = {4, 1, 152, 22, view->label, view_color(view->label_color), 0},
+            .box = {4, view->label_bottom ? 57 : 1, 152, 22, view->label, view_color(view->label_color), 0},
             .slot = slot, .side = side, .size = VIEW_LABEL_SIZE,
         };
     }

@@ -56,7 +56,7 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         support = Studio.design_support(None)
         self.assertEqual(support["schema"], 1)
         self.assertEqual(support["platform"], "home-assistant")
-        self.assertEqual(support["features"], ["artwork", "mqttArtwork", "textFit"])
+        self.assertEqual(support["features"], ["artwork", "mqttArtwork", "buttonLabelPosition", "textFit"])
 
 
     async def test_saved_design_uses_shared_svg_rasterizer_without_browser(self):

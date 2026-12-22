@@ -1424,7 +1424,7 @@ function wastePagePreview(p,pg,template,compact,interactive){
  const back=DevicePages.layout(p).back||2;
  const entries={[back]:[showingMore?'waste:overview':'back',studioT('Terug'),look.backIcon||'back','#FFC38D','icon-only']};
  if(hasMore&&!showingMore)entries[back-1]=[interactive?'waste:more':'',studioT('Meer…'),look.moreIcon||'next',look.off];
- return `<div class="device ${compact?'compact':''}" data-device-page-preview
+ return `<div class="device ${compact?'compact':''}" data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview
    data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}"
    data-device-preview-interactive="${interactive?'true':'false'}" data-waste-more-source="${esc(moreSource)}" data-waste-more="${hasMore}" data-preview-sources="${esc([...sources].join(' '))}">
   ${screenHTML({id:pg.id,elements},undefined,{navigation:interactive,background:look.background})}
@@ -1456,7 +1456,7 @@ function chargerPagePreview(p,pg,template,compact,interactive){
   return buttonHTML(key,face,cls);
  };
  const sources=elements.map(element=>element.source).filter(Boolean);
- return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview
    data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}"
    data-preview-sources="${esc(sources.join(' '))}">
   ${screenHTML({id:pg.id,elements},undefined,{navigation:active,mapKey,background:look.background})}
@@ -1516,7 +1516,7 @@ function energyPagePreview(p,pg,template,compact,interactive,exampleView){
  }):
   interactive?Array.from({length:p.count},(_,i)=>barHTML(null,true,pg.id,
    DevicePages.navigationKeys(p).slice(2+i*2,4+i*2).map(key=>DevicePages.navigationTarget(pg,key)))).join(''):devicePagePreviewBars(p,{});
- return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id||'')}"
   data-preview-sources="${esc(sources.join(' '))}"${interactive||DevicePages.isPriceView(active)?' data-energy-live-preview':''}>
   ${screenHTML({id:pg.id,elements},undefined,{navigation:interactive,mapPage:pg,mapKey,background:look.background,readCapability})}
@@ -3774,7 +3774,7 @@ function mediaPagePreview(p,pg,cursor,compact,interactive,template){
   content=screenHTML({id:'media-preview',elements:[]},undefined,{content:markup,deviceNext:interactive&&sheets>1&&layout.next===2})+
    templateShortcutBars(p,membersOpen?null:pg,options,interactive,true,style);
  }
- return `<div class="device ${compact?'compact':''}${item?' visual-device device-lamp-detail':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''}${paging}
+ return `<div class="device ${compact?'compact':''}${item?' visual-device device-lamp-detail':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''}${paging}
   data-preview-sources="${esc(sources.join(' '))}" data-device-preview-panel="${esc(p.id)}"
   data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">${content}</div>`;
 }
@@ -3847,7 +3847,7 @@ function devicePagePreview(p,pg,compact,interactive){
  const lampDetail=item&&isLamp&&liveLampPreview(item,p,cursor,interactive,style,template.lampLayout);
  const bindings=isLamp?` data-preview-sources="${esc(sources.filter(Boolean).join(' '))}"
   data-device-preview-panel="${esc(p.id)}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}"`:'';
- return `<div class="device ${compact?'compact':''}${lampDetail?' visual-device device-lamp-detail':''}${isLamp?' device-panel-typography':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview${bindings} ${interactive&&isLamp&&!item?'data-overview-shortcut':''}>${
+ return `<div class="device ${compact?'compact':''}${lampDetail?' visual-device device-lamp-detail':''}${isLamp?' device-panel-typography':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview${bindings} ${interactive&&isLamp&&!item?'data-overview-shortcut':''}>${
   lampDetail||screenHTML({id:'device-page-preview',elements},undefined,{deviceNext,content,background:look.background})+templateShortcutBars(p,item?null:pg,options,interactive,isLamp,style)}</div>`;
 }
 
@@ -3937,7 +3937,7 @@ function coverPagePreview(p,pg,cursor,compact,interactive,template){
  }
  setLampNavigation(options,layout,item?1:total,sheet,style);
  const bindings=(item?[item]:current).flatMap(refs).filter(Boolean);
- return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''} data-preview-sources="${esc(bindings.join(' '))}"
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview ${interactive&&!item?'data-overview-shortcut':''} data-preview-sources="${esc(bindings.join(' '))}"
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">
   ${screenHTML({id:pg.id,elements:[]},undefined,{content,mapKey,deviceNext:interactive&&!item&&total>1&&layout.next===2})}
   ${templateShortcutBars(p,item?null:pg,options,interactive,false,style)}</div>`;
@@ -4043,7 +4043,7 @@ function heatPagePreview(p,pg,cursor,compact,interactive,template){
  }
  setLampNavigation(options,layout,item?1:total,sheet,style,'icon-only');
  const bindings=(item?[item]:current).flatMap(device=>[device.measured,device.target,...(item?(device.controls||device.modes).map(mode=>mode.source):[DevicePages.heatAppearanceState(device)?.source,activities.get(device.id)?.source].filter(Boolean))]);
- return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview data-preview-sources="${esc(bindings.join(' '))}"
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview data-preview-sources="${esc(bindings.join(' '))}"
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}" data-device-preview-interactive="${interactive}">
   ${screenHTML({id:pg.id,elements},undefined,{content,mapKey,deviceNext:interactive&&!item&&total>1&&layout.next===2})}
   ${templateShortcutBars(p,item?null:pg,options,interactive,true,style)}</div>`;
@@ -4101,7 +4101,7 @@ function weatherPagePreview(p,pg,template,compact,interactive,preview){
  const buttons=Object.fromEntries(keys.filter(tab=>tab.gesture==='click').map(tab=>[tab.button,['weather:'+tab.id,labels(tab),tab.icon,
   tab.id==='back'?look.back:look.buttonIcon,tab.id==='back'?'media-control':null,tab.id===active]]));
  const demo=!elements.length&&!interactive&&visualExamplesReady()?.templateWeather(template.today,look);
- return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}">${demo||
+ return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}">${demo||
   screenHTML({id:pg.id,elements},undefined,{mapKey:keyHTML,background:look.background})}
   ${templateShortcutBars(p,pg,buttons,interactive,false,{customText:look.buttonText})}
   ${interactive&&keys.some(tab=>tab.gesture!=='click')?`<div class="weather-template-fields">${keys.filter(tab=>tab.gesture!=='click').map(tab=>
@@ -4111,7 +4111,7 @@ function weatherPagePreview(p,pg,template,compact,interactive,preview){
 function devicePageButtonFace(label,icon,color,labelColor,layout,iconOnly=false){
  if(layout==='device-overview'||layout==='lamp-overview'||layout==='incident'||layout==='incident-dismiss'){
   const face=DevicePages.deviceOverviewButtonLayout(label,layout==='lamp-overview'?'lamp':layout);
-  const bounds=({x,y,width,height})=>`left:${x/1.6}cqw;top:${y/1.6}cqw;width:${width/1.6}cqw;height:${height/1.6}cqw`;
+  const bounds=({x,y,width,height})=>`left:${x/1.6}cqw;--face-y:${y/1.6}cqw;width:${width/1.6}cqw;height:${height/1.6}cqw`;
   return `<span class="mini-device-overview">
    <span class="mini-device-overview-icon" style="${bounds(face.icon)}">${iconImage(icon,color)}</span>
    <span class="mini-device-overview-label" style="${bounds({...face.label,height:face.label.height*(layout==='incident'?2:face.lines.length)})};color:${labelColor};
@@ -4576,7 +4576,7 @@ function bindDesignOptions(){
  // Palette and layout controls already notify us after updating their internal values.
  const fieldChanged=event=>{
   const field=event?.target;
-  if(field?.closest('[data-inline-page-button],[data-template-appearance],[data-lamp-layout],[data-compose-return],[data-compose-title],.compose-links'))return;
+  if(field?.closest('[data-inline-page-button],[data-template-appearance],[data-lamp-layout],[data-compose-return],[data-compose-title],[data-button-label-position],.compose-links'))return;
   if(event?.type==='input'&&field?.tagName==='SELECT')return;
   if(field?.hasAttribute?.('data-weather-button')){
    for(const group of form.querySelectorAll('[data-weather-key]'))group.hidden=group.dataset.weatherKey!==field.value;

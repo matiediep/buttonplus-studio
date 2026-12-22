@@ -65,7 +65,7 @@ static uint16_t layout_hours(const uint8_t *wire,unsigned offset) {
 // Accepts the historical layouts and the layout with two hour settings.
 static bool config_format(const uint8_t *wire,size_t size) {
     return wire && ((size==INCIDENT_CONFIG_SIZE && wire[0]==1) ||
-                    (size==INCIDENT_COLORS_CONFIG_SIZE && (wire[0]&INCIDENT_CONFIG_VERSION)==2) ||
+                    (size==INCIDENT_COLORS_CONFIG_SIZE && (wire[0]&~INCIDENT_CONFIG_ALL)==2) ||
                     (size==INCIDENT_HOURS_CONFIG_SIZE && (wire[0]&INCIDENT_CONFIG_VERSION)==3 && layout_hours(wire,CFG_RECENT_HOURS)));
 }
 

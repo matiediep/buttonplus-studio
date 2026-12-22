@@ -419,7 +419,7 @@ function incidentPagePreview(p,pg,template,compact,interactive){
   ${interactive?'type="button" data-action="device-page-preview" data-value="incident:permanent-open"':''}>${iconImage('alarm',style.on)} ${esc(studioT('Nooit meer'))}</${interactive?'button':'span'}>`:'';
  const content=cursor.bulk?incidentBulkMarkup(cursor,style,renamed):all?incidentAllMarkup(rooms,sheet,sheets,style,message,hint):incident?incidentDetailMarkup(incident,style,label(incident.category),hint):
   incidentTilesMarkup(mainKey?'':heading,mainKey===2?'':`${sheet+1} / ${sheets}`,rooms,selectors,tileOffset,style,!category,interactive,message,sidePaging?pagingIcon:undefined,bulkOnDisplay,hint);
- return `<div class="device device-panel-typography ${compact?'compact':''}" data-device-page-preview data-device-preview-panel="${esc(p.id||'')}"
+ return `<div class="device device-panel-typography ${compact?'compact':''}" data-label-position="${esc(pg.buttonLabelPosition||'')}" data-device-page-preview data-device-preview-panel="${esc(p.id||'')}"
   data-device-preview-page="${esc(pg?.id||'')}">${screenHTML({id:'incident-preview',elements:[]},undefined,{content,mapKey})}${
    devicePagePreviewBars(p,options,interactive,false,{...style,leds:false})}</div>`;
 }

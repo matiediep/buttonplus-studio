@@ -3,6 +3,7 @@ const DesignSupport=(()=>{
  const features={
   artwork:{label:'Media-afbeelding',firmware:351},
   mqttArtwork:{label:'MQTT-afbeelding',firmware:355},
+  buttonLabelPosition:{label:'Labelpositie',firmware:372},
   textFit:{label:'Tekst passend maken',firmware:350},
  };
  // Published releases verified with all three features. Older builds may support a subset.
@@ -67,6 +68,8 @@ const DesignSupport=(()=>{
   }
   for(const p of panel?[panel]:list(state?.panels))for(const page of list(p?.pages)){
    if(panel&&!page?.enabled)continue;
+   // The compiler checks firmware only when a compact or incident face needs a new bit.
+   if(!panel&&page?.buttonLabelPosition)add('buttonLabelPosition',page.name);
    if(panel){
     screen(state.screens.find(s=>s.id===page.screen));
     for(const id of page.modules||[]){

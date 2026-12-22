@@ -1702,12 +1702,22 @@
   }
   return fitIncidentLabel(name,230,23);
  }
- /** Places the icon and the first label row at the same coordinates on each overview button. */
- function deviceOverviewButtonLayout(value,kind){
+ /** Reflect the two blocks as units to retain reading order within multi-line names. */
+ function deviceOverviewButtonLayout(value,kind,position){
+  const face=defaultOverviewButtonLayout(value,kind);
+  if(position==='top'){
+   face.icon.y=80-face.icon.y-face.icon.height;
+   face.label.y=80-face.label.y-face.label.height*(kind==='incident'?2:face.lines.length);
+  }
+  return face;
+ }
+ /** Original device names and incident captions sit below their icons. */
+ function defaultOverviewButtonLayout(value,kind){
   const lamp=kind==='lamp';
   if(kind==='incident-dismiss'){
    const {lines,size}=fitIncidentLabel(value,152,29);
-   return {icon:{x:61,y:4,width:38,height:38,size:38},label:{x:4,y:43,width:152,height:34,size},lines};
+   const height=34/lines.length;
+   return {icon:{x:61,y:4,width:38,height:38,size:38},label:{x:4,y:43,width:152,height,size:Math.min(size,height)},lines};
   }
   if(kind==='incident'){
    const {lines,size}=fitIncidentLabel(value,152,24);
