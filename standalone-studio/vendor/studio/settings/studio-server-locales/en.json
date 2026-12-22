@@ -51,6 +51,8 @@
   "Weet je zeker dat je knopblad ⟦0⟧ van ‘⟦1⟧’ met alle knoppen wilt verwijderen?": "Are you sure you want to delete button sheet ⟦0⟧ of “⟦1⟧” and all its buttons?",
   "Alleen het eerste knopblad blijft over. De bladerknop linksonder verdwijnt.": "Only the first sheet will remain. The bottom left navigation button will disappear.",
   "Meerdere knoppenpagina's": "Multiple button pages",
+  "Button volgorde": "Button order",
+  "Sleep een knop naar een andere plek of klik op twee knoppen om ze te wisselen.": "Drag a button to another position or click two buttons to swap them.",
   "Knopblad toevoegen": "Add button sheet",
   "Knopblad": "Button sheet",
   "Volgend knopblad": "Next button sheet",

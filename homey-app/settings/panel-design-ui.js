@@ -656,6 +656,114 @@ function newButtonSheet(p,root,number){
   buttonSheetOf:root.id,screen:null,modules:Array(p.count).fill(null)};
 }
 
+/** Copy a shared bar once before changing either side in the staged design. */
+function writablePageBar(p,pg,slot,modules){
+ const bar=moduleBy(pg.modules[slot]);
+ const shared=bar&&(state.panels.some(panel=>panel.pages.some(page=>
+  page.modules.some((id,i)=>id===bar.id&&(panel!==p||pg.id!==page.id||i!==slot))||
+  Object.values(page.parkedModules||{}).includes(bar.id)))||state.pageTemplates?.some(t=>t.modules?.includes(bar.id)));
+ const item=bar?structuredClone(bar):{name:pg.name.slice(0,50),left:'',right:'',actions:['none','none'],topLabels:['','']};
+ if(!bar||shared){
+  item.id=newStudioUuid();
+  pg.modules[slot]=item.id;
+  modules.push(item);
+ }else modules[modules.indexOf(bar)]=item;
+ return item;
+}
+
+/** Exchange complete mounted keys, including sparse hardware links, in one validated edit. */
+function swapPageButtons(p,root,first,second){
+ if(!p.pages.includes(root)||root.templateId||root.buttonSheetOf||first===second)return;
+ const sheets=DevicePages.buttonSheets(p,root),keys=DevicePages.navigationKeys(p);
+ const staged=new Map(),modules=state.modules.slice(),bars=new Map();
+ // Resolve both positions against the unmodified page, even when they share a bar.
+ function position(number){
+  if(!Number.isInteger(number)||number<0||!p.count)return;
+  const sheet=sheets[Math.floor(number/(2*p.count))],index=2+number%(2*p.count);
+  if(!sheet||sheets.length>1&&index===2*p.count)return;
+  if(!staged.has(sheet))staged.set(sheet,structuredClone(sheet));
+  const slot=(index-2)>>1,key=keys[index];
+  return {sheet,page:staged.get(sheet),slot,key,side:index%2,item:moduleBy(sheet.modules[slot])};
+ }
+ const a=position(first),b=position(second);
+ if(!a||!b)return;
+ if(!a.item&&!b.item&&!a.sheet.navigation?.[a.key]&&!b.sheet.navigation?.[b.key]&&!a.sheet.deviceLinks?.[a.key-1]&&!b.sheet.deviceLinks?.[b.key-1])return;
+ // Read only from originals so the second write can never copy the first one back.
+ function place(to,from){
+  if(to.item||from.item){
+   const id=to.page.id+':'+to.slot;
+   if(!bars.has(id))bars.set(id,writablePageBar(p,to.page,to.slot,modules));
+   const bar=bars.get(id);
+   if(from.item)copyButtonFields(from.item,from.side,bar,to.side);
+   else resetModuleSide(bar,to.side);
+  }
+  const link=from.sheet.navigation?.[from.key];
+  if(link)(to.page.navigation??={})[to.key]=link;
+  else if(to.page.navigation){
+   delete to.page.navigation[to.key];
+   if(!Object.keys(to.page.navigation).length)delete to.page.navigation;
+  }
+  const device=from.sheet.deviceLinks?.[from.key-1];
+  if(device||to.page.deviceLinks?.[to.key-1]){
+   const links=to.page.deviceLinks??=Array(from.sheet.deviceLinks.length).fill(null);
+   if(links.length<to.key)links.push(...Array(DevicePages.MAX_BUTTONS-links.length).fill(null));
+   links[to.key-1]=device||null;
+   if(!links.some(Boolean))delete to.page.deviceLinks;
+  }
+ }
+ place(a,b);
+ place(b,a);
+ if(modules.length>100)return toast(studioT('Ongeldige ontwerpbibliotheek.'));
+ const pages=p.pages.map(pg=>staged.get(pg)||pg);
+ const error=panelPagesError(p,{...p,pages},{...state,modules});
+ if(error)return toast(studioError(error));
+ state.modules=modules;
+ p.pages=pages;
+ mark();
+ panelDesign.orderOpen=true;
+ render();
+}
+
+/** Build the button previews only when the order section opens. */
+function bindButtonOrder(grid,p,root){
+ const sheets=DevicePages.buttonSheets(p,root);
+ grid.innerHTML=sheets.map((sheet,n)=>{
+  const shortcuts=DevicePages.shortcutFaces(state,p,sheet);
+  const title=sheets.length>1?'<strong>'+studioT('Knopblad')+' '+(n+1)+'</strong>':'';
+  return title+DevicePages.navigationKeys(p).slice(2).map((key,i)=>{
+   const locked=sheets.length>1&&i===2*p.count-2;
+   const item=moduleBy(sheet.modules[i>>1]);
+   const body=miniScreenHTML(item,i%2,false,undefined,shortcuts[key]);
+   const label=shortcuts[key]?.label||ButtonFaces.topLabel(item,i%2)||item?.[i%2?'right':'left'];
+   return `<button type="button" aria-label="${esc([panelKeyLabel(i+2),label].filter(Boolean).join(' · '))}" aria-pressed="false"
+    ${locked?'disabled':`data-position="${n*2*p.count+i}" draggable="true"`}>${body}</button>`;
+  }).join('');
+ }).join('');
+ let selected;
+ // A second click or keyboard activation swaps positions without requiring a mouse.
+ grid.onclick=event=>{
+  const button=event.target.closest('[data-position]');
+  if(!button)return;
+  if(selected)selected.setAttribute('aria-pressed','false');
+  if(selected&&selected!==button){
+   const from=Number(selected.dataset.position);
+   selected=null;
+   return swapPageButtons(p,root,from,Number(button.dataset.position));
+  }
+  selected=selected===button?null:button;
+  if(selected)selected.setAttribute('aria-pressed','true');
+ };
+ bindPositionDrag(grid,()=>true,(from,to)=>swapPageButtons(p,root,from,to));
+}
+
+document.addEventListener('toggle',event=>{
+ const section=event.target;
+ if(!section.isConnected||section.name!=='screen-editor-page-settings'||section.dataset.screenSection!=='order')return;
+ panelDesign.orderOpen=section.open;
+ const grid=section.querySelector('.button-order');
+ if(section.open&&grid&&!grid.children.length)bindButtonOrder(grid,panel(),page());
+},true);
+
 /** Move a whole key, including every gesture and its local page link, before reserving the lower left key. */
 function moveSheetKey(p,from,index,to,target,modules){
  const keys=DevicePages.navigationKeys(p);
@@ -665,26 +773,12 @@ function moveSheetKey(p,from,index,to,target,modules){
  const link=from.navigation?.[sourceKey];
  if(from.deviceLinks?.[sourceKey-1]||original?.nativeViews?.[index%2])return false;
  if(original){
-  // Copy on write when a legacy library bar is still referenced by another placement.
-  const writable=(pg,slot)=>{
-   const bar=moduleBy(pg.modules[slot]);
-   const shared=bar&&(state.panels.some(panel=>panel.pages.some(page=>
-    page.modules.some((id,i)=>id===bar.id&&(panel!==p||pg.id!==page.id||i!==slot))||
-    Object.values(page.parkedModules||{}).includes(bar.id)))||state.pageTemplates?.some(t=>t.modules?.includes(bar.id)));
-   const item=bar?structuredClone(bar):{name:pg.name.slice(0,50),left:'',right:'',actions:['none','none'],topLabels:['','']};
-   if(!bar||shared){
-    item.id=newStudioUuid();
-    pg.modules[slot]=item.id;
-    modules.push(item);
-   }else modules[modules.indexOf(bar)]=item;
-   return item;
-  };
   const newBar=!to.modules[targetSlot];
-  const destination=writable(to,targetSlot);
+  const destination=writablePageBar(p,to,targetSlot,modules);
   copyButtonFields(original,index%2,destination,target%2);
   // A legacy shared title must not fill the empty neighbouring key.
   if(newBar)resetModuleSide(destination,1-target%2);
-  if(!from.buttonSheetOf)resetModuleSide(writable(from,sourceSlot),index%2);
+  if(!from.buttonSheetOf)resetModuleSide(writablePageBar(p,from,sourceSlot,modules),index%2);
  }
  if(link){
   (to.navigation??={})[targetKey]=link;
@@ -771,8 +865,10 @@ function buttonLabelField(pg){
 function pageSettingsInspector(pg){
  const sections=screenEditorSections('page-settings',[
   ['name','Paginanaam',panelPageNameField(pg)+pageDeleteControl(pg)],pageButtonSection(),
+   ...(!pg.templateId&&panel().count?[['order','Button volgorde',`<p class="configuration-hint">${studioT('Sleep een knop naar een andere plek of klik op twee knoppen om ze te wisselen.')}</p>
+    <div class="button-order" data-label-position="${esc(pg.buttonLabelPosition||'')}"></div>`]]:[]),
   ['appearance','Weergave','<h4>'+studioT('Knopschermen')+'</h4>'+buttonLabelField(pg)],...(DevicePages.isSwitch(state,pg)?[]:[sheetSettings(panel(),pg)])
- ],{initialSection:editor?.inlinePageButton?'shortcut':panelDesign.navigationOpen?'navigation':'name'});
+ ],{initialSection:editor?.inlinePageButton?'shortcut':panelDesign.orderOpen?'order':panelDesign.navigationOpen?'navigation':'name'});
  return pageEditorTabs('screen-settings')+`<div class="compose-inline" data-page-options>${sections}</div>`;
 }
 
