@@ -2141,7 +2141,7 @@ function openPlacePageTemplate({templateId,existing,shortcutSource,choiceCatalog
  const formId=host?'compose-device-form':'place-page-template';
  const body=`<form id="${formId}">
   ${host?'':`<p class="page-device-intro">${studioT('Voeg hier jouw apparaten toe aan het sjabloon.')}</p>`}
-  <div class="page-device-settings" ${host&&cover&&!adding?'hidden':''}>
+  <div class="page-device-settings" ${host&&(cover||lamp)&&!adding?'hidden':''}>
    ${pageTemplateField('Paginanaam',`<input name="name" maxlength="80" value="${esc(existing?.name||'')}">`)}
    ${host?'':returnPageField(destinations,existing,defaultReturnId)}
   </div>

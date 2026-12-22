@@ -1220,7 +1220,7 @@ function moduleInspector(p,pg,part){
   const inline=inlinePageSettings(template)&&!panelDesign.draft;
   if(inline)sections.unshift(['general','Algemeen',panelPageNameField(pg)+pageDeleteControl(pg)],
    ['shortcut','Paginaknop',`<div data-inline-page-button>${inlinePageButtonFields()}</div>`]);
-  if(!sections.length)sections.push(['general','Algemeen',panelPageNameField(pg)]);
+  if(!sections.length||kind==='lamp'&&!panelDesign.draft)sections.unshift(['general','Algemeen',panelPageNameField(pg)]);
   if(controls)sections.push(['link','Naar pagina',controls]);
   const initialSection=editor?.inlinePageButton?'shortcut':panelDesign.destination?'link':undefined;
   const fields=screenEditorSections('module-settings',sections,{openFirst:false,initialSection});

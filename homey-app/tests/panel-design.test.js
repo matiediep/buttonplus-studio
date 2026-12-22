@@ -1218,6 +1218,10 @@ for(const edition of editions){
     assert.doesNotMatch(html(),/Selected key|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
     assert.match(html(),/screen-editor-sections/);
    }
+   if(kind==='lamp'){
+    assert.match(html(),/<summary>Algemeen<[^]*data-compose-title[^]*<summary>Terugkeerpagina<[^]*<summary>Lampbediening</);
+    assert.equal(html().match(/data-compose-title/g).length,1);
+   }
    if(kind==='cover'){
     assert.match(html(),/Terugkeerpagina/);
     assert.doesNotMatch(html(),/cover-overview/);
@@ -2119,19 +2123,23 @@ for(const edition of editions){
  test(edition+' shares the lamp layout and tile fields without exposing gesture settings',async()=>{
   const {ui,p,pg}=fixture();
   const lamp={id:'a|onoff',name:'Staande lamp',status:'a|onoff',level:'a|dim',actions:['toggle|a|onoff',null,null,null,null]};
-  const model={id:'lights',kind:'lamp',name:'Lampen',overview:'status',lampPress:'detail'};
+  const model={id:'lights',kind:'lamp',name:'Lampen',overview:'status',lampPress:'detail',fields:[],controls:DevicePages.defaultLampControls};
   ui.state.pageTemplates.push(model);
-  Object.assign(pg,{templateId:model.id,modules:[],devices:[lamp]});
+  Object.assign(pg,{templateId:model.id,screen:null,modules:[],devices:[lamp]});
   ui.inspectDesignKey(2,lamp.name,lamp.id);
   const html=()=>ui.panelInspector(p,pg,false);
   assert.match(html(),/data-compose-devices="Lampen"/);
   pg.returnPage='b';
   await ui.panelDesignAction({},'module-tab','actions');
+  ui.panelDesignChange({hasAttribute:key=>key==='data-compose-title',value:'Leeshoek'});
+  assert.equal(pg.name,'Leeshoek');
+  assert.equal(model.name,'Lampen');
   assert.doesNotMatch(html(),/Staande lamp|Linkerknop|Rechterknop|Vast in sjabloon|module-assignments|compose-result|data-screen-section="[^"]+" open/);
   for(const text of ['Terugkeerpagina','Lampbediening','Detailpagina'])assert.ok(html().includes('<summary>'+text+'</summary>'),text);
   ui.inspectTemplateButton(2,lamp.name,lamp.id,{target:{closest:()=>true}});
   assert.match(html(),/data-compose-devices="Lampen"/);
   await ui.panelDesignAction({},'module-tab','actions');
+  assert.match(html(),/data-compose-title[^>]*value="Leeshoek"/);
   for(const text of ['Detailpagina','Actie van de lampknop','Startfunctie','data-layout-slots'])assert.ok(html().includes(text),text);
   assert.doesNotMatch(html(),/compose-gestures|data-action="compose-device"/);
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'double'),'Aan / uit');
