@@ -251,7 +251,7 @@
 .mini-device-overview{position:relative;flex:1}
 .mini-device-overview-icon,.mini-device-overview-label{position:absolute;top:var(--face-y)}
 .device[data-label-position="top"] .mini-device-overview > span{top:auto;bottom:var(--face-y)}
-.device[data-label-position]:not([data-label-position="top"]) .mini-screen > .mini-top{order:1}
+:is(.device,.button-order)[data-label-position]:not([data-label-position="top"]) .mini-screen > .mini-top{order:1}
 .mini-device-overview-icon .builtin-icon{display:block;width:100%;height:100%;margin:0}
 .mini-device-overview-label{font-family:"Panel Inter Tight",Arial,sans-serif;text-align:center;white-space:nowrap;overflow:hidden}
 .mini-device-overview-label>span{display:block}
@@ -2451,3 +2451,10 @@ dialog.weather-layout-picker {width:min(850px,94vw);max-height:88dvh}
 .weather-layout-picker .date-time-template[aria-pressed=true] {outline:2px solid #087758}
 .weather-layout-picker .display-housing {width:100%;pointer-events:none}
 .weather-layout-picker .firmware-display {container-type:inline-size}
+
+.button-order{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.button-order strong{grid-column:1/-1}
+.button-order button{min-width:0;padding:7px;background:#182020;border:2px solid transparent;border-radius:10px;cursor:grab}
+.button-order button:disabled{opacity:.55;cursor:default}
+.button-order button[aria-pressed=true]{border-color:#52dcb4;box-shadow:0 0 0 2px var(--green)}
+.button-order .mini-button{pointer-events:none}

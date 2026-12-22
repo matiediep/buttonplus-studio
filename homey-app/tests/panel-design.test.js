@@ -829,6 +829,36 @@ for(const edition of editions){
   assert.match(button,/flex:\s*1 1 auto;/);
   assert.match(button,/overflow-wrap:\s*anywhere;/);
  });
+ test(edition+' swaps fixed keys across sparse bars without changing a shared original',()=>{
+  const {ui,p,pg}=fixture();
+  const {validateState}=require('../lib/StudioDesignModel');
+  ui.state.version=1;
+  p.name='Panel';
+  for(const item of p.pages)Object.assign(item,{screen:null,modules:['m',null]});
+  Object.assign(ui.state.modules[0],{top:'Pages',left:'Previous',right:'Next',actions:['previous','next'],doubleActions:['next','none']});
+  ui.swapPageButtons(p,pg,0,3);
+  const [left,right]=p.pages[0].modules.map(ui.moduleBy);
+  assert.equal(left.right,'Next');
+  assert.equal(left.left,'');
+  assert.equal(right.right,'Previous');
+  assert.equal(right.doubleActions[1],'next');
+  assert.equal(ui.moduleBy(p.pages[1].modules[0]).left,'Previous');
+  validateState(JSON.parse(JSON.stringify(ui.state)));
+  ui.swapPageButtons(p,p.pages[0],3,2);
+  assert.equal(ui.moduleBy(p.pages[0].modules[1]).left,'Previous');
+  validateState(JSON.parse(JSON.stringify(ui.state)));
+ });
+ test(edition+' carries a shortcut across sheets and protects the paging key',()=>{
+  const {ui,p,pg}=fixture();
+  pg.modules=[null,null];
+  pg.navigation={3:{page:'b',gesture:'click'}};
+  ui.changeButtonSheets(p,pg,'enable');
+  ui.swapPageButtons(p,p.pages[0],0,6);
+  assert.ok(p.pages[0].navigation[3]);
+  ui.swapPageButtons(p,p.pages[0],0,7);
+  assert.equal(p.pages[0].navigation,undefined);
+  assert.equal(p.pages[2].navigation[8].page,'b');
+ });
  test(edition+' saves sheets with shared legacy labels and restores the original key',()=>{
   const {ui,p,pg}=fixture();
   const {validateState}=require('../lib/StudioDesignModel');

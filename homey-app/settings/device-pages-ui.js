@@ -475,6 +475,26 @@ function lampDetailElements(fields,device){
  });
 }
 
+/** Accept only positions dragged within the same editor. */
+function bindPositionDrag(grid,enabled,swap){
+ let drag=null;
+ grid.addEventListener('dragstart',event=>{
+  const slot=event.target.closest('[data-position]');
+  if(!slot||!enabled()){event.preventDefault();return;}
+  drag=Number(slot.dataset.position);
+  event.dataTransfer.setData('text/plain',String(drag));
+ });
+ grid.addEventListener('dragover',event=>{if(drag!==null)event.preventDefault();});
+ grid.addEventListener('dragend',()=>{drag=null;});
+ grid.addEventListener('drop',event=>{
+  const slot=event.target.closest('[data-position]');
+  if(!slot||drag===null)return;
+  event.preventDefault();
+  swap(drag,Number(slot.dataset.position));
+  drag=null;
+ });
+}
+
 // Edit physical positions without losing assignments outside the current panel.
 function bindLampLayout(editor,initial,changed,media=false,room,cover){
  const modeIds=room?.modes.map((_,i)=>String(i));
@@ -482,7 +502,7 @@ function bindLampLayout(editor,initial,changed,media=false,room,cover){
  const primary=media?'toggle':'on';
  const starts=list=>media?['toggle',...list.filter(id=>id==='groups'||id==='favorites')]:list.filter(Boolean);
  const symbols={toggle:'play',favorites:'heart',previous:'skip-back',next:'skip-next',groups:DevicePages.MEDIA_GROUP_ICON};
- let manual=!!initial,slots=[...(initial?.slots||standard)],start=initial?.start||primary,drag=null;
+ let manual=!!initial,slots=[...(initial?.slots||standard)],start=initial?.start||primary;
  const grid=editor.querySelector('[data-layout-slots]');
  const startField=editor.querySelector('[name="lamp-start"]');
  const choices=editor.querySelectorAll('[data-layout-choice]');
@@ -534,21 +554,7 @@ function bindLampLayout(editor,initial,changed,media=false,room,cover){
  grid.addEventListener('change',event=>{
   if(event.target.matches('select'))move(Number(event.target.dataset.lampSlot),event.target.value||null);
  });
- grid.addEventListener('dragstart',event=>{
-  const slot=event.target.closest('[data-position]');
-  if(!slot||!manual){event.preventDefault();return;}
-  drag=Number(slot.dataset.position);
-  event.dataTransfer.setData('text/plain',String(drag));
- });
- grid.addEventListener('dragover',event=>{if(drag!==null)event.preventDefault();});
- grid.addEventListener('dragend',()=>{drag=null;});
- grid.addEventListener('drop',event=>{
-  const slot=event.target.closest('[data-position]');
-  if(!slot||drag===null)return;
-  event.preventDefault();
-  move(Number(slot.dataset.position),slots[drag],drag);
-  drag=null;
- });
+ bindPositionDrag(grid,()=>manual,(from,to)=>move(to,slots[from],from));
  startField.addEventListener('change',()=>{start=startField.value;changed();});
  for(const button of choices)button.addEventListener('click',()=>{manual=button.dataset.layoutChoice==='custom';changed();});
  reset.addEventListener('click',()=>{slots=[...standard];start=primary;changed();});
