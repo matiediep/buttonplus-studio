@@ -1,9 +1,13 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.372**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.306. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.373**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.373. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Incident icons in 0.3.373
+
+Studio owns the optional appearance overrides. The existing authenticated design transfer carries them in [record 23 v4](../Docs/Firmware-Developer-Reference.html). A page with overrides adds 14 bytes and uses the existing icon assets. The renderer reads the validated roles directly from the layout without allocating another table or changing event traffic. Existing layouts retain their defaults. Invalid references fail candidate validation before activation. Host tests cover display and button rendering. Physical panel verification is pending.
 
 ## Button label position in 0.3.372
 

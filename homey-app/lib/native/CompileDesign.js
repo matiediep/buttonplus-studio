@@ -683,7 +683,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     if(!(firmwareBuild>=IncidentPage.MIN_BUILD))
       throw new Error('Voor Storingsmeldingen is paneelfirmware 0.3.'+IncidentPage.MIN_BUILD+' of nieuwer nodig.');
     if(!mainConnectors.length)throw new Error('Storingsmeldingen vereisen een hoofdscherm.');
-    records.push(record(23,index+1,0,IncidentPage.design(weatherPanel,DevicePages.resolve(state,page.templateId),state,pages,page,firmwareBuild)));
+    records.push(record(23,index+1,0,IncidentPage.design(weatherPanel,DevicePages.resolve(state,page.templateId),state,pages,page,firmwareBuild,wireIcon)));
   }
 
   const start = pages.indexOf(DevicePages.startPage(panel,state));

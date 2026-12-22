@@ -62,11 +62,13 @@ static uint16_t layout_hours(const uint8_t *wire,unsigned offset) {
     return (uint16_t)(wire[offset]|wire[offset+1]<<8);
 }
 
-// Accepts the historical layouts and the layout with two hour settings.
+// Check the exact layout length before reading optional hours or icon slots.
 static bool config_format(const uint8_t *wire,size_t size) {
     return wire && ((size==INCIDENT_CONFIG_SIZE && wire[0]==1) ||
                     (size==INCIDENT_COLORS_CONFIG_SIZE && (wire[0]&~INCIDENT_CONFIG_ALL)==2) ||
-                    (size==INCIDENT_HOURS_CONFIG_SIZE && (wire[0]&INCIDENT_CONFIG_VERSION)==3 && layout_hours(wire,CFG_RECENT_HOURS)));
+                    (((size==INCIDENT_HOURS_CONFIG_SIZE && (wire[0]&INCIDENT_CONFIG_VERSION)==3) ||
+                      (size==INCIDENT_ICONS_CONFIG_SIZE && (wire[0]&INCIDENT_CONFIG_VERSION)==4)) &&
+                     layout_hours(wire,CFG_RECENT_HOURS)));
 }
 
 // Returns the validated incident page layout.
@@ -79,6 +81,10 @@ const uint8_t *panel_incidents_config(unsigned page) {
 bool panel_incidents_valid_config(const uint8_t *wire,size_t size,unsigned count) {
     if (!config_format(wire,size) ||
         wire[CFG_RETURN]>count || !wire[CFG_SLOTS] || wire[CFG_SLOTS]>MAX_SELECT) return false;
+    if(size==INCIDENT_ICONS_CONFIG_SIZE) {
+        for(unsigned i=ICON_UNAVAILABLE;i<INCIDENT_ICONS_CONFIG_SIZE;++i)
+            if(wire[i]!=ICON_DEFAULT&&!texture_icon_valid(wire[i]))return false;
+    }
     unsigned used=0;
     for (unsigned i=CFG_BACK;i<CFG_KEYS+wire[CFG_SLOTS];++i) {
         if (i==CFG_RETURN || i==CFG_SLOTS) continue;
@@ -682,7 +688,7 @@ bool panel_incidents_receive(const uint8_t *wire,size_t size,uint32_t now) {
     }
     if(!next->data){free(next);return false;}
     next->received=now;
-    const bool timed=(layout[0]&INCIDENT_CONFIG_VERSION)==3;
+    const bool timed=(layout[0]&INCIDENT_CONFIG_VERSION)>=3;
     next->recent_hours=timed?layout_hours(layout,CFG_RECENT_HOURS):DEFAULT_RECENT_HOURS;
     next->banner_hours=timed?layout_hours(layout,CFG_BANNER_HOURS):0;
     next->persistent=persistent;

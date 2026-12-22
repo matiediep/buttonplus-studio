@@ -5,9 +5,15 @@
 #include <stdio.h>
 #include <string.h>
 
-// Chooses the existing next or previous icon for the sheet.
-static const char *paging_icon(unsigned index,unsigned total) {
-    return total==2 && index==1 ? "previous" : "next";
+// Resolve a role from the validated page layout, preserving pre-v4 defaults.
+static unsigned role_icon(const uint8_t *layout,unsigned role,const char *fallback) {
+    if((layout[0]&INCIDENT_CONFIG_VERSION)==4 && layout[role]!=ICON_DEFAULT)return layout[role];
+    return texture_find_icon(fallback);
+}
+
+// Select the matching icon for the current paging direction.
+static unsigned paging_icon(const uint8_t *layout,unsigned index,unsigned total) {
+    return total==2 && index==1 ? role_icon(layout,ICON_PREVIOUS,"previous") : role_icon(layout,ICON_NEXT,"next");
 }
 
 // Reads an RGB triplet from the validated page layout.
@@ -73,14 +79,15 @@ static field battery_percentage(field value) {
 }
 
 // Finds the default status icon for an incident tone.
-static unsigned status_icon(unsigned tone) {
+static unsigned status_icon(const uint8_t *layout,unsigned tone) {
     static const char *const icons[]={"warning","warning","battery-25","alarm","info"};
-    return texture_find_icon(icons[tone]);
+    return tone?role_icon(layout,ICON_UNAVAILABLE+tone-1,icons[tone]):texture_find_icon(icons[0]);
 }
 
 // Uses the incident icon when present and the status icon otherwise.
-static unsigned item_icon(const item *row,unsigned tone) {
-    return row && row->icon<256 ? row->icon : status_icon(tone);
+static unsigned item_icon(const uint8_t *layout,const item *row,unsigned tone) {
+    if(row && (layout[0]&INCIDENT_CONFIG_VERSION)==4 && layout[ICON_DEVICE]!=ICON_DEFAULT)return layout[ICON_DEVICE];
+    return row && row->icon<256 ? row->icon : status_icon(layout,tone);
 }
 
 // Composes the current face for an incident button.
@@ -97,11 +104,11 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
     const unsigned permanent_key=state.bulk_count?0:panel_incidents_bulk_key(layout,data);
     const bool recent_more=!all&&permanent_key==2&&count>1&&panel_incidents_visible_sheet(count,1)+1<count;
     if((recent_more&&button==layout[CFG_BACK])||(all&&!state.bulk_count&&button==panel_incidents_more_button(layout,count))){
-        *view=(button_view){.type=VIEW_ICON,.size=48,.icon=texture_find_icon("next"),.color={74,134,232}};
+        *view=(button_view){.type=VIEW_ICON,.size=48,.icon=role_icon(layout,ICON_MORE,"next"),.color={74,134,232}};
         return view;
     }
     if(button==layout[CFG_BACK]) {
-        *view=(button_view){.type=VIEW_ICON,.size=54,.icon=texture_find_icon("back"),
+        *view=(button_view){.type=VIEW_ICON,.size=54,.icon=role_icon(layout,ICON_BACK,"back"),
                             .color=appearance_color(layout,CFG_BACK_COLOR,(panel_rgb){255,195,141})};
         return view;
     }
@@ -111,44 +118,44 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
     if(!all && button!=permanent_key && !state.bulk_count && !state.detail && !state.permanent_name && button==layout[CFG_NEXT] && count>capacity) {
         const unsigned total=(count+capacity-1)/capacity;
         *view=(button_view){.type=VIEW_ICON,.size=48,
-                            .icon=texture_find_icon(paging_icon(panel_incidents_visible_sheet(count,capacity),total)),.color={145,186,255}};
+                            .icon=paging_icon(layout,panel_incidents_visible_sheet(count,capacity),total),.color={145,186,255}};
         return view;
     }
-    unsigned icon=status_icon(0);
+    unsigned icon=status_icon(layout,0);
     panel_rgb ink=incident_muted;
     field label={0};
     const bool bulk_button=offset && !state.bulk_count && !state.detail && button==layout[CFG_KEYS];
     if(state.bulk_count) {
         if(!state.bulk_pending && !state.bulk_full && button==layout[CFG_KEYS]) {
             label=literal("Bevestigen");
-            icon=texture_find_icon("check");
+            icon=role_icon(layout,ICON_CONFIRM,"check");
             ink=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
         }
     } else if(state.detail || state.permanent_name) {
         const item *row=state.detail&&data?panel_incidents_selected_item(data):NULL;
         if((row || state.permanent_name) && button==layout[CFG_KEYS]) {
             label=literal(state.permanent_name?"Bevestigen":dismiss_label);
-            icon=texture_find_icon("check");
+            icon=role_icon(layout,state.permanent_name?ICON_CONFIRM:ICON_DISMISS,"check");
             ink=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
         } else if(row && row->stable_key && !state.permanent_name &&
                   button==panel_incidents_permanent_button(layout)) {
             label=literal("Nooit meer");
-            icon=texture_find_icon("alarm");
+            icon=role_icon(layout,ICON_PERMANENT,"alarm");
             ink=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
         }
     } else if(button==permanent_key) {
         label=literal("Nooit meer");
-        icon=texture_find_icon("alarm");
+        icon=role_icon(layout,ICON_PERMANENT,"alarm");
         ink=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
     } else if(all) {
         if(count&&button==layout[CFG_KEYS]){
             label=literal("Alles afmelden");
-            icon=texture_find_icon("check");
+            icon=role_icon(layout,ICON_DISMISS,"check");
             ink=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
         }
     } else if(bulk_button) {
         label=literal(dismiss_label);
-        icon=texture_find_icon("check");
+        icon=role_icon(layout,ICON_DISMISS,"check");
         ink=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
     } else {
         const unsigned first=panel_incidents_visible_sheet(count,capacity)*capacity;
@@ -159,18 +166,18 @@ const button_view *panel_incidents_button(unsigned page,unsigned button) {
                 const unsigned group=panel_incidents_group_category(data,index);
                 if(group==RECENT_CATEGORY||group==ALL_CATEGORY){
                     label=group==RECENT_CATEGORY?data->recent_label:literal("Alles");
-                    icon=texture_find_icon(group==RECENT_CATEGORY?"clock":"menu");
+                    icon=group==RECENT_CATEGORY?role_icon(layout,ICON_RECENT,"clock"):role_icon(layout,ICON_ALL,"menu");
                     ink=category_color(4);
                 } else {
                     label=data->categories[group-1];
-                    icon=status_icon(data->tones[group-1]);
+                    icon=status_icon(layout,data->tones[group-1]);
                     ink=category_color(data->tones[group-1]);
                 }
             } else {
                 const item *row=panel_incidents_entry(data,index);
                 if(row) {
                     label=row->name;
-                    icon=item_icon(row,data->tones[row->category]);
+                    icon=item_icon(layout,row,data->tones[row->category]);
                     ink=device_icon_color(data->tones[row->category]);
                 }
             }
@@ -228,14 +235,14 @@ static unsigned overview_tile(main_object *out,unsigned x,unsigned y,unsigned wi
 }
 
 // Composes the detail with the device, room and reading in separate rows.
-static unsigned detail_card(main_object *out,const item *row,field category,field since,unsigned tone,
+static unsigned detail_card(const uint8_t *layout,main_object *out,const item *row,field category,field since,unsigned tone,
                             panel_rgb tile,panel_rgb background,panel_rgb text,panel_rgb muted) {
     unsigned n=0;
     const panel_rgb status=tone==1?category_color(tone):incident_reading;
     object(&out[n++],1,19,16,282,25,INCIDENT_TITLE_SIZE,tone==1?status:text,category);
     n+=card(out+n,19,48,282,174,tile,background);
     object(&out[n],SHARED_MEDIA_ICON,31,76,21,21,21,device_icon_color(tone),(field){0});
-    out[n++].icon=item_icon(row,tone);
+    out[n++].icon=item_icon(layout,row,tone);
     object(&out[n++],INCIDENT_DEVICE_NAME,59,67,230,44,23,text,row->name);
     if(row->note.size) {
         object(&out[n++],1,31,113,258,23,16,muted,row->note);
@@ -262,18 +269,18 @@ static unsigned detail_card(main_object *out,const item *row,field category,fiel
 }
 
 // Render the permanent action beside a main display key on compact panels.
-static unsigned permanent_hint(main_object *out,unsigned key,int y,panel_rgb ink){
+static unsigned permanent_hint(const uint8_t *layout,main_object *out,unsigned key,int y,panel_rgb ink){
     if(!key||key>2)return 0;
     const bool right=key==2;
     object(out,1,right?151:40,y,128,20,14,ink,literal("Nooit meer"));
     out->text_alignment=right?FONT_ALIGN_RIGHT:FONT_ALIGN_LEFT;
     object(out+1,SHARED_MEDIA_ICON,right?281:19,y+1,17,17,17,ink,(field){0});
-    out[1].icon=texture_find_icon("alarm");
+    out[1].icon=role_icon(layout,ICON_PERMANENT,"alarm");
     return 2;
 }
 
 // Renders the same seven-line geometry as the waste overview using incident theme colors.
-static unsigned all_rows(main_object *out,const snapshot *data,panel_rgb background,
+static unsigned all_rows(const uint8_t *layout,main_object *out,const snapshot *data,panel_rgb background,
                          panel_rgb tile,panel_rgb text,bool failed) {
     const unsigned count=panel_incidents_entry_count(data);
     const unsigned sheet=panel_incidents_visible_sheet(count,INCIDENT_ROWS_PER_SHEET);
@@ -290,7 +297,7 @@ static unsigned all_rows(main_object *out,const snapshot *data,panel_rgb backgro
         const unsigned y=52+i*24,tone=data->tones[row->category];
         n+=card(out+n,12,y,296,21,tile,background);
         object(&out[n],SHARED_MEDIA_ICON,21,y+2,17,17,17,device_icon_color(tone),(field){0});
-        out[n++].icon=item_icon(row,tone);
+        out[n++].icon=item_icon(layout,row,tone);
         object(&out[n++],1,47,y,252,21,16,text,row->name);
     }
     if(failed)object(&out[n++],1,12,218,296,20,14,incident_reading,literal("Afmelden niet gelukt"));
@@ -356,7 +363,7 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
         const snapshot *data=state.data;
         const item *row=state.detail&&data?panel_incidents_selected_item(data):NULL;
         if(row){
-            n=detail_card(out,row,data->categories[row->category],data->since_label,data->tones[row->category],
+            n=detail_card(layout,out,row,data->categories[row->category],data->since_label,data->tones[row->category],
                           tile,*background,text,appearance_color(layout,CFG_NOTE_COLOR,incident_muted));
             const unsigned permanent_button=panel_incidents_permanent_button(layout);
             if(row->stable_key && permanent_button<=2){
@@ -365,7 +372,7 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
                 object(&out[n],1,right?124:41,220,152,20,14,action,literal("Nooit meer"));
                 out[n++].text_alignment=right?FONT_ALIGN_RIGHT:FONT_ALIGN_LEFT;
                 object(&out[n],SHARED_MEDIA_ICON,right?280:20,221,17,17,17,action,(field){0});
-                out[n++].icon=texture_find_icon("alarm");
+                out[n++].icon=role_icon(layout,ICON_PERMANENT,"alarm");
             }
             if(state.bulk_failed)
                 object(&out[n++],1,19,212,190,20,14,incident_reading,literal("Afmelden niet gelukt"));
@@ -374,8 +381,8 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
         const unsigned permanent_key=panel_incidents_bulk_key(layout,data);
         const panel_rgb permanent_color=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
         if(data&&state.category==ALL_CATEGORY){
-            n=all_rows(out,data,*background,tile,text,state.bulk_failed);
-            return state.bulk_failed?n:n+permanent_hint(out+n,permanent_key,219,permanent_color);
+            n=all_rows(layout,out,data,*background,tile,text,state.bulk_failed);
+            return state.bulk_failed?n:n+permanent_hint(layout,out+n,permanent_key,219,permanent_color);
         }
         const bool groups=data&&panel_incidents_groups(data);
         const bool recent_list=data&&state.category==RECENT_CATEGORY;
@@ -388,12 +395,12 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
         if(bulk_action) {
             const panel_rgb action=appearance_color(layout,CFG_DISMISS_COLOR,incident_reading);
             object(&out[n],SHARED_MEDIA_ICON,19,20,16,16,16,action,(field){0});
-            out[n++].icon=texture_find_icon("check");
+            out[n++].icon=role_icon(layout,ICON_DISMISS,"check");
             object(&out[n++],1,40,16,183,25,14,action,
                    literal(dismiss_label));
         }
         const bool main_permanent=permanent_key&&permanent_key<=2;
-        if(main_permanent&&!state.bulk_failed)n+=permanent_hint(out+n,permanent_key,17,permanent_color);
+        if(main_permanent&&!state.bulk_failed)n+=permanent_hint(layout,out+n,permanent_key,17,permanent_color);
         if(state.bulk_failed)
             object(&out[n++],1,bulk_action?230:19,16,bulk_action?80:282,25,12,incident_reading,literal("Afmelden niet gelukt"));
         else if(!bulk_action&&!main_permanent)
@@ -430,7 +437,7 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
                     value=match->detail;
                 }
                 const field name=recent_tile?data->recent_label:all_tile?literal("Alles"):groups?data->categories[category-1]:match->name;
-                const unsigned icon=recent_tile?texture_find_icon("clock"):all_tile?texture_find_icon("menu"):item_icon(match,tone);
+                const unsigned icon=recent_tile?role_icon(layout,ICON_RECENT,"clock"):all_tile?role_icon(layout,ICON_ALL,"menu"):item_icon(layout,match,tone);
                 n+=overview_tile(out+n,x,y,width,height,rows>2,tile,*background,text,
                                  icon,name,value,groups,recent_list,tone);
             }
@@ -444,7 +451,7 @@ unsigned panel_incidents_objects(unsigned page,main_object out[INCIDENT_FRAME_OB
             out[n++].text_alignment=FONT_ALIGN_RIGHT;
             if(side_paging) {
                 object(&out[n],SHARED_MEDIA_ICON,226,16,20,20,20,(panel_rgb){145,186,255},(field){0});
-                out[n++].icon=texture_find_icon(paging_icon(index,total));
+                out[n++].icon=paging_icon(layout,index,total);
             }
         }
         return n;

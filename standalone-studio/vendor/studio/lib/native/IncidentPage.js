@@ -17,7 +17,7 @@ const DISMISS_ROUTE='core/incidents/dismiss';
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 // Encodes the incident layout and its display windows for the target firmware.
-function design(panel,template,state,pages,page,firmwareBuild) {
+function design(panel,template,state,pages,page,firmwareBuild,wireIcon) {
   const supportsAll=firmwareBuild>=Pages.INCIDENT_BANNER_BUILD;
   if(panel.incidentBannerMode==='all'&&!supportsAll)throw new Error(Pages.incidentBannerFirmwareError);
   const showAll=supportsAll&&panel.incidentBannerMode!=='urgent';
@@ -29,8 +29,11 @@ function design(panel,template,state,pages,page,firmwareBuild) {
   const look=Pages.templateStyle(template,state);
   const color=value=>Buffer.from(value.slice(1),'hex');
   const customColors=firmwareBuild>=264;
-  const bytes=Buffer.alloc(timed?44:customColors?40:31);
-  const version=timed?3:customColors?2:1;
+  const roles=Pages.incidentIconFields;
+  const overrides=roles.some(({key})=>template.appearance?.[key]);
+  if(overrides&&!(firmwareBuild>=373))throw new Error('Aangepaste storingsiconen vereisen paneelfirmware 0.3.373 of nieuwer.');
+  const bytes=Buffer.alloc(overrides?44+roles.length:timed?44:customColors?40:31);
+  const version=overrides?4:timed?3:customColors?2:1;
   const labelTop=page.buttonLabelPosition==='top';
   if(labelTop&&!(firmwareBuild>=372))throw Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
   bytes.set([version|(showAll?0x80:0)|(labelTop?0x40:0),keys.back,keys.next,pages[0]===page?0:1,keys.select.length,...keys.select]);
@@ -40,6 +43,12 @@ function design(panel,template,state,pages,page,firmwareBuild) {
   if(timed){
     bytes.writeUInt16LE(recent,40);
     bytes.writeUInt16LE(banner??0,42);
+  }
+  if(overrides)for(const [index,{key}] of roles.entries()){
+    const id=template.appearance[key];
+    const code=id?iconCode(wireIcon?wireIcon(id):id):255;
+    if(code<0||id&&code>=255)throw new Error('Controleer de kleuren en iconen van het paginasjabloon.');
+    bytes[44+index]=code;
   }
   return bytes;
 }

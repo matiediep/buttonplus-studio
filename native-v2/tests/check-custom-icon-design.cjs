@@ -25,6 +25,18 @@ const root=path.resolve(__dirname,'..');
   assert.equal((await call('C',interrupted))[4],1);
   assert.deepEqual((await call('G')).subarray(0,4),token);
   assert.deepEqual(decodeIcons(await call('K')),icons);
+  // Stage a custom icon referenced only by record 23, without any screen icon objects.
+  const alerts={version:1,screens:[],modules:[],pageTemplates:[{id:'alerts',name:'Storingen',kind:'incidents',
+   appearance:{batteryIcon:icons[0].id,deviceIcon:'sun'}}],panels:[{id:'p',name:'Panel',count:1,barSlots:[1],
+   pages:[{id:'home',name:'Thuis',screen:null,modules:[],enabled:true,navigation:{3:{page:'page',gesture:'click',templateButton:true}}},
+    {id:'page',name:'Storingen',enabled:true,templateId:'alerts',incidentCategories:['homey:battery'],screen:null,modules:[]}]}]};
+  const hardware=firmware=>({info:{firmware,connectors:[{id:0,type:2},{id:1,type:1}]}});
+  await assert.rejects(compileDesign(alerts,'p',hardware('0.3.372')),/0\.3\.373/);
+  const updated=await compileDesign(alerts,'p',hardware('0.3.373'));
+  const next=Buffer.from('12345679','hex');
+  assert.equal((await call('S',Buffer.concat([next,updated.wire])))[0],0);
+  assert.equal((await call('C',next))[4],0);
+  assert.deepEqual(decodeIcons(await call('K')),[icons[0]]);
   console.log('Native chunked design staging, commit, icon readback, invalid design and disconnect preservation passed.');
  }finally{Icons.setCustom([]);firmware?.kill();fs.rmSync(temp,{recursive:true,force:true});}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

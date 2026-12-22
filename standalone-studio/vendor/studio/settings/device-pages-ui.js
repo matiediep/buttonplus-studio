@@ -1124,6 +1124,7 @@ function bindPageTemplateAppearance(form,item){
   }
   // Render only the selected icon group. Browsing groups does not change the template.
   let selector='',iconFields,weatherControls;
+  if(type==='incidents')iconFields=DevicePages.incidentIconFields;
   if(type==='waste'){
    const names={titleIcon:'Paginatitel',gftIcon:'GFT',pmdIcon:'PMD',paperIcon:'Papier',glassIcon:'Glas',
     textileIcon:'Textiel',restIcon:'Restafval',otherIcon:'Overig',moreIcon:'Meer…',backIcon:'Terug'};
