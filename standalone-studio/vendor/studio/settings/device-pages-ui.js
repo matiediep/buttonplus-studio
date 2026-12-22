@@ -1234,14 +1234,17 @@ function bindPageTemplateAppearance(form,item){
  return read;
 }
 
+/** Prefer the controller’s grid suggestion for new energy pages while preserving saved sources. */
 function energyTemplateEditor(item){
  const manual=(catalog.devices||[]).filter(device=>device.id!==DevicePages.solarId).flatMap(device=>device.capabilities.filter(cap=>
   cap.getable&&cap.type==='number'&&/^(w|kw|mw)$/i.test(cap.units||'')&&device.id+'|'+cap.id!==DevicePages.gridPowerSource)
   .map(cap=>({id:device.id+'|'+cap.id,name:device.name+' · '+cap.title})));
- if(item.gridSource&&!item.automaticGrid&&!manual.some(source=>source.id===item.gridSource))
-  manual.push({id:item.gridSource,name:item.gridSource});
- const current=item.kind==='energy'&&!item.automaticGrid?item.gridSource:(catalog.gridPower||item.automaticGrid)?'automatic':'';
- const choices=[...((catalog.gridPower||item.automaticGrid)?[{id:'automatic',name:studioT('Automatisch via Energie')}]:[]),...manual];
+ const savedManual=!item.automaticGrid&&item.gridSource;
+ if(savedManual&&!manual.some(source=>source.id===savedManual))
+  manual.push({id:savedManual,name:savedManual});
+ const automatic=item.automaticGrid||catalog.gridPower?.gridSource;
+ const current=savedManual||(automatic?'automatic':'');
+ const choices=automatic?[{id:'automatic',name:studioT('Automatisch via Energie')},...manual]:manual;
  const options=templateSourceOptions(choices,current,'Kies een vermogenssensor');
  return `${pageTemplateField('Netvermogensbron',`<select name="grid-source">${options}</select>`)}
   <div data-grid-reverse-control hidden>

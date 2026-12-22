@@ -1302,6 +1302,30 @@ for(const edition of editions){
   pg.navigation={8:{page:'b',gesture:'click'}};
   assert.doesNotMatch(ui.panelObjectControls(),/compose-link-module/);
  });
+ test(edition+' defaults only an unconfigured energy grid to the available controller suggestion',async()=>{
+  const {ui,p,pg}=fixture();
+  Object.assign(ui,{studioLanguage:'nl',showStudioSourceIcons:()=>false,studioSourceController:()=>undefined,
+   controllerConnections:{},catalog:{devices:[]}});
+  await ui.panelDesignAction({},'add');
+  ui.startModulePage({dataset:{value:'energy'},isConnected:true},p,pg);
+  const draft=vm.runInContext('panelDesign.draft.template',ui);
+  const grid=item=>ui.energyTemplateEditor(item).match(/<select name="grid-source">([^]*?)<\/select>/)[1];
+  for(const suggestion of [{gridSource:DevicePages.gridPowerSource},
+   {gridSource:'ha-entity:meter|measure_power.grid',reverseGrid:true},
+   {gridSource:'ha-entity:meter|measure_power.in',exportSource:'ha-entity:meter|measure_power.out'}]){
+   ui.catalog={devices:[],homey:suggestion.gridSource===DevicePages.gridPowerSource,
+    nativeHomeAssistant:suggestion.gridSource!==DevicePages.gridPowerSource,gridPower:suggestion};
+   assert.match(grid(draft),/value="automatic" selected>Automatisch via Energie/);
+   assert.doesNotMatch(ui.energyTemplateEditor(draft),/name="battery-mode"[^]*?value="auto" selected/);
+   const saved={...draft,gridSource:'meter|power',reverseGrid:true};
+   assert.match(grid(saved),/value="meter[|]power" selected/);
+   assert.doesNotMatch(grid(saved),/value="automatic" selected/);
+   ui.catalog.gridPower=null;
+   assert.doesNotMatch(grid(draft),/value="automatic"| selected/);
+   assert.match(grid({...draft,...suggestion,automaticGrid:true}),/value="automatic" selected/);
+  }
+  assert.equal(draft.gridSource,undefined);
+ });
  test(edition+' adds a validated module and its page together, retaining the previous page on failure',async()=>{
   const {ui,p,pg}=fixture();
   ui.newStudioUuid=require('node:crypto').randomUUID;
