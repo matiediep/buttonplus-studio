@@ -268,8 +268,8 @@ function lampLayoutControls(){
       <button type="button" class="small quiet" data-layout-reset>${studioT('Standaard herstellen')}</button></div>
      <p class="configuration-hint" data-layout-help>${studioT('Kies een functie of sleep deze naar een andere knop.')}</p>
      <div data-layout-slots></div>
-     ${pageTemplateField('Startfunctie','<select name="lamp-start"></select>')}
-     <p class="configuration-hint" data-layout-start-hint>${studioT('Ontbreekt de startfunctie, dan opent de eerste beschikbare functie.')}</p>`;
+     ${pageTemplateField('Actieve functie bij pagina openen','<select name="lamp-start"></select>')}
+     <p class="configuration-hint" data-layout-start-hint>${studioT('Is de gekozen functie niet beschikbaar, dan opent de eerste beschikbare functie.')}</p>`;
 }
 
 /** Keep the same field values in the library and in panel design. */

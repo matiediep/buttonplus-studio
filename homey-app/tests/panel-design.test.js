@@ -2140,7 +2140,7 @@ for(const edition of editions){
   assert.match(html(),/data-compose-devices="Lampen"/);
   await ui.panelDesignAction({},'module-tab','actions');
   assert.match(html(),/data-compose-title[^>]*value="Leeshoek"/);
-  for(const text of ['Detailpagina','Actie van de lampknop','Startfunctie','data-layout-slots'])assert.ok(html().includes(text),text);
+  for(const text of ['Detailpagina','Actie van de lampknop','Actieve functie bij pagina openen','data-layout-slots'])assert.ok(html().includes(text),text);
   assert.doesNotMatch(html(),/compose-gestures|data-action="compose-device"/);
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'double'),'Aan / uit');
   assert.equal(ui.moduleKeySummary(p,pg,model,ui.panelPart(p,pg,2),lamp,'longpress'),'Dimmen');
