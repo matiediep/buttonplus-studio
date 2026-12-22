@@ -165,7 +165,12 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
     assert.equal(render().includes('waste:more'),count>rows);
    }
    context.readings[Templates.overflowSource(template)]='pmd';
+   Object.assign(template.appearance,{moreIcon:'snow',backIcon:'clock'});
+   assert.match(render(),/waste:more","Meer…","snow"/);
+   assert.match(render(),/"Terug","clock"/);
    context.subview='waste:more';
+   assert.match(render(),/"Terug","clock"/);
+   assert.doesNotMatch(render(),/"Meer…","snow"/);
    assert.match(render(),new RegExp(`waste-day-${rows}`));
    assert.match(render(),/waste:overview/);
    assert.match(render(),/#112233/);
@@ -198,8 +203,22 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.equal(values.filter(row=>row.raw).length,Templates.rowCount);
    assert.ok(values.some(row=>row.source===Templates.overflowSource({device:id})&&row.raw));
    assert.ok(wire.includes(Buffer.from('Meer')));
+   const categories=['gft','pmd','paper','glass','textile','rest','other'];
+   const fields=['titleIcon',...categories.map(name=>name+'Icon'),'moreIcon','backIcon'];
+   assert.deepEqual(Pages.appearanceIconFields('waste'),fields);
+   const overrides=Object.fromEntries(fields.map(key=>[key,'snow']));
+   assert.throws(()=>validateState({...state,pageTemplates:[{...state.pageTemplates[0],
+    appearance:{glassIcon:'unknown-icon-for-waste'}}]}),/kleuren en iconen/i);
+   for(const largeText of [false,true])for(const page of [0,1]){
+    const template={device:id,largeText,appearance:{titleIcon:'clock',gftIcon:'snow'}};
+    const screen=Templates.elements(template,String,page);
+    assert.equal(screen[0].icon,'clock');
+    const choices=screen[4].options;
+    assert.deepEqual(choices[0],{value:'gft',icon:'snow',color:'#86D696'});
+    assert.ok(choices.slice(1).every(option=>option.svg));
+   }
    const largeTemplate={...state.pageTemplates[0],largeText:true,notificationDays:'both',
-    appearance:{backgroundId:'waste-night',card:'#203040',text:'#FFEECC',off:'#EEDDCC'}};
+    appearance:{...overrides,backgroundId:'waste-night',card:'#203040',text:'#FFEECC',off:'#EEDDCC'}};
    const palette=[...Palette.defaults(),{id:'waste-night',name:'Nachtdonker',color:'#104050'}];
    const largeState=validateState({...state,palette,pageTemplates:[largeTemplate]});
    const restored=validateState(JSON.parse(JSON.stringify(largeState)));
@@ -214,6 +233,8 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    const look=Pages.templateStyle(largeTemplate,restored);
    const largeRows=Templates.elements(largeTemplate,String,0,look);
    const barsLarge=largeRows.filter(element=>element.wasteArtwork&&element.width>90);
+   assert.equal(largeRows[0].icon,'snow');
+   assert.ok(largeRows[4].options.every(choice=>choice.icon==='snow'));
    assert.equal(barsLarge.length,4);
    assert.ok(barsLarge[0].boxHeight>bars[0].boxHeight);
    assert.match(barsLarge[0].options[0].svg,/#203040/);

@@ -1494,11 +1494,13 @@
   ['Navigatie',['backIcon','pageNextIcon','pagePreviousIcon']],
  ].map(([name,keys],index)=>({name,type:String(index),fields:keys.map(key=>({key,name:heatIcons[key][0],icon:heatIcons[key][1]}))}));
  // Keep the sun used for sunshine readings independent of the clear-sky symbol.
+ // The same category keys drive the collection rows and the conditional More button.
+ const wasteIconFields=['titleIcon',...waste.overflowChoices({}).map(({value})=>value+'Icon'),'moreIcon','backIcon'];
  const appearanceIconFields=kind=>kind==='heat'?Object.keys(heatIcons):
   kind==='weather'?[...weather().pageControls.map(tab=>tab.id+'Icon'),
   ...Array.from(new Set(Object.values(weather().icons)),id=>'condition-weather-'+id),
   ...['rain-chance','wind-speed','humidity','uv-index','clear-day','rainfall','pressure','wind-direction','wind-gusts'].map(id=>'metric-weather-'+id)]:
-  kind==='energy'?Object.keys(energyIcons):kind==='media'?mediaIconFields:kind==='cover'?coverIconFields:['waste','charger','detail','list','incidents','pin'].includes(kind)?[]:appearanceIcons;
+  kind==='energy'?Object.keys(energyIcons):kind==='media'?mediaIconFields:kind==='cover'?coverIconFields:kind==='waste'?wasteIconFields:['charger','detail','list','incidents','pin'].includes(kind)?[]:appearanceIcons;
  const appearanceHex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
  const templateAppearance=kind=>Object.hasOwn(appearanceColors,kind);
  /** Resolves template palette references and defaults for the preview and panel. */
@@ -1512,7 +1514,7 @@
    [key,{name:face.name,icon:appearance[key]||face.icon,color:colors[face.color]}]))};
   if(kind==='media'){colors.mediaLayout=template.mediaLayout;colors.mediaControls=!!(template.mediaGestures||template.mediaLayout);}
   if(kind==='media')for(const key of mediaIconFields)if(appearance[key])colors[key]=appearance[key];
-  if(kind==='cover'||kind==='heat')for(const key of appearanceIconFields(kind))if(appearance[key])colors[key]=appearance[key];
+  if(kind==='cover'||kind==='heat'||kind==='waste')for(const key of appearanceIconFields(kind))if(appearance[key])colors[key]=appearance[key];
   return {...lampOverviewStyle,...defaults,...colors,icon:appearance.icon,iconOn:appearance.iconOn,iconOff:appearance.iconOff,
    muted:custom.off||(['list','detail'].includes(kind)?colors.off:palette.templateColor(state,'template-muted')),
    accent:colors.on||defaults.accent,customOff:custom.off,customOn:custom.on,customCardOn:custom.cardOn,customText:custom.text};

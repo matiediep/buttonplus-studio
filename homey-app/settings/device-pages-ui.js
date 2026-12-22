@@ -1124,6 +1124,12 @@ function bindPageTemplateAppearance(form,item){
   }
   // Render only the selected icon group. Browsing groups does not change the template.
   let selector='',iconFields,weatherControls;
+  if(type==='waste'){
+   const names={titleIcon:'Paginatitel',gftIcon:'GFT',pmdIcon:'PMD',paperIcon:'Papier',glassIcon:'Glas',
+    textileIcon:'Textiel',restIcon:'Restafval',otherIcon:'Overig',moreIcon:'Meer…',backIcon:'Terug'};
+   const defaults={titleIcon:WasteTemplates.icon,moreIcon:'next',backIcon:'back'};
+   iconFields=DevicePages.appearanceIconFields(type).map(key=>({key,name:names[key],icon:defaults[key]}));
+  }
   if(['cover','media','heat','weather'].includes(type)){
    const groups=type==='weather'?[{type:'buttons',name:'Knoppen'},{type:'condition',name:'Weerbeeld'},{type:'metric',name:'Meetwaarden'}]:
     DevicePages[type+'IconGroups'];
@@ -1147,7 +1153,7 @@ function bindPageTemplateAppearance(form,item){
    const face=style.energyFaces?.[key];
    const inherited=type==='media'&&(['tvIcon','speakerIcon'].includes(key)?current.icon:
     ['groupButtonIcon','groupBadgeIcon','groupTitleIcon','linkIcon'].includes(key)?current.groupIcon:null);
-   const icon=type==='media'||type==='heat'?current[key]||inherited||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
+   const icon=cover&&type!=='cover'?current[key]||inherited||cover.icon:cover?(cover.device?DevicePages.coverStateIcon(cover.device,cover.id,style):DevicePages.coverControlIcon(cover.id,style)):
     face?.icon||current[key]||(control?control.icon:defaultIcons[type][index]);
    const color=cover?style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
    const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
@@ -1402,8 +1408,8 @@ function wastePagePreview(p,pg,template,compact,interactive){
  const elements=WasteTemplates.elements(template,studioT,showingMore?1:0,look);
  const sources=new Set([moreSource,...elements.map(element=>element.source).filter(Boolean)]);
  const back=DevicePages.layout(p).back||2;
- const entries={[back]:[showingMore?'waste:overview':'back',studioT('Terug'),'back','#FFC38D','icon-only']};
- if(hasMore&&!showingMore)entries[back-1]=[interactive?'waste:more':'',studioT('Meer'),'next',look.off];
+ const entries={[back]:[showingMore?'waste:overview':'back',studioT('Terug'),look.backIcon||'back','#FFC38D','icon-only']};
+ if(hasMore&&!showingMore)entries[back-1]=[interactive?'waste:more':'',studioT('Meer…'),look.moreIcon||'next',look.off];
  return `<div class="device ${compact?'compact':''}" data-device-page-preview
    data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id)}"
    data-device-preview-interactive="${interactive?'true':'false'}" data-waste-more-source="${esc(moreSource)}" data-waste-more="${hasMore}" data-preview-sources="${esc([...sources].join(' '))}">

@@ -2515,7 +2515,7 @@ for(const edition of editions){
    closest:()=>({querySelector:()=>canvas}),querySelector:q=>q==='[data-template-appearance]'?group:
     q==='.compose-apply'?{querySelector:()=>({})}:null};
   ui.document.querySelector=q=>q==='[data-compose-options]'?form:null;
-  Object.assign(ui,{Event,WeatherTemplates:require(file('weather-templates')),
+  Object.assign(ui,{Event,WasteTemplates:require(file('waste-templates')),WeatherTemplates:require(file('weather-templates')),
    ColorPalette:require(file('color-palette')),paletteColorName:c=>c.name,
    palettePickerField:()=>'',openIconPicker:(_,choose)=>choose('snow'),mountDesignKeys(){},
    // Read the same draft and icon defaults as the page being refreshed.

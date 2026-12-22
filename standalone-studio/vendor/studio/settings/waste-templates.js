@@ -72,12 +72,16 @@
   const text=(x,y,w,h,size,color)=>({type:'text',fontFamily:'roboto-condensed',fontPixels:size,color,...box(x,y,w,h)});
   const reading=(id,x,y,w,h,size,color)=>({...text(x,y,w,h,size,color),type:'value',
    source:template.device+'|'+id,showLabel:false,showUnit:false});
-  const options=Object.entries(icons).map(([value,[color,shape]])=>({value,
-   svg:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="${color}">${shape}</g></svg>`}));
+  const options=Object.entries(icons).map(([value,[color,shape]])=>{
+   const selected=template.appearance?.[value+'Icon'];
+   if(selected)return {value,icon:selected,color};
+   return {value,
+    svg:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="${color}">${shape}</g></svg>`};
+  });
   const barSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="${barWidth}" height="${rows.height}" viewBox="0 0 ${barWidth} ${rows.height}"><rect width="${barWidth}" height="${rows.height}" rx="5" fill="${look.card}"/></svg>`;
   const bars=options.map(({value})=>({value,svg:barSvg}));
   return [
-   {type:'icon',icon,...box(12,rows.titleY,23,23)},
+   {type:'icon',icon:template.appearance?.titleIcon||icon,...box(12,rows.titleY,23,23)},
    {...text(41,rows.titleY,266,24,22,look.text),text:panelTitle(translate)},
    ...Array.from({length:rows.count},(_,row)=>{
     const i=page*rows.count+row;
