@@ -143,6 +143,10 @@ Volg de [projectbrede versieafspraken](../AGENTS.md#versienummers-bij-codewijzig
 
 Volg de [SDK- en pakketvalidatie](#homey-apps-sdk-en-validatie). Voor ESLint 10 gebruik je Node.js 22.13+ (22.x) of Node.js 24 of nieuwer. De firmware en de aanvullende integratietests staan in [native-v2](../native-v2).
 
+### Favorietafbeeldingen tijdens gebruik
+
+Na plaatsing bevat de compacte weergave voor live bediening alleen de koppelingen van speler en favoriet naar afbeeldingsnummer 1–255. Homey laat oude editorafbeeldingen en ongeldige koppelingen weg. Zie de [werking van de paneelcache](../Docs/Media-artwork.md#favourite-images-on-demand).
+
 ### Mediagroepen in de voorvertoning
 
 Homey bewaart voor de mediagroepvoorvertoning maximaal één minuut een index met speler-ID’s en mediasystemen. Bij ieder previewverzoek leest Studio de actuele spelers van de betrokken systemen opnieuw. Gelijktijdige indexverversingen delen één Homey-aanvraag. De index staat alleen in werkgeheugen en bewaart geen instellingen, adressen of capabilitywaarden. Bij toevoegen of verplaatsen van een speler kan het tot de volgende indexverversing duren voor deze in de voorvertoning verschijnt. Desktop gebruikt bij een Homey-voorvertoning dezelfde Homey-route.

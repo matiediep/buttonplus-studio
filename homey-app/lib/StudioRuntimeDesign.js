@@ -12,6 +12,16 @@ function buttonActions(buttons) {
     measurements:measurements?.map(value=>value==null?null:true)};
 }
 
+/** Keep only the compiler's player → favourite → slot map, never editor assets. */
+function favoriteReferences(mapping) {
+  if(!mapping||typeof mapping!=='object'||Array.isArray(mapping))return;
+  for(const refs of Object.values(mapping)){
+    if(!refs||typeof refs!=='object'||Array.isArray(refs)||
+      Object.values(refs).some(slot=>!Number.isInteger(slot)||slot<1||slot>255))return;
+  }
+  return mapping;
+}
+
 /** Projects the fields used for live operation and confirmed layout upgrades. */
 function projectRuntimeDesign(entry,id) {
   if(!entry)return entry;
@@ -49,7 +59,8 @@ function projectRuntimeDesign(entry,id) {
       .map(({id,name})=>({id,name})),
   };
   const runtimeNative=native&&{
-    favoriteArtwork:native.favoriteArtwork,token:native.token,pageCount:native.pageCount,values:native.values,switches:native.switches,
+    favoriteArtwork:favoriteReferences(native.favoriteArtwork),
+    token:native.token,pageCount:native.pageCount,values:native.values,switches:native.switches,
     audioLayout:native.audioLayout,foreignController:native.foreignController,configurationRevision:native.configurationRevision,
     sortedCoverPresets:native.sortedCoverPresets,localPageRoutes:native.localPageRoutes,ntpClock:native.ntpClock,
     sections:Object.hasOwn(native.sections||{},'0b0000')?{'0b0000':true}:undefined,
