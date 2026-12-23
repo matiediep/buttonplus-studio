@@ -253,7 +253,7 @@ async function loadActionChoices(session){
 
 /** Open the search field immediately, even when the action list is still loading. */
 function showDevicePicker(session) {
- const {choices, title, reading, deviceOnly} = session;
+ const {choices, title, reading} = session;
  const variableId = DisplayModel.VARIABLE_SOURCE_ID;
  const zoneOptions=session.loading?'':deviceZoneOptions(choices,session.actionData);
  devicePickerSession = {...session, shown:[], limit:deviceChoicePageSize};

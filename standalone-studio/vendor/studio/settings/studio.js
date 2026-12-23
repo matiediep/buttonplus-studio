@@ -1930,7 +1930,6 @@ function showObjectGroup(group){
 
 }
 
-function options(arr,current){return arr.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled||handleTemplateBackClick(e,b))return;const a=b.dataset.action,v=b.dataset.value;
  if(editor?.inlineKey&&b.closest('#app')&&(!b.closest('.compose-inspector')||b.closest('.compose-panel-options'))&&
     !a.startsWith('compose-')&&!b.closest('.compose-foot,.default-button-preview')){
