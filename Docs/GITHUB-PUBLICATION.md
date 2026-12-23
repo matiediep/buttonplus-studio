@@ -15,6 +15,12 @@ For every Desktop release, including each beta, put **Download Desktop** and the
 
 Use the uploaded assets’ `browser_download_url` values for that exact tag. After publishing, check the [release list](https://github.com/matiediep/buttonplus-studio/releases) with **Assets** collapsed. Verify that each link downloads the matching file for that version.
 
+## Direct Home Assistant downloads
+
+For every [Home Assistant release](https://github.com/matiediep/buttonplus-studio-home-assistant/releases), put a bold download link above the changelog. Include the version, beta or stable channel and ZIP format in the label. Use the exact release asset URL for `ButtonPlus-Studio-Home-Assistant.zip`.
+
+During the open beta, also put the current beta ZIP link above the stable download on the release GitHub marks **Latest**. Refresh that link with each beta and remove it when the beta ends. Keep the stable download clearly labelled. Verify both entry points with **Assets** collapsed and check the ZIP checksum and integration manifest version.
+
 ## Historical releases
 
 On 30 November 2026, a complete prerelease was published in the private repository [matiediep/buttonplus-alternative-firmware-homey-standalone](https://github.com/matiediep/buttonplus-alternative-firmware-homey-standalone).
