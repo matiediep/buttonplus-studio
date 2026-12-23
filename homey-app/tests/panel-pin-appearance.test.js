@@ -31,6 +31,12 @@ function setup(root){
 }
 
 for(const root of editions){
+ test(root+' places the PIN length selector directly above the credential columns',()=>{
+  const {context,panel}=setup(root);
+  const html=context.panelPinSettings(panel);
+  assert.equal(html.match(/name="pin-length"/g)?.length,1);
+  assert.match(html,/data-panel-pin-preview[^]*<\/fieldset>\s*<label class="field"><span>Aantal cijfers per pincode<\/span><select name="pin-length" required>[^]*?<\/select><\/label>\s*<div class="panel-pin-table"><table>/);
+ });
  test(root+' saves a panel PIN appearance before the first link and encodes the same preview for hardware',()=>{
   const {context,state,panel,entry,legacy,form,values}=setup(root);
   const old=structuredClone(legacy);

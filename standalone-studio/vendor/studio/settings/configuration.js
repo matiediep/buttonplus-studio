@@ -1011,10 +1011,10 @@ function panelPinSettings(p){
  const lengths=DevicePages.pinLengths.map(value=>`<option value="${value}" ${value===length?'selected':''}>${value}</option>`).join('');
  return configurationCard(iconImage('lock'),studioT('Pincodes beheren'),studioT('Gebruik dezelfde pincodes voor de beveiligde verbindingen van dit paneel.'),`
   <form data-panel-pin-form>
-   ${pageTemplateField('Aantal cijfers per pincode',`<select name="pin-length" required>${lengths}</select>`)}
    ${pageTemplateField('Schermtekst',`<input name="instruction" maxlength="80"
     value="${esc(config?.instruction||'')}" placeholder="${esc(studioT('Voer je pincode in'))}">`)}
    ${panelPinAppearance(p,length)}
+   ${pageTemplateField('Aantal cijfers per pincode',`<select name="pin-length" required>${lengths}</select>`)}
    <div class="panel-pin-table"><table>
     <thead><tr><th scope="col">${studioT('Naam')}</th><th scope="col">${studioT('Pincode')}</th>
       <th scope="col">${studioT('Lengte')}</th><th scope="col"><span class="sr-only">${studioT('Acties')}</span></th></tr></thead>
