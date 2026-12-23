@@ -307,5 +307,10 @@
     "en": "Firmware 0.3.381 adds a white charge target marker and a battery ring that turns green at the target. Deploy the car page again.",
     "nl": "Firmware 0.3.381 toont een witte doelstreep en kleurt de accuring groen bij het laaddoel. Plaats de autopagina opnieuw.",
     "fr": "Le micrologiciel 0.3.381 marque la limite de charge en blanc. La jauge devient verte à cette limite. Déployez à nouveau la page Auto."
+  },
+  "0.1.773": {
+    "en": "Re-deploy with firmware 0.3.383 to load favorite images on demand. The panel caches up to 16 images in memory.",
+    "nl": "Plaats het ontwerp opnieuw met firmware 0.3.383 om favorietafbeeldingen op aanvraag te laden. Het paneel bewaart maximaal 16 afbeeldingen in het werkgeheugen.",
+    "fr": "Déployez à nouveau le design avec le micrologiciel 0.3.383 pour charger les images des favoris à la demande. Le panneau conserve jusqu’à 16 images en mémoire."
   }
 }
