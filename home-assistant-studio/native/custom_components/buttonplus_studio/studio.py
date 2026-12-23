@@ -396,7 +396,7 @@ class Studio:
     def binding_sources(row):
         source = row.get("source")
         media = row.get("valueMedia") or {}
-        reference = (media.get("meter") or {}).get("reference")
+        reference = row.get("carGoal") or (media.get("meter") or {}).get("reference")
         return source, reference
 
     @callback

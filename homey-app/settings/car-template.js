@@ -128,14 +128,29 @@
   const first=levels.findIndex(level=>level>current);
   return levels[((first<0?0:first)+steps-1)%levels.length];
  }
- /** Use the reported goal, including fractional limits, before a writable fallback. */
+ /** Bind to a real reading on this vehicle, never to a Flow card identifier. */
+ function targetReading(t){
+  const reported=t.fields?.goal;
+  const fraction=reported==='@goal';
+  const id=fraction?'charge_limit':reported||(
+   targetSource(t.target?.source,t.device?.startsWith('ha-device:'))?t.target.source:null);
+  return id?{carGoal:t.device+'|'+id,...(fraction?{carFraction:true}:{})}:{};
+ }
+ /** Normalise valid numeric readings and enum percentages. */
+ function targetPercent(value,fraction){
+  if(typeof value==='string'&&/^\d+(?:\.\d+)?$/.test(value))value=Number(value);
+  if(!Number.isFinite(value)||value<0||value>(fraction?1:100))return;
+  return Math.round(value*(fraction?100:1));
+ }
+ /** Restore the measured target after the temporary selection expires. */
+ function targetCaption(key,value){
+  const goal=targetPercent(value,key.carFraction);
+  return goal===undefined?key.carLabel:goal+'%';
+ }
+ /** Use the same reading as the confirmed button caption. */
  function currentTarget(t,read){
-  const goal=t.fields?.goal;
-  const fraction=goal==='@goal';
-  const reported=goal?read(fraction?'charge_limit':goal):undefined;
-  const value=reported??read(t.target.source);
-  if(value==null||value===''||!Number.isFinite(Number(value)))return;
-  return fraction&&reported!=null?Math.round(value*100):Number(value);
+  const {carGoal,carFraction}=targetReading(t);
+  if(carGoal)return targetPercent(read(carGoal.split('|')[1]),carFraction);
  }
  /** Identify the transient button caption in the confirmed layout. */
  const choiceSource=t=>'studio-car|choice:'+t.device;
@@ -243,7 +258,7 @@
   if(detail(t))list.push({button:wide?first+2:last+1,gesture:nav,view:'charge',name:'Laaddetails',icon:'charging',color:'#89D7FF'});
   if(legacy)list.push(...targetKeys(slots,t.target));
   else if(wide&&t.target)list.push({button:slots[2]*2+1,gesture:'click',role:'target',
-   levels:[...t.target.levels].sort((a,b)=>a-b),source:choiceSource(t),
+   levels:[...t.target.levels].sort((a,b)=>a-b),source:choiceSource(t),...targetReading(t),
    name:'Laaddoel',icon:'battery-charging',color:'#FFD284'});
   list.push({button:last+2,gesture:nav,back:true,name:'Terug',icon:'back',color:'#FFC38D'});
   for(const key of list)if(key.role==='heat'||key.role==='charge')
@@ -334,5 +349,5 @@
   return (m[1]==='goal'?['charge_limit']:m[1]==='home'?['measure_latitude','measure_longitude']:['text_end_charge_time','onoff_charging','onoff_connector'])
    .map(id=>m[2]+'|'+id);
  }
- return {choiceSource,currentTarget,nextTarget,dependencies,describe,valid,cardRole,limitCard,targetCard,keys,elements,detail};
+ return {choiceSource,targetCaption,currentTarget,nextTarget,dependencies,describe,valid,cardRole,limitCard,targetCard,keys,elements,detail};
 });

@@ -211,6 +211,7 @@ test('One cycle button on the third bar preserves Back and binds the live choice
    assert.equal(Pages.check(state),'');
    const result=await compileDesign(state,panel.id,{info:{firmware:'0.3.379',connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]}});
    assert.deepEqual(result.values.filter(v=>v.carLabel).map(v=>v.source),goals.map(k=>k.source));
+   assert.deepEqual(result.values.filter(v=>v.carLabel).map(v=>v.carGoal),goals.map(()=>'ev|measure_max_soc'));
   }
  }
 });
@@ -290,7 +291,7 @@ test('Homey shows every choice but only writes a changed, still supported limit 
   const settings={get:()=>({p:{active:true,state,native:{values:[{source:car.choiceSource(t),carLabel:'Laaddoel'}]}}})};
   const input=new PanelInput({homey:{settings},app:{api},log:()=>{}},{});
   const d={getData:()=>({id:'p'}),getSettings:()=>({connect0Type:2}),bindings:{
-   setValue:(_,cap)=>labels.push(cap.value),enqueueSource:async()=>{}}};
+   values:new Map([['ev|measure_max_soc',{value:100}]]),setValue:(_,cap)=>labels.push(cap.value),enqueueSource:async()=>{}}};
   const press=async(event='click')=>{
    await input.dispatchButton(d,{id:'p',idx:6,event,page:1});
    await flush();
@@ -322,4 +323,33 @@ test('Homey shows every choice but only writes a changed, still supported limit 
   await flush();
   assert.equal(writes.length,1);
  }
+});
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ const Pages=require(root+'/settings/device-pages'),car=Pages.car;
+ test(root+' goal captions follow measurements, including fractional and missing values',()=>{
+  assert.equal(car.targetCaption({carLabel:'Doel'},80),'80%');
+  assert.equal(car.targetCaption({carLabel:'Doel',carFraction:true},.9),'90%');
+  for(const value of [null,undefined,'',false,120])assert.equal(car.targetCaption({carLabel:'Doel'},value),'Doel');
+ });
+}
+
+test('Homey keeps the Audi and Mercedes readings separate and restores feedback after a choice',async()=>{
+ const Bindings=require('../lib/StudioBindings'),sent=[];
+ const bindings=new Bindings({nativeId:'p',page:1,getData:()=>({id:'p'}),
+  homey:{app:{runtime:{native:{value:async(_panel,id,text)=>sent.push([id,text])}}}},error:assert.fail});
+ const audi={id:1,source:'studio-car|choice:a',raw:true,carLabel:'Laaddoel',carGoal:'a|measure_charge_target_num'};
+ const mercedes={...audi,id:2,source:'studio-car|choice:b',carGoal:'b|measure_max_soc'};
+ const snapshot={native:{values:[audi,mercedes],switches:[]}};
+ const change=(source,value)=>{
+  bindings.setValue(source,{value});
+  return bindings.renderNative(snapshot,false,()=>true,false,null,new Set([source]));
+ };
+ await change(audi.carGoal,80);
+ await change(mercedes.carGoal,100);
+ await change(audi.source,'90%');
+ await change(audi.carGoal,70);
+ await change(audi.source,'Laaddoel');
+ await change(audi.carGoal,null);
+ assert.deepEqual(sent,[[1,'80%'],[2,'100%'],[1,'90%'],[1,'70%'],[1,'Laaddoel']]);
 });

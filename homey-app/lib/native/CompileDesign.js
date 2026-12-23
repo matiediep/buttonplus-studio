@@ -982,11 +982,11 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         }
       }
     }
-    if(energy)for(const {button,gesture,icon,color,glyph,buttonCaption,role,source} of energy.keys){
+    if(energy)for(const {button,gesture,icon,color,glyph,buttonCaption,role,source,carGoal,carFraction} of energy.keys){
       if(button<=2||gesture!=='click')continue;
       const {iconY,iconHeight,iconSize}=DevicePages.mediaControlLayout;
       if(buttonCaption){
-        const valueId=role==='target'?binding(source,{raw:true,carLabel:buttonCaption}):undefined;
+        const valueId=role==='target'?binding(source,{raw:true,carLabel:buttonCaption,...(carGoal?{carGoal}:{}),...(carFraction?{carFraction}:{})}):undefined;
         views[button]=templateKey(buttonCaption,wireIcon(icon),color,'#F3F7F8',48,valueId);
         continue;
       }

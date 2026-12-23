@@ -168,9 +168,11 @@ class StudioPanelInput {
     const load=()=>devices.getDevice({id,$cache:false,$updateCache:false});
     const same=previous?.source===t.target.source;
     if(previous&&previous.panel!==message.id)previous.reset();
-    const observed=same?undefined:car.currentTarget(t,cap=>d.bindings?.values?.get(id+'|'+cap)?.value);
-    const start=same?previous.level:observed!=null?Promise.resolve(observed):
-      load().then(device=>car.currentTarget(t,cap=>device.capabilitiesObj?.[cap]?.value));
+    // Only the first press reads Homey. Repeated presses continue the same pending selection.
+    const start=same?previous.level:load().then(device=>{
+      if(device.available===false)throw Error('Auto niet beschikbaar.');
+      return car.currentTarget(t,cap=>device.capabilitiesObj?.[cap]?.value);
+    });
     const level=start.then(value=>car.nextTarget(key.levels,value,steps));
     const pending={source:t.target.source,panel:message.id,level,reset:()=>show(key.name)};
     this.carTargets.set(id,pending);

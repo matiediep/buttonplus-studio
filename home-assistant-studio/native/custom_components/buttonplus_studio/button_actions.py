@@ -335,7 +335,8 @@ class ButtonActions:
         if previous and previous["source"] == source:
             current = previous["value"]
         else:
-            _, cap = self.studio.devices.reading(device + "|" + source)
+            goal = vehicle.get("fields", {}).get("goal") or source
+            _, cap = self.studio.devices.reading(device + "|" + goal)
             current = (cap or {}).get("value")
         levels = sorted(levels)
         first = next((i for i, n in enumerate(levels) if isinstance(current, (int, float)) and n > current), 0)

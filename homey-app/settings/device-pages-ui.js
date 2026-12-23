@@ -1447,12 +1447,16 @@ function carPagePreview(p,pg,template,compact,interactive){
  const detail=interactive&&DevicePages.car.detail(template)&&activePreviewSubview(p,pg)==='car:charge';
  const elements=DevicePages.car.elements(template,studioT,detail,look,p);
  const keys=DevicePages.car.keys(p,template);
+ const goal=keys.find(k=>k.role==='target')?.carGoal;
  const entries={};
  for(const key of keys)if(key.button>2&&key.gesture==='click'){
   const action=key.back?'back':key.view?'car:charge':key.role==='target'?'car:target':catalog.homey?key.action:'';
-  entries[key.button]=[action,studioT(key.name),key.icon,key.color,key.back?'icon-only':undefined,undefined,look.text];
+  const pending=key.role==='target'&&carPreviewTargets.get(template);
+  const label=pending?pending.level+'%':key.carGoal?DevicePages.car.targetCaption({...key,carLabel:studioT(key.name)},
+   capabilityFor({source:key.carGoal})?.value):studioT(key.name);
+  entries[key.button]=[action,label,key.icon,key.color,key.back?'icon-only':undefined,undefined,look.text];
  }
- const sources=[...new Set(elements.map(e=>e.source).filter(Boolean))];
+ const sources=[...new Set([...elements.map(e=>e.source),goal].filter(Boolean))];
  return `<div class="device ${compact?'compact':''}"${displayPreviewRgbAttribute(p)} data-device-page-preview
   data-device-preview-panel="${esc(p.id||'')}" data-device-preview-page="${esc(pg.id||'')}" data-label-position="${esc(pg.buttonLabelPosition||'')}"
   data-device-preview-interactive="${interactive?'true':'false'}" data-preview-sources="${esc(sources.join(' '))}">
@@ -3070,7 +3074,9 @@ async function navigateDevicePagePreview(action,button,shortcut){
   if(caption)caption.textContent=level+'%';
   const timer=setTimeout(()=>{
    carPreviewTargets.delete(t);
-   if(caption)caption.textContent=studioT(key.name);
+   const label=car.targetCaption({...key,carLabel:studioT(key.name)},key.carGoal&&capabilityFor({source:key.carGoal})?.value);
+   if(caption)caption.textContent=label;
+   if(caption&&!caption.isConnected)render();
   },5000);
   carPreviewTargets.set(t,{level,timer});
   return toast(studioT('Laaddoel')+' '+level+'% · '+studioT('Voorbeeld'));
