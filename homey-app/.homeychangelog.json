@@ -322,5 +322,10 @@
     "en": "The car overview shows charging power below the battery ring and a dash at zero. Warnings use the full bottom row. Deploy the page again.",
     "nl": "Het auto-overzicht toont het laadvermogen onder de accuring en een streepje bij nul. Waarschuwingen krijgen de hele onderste regel. Plaats de pagina opnieuw.",
     "fr": "La puissance de charge apparaît sous l’anneau de batterie, avec un tiret à zéro. Les alertes occupent toute la ligne du bas. Déployez à nouveau la page."
+  },
+  "0.1.776": {
+    "en": "When choosing a car, the panel preview appears only on the left.",
+    "nl": "Bij het kiezen van een auto staat het paneelvoorbeeld alleen links.",
+    "fr": "Lors du choix de la voiture, l’aperçu du panneau apparaît uniquement à gauche."
   }
 }
