@@ -3061,6 +3061,7 @@
   "Knopactie": "Button action",
   "Tekst en iconen op het knopscherm laten mee oplichten": "Highlight text and icons on the button display",
   "Ook het label en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.": "The label and inline icons also use the highlight colour for 0.6 seconds. Requires panel firmware 0.3.119 or later.",
+  "Links of rechts schakelt ook Meerdere regels in.": "Left or right also enables wrapping.",
   "Tekstuitlijning": "Text alignment",
   "Object dupliceren": "Duplicate object",
   "Object naar achteren": "Send object backward",

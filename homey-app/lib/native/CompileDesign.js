@@ -624,7 +624,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     }
     if (selected || e.type === 'mediaMap') {
       const media = selected || e;
-      const alignedText=['center','left'].includes(e.textAlign)&&!media.weather&&!media.meter&&
+      const alignedText=['center','left','right'].includes(e.textAlign)&&!media.weather&&!media.meter&&
         [...media.options,media.fallback].every(choice=>choice.hidden||choice.mode==='text');
       const ring=firmwareBuild>=380 && media.meter?.style==='ring';
       const position=firmwareBuild>=162 && media.meter?.style==='target-marker';

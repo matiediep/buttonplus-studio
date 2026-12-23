@@ -2270,6 +2270,29 @@ for(const edition of editions){
   assert.match(inspect(),/data-default-section="objects" >Voorbeeld/);
   assert.equal(inspect().match(/Voorbeeld/g).length,1);
  });
+ test(edition+' offers a separate alignment section for free text with or without fitting',()=>{
+  const {ui}=fixture(),studio=readFileSync(file('studio'),'utf8');
+  vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
+  vm.runInContext(studio.slice(studio.indexOf('function readingAlignmentField'),studio.indexOf('function screenElementPosition'))+
+    studio.slice(studio.indexOf('function screenTextFields'),studio.indexOf('function screenIconFields')),ui);
+  const blank=()=>'';
+  Object.assign(ui,{editor:{},objectTextIconFields:blank,designColorField:blank,textFitFields:blank,
+   elementUnderlineField:blank,elementFontField:blank,textFontFields:blank,DisplayModel,
+   actionOption:(id,label,current)=>label+(id===current?'*':''),
+   screenEditorSections:(_id,fields)=>fields});
+  for(const textAlign of [undefined,'left','center','right']){
+   const text={type:'text',text:'Keuken',textAlign};
+   for(const [fields,attr,fallback] of [[ui.screenTextFields(text),'data-prop','left'],[ui.freeSelectedFields(text,0),'data-object-field','center']]){
+    const html=String(fields);
+    assert.match(html,/Tekstopmaak[\s\S]*alignment,Tekstuitlijning/);
+    assert.ok(html.includes(attr+'="textAlign"'));
+    assert.ok(html.includes(({left:'Links',center:'Midden',right:'Rechts'})[textAlign||fallback]+'*'));
+   }
+   ui.ensureButtonTextFit(text);
+   if(!textAlign||textAlign==='center')assert.equal(text.textFit,undefined);
+   else assert.equal(text.textFit.mode,'wrap');
+  }
+ });
  test(edition+' separates value settings and formatting on displays and free buttons',()=>{
   const {ui}=fixture();
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
@@ -2291,6 +2314,7 @@ for(const edition of editions){
    assert.match(content,/Waarde-instellingenSOURCE[^]*kW/);
    assert.doesNotMatch(content,/Afronding|Waardeweergave/);
    assert.match(style,/Waardeopmaak[^]*Afronding[^]*Waardeweergave[^]*Tekstopmaak/);
+   assert.match(style,/Tekstopmaak[^]*Tekstuitlijning/);
    assert.match(style,mode==='screen'?/data-prop="rounding"/:/data-object-field="decimals"/);
    const mqtt=render({...value,source:'mqtt'});
    assert.match(mqtt,/Waardeopmaak[^]*Afronding/);
