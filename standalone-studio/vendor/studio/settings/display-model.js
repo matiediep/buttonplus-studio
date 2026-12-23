@@ -453,12 +453,10 @@
     }
     function groupDrag(axis,dimension,limit) {
       const start=bounds[axis],size=bounds[dimension];
-      const track=dragAxis(start,size,limit,targets.map(box=>[box[axis],box[dimension]]),{
+      return dragAxis(start,size,limit,targets.map(box=>[box[axis],box[dimension]]),{
         min:Math.min(start,Math.min(0,limit-size)),
         max:Math.max(start,Math.max(0,limit-size)),
       });
-      return (movement,extent)=>movement ? track(movement,extent) :
-        {position:start,guide:start===Math.round((limit-size)/2)?limit/2:null};
     }
     const horizontal=groupDrag('x','width',WIDTH),vertical=groupDrag('y','height',HEIGHT);
     return (dx,dy,viewport)=>{
@@ -530,33 +528,43 @@
     return neighbours.flatMap(([start,length])=>
       [start,start+length/2,start+length].filter(guide=>guide>=0&&guide<=limit));
   }
+  // Index alignments once per gesture. Moving uses physical panel pixels, independent of preview zoom.
   function dragAxis(start,size,limit,neighbours,{min=0,max=limit-size}={}) {
     const end=limit-size;
-    const center=Math.round(end/2);
     const offsets=[0,size/2,size];
-    const targets=[{position:0,guide:0},{position:end,guide:limit},{position:center,guide:limit/2}];
+    const guides=new Map();
     for (const guide of neighbourGuides(limit,neighbours)) {
-      for (const offset of offsets) targets.push({position:guide-offset,guide});
+      for (const offset of offsets) {
+        const position=Math.round(guide-offset);
+        if (!guides.has(position)||position===guide-offset) guides.set(position,guide);
+      }
     }
-    const drag=snapAxis(start,limit,min,max,targets,true);
+    guides.set(end,limit);
+    guides.set(0,0);
+    guides.set(Math.round(end/2),limit/2);
+    let position=start,previous=start;
     return (movement,extent)=>{
-      const result=drag(movement,extent);
-      if (result.position===center) result.guide=limit/2;
-      else if (result.position===0) result.guide=0;
-      else if (result.position===end) result.guide=limit;
-      return result;
+      const raw=movement ? Math.max(min,Math.min(max,start+movement*limit/extent)) : start;
+      // Leave a guide as soon as the pointer has travelled one panel pixel.
+      // A slow step across the release point must not skip the adjacent pixel.
+      if (raw!==previous) {
+        const delta=raw-position;
+        if (!guides.has(position)||Math.abs(delta)>=1) {
+          const next=Math.round(raw);
+          position=Math.abs(raw-previous)<=1 && Math.abs(next-position)>1
+            ? position+Math.sign(delta) : next;
+        }
+        previous=raw;
+      }
+      return {position,guide:guides.get(position)??null};
     };
   }
-  function snapAxis(start,limit,min,max,targets,stopAtBounds=false) {
+  // Resizing retains its larger capture area for corners and fitted text dimensions.
+  function snapAxis(start,limit,min,max,targets) {
     const candidates=targets.filter(target=>target.position>=min&&target.position<=max);
     let held;
     return (movement,extent)=>{
       const raw=start+movement*limit/extent;
-      if (stopAtBounds&&(raw<=min||raw>=max)) {
-        const position=raw<=min?min:max;
-        held=candidates.find(target=>target.position===position);
-        return {position,guide:held?.guide??null};
-      }
       const distance=target=>Math.abs(target.position-raw)*extent/limit;
       // The wider release radius keeps the guide steady during small pointer movements.
       if (held && distance(held)>10) held=undefined;

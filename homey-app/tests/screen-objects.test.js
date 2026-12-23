@@ -495,20 +495,50 @@ for(const root of alignmentEditors){
    }
   }
  });
- test(root+': baseline takes precedence, holds and releases at either canvas scale',()=>{
+ test(root+': the blue baseline follows exact placement without pulling the text away from adjacent pixels',()=>{
   for(const button of [true,false]){
    const height=button?80:240;
    const track=context.baselineMagnet(boxes[0],[boxes[1]],height,button);
    let active;
    const guide={classList:{toggle:(name,on)=>{active=on;}}};
-   for(const dy of [3,12,16]){
-    const result={geometry:{y:7},changes:[{y:7}],guideY:null};
-    track(result,dy,{height:height*2},guide);
-    assert.equal(active,dy!==16);
+   for(const y of [8,9,10,11,10,9,8]){
+    const result={geometry:{y},changes:[{y:y*100/height}],guideY:null};
+    track(result,guide);
+    assert.equal(active,y===10);
     assert.equal(result.guideY,active?31*100/height:null);
-    assert.equal(button?result.geometry.y:result.changes[0].y,active?(button?10:4.1667):7);
+    assert.equal(button?result.geometry.y:result.changes[0].y,button?y:y*100/height);
    }
   }
+ });
+ test(root+': each pixel remains reachable past dense guides, including the first pixel at the edge',()=>{
+  for(const scale of [1,1.5,2,4]){
+   const viewport={width:160*scale,height:80*scale};
+   const drag=DisplayModel.buttonLayoutGesture({x:0,y:9,width:20,height:12},[{x:30,y:10,width:20,height:12}]);
+   for(const dx of [...Array.from({length:141},(_,i)=>i),...Array.from({length:141},(_,i)=>140-i)]){
+    const {geometry,guideX}=drag(dx*scale,0,viewport);
+    assert.deepEqual(geometry,{x:dx,y:9});
+    if(dx===10)assert.equal(guideX,30/1.6);
+   }
+   const first={type:'icon',x:0,y:10,width:12.5,boxHeight:20};
+   const second={...first,x:25};
+   for(const members of [[first],[first,second]]){
+    const group=DisplayModel.screenSelectionGesture(members,[{...first,x:50,y:10.4167}]);
+    for(let dx=0;dx<=180;dx++){
+     const {changes}=group(dx*scale,0,{width:320*scale,height:240*scale});
+     members.forEach((element,index)=>{
+      const box=DisplayModel.screenRectangle({...element,...changes[index]});
+      assert.equal(box.x,dx+80*index);
+      assert.equal(box.y,24);
+     });
+    }
+   }
+  }
+ });
+ test(root+': a guide damps small movements then releases by one pixel in either direction',()=>{
+  const move=DisplayModel.buttonLayoutGesture({x:60,y:30,width:20,height:20},[]);
+  const viewport={width:320,height:160};
+  const x=dx=>move(dx,0,viewport).geometry.x;
+  assert.deepEqual([18,20,21.5,22,24,20,18.5,18,16,0].map(x),[69,70,70,71,72,70,70,69,68,60]);
  });
  test(root+': fixed-size live readings keep their baseline when descenders appear',()=>{
   const metrics={measureText:value=>({actualBoundingBoxAscent:15,actualBoundingBoxDescent:value.includes('g')?4:0,
