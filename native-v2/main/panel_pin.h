@@ -11,6 +11,8 @@ enum { PANEL_PIN_OBJECTS = 13, PANEL_PIN_SLOT = 244 };
 bool panel_pin_valid_routes(const uint8_t *data, size_t size, unsigned page, unsigned count);
 bool panel_pin_route(uint8_t page, uint8_t button, int gesture, uint32_t now);
 bool panel_pin_active(void);
+// Reports whether the current PIN session requests red LEDs.
+bool panel_pin_attention(void);
 unsigned panel_pin_generation(void);
 unsigned panel_pin_lockout_seconds(void);
 void panel_pin_tick(uint32_t now);

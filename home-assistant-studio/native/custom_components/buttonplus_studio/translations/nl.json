@@ -190,6 +190,10 @@
         "instruction": {
           "name": "Schermtekst"
         },
+        "attention": {
+          "name": "Aandachtsmelding",
+          "description": "Rood looplicht tot de juiste pincode, zonder tijdslimiet of annuleren."
+        },
         "allow_cancel": {
           "name": "Annuleren toestaan"
         }

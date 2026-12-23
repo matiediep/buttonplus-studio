@@ -3192,14 +3192,14 @@
           "fr": "Ouvrir l’écran PIN"
         },
         "titleFormatted": {
-          "en": "Open PIN screen [[title]] for [[seconds]] seconds with PINs [[codes]] (request [[request_id]], icon [[icon]], prompt [[instruction]], allow cancellation [[allow_cancel]], lock for [[lockout_minutes]] min after [[attempts]] failed attempts)",
-          "nl": "Open PIN-scherm [[title]] gedurende [[seconds]] seconden met pincodes [[codes]] (aanvraag [[request_id]], icoon [[icon]], schermtekst [[instruction]], annuleren toestaan [[allow_cancel]], blokkeer [[lockout_minutes]] min na [[attempts]] foute pogingen)",
-          "fr": "Ouvrir l’écran PIN [[title]] pendant [[seconds]] secondes avec les codes [[codes]] (demande [[request_id]], icône [[icon]], texte [[instruction]], autoriser l’annulation [[allow_cancel]], bloquer pendant [[lockout_minutes]] min après [[attempts]] essais incorrects)"
+          "en": "Open PIN screen [[title]] for [[seconds]] seconds with PINs [[codes]] (request [[request_id]], icon [[icon]], prompt [[instruction]], allow cancellation [[allow_cancel]], attention alert [[attention]], lock for [[lockout_minutes]] min after [[attempts]] failed attempts)",
+          "nl": "Open PIN-scherm [[title]] gedurende [[seconds]] seconden met pincodes [[codes]] (aanvraag [[request_id]], icoon [[icon]], schermtekst [[instruction]], annuleren toestaan [[allow_cancel]], aandachtsmelding [[attention]], blokkeer [[lockout_minutes]] min na [[attempts]] foute pogingen)",
+          "fr": "Ouvrir l’écran PIN [[title]] pendant [[seconds]] secondes avec les codes [[codes]] (demande [[request_id]], icône [[icon]], texte [[instruction]], autoriser l’annulation [[allow_cancel]], alerte lumineuse [[attention]], bloquer pendant [[lockout_minutes]] min après [[attempts]] essais incorrects)"
         },
         "hint": {
-          "en": "Use comma-separated PINs or a JSON array with name and code fields.",
-          "nl": "Gebruik pincodes met komma’s of een JSON-lijst met name en code.",
-          "fr": "Utilisez des codes séparés par des virgules ou une liste JSON avec name et code."
+          "en": "Use comma-separated PINs or a JSON array with name and code fields. With attention alert, red lights sweep down until the correct PIN. No timeout or cancellation.",
+          "nl": "Gebruik pincodes met komma’s of een JSON-lijst met name en code. Met aandachtsmelding loopt rood licht tot de juiste pincode, zonder tijdslimiet of annuleren.",
+          "fr": "Utilisez des codes séparés par des virgules ou une liste JSON avec name et code. Avec l’alerte lumineuse, le rouge défile jusqu’au bon code PIN, sans délai ni annulation."
         },
         "args": [
           {
@@ -3285,6 +3285,34 @@
                   "en": "No",
                   "nl": "Nee",
                   "fr": "Non"
+                }
+              }
+            ]
+          },
+          {
+            "type": "dropdown",
+            "name": "attention",
+            "required": false,
+            "title": {
+              "en": "Attention alert",
+              "nl": "Aandachtsmelding",
+              "fr": "Alerte lumineuse"
+            },
+            "values": [
+              {
+                "id": "no",
+                "title": {
+                  "en": "No",
+                  "nl": "Nee",
+                  "fr": "Non"
+                }
+              },
+              {
+                "id": "yes",
+                "title": {
+                  "en": "Yes",
+                  "nl": "Ja",
+                  "fr": "Oui"
                 }
               }
             ]

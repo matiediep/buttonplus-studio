@@ -1764,6 +1764,14 @@ for(const edition of editions){
   const html=ui.panelInspector(p,pg,true);
   assert.match(html,/data-compose-pin checked[^]*pin-screen-preview[^]*Zolder[^]*PIN-scherm instellen/);
   assert.doesNotMatch(html,/data-compose-pin-template|bibliotheek/);
+  assert.match(readFileSync(file('studio'),'utf8'),/\[data-compose-pin-attention\].*panelDesignChange/);
+  assert.match(html,/data-compose-pin-attention [^>]*>[^<]*Aandachtsmelding/);
+  for(const checked of [true,false]){
+   ui.panelDesignChange({checked,hasAttribute:name=>name==='data-compose-pin-attention'});
+   assert.equal(pg.navigation[3].pin.attention,checked||undefined);
+   assert.equal(/data-compose-pin-attention checked/.test(ui.panelInspector(p,pg,true)),checked);
+   assert.equal(pg.navigation[4].pin,undefined);
+  }
   assert.match(html,/ten minste één pincode/);
   toggle(3,true);
   toggle(2,false);

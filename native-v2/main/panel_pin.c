@@ -18,7 +18,7 @@ enum { PIN_HEADER = 12, PIN_MAX_ID = 48, PIN_MAX_TITLE = 80, PIN_MAX_ICON = 32,
 
 typedef struct {
     uint8_t seconds, language, count, version, attempts, lockout_minutes;
-    bool allow_cancel, verified;
+    bool allow_cancel, verified, attention;
     panel_rgb background, text;
     char title[PIN_MAX_TITLE + 1], icon[PIN_MAX_ICON + 1], label[PIN_MAX_TITLE + 1];
     char names[PIN_MAX_CODES][PIN_NAME + 1];
@@ -64,7 +64,7 @@ static bool decode(const uint8_t *wire, size_t size, pin_prompt *output) {
     if (size < header || !wire[1] || wire[1] > 180 || !wire[2] || wire[2] > PIN_MAX_CODES ||
         !wire[3] || wire[3] > PIN_MAX_TITLE || wire[4] > PIN_MAX_ICON || wire[5] > 2) return false;
     const unsigned label_size = named ? wire[12] : 0;
-    if (label_size > PIN_MAX_TITLE || (named && wire[13] > 3) ||
+    if (label_size > PIN_MAX_TITLE || (named && (wire[13] & ~(configurable ? 7 : 3))) ||
         (configurable && (!wire[14] || !wire[15])) ||
         header + wire[3] + wire[4] + label_size > size) return false;
     const uint8_t *title = wire + header;
@@ -74,10 +74,12 @@ static bool decode(const uint8_t *wire, size_t size, pin_prompt *output) {
         !display_text(label, label_size)) return false;
     pin_prompt prompt = {
         .seconds = wire[1], .count = wire[2], .language = wire[5], .version = wire[0],
+        .attention = configurable && (wire[13] & 4),
         .allow_cancel = !named || (wire[13] & 1), .verified = named && (wire[13] & 2),
         .attempts = configurable ? wire[14] : 5, .lockout_minutes = configurable ? wire[15] : 1,
         .background = {wire[6], wire[7], wire[8]}, .text = {wire[9], wire[10], wire[11]},
     };
+    if (prompt.attention) prompt.allow_cancel = false;
     memcpy(prompt.title, title, wire[3]);
     memcpy(prompt.icon, icon, wire[4]);
     memcpy(prompt.label, label, label_size);
@@ -139,6 +141,9 @@ bool panel_pin_valid_routes(const uint8_t *data, size_t size, unsigned page, uns
 
 // Reveals whether a prompt owns the physical input.
 bool panel_pin_active(void) { return session.page != 0; }
+
+// Only the active prompt can override the normal panel lights.
+bool panel_pin_attention(void) { return session.prompt.attention; }
 
 // Lets the renderer detect opening and closing without polling the screen.
 unsigned panel_pin_generation(void) { return generation; }
@@ -317,7 +322,11 @@ void panel_pin_tick(uint32_t now) {
     if (block_duration && now - block_started >= block_duration) block_duration = 0;
     if (!panel_pin_active()) return;
     session.now = now;
-    if (session.design != panel_design_token() || session.page != panel_core_page()) { finish(PIN_CANCELLED); return; }
+    if (session.design != panel_design_token() ||
+        (!session.prompt.attention && session.page != panel_core_page())) {
+        finish(PIN_CANCELLED);
+        return;
+    }
     if (session.locked_slots) {
         if (block_duration) {
             const unsigned seconds = (block_duration - (now - block_started) + 999u) / 1000u;
@@ -327,7 +336,7 @@ void panel_pin_tick(uint32_t now) {
         session.locked_slots = 0;
         ++generation;
     }
-    if ((int32_t)(now - session.deadline) >= 0) { finish(PIN_EXPIRED); return; }
+    if (!session.prompt.attention && (int32_t)(now - session.deadline) >= 0) { finish(PIN_EXPIRED); return; }
     if (session.retry_at && (int32_t)(now - session.retry_at) >= 0) { session.retry_at = 0; ++generation; }
     if (session.pending && (int32_t)(now - session.digit_due) >= 0) commit(key_action(session.pending - 1));
     if (panel_pin_active() && !session.pending && session.match_due && (int32_t)(now - session.match_due) >= 0)

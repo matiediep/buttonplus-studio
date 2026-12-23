@@ -2927,6 +2927,7 @@
       const link=navigationEntry(page,key);
       const target=panel.pages.find(target=>target.id===link?.page);
       return (link?.pin!==undefined&&(!link.pin||resolve(state,link.pin.templateId)?.kind!=='pin'||
+       (link.pin.attention!==undefined&&typeof link.pin.attention!=='boolean')||
        (link.pin.codes!==undefined&&!legacyPinCodesValid(link.pin.codes))||listFor(state,page)||['switch','incidents'].includes(pageKind(state,page))||isSwitch(state,target)))||
        !/^(?:[1-9]|1[0-2])$/.test(key)||!navigationGestures.includes(link?.gesture)||!canConnect(state,page,target)||
        (link.localButton!==undefined&&(link.localButton!==true||link.templateButton!==undefined))||

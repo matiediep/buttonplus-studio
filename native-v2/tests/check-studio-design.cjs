@@ -347,6 +347,46 @@ async function run() {
             assert.deepEqual(await slotState(),Buffer.of(4,0,39));
             assert.equal(await finishDigits(3),2);
             assert.equal(Pin.result(await call('r')).outcome,'accepted');
+            const attention={...args,attention:'yes',allow_cancel:'yes',seconds:1,attempts:1,codes:'1280'};
+            await assert.rejects(flows.action('open_pin_prompt',attention),/0\.3\.386/);
+            testPanel.firmwareVersion='0.3.386';
+            const normal=await call('%');
+            await flows.action('open_pin_prompt',attention);
+            for(const row of [0,1,2,3,-1,0]){
+                const expected=Buffer.alloc(normal.length);
+                expected.set([1,100,100]);
+                if(row>=0)for(let i=0;i<4;i++)expected[3+row*12+3*i]=255;
+                assert.deepEqual(await call('%'),expected);
+                await edge(1,2,180);
+            }
+            await click(1);
+            await wrong(4);
+            assert.deepEqual(await slotState(),Buffer.of(4,4,39));
+            assert.equal((await call('%'))[0],1);
+            await edge(1,2,61000);
+            assert.deepEqual(await call('r'),Buffer.alloc(0));
+            await finishDigits(3);
+            assert.equal(Pin.result(await call('r')).outcome,'accepted');
+            assert.deepEqual(await call('%'),normal);
+
+            panel.pages[0].navigation[1].pin.attention=true;
+            await assert.rejects(compileDesign(input,'a',hardware),/0\.3\.386/);
+            hardware.info.firmware='0.3.386';
+            const placed=await compileDesign(input,'a',hardware);
+            assert.deepEqual(placed.wire,(await desktop.compileDesign(input,'a',hardware)).wire);
+            const updated=Buffer.of(4,3,2,1);
+            assert.equal((await call('S',Buffer.concat([updated,placed.wire])))[0],0);
+            assert.equal((await call('C',updated))[4],0);
+            await call('P',Buffer.of(1));
+            await click(1);
+            await click(1);
+            await call('P',Buffer.of(2));
+            await edge(1,2,31000);
+            await call('P',Buffer.of(1));
+            assert.equal((await call('%'))[0],1);
+            assert.equal(await finishDigits(3),2);
+            assert.equal((await call('%'))[0],0);
+            assert.equal(Pin.result(await call('r')).outcome,'accepted');
             console.log('PIN prompts: placed navigation, both compilers, firmware, Homey action and correlated outcomes passed.');
             return;
         }

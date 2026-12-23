@@ -15,6 +15,7 @@
 #include <string.h>
 
 void test_design_store_fail_next_save(void);
+const panel_page *test_led_frame(void);
 void test_module_bars(unsigned count);
 
 static uint8_t button_event[3];
@@ -442,6 +443,18 @@ int main(void) {
             const uint8_t fields[] = {object.type, object.asset, object.color.red, object.color.green, object.color.blue,
                                       view->object_count, object.y, object.height, object.size, object.x, object.width};
             reply(fields, size == 3 ? sizeof(fields) : size == 2 ? 9 : 5);
+        } else if (line[0] == '%') {
+            panel_core_finish_startup();
+            panel_core_tick(pin_time, record_event);
+            const panel_page *frame = test_led_frame();
+            uint8_t fields[3 + PANEL_BUTTON_COUNT * 6] = {
+                panel_pin_attention(), frame->front_percent, frame->rear_percent
+            };
+            for (unsigned b = 0; b < PANEL_BUTTON_COUNT; ++b) {
+                memcpy(fields+3+6*b, &frame->buttons[b].front, 3);
+                memcpy(fields+6+6*b, &frame->buttons[b].rear, 3);
+            }
+            reply(fields, sizeof(fields));
         } else if (line[0] == 'p') {
             assert(panel_pin_receive("core/pin/open",data,size,pin_time));
             reply(pin_event,pin_event_size);

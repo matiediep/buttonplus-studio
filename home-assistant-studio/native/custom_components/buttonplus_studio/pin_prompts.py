@@ -27,6 +27,7 @@ RESULT = "core/pin/result"
 RESULT_EVENT = "buttonplus_studio_pin_prompt_result"
 MIN_BUILD = 299
 LOCKOUT_BUILD = 305
+ATTENTION_BUILD = 386
 COMPONENT = Path(__file__).parent
 REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,48}")
 PIN_CODE = re.compile(r"[0-9]{3,6}")
@@ -46,10 +47,14 @@ def _text(value, maximum):
 
 
 def encode_request(request_id, title, codes, seconds, icon="", language="nl", instruction="", allow_cancel=True,
-                   firmware_build=LOCKOUT_BUILD, attempts=None, lockout_minutes=None):
+                   firmware_build=LOCKOUT_BUILD, attempts=None, lockout_minutes=None, attention=False):
     """Encode the shared named prompt without storing automation PINs locally."""
     if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
         raise ServiceValidationError("Kies een geldige PIN-aanvraag-ID.")
+    if type(attention) is not bool:
+        raise ServiceValidationError("Controleer de aandachtsmelding.")
+    if attention and firmware_build < ATTENTION_BUILD:
+        raise ServiceValidationError("Voor een aandachtsmelding is paneelfirmware 0.3.386 of nieuwer nodig.")
     configurable = firmware_build >= LOCKOUT_BUILD
     if not configurable and (attempts is not None or lockout_minutes is not None):
         raise ServiceValidationError("Voor een instelbare PIN-blokkade is paneelfirmware 0.3.305 of nieuwer nodig.")
@@ -80,7 +85,7 @@ def encode_request(request_id, title, codes, seconds, icon="", language="nl", in
     icon_bytes = icon.encode()
     body = bytes((3 if configurable else 2, seconds, len(entries), len(text), len(icon_bytes),
                   {"nl": 0, "en": 1, "fr": 2}.get(language, 1),
-                  19, 19, 19, 243, 241, 236, len(label), int(allow_cancel)))
+                  19, 19, 19, 243, 241, 236, len(label), 4 if attention else int(allow_cancel)))
     if configurable:
         body += bytes((limit, minutes))
     return bytes((len(ident),)) + ident + body + text + icon_bytes + label + b"".join(entries)
@@ -197,6 +202,7 @@ async def register_pin_services(hass, domain):
         vol.Required("title"): vol.All(str, vol.Length(min=1, max=80)),
         vol.Required("codes"): vol.Any(pin, vol.All([pin], vol.Length(min=1, max=8))),
         vol.Optional("instruction", default=""): vol.All(str, vol.Length(max=80)),
+        vol.Optional("attention", default=False): bool,
         vol.Optional("allow_cancel", default=True): bool,
         vol.Required("seconds"): vol.All(int, vol.Range(min=1, max=180)),
         vol.Optional("attempts"): vol.All(int, vol.Range(min=1, max=255)),
