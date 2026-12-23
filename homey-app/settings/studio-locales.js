@@ -212,6 +212,7 @@ const StudioMessages = {
   "Horizontaal": ["Horizontal", "Horizontal", "Horizontal", "Horizontal"],
   "Verticaal": ["Vertical", "Vertical", "Vertikal", "Vertical"],
   "Objecten op dit scherm": ["Objects on this screen", "Objets sur cet écran", "Objekte auf diesem Bildschirm", "Objetos en esta pantalla"],
+  "Ongedaan maken": ["Undo", "Annuler la modification", "Rückgängig", "Deshacer"],
   "Alle objecten": ["All objects", "Tous les objets", "Alle Objekte", "Todos los objetos"],
   "1× indrukken": ["Press once", "Appuyer 1 fois", "1× drücken", "Pulsar 1 vez"],
   "2× indrukken": ["Press twice", "Appuyer 2 fois", "2× drücken", "Pulsar 2 veces"],

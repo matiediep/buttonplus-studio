@@ -696,6 +696,7 @@ function render(){
  if(typeof refreshEnergyPreview==='function')void refreshEnergyPreview();
  if(typeof renderStudioUpdateBanner==='function')renderStudioUpdateBanner();
  if(typeof showFirmwareNotice==='function')showFirmwareNotice();
+ objectUndo.afterRender();
 }
 
 let infoGuide='', infoLanguage, desktopQuickStartEdition='desktop';
@@ -1168,13 +1169,86 @@ function selectInsertedScreenObjects(first) {
 function hasSelectedScreenObject(){
  return editor?.kind==='screens'&&!editor.editMainButtons&&screenSelection().length===1&&Boolean(editor.item.elements[selected]);
 }
+/** Keep only the active canvas's object revisions, outside the saved design. */
+const objectUndo=(()=>{
+ let active;
+ // Reuse unchanged entries. Only the edited objects need storage for each step.
+ function capture(field){
+  const side=editor?.kind==='modules'?editor.moduleSide??0:null;
+  const objects=side===null?editor?.item?.elements:editor.item.buttonLayouts?.[side]?.objects;
+  if(!objects){active=null;return;}
+  if(active?.owner!==editor||active.side!==side||active.page!==pageId||active.panel!==panelId){
+   active={owner:editor,side,page:pageId,panel:panelId,steps:[]};
+  }
+  const previous=active.current;
+  const current=objects.map((object,index)=>{
+   const data=JSON.stringify(object);
+   return previous?.[index]===data?previous[index]:data;
+  });
+  if(previous&&(previous.length!==current.length||current.some((data,i)=>data!==previous[i]))){
+   if(!field||active.field!==field){
+    active.steps.push(previous);
+    if(active.steps.length>100)active.steps.shift();
+   }
+   active.field=field;
+  }
+  active.current=current;
+ }
+ // Build an icon-only control alongside the object list, including after insertions.
+ function button(){
+  capture();
+  const label=esc(studioT('Ongedaan maken'));
+  return `<button type="button" class="object-undo" data-object-undo title="${label}" aria-label="${label}" ${active?.steps.length?'':'disabled'}>
+   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/>
+   </svg></button>`;
+ }
+ // Restore only the canvas, leaving module actions and other settings untouched.
+ function undo(){
+  if(!active?.steps.length||active.owner!==editor||active.page!==pageId||active.panel!==panelId)return;
+  if(active.side!==null&&active.side!==(editor.moduleSide??0))return;
+  const {side,steps}=active;
+  active.current=steps.pop();
+  active.field=null;
+  const objects=active.current.map(data=>JSON.parse(data));
+  if(side===null){
+   editor.item.elements=objects;
+   setScreenSelection([]);
+  }else{
+   editor.item.buttonLayouts[side].objects=objects;
+   (editor.freeFields??=[-1,-1])[side]=-1;
+   (editor.freeMulti??=[])[side]=null;
+  }
+  redrawEditorAt('[data-object-undo]:enabled');
+ }
+ // Gestures and keyboard edits can finish without rebuilding the toolbar.
+ function finish(event){
+  if(!editor){active=null;return;}
+  const control=document.querySelector('[data-object-undo]');
+  if(!control){active=null;return;}
+  capture(event.type==='input'?event.target:null);
+  if(event.type==='change'&&active)active.field=null;
+  control.disabled=!active?.steps.length;
+ }
+ // Losing the window discards the stack, even when returning via browser history.
+ function clear(){
+  active=null;
+  const control=document.querySelector('[data-object-undo]');
+  if(control)control.disabled=true;
+ }
+ // A page or layout with no canvas ends the session even if the draft survives.
+ function afterRender(){
+  if(active&&!document.querySelector('[data-object-undo]'))active=null;
+ }
+ return {button,undo,finish,clear,afterRender};
+})();
 /** Open the active canvas list with the existing object overview command. */
 function panelObjectListButton(command){
  const label=esc(studioT('Alle objecten'));
  return `<button type="button" class="object-overview" ${command} title="${label}" aria-label="${label}">
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true">
    <path d="M9 5h12M9 12h12M9 19h12"/><path stroke-width="3.5" d="M3.5 5h.01M3.5 12h.01M3.5 19h.01"/>
-  </svg></button>`;
+  </svg></button>`+objectUndo.button();
 }
 // Keep the accessible name and the picker title in sync.
 function objectCopyLabel(count){
@@ -2734,3 +2808,25 @@ if(typeof refreshAutomaticBrightness==='function')studioPoll(refreshAutomaticBri
 document.addEventListener('visibilitychange',syncStudioVisibility);
 if(typeof window!=='undefined')window.addEventListener?.('pagehide',()=>{studioPageActive=false;syncStudioVisibility();});
 if(typeof window!=='undefined')window.addEventListener?.('pageshow',()=>{studioPageActive=true;syncStudioVisibility();});
+
+// Observe completed edits after the canvas handlers, never individual drag frames.
+document.addEventListener('click',event=>{
+ if(event.target.closest?.('[data-object-undo]'))objectUndo.undo();
+ else if(event.target.closest?.('[data-align-objects]'))objectUndo.finish(event);
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ document.addEventListener(type,event=>{
+  if(event.target.closest?.('#canvas,[data-free-canvas]'))objectUndo.finish(event);
+ });
+}
+for(const type of ['input','change'])document.addEventListener(type,objectUndo.finish);
+document.addEventListener('keydown',event=>{
+ if(event.key?.startsWith('Arrow'))objectUndo.finish(event);
+});
+globalThis.window?.addEventListener?.('blur',objectUndo.clear);
+globalThis.window?.addEventListener?.('pagehide',objectUndo.clear);
+globalThis.window?.addEventListener?.('focus',objectUndo.finish);
+document.addEventListener('visibilitychange',event=>{
+ if(document.hidden)objectUndo.clear();
+ else objectUndo.finish(event);
+});

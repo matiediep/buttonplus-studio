@@ -2153,13 +2153,13 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-work .compose-tests button[data-action="compose-test-key"]:enabled:hover{background:#ffe0bd}
 #app .compose-work .compose-tests button[data-action="compose-test-key"]:active:enabled,#app .compose-work .compose-tests button[aria-busy=true]{background:#984109;color:white}
 #app .compose-foot .free-object-tools{display:contents}
-#app :is(.compose-foot,.compose-inspector) :is(.object-plus,.object-overview){
+#app :is(.compose-foot,.compose-inspector) :is(.object-plus,.object-overview,.object-undo){
  display:grid;place-items:center;list-style:none;width:44px;min-height:42px;padding:7px;flex:none;
  border-radius:9px;border:1px solid #bddbcb;color:#126c58;background:#e8f5ee;cursor:pointer
 }
 #app :is(.compose-foot,.compose-inspector) .object-plus::-webkit-details-marker{display:none}
-#app :is(.compose-foot,.compose-inspector) .object-plus:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
-#app :is(.compose-foot,.compose-inspector) .object-overview:hover,#app :is(.compose-foot,.compose-inspector) summary.object-plus:hover,#app :is(.compose-foot,.compose-inspector) details[open] .object-plus{background:#126c58;color:white}
+#app :is(.compose-foot,.compose-inspector) :is(.object-plus,.object-undo):disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
+#app :is(.compose-foot,.compose-inspector) :is(.object-overview,.object-undo:enabled):hover,#app :is(.compose-foot,.compose-inspector) summary.object-plus:hover,#app :is(.compose-foot,.compose-inspector) details[open] .object-plus{background:#126c58;color:white}
 #app :is(.compose-foot,.compose-inspector) .screen-add-options{
  inset: auto 8px 100%;width:auto;z-index:10;max-height:min(50svh,360px);
  grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))
@@ -2177,6 +2177,8 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-work .compose-foot button.screen-trash{width:44px;min-height:42px;padding:7px}
 #app .compose-foot button.screen-trash:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
 #app .compose-foot:has(>.screen-trash){justify-content:flex-start;padding-inline:16px}
+/* Keep seven object controls together while retaining full-size hit targets. */
+#app .compose-foot:has(>.object-undo){padding-inline:8px;column-gap:clamp(4px,calc((100% - 308px) / 6),8px)}
 #app .compose-foot{position:relative;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 8px}
 #app .compose-work .compose-foot button.screen-multiselect-toggle{
  flex:none;width:44px;min-height:42px;padding:7px;border-radius:9px;
