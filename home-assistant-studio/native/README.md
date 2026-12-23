@@ -340,3 +340,5 @@ Met plaatsingstoegang kun je vanuit de paneeleditor **Ontwerp plaatsen** kiezen.
 Reserveer voor plaatsing een apart token van 64 willekeurige hextekens per paneel-ID in de Homey-appinstelling `studioPanelPlacementClients`. Voeg het als `placementToken` toe aan de lokale Home Assistant-configuratie voor het gedeelde paneel. Dit token geeft toegang tot de plaatsing en plaatsingsstatus van het opgeslagen ontwerp van dat paneel. Verwijder de vermelding in Homey om de toegang in te trekken.
 
 Voor een Sonos-speaker die Home Assistant niet automatisch vindt, kun je het lokale IP-adres in de Sonos-integratie opgeven met `sonos.media_player.hosts`. Button+ Studio gebruikt de spelers uit die integratie voor favorieten en bediening. Zie de [Sonos-configuratie van Home Assistant](https://www.home-assistant.io/integrations/sonos/#advanced-use).
+
+Voor Home Assistant Container op een Mac met een wisselend LAN-adres is er een [optionele lokale netwerkconfiguratie](../macos/README.md).

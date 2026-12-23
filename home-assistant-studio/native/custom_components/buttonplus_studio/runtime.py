@@ -1,5 +1,6 @@
 """Home Assistant config-entry lookup and Studio runtime lifecycle."""
 import asyncio
+import os
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntryState
@@ -31,6 +32,8 @@ class StudioRuntime:
         hass = studio.hass
         studio.energy_manager = await async_get_manager(hass)
         await studio.transport.start()
+        if os.environ.get("BUTTONPLUS_HOST_ADDRESS") == "file":
+            studio.spawn_background(studio.peers.watch_address())
         from .media_artwork import observe
         studio.spawn_background(observe(studio))
         await studio.diagnostics.start()

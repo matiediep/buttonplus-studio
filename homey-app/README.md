@@ -312,3 +312,5 @@ Een bron zonder expliciete geldigheidsduur blijft vijf minuten geldig, met een b
 ## Geheugen na het opstarten
 
 Homey gebruikt de Flow-definities uit het SDK-manifest en laadt de PIN-verwerking, het plaatsingsarchief en bestandscontroles bij gebruik. Na de eerste verbindingen vraagt de runtime eenmalig via de bestaande opruimplanning om vrijgave van tijdelijke gegevens. De normale controles op paneelactiviteit, editorwerk en lopende plaatsingen blijven van kracht. Vergelijk procesgeheugen en gebruikte JavaScript-heap afzonderlijk.
+
+Bij een [Mac met een wisselend LAN-adres](../home-assistant-studio/macos/README.md) accepteert Homey een nieuw Studio-adres alleen via de bestaande Home Assistant-koppeling en na een beveiligde controle op poort 49880.

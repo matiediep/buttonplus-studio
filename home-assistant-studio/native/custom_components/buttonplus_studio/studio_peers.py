@@ -3,12 +3,14 @@
 import asyncio
 import hmac
 import ipaddress
+import logging
+from pathlib import Path
 import json
 import re
 import secrets
 from time import time
 
-from aiohttp import web, ClientTimeout
+from aiohttp import web, ClientError, ClientTimeout
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -20,6 +22,9 @@ _GRANT = re.compile(r"[a-f0-9]{32}")
 _PEER = re.compile(r"[a-zA-Z0-9_-]{1,80}")
 _PANEL = re.compile(r"(?:btn_)?([a-f0-9]{6})")
 _LIMIT = 5 * 1024 * 1024 + 28
+_ADDRESS = "/studio/controller/peer-address"
+_HOST_FILE = Path("/run/buttonplus-host/address")
+_LOGGER = logging.getLogger(__name__)
 _WORKSPACE = "/studio/controller/panel-workspace"
 _WORKSPACES = "/studio/controller/workspaces"
 _PREVIEW = "/studio/controller/panel-preview"
@@ -139,6 +144,7 @@ class StudioPeers:
         if template_route:
             route = template_route
             fields = {
+                _ADDRESS: ("address",),
                 _FIRMWARE_GRANT: ("panelId", "key", "hash", "version", "transfer"),
                 _PANEL_CONTROL_GRANT: ("panelId", "key"),
                 _PANEL_INCIDENT: ("panelId", "incidentId", "report"),
@@ -161,6 +167,39 @@ class StudioPeers:
         if result.get("ok") is not True:
             raise ValueError(result.get("error", "Homey weigerde de Studio-aanvraag."))
         return result["result"]
+
+    async def watch_address(self):
+        """Follow an opt-in, read-only host address feed without blocking Home Assistant."""
+        confirmed = {}
+        while True:
+            try:
+                raw = await self.studio.hass.async_add_executor_job(_HOST_FILE.read_text)
+                await self.refresh_address(raw.strip(), confirmed)
+            except (OSError, ValueError):
+                confirmed.clear()
+            await asyncio.sleep(15)
+
+    async def refresh_address(self, address, confirmed):
+        """Update the local controller and ask each paired Homey to verify the new endpoint."""
+        ip = ipaddress.IPv4Address(address)
+        if not any(ip in ipaddress.IPv4Network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+            raise ValueError("Invalid host address")
+        entry = self.studio.entry
+        if entry.data["address"] != address:
+            self.studio.hass.config_entries.async_update_entry(entry, data={**entry.data, "address": address})
+        peers = self.studio.data.get("studioPeers", {})
+        for old in confirmed.keys() - peers.keys():
+            del confirmed[old]
+        for identifier, peer in list(peers.items()):
+            marker = (address, peer["inboundGrant"], peer["address"])
+            if confirmed.get(identifier) == marker:
+                continue
+            try:
+                reply = await self.request_homey("POST", {"peerId": identifier, "address": address}, template_route=_ADDRESS)
+                if reply.get("verified") is True:
+                    confirmed[identifier] = marker
+            except (ClientError, TimeoutError, ValueError, OSError, KeyError):
+                _LOGGER.debug("Homey address verification deferred")
 
     async def preview_homey(self, body):
         panel, peer = body.get("panelId"), body.get("peerId")

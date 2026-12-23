@@ -107,6 +107,11 @@ class StudioDesktopBridge {
   if(method==='GET'&&route==='/studio/controller/panel-status'&&matchesPanelGrant(readers,payload,token))
    return this.panelStatus(payload.panelId);
   const settings=this.studio.homey.settings;
+  if(method==='POST'&&route==='/studio/controller/peer-address'){
+   const peerId=peers.authorizedPeer(settings,token,same);
+   if(!peerId)throw new Error('Geen toegang tot de Studio-koppeling.');
+   return peers.refreshAddress(settings,peerId,payload.address);
+  }
   if(method==='POST'&&route==='/studio/controller/panel-incident'){
    const peerId=peers.authorizedPeer(settings,token,same);
    if(peerId)return this.studio.incidents.setPeerIncident(peerId,payload);
