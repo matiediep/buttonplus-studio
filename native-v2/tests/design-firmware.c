@@ -81,17 +81,40 @@ static void design_command(const char *path, const char *reply_path, const uint8
     }
 }
 
+// Load a complete panel font or hint atlas into a bounded host-test buffer.
+static size_t read_asset(const char *path, unsigned char *buffer, size_t capacity) {
+    FILE *file = fopen(path, "rb");
+    assert(file);
+    const size_t bytes = fread(buffer, 1, capacity, file);
+    assert(bytes && fgetc(file) == EOF && !ferror(file));
+    fclose(file);
+    return bytes;
+}
+
+// Compare the panel's fitted glyphs with the original line to detect any ellipsis or shrinkage.
+static void check_button_line(const view_object *object) {
+    static unsigned char tight[128 * 1024], hints[256 * 1024];
+    static size_t bytes;
+    if (!bytes) {
+        read_asset("assets/inter_tight_semibold.ttf", tight, sizeof(tight));
+        bytes = read_asset("assets/inter_tight_small.hints", hints, sizeof(hints));
+    }
+    assert(object->font_family == 3 && object->text_fit);
+    font_fit_use_hints(tight, hints, bytes);
+    font_mask fitted, full;
+    assert(font_fit_layout(&fitted, tight, object->text, object->width, object->height,
+        object->size, object->text_alignment, object->text_fit) == 0);
+    assert(font_fit_render_size_aligned(&full, tight, object->text, object->width, object->height,
+        object->size, object->text_alignment) == 0);
+    assert(fitted.pixel_height == object->size && !memcmp(fitted.alpha, full.alpha, object->width * object->height));
+    font_mask_release(&full);
+    font_mask_release(&fitted);
+}
+
 int main(void) {
     static unsigned char font[128 * 1024], hints[256 * 1024];
-    FILE *font_file = fopen("assets/inter_text_semibold.ttf", "rb");
-    assert(font_file && fread(font, 1, sizeof(font), font_file) > 0);
-    assert(fgetc(font_file) == EOF);
-    fclose(font_file);
-    FILE *hint_file = fopen("assets/inter_text_small.hints", "rb");
-    assert(hint_file);
-    const size_t hint_bytes = fread(hints, 1, sizeof(hints), hint_file);
-    assert(hint_bytes && fgetc(hint_file) == EOF);
-    fclose(hint_file);
+    read_asset("assets/inter_text_semibold.ttf", font, sizeof(font));
+    const size_t hint_bytes = read_asset("assets/inter_text_small.hints", hints, sizeof(hints));
     font_fit_use_hints(font, hints, hint_bytes);
     assert(panel_core_init("test", 35) == ESP_OK);
     panel_core_set_device_input(record_device_event);
@@ -300,14 +323,22 @@ int main(void) {
             reply(fields, sizeof(fields));
             font_mask_release(&mask);
         } else if (line[0] == 'F') {
-            assert(size == 1 || size == 2);
+            assert(size >= 1 && size <= 3);
             button_views_select(panel_core_page());
             const button_view *view = button_views_get(data[0]);
             const uint8_t *cursor = button_views_objects(view);
             view_object object;
-            const unsigned index = size == 2 ? data[1] : 0;
+            const unsigned index = size >= 2 ? data[1] : 0;
             assert(view->type == VIEW_FREE && index < view->object_count);
             for (unsigned i = 0; i <= index; ++i) assert(button_views_next_object(view, &cursor, &object));
+            if (size == 3) {
+                check_button_line(&object);
+                font_fit_use_hints(font, hints, hint_bytes);
+                uint8_t result[51] = {object.size, object.y};
+                memcpy(result + 2, object.text, strlen(object.text));
+                reply(result, strlen(object.text) + 2);
+                continue;
+            }
             uint8_t field[52] = {object.color.red, object.color.green, object.color.blue};
             const size_t length = strlen(object.text);
             memcpy(field + 3, object.text, length);

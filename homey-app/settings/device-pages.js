@@ -1699,12 +1699,13 @@
   }
   return right-left+(size<=22?3:0); // Reserve room for rounded bearings in the small hint atlas.
  }
+ /** Balance two lines at the largest fitting size, retaining separators on the first line. */
  function fitOverviewName(value,width,singleSize,twoLineSize,minSize,truncate=false,metrics=fontMetrics){
   const name=cleanPanelLabel(value);
   const fits=(line,size)=>Boolean(line)&&labelBytes(line)<=48&&panelLabelWidth(line,size,metrics)<=width-4;
   if(fits(name,singleSize))return {lines:[name],size:singleSize};
   const split=index=>[name.slice(0,index).trimEnd(),name.slice(index).trimStart()];
-  const wordBreaks=[...name.matchAll(/[ \u002D\u2010\u2011\u2012\u2013\u2014]/gu)]
+  const wordBreaks=[...name.matchAll(/[ /\u002D\u2010\u2011\u2012\u2013\u2014]/gu)]
    .map(mark=>split(mark.index+1)).filter(lines=>lines.every(Boolean));
   function fitPair(candidates){
    for(let size=twoLineSize;size>=minSize;size--){

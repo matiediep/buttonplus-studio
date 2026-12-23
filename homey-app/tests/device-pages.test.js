@@ -314,6 +314,21 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   }
  });
 
+ test(root+' balances slash-separated names before measuring all overview sheets',()=>{
+  const name='STK1 - Audio/TV Keuken';
+  const names=['Hal','TV','Audio','Eetkamer','Gezinskamer-TV','Radio','Versterker',
+   'Slaapkamer','Slaapkamer','Woonkamer',name,'TV Keuken'];
+  for(const kind of ['media','lamp','cover','heat']){
+   const single=Pages.deviceOverviewButtonLayout(name,kind);
+   assert.deepEqual(single.lines,['STK1 - Audio/','TV Keuken']);
+   assert.equal(single.label.size,20);
+   const faces=Pages.overviewButtonLayouts(names,kind);
+   assert.deepEqual(faces.get(name).lines,single.lines);
+   for(const face of faces.values())assert.equal(face.label.size,19);
+   assert.deepEqual(Pages.deviceOverviewButtonLayout('TV/AV',kind).lines,['TV/AV']);
+  }
+ });
+
  test(root+' measures all sheets once and mirrors only the physical right side',async()=>{
   const names=['Hal','Keuken','Badkamer','Berging','Woonkamer links'];
   for(const kind of ['lamp','heat','media','cover']){
