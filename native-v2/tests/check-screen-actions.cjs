@@ -348,6 +348,35 @@ async function checkLightFeedback({call,clicks,edge,connectors}) {
   }
 }
 
+// Compare preview lines with the decoded button objects and the panel's rendered glyphs.
+async function checkOverviewWrapping({call,connectors,edge}){
+  const state=fixture();
+  const names=['Gezinskamer-TV','STK1 - Audio/TV Keuken'];
+  state.pageTemplates=[{id:'audio',name:'Audio',kind:'media'}];
+  state.panels[0].pages[1]={id:'audio-page',name:'Audio',templateId:'audio',screen:null,modules:[],
+    enabled:true,returnPage:'first',devices:names.map((name,i)=>({
+      id:'music'+i,name,icon:'speaker',status:'music'+i+'|onoff',playingStatus:false,playback:false,
+      actions:['toggle|music'+i+'|onoff',null,null,null,null,null,null]}))};
+  const hardware={info:{firmware:'0.3.384',connectors}};
+  const {wire}=await homey.compileDesign(state,'panel',hardware);
+  assert.deepEqual((await desktop.compileDesign(state,'panel',hardware)).wire,wire);
+  const token=Buffer.from('abcdf321','hex');
+  assert.equal((await call('S',Buffer.concat([token,wire])))[0],0);
+  assert.equal((await call('C',token))[4],0);
+  await edge(1,2,1);
+  await call('P',Buffer.of(2));
+  const layouts=require('../../homey-app/settings/device-pages').overviewButtonLayouts(names,'media');
+  for(const [slot,name] of names.entries()){
+    const {lines,label}=layouts.get(name);
+    assert.deepEqual(lines,slot?['STK1 - Audio/','TV Keuken']:['Gezinskamer-','TV']);
+    assert.equal(label.size,19);
+    for(const [index,line] of lines.entries()){
+      const actual=await call('F',Buffer.of(slot+3,index+1,1));
+      assert.deepEqual(actual,Buffer.concat([Buffer.of(label.size,label.y+index*label.height),Buffer.from(line)]));
+    }
+  }
+}
+
 async function checkOverviewGestures({call,clicks,edge,connectors}) {
   const pages=require('../../homey-app/settings/device-pages');
   const desktopPages=require('../../standalone-studio/vendor/studio/settings/device-pages');
@@ -614,6 +643,11 @@ async function check() {
         await edge(button,1,65);
       }
       await edge(button,2,400);
+    }
+    if(process.argv.includes('--overview-wrapping')){
+      await checkOverviewWrapping({call,connectors,edge});
+      console.log('Overview button wrapping matches firmware');
+      return;
     }
     if(process.argv.includes('--overview-gestures')){
       await checkOverviewGestures({call,clicks,edge,connectors});
