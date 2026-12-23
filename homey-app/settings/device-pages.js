@@ -287,7 +287,7 @@
  /** Use the energy page's charger symbol for its link without changing the charger page itself. */
  const energyChargerKey=(link,look)=>link&&{...(look?.energyFaces.chargerIcon||chargerFace),button:link.button,gesture:link.gesture,target:link.page,charger:true};
  const gridPowerSource='studio-energy|net_power';
- const isEnergyValueFormat=format=>['grid-positive','grid-negative','solar-today','battery-percent','battery-positive','battery-negative','energy-flow-power'].includes(format);
+ const isEnergyValueFormat=format=>['grid-positive','grid-negative','solar-today','battery-percent','battery-positive','battery-negative','car-charge-power','energy-flow-power'].includes(format);
  const gridColor=palette.templateColor({},palette.templateColors.energy.card);
  const energyAccent=palette.templateColor({},palette.templateColors.energy.gridExport);
  const energyIcons={

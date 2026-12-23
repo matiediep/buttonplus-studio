@@ -276,7 +276,7 @@
    if(!f[k])return;
    const base={...label('',x,y,w,h,size,color,align),source:source(k)};
    if(values)out.push({...base,type:'mediaMap',options:Object.entries(values).map(([value,text])=>({value,mode:'text',text:translate(text)})),fallback:{mode:'text',text:'—'}});
-   else out.push({...base,type:'value',showLabel:false,showUnit:k!=='power',rounding:k==='remaining'?null:0,...(['battery','goal'].includes(k)?{unit:'%'}:{}),...(k==='power'?{valueFormat:'battery-positive'}:{})});
+   else out.push({...base,type:'value',showLabel:false,showUnit:k!=='power',rounding:k==='remaining'?null:0,...(['battery','goal'].includes(k)?{unit:'%'}:{}),...(k==='power'?{valueFormat:charging?'battery-positive':'car-charge-power'}:{})});
   };
   const bool=(yes,no)=>({true:yes,false:no});
   const state={...bool('Laadt','Laadt niet'),charging:'Laadt',plugged_in_charging:'Laadt',plugged_in_paused:'Gepauzeerd',plugged_in_stopped:'Gestopt',plugged_out:f.plug?'Laadt niet':'Kabel los',plugged_in_discharging:'Ontladen',unplugged:'Kabel los',charging_paused:'Gepauzeerd',paused:'Gepauzeerd',plugged_in:f.plug?'Laadt niet':'Aangesloten',disconnected:'Kabel los',not_charging:'Laadt niet',fully_charged:'Volgeladen',charged:'Volgeladen',stopped:'Gestopt',idle:'Inactief'};
@@ -301,9 +301,10 @@
   const titles={goal:'Laaddoel',power:'Vermogen',remaining:'Resterend',speed:'Snelheid'};
   const images={lock:'lock',plug:'charging',driving:'car-color',heat:'temperature'};
   const left=f.battery||f.range?149:16,width=308-left;
-  const step=Math.min(48,(stretch?184:132)/rows.length);
+  const abovePower=!charging&&f.power&&!f.battery&&!f.range;
+  const step=Math.min(48,(stretch?184:abovePower?112:132)/rows.length);
   rows.forEach((k,i)=>{
-   const y=Math.round(cy+step*(i-rows.length/2));
+   const y=Math.round((abovePower?96:cy)+step*(i-rows.length/2));
    if(titles[k]){
     out.push(label(translate(titles[k]),left,y,width,15,13,look.off,'center'));
     value(k,left,y+14,width,step-13,Math.min(23,step-14),k==='goal'?yellow:green);
@@ -312,20 +313,21 @@
     value(k,left+29,y,width-29,step,17,white,'left',mapped[k]);
    }
   });
-  const status=charging?null:f.warning?'warning':f.tyre?'tyre':null;
-  if(status){
-   const alarm=f.warning==='alarm_generic';
-   const labels=status==='tyre'?mapped.tyre:t.warningText?null:bool(alarm?'Alarm actief':'Voertuigwaarschuwing',alarm?'Geen alarm':'Geen waarschuwingen');
-   value(status,8,168,f.charging?177:304,25,15,yellow,'center',labels);
-   value('charging',186,168,128,25,16,green,'center',state);
-  }else if(!charging){
-   value('charging',12,168,f.power?145:296,25,17,green,'center',state);
-   value('power',f.charging?161:12,168,f.charging?148:296,25,18,green);
+  if(!charging){
+   // The open arc ends above the power reading. Reserve the bottom row for key hints when needed.
+   const compact=panel.count<2||hold;
+   const center=f.battery||f.range?cx:160;
+   value('power',center-70,compact?154:160,140,compact?22:31,compact?17:21,green);
+   const status=f.warning?'warning':f.tyre?'tyre':null;
+   if(status){
+    const alarm=f.warning==='alarm_generic';
+    const labels=status==='tyre'?mapped.tyre:t.warningText?null:bool(alarm?'Alarm actief':'Voertuigwaarschuwing',alarm?'Geen alarm':'Geen waarschuwingen');
+    value(status,8,compact?176:200,304,compact?22:32,compact?15:17,yellow,'center',labels);
+   }
   }
   if(panel.count){
-   if(panel.count===1)out.push(label(ops.filter(k=>k.gesture==='double').map(k=>'2× '+translate(k.name)).join('         '),5,211,310,24,15,blue,'center'));
-   else if(!charging&&status&&f.power)value('power',10,198,hold?135:300,32,21,green);
-   if(hold)out.push(label(translate('Lang')+' '+translate(hold.name),145,192,170,20,14,yellow,'center'));
+   if(panel.count===1)out.push(label(ops.filter(k=>k.gesture==='double').map(k=>'2× '+translate(k.name)).join('         '),5,!charging&&hold?218:211,310,!charging&&hold?22:24,15,blue,'center'));
+   if(hold)out.push(label(translate('Lang')+' '+translate(hold.name),145,charging?192:198,170,20,14,yellow,'center'));
    return out;
   }
   for(const side of [1,2]){

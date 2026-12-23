@@ -372,3 +372,49 @@ test('Homey keeps the Audi and Mercedes readings separate and restores feedback 
  await change(audi.carGoal,null);
  assert.deepEqual(sent,[[1,'80%'],[2,'100%'],[1,'90%'],[1,'70%'],[1,'Laaddoel']]);
 });
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ const Pages=require(root+'/settings/device-pages'),Display=require(root+'/settings/display-model');
+ test(root+' vehicle overview reserves the footer for warnings and aligns power under the ring',()=>{
+  const t={kind:'car',name:'Auto',...Pages.car.describe(vehicle)};
+  const look=Pages.templateStyle(t,{});
+  for(const count of [0,1,2,3,5]){
+   const elements=Pages.car.elements(t,x=>x,false,look,{count});
+   const from=key=>elements.find(e=>e.source==='ev|'+t.fields[key]);
+   assert(!from('charging'));
+   const power=from('power'),warning=from('warning');
+   assert.equal(power.valueFormat,'car-charge-power');
+   const ring=Display.mainBox(elements.find(e=>e.meter));
+   const box=Display.mainBox(power),footer=Display.mainBox(warning);
+   assert.equal(box.x+box.width/2,ring.x+ring.width/2);
+   assert.equal(footer.x+footer.width/2,160);
+   assert.equal(footer.width,304);
+   assert(box.y+box.height<=footer.y);
+   for(const e of elements.filter(e=>e.text&&Display.mainBox(e).y>=198))
+    assert(footer.y+footer.height<=Display.mainBox(e).y);
+   assert.deepEqual(warning.options.map(o=>o.text),['Alarm actief','Geen alarm']);
+   const detail=Pages.car.elements(t,x=>x,true,look,{count});
+   assert(detail.some(e=>e.source==='ev|'+t.fields.charging));
+   assert(detail.some(e=>e.valueFormat==='battery-positive'));
+  }
+  const noRing={...t,fields:{...t.fields,battery:null,range:null,lock:'locked',driving:'driving',plug:'plug',heat:'heat'}};
+  const compact=Pages.car.elements(noRing,x=>x,false,look,{count:1});
+  const last=Display.mainBox(compact.find(e=>e.source==='ev|heat'));
+  assert(last.y+last.height<=Display.mainBox(compact.find(e=>e.valueFormat==='car-charge-power')).y);
+  const sparse={...t,fields:{battery:'measure_battery',power:'measure_power.charge',charging:'charge'}};
+  const items=Pages.car.elements(sparse,x=>x,false,look,{count:3});
+  const box=Display.mainBox(items.find(e=>e.valueFormat==='car-charge-power'));
+  assert.equal(box.x+box.width/2,160);
+  assert(!items.some(e=>e.source==='ev|charge'));
+ });
+ test(root+' suppress rounded zero only for the overview charge power',()=>{
+  const format=(value,units='kW',valueFormat='car-charge-power')=>
+   Display.value({type:'value',valueFormat},{type:'number',value,units},{langCode:'nl'});
+  assert(Pages.isEnergyValueFormat('car-charge-power'));
+  for(const n of [0,-5,4,null])assert.equal(format(n,'W'),'—');
+  assert.equal(format(7360,'W'),'7,36 kW');
+  assert.equal(format(7.36),'7,36 kW');
+  assert.equal(format(0,'kW','battery-positive'),'0,00 kW');
+  assert.equal(format(-7.36,'kW','battery-negative'),'7,36 kW');
+ });
+}

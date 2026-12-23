@@ -12,6 +12,19 @@ from custom_components.buttonplus_studio.editor_sources import EditorSources
 class VehicleTest(unittest.IsolatedAsyncioTestCase):
     """Exercise native entity grouping, minimal data and controller checks."""
 
+    def test_charge_power(self):
+        """Suppress zero only under the battery ring, keeping numeric power on the detail page."""
+        from custom_components.buttonplus_studio.values import binding_value
+        row = {"item": {"valueFormat": "car-charge-power"}}
+        cap = {"type": "number", "units": "W", "value": 0}
+        for cap["value"] in (0, 4, -500, None):
+            self.assertEqual(binding_value(row, cap, {}, [], "nl"), "—")
+        cap["value"] = 7360
+        self.assertEqual(binding_value(row, cap, {}, [], "nl"), "7,36 kW")
+        cap.update(value=0, units="kW")
+        row["item"]["valueFormat"] = "battery-positive"
+        self.assertEqual(binding_value(row, cap, {}, [], "nl"), "0,00 kW")
+
     def test_vehicle_caption(self):
         """Keep two panels independent when a choice temporarily covers the reading."""
         from custom_components.buttonplus_studio.live_values import vehicle_caption
