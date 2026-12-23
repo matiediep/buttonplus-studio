@@ -18,13 +18,13 @@ const panels = [
 /** Run the shared firmware view with controlled time, storage and controller responses. */
 function noticeHarness(path, storage = new Map(), services = {}) {
   const requests = [], dialogs = [], listeners = {}, installed = [];
-  const skip = {checked:false,addEventListener(event,listener){listeners[event]=listener;}};
+  const skip = {checked:false,closest(){return {remove(){skip.removed=true;}};},addEventListener(event,listener){listeners[event]=listener;}};
   const install = {addEventListener(event,listener){listeners[event]=listener;}};
   const close = {}, dismissButton = {}, banner = {dataset:{}};
   let now = 0;
   const host = {open:false,results:[],
     querySelector(selector){return selector === '[data-firmware-notice-dismiss]' ? dismissButton : selector.endsWith('skip]') ? skip : install;},
-    querySelectorAll(selector){return selector.includes('close') ? [close,dismissButton] : host.results;},
+    querySelectorAll(selector){return selector.includes('close') ? [close,dismissButton] : selector.includes('version') ? host.versions : host.results;},
     addEventListener(event,listener){listeners[event]=listener;},
     removeEventListener(event){delete listeners[event];},
   };
@@ -37,6 +37,7 @@ function noticeHarness(path, storage = new Map(), services = {}) {
     document:{querySelector:()=>host.open ? host : null,getElementById:id=>id==='studio-update-banner'?banner:host,addEventListener(event,listener){listeners.documentClick=listener;}},
     modal(title,subtitle,body,footer){
       dialogs.push({title,body,footer}); host.open=true; skip.checked=false;
+      host.versions=Array.from(body.matchAll(/data-firmware-notice-version>([^<]*)/g),match=>({textContent:match[1]}));
       host.results=Array.from(body.matchAll(/data-firmware-notice-result/g),()=>({}));
     },
     localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
@@ -47,7 +48,7 @@ function noticeHarness(path, storage = new Map(), services = {}) {
     installBundledFirmware:async (id,report,files,version)=>{
       installed.push([id,version]);
       if(id==='old')throw new Error('proeffout');
-      return {message:'bevestigd'};
+      return {installed:true,message:'bevestigd'};
     }, refreshPanelMetadata:async()=>{}, ...services.globals,
   });
   const run = script => runInContext(script,context);
@@ -66,7 +67,7 @@ for (const path of copies) {
     assert.equal(test.dialogs.length,1);
     const {body} = test.dialogs[0];
     assert.match(body,/&lt;Oud&gt;.*\s+.*0\.3\.338.*0\.3\.342/);
-    assert.match(body,/Actueel paneel.*\s+.*0\.3\.345.*Actueel/);
+    assert.match(body,/Actueel paneel.*\s+.*0\.3\.345.*Paneel is bijgewerkt/);
     assert.match(body,/Paneel niet bereikbaar/);
     assert.match(body,/Extern paneel/);
     assert.doesNotMatch(body,/Voorbeeld/);
@@ -100,7 +101,8 @@ for (const path of copies) {
   });
 
   test(`${path} batch skips current and offline panels and continues after one failure`,async()=>{
-    const test = noticeHarness(path);
+    const storage = new Map();
+    const test = noticeHarness(path,storage);
     test.run('refreshFirmwareNoticeCatalogue()');
     await test.run('firmwareNoticeCheck');
     assert.deepEqual(test.installed,[]);
@@ -113,6 +115,43 @@ for (const path of copies) {
     assert.deepEqual(test.installed,[['old','0.3.342'],['other','0.3.342']]);
     assert.equal(test.host.results[0].textContent,'proeffout');
     assert.equal(test.host.results[3].textContent,'bevestigd');
+    assert.match(test.host.versions[0].textContent,/0\.3\.338 · Update naar/);
+    assert.equal(test.host.versions[3].textContent,' · 0.3.342 · Paneel is bijgewerkt');
+    assert.equal(test.skip.disabled,false);
+    test.skip.checked=true;
+    test.dismiss();
+    const skipped = JSON.parse(storage.get('buttonplus.studio.skipped-firmware'));
+    assert.deepEqual(skipped.map(([key])=>JSON.parse(key)[1]),['old','offline']);
+  });
+
+  test(`${path} WK shows confirmed firmware and Close before metadata returns`,async()=>{
+    const test = noticeHarness(path,new Map(),{
+      api:()=>({bundled:'0.3.379'}),
+      globals:{
+        configuration:{panels:[{id:'wk',name:'WK',available:true,firmware:'0.3.363'}]},
+        refreshPanelMetadata:async()=>{
+          assert.equal(test.host.versions[0].textContent,' · 0.3.379 · Paneel is bijgewerkt');
+          assert.equal(test.dismissButton.textContent,'Sluiten');
+          assert.equal(test.dismissButton.disabled,false);
+          assert.equal(test.skip.removed,true);
+        },
+      },
+    });
+    test.run('refreshFirmwareNoticeCatalogue()');
+    await test.run('firmwareNoticeCheck');
+    assert.equal(test.host.versions[0].textContent,' · 0.3.363 · Update naar 0.3.379 beschikbaar');
+    await test.listeners.click();
+    assert.deepEqual(test.installed,[['wk','0.3.379']]);
+  });
+
+  test(`${path} backup required keeps the update pending`,async()=>{
+    const test = noticeHarness(path,new Map(),{globals:{installBundledFirmware:async()=>({requiresBackup:true})}});
+    test.run('refreshFirmwareNoticeCatalogue()');
+    await test.run('firmwareNoticeCheck');
+    await test.listeners.click();
+    assert.match(test.host.results[0].textContent,/back-up/);
+    assert.match(test.host.versions[0].textContent,/0\.3\.338 · Update naar/);
+    assert.equal(test.skip.disabled,false);
   });
 
   test(`${path} firmware banner uses the shared settings navigation on phones and desktop`,()=>{
@@ -155,6 +194,7 @@ for (const path of copies) {
     await updating;
     assert.equal(test.dismissButton.disabled,false);
     assert.equal(test.dismissButton.textContent,'Sluiten');
+    assert.equal(test.host.versions[0].textContent,' · 0.3.343 · Paneel is bijgewerkt');
     assert.equal(test.requests.length,5);
     assert.equal(test.requests[1].body.assetId,37);
     assert.equal(test.requests[3].body.panelId,'other');

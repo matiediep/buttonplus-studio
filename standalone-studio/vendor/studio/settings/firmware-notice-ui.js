@@ -108,15 +108,17 @@ function adoptFirmwareNoticeCatalogue(result, owner = firmwareNoticeOwner()) {
 async function installFirmwareNoticeTarget(row, report) {
   if (!row.target.assetId) {
     const result = await installBundledFirmware(row.id,report,undefined,row.target.version);
-    return result.requiresBackup ? studioT('Open Instellingen → Firmware om dit paneel met een back-up bij te werken.')
-      : result.message;
+    return result.requiresBackup
+      ? {message:studioT('Open Instellingen → Firmware om dit paneel met een back-up bij te werken.')}
+      : result;
   }
   report(studioT('Firmware downloaden…'));
   const {operationId} = await api('POST','/studio/firmware/releases',{
     action:'install',panelId:row.id,version:row.target.version,assetId:row.target.assetId,
   });
   const read = id => api('GET','/studio/firmware/status/'+encodeURIComponent(id));
-  return waitForFirmwareUpdate({...await read(operationId),operationId},read,report);
+  const message = await waitForFirmwareUpdate({...await read(operationId),operationId},read,report);
+  return {installed:true,message};
 }
 
 /** Describe outstanding updates under the global header on every editor screen. */
@@ -168,15 +170,17 @@ function showFirmwareNotice(catalogueChanged = false) {
   const pendingRows = new Set(pending);
   const status = row => {
     if (!row.managed) return studioT('Beheer via de gekoppelde controller');
-    if (row.current) return studioT('Actueel');
+    if (row.current) return studioT('Paneel is bijgewerkt');
     if (row.behind && !pendingRows.has(row)) return studioT('Deze versie is overgeslagen');
     if (!row.behind) return studioT('Firmwarestatus onbekend');
     if (!row.canUpdate && row.available === true) return studioT('Update via USB nodig');
     return studioT('Update naar ⟦0⟧ beschikbaar',{0:row.target.version});
   };
+  // Use the same version line for the initial offer and the confirmed installation.
+  const versionLine = row => ` · ${row.firmware || studioT('onbekend')} · ${status(row)}`;
   modal(studioT('Paneelfirmware bijwerken'), '', `
     <ul>${rows.map(row => `<li><strong>${esc(row.name || row.id)}</strong>
-      <span> · ${esc(row.firmware || studioT('onbekend'))} · ${esc(status(row))}</span>
+      <span data-firmware-notice-version>${esc(versionLine(row))}</span>
       ${row.available === false ? `<span> · ${esc(studioT('Paneel niet bereikbaar'))}</span>` : ''}
       <div role="status" data-firmware-notice-result></div></li>`).join('')}</ul>
     <label class="toggleline"><input type="checkbox" data-firmware-notice-skip>
@@ -184,13 +188,14 @@ function showFirmwareNotice(catalogueChanged = false) {
   `<button type="button" data-action="close" data-firmware-notice-dismiss>${esc(studioT('Later'))}</button>
    <button type="button" class="primary" data-firmware-notice-install${actionable.length ? '' : ' disabled'}>${esc(studioT('Panelen bijwerken'))}</button>`);
   const dialog = document.getElementById('modal');
-  const results = [...dialog.querySelectorAll('[data-firmware-notice-result]')];
+  const versions = dialog.querySelectorAll('[data-firmware-notice-version]');
+  const results = dialog.querySelectorAll('[data-firmware-notice-result]');
   const skip = dialog.querySelector('[data-firmware-notice-skip]');
   const install = dialog.querySelector('[data-firmware-notice-install]');
   const cancel = event => event.preventDefault();
   dialog.addEventListener('close', () => {
     if (!skip.checked) return;
-    for (const row of pending) skippedFirmware.set(skipId(row), row.target.version);
+    for (const row of pendingRows) skippedFirmware.set(skipId(row), row.target.version);
     try {
       if (homeyBridge?.set) homeyBridge.set(skippedFirmwareKey,[...skippedFirmware],error=>{
         if(error)toast(studioT('Niet opgeslagen:')+' '+error.message);
@@ -207,24 +212,30 @@ function showFirmwareNotice(catalogueChanged = false) {
     dialog.addEventListener('cancel', cancel);
     try {
       for (const row of actionable) {
-        const result = results[rows.indexOf(row)];
+        const index = rows.indexOf(row);
+        const result = results[index];
         try {
           if (firmwareNoticeOwner() !== owner) throw new Error(studioT('De aangeboden versie is gewijzigd. Controleer opnieuw.'));
-          const installed = await installFirmwareNoticeTarget(row, message => { result.textContent = message; });
-          result.textContent = installed;
+          const update = await installFirmwareNoticeTarget(row, message => { result.textContent = message; });
+          result.textContent = update.message;
+          if (update.installed) {
+            // Both installers confirm the offered version before reporting success.
+            versions[index].textContent = versionLine({...row,firmware:row.target.version,current:true,behind:false});
+            pendingRows.delete(row);
+          }
         } catch (error) {
           result.textContent = error.message || studioT('De firmware-update is mislukt.');
         }
       }
-      await refreshPanelMetadata();
-      renderStudioUpdateBanner();
     } finally {
       dialog.removeEventListener('cancel', cancel);
       for (const button of close) button.disabled = false;
-      skip.disabled = false;
+      if (pendingRows.size) skip.disabled = false;
+      else skip.closest('label').remove();
       install.hidden = true;
       dialog.querySelector('[data-firmware-notice-dismiss]').textContent = studioT('Sluiten');
     }
+    await refreshPanelMetadata();
   });
 }
 
