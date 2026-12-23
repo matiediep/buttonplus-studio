@@ -259,26 +259,31 @@ class StudioBindings {
       }
       roomTasks.get(room).push(source);
     }
-    if(initial){
-      const {visible,background}=this.initialValues.plan(applied,panelId,panel.page-1,panel.firmwareVersion);
-      const priority=new Set(visible.flatMap(({binding,entry})=>binding?bindingSources(binding):[entry.source]));
-      const current=()=>generation===this.generation&&!this.panel.stopped&&!this.panel.disabled&&!this.panel.deleted;
-      const queue=initialValuesFor(this.panel.homey.app);
-      const first=tasks.filter(task=>[].concat(task).some(source=>priority.has(source)));
-      const remaining=tasks.filter(task=>!first.includes(task));
-      const size=initialGroupSize([first.length,visible.length,remaining.length,background.length],primed?.visibleSent?9:10);
-      await queue.run(first,bind,{visible:true,current,size});
-      await this.renderInitialGroups(visible,{visible:true,current,size});
-      if(current()){
-        this.syncEnergySubscriptions();
-        this.refreshWeather();
+    try {
+      if(initial){
+        const {visible,background}=this.initialValues.plan(applied,panelId,panel.page-1,panel.firmwareVersion);
+        const priority=new Set(visible.flatMap(({binding,entry})=>binding?bindingSources(binding):[entry.source]));
+        const current=()=>generation===this.generation&&!this.panel.stopped&&!this.panel.disabled&&!this.panel.deleted;
+        const queue=initialValuesFor(this.panel.homey.app);
+        const first=tasks.filter(task=>[].concat(task).some(source=>priority.has(source)));
+        const remaining=tasks.filter(task=>!first.includes(task));
+        const size=initialGroupSize([first.length,visible.length,remaining.length,background.length],primed?.visibleSent?9:10);
+        await queue.run(first,bind,{visible:true,current,size});
+        await this.renderInitialGroups(visible,{visible:true,current,size});
+        if(current()){
+          this.syncEnergySubscriptions();
+          this.refreshWeather();
+        }
+        await queue.run(remaining,bind,{current,size});
+        await this.renderInitialGroups(background,{current,size});
+      }else{
+        await bind(tasks);
+        if(generation!==this.generation)return;
+        await this.enqueue();
       }
-      await queue.run(remaining,bind,{current,size});
-      await this.renderInitialGroups(background,{current,size});
-    }else{
-      await bind(tasks);
-      if(generation!==this.generation)return;
-      await this.enqueue();
+    } finally {
+      // Listener closures outlive setup. Keep shared reads only through the last binding group.
+      deviceReads.clear();
     }
     if(generation===this.generation){
       this.boundGeneration=generation;

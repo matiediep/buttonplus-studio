@@ -121,7 +121,15 @@ function storeApplied(settings,entries) {
   if(runtimeBySettings.has(settings))refreshRuntime(settings,entries);
 }
 
-function draft(settings) {return resolve(settings,settings?.get(draftKey));}
+/** Read the saved draft, skipping image expansion only for layout-only consumers. */
+function draft(settings,{layoutOnly=false}={}) {
+  const state=resolve(settings,settings?.get(draftKey),layoutOnly);
+  if(!layoutOnly||!state?.backgroundAssets)return state;
+  // Inline drafts from before image storage still include their own assets.
+  const layout={...state};
+  delete layout.backgroundAssets;
+  return layout;
+}
 function saveDraft(settings,state) {
   settings.set(draftKey,put(settings,state));
   collect(settings);

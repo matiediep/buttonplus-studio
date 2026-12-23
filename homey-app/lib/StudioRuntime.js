@@ -13,7 +13,8 @@ const AppliedDesigns = require('./StudioAppliedDesigns');
 const {getHeapStatistics}=require('node:v8');
 const workerClosed=require('node:diagnostics_channel').channel('buttonplus.homey.rasterizer.closed');
 const {hasPanelClock}=require('./native/panel-clock');
-const EDITOR_CLEANUP_DELAY=15000;
+// Coalesce bursts of editor and inventory work, leaving the panel input guard in charge.
+const EDITOR_CLEANUP_DELAY=5000;
 const PRESSURE_CLEANUP_DELAY=1000;
 const HEAP_PRESSURE=48*1024*1024;
 const MEMORY_CLEANUP_INTERVAL=10000;

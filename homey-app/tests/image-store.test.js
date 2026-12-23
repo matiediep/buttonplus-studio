@@ -105,3 +105,19 @@ test('the first compact layout upgrades once without reading or duplicating the 
  assert.deepEqual(Images.read(settings,name),state);
  await Images.migrate(settings,async()=>assert.fail('second migration'));
 });
+
+test('incident and energy lookups skip the image pool and preserve the complete editor draft',()=>{
+ const {settings}=fixture();
+ const state={...workspace('<svg>layout</svg>'),incidentSources:[{id:'one'}],pageTemplates:[{kind:'incidents'}]};
+ state.panels[0].dirty=true;
+ Designs.saveDraft(settings,state);
+ const get=settings.get;
+ let reads=0;
+ settings.get=name=>{if(name===key)reads++;return get(name);};
+ const {backgroundAssets,...layout}=state;
+ assert.deepEqual(Designs.draft(settings,{layoutOnly:true}),layout);
+ assert.equal(reads,0);
+ assert.deepEqual(Designs.draft(settings),state);
+ assert.equal(reads,1);
+ assert.ok(backgroundAssets.length);
+});

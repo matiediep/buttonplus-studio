@@ -328,3 +328,9 @@ Bij een [Mac met een wisselend LAN-adres](../home-assistant-studio/macos/README.
 De Homey-kit gebruikt PanelHttp en PanelActions. De oude WSS-server vervalt. De actieve actieverbinding gebruikt nog steeds ws. Houd bij firmwarewijzigingen de selectie in `.homeyignore` gelijk aan `lib/native/BundledFirmware.json` en de startversie van `settings/starter-design.js`. De build controleert het resultaat. Oudere testpakketten blijven buiten de installatie. Meet pakketgrootte afzonderlijk van PSS, want Studio leest een pakket pas bij een firmwarebewerking.
 
 De gedeelde paginamodellen laden in Node de lettertabellen bij de eerste tekstmeting en de startsjablonen bij het eerste standaardontwerp. De compilerworker gebruikt dezelfde tabellen. De browser behoudt de bestaande scripts. De eerste vraag betaalt de laadkosten, volgende metingen hergebruiken de module. Er is geen afzonderlijke datacache of wijziging aan opgeslagen ontwerpen.
+
+### Tijdelijke gegevens bij livegebruik
+
+Tijdens het koppelen van livewaarden delen knoppen en schermen dezelfde Homey-uitlezing per apparaat. Na de laatste groep en bij afbreken wordt de tijdelijke verzameling geleegd. Actieve abonnementen blijven hun waarden ontvangen. Voor storingen en energietarieven leest `StudioAppliedDesigns.draft(settings,{layoutOnly:true})` de indeling zonder het beeldarchief uit te pakken. Opslaan, bewerken, revisiecontrole en herstel lezen standaard het volledige ontwerp. Er verandert niets aan het opslagformaat of de paneelinterface.
+
+De uitgestelde inventarisatie van storingen deelt de opruimtimer met de editor. Na vijf seconden rust mag de bestaande opruiming starten. Paneelinvoer, uploads en gelijktijdige verzoeken gaan voor. Controleer PSS na de eerste inventarisatie en na twee identieke catalogusaanvragen, met dezelfde aangesloten panelen.
