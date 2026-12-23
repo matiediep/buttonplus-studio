@@ -276,6 +276,31 @@ int main(int argc,char **argv) {
     assert(main_views_object(0,&o) && o.size==MAIN_CHART_DAY_MARKER && strcmp(o.text,"420")==0);
     assert(shared_value_set((const uint8_t[]){93,3,'4','2','1'},5,&marker_changed)==ESP_OK && marker_changed);
     assert(main_views_object(0,&o) && strcmp(o.text,"421")==0);
+    const size_t ring_size=load(argv[1],"ring.bin",bad);
+    assert(main_views_save(bad,ring_size,2)==ESP_OK);
+    assert(main_views_object(0,&o) && o.size==MAIN_CHART_RING && o.ring.start==135 &&
+           o.ring.sweep==270 && o.ring.duration_ms==600 && o.ring.thickness==10);
+    assert(ring_position(o.text)==421 && ring_position("1000")==1000 && ring_position("0")==0);
+    assert(ring_position("1001")==-1 && ring_position("")==-1 && ring_position("44%")==-1);
+    for(size_t n=1;n<=10;n++)assert(main_views_save(bad,ring_size-n,2)==ESP_ERR_INVALID_ARG);
+    bad[ring_size-4]=0;
+    assert(main_views_save(bad,ring_size,2)==ESP_ERR_INVALID_ARG);
+    ring_motion motion={0};
+    bool moving=false;
+    assert(ring_step(&motion,600,0,440,&moving)==0 && moving);
+    assert(ring_step(&motion,600,300,440,&moving)==330);
+    assert(ring_step(&motion,600,300,100,&moving)==330);
+    moving=false;
+    assert(ring_step(&motion,600,900,100,&moving)==100 && !moving);
+    assert(ring_step(&motion,600,901,-1,&moving)==0 && !moving);
+    assert(ring_step(&motion,0,902,440,&moving)==440 && !moving);
+    static uint16_t pixels[132*132];
+    ring_draw(pixels,132,132,132,o.ring,440,0x07e0);
+    assert(pixels[66*132+7]==0x07e0 && pixels[66*132+124]==o.ring.track);
+    assert(!pixels[66*132+66] && !pixels[125*132+66]);
+    unsigned antialias=0;
+    for(unsigned i=0;i<132*132;i++)if(pixels[i] && pixels[i]!=0x07e0 && pixels[i]!=o.ring.track)antialias++;
+    assert(antialias>200);
     // Empty layout clears every object while keeping a custom background.
     wire[5]=0;assert(main_views_save(wire,6,2)==ESP_OK);assert(main_views_active() && main_views_count()==0);
     // Shared objects have their own IDs, render last, and survive page changes.

@@ -287,7 +287,7 @@
   return invert?1-ratio:ratio;
  }
  function meterPreviewLevel(media,capability,reference){
-  if(media.meter.style!=='target-marker')return mediaKey(media,capability,capability?.value,reference);
+  if(!['target-marker','ring'].includes(media.meter.style))return mediaKey(media,capability,capability?.value,reference);
   const ratio=meterPosition(media.meter,rawNumber(capability),capability,reference);
   return ratio===null?'—':Math.round(ratio*1000)*METER_STEPS/1000;
  }
@@ -329,19 +329,20 @@
   const entry=media.text.choices.find(([value])=>value===key);
   return (entry?entry[1]:media.text.fallback) || Display.iconValueKey(capability?.value) || '—';
  }
- function meterSvg(level,width,height,color,{style,min,max,marker}={},colorScale){
+ /** Match the panel geometry in the editor and provide compact frames for older firmware. */
+ function meterSvg(level,width,height,color,{style,min,max,marker,ring}={},colorScale){
   if(width<=0||height<=0)return '';
   const inactive='#34434D';
   const svg=content=>`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
   const fraction=meterFrame(level==='—'?0:level,style);
-  if(style==='car-ring'){
-   const x=width/2,y=height/2,r=Math.min(x,y)*.89;
-   // The centre stays clear for the exact percentage and range.
-   const arc=(ratio,stroke)=>{
-    const angle=Math.PI*(.75+1.5*ratio);
-    return ratio?`<path d="M ${x-r*Math.SQRT1_2} ${y+r*Math.SQRT1_2} A ${r} ${r} 0 ${ratio>2/3?1:0} 1 ${x+r*Math.cos(angle)} ${y+r*Math.sin(angle)}" fill="none" stroke="${stroke}" stroke-width="${r*.16}" stroke-linecap="round"/>`:'';
+  if(style==='ring'){
+   const x=width/2,y=height/2,r=Math.min(x,y)-ring.thickness/2-2;
+   const stroke=(ratio,tint)=>{
+    const length=ratio*ring.sweep/360;
+    return length>0?`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${tint}" stroke-width="${ring.thickness}" stroke-linecap="round" stroke-dasharray="${2*Math.PI*r*length} ${2*Math.PI*r}" transform="rotate(${ring.start} ${x} ${y})"/>`:'';
    };
-   return svg(arc(1,inactive)+arc(fraction,color));
+   const ratio=level==='—'?0:Number(level)/METER_STEPS;
+   return svg(stroke(1,ring.track)+stroke(ratio,color));
   }
   if(style==='shade-position'){
    if(level==='—')return svg('');
