@@ -112,7 +112,7 @@ De Home Assistant-beheerderssessie beveiligt de firmware-routes. De installatie 
 
 ## Installeren
 
-Vanaf Home Assistant 2026.11 kun je Button+ Studio installeren en op bèta-updates abonneren [via de Marktplaats](../../Docs/INSTALLATIE.md#via-de-marktplaats).
+Vanaf Home Assistant 2026.11 kun je Button+ Studio installeren en op bèta-updates abonneren [via de Marktplaats](../../Docs/INSTALLATIE-DETAILS.md#via-de-marktplaats).
 
 ### Handmatige installatie
 

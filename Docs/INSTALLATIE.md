@@ -1,138 +1,22 @@
-# Button+ Studio installeren
+# Button+ Studio Quickstart
 
-Kies hieronder de installatie- of updateroute voor je editie van Button+ Studio. Desktop kan zelfstandig werken en kan ook met Homey verbinden. Elk fysiek paneel heeft één directe controller.
-
-## Als Studio een update adviseert
-
-Controleer eerst welke Studio-app het ontwerp opslaat. Werkt Desktop met een gekoppelde Homey, open dan in Homey **Meer → Apps → Button+ Studio**. Controleer het versienummer en werk zo nodig de bestaande installatie bij via de testpagina hieronder. Gebruik in Home Assistant **Instellingen → Updates**. Als een reservekopie een functie vereist die Desktop nog niet kent, werk dan ook Desktop bij.
-
-Een oude Homey-app kan soms geen versie of functielijst doorgeven. Studio toont dan een versie waarvan de ondersteuning bekend is. Laat je ontwerp open en probeer na het bijwerken opnieuw op te slaan. Controleer vervolgens de firmware van het gekozen paneel. Tekst passend maken vereist 0.3.350, media-afbeeldingen 0.3.351 en MQTT-afbeeldingen 0.3.355.
+**[Download voor Mac (Apple Silicon)](https://github.com/matiediep/buttonplus-studio/releases/download/desktop-v0.3.506/ButtonPlus-Studio-Desktop-Mac-arm64.dmg) · [Download voor Windows (x64)](https://github.com/matiediep/buttonplus-studio/releases/download/desktop-v0.3.506/ButtonPlus-Studio-Desktop-Setup-Windows-x64.exe)**
+Button+ Studio Desktop 0.3.506 (bèta) · [Alle versies](https://github.com/matiediep/buttonplus-studio/releases)
 
 <a id="install-on-homey"></a>
+<a id="via-de-marktplaats"></a>
 
-## Button+ Studio voor Homey
+Gebruik je Homey of Home Assistant? Installeer ook de app voor jouw systeem en open daarin **Info → Snelstartgids**.
 
-### Via Homey Test of de App Store
+- [Homey (bèta)](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) → **Installeren** → kies je Homey.
+- [Home Assistant (vanaf 2026.11)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&repository=buttonplus-studio-home-assistant&category=integration) → **Toevoegen → Installeren → Instellen**.
 
-Open de [testpagina van Button+ Studio](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) in je browser, klik op **Installeren** en kies je Homey. Voor een definitieve versie gebruik je de reguliere app-pagina zodra die op Live is gepubliceerd. Homey installeert nieuwe versies automatisch op het kanaal dat bij je installatie hoort. Wil je direct bijwerken, klik dan opnieuw op **Installeren** op de bijbehorende pagina en kies dezelfde Homey met je bestaande installatie. [Homey over app-updates](https://apps.developer.homey.app/app-store/updates)
+## Je Button+ V2 installeren
 
-### Handmatig via de Homey CLI
+1. **Installeer Desktop.** Sleep op de Mac de app uit de DMG naar **Programma’s**. Voer op Windows het installatiebestand uit. Start de app.
+2. **Sluit je paneel aan** met een USB-C-datakabel. Kies **Panelen → Paneel toevoegen → Installeren via USB…** en volg de wizard.
+3. Kies **Desktop** (zelfstandig), **Homey** of **Home Assistant** als de wizard erom vraagt.
+4. Klik op **Verbinden en reservekopie maken**. Vul je wifi-gegevens (2,4 GHz) in. Laat de meegeleverde firmware en koppeling geselecteerd.
+5. Klik op **Firmware uploaden naar Button+-paneel** en bevestig. Laat USB aangesloten tot de wizard klaar is. Open je paneel zodra het startontwerp verschijnt.
 
-Je hebt een Homey Pro met Homey-software 12.9.0 of nieuwer nodig en een computer met Node.js 24 of nieuwer en npm.
-
-1. Download of kloon de [openbare broncode](https://github.com/matiediep/buttonplus-studio) en open een terminal in de map `homey-app`. Raadpleeg de [Homey-bouwinstructies](../homey-app/README.md) voor de vereiste afhankelijkheden.
-2. Voer deze opdrachten uit. Bij `homey login` meld je je aan met je Athom-account. Bij `homey select` kies je de Homey Pro waarop je Button+ Studio wilt installeren.
-
-   ```sh
-   npm ci
-   npm install -g homey@4.6.4
-   homey login
-   homey select
-   npm run install:homey
-   ```
-
-3. Controleer in Homey bij **Meer → Apps → Button+ Studio** of het versienummer overeenkomt met `homey-app/app.json`. Bij een bestaande installatie voer je dezelfde installatieopdracht uit op dezelfde Homey Pro, zodat de app wordt bijgewerkt.
-4. Voor een nieuw paneel open je **Apparaten → Toevoegen → Button+ Studio → Button+ panel**. Zet het paneel op je lokale netwerk, druk twee keer kort op **CONFIG** en voer het IP-adres en de vijftekencode in. Open daarna de instellingen van de app om Button+ Studio te gebruiken.
-
-[Homey CLI-documentatie](https://apps.developer.homey.app/the-basics/getting-started/homey-cli)
-
-## Home Assistant
-
-### Via de Marktplaats
-
-Vanaf Home Assistant 2026.11. [Open Button+ Studio in Home Assistant](https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&repository=buttonplus-studio-home-assistant&category=integration). Koppel zo nodig je eigen GitHub-account en klik op **Opnieuw proberen**. Kies **Toevoegen → Installeren → Instellen**.
-
-Je kunt de integratie ook vanuit **Instellingen → Marktplaats → Toevoegen via link** toevoegen. Plak `https://github.com/matiediep/buttonplus-studio-home-assistant` in het GitHub-veld en kies **Toevoegen**. Selecteer **Integratie** als de Marktplaats om een type vraagt. [Installatiestappen op GitHub](https://github.com/matiediep/buttonplus-studio-home-assistant#install-from-home-assistant-marketplace)
-
-Open voor **bèta-updates** onder **Instellingen → Apparaten en diensten → Marktplaats** de apparaatpagina van Button+ Studio. Schakel de entiteit **Pre-release** in en zet daarna de schakelaar aan. Installeer de update via **Instellingen → Updates** en herstart Home Assistant. [Marktplaats-documentatie](https://www.home-assistant.io/integrations/marketplace/#keeping-installations-up-to-date)
-
-### Handmatig installeren met een ZIP-bestand
-
-1. Download `ButtonPlus-Studio-Home-Assistant.zip` bij de gewenste [openbare Home Assistant-release](https://github.com/matiediep/buttonplus-studio-home-assistant/releases). Pak de inhoud uit in `custom_components/buttonplus_studio` van je Home Assistant-configuratie. Bij Container staat `manifest.json` dan op `/config/custom_components/buttonplus_studio/manifest.json`, naast de map `www`. Als een ouder pakket zelf een map `custom_components/buttonplus_studio` bevat, gebruik dan de inhoud van die map.
-2. Voor fysieke panelen moet het LAN-adres van Home Assistant vanaf het paneel bereikbaar zijn op TCP **49880** en **49881**. Publiceer die poorten op het lokale netwerk als je bij Docker portmapping gebruikt. Home Assistant moet het paneel op TCP **8081** en **8082** kunnen bereiken.
-3. Herstart Home Assistant. Open bij een eerste installatie **Instellingen → Apparaten en diensten → Integratie toevoegen → Button+ Studio** en vul het lokale IPv4-adres van Home Assistant in. Voor een update vervang je de bestanden in dezelfde map en herstart je Home Assistant. De bestaande integratieconfiguratie blijft behouden.
-4. Open **Button+ Studio** in de zijbalk. Voor een nieuw paneel kies je **Add panel**. Druk twee keer kort op **CONFIG** en voer het IP-adres van het paneel en de vijftekencode in. Voor deze koppeling is Button+ Studio-firmware **0.3.152 of nieuwer** nodig. Als je wisselt van controller, vraagt Button+ Studio om bevestiging.
-
-[Uitgebreide handleiding voor de native integratie](../home-assistant-studio/native/README.md) · [Home Assistant over de map voor aangepaste integraties](https://contributors.home-assistant.io/core/integrations/file-structure/#where-home-assistant-looks-for-integrations)
-
-## Paneelfirmware
-
-Voor de rechtstreekse Home Assistant-bediening van een Homey-paneel is minimaal paneelfirmware 0.3.251 nodig. De Storingen-lijst **Alles** vereist minimaal 0.3.333. Gebruik 0.3.334 om Homey-storingsafmeldingen ook na een herstart te behouden.
-
-Het bestand `ButtonPlus-Studio-Firmware.bpf` bij de [Studio-release](https://github.com/matiediep/buttonplus-studio/releases) is het losse, ondertekende firmwarepakket. De Studio-pakketten van die release bevatten hetzelfde pakket.
-
-### Een gekoppeld paneel bijwerken
-
-Onder de header staat op elk Studio-scherm een oranje balk zolang paneelfirmware achterloopt. Met **Bekijk firmware** open je de firmware-instellingen. In Desktop meldt de balk ook beschikbare updates voor rechtstreeks gekoppelde Homey- en Home Assistant-installaties waarvan Studio de versie kan lezen. Installeer die updates in Homey of via **Instellingen → Updates** in Home Assistant. Het gekozen Desktop-updatekanaal bepaalt of de balk ook bèta’s meldt.
-
-Studio toont bij het openen en bij schermwisselingen een overzicht als een gekoppeld paneel achterloopt. Met **Panelen bijwerken** werk je de bereikbare panelen één voor één bij. Vink overslaan aan om de aangeboden versie voor die panelen te verbergen. Zodra er een nieuwere versie is, verschijnt de melding weer. Studio vergelijkt de al geladen gegevens en controleert het ingestelde GitHub-firmwarekanaal dagelijks.
-
-- **Button+ Studio Desktop, Homey en Home Assistant** — Open **Configuratie → Firmware**, kies het paneel en laat **Meegeleverde firmware** geselecteerd en klik op **Bijwerken**. Studio controleert de slotgrootte en voert een ondersteunde migratie automatisch uit vóór installatie van de definitieve firmware.
-- **Van leveranciersfirmware naar Studio via USB** — Kies **Button+ Studio installeren via USB**. Desktop bewaart een volledige back-up van het paneel en installeert de USB-startfirmware. Koppel het paneel daarna en volg de netwerkstappen hierboven om de meegeleverde firmware te installeren.
-- **Herstel via USB** — Open **Configuratie → Firmware → Firmware herstellen** in Desktop en sluit het paneel met een USB-datakabel aan.
-- **Home Assistant als directe controller** — Gebruik **Configuratie → Firmware → GitHub** voor updates uit het aparte firmwarekanaal als je daarvoor leestoegang hebt. De knop **Bijwerken** gebruikt de meegeleverde firmware vanuit het lokale Studio-pakket.
-
-In Studio Desktop kunnen Home Assistant-panelen onder **Panelen** zichtbaar zijn. Werk ze bij vanuit **Configuratie → Firmware** in de Button+ Studio-zijbalk van Home Assistant. De Desktop-editie verwijst voor deze panelen naar hun beheercontroller.
-
-Voor de ondersteunde netwerkherindeling leveren de Studio-pakketten ook de ondertekende overgangsfirmware 0.3.280 mee. Een paneel met slots van 2 MiB op bijvoorbeeld 0.3.253 blijft bij zijn huidige controller gekoppeld. Kies de meegeleverde firmware zoals hierboven en laat het paneel de overgang en eindupdate voltooien. Eén klik op **Bijwerken** volstaat. De oude indeling duurt wat langer doordat het paneel een extra keer herstart en de ontwerpgegevens worden verplaatst. Voor deze netwerkherindeling is geen leveranciersback-up nodig. Studio bevestigt de nieuwe slotgrootte, het actieve ontwerp en de uiteindelijke firmwareversie. Een paneel met slots van 3 MiB slaat de overgang over. Raadpleeg de release-opmerkingen voor de geteste firmwarecombinaties.
-
-Je kunt vóór een netwerkupdate een Button+ Studio-back-up van je ontwerp en instellingen maken. Houd Button+ Studio open en laat het paneel aangesloten tot Button+ Studio de herstart heeft bevestigd. Controleer daarna de versie in Button+ Studio of druk op het paneel één keer kort op **CONFIG** om de diagnose te openen. Een netwerkupdate accepteert alleen een hogere firmwareversie.
-
-### Eerste installatie of herstel via USB
-
-Stap met de USB-installatie eenmalig over van de originele leveranciersfirmware naar Button+ Studio-firmware. Kies **Bestaand paneel koppelen** als die firmware al werkt. Wil je dezelfde firmware opnieuw installeren, open dan de USB-wizard. Na de reservekopie vraagt Button+ Studio om bevestiging voor de herinstallatie.
-
-1. Open Button+ Studio Desktop op Mac of Windows. Sluit je **Button+-paneel** aan met een USB-datakabel en zet het paneel volgens de Button+-instructies in USB-downloadmodus.
-2. Voor een paneel met de originele Button+-firmware kies je **Panelen → Paneel toevoegen → Button+ Studio installeren via USB**. Voor herstel kies je **Configuratie → Firmware → Firmware herstellen**.
-3. Kies **Connect and back up**. Bij een eerste installatie slaat Button+ Studio de reservekopie automatisch op en toont het de locatie zodra de controle klaar is. Kies de firmware en klik op **Firmware uploaden naar Button+-paneel**. Volg de bevestiging in Button+ Studio. De statusregel toont de voortgang en meldt wanneer het paneel na de herstart is herkend.
-4. Gebruik firmware **0.3.215 of hoger** voor **Set up Wi-Fi over USB** en **Pair with this Button+ Studio Desktop**. Beide staan aan bij een eerste installatie of volledig herstel waarbij je de paneelgegevens wist. Bij een update of herstel met behoud van gegevens staan beide uit. Je kunt de vinkjes apart aanpassen. Laat USB aangesloten tot Button+ Studio klaar is met de gekozen stappen.
-5. Als Desktop al met één controller is gekoppeld, gebruikt de USB-wizard die automatisch. Zijn zowel Homey als Home Assistant gekoppeld, kies dan welke controller het paneel beheert. Na wifi-installatie koppelt de wizard het nieuwe paneel en laat hij de gekozen controller de startindeling plaatsen. Home Assistant gebruikt daarbij de beschikbare lichtkamers, losse lampen die niet in zo’n kamer zitten en andere geschikte entiteiten. Pagina’s zonder geschikte bron, zoals Multimedia zonder audiospeler, komen niet in de startindeling.
-6. Voor een nieuw paneel dat Homey gaat aansturen, kies je na het installeren van Desktop in de **Homey-Snelstartgids → Ga verder in Button+ Studio Desktop**. Bevestig de getoonde Homey en laat **Add this panel to Homey** aangevinkt in de USB-wizard. De wizard voegt het nieuwe apparaat toe aan die Homey, die de startindeling kan plaatsen.
-7. Voor Home Assistant open je in de **Button+ Studio**-zijbalk **Info → Snelstartgids → Ga verder in Button+ Studio Desktop**. Bevestig het Home Assistant-adres en laat **Add this panel to Home Assistant** aanstaan. De wizard voegt het nieuwe paneel toe aan de gekozen integratie. Opent de app niet vanuit Home Assistant of Homey? Kopieer de USB-installatielink, open de USB-wizard in Desktop en kies **USB-installatielink plakken…** voordat je de reservekopie maakt. De link is vijf minuten geldig.
-8. Voor handmatig koppelen aan Homey of Home Assistant druk je, zodra het paneel op wifi zit, twee keer kort op **CONFIG** en voer je de vijftekencode in bij de gewenste controller. Gebruik **Repareren** in Homey als het apparaat daar al bestaat. De instelhotspot blijft beschikbaar voor handmatige wifi-instelling.
-
-Vanaf firmware **0.3.216** toont een leeg paneel na de wifi-installatie het Button+-icoon en **Create your first config in Button+ Studio**. De knoppenbalken zijn leeg en de leds voor en achter blijven uit, ook tijdens de eerste wifi-installatie. Zodra Studio een ontwerp plaatst, neemt dat de schermen en verlichting over.
-
-Vanaf firmware **0.3.217** loopt onder het opstartlogo eenmaal een regenbooggolf langs de leds aan de voor- en achterkant. De animatie duurt drie seconden en stopt eerder bij een knopdruk. Daarna gaan de leds van een leeg paneel weer uit.
-
-Studio Desktop zoekt bij het opstarten op de achtergrond naar actieve 2,4GHz-netwerken in de buurt. Als er nog toestemming nodig is, kan macOS of Windows bij het opstarten om locatietoegang vragen. De gevonden netwerken staan bij **Wi-Fi instellen via USB**. Staat die toegang uit, dan kun je de naam zelf invoeren of de toegang aanzetten in de systeeminstellingen en **Opnieuw wifi-netwerken zoeken** kiezen. Met het oogje kun je het wachtwoord tonen en weer verbergen.
-
-Zodra een leeg paneel aan standalone Desktop is gekoppeld, plaatst Button+ Studio automatisch het startontwerp met datum, tijd, paneeltemperatuur en, als een locatie bekend is, het weer voor die plaats.
-
-Open **Configuratie → Firmware → Firmware herstellen** in Button+ Studio Desktop. Met **Terug naar de leveranciersversie** downloadt Studio de nieuwste stabiele Button+-firmware voor V2. Na een lokale back-up en je bevestiging wist Studio de hele paneelflash en schrijft en controleert het de officiële firmware en partitie-indeling. Studio start het paneel daarna automatisch opnieuw. Druk op **RESET** als het scherm zwart blijft. Zodra het leveranciersscherm verschijnt, stel je het paneel opnieuw in vanaf de fabrieksinstellingen. **Button+ Studio installeren via USB** opent dezelfde installatie als **Paneel toevoegen**.
-
-Na een USB-installatie koppelt Studio een bekend paneel opnieuw op basis van het volledige MAC-adres. Bij een leeg paneel plaatst Studio het standaardontwerp en bewaart het eerdere ontwerp als concept. Voor een Homey-paneel doet Homey de koppeling en plaatsing met het bestaande apparaat.
-
-Bij een offline Homey blijft de opgeslagen paneelkaart zichtbaar. Open **Configuratie → Koppelingen → Homey → Opnieuw verbinden** om een Homey-verbindingscode in te voeren. Vanaf Studio-firmware **0.3.220** sluit het diagnosescherm bij het starten van de koppeling of het plaatsen van het eerste ontwerp. Een gewone paneelknop sluit Diagnose of het wachtende koppelscherm. Bij een leeg paneel zie je daarna weer het scherm voor de eerste configuratie. Druk tweemaal kort op CONFIG om de koppelmodus opnieuw te openen.
-
-**USB-paneelback-up terugzetten** zet de volledige flash terug naar het moment van de back-up. Kies de map met de volledige USB-back-up van hetzelfde paneel. In die map staan `flash-full.bin` en de bijbehorende back-upgegevens. Studio controleert het paneel en bewaart de huidige flash voordat je bevestigt. De firmware, partitie-indeling, het ontwerp, wifi en de koppeling worden samen teruggezet. Een Studio-ontwerpexport kun je via de gewone back-upfunctie importeren.
-
-Voor een losse Studio-configuratie ga je naar **Configuratie → Beheer → Reservekopie**. Download of importeer de configuratie daar als JSON. Voor back-ups met versiegegevens leest Studio vóór import de actuele paneelfirmware uit. Het doelpaneel moet dezelfde of nieuwere ondersteunde firmware draaien. De import zet het ontwerp klaar als concept. **Plaatsen** controleert de firmware en de gebruikte functies opnieuw. Bij oudere bestanden zonder versienummer vindt de functiecontrole plaats bij het plaatsen.
-
-Open **Info → Snelstartgids** in Button+ Studio Desktop, Button+ Studio voor Homey of de Home Assistant-zijbalk voor de stappen voor USB, wifi en koppelen.
-
-Koppel je een leeg paneel met firmware **0.3.195 of hoger** aan zelfstandige Button+ Studio Desktop, dan plaatst Button+ Studio een startindeling met datum, tijd en paneeltemperatuur. Ontbreekt een thuislocatie, dan vraagt Studio eenmalig om je woonplaats. Kies de juiste plaats uit de zoekresultaten. **Weather** gebruikt die keuze voor Open-Meteo en de twee-uursbuiengrafiek van Buienradar GPS. Button+ Studio Desktop haalt die gegevens via internet op. De locatie kun je in de weerpaginasjabloon wijzigen.
-
-### Bestaand Desktop-paneel overdragen
-
-**Naar Homey.** Verbind Desktop met de verbindingscode uit Button+ Studio op Homey. Als het paneel nog niet in Homey staat, open je daar **Apparaten → Apparaat toevoegen → Button+ Studio**. Kies **Button+ [paneel-ID] · Button+ Studio Desktop**. Ga terug naar Desktop en kies **Paneel toegevoegd, doorgaan**. Homey maakt een eigen startindeling wanneer de Desktop-startindeling ongewijzigd is. Bij een eigen indeling bewaart Homey je ontwerp.
-
-**Naar Home Assistant.** Open in Desktop **Configuratie → Koppelingen → Home Assistant**. Klik op **Verbinden**. Vanaf Desktop 0.3.307 draagt Studio zelfstandige panelen automatisch over aan Home Assistant 0.1.182 of hoger. Studio opent zelf de koppelmodus via de bestaande beveiligde paneelverbinding (firmware 0.3.223 of hoger). Bij een onderbreking kun je het opnieuw proberen met **Panelen vernieuwen**.
-
-Een aantoonbaar ongewijzigde Desktop-startindeling maakt plaats voor een Home Assistant-startindeling met de beschikbare apparaten. Bij een eigen of oudere indeling bewaart Home Assistant de actieve indeling en eventueel apart opgeslagen wijzigingen. Voor een ontwerp met Desktop-MQTT-bronnen of -acties toont Studio vóór overdracht welke soort koppeling eerst moet worden aangepast. Na bevestigde plaatsing staat het paneel onder Home Assistant in Desktop.
-
-
-## Button+ Studio Desktop installeren en bijwerken
-
-In de **Snelstartgids** van Homey en Home Assistant vind je bij stap 2 de directe download voor Mac (Apple Silicon) of Windows (x64). Op een telefoon of bij een onbekend platform zie je beide opties. De gids kiest de nieuwste stabiele versie voor jouw platform. Ontbreekt die, dan krijg je de nieuwste beschikbare bèta met het versienummer en de aanduiding **beta**. Kan Studio de versies niet ophalen, dan blijft de link naar de releasepagina beschikbaar.
-
-Open de [openbare releases voor Studio Desktop](https://github.com/matiediep/buttonplus-studio/releases) en kies de release die je wilt installeren. Een versie met **Pre-release** is een bèta. Controleer het downloadbestand met `SHA256SUMS.txt` bij die release.
-
-- **Mac met Apple Silicon**. Open de DMG en sleep Button+ Studio Desktop naar **Programma’s**. Start daar de app. De release-opmerkingen vermelden de ondertekening en notarisatie.
-- **Windows x64**. Gebruik de Setup-EXE om Studio te installeren en vanuit Start te openen. De portable EXE start rechtstreeks vanuit een eigen map. Voor installatie vanuit Studio gebruik je de geïnstalleerde versie.
-
-Open in de geïnstalleerde app **Configuratie → App-updates**. Kies **Bèta** als je testversies wilt ontvangen en klik op **Nu controleren**. Zodra een nieuwere versie beschikbaar is, verschijnt **Nieuwe versie** naast het versienummer in de zijbalk. Klik op **Bijwerken** in het updatescherm. Je kunt daar ook kiezen voor **Updates automatisch installeren bij afsluiten**.
-
-Download een Windows-bèta met een zelfondertekend certificaat handmatig bij de betreffende release. Windows kan om bevestiging vragen omdat de uitgever niet standaard wordt vertrouwd. De release-opmerkingen vermelden de ondertekenaar en de checksum van het bestand.
-
-Bij **Bèta-updates voor controllers** opent **Open Homey Test** de testpagina van Button+ Studio in je browser. **Open Homey App Store** opent de algemene catalogus. Gebruik **Installeren** op de testpagina om de Homey-app bij te werken.
+[Handmatige installatie, updates en herstel](INSTALLATIE-DETAILS.md)
