@@ -8,7 +8,6 @@ const Pages=require('../../settings/device-pages');
 const Faces=require('../../settings/button-faces');
 const Display=require('../../settings/display-model');
 const ValueLayouts=require('../../settings/value-layouts');
-const {inter:{glyphs,span}}=require('../../settings/panel-font-metrics');
 
 const MEDIA_PLAYBACK_BUTTON_BUILD=181;
 const FAVORITE_COUNTER_BUILD=181;
@@ -38,6 +37,8 @@ function labelWithin(value,fallback,limit){
  return label||fallback;
 }
 function cardTitle(title,width,size=Pages.lampOverviewStyle.nameSize){
+ // Fit the card title with the panel's Inter metrics only when rendering a card.
+ const {inter:{glyphs,span}}=require('../../settings/panel-font-metrics');
  const budget=(width-6)*span/size;
  const advance=char=>(glyphs[char.codePointAt(0)]||glyphs[63])[0];
  let remaining=budget;

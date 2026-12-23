@@ -326,3 +326,5 @@ Bij een [Mac met een wisselend LAN-adres](../home-assistant-studio/macos/README.
 ### Homey-pakket en geheugencontrole
 
 De Homey-kit gebruikt PanelHttp en PanelActions. De oude WSS-server vervalt. De actieve actieverbinding gebruikt nog steeds ws. Houd bij firmwarewijzigingen de selectie in `.homeyignore` gelijk aan `lib/native/BundledFirmware.json` en de startversie van `settings/starter-design.js`. De build controleert het resultaat. Oudere testpakketten blijven buiten de installatie. Meet pakketgrootte afzonderlijk van PSS, want Studio leest een pakket pas bij een firmwarebewerking.
+
+De gedeelde paginamodellen laden in Node de lettertabellen bij de eerste tekstmeting en de startsjablonen bij het eerste standaardontwerp. De compilerworker gebruikt dezelfde tabellen. De browser behoudt de bestaande scripts. De eerste vraag betaalt de laadkosten, volgende metingen hergebruiken de module. Er is geen afzonderlijke datacache of wijziging aan opgeslagen ontwerpen.

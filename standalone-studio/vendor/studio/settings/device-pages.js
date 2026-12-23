@@ -3,7 +3,8 @@
  const model=factory(()=>typeof module==='object'&&module.exports?require('./weather-templates'):root.WeatherTemplates,
   typeof module==='object'&&module.exports?require('./icon-library'):root.IconLibrary,
   typeof module==='object'&&module.exports?require('./color-palette'):root.ColorPalette,
-  typeof module==='object'&&module.exports?require('./panel-font-metrics'):root.PanelFontMetrics,
+  // Only layout work needs the two glyph tables. CommonJS caches the first read.
+  ()=>typeof module==='object'&&module.exports?require('./panel-font-metrics'):root.PanelFontMetrics,
   ()=>typeof module==='object'&&module.exports?require('./button-faces'):root.ButtonFaces,
   ()=>typeof module==='object'&&module.exports?require('./numeric-actions'):root.NumericActions,
   ()=>typeof module==='object'&&module.exports?require('./mqtt-model'):root.MqttModel,
@@ -259,7 +260,7 @@
  }
  function fitChargerLabel(label,width=126,size=22){
   const words=label.trim().split(/\s+/);
-  while(words.length>1&&panelLabelWidth(words.join(' '),size,fontMetrics.inter)>width)words.pop();
+  while(words.length>1&&panelLabelWidth(words.join(' '),size,fontMetrics().inter)>width)words.pop();
   return words.join(' ');
  }
  function energyChargerLink(state,panel,page){
@@ -1679,7 +1680,7 @@
   const iconHeight=(lighting?78:75)-iconY;
   return {lines,size,lineHeight,iconY,iconHeight,iconSize:Math.min(48,iconHeight)};
  }
- function panelLabelWidth(value,size,metrics=fontMetrics){
+ function panelLabelWidth(value,size,metrics=fontMetrics()){
   const {span,glyphs,positiveKern}=metrics;
   const scale=size/span;
   let pen=0,previous=0,left=0,right=0;
@@ -1700,7 +1701,7 @@
   return right-left+(size<=22?3:0); // Reserve room for rounded bearings in the small hint atlas.
  }
  /** Balance two lines at the largest fitting size, retaining separators on the first line. */
- function fitOverviewName(value,width,singleSize,twoLineSize,minSize,truncate=false,metrics=fontMetrics){
+ function fitOverviewName(value,width,singleSize,twoLineSize,minSize,truncate=false,metrics=fontMetrics()){
   const name=cleanPanelLabel(value);
   const fits=(line,size)=>Boolean(line)&&labelBytes(line)<=48&&panelLabelWidth(line,size,metrics)<=width-4;
   if(fits(name,singleSize))return {lines:[name],size:singleSize};
@@ -1742,7 +1743,7 @@
   return {lines:[first[0],rest+'…'],size:minSize};
  }
  /** Fits a label on two fixed rows, preferring word boundaries and retaining its font size. */
- function fitIncidentLabel(value,width,size,metrics=fontMetrics){
+ function fitIncidentLabel(value,width,size,metrics=fontMetrics()){
   const name=cleanPanelLabel(value);
   const fits=line=>labelBytes(line)<=48&&panelLabelWidth(line,size,metrics)<=width-5;
   if(fits(name))return {lines:[name],size};
@@ -1760,7 +1761,7 @@
  }
  // Category and device labels share the same type scale for each tile density.
  const incidentDeviceTileLabel=(value,compact)=>fitIncidentLabel(value,122,
-  compact?12:lampOverviewStyle.nameSize,fontMetrics.inter);
+  compact?12:lampOverviewStyle.nameSize,fontMetrics().inter);
  const incidentCategoryLabel=incidentDeviceTileLabel;
  // Fits the device name beside its icon on the detail page.
  function incidentDetailLabel(value){
@@ -1769,7 +1770,7 @@
    while(labelBytes(name)>53)name=name.slice(0,-1);
    name=name.trimEnd()+'…';
   }
-  return fitIncidentLabel(name,230,23,fontMetrics.inter);
+  return fitIncidentLabel(name,230,23,fontMetrics().inter);
  }
  /** Share the measured label and icon boxes of generated keys across previews and panel layouts. */
  function templateButtonLayout(value,position){
@@ -1849,7 +1850,7 @@
  }
  function mediaOverviewCardLabel(value,nameSize=mediaStyle.nameSize){
   const width=lampCard(0).width-16;
-  const {lines,size}=fitOverviewName(value,width,nameSize,nameSize,13,false,fontMetrics.inter);
+  const {lines,size}=fitOverviewName(value,width,nameSize,nameSize,13,false,fontMetrics().inter);
   const single=lines.length===1;
   return {label:{x:8,y:single?44:40,width,height:single?24:20,size},lines};
  }
