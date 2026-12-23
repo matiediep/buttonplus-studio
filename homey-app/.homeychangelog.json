@@ -347,5 +347,10 @@
     "nl": "Sleep objecten nauwkeurig en maak tot 100 wijzigingen ongedaan met de pijl naast de objectenlijst.",
     "en": "Drag objects precisely and undo up to 100 edits with the arrow next to the object list.",
     "fr": "Déplacez les objets avec précision et annulez jusqu’à 100 modifications avec la flèche à côté de la liste des objets."
+  },
+  "0.1.783": {
+    "nl": "Studio controleert nu of de gekoppelde versie het statuslampje van Meer en de aandachtsmelding van het PIN-scherm ondersteunt.",
+    "en": "Studio now checks whether the connected version supports the More button status LED and the PIN screen attention alert.",
+    "fr": "Studio vérifie désormais si la version connectée prend en charge le voyant du bouton Plus et l’alerte lumineuse de l’écran PIN."
   }
 }
