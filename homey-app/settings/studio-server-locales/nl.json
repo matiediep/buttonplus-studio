@@ -3063,6 +3063,7 @@
   "Knopactie": true,
   "Tekst en iconen op het knopscherm laten mee oplichten": true,
   "Ook het label en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.": true,
+  "Links of rechts schakelt ook Meerdere regels in.": true,
   "Tekstuitlijning": true,
   "Object naar achteren": true,
   "Object dupliceren": true,

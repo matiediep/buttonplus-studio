@@ -3060,6 +3060,7 @@
   "Knopactie": "Acción del botón",
   "Tekst en iconen op het knopscherm laten mee oplichten": "Destacar texto e iconos en la pantalla del botón",
   "Ook het label en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.": "La etiqueta y los iconos de inline también utilizan el color destacado durante 0.6 segundos. Requiere firmware de panel 0.3.119 o posterior.",
+  "Links of rechts schakelt ook Meerdere regels in.": "Izquierda o derecha también activa varias líneas.",
   "Tekstuitlijning": "Alineación de texto",
   "Object dupliceren": "Objeto duplicado",
   "Object naar achteren": "Mover objeto hacia atrás",

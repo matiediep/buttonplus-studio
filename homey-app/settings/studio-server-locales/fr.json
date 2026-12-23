@@ -3063,6 +3063,7 @@
   "Knopactie": "Action du bouton",
   "Tekst en iconen op het knopscherm laten mee oplichten": "Mettre en évidence le texte et les icônes de l’écran du bouton",
   "Ook het label en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.": "Le libellé et les icônes intégrées utilisent aussi cette couleur pendant 0,6 seconde. Nécessite le firmware 0.3.119 ou ultérieur.",
+  "Links of rechts schakelt ook Meerdere regels in.": "Gauche ou droite active aussi le retour à la ligne.",
   "Tekstuitlijning": "Alignement du texte",
   "Object naar achteren": "Reculer l’objet",
   "Object dupliceren": "Dupliquer l’objet",

@@ -3063,6 +3063,7 @@
   "Knopactie": "Tastenaktion",
   "Tekst en iconen op het knopscherm laten mee oplichten": "Markieren Sie Text und Symbole auf dem Button Display",
   "Ook het label en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.": "Das Label und die Inline-Symbole verwenden auch die Highlight-Farbe für 0,6 Sekunden. Erfordert Panel-Firmware 0,3.119 oder höher.",
+  "Links of rechts schakelt ook Meerdere regels in.": "Links oder rechts aktiviert auch den Zeilenumbruch.",
   "Tekstuitlijning": "Textausrichtung",
   "Object naar achteren": "Objekt nach hinten",
   "Object dupliceren": "Dupliziertes Objekt",

@@ -29,3 +29,20 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.throws(()=>wire(fit));
  });
 }
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+' sends plain free labels with the requested alignment and existing fit codes',()=>{
+  const {encodeButtons}=require(root+'/lib/native/encode-views');
+  const label={type:'text',x:0,y:0,width:150,height:48,text:'A',size:24,color:'#ffffff'};
+  const encode=object=>encodeButtons(1,{3:{type:5,objects:[object]}});
+  const ui={DisplayModel:require(root+'/settings/display-model'),document:{addEventListener(){}}};
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve(root+'/settings/button-layout-ui'),'utf8'),ui);
+  for(const [textAlign,code] of [['left',1],['center',0],['right',3]]){
+   const object={...label,textAlign};
+   ui.ensureButtonTextFit(object);
+   const payload=encode(object);
+   assert.equal((payload[4]>>5)&3,code);
+   if(!code)assert.deepEqual(payload,encode(label));
+  }
+ });
+}

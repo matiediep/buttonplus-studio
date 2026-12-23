@@ -249,7 +249,7 @@ function previewMediaHTML(media, capability, color, fallbackText='') {
  if (choice?.hidden) return '';
  if((media.energyArrow||media.chargerPlanIcon||media.wasteArtwork)&&choice?.svg)
   return `<img alt="" src="data:image/svg+xml;charset=utf-8,${esc(encodeURIComponent(choice.svg))}">`;
- if(choice?.mode==='text'&&['center','left'].includes(media.element?.textAlign)&&!media.weather)
+ if(choice?.mode==='text'&&['center','left','right'].includes(media.element?.textAlign)&&!media.weather)
   return panelTextPreview(media.element,choice.text||key,DisplayModel.mainBox(media.element),color);
  if (choice?.mode === 'text') return `<span class="display-text" style="color:${esc(color)}">${esc(choice.text || key)}</span>`;
  if (choice?.icon && IconLibrary.get(choice.icon)) {
@@ -1715,7 +1715,8 @@ function screenMeasurementFields(e) {
    numeric?readingRoundingField(e.rounding,'data-prop="rounding"'):'',
    mqtt?'':readingValueFormatField(e,'data-prop="valueFormat"'));
   sections.push(
-   ['text','Tekstopmaak',elementFontField(e)+readingAlignmentField(e.textAlign||'left','data-prop="textAlign"')+elementUnderlineField(e)+(e.unitMode==='clock'?'':textFitFields(e,'screen'))],
+   ['text','Tekstopmaak',elementFontField(e)+elementUnderlineField(e)+(e.unitMode==='clock'?'':textFitFields(e,'screen'))],
+   ['alignment','Tekstuitlijning',readingAlignmentField(e.textAlign||'left','data-prop="textAlign"')],
    ['icon','Icoon',valueIconFields(e,true,{screen:true})],
    ['color','Kleur',colorScaleFields(e,capability,{includeIcon:false,screen:true})+elementUnderlineColorField(e)]
   );
@@ -1725,6 +1726,8 @@ function screenMeasurementFields(e) {
  const sections=[['settings','Waarde-instellingen',sources]];
  sections.push(['value-media','Indeling',iconValueFields(e,e.nativeMedia.source ? capabilityFor({source:e.nativeMedia.source}) : capability)]);
  if(!e.nativeMedia.meter)sections.push(['text','Tekstopmaak',elementFontField(e)]);
+ if(!e.nativeMedia.meter&&!e.nativeMedia.weather&&[...(e.nativeMedia.options||[]),e.nativeMedia.fallback].every(c=>c&&(c.hidden||c.mode==='text')))
+  sections.push(['alignment','Tekstuitlijning',readingAlignmentField(e.textAlign||'center','data-prop="textAlign"')]);
  const color=e.nativeMedia.meter ?
   (e.nativeMedia.meter.style==='bars'?colorScaleFields(e,capability,{includeIcon:false,percentage:true,screen:true}):designColorField('Kleur','data-prop="colorId"',e)) :
   designColorField('Icoonkleur','data-prop="iconColorId"',e,'iconColor');
@@ -1756,7 +1759,7 @@ function textIconTarget(target) {
 
 function screenTextFields(e) {
  return textObjectSections(e,key=>`data-prop="${key}"`,{
-  target:'text-icon',typography:elementFontField(e)+readingAlignmentField(e.textAlign||'left','data-prop="textAlign"')+elementUnderlineField(e)+textFitFields(e,'screen'),
+  target:'text-icon',typography:elementFontField(e)+elementUnderlineField(e)+textFitFields(e,'screen'),
   color:designColorField('Tekstkleur','data-prop="colorId"',e)
  });
 }
@@ -1919,6 +1922,7 @@ case'remove-text-icon':{
  if(object?.type==='text'){
   delete object.textIcon;
   if(editor.kind==='screens')fitAutoScreenTextBox(object);
+  else ensureButtonTextFit(object);
   redrawEditorAt(`[data-value="${v}"]`);
  }
  break;
