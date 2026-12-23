@@ -271,6 +271,25 @@ static void configurable_incident_hours(void) {
     test_generation(1,uptime+1001);
     assert(panel_notifications_objects(objects)==3);
     assert(!strcmp(objects[2].text,"1/2"));
+
+    // Muting banners removes existing urgent notices but keeps the incident list.
+    const uint8_t other_id[PANEL_NOTIFICATION_LOCAL_ID_BYTES]={42};
+    assert(panel_notifications_set_local(2,other_id,"Losse notificatie",PANEL_NOTIFICATION_COLOR_red));
+    layout[0]=3|INCIDENT_CONFIG_NONE|INCIDENT_CONFIG_ALL;
+    assert(!panel_incidents_valid_config(layout,layout_size,8));
+    layout[0]=3|INCIDENT_CONFIG_NONE|INCIDENT_CONFIG_LABEL_TOP;
+    assert(panel_incidents_valid_config(layout,layout_size,8));
+    relay[0]=(uint8_t)++token;
+    dispatch_incident(relay,size,uptime+1002,true);
+    test_generation(1,uptime+1002);
+    assert(panel_notifications_objects(objects)==3);
+    assert(!strcmp(objects[1].text,"Losse notificatie"));
+    assert(!strcmp(objects[2].text,"1"));
+    panel_notifications_retain_local(2,NULL,0);
+    assert(!has_banner());
+    test_generation(2,uptime+1002);
+    assert(panel_incidents_click(2,3,&destination));
+    assert(!strcmp(panel_incidents_button(2,4)->label,"Net zichtbaar"));
 }
 
 // Freezes the confirmed Recent selection and preserves older and newly arrived rows.

@@ -114,6 +114,16 @@ const settings=['../settings','../../standalone-studio/vendor/studio/settings'];
 if(process.env.TEST_STAGED_HA)settings.push('../../home-assistant-studio/native/custom_components/buttonplus_studio/www');
 for(const root of settings){
  const model=require(root+'/design-support');
+ test(root+' checks muted incident banners for storage and enabled pages for placement',()=>{
+  const page={enabled:false,incidentCategories:['homey:battery']};
+  const panel={pages:[page],incidentBannerMode:'none'},state={panels:[panel],screens:[]};
+  const check=firmware=>model.firmwareIssue(model.used(state,panel,{elements:()=>[]}),firmware);
+  assert.deepEqual(model.used(state).map(item=>item.id),['incidentBannerOff']);
+  assert.equal(check('0.3.386'),undefined);
+  page.enabled=true;
+  assert.equal(check('0.3.386').id,'incidentBannerOff');
+  assert.equal(check('0.3.387'),undefined);
+ });
  test(root+' detects More and PIN fields for saving and only active alerts for placement',()=>{
   assert.deepEqual(model.features,require('../settings/design-support').features);
   const page={name:'Home',enabled:false,buttonSheetAppearance:{label:'More'},navigation:{3:{pin:{templateId:'pin'}}}};

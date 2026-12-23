@@ -523,6 +523,8 @@
   "Rode balk op dit paneel": "Barra roja en este panel",
   "Rode balk op dit paneel – alle actieve meldingen": "Barra roja en este panel – todas las incidencias activas",
   "Rode balk op dit paneel – alleen urgente meldingen": "Barra roja en este panel – solo incidencias urgentes",
+  "Rode balk op dit paneel – geen storingsmeldingen": "Barra roja en este panel – ninguna incidencia",
+  "Voor het uitschakelen van de storingsbalk is paneelfirmware 0.3.387 of nieuwer nodig.": "Para desactivar la barra de incidencias se necesita el firmware 0.3.387 o posterior.",
   "Kies welke meldingen de rode balk toont.": "Elige qué incidencias muestra la barra roja.",
   "Voor alle actieve meldingen in de rode balk is paneelfirmware 0.3.294 of nieuwer nodig.": "Para mostrar todas las incidencias activas en la barra roja se necesita el firmware 0.3.294 o posterior.",
   "Meldingscategorieën kiezen": "Choose incident categories",

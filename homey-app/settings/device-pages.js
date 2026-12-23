@@ -2850,7 +2850,7 @@
   for(const template of templates)
    if(template.kind==='list'&&resolve(state,template.detail)?.kind!=='detail')return 'Kies een detailsjabloon voor het apparaatoverzicht.';
   for(const panel of state.panels){
-   if(panel.incidentBannerMode!==undefined&&!['all','urgent'].includes(panel.incidentBannerMode))
+   if(panel.incidentBannerMode!==undefined&&!['all','urgent','none'].includes(panel.incidentBannerMode))
     return 'Kies welke meldingen de rode balk toont.';
    if(panel.pages.some(page=>isSwitch(state,page))&&
       (!navigable(state,panel).length||panel.pages.some(page=>page.id===panel.startPageId&&isSwitch(state,page))))

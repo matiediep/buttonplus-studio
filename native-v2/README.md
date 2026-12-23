@@ -9,6 +9,10 @@ release version.
 
 Studio sets `verticalAlign` on text and readings. The panel places the fitted block within the remaining text rectangle after reserving icon space. See the [wire format](../Docs/Firmware-Developer-Reference.html#vertical-alignment). Centre placement preserves existing records. No extra mask, storage migration or live value traffic is needed. The existing authenticated design upload and activation checks apply. Host rendering tests cover both font families. Physical display checks are pending.
 
+## Mute incident banners in 0.3.387
+
+In Notification settings, select **Red banner on this panel – no incidents** to hide all incident banners, including urgent ones. The incident list, Recent, dismissals and independent notifications remain available. Record 23 carries the panel choice on each incident page. Host tests cover this mode. Physical verification is pending.
+
 ## PIN attention alert in 0.3.386
 
 The existing authenticated PIN request or placed route carries a single optional flag.

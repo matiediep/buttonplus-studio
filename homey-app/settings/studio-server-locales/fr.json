@@ -523,6 +523,8 @@
   "Rode balk op dit paneel": "Bandeau rouge sur ce panneau",
   "Rode balk op dit paneel – alle actieve meldingen": "Bandeau rouge sur ce panneau – tous les incidents actifs",
   "Rode balk op dit paneel – alleen urgente meldingen": "Bandeau rouge sur ce panneau – incidents urgents uniquement",
+  "Rode balk op dit paneel – geen storingsmeldingen": "Bandeau rouge sur ce panneau – aucun incident",
+  "Voor het uitschakelen van de storingsbalk is paneelfirmware 0.3.387 of nieuwer nodig.": "La désactivation du bandeau des incidents nécessite le micrologiciel 0.3.387 ou ultérieur.",
   "Kies welke meldingen de rode balk toont.": "Choisissez les incidents à afficher dans le bandeau rouge.",
   "Voor alle actieve meldingen in de rode balk is paneelfirmware 0.3.294 of nieuwer nodig.": "L’affichage de tous les incidents actifs dans le bandeau rouge nécessite le micrologiciel 0.3.294 ou ultérieur.",
   "Meldingscategorieën kiezen": "Choisir les catégories d’incidents",

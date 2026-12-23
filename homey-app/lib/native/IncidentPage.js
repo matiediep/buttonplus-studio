@@ -20,7 +20,10 @@ const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 function design(panel,template,state,pages,page,firmwareBuild,wireIcon) {
   const supportsAll=firmwareBuild>=Pages.INCIDENT_BANNER_BUILD;
   if(panel.incidentBannerMode==='all'&&!supportsAll)throw new Error(Pages.incidentBannerFirmwareError);
-  const showAll=supportsAll&&panel.incidentBannerMode!=='urgent';
+  const muted=panel.incidentBannerMode==='none';
+  if(muted&&!(firmwareBuild>=require('../../settings/design-support').features.incidentBannerOff.firmware))
+    throw new Error('Voor het uitschakelen van de storingsbalk is paneelfirmware 0.3.387 of nieuwer nodig.');
+  const bannerFlag=muted?0x20:supportsAll&&panel.incidentBannerMode!=='urgent'?0x80:0;
   const {recent,banner}=Pages.incidentDisplayHours(page);
   const timed=firmwareBuild>=Pages.INCIDENT_HOURS_BUILD;
   if(!timed&&(recent!==Pages.incidentDefaultRecentHours||banner!==null))
@@ -36,7 +39,7 @@ function design(panel,template,state,pages,page,firmwareBuild,wireIcon) {
   const version=overrides?4:timed?3:customColors?2:1;
   const labelTop=page.buttonLabelPosition==='top';
   if(labelTop&&!(firmwareBuild>=372))throw Error('Deze labelpositie vereist paneelfirmware 0.3.372 of nieuwer.');
-  bytes.set([version|(showAll?0x80:0)|(labelTop?0x40:0),keys.back,keys.next,pages[0]===page?0:1,keys.select.length,...keys.select]);
+  bytes.set([version|bannerFlag|(labelTop?0x40:0),keys.back,keys.next,pages[0]===page?0:1,keys.select.length,...keys.select]);
   const colors=[look.background,look.card,look.text,look.buttonText,look.banner,look.buttonBackground];
   if(customColors)colors.push(look.back,look.on,look.off);
   for(const [index,value] of colors.entries())color(value).copy(bytes,13+3*index);
