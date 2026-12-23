@@ -9,6 +9,13 @@ const test=require('node:test');
 /** Exercise the form reader through the preview callback, then through its strict save path. */
 for(const edition of ['homey-app','standalone-studio/vendor/studio']){
  const source=readFileSync(join(__dirname,'../..',edition,'settings/device-pages-ui.js'),'utf8');
+ test(edition+' keeps the car preview on the canvas when selecting a vehicle',()=>{
+  const css=readFileSync(join(__dirname,'../..',edition,'settings/studio.css'),'utf8');
+  const preview=source.match(/data-template-car-preview/);
+  assert(preview);
+  const inline=css.match(/#compose-source-form :is\(([^)]+)\)\{display:none\}/);
+  assert(inline?.[1].split(',').includes('['+preview[0]+']'));
+ });
  const start=source.indexOf('const readPlacement=');
  const end=source.indexOf('const applyFields=',start);
  for(const kind of ['cover','lamp','media','heat','list']){

@@ -2360,7 +2360,7 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #compose-source-form [data-page-template-kind],#app .compose-inspector #place-incident-template{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 #compose-source-form fieldset{margin:0;min-width:0;border:1px solid #d1e4dc;border-radius:10px;padding:12px;display:grid;gap:10px}
 #compose-source-form legend{color:#135f4e;font-weight:650}
-#compose-source-form :is([data-template-waste-preview],[data-template-energy-preview],[data-template-price-preview],[data-template-battery-preview],[data-template-charger-preview],[data-weather-template-preview],[data-template-price-save]){display:none}
+#compose-source-form :is([data-template-waste-preview],[data-template-energy-preview],[data-template-price-preview],[data-template-battery-preview],[data-template-car-preview],[data-template-charger-preview],[data-weather-template-preview],[data-template-price-save]){display:none}
 [data-compose-devices] .compose-apply{margin-top:14px;border-top:1px solid #d6e2de;padding-top:12px}
 #app [data-compose-devices] :is(input,select,button){max-width:100%;min-width:0}
 #app [data-compose-devices] [role=alert]{color:#a63636}
