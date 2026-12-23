@@ -2,7 +2,7 @@
 
 <a id="quick-start"></a>
 
-**[Quickstart — Download and install Button+ Studio](Docs/INSTALLATIE.md)** (Dutch)
+**[Quickstart — Download and install Button+ Studio](Docs/INSTALLATIE.md)**
 
 Windows · Mac · Homey · Home Assistant · [User guides](Docs/Guides.md)
 
@@ -21,7 +21,7 @@ Set up your panel in Button+ Studio and choose how it connects to your smart hom
 <!-- Homey press kit and Open Home Foundation brand assets. -->
 | Integration | How it works |
 | --- | --- |
-| <a href="https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/"><picture><source media="(prefers-color-scheme: dark)" srcset="Docs/logos/homey-dark.png"><img src="Docs/logos/homey-light.png" alt="Homey" width="76" height="28"></picture></a> | Use your Homey to control devices, show live values and trigger Flows. |
+| <a href="https://homey.app/en-us/app/nl.tielemanbeheer.buttonplus.studio/test/"><picture><source media="(prefers-color-scheme: dark)" srcset="Docs/logos/homey-dark.png"><img src="Docs/logos/homey-light.png" alt="Homey" width="76" height="28"></picture></a> | Use your Homey to control devices, show live values and trigger Flows. |
 | <a href="https://github.com/matiediep/buttonplus-studio-home-assistant/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="Docs/logos/home-assistant-dark.png"><img src="Docs/logos/home-assistant-light.png" alt="Home Assistant" width="134" height="28"></picture></a> | Use your Home Assistant instance to display entity values and control devices. |
 | <img src="standalone-studio/vendor/studio/settings/philips-hue.svg" alt="Philips Hue" width="48" height="48"> | Control lights directly through a Hue Bridge, without Homey or Home Assistant. Direct control is in development and requires Studio Desktop 0.3.410 or later for setup and panel firmware 0.3.347 or later. Once set up, the computer can be off. [Hue setup](standalone-studio/README.md#philips-hue-bridge-in-desktop) |
 | 📡 **MQTT** | Display live values from a separate MQTT server (broker), even without a smart-home hub. The panel subscribes directly to the configured MQTT topics. |
@@ -58,7 +58,7 @@ Thanks also to the Homey, Home Assistant and open-source projects that Studio us
 
 ## Beta updates and support
 
-[Update Studio or your panel firmware](Docs/INSTALLATIE-DETAILS.md#updates) · [Restore a backup](Docs/INSTALLATIE-DETAILS.md#herstel) · [Report an issue](https://github.com/matiediep/buttonplus-studio/issues)
+[Update Studio or your panel firmware](Docs/INSTALLATIE-DETAILS.md#updates) · [Restore a backup](Docs/INSTALLATIE-DETAILS.md#recovery) · [Report an issue](https://github.com/matiediep/buttonplus-studio/issues)
 
 Each release lists supported versions and tested combinations. Open **Info** in Studio for the built-in guides.
 

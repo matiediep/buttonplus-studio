@@ -1,60 +1,68 @@
-# Button+ Studio installeren, bijwerken en herstellen
+# Install, update and restore Button+ Studio
 
-**[Naar de Quickstart voor Mac, Windows, Homey en Home Assistant](INSTALLATIE.md)**
+**[Quickstart for Mac, Windows, Homey and Home Assistant](INSTALLATIE.md)**
 
-[Home Assistant](#home-assistant) · [Homey](#homey) · [Paneel koppelen](#paneel-koppelen) · [Updates](#updates) · [Herstel](#herstel)
+[Home Assistant](#home-assistant) · [Homey](#homey) · [Pair a panel](#pair-a-panel) · [Updates](#updates) · [Recovery](#recovery)
 
 ## Home Assistant
 
-### Via de Marktplaats
+<a id="via-de-marktplaats"></a>
 
-Vanaf Home Assistant 2026.11 kun je Button+ Studio rechtstreeks in Home Assistant installeren.
+### Install from the Marketplace
 
-1. Open **Instellingen → Marktplaats → Toevoegen via link**.
-2. Kopieer dit adres naar het veld **GitHub-link** en kies **Toevoegen**.
+Home Assistant 2026.11 and later support installation through the Marketplace.
+
+1. Open **Settings → Marketplace → Add from link**.
+2. Paste this address into **GitHub link** and select **Add**.
 
    ```text
    https://github.com/matiediep/buttonplus-studio-home-assistant
    ```
 
-3. Koppel je GitHub-account als daarom wordt gevraagd en kies **Opnieuw proberen**. Vraagt de Marktplaats om een type? Kies **Integratie**.
-4. Open **Button+ Studio → Installeren → Instellen**. Open daarna **Button+ Studio** in de zijbalk.
+3. If prompted, connect your GitHub account and select **Retry**. If asked for a type, choose **Integration**.
+4. Select **Button+ Studio → Install → Set up**. Open **Button+ Studio** in the sidebar.
 
-### Met een ZIP-bestand
+<a id="met-een-zip-bestand"></a>
 
-1. Open de [Quickstart](INSTALLATIE.md) en klik op **Download voor Home Assistant**. Pak de inhoud uit in de configuratiemap van Home Assistant, onder `custom_components/buttonplus_studio/`. In die map moeten `manifest.json` en `www/` direct zichtbaar zijn.
-2. Herstart Home Assistant. Kies **Instellingen → Apparaten en diensten → Integratie toevoegen → Button+ Studio** en vul het lokale IPv4-adres van Home Assistant in.
+### Install from a ZIP file
 
-Gebruik je Docker of aparte netwerken? Controleer de [lokale netwerkpoorten](../home-assistant-studio/native/README.md#handmatige-installatie).
+1. Open the [Quickstart](INSTALLATIE.md) and click **Download for Home Assistant**. Extract the ZIP into `custom_components/buttonplus_studio/` inside your Home Assistant configuration folder. You should see `manifest.json` and `www/` directly inside that folder.
+2. Restart Home Assistant. Select **Settings → Devices & services → Add integration → Button+ Studio** and enter the local IPv4 address of your Home Assistant instance.
+
+Using Docker or separate networks? Check the [local network ports](../home-assistant-studio/native/README.md#handmatige-installatie).
 
 ## Homey
 
-Open de [Homey-testpagina](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/), klik op **Installeren** en kies je Homey. Open de app via **Meer → Apps → Button+ Studio**.
+Open the [Homey beta page](https://homey.app/en-us/app/nl.tielemanbeheer.buttonplus.studio/test/), click **Install** and select your Homey. Open **More → Apps → Button+ Studio**.
 
-## Paneel koppelen
+<a id="paneel-koppelen"></a>
 
-- **Nieuw paneel** — Open in Homey of Home Assistant **Info → Snelstartgids → Ga verder in Button+ Studio Desktop**. Opent Desktop niet? Kopieer de installatielink en kies in de USB-wizard **USB-installatielink plakken…**. De link is vijf minuten geldig.
-- **Studio-firmware staat al op het paneel** — Controleer of het paneel op je lokale netwerk zit en druk tweemaal kort op **CONFIG**. Kies **Paneel toevoegen** in Studio of **Apparaten → Nieuw apparaat → Button+ Studio** in Homey. Vul het IP-adres en de vijftekencode in. Bestaat het apparaat al in Homey? Kies **Repareren**.
+## Pair a panel
 
-Een paneel heeft één directe controller. Bij een overstap vervangt de nieuwe controller de vorige.
+- **New panel** — In Button+ Studio on Homey or Home Assistant, choose **Info → Quick Start → Continue in Button+ Studio Desktop**. If Desktop does not open, copy the installation link and choose **Paste USB installation link…** in the USB wizard. The link expires after five minutes.
+- **Panel already running Studio firmware** — Connect the panel to your local network and briefly press **CONFIG** twice. Choose **Add panel** in Studio or **Devices → New device → Button+ Studio** in Homey. Enter the panel’s IP address and five-character code. If the device already exists in Homey, choose **Repair**.
+
+Each panel has one direct controller. Pairing a new controller replaces the previous one.
 
 ## Updates
 
-| Wat wil je bijwerken? | Zo doe je dat |
+| Component | How to update |
 | --- | --- |
-| Desktop | Open **Configuratie → App-updates → Nu controleren** en kies **Bijwerken**. Kies eerst **Bèta** voor testversies. |
-| Homey | Klik op de [Homey-testpagina](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) opnieuw op **Installeren** en kies dezelfde Homey. |
-| Home Assistant via de Marktplaats | Ga naar **Instellingen → Updates** en herstart na installatie. Voor bèta’s schakel je eerst op de Marktplaats-apparaatpagina van Button+ Studio de entiteit **Pre-release** in en zet je de schakelaar aan. |
-| Home Assistant via ZIP | Vervang de bestanden in [dezelfde map](#met-een-zip-bestand) en herstart Home Assistant. |
-| Paneelfirmware | Open in de Studio-app die het paneel beheert **Configuratie → Firmware**. Kies je paneel, laat **Meegeleverde firmware** geselecteerd en klik op **Bijwerken**. Laat het paneel aangesloten tot Studio de herstart bevestigt. |
+| Desktop | Open **Settings → App updates → Check now** and select **Update**. For test releases, select **Beta** first. |
+| Homey | Click **Install** again on the [Homey beta page](https://homey.app/en-us/app/nl.tielemanbeheer.buttonplus.studio/test/) and select the same Homey. |
+| Home Assistant via Marketplace | Open **Settings → Updates** and restart after installation. For betas, first enable the **Pre-release** entity on the Button+ Studio Marketplace device page and turn on its switch. |
+| Home Assistant via ZIP | Replace the files in the [same folder](#install-from-a-zip-file) and restart Home Assistant. |
+| Panel firmware | In the Studio edition that manages your panel, open **Settings → Firmware**. Select your panel, keep **Bundled firmware** selected and click **Update**. Keep the panel connected until Studio confirms the restart. |
 
-## Herstel
+<a id="herstel"></a>
 
-**Alleen je ontwerp terugzetten?** Importeer het JSON-bestand via **Configuratie → Beheer → Reservekopie**. Controleer het concept en kies **Plaatsen**.
+## Recovery
 
-**Het hele paneel herstellen?** Sluit het paneel met een USB-C-datakabel aan en open in Desktop **Configuratie → Firmware → Firmware herstellen**.
+**Restore a design** — Import the JSON file under **Settings → Manage → Backup**. Review the draft and select **Deploy**.
 
-- Kies **USB-paneelback-up terugzetten** en selecteer de map met `flash-full.bin` van ditzelfde paneel. **Dit vervangt ook de firmware, wifi-instellingen en koppeling.**
-- Kies **Oorspronkelijke leveranciersback-up terugzetten** als je terug wilt naar de originele installatie van Button+.
+**Restore the entire panel** — Connect the panel with a USB-C data cable. In Desktop, open **Settings → Firmware → Restore firmware**.
 
-Laat de kabel aangesloten tot de wizard klaar is.
+- Choose **Restore USB panel backup** and select the folder containing `flash-full.bin` for this exact panel. **This also replaces the firmware, Wi-Fi settings and pairing.**
+- Choose **Restore original vendor backup** to return to the original Button+ installation.
+
+Leave the cable connected until the wizard finishes.

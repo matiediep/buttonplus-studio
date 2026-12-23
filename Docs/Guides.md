@@ -1,6 +1,6 @@
 # Button+ Studio guides
 
-**[Quickstart — Download and install Button+ Studio (Dutch)](INSTALLATIE.md)** · [Updates and recovery](INSTALLATIE-DETAILS.md#updates)
+**[Quickstart — Download and install Button+ Studio](INSTALLATIE.md)** · [Updates and recovery](INSTALLATIE-DETAILS.md#updates)
 
 The PDF walkthroughs show the Homey and Desktop interfaces as they appeared when the guides were created.
 
