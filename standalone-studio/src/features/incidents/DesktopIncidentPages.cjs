@@ -16,6 +16,7 @@ class DesktopIncidentPages {
   #delivery;
   #pendingDismissals=new Map();
   #dismissalTimer;
+  #deliveryPending=false;
 
   /** Uses the existing Desktop data, persistence, broker and panel adapter. */
   constructor({data,mqtt,persist,getPanels,onError}) {
@@ -104,26 +105,43 @@ class DesktopIncidentPages {
     const occurrence=JSON.stringify([id,applied.token,row.key,row.generation]);
     if(this.#pendingDismissals.has(occurrence))return;
     this.#pendingDismissals.set(occurrence,{id,token:applied.token,key:row.key,generation:row.generation});
+    this.#scheduleDismissals();
+  }
+
+  /** Confirm the exact editor occurrence after persistence, batching only panel updates. */
+  dismissEditor(key,generation) {
+    const revision=this.#store.revision;
+    const dismissed=this.#store.dismiss(key,generation);
+    if(this.#store.revision!==revision){
+      this.#deliveryPending=true;
+      this.#scheduleDismissals();
+    }
+    return {dismissed};
+  }
+
+  /** Share one quiet period for physical gestures and multi-selection in Studio. */
+  #scheduleDismissals() {
     if(this.#dismissalTimer)this.#dismissalTimer.refresh();
     else this.#dismissalTimer=setTimeout(()=>this.#flushDismissals(),PANEL_DISMISSAL_QUIET_MS);
   }
 
-  /** Saves a burst together and delivers any resulting removals. */
+  /** Save physical dismissals together and deliver committed changes from either source. */
   #flushDismissals() {
     this.#dismissalTimer=undefined;
     const occurrences=[...this.#pendingDismissals.values()].filter(({id,token})=>
       this.data.nativeApplied?.[id]?.token===token);
     this.#pendingDismissals.clear();
-    if(!occurrences.length)return;
+    const revision=this.#store.revision;
     try {
-      const revision=this.#store.revision;
-      this.#store.update((records,now)=>{
+      if(occurrences.length)this.#store.update((records,now)=>{
         for(const {key,generation} of occurrences)dismiss(records,key,generation,now);
       });
-      if(this.#store.revision!==revision)
-        void Promise.allSettled(Object.keys(this.data.nativeApplied).map(id=>this.sendPanel(id)));
     } catch(error) {
       this.onError(error);
+    }
+    if(this.#deliveryPending||this.#store.revision!==revision){
+      this.#deliveryPending=false;
+      for(const id of Object.keys(this.data.nativeApplied||{}))this.sendPanel(id).catch(this.onError);
     }
   }
 
