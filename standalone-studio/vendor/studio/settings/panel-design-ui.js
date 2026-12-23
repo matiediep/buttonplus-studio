@@ -2729,7 +2729,8 @@ function bindTestDesignKey(node,p,pg,i,gesture,extra){
   if(moduleKey?.target)return testPreviewButton(node,'page|'+moduleKey.target);
   if(moduleKey?.back||moduleKey?.id==='back')return testPreviewButton(node,'back');
   if(moduleKey?.cancel&&!node.closest('.device')?.querySelector('[data-charger-cancel]:not([hidden])'))return toast(studioT('Actie niet beschikbaar'));
-  if(moduleKey&&catalog.homey!==true)return toast(studioT('Geen actie'));
+  if(moduleKey&&catalog.homey!==true&&
+     !(DevicePages.pageKind(state,pg)==='car'&&carPreviewAction(moduleKey)))return toast(studioT('Geen actie'));
   if(!action||action==='none')return toast(studioT('Geen actie'));
   if(!target&&(studioActionLocked(action)||checkActionInput(action)))return toast(studioT('Actie niet beschikbaar'));
   return testPreviewButton(node,action);
