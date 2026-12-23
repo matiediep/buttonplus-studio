@@ -9,7 +9,7 @@ Button+ Studio Desktop 0.3.506 (bèta) · [Alle versies](https://github.com/mati
 Gebruik je Homey of Home Assistant? Installeer ook de app voor jouw systeem en open daarin **Info → Snelstartgids**.
 
 - [Homey (bèta)](https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/) → **Installeren** → kies je Homey.
-- [Home Assistant (vanaf 2026.11)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&repository=buttonplus-studio-home-assistant&category=integration) → **Toevoegen → Installeren → Instellen**.
+- [Download voor Home Assistant (ZIP, 0.1.296 bèta)](https://github.com/matiediep/buttonplus-studio-home-assistant/releases/download/0.1.296/ButtonPlus-Studio-Home-Assistant.zip) → pak uit in `custom_components/buttonplus_studio/` in je configuratiemap. Herstart Home Assistant en kies **Instellingen → Apparaten en diensten → Integratie toevoegen → Button+ Studio**. [Liever via de Marktplaats?](INSTALLATIE-DETAILS.md#via-de-marktplaats)
 
 ## Je Button+ V2 installeren
 
