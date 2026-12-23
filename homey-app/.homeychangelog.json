@@ -302,5 +302,10 @@
     "en": "Deploy the car page again with firmware 0.3.380 for a smooth animated battery ring.",
     "nl": "Plaats de autopagina opnieuw met firmware 0.3.380 voor een scherpe, bewegende accuring.",
     "fr": "Déployez à nouveau la page Auto avec le micrologiciel 0.3.380 pour une jauge de batterie animée."
+  },
+  "0.1.772": {
+    "en": "Firmware 0.3.381 adds a white charge target marker and a battery ring that turns green at the target. Deploy the car page again.",
+    "nl": "Firmware 0.3.381 toont een witte doelstreep en kleurt de accuring groen bij het laaddoel. Plaats de autopagina opnieuw.",
+    "fr": "Le micrologiciel 0.3.381 marque la limite de charge en blanc. La jauge devient verte à cette limite. Déployez à nouveau la page Auto."
   }
 }
