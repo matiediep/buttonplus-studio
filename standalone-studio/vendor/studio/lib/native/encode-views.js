@@ -174,6 +174,21 @@ function encodeButtons(page, views, buttonCount=8, defaultFont='inter') {
     return wire;
 }
 
+/** Encode the bounded clockwise arc, its track colour and optional animation time. */
+function encodeRing({start,sweep,thickness,track,duration},width,height){
+    assert([start,sweep,thickness,duration].every(Number.isInteger)&&start>=0&&start<360&&
+        sweep>=1&&sweep<=360&&thickness>0&&2*thickness+6<=Math.min(width,height)&&
+        duration>=0&&duration<=2000,'Ongeldige ringmeter');
+    const data=Buffer.alloc(10);
+    data.writeUInt16LE(start);
+    data.writeUInt16LE(sweep,2);
+    data.writeUInt16LE(duration,4);
+    data[6]=thickness;
+    rgb(track).copy(data,7);
+    return data;
+}
+
+/** Serialise one validated main display object and its live binding. */
 function encodeMainObject(o) {
     assert(o && Number.isInteger(o.id) && o.id >= 1 && o.id <= 255, 'Geef elk object een uniek id van 1–255');
     const type = {mediaGroupBadge:0,text:1,icon:2,mediaMap:4,image:5,rainChart:7}[o.type];
@@ -195,13 +210,14 @@ function encodeMainObject(o) {
         content=encodeValueId(o.valueId);
     } else if(type===7){
         const style = o.chartStyle ?? 'bars';
-        const chartStyles=['bars','range','position','lamp-dim','lamp-hue','lamp-tint','lamp-saturation','lamp-swatch','lamp-background','volume-waves','level-fill','day-bars','day-marker'];
+        const chartStyles=['bars','range','position','lamp-dim','lamp-hue','lamp-tint','lamp-saturation','lamp-swatch','lamp-background','volume-waves','level-fill','day-bars','day-marker','ring'];
         const chartCode=chartStyles.indexOf(style);
         assert(chartCode>=0, 'Onbekende grafiekstijl');
         assert((!o.colorScale||style==='level-fill')&&size===0&&
             (style==='position'||width>=24&&height>=8),'Een grafiek vereist een livewaarde en geldige afmetingen');
         header.writeUInt16LE(chartCode,10);
         content=encodeValueId(o.valueId);
+        if(style==='ring')content=Buffer.concat([content,encodeRing(o.ring,width,height)]);
     } else if (type === 4) {
         content = encodeMediaMap(o, iconCode, images, true, true);
     } else if (type === 5) {

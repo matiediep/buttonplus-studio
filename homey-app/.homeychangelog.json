@@ -297,5 +297,10 @@
     "en": "Verify an updated Home Assistant address before using it.",
     "nl": "Controleer een gewijzigd Home Assistant-adres voordat de koppeling het gebruikt.",
     "fr": "Vérification de la nouvelle adresse Home Assistant avant utilisation."
+  },
+  "0.1.771": {
+    "en": "Deploy the car page again with firmware 0.3.380 for a smooth animated battery ring.",
+    "nl": "Plaats de autopagina opnieuw met firmware 0.3.380 voor een scherpe, bewegende accuring.",
+    "fr": "Déployez à nouveau la page Auto avec le micrologiciel 0.3.380 pour une jauge de batterie animée."
   }
 }
