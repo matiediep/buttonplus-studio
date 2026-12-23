@@ -25,6 +25,28 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    for(const cap of vehicle.capabilities)assert(result.values.some(v=>v.source==='ev|'+cap.id),cap.id);
   }
  });
+ test(root+' battery ring shares native-resolution antialiased frames between both views',async()=>{
+  const t={id:'vehicle',kind:'car',name:'Auto',appearance:{background:'#112233'},...car.describe(vehicle)};
+  const page={id:'car',name:'Auto',enabled:true,screen:null,modules:[],templateId:t.id};
+  const panel={id:'panel',name:'Panel',count:0,barSlots:[],pages:[page]};
+  const state={version:1,screens:[],modules:[],pageTemplates:[t],panels:[panel]};
+  const {wire}=await compileDesign(state,panel.id,{info:{firmware:'0.3.379',connectors:[{id:0,type:2}]}});
+  const frames=[];
+  for(let offset=1;offset<wire.length;){
+   const end=offset+7+wire.readUInt32LE(offset+3);
+   if(wire[offset]===4&&wire[offset+1]===0)frames.push(wire.subarray(offset+7,end));
+   offset=end;
+  }
+  assert.equal(frames.length,11);
+  for(const frame of frames){
+   assert.deepEqual([frame.readUInt16LE(0),frame.readUInt16LE(2)],[132,132]);
+   assert.equal(frame.readUInt16BE(4),0x1106);
+   const colors=new Set();
+   for(let i=4;i<frame.length;i+=2)colors.add(frame.readUInt16BE(i));
+   assert(colors.size>8,'Expected intermediate colours at curved edges');
+  }
+  assert(!frames[0].equals(frames.at(-1)));
+ });
  test(root+' HA groups do not confuse locks and status sensors with switches',()=>{
   const device={id:'ha-device:ev',capabilities:[
    ['measure_battery.sensor.eqe_battery_level','number','%'],['state.sensor.eqe_electric_range','number','km'],

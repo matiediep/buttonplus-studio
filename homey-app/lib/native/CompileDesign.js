@@ -639,16 +639,16 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       }
       if(media.meter){
         if(!(firmwareBuild>=72))throw new Error('Voor een vulbalk is paneelfirmware 0.3.72 of nieuwer nodig.');
-        // Small source images are scaled by the panel. They share assets across identical bars.
         if(position){
           insert({...layout,type:'rainChart',chartStyle:'position',valueId,size:'auto',color:textColor});
           continue;
         }
         const levels=ValueLayouts.meterLevels(media.meter);
         const compact=levels.length!==ValueLayouts.METER_STEPS+1;
-        const scale=media.meter.style==='ruler'||compact?2:4;
+        // The panel repeats pixels when enlarging images. Keep the ring's antialiased edge at display resolution.
+        const scale=media.meter.style==='car-ring'?1:media.meter.style==='ruler'||compact?2:4;
         const width=Math.max(1,Math.round(layout.width/scale)),height=Math.max(1,Math.round(layout.height/scale));
-        const frame=level=>image(0,ValueLayouts.meterSvg(level,width,height,textColor,media.meter,colorScale),width,height);
+        const frame=level=>image(0,ValueLayouts.meterSvg(level,width,height,textColor,media.meter,colorScale),width,height,media.matte);
         const options=[];
         for(const level of levels) options.push({value:String(level),imageId:await frame(level)});
         insert({...layout,type:'mediaMap',valueId,options,fallback:compact?{hidden:true}:options[0],size:'auto',color:textColor});

@@ -260,7 +260,7 @@
   const stretch=charging&&panel.count>=2&&!hold&&!heldTarget;
   const cx=rows.length?77:160,cy=stretch?133:106;
   if(f.battery){
-   out.push({type:'mediaMap',source:source('battery'),meter:{style:'car-ring',min:0,max:100},options:[],fallback:{hidden:true},color:green,...box(cx-66,cy-66,132,132)});
+   out.push({type:'mediaMap',source:source('battery'),meter:{style:'car-ring',min:0,max:100},matte:look.background,options:[],fallback:{hidden:true},color:green,...box(cx-66,cy-66,132,132)});
    value('battery',cx-50,cy-(f.range?30:20),100,39,32);
   }
   value('range',cx-50,cy+(f.battery?8:-22),100,27,19,blue);
