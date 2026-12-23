@@ -555,3 +555,39 @@ for(const root of alignmentEditors){
   }
  });
 }
+
+for(const root of alignmentEditors){
+ test(root+': toolbar centering only moves unequal boxes horizontally, including fitted text',()=>{
+  const studio=fs.readFileSync(path.resolve(__dirname,'../..',root,'studio.js'),'utf8');
+  const DisplayModel=require(path.resolve(__dirname,'../..',root,'display-model'));
+  const part=(from,to)=>studio.slice(studio.indexOf(from),studio.indexOf(to,studio.indexOf(from)));
+  let click;
+  const ctx=vm.createContext({DisplayModel,esc:String,studioT:String,$:()=>({}),
+   document:{addEventListener:(type,fn)=>{if(type==='click')click=fn;}},
+   moveScreenElement(){},updateScreenSelectionFrame(){},freeFieldStyle:()=>'',refreshButtonLayoutPreview(){}});
+  vm.runInContext(part('function objectCopyLabel','function screenObjectDuplicateButton')+
+   part('function textBaselineOffset','function dragBaseline')+
+   part('// Reuse the normal editor updates','function screenDragGuidesHTML')+
+   part('function applyScreenGesture','function objectPointerTarget'),ctx);
+  assert.doesNotMatch(ctx.objectCopyButton(1,''),/data-align-objects/);
+  const html=ctx.objectCopyButton(2,'');
+  assert.match(html,/data-align-objects="center"[^>]*aria-label="Horizontaal centreren"/);
+  assert.match(html,/data-align-objects="equalSize"[^>]*aria-label="Even groot"/);
+  for(const button of [false,true]){
+   const elements=[
+    {type:'text',text:'Mercedes',x:28,y:5,width:120,height:22,fontSize:1,textAlign:'center'},
+    {type:'text',text:'Accuniveau',x:12,y:32,width:136,height:30,fontSize:2,textAlign:'center',textFit:{mode:'wrap'}}
+   ];
+   if(!button)for(const e of elements)Object.assign(e,{x:e.x*100/320,width:e.width*100/320,boxHeight:e.height});
+   const expected=structuredClone(elements);
+   expected[0].x=button?20:6.25;
+   ctx.editor={kind:button?'modules':'screens'};
+   ctx.screenGestureMembers=ctx.freeAlignmentMembers=()=>elements.map(element=>({element,node:{querySelector:()=>null,setAttribute(){}}}));
+   const event={target:{closest:()=>({dataset:{alignObjects:'center'}})}};
+   click(event);
+   assert.deepEqual(elements,expected);
+   click(event);
+   assert.deepEqual(elements,expected);
+  }
+ });
+}

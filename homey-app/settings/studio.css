@@ -2169,6 +2169,8 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #app .compose-inspector .screen-add-options{inset:calc(100% + 4px) 0 auto}
 #app .compose-work .compose-foot button.screen-trash{width:44px;min-height:42px;padding:7px}
 #app .compose-foot button.screen-trash:disabled{background:#f1f3f4;color:#86938f;border-color:#dbe1de;opacity:1;cursor:default}
+/* Keep all eight selection tools together where space allows, retaining full touch targets. */
+#app .compose-work .compose-foot:has([data-align-objects="center"]){column-gap:4px;padding-inline:6px}
 #app .compose-foot:has(>.screen-trash){justify-content:flex-start;padding-inline:16px}
 #app .compose-foot{position:relative;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 8px}
 #app .compose-work .compose-foot button.screen-multiselect-toggle{

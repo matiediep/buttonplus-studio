@@ -422,7 +422,7 @@ function freeObjectTools(index) {
   return objectCopyButton(indices.length,'data-duplicate-free-objects')+layerBackButton({elements},indices,'data-back-free-objects');
  }
  if(index<0&&editor.buttonBackgroundOpen?.[editor.moduleSide??0])return backgroundRemoveButton('data-remove-button-background');
- if (index<0) return editor.freeMulti?.[editor.moduleSide??0]?.length>1?equalSizeButton():'';
+ if (index<0) return editor.freeMulti?.[editor.moduleSide??0]?.length>1?selectionGeometryButtons():'';
  const duplicate=freeMeasurement(index)?.type==='artwork'?`<button type="button" class="small" data-action="duplicate-artwork" data-value="${index}">${studioT('Object dupliceren')}</button>`:'';
  return duplicate+`<button type="button" class="small danger" data-layout-remove="${index}">${studioT('Verwijderen')}</button>`;
 }

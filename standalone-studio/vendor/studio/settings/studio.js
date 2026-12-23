@@ -1187,15 +1187,21 @@ function objectCopyButton(count,command){
   <svg viewBox="0 0 28 28" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
    <path d="M13 8V2H2v15h6l2-2M5 6h5M5 10h1M15 13v-2h11v11l-4 4h-7v-5M22 26v-4h4"/>
    <path d="M9 10q4 8 12 8m-3-3 3 3-3 3" stroke-width="2.2"/>
-  </svg></button>`+(count>1?equalSizeButton():'');
+  </svg></button>`+(count>1?selectionGeometryButtons():'');
 }
-/** Show the size command beside Duplicate for a multiple selection. */
-function equalSizeButton(){
- const label=esc(studioT('Even groot'));
- return `<button type="button" class="duplicate-screen-object" data-align-objects="equalSize" title="${label}" aria-label="${label}">
-  <svg viewBox="0 0 28 28" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-   <rect x="3" y="3" width="22" height="9" rx="2"/><rect x="3" y="16" width="22" height="9" rx="2"/>
-  </svg></button>`;
+/** Expose the same position-only command as the inspector, separately from resizing. */
+function selectionGeometryButtons(){
+ const button=(command,title,icon)=>{
+  const label=esc(studioT(title));
+  return `<button type="button" class="duplicate-screen-object" data-align-objects="${command}" title="${label}" aria-label="${label}">
+   <svg viewBox="0 0 28 28" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${icon}</svg>
+  </button>`;
+ };
+ return button('center','Horizontaal centreren',`
+  <path d="M14 1v26"/>
+  <rect x="3" y="5" width="22" height="7" rx="1"/><rect x="8" y="16" width="12" height="7" rx="1"/>`)+
+  button('equalSize','Even groot',`
+  <path d="M3 9V3h6m10 0h6v6M3 19v6h6m10 0h6v-6M8 11h12M8 17h12"/>`);
 }
 // Count only editable objects, excluding the fixed background.
 function screenObjectDuplicateButton(){
