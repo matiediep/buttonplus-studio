@@ -342,5 +342,10 @@
     "nl": "Kies Aandachtsmelding in PIN-scherm openen of per paginakoppeling. Met firmware 0.3.386 loopt rood licht tot de juiste pincode.",
     "en": "Enable Attention alert in Open PIN screen or on a page link. Firmware 0.3.386 repeats a red light sequence until the correct PIN.",
     "fr": "Activez Alerte lumineuse dans Ouvrir l’écran PIN ou sur un lien de page. Le micrologiciel 0.3.386 fait défiler les lumières rouges jusqu’au bon code PIN."
+  },
+  "0.1.782": {
+    "nl": "Sleep objecten nauwkeurig en maak tot 100 wijzigingen ongedaan met de pijl naast de objectenlijst.",
+    "en": "Drag objects precisely and undo up to 100 edits with the arrow next to the object list.",
+    "fr": "Déplacez les objets avec précision et annulez jusqu’à 100 modifications avec la flèche à côté de la liste des objets."
   }
 }
