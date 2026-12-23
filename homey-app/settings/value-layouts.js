@@ -329,8 +329,17 @@
   const entry=media.text.choices.find(([value])=>value===key);
   return (entry?entry[1]:media.text.fallback) || Display.iconValueKey(capability?.value) || '—';
  }
- /** Match the panel geometry in the editor and provide compact frames for older firmware. */
- function meterSvg(level,width,height,color,{style,min,max,marker,ring}={},colorScale){
+ /** Match the panel's RGB565 gradient between the same five colour stops. */
+ function ringColor(ratio){
+  const stops=[0xf986,0xfc03,0xff46,0x9f66,0x170c];
+  const n=Math.min(1,ratio)*4,i=Math.min(3,Math.floor(n)),weight=Math.floor((n-i)*255);
+  const channel=(shift,mask)=>Math.round(Math.round(((stops[i]>>shift&mask)*(255-weight)+
+   (stops[i+1]>>shift&mask)*weight)/255)*255/mask);
+  return 'rgb('+[channel(11,31),channel(5,63),channel(0,31)].join(',')+')';
+ }
+ /** Render the meter preview with an optional live goal on the same scale. */
+ function meterSvg(level,width,height,color,meter={},colorScale,goalCapability){
+  const {style,min,max,marker,ring}=meter;
   if(width<=0||height<=0)return '';
   const inactive='#34434D';
   const svg=content=>`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
@@ -342,7 +351,11 @@
     return length>0?`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${tint}" stroke-width="${ring.thickness}" stroke-linecap="round" stroke-dasharray="${2*Math.PI*r*length} ${2*Math.PI*r}" transform="rotate(${ring.start} ${x} ${y})"/>`:'';
    };
    const ratio=level==='—'?0:Number(level)/METER_STEPS;
-   return svg(stroke(1,ring.track)+stroke(ratio,color));
+   const goal=ring.gradient?meterPosition(meter,rawNumber(goalCapability),goalCapability):null;
+   const tint=ring.gradient?ringColor(ratio/(goal||1)):color;
+   const half=ring.thickness/2+2;
+   const tick=goal>0?`<line x1="${x+r-half}" x2="${x+r+half}" y1="${y}" y2="${y}" transform="rotate(${ring.start+ring.sweep*goal} ${x} ${y})" stroke="white" stroke-width="3"/>`:'';
+   return svg(stroke(1,ring.track)+stroke(ratio,tint)+tick);
   }
   if(style==='shade-position'){
    if(level==='—')return svg('');

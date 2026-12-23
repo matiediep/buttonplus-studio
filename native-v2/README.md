@@ -1,13 +1,17 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.380**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.381**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
 
+## Goal ring in 0.3.381
+
+Chart 14 adds a two-byte goal ID to the existing ring. The controller reuses the same live scale and subscription path. The panel interpolates colour once per frame and overlays the tick locally. The visible view shares up to 2 KiB of PSRAM for fill and goal motion. Missing goals disable the tick and default to full scale. No image cache, stored motion or new commands are needed. Reopening the page restores the current goal immediately. Older controllers can still send chart 13.
+
 ## Native ring meter in 0.3.380
 
-Chart 13 draws a clockwise track and progress arc with antialiased round caps directly into the main framebuffer. The compositor uses the normal display diff, bounds motion to the visible view and stops ticking after the transition. A missing reading clears progress. The optional motion table uses 1 KiB of PSRAM and allocation failure shows the final state immediately. The [wire format](../Docs/Firmware-Developer-Reference.html#vehicle-page) retains the existing numeric binding. Reapply the design after upgrading both controller and panel.
+Chart 13 draws a clockwise track and progress arc with antialiased round caps directly into the main framebuffer. The compositor uses the normal display diff, bounds motion to the visible view and stops ticking after the transition. A missing reading clears progress. In 0.3.380 the optional motion table uses 1 KiB of PSRAM and allocation failure shows the final state immediately. The [wire format](../Docs/Firmware-Developer-Reference.html#vehicle-page) retains the existing numeric binding. Reapply the design after upgrading both controller and panel.
 
 ## Mirrored media selectors in 0.3.379
 

@@ -78,6 +78,13 @@ if(process.argv[2]) {
     const ringWire=encodeMain(1,{objects:[ring]});
     assert.deepEqual(ringWire,desktopEncode(1,{objects:[ring]}));
     assert.equal(ringWire.length,32);
+    const goalRing={...ring,chartStyle:'goal-ring',goalId:94};
+    const goalWire=encodeMain(1,{objects:[goalRing]});
+    assert.deepEqual(goalWire,desktopEncode(1,{objects:[goalRing]}));
+    assert.equal(goalWire.readUInt16LE(16),14);
+    assert.equal(goalWire.readUInt16LE(32),94);
+    assert.throws(()=>encodeMain(1,{objects:[{...goalRing,goalId:65536}]}));
+    fs.writeFileSync(`${dir}/goal-ring.bin`,goalWire);
     for(const invalid of [{start:-1},{sweep:0},{sweep:361},{thickness:64},{duration:2001},{track:'invalid'}])
         assert.throws(()=>encodeMain(1,{objects:[{...ring,ring:{...ring.ring,...invalid}}]}));
     fs.writeFileSync(`${dir}/ring.bin`,ringWire);

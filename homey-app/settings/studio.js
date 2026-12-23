@@ -242,7 +242,8 @@ function previewMediaHTML(media, capability, color, fallbackText='') {
   const level=ValueLayouts.meterPreviewLevel(media,capability,reference);
   if(level==='—'&&ValueLayouts.meterLevels(media.meter).length!==ValueLayouts.METER_STEPS+1)return '';
   return ValueLayouts.meterSvg(level,width,height,color,media.meter,
-   ColorPalette.scaleColors(state,media.element.colorScale));
+   ColorPalette.scaleColors(state,media.element.colorScale),
+   media.meter.ring?.goal&&capabilityFor({source:media.meter.ring.goal}));
  }
  const choice=previewMediaChoice(media,capability),key=DisplayModel.iconValueKey(capability?.value) || '—';
  if (choice?.hidden) return '';

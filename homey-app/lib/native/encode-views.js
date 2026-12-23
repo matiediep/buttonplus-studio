@@ -210,14 +210,19 @@ function encodeMainObject(o) {
         content=encodeValueId(o.valueId);
     } else if(type===7){
         const style = o.chartStyle ?? 'bars';
-        const chartStyles=['bars','range','position','lamp-dim','lamp-hue','lamp-tint','lamp-saturation','lamp-swatch','lamp-background','volume-waves','level-fill','day-bars','day-marker','ring'];
+        const chartStyles=['bars','range','position','lamp-dim','lamp-hue','lamp-tint','lamp-saturation','lamp-swatch','lamp-background','volume-waves','level-fill','day-bars','day-marker','ring','goal-ring'];
         const chartCode=chartStyles.indexOf(style);
         assert(chartCode>=0, 'Onbekende grafiekstijl');
         assert((!o.colorScale||style==='level-fill')&&size===0&&
             (style==='position'||width>=24&&height>=8),'Een grafiek vereist een livewaarde en geldige afmetingen');
         header.writeUInt16LE(chartCode,10);
         content=encodeValueId(o.valueId);
-        if(style==='ring')content=Buffer.concat([content,encodeRing(o.ring,width,height)]);
+        if(style==='ring'||style==='goal-ring')content=Buffer.concat([content,encodeRing(o.ring,width,height)]);
+        if(style==='goal-ring'){
+            const id=o.goalId??0;
+            assert(Number.isInteger(id)&&id>=0&&id<=65535,'Ongeldig doel voor ringmeter');
+            content=Buffer.concat([content,Buffer.of(id&255,id>>>8)]);
+        }
     } else if (type === 4) {
         content = encodeMediaMap(o, iconCode, images, true, true);
     } else if (type === 5) {

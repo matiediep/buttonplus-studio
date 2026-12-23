@@ -45,6 +45,18 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   const ring=car.elements(t,k=>k,false,Pages.templateStyle(t,state),panel).find(e=>e.meter);
   assert.equal(layouts.meterPreviewLevel(ring,{value:44,units:'%'}),4.4);
   assert.equal(layouts.meterPreviewLevel(ring,{value:null}),'—');
+  const current=await compile('0.3.381');
+  const targets=current.values.filter(v=>v.source==='ev|measure_max_soc'&&v.valueMedia?.position);
+  assert.equal(targets.length,1);
+  assert.equal(layouts.bindingValue(targets[0].valueMedia,{value:70,units:'%'}),'700');
+  assert.equal(layouts.bindingValue(targets[0].valueMedia,{value:null}),'—');
+  assert(!native.values.some(v=>v.source==='ev|measure_max_soc'&&v.valueMedia?.position));
+  const preview=(charge,value)=>layouts.meterSvg(charge/10,132,132,'#ffffff',ring.meter,null,{value,units:'%'});
+  assert.match(preview(44,70),/rotate\(324 66 66\)/);
+  assert.match(preview(70,70),/rgb\(16,227,99\)/);
+  assert.match(preview(85,70),/rgb\(16,227,99\)/);
+  assert.doesNotMatch(preview(70,null),/<line|rgb\(16,227,99\)/);
+  assert.doesNotMatch(preview(44,0),/<line/);
  });
  test(root+' HA groups do not confuse locks and status sensors with switches',()=>{
   const device={id:'ha-device:ev',capabilities:[

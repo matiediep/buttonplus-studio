@@ -301,6 +301,27 @@ int main(int argc,char **argv) {
     unsigned antialias=0;
     for(unsigned i=0;i<132*132;i++)if(pixels[i] && pixels[i]!=0x07e0 && pixels[i]!=o.ring.track)antialias++;
     assert(antialias>200);
+    const size_t goal_size=load(argv[1],"goal-ring.bin",bad);
+    assert(main_views_save(bad,goal_size-1,2)==ESP_ERR_INVALID_ARG);
+    assert(main_views_save(bad,goal_size,2)==ESP_OK);
+    assert(shared_value_set((const uint8_t[]){94,3,'7','0','0'},5,&marker_changed)==ESP_OK);
+    assert(main_views_object(0,&o) && o.ring.gradient && o.ring.goal==700 && ring_position(o.text)==421);
+    assert(ring_color(0,700)==0xf986 && ring_color(350,700)==0xff46);
+    assert(ring_color(700,700)==0x170c && ring_color(850,700)==0x170c);
+    assert(ring_color(700,0)==ring_color(700,1000) && ring_color(700,0)!=0x170c);
+    ring_motion goal={0};
+    moving=false;
+    assert(ring_goal(&goal,600,0,700,&moving)==700 && !moving);
+    assert(ring_goal(&goal,600,10,900,&moving)==700 && moving);
+    assert(ring_goal(&goal,600,310,900,&moving)==850);
+    assert(ring_goal(&goal,600,610,900,&moving)==900);
+    assert(ring_goal(&goal,600,611,0,&moving)==0);
+    memset(pixels,0,sizeof(pixels));
+    ring_draw(pixels,132,132,132,o.ring,440,0);
+    assert(pixels[31*132+113]==0xffff && pixels[66*132+7]==ring_color(440,700));
+    assert(pixels[66*132+124]==o.ring.track);
+    bad[goal_size-2]=0;
+    assert(main_views_save(bad,goal_size,2)==ESP_OK && main_views_object(0,&o) && !o.ring.goal && o.ring.gradient);
     // Empty layout clears every object while keeping a custom background.
     wire[5]=0;assert(main_views_save(wire,6,2)==ESP_OK);assert(main_views_active() && main_views_count()==0);
     // Shared objects have their own IDs, render last, and survive page changes.

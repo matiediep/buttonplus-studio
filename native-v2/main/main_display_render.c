@@ -457,7 +457,7 @@ static const char *main_scene_miss(const main_scene *before, const main_scene *a
 
 // Only the visible view needs animation state. Source indices include local and shared objects.
 static struct {
-    ring_motion *motion;
+    struct { ring_motion fill, goal; } *motion;
     unsigned page, view, frames;
     uint32_t token, started;
     bool moving, visible;
@@ -475,9 +475,13 @@ static void draw_ring(uint16_t *frame,const main_object *o,unsigned index,uint32
     const int target=ring_position(o->text);
     if (!rings.motion && o->ring.duration_ms)
         rings.motion=heap_caps_calloc(MAIN_STATIC_OBJECTS,sizeof(*rings.motion),MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    const unsigned position=rings.motion && index<MAIN_STATIC_OBJECTS ?
-        ring_step(&rings.motion[index],o->ring.duration_ms,now,target,moving) : (target<0?0:target);
-    ring_draw(frame+o->y*MAIN_WIDTH+o->x,MAIN_WIDTH,o->width,o->height,o->ring,position,view_color(o->color));
+    ring_style style=o->ring;
+    unsigned position=target<0?0:target;
+    if (rings.motion && index<MAIN_STATIC_OBJECTS) {
+        position=ring_step(&rings.motion[index].fill,style.duration_ms,now,target,moving);
+        style.goal=ring_goal(&rings.motion[index].goal,style.duration_ms,now,style.goal,moving);
+    }
+    ring_draw(frame+o->y*MAIN_WIDTH+o->x,MAIN_WIDTH,o->width,o->height,style,position,view_color(o->color));
 }
 
 // Composes the active layout unless the same resolved scene is already on the display.
@@ -520,7 +524,7 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
         ESP_LOGI("display", "P%02u scene miss=%s", page, miss);
     }
 #endif
-    bool moving=false, ring_visible=false;
+    bool moving=false, ring_visible=false, marker_visible=false;
     if (scene) object_count = scene->count;
     scene_presented = false;
 
@@ -610,6 +614,7 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
         } else if (o.type == MAIN_RAIN_CHART_TYPE) {
             if (o.size == MAIN_CHART_RING) {
                 ring_visible=true;
+                marker_visible |= o.ring.goal>0;
                 draw_ring(frame,&o,source_index,(uint32_t)(now/1000),&moving);
             } else if (o.size == MAIN_CHART_LEVEL_FILL)
                 draw_level_fill(frame,&o,color);
@@ -656,7 +661,7 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
         }
         if (moving) ++rings.frames;
         else if (rings.moving && ring_visible)
-            ESP_LOGI("ring","frames=%u elapsed_ms=%u",rings.frames+1,(unsigned)((uint32_t)(now/1000)-rings.started));
+            ESP_LOGI("ring","frames=%u elapsed_ms=%u marker=%d",rings.frames+1,(unsigned)((uint32_t)(now/1000)-rings.started),marker_visible);
         if (!ring_visible && rings.visible && !entered) reset_rings();
         rings.visible=ring_visible;
         rings.moving=moving;

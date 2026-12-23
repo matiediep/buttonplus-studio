@@ -642,7 +642,10 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         if(!(firmwareBuild>=72))throw new Error('Voor een vulbalk is paneelfirmware 0.3.72 of nieuwer nodig.');
         // Small source images are scaled by the panel. They share assets across identical bars.
         if(ring){
-          insert({...layout,type:'rainChart',chartStyle:'ring',ring:media.meter.ring,valueId,size:'auto',color:textColor});
+          const style=media.meter.ring;
+          const gradient=firmwareBuild>=381&&style.gradient;
+          const goalId=gradient&&style.goal?binding(style.goal,{raw:true,valueMedia}):0;
+          insert({...layout,type:'rainChart',chartStyle:gradient?'goal-ring':'ring',ring:style,goalId,valueId,size:'auto',color:textColor});
           continue;
         }
         if(position){
@@ -654,8 +657,9 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         const scale=media.meter.style==='ruler'||compact?2:4;
         const width=Math.max(1,Math.round(layout.width/scale)),height=Math.max(1,Math.round(layout.height/scale));
         const fullGeometry=media.meter.style==='ring';
+        const legacyMeter=fullGeometry?{...media.meter,ring:{...media.meter.ring,gradient:false}}:media.meter;
         const frame=level=>image(0,ValueLayouts.meterSvg(level,fullGeometry?layout.width:width,
-          fullGeometry?layout.height:height,textColor,media.meter,colorScale),width,height);
+          fullGeometry?layout.height:height,textColor,legacyMeter,colorScale),width,height);
         const options=[];
         for(const level of levels) options.push({value:String(level),imageId:await frame(level)});
         insert({...layout,type:'mediaMap',valueId,options,fallback:compact?{hidden:true}:options[0],size:'auto',color:textColor});

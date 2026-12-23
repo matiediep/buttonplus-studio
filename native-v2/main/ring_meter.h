@@ -8,6 +8,8 @@
 typedef struct {
     uint16_t start, sweep, duration_ms, track;
     uint8_t thickness;
+    bool gradient;
+    uint16_t goal; // Normalised marker position, zero hides the marker.
 } ring_style;
 
 typedef struct {
@@ -69,9 +71,45 @@ static inline float ring_distance(float x,float y,float radial,float radius,
     return sqrtf(fminf(ax*ax+ay*ay,bx*bx+by*by));
 }
 
+// Interpolate red, orange, yellow, lime and green relative to the moving goal.
+static inline uint16_t ring_color(unsigned position,unsigned goal) {
+    static const uint16_t palette[]={0xf986,0xfc03,0xff46,0x9f66,0x170c};
+    const unsigned limit=goal?goal:1000;
+    if (position>=limit) return palette[4];
+    const unsigned scaled=position*4, i=scaled/limit;
+    return blend_rgb565(palette[i+1],palette[i],(scaled%limit)*255/limit);
+}
+
+// Show the first known goal immediately and ease subsequent changes independently.
+static inline unsigned ring_goal(ring_motion *motion,unsigned duration,uint32_t now,unsigned goal,bool *moving) {
+    if (!motion->target || !goal) *motion=(ring_motion){now,goal,goal};
+    return ring_step(motion,duration,now,goal,moving);
+}
+
+// Overlay a white radial tick with antialiased edges, bounded by the meter box.
+static inline void ring_marker(uint16_t *pixels,unsigned stride,unsigned width,unsigned height,
+        ring_style style,float radius,float half) {
+    const ring_vector dir=ring_direction(style.start+style.sweep*(style.goal*.001f));
+    const float cx=width*.5f+dir.x*radius,cy=height*.5f+dir.y*radius;
+    const int span=(int)half+6;
+    for (int y=(int)cy-span;y<=(int)cy+span;++y) {
+        if ((unsigned)y>=height) continue;
+        for (int x=(int)cx-span;x<=(int)cx+span;++x) {
+            if ((unsigned)x>=width) continue;
+            const float dx=x+.5f-cx,dy=y+.5f-cy;
+            const float across=fabsf(dx*dir.y-dy*dir.x),along=fabsf(dx*dir.x+dy*dir.y);
+            const float coverage=fminf(2-across,half+2.5f-along);
+            if (coverage<=0) continue;
+            uint16_t *p=pixels+y*stride+x;
+            *p=blend_rgb565(0xffff,*p,(unsigned)(255*fminf(coverage,1)+.5f));
+        }
+    }
+}
+
 // Draw only the annulus. Blend fractional edge coverage against the underlying screen.
 static inline void ring_draw(uint16_t *pixels,unsigned stride,unsigned width,unsigned height,
         ring_style style,unsigned position,uint16_t color) {
+    if (style.gradient) color=ring_color(position,style.goal);
     const float cx=width*.5f,cy=height*.5f,half=style.thickness*.5f;
     const float radius=fminf(cx,cy)-half-2,edge=half+.5f;
     const float inner=(radius-edge)*(radius-edge),outer=(radius+edge)*(radius+edge);
@@ -95,4 +133,5 @@ static inline void ring_draw(uint16_t *pixels,unsigned stride,unsigned width,uns
             *pixel=blend_rgb565(ink,*pixel,(unsigned)(255*coverage+.5f));
         }
     }
+    if (style.goal) ring_marker(pixels,stride,width,height,style,radius,half);
 }

@@ -58,6 +58,7 @@ static inline bool main_scene_object_equal(const main_object *a, const main_obje
         case MAIN_RAIN_CHART_TYPE:
             if (a->size==MAIN_CHART_RING && (a->ring.start!=b->ring.start || a->ring.sweep!=b->ring.sweep ||
                 a->ring.thickness!=b->ring.thickness || a->ring.track!=b->ring.track ||
+                a->ring.goal!=b->ring.goal || a->ring.gradient!=b->ring.gradient ||
                 a->ring.duration_ms!=b->ring.duration_ms)) return false;
             return strcmp(a->text, b->text) == 0;
         case SHARED_MEDIA_TEXT:
