@@ -1427,6 +1427,13 @@ dialog[open], dialog .modalbody {
 .value-layout-power-steps fieldset > label { margin:0; }
 .value-layout-power-steps fieldset:first-child > button, .value-layout-power-steps fieldset > div { grid-column:1/-1; }
 .value-layout-power-steps fieldset > .field { margin:0; min-width:0; }
+.status-sample { margin:12px 0 0; }
+.status-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:8px; }
+.status-choices fieldset.field { display:grid; gap:8px; min-width:0; margin:0; padding:8px; border:1px solid var(--line); border-radius:8px; }
+.status-choices legend { padding:0 4px; font-size:13px; font-weight:600; }
+.status-choices input { min-width:0; width:100%; }
+.status-choices button { display:flex; gap:6px; align-items:center; justify-content:center; padding:8px 4px; font-size:13px; }
+.status-choices img { width:20px; height:20px; }
 .value-layout-icon-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .value-layout-limits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .value-layout-message { grid-area:message; color:#a12828; }

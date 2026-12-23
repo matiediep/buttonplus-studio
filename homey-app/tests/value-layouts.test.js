@@ -484,6 +484,61 @@ for(const [name,root] of [['Homey','..'],['Desktop','../../standalone-studio/ven
   assert.deepEqual(values.map(binding=>binding.source),[room.value,target.value]);
  });
 
+ test(name+' compiles both status choices without storing preview overrides',async()=>{
+  const vm=require('node:vm');
+  const script=require('node:fs').readFileSync(require.resolve(root+'/settings/value-layouts-ui.js'),'utf8');
+  const vehicle=source('is_home','',true);
+  const context=vm.createContext({ValueLayouts:L,DisplayModel:Display,DeviceTemplates:require(root+'/settings/device-templates'),
+   capabilityFor:()=>battery.capability,studioT:key=>key,choice:vehicle,editor:{},catalog:{devices:[]},$:()=>({showModal(){}}),renderValueLayouts(){}});
+  vm.runInContext(script.slice(0,script.indexOf('function renderValueLayoutPreview'))+
+   '\nopenValueLayouts(choice);this.session=valueLayoutSession;',context);
+  const status=context.statusPresentation();
+  const draft=()=>structuredClone(context.valueLayoutObjects());
+  assert.deepEqual(structuredClone(context.draftValueLayout()),L.elements('status',vehicle));
+  status.mode='yes';
+  status.sample=false;
+  status.rows[0].icon='check';
+  status.rows[1].icon='car';
+  const compile=async elements=>{
+   const state=design([{id:'status',name:'Vehicle',elements}]);
+   validateState(state);
+   return compileDesign(state,'p',{info:{...hardware.info,firmware:'0.3.384'}});
+  };
+  const yes=draft();
+  assert.deepEqual(yes[1].nativeMedia.options.map(row=>[row.value,row.icon]),[['false','car'],['true','check']]);
+  const compiled=await compile(yes);
+  const binding=compiled.values.find(item=>item.valueMedia?.text);
+  assert.equal(L.bindingValue(binding.valueMedia,{value:true}),'Ja');
+  assert.equal(L.bindingValue(binding.valueMedia,{value:false}),'Nee');
+  assert.equal(L.bindingValue(binding.valueMedia,{value:null}),'—');
+  status.sample=true;
+  assert.deepEqual(draft(),yes);
+  status.mode='custom';
+  status.withIcons=false;
+  status.rows[0].text='Thuis';
+  status.rows[1].text='Onderweg';
+  const custom=draft();
+  assert.equal(custom.length,2);
+  assert.equal(custom[1].textAlign,'center');
+  const mapped=(await compile(custom)).values.find(item=>item.valueMedia?.text);
+  assert.deepEqual(mapped.valueMedia.text.choices,[['false','Onderweg'],['true','Thuis']]);
+  for(const text of ['  ','é'.repeat(25),'A\nB'])assert.equal(context.statusCaption({text},'custom'),'');
+  status.mode='icons';
+  context.session.battery=battery;
+  context.session.showBattery=true;
+  const icons=draft();
+  assert.equal(icons.length,4);
+  assert.equal(icons[1].x*2+icons[1].width,100);
+  assert.deepEqual(icons[1].nativeMedia,yes[1].nativeMedia);
+  assert.equal(icons[3].source,battery.value);
+  await compile(icons);
+  for(const choice of [lock,source('alarm_contact','',false),source('mode','','idle')]){
+   context.openValueLayouts(choice);
+   if(choice.capability.type==='boolean')assert.deepEqual(structuredClone(context.draftValueLayout()),L.elements('status',choice));
+   else assert.equal(context.statusPresentation(),null);
+  }
+ });
+
  test(name+' places media icons beside readings and preserves custom icons',async()=>{
   const [,glyph,reading]=L.elements('battery',battery,{icon:'bolt'});
   const glyphBox=Display.mainBox(glyph),readingBox=Display.mainBox(reading);
