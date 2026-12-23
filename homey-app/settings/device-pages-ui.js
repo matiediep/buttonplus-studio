@@ -1445,7 +1445,7 @@ function wastePagePreview(p,pg,template,compact,interactive){
 function carPagePreview(p,pg,template,compact,interactive){
  const look=DevicePages.templateStyle(template,state);
  const detail=interactive&&DevicePages.car.detail(template)&&activePreviewSubview(p,pg)==='car:charge';
- const elements=DevicePages.car.elements(template,studioT,detail,look,p);
+ const elements=DevicePages.car.elements({...template,name:pg.name||template.name},studioT,detail,look,p);
  const keys=DevicePages.car.keys(p,template);
  const goal=keys.find(k=>k.role==='target')?.carGoal;
  const entries={};
@@ -2188,6 +2188,7 @@ function placeTemplatePage(target,template,{choiceCatalog=catalog,existing,name,
  if(copyShortcut)copyShortcut();
  if(creating||change)state.pageTemplates=design.pageTemplates;
  Object.assign(target,updatedPanel);
+ if(template.kind==='car')DevicePages.syncCarNames(state,target,{page:next,name:next.name});
  if(creating){
   panelDesign={mode:'edit',slot:-1};
   mark();
@@ -4377,6 +4378,18 @@ async function saveTemplateForm(template,existing,form,saveButtons,showError,pg=
    candidate={...state,pageTemplates:templates};
    candidate.panels=state.panels.map(p=>DevicePages.templateIdsForPanel(state,p.id).has(template.id)?
     {...DevicePages.applyFixed(candidate,p),dirty:true}:p);
+   if(existing&&template.kind==='car'){
+    const title=DevicePages.carButtonTitle(template.defaultButton);
+    const name=template.name!==existing.name?template.name:
+     title!==DevicePages.carButtonTitle(existing.defaultButton)?title:undefined;
+    const owners=candidate.panels.flatMap(p=>p.pages.filter(q=>q.templateId===template.id).map(q=>[p.id,q.id]));
+    if(name&&owners.length===1){
+     // Preserve rollback and keep library edits isolated from other placements.
+     candidate=structuredClone(candidate);
+     const owner=candidate.panels.find(p=>p.id===owners[0][0]);
+     DevicePages.syncCarNames(candidate,owner,{page:owner.pages.find(q=>q.id===owners[0][1]),name});
+    }
+   }
    const error=DevicePages.check(candidate);
    if(error){showError(error);return;}
   }

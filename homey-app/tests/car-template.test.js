@@ -327,6 +327,25 @@ test('Homey shows every choice but only writes a changed, still supported limit 
 
 for(const root of ['..','../../standalone-studio/vendor/studio']){
  const Pages=require(root+'/settings/device-pages'),car=Pages.car;
+ test(root+' each car page owns its menu name and screen title',()=>{
+  const t={id:'a',kind:'car',name:'Auto (3)',...car.describe(vehicle)};
+  const pg={id:'p',templateId:'a',name:'Auto (2)'};
+  const menu={modules:[null,null,'m'],navigation:{8:{page:'p',gesture:'click',localButton:true}}};
+  const bar={id:'m',topLabels:['Anders','AUDI'],buttonLayouts:[null,{type:3}]};
+  const panel={count:3,pages:[menu,pg]},state={pageTemplates:[t],panels:[panel],modules:[bar]};
+  Pages.syncCarNames(state,panel);
+  assert.equal(pg.name,'AUDI');
+  assert.equal(t.name,'AUDI');
+  Pages.syncCarNames(state,panel,{page:pg,name:'Mijn auto'});
+  assert.deepEqual(bar.topLabels,['Anders','Mijn auto']);
+  assert.equal(t.name,'Mijn auto');
+  panel.pages.push({...pg,id:'other',name:'Andere auto'});
+  bar.topLabels[1]='E-tron';
+  Pages.syncCarNames(state,panel,{module:bar,side:1});
+  assert.equal(pg.name,'E-tron');
+  assert.equal(t.name,'Mijn auto');
+  assert.equal(panel.pages.at(-1).name,'Andere auto');
+ });
  test(root+' goal captions follow measurements, including fractional and missing values',()=>{
   assert.equal(car.targetCaption({carLabel:'Doel'},80),'80%');
   assert.equal(car.targetCaption({carLabel:'Doel',carFraction:true},.9),'90%');

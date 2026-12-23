@@ -307,7 +307,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const screen=detail=>{
         let id='@car-'+displayScreens.length;
         while(displayScreens.some(s=>s.id===id))id+='-';
-        displayScreens.push({id,name:template.name,elements:DevicePages.car.elements(template,translate,detail,look,weatherPanel)});
+        displayScreens.push({id,name:page.name,elements:DevicePages.car.elements({...template,name:page.name},translate,detail,look,weatherPanel)});
         templateScreenBackgrounds.set(id,look.background);
         return id;
       };
