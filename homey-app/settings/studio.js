@@ -1185,6 +1185,14 @@ function objectCopyButton(count,command){
   <svg viewBox="0 0 28 28" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
    <path d="M13 8V2H2v15h6l2-2M5 6h5M5 10h1M15 13v-2h11v11l-4 4h-7v-5M22 26v-4h4"/>
    <path d="M9 10q4 8 12 8m-3-3 3 3-3 3" stroke-width="2.2"/>
+  </svg></button>`+(count>1?equalSizeButton():'');
+}
+/** Show the size command beside Duplicate for a multiple selection. */
+function equalSizeButton(){
+ const label=esc(studioT('Even groot'));
+ return `<button type="button" class="duplicate-screen-object" data-align-objects="equalSize" title="${label}" aria-label="${label}">
+  <svg viewBox="0 0 28 28" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+   <rect x="3" y="3" width="22" height="9" rx="2"/><rect x="3" y="16" width="22" height="9" rx="2"/>
   </svg></button>`;
 }
 // Count only editable objects, excluding the fixed background.
@@ -2079,6 +2087,27 @@ function alignmentBox(node,element,button){
  return {x,y,width:size.width,height:size.height,baseline:textBaselineOffset(node,element,size.height)};
 }
 
+/** Match both spans in panel pixels without scaling typography or moving boxes unnecessarily. */
+function equalBoxSizes(elements,button){
+ const boxes=button?elements:elements.map(DisplayModel.screenRectangle);
+ let width=Math.max(...boxes.map(b=>b.width)),height=Math.max(...boxes.map(b=>b.height));
+ const maxX=button?160:DisplayModel.WIDTH,maxY=button?80:DisplayModel.HEIGHT;
+ if(elements.some(e=>e.type==='circle'))width=height=Math.max(width,height);
+ if(width>maxX||height>maxY)return null;
+ const percent=(n,limit)=>Number((100*n/limit).toFixed(4));
+ return boxes.map((box,i)=>{
+  const x=Math.max(0,Math.min(box.x,maxX-width)),y=Math.max(0,Math.min(box.y,maxY-height));
+  if(button)return {x,y,width,height};
+  const e=elements[i];
+  const change={x:percent(x,maxX),y:percent(y,maxY),width:percent(width,maxX)};
+  if(e.type!=='circle'){
+   if(e.rainChart||e.trendChart)change.fontBoxHeight=height;
+   if(e.boxHeight!==undefined||!(e.rainChart||e.trendChart))change.boxHeight=height;
+  }
+  return change;
+ });
+}
+
 // Distribute across the full display. Other alignment actions use the selection bounds.
 function alignedPositions(boxes,action,width,height){
  if(boxes.length<2)return null;
@@ -2163,6 +2192,14 @@ document.addEventListener('click',event=>{
  if(!canvas)return;
  const members=button?freeAlignmentMembers(canvas):screenGestureMembers(canvas);
  if(members.length<2)return;
+ if(command.dataset.alignObjects==='equalSize'){
+  const changes=equalBoxSizes(members.map(m=>m.element),button);
+  if(!changes)return toast(studioT('Deze uitlijning past niet. Controleer de selectie en de beschikbare ruimte.'));
+  if(!button)return applyScreenGesture(canvas,members,changes,true);
+  members.forEach(({node,element},i)=>refreshFreeField(node,Object.assign(element,changes[i])));
+  refreshButtonLayoutPreview();
+  return;
+ }
  const boxes=members.map(({node,element})=>alignmentBox(node,element,button));
  const width=button?160:DisplayModel.WIDTH,height=button?80:DisplayModel.HEIGHT;
  const changes=alignedPositions(boxes,command.dataset.alignObjects,width,height);

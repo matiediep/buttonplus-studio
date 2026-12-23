@@ -420,6 +420,9 @@
     const bounds=boundingRectangle(members);
     const targets=neighbours.map(screenRectangle);
     if (corner) {
+      // Round equal spans once, independently of each object's pixel origin.
+      const uniform=members.every(m=>m.width===members[0].width&&m.height===members[0].height);
+      const square=uniform&&elements.some(e=>e.type==='circle');
       const minimum=elements.map(minimumScreenSize);
       const range=(key,limit)=>{
         const minScale=Math.max(...members.map((box,i)=>Math.min(1,minimum[i][key]/box[key])));
@@ -434,8 +437,9 @@
         const project=(offset,axis,dimension)=>Math.round(geometry[axis]+(offset-bounds[axis])*geometry[dimension]/bounds[dimension]);
         const changes=members.map((member,index)=>{
           const x=project(member.x,'x','width'),y=project(member.y,'y','height');
-          const width=project(member.x+member.width,'x','width')-x;
-          const height=project(member.y+member.height,'y','height')-y;
+          let width=uniform?Math.round(member.width*geometry.width/bounds.width):project(member.x+member.width,'x','width')-x;
+          let height=uniform?Math.round(member.height*geometry.height/bounds.height):project(member.y+member.height,'y','height')-y;
+          if(square)width=height=Math.min(width,height);
           const element=elements[index];
           if (element.type==='circle') {
             const diameter=Math.min(width,height);

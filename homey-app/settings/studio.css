@@ -1942,7 +1942,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 #modal .alignment-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:6px;min-width:0;margin:8px 0;padding:0;border:0}
 #modal .alignment-tools legend{font-weight:600;margin-bottom:6px}
 #modal .alignment-tools button{white-space:normal;overflow-wrap:anywhere;min-height:36px}
-:is(#modal,.compose-inline,.compose-free-key) .free-button-canvas.multiple .resize-handle{display:none}
 :is(#modal,.compose-screen) .screen-drag-guides [data-screen-guide="y"].text-baseline{border-top:2px solid #50e8ff;box-shadow:0 1px 1px #0009}
 
 

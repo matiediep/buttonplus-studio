@@ -419,7 +419,7 @@ function freeObjectTools(index) {
   return objectCopyButton(indices.length,'data-duplicate-free-objects')+layerBackButton({elements},indices,'data-back-free-objects');
  }
  if(index<0&&editor.buttonBackgroundOpen?.[editor.moduleSide??0])return backgroundRemoveButton('data-remove-button-background');
- if (index<0) return '';
+ if (index<0) return editor.freeMulti?.[editor.moduleSide??0]?.length>1?equalSizeButton():'';
  const duplicate=freeMeasurement(index)?.type==='artwork'?`<button type="button" class="small" data-action="duplicate-artwork" data-value="${index}">${studioT('Object dupliceren')}</button>`:'';
  return duplicate+`<button type="button" class="small danger" data-layout-remove="${index}">${studioT('Verwijderen')}</button>`;
 }
@@ -683,6 +683,22 @@ document.addEventListener('focusin',event=>{
  if (field&&!editor.freeSelectByTap&&!editor.freeMulti?.[editor.moduleSide??0]) selectFreeCanvasObject(Number(field.dataset.freeField));
 });
 
+/** Resize matching button boxes together, stopping at the first display edge. */
+function equalButtonResize(group,corner){
+ if(group.length<2||!group.every(({element:e})=>e.width===group[0].element.width&&e.height===group[0].element.height))return null;
+ const boxes=group.map(({element:{x,y,width,height,type}})=>({x,y,width,height,type}));
+ const square=boxes.some(b=>b.type==='circle');
+ const tracks=boxes.map(box=>DisplayModel.buttonLayoutGesture(box,[],corner,false));
+ const {width,height}=boxes[0];
+ return (dx,dy,viewport)=>{
+  const candidates=tracks.map(track=>track(dx,dy,viewport).geometry);
+  const span=(key,start)=>candidates.reduce((a,b)=>Math.abs(a-start)<=Math.abs(b[key]-start)?a:b[key],candidates[0][key]);
+  let w=span('width',width),h=span('height',height);
+  if(square)w=h=Math.min(w,h);
+  return {geometry:boxes.map(box=>({width:w,height:h,x:box.x+(corner.includes('w')?width-w:0),y:box.y+(corner.includes('n')?height-h:0)}))};
+ };
+}
+
 document.addEventListener('pointerdown',event=>{
  const hit=event.target.closest('[data-free-field]');
  if (!hit || editor?.kind!=='modules' || event.button!==0 || !event.isPrimary) return;
@@ -693,18 +709,22 @@ document.addEventListener('pointerdown',event=>{
  const index=Number(node.dataset.freeField);
  if(!handle&&(event.ctrlKey||event.metaKey||editor.freeSelectByTap)){
   event.preventDefault();
+  // The new selection can reflow the footer before pointerup. Keep the click off the key housing.
+  node.setPointerCapture(event.pointerId);
   toggleFreeObject(index);
   return;
  }
  const object=objects[index];
  const viewport=canvas.getBoundingClientRect();
- const track=DisplayModel.buttonLayoutGesture({...object},objects.filter(other=>other!==object),handle?.dataset.resizeCorner);
+ const group=handle&&canvas.classList.contains('multiple')?freeAlignmentMembers(canvas):[];
+ const resizeGroup=group.length&&equalButtonResize(group,handle.dataset.resizeCorner);
+ const track=resizeGroup||DisplayModel.buttonLayoutGesture({...object},objects.filter(other=>other!==object),handle?.dataset.resizeCorner);
  const [guideX,guideY]=canvas.querySelectorAll('[data-screen-guide]');
  guideY.classList.remove('text-baseline');
  const magnet=handle?null:dragBaseline(canvas,node,object,true,guideY);
  const {clientX,clientY,pointerId}=event;
  const selectionChanged=selectedFreeField(editor.moduleSide??0,objects.length)!==index;
- selectFreeCanvasObject(index);
+ if(!resizeGroup)selectFreeCanvasObject(index);
  (handle||node).focus({preventScroll:true});
  event.preventDefault();
  node.setPointerCapture(pointerId);
@@ -715,6 +735,10 @@ document.addEventListener('pointerdown',event=>{
   const result=track(move.clientX-clientX,move.clientY-clientY,viewport);
   magnet?.(result,move.clientY-clientY,viewport,guideY);
   const {geometry,guideX:x,guideY:y}=result;
+  if(resizeGroup){
+   group.forEach(({element,node},i)=>refreshFreeField(node,Object.assign(element,geometry[i])));
+   return;
+  }
   Object.assign(object,geometry);
   if(object.type==='artwork')syncArtworkGeometry(object,true);
   else if(editor.inlineKey||object.type==='value')syncPositionFields(object,true);
@@ -734,6 +758,7 @@ document.addEventListener('pointerdown',event=>{
    return;
   }
   refreshButtonLayoutPreview();
+  if(resizeGroup)return;
   const size=$(`[data-layout-object="${index}"][data-object-field="size"]`);
   if(handle&&size)size.value=object.size==='auto'?'':object.size;
   if(selectionChanged&&up.type==='pointerup'&&Math.hypot(up.clientX-clientX,up.clientY-clientY)<5)
@@ -750,7 +775,18 @@ document.addEventListener('keydown',event=>{
   return;
  }
  const delta=editorArrowDelta(event);
- if (!node || !delta || editor?.kind!=='modules'||editor.freeMulti?.[editor.moduleSide??0]) return;
+ if (!node || !delta || editor?.kind!=='modules') return;
+ if(editor.freeMulti?.[editor.moduleSide??0]){
+  const corner=event.target.dataset.resizeCorner;
+  if(!corner||!node.classList.contains('selected'))return;
+  const group=freeAlignmentMembers(node.closest('[data-free-canvas]'));
+  const resize=equalButtonResize(group,corner);
+  if(!resize)return;
+  event.preventDefault();
+  const {geometry}=resize(...delta,{width:160,height:80});
+  group.forEach(({element,node},i)=>refreshFreeField(node,Object.assign(element,geometry[i])));
+  return refreshButtonLayoutPreview();
+ }
  event.preventDefault();
  const index=Number(node.dataset.freeField);
  const object=editableLayout(editor.item,editor.moduleSide ?? 0).objects[index];
