@@ -332,5 +332,10 @@
     "en": "Use up to 64 pages per panel with firmware 0.3.384. Studio sends large designs in smaller parts.",
     "nl": "Gebruik tot 64 pagina’s per paneel met firmware 0.3.384. Studio verstuurt grote ontwerpen in kleinere delen.",
     "fr": "Utilisez jusqu’à 64 pages par panneau avec le micrologiciel 0.3.384. Studio transmet les grands projets en plusieurs parties."
+  },
+  "0.1.778": {
+    "en": "Changing a page link now updates the button. Removing the link clears the old icon and label, including on fixed pages.",
+    "nl": "Bij een nieuwe paginakoppeling verandert de knop mee. Verwijder je de koppeling, dan verdwijnen ook het oude icoon en label op vaste pagina’s.",
+    "fr": "Le bouton suit la nouvelle destination. Supprimer le lien efface aussi l’ancienne icône et le libellé, même sur une page fixe."
   }
 }

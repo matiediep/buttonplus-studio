@@ -2509,6 +2509,43 @@ for(const edition of editions){
   assert.ok(ui.linkPanelButton({page:pg.id,button},target.id));
   assert.equal(copy.buttonLayouts[1].size,36);
  });
+ test(edition+' clears an inherited shortcut and replaces its icon on a fixed page without changing other placements',async()=>{
+  for(const mode of ['unlink','clear-button','replace','reselect']){
+   const {ui,p,pg}=fixture(),{state}=ui;
+   const menu={id:'fixed',kind:'fixed',name:'Thuis',screen:null,modules:[null,'m']};
+   state.pageTemplates.push(menu);
+   const other={...pg,id:'other',templateId:menu.id,modules:[...menu.modules]};
+   p.pages.push(other);
+   const bar=ui.moduleBy('m');
+   Object.assign(bar,{left:'',right:'',actions:['none','none'],icons:['temperature','sun'],topLabels:['HEATING','WEATHER'],
+    buttonLayouts:[ui.ButtonFaces.newLayout(3),ui.ButtonFaces.newLayout(3)]});
+   const original=structuredClone(bar);
+   const [key,right]=DevicePages.navigationKeys(p).slice(4);
+   Object.assign(pg,{templateId:menu.id,modules:[...menu.modules],navigation:{[right]:{page:'b',gesture:'click'}}});
+   if(mode==='reselect')pg.navigation[key]={page:'b',gesture:'click'};
+   if(mode==='unlink')pg.navigation[key]={page:'other',gesture:'click'};
+   const current=()=>ui.moduleBy(DevicePages.applyFixed(state,p).pages[0].modules[1]);
+   if(mode==='unlink'||mode==='clear-button'){
+    ui.inspectDesignKey(4);
+    assert.match(ui.panelObjectControls(),mode==='unlink'?/compose-remove-link/:/compose-clear-button/);
+    await ui.panelDesignAction({},mode);
+    assert.ok(DevicePages.shortcutSlot(state,p,pg,key));
+   }
+   assert.ok(ui.linkPanelButton({page:pg.id,button:key},'b'));
+   assert.equal(current().left,'Zolder');
+   assert.ok(!current().icons[0]);
+   assert.ok(ui.linkPanelButton({page:pg.id,button:key},'other'));
+   assert.equal(current().topLabels[0],'Thuis');
+   ui.updatePanelLink(pg,key);
+   assert.ok(DevicePages.shortcutSlot(state,p,pg,key));
+   assert.equal(pg.navigation[key],undefined);
+   assert.equal(pg.navigation[right].page,'b');
+   assert.equal(current().icons[1],'sun');
+   assert.equal(current().topLabels[1],'WEATHER');
+   assert.equal(other.templateId,menu.id);
+   assert.deepEqual(ui.moduleBy(menu.modules[1]),original);
+  }
+ });
  test(edition+' keeps a copied key on a fixed menu local during template application',()=>{
   const {ui,p,pg}=fixture();
   const menu={id:'menu',kind:'fixed',name:'Menu',screen:null,modules:['m',null]};
