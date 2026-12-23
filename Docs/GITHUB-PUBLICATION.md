@@ -9,6 +9,12 @@ Use [matiediep/buttonplus-studio](https://github.com/matiediep/buttonplus-studio
 
 Follow the [project’s release and dependency checks](git-workflow.md#check-dependencies-before-publication-or-a-full-build). Check the intended repository and review assets for secrets and distribution rights before uploading. Keep build artifacts in GitHub Releases. [GitHub release asset guidance](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 
+## Direct Desktop downloads
+
+For every Desktop release, including each beta, put **Download Desktop** and the version directly below the release heading, before the changelog. Link the **Mac (Apple Silicon) · DMG** and **Windows x64 · Setup** installers in bold. Put **Mac ZIP** and **Windows portable** on the next line when available.
+
+Use the uploaded assets’ `browser_download_url` values for that exact tag. After publishing, check the [release list](https://github.com/matiediep/buttonplus-studio/releases) with **Assets** collapsed. Verify that each link downloads the matching file for that version.
+
 ## Historical releases
 
 On 30 November 2026, a complete prerelease was published in the private repository [matiediep/buttonplus-alternative-firmware-homey-standalone](https://github.com/matiediep/buttonplus-alternative-firmware-homey-standalone).
