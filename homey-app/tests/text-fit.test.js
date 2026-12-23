@@ -46,3 +46,28 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   }
  });
 }
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+' encodes vertical placement independently of button fonts and live bindings',()=>{
+  const {encodeButtons}=require(root+'/lib/native/encode-views');
+  const label={type:'text',x:0,y:0,width:150,height:48,text:'A',size:24,color:'#ffffff'};
+  const encode=object=>encodeButtons(1,{3:{type:5,objects:[object]}});
+  const support=require(root+'/settings/design-support');
+  for(const valueId of [undefined,42]){
+   for(const fontFamily of ['inter','inter-tight']){
+    const object={...label,valueId,fontFamily};
+    assert.deepEqual(encode({...object,verticalAlign:'middle'}),encode(object));
+    assert.throws(()=>encode({...object,verticalAlign:'invalid'}));
+    for(const [verticalAlign,bits] of [['top',4],['bottom',8]]){
+     const item={...object,verticalAlign};
+     const wire=encode(item);
+     assert.equal(wire[4]&16,16);
+     assert.equal(wire[13],bits+(fontFamily==='inter'?0:3));
+     const used=support.used({modules:[{buttonLayouts:[{type:5,objects:[item]}]}]});
+     assert.equal(support.firmwareIssue(used,'0.3.386').minimum,387);
+     assert.equal(support.firmwareIssue(used,'0.3.387'),undefined);
+    }
+   }
+  }
+ });
+}

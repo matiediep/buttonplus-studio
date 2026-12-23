@@ -545,10 +545,12 @@ for(const root of alignmentEditors){
    actualBoundingBoxLeft:0,actualBoundingBoxRight:50,width:50})};
   const layout=vm.createContext({valueFontContext:metrics});
   vm.runInContext(source.slice(source.indexOf('function measurePanelText'),source.indexOf('function screenAutoTextSize'))+
-   source.slice(source.indexOf('function panelTextLayout'),source.indexOf('const previewFontLoads')),layout);
+   source.slice(source.indexOf('function textBlockTop'),source.indexOf('const previewFontLoads')),layout);
   for(const font of require(path.resolve(__dirname,'../..',root,'display-model')).FONT_FAMILIES){
    const baseline=text=>layout.panelTextLayout(text,90,32,font,'left',24).y;
    assert.equal(baseline('Zon'),baseline('Regen'));
+   const positions=['top','middle','bottom'].map(v=>layout.panelTextLayout('Zon',90,64,font,'left',24,v).y);
+   assert.deepEqual(positions,[19,39,59]);
   }
  });
 }

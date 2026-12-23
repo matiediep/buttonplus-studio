@@ -206,6 +206,13 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     if (firmwareBuild<71) throw new Error('Voor een icoon naast tekst is paneelfirmware 0.3.71 of nieuwer nodig.');
     return {icon:wireIcon(element.textIcon),position:element.textIconPosition||'before',color:ColorPalette.fieldColor(state,element,'iconColor')};
   }
+  // Non-centred text requires the extended size or font field.
+  function verticalAlignment(object) {
+    if (!object.verticalAlign || object.verticalAlign==='middle') return undefined;
+    if (!(firmwareBuild>=designFeatures.verticalAlign.firmware))
+      throw new Error('Voor verticale tekstuitlijning is paneelfirmware 0.3.387 of nieuwer nodig.');
+    return object.verticalAlign;
+  }
   function textAlignment(object, defaultAlign, minimumBuild=67) {
     const value = object.textAlign;
     if (value && value !== defaultAlign && firmwareBuild < minimumBuild) {
@@ -629,7 +636,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     }
     if (selected || e.type === 'mediaMap') {
       const media = selected || e;
-      const alignedText=['center','left','right'].includes(e.textAlign)&&!media.weather&&!media.meter&&
+      const alignedText=(['center','left','right'].includes(e.textAlign)||['top','bottom'].includes(e.verticalAlign))&&!media.weather&&!media.meter&&
         [...media.options,media.fallback].every(choice=>choice.hidden||choice.mode==='text');
       const ring=firmwareBuild>=380 && media.meter?.style==='ring';
       const position=firmwareBuild>=162 && media.meter?.style==='target-marker';
@@ -640,7 +647,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         ...(media.weather?{weather:true}:{}),...(valueMedia?{valueMedia}:{})
       }, media.valueId ?? e.valueId);
       if(alignedText){
-        insert({...layout,type:'text',text:'—',valueId,size:font,color,fontFamily:fontFor(e),textAlign:e.textAlign});
+        insert({...layout,type:'text',text:'—',valueId,size:font,color,fontFamily:fontFor(e),textAlign:e.textAlign||'center',verticalAlign:verticalAlignment(e)});
         continue;
       }
       if(media.meter){
@@ -725,7 +732,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     if(underline && e.underlineColorId && !underlineColor)
       warnings.add('Voor een aparte onderlijnkleur is paneelfirmware 0.3.234 of nieuwer nodig.');
     insert({...layout,type:'text',text:e.type==='value'?(Display.isChargingPlanFormat(e.valueFormat)?Display.value(e,null,clockSettings):e.source?.includes('|waste-')?' ':'—'):item.text,size:font,color,valueId,
-      clockBlink,textFit:clock?undefined:fitFor(e),fontFamily:fontFor(e),textAlign:textAlignment(e,'left',e.type === 'text' ? 68 : 67),underline,underlineColor,underlineSpan,textIcon:textIconFor(e),colorScale});
+      clockBlink,textFit:clock?undefined:fitFor(e),fontFamily:fontFor(e),verticalAlign:verticalAlignment(e),textAlign:textAlignment(e,'left',e.type === 'text' ? 68 : 67),underline,underlineColor,underlineSpan,textIcon:textIconFor(e),colorScale});
   }
   const records = [];
   for(const [index,page] of pages.entries()){
@@ -834,12 +841,12 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         const {svg, ...fields} = object;
         fields.color=ColorPalette.fieldColor(state,object);
         fields.colorScale=ColorPalette.scaleColors(state,object.colorScale);
-        if (fields.type === 'text') return {...fields,textFit:fitFor(object),fontFamily:buttonFont(object),textIcon:textIconFor(object)};
+        if (fields.type === 'text') return {...fields,verticalAlign:verticalAlignment(object),textFit:fitFor(object),fontFamily:buttonFont(object),textIcon:textIconFor(object)};
         if (fields.type === 'value') {
           const {x,y,width,height,size,color,colorScale,source,unit,decimals,showUnit,valueFormat}=fields;
           const valueId=binding(source,{measurement:{source,unit,decimals,showUnit,valueFormat}});
           const reading={type:'text',text:'—',x,y,width,height,size,color,colorScale,valueId,fontFamily:buttonFont(object),
-            textFit:fitFor(object),textAlign:textAlignment(fields,'center')};
+            textFit:fitFor(object),verticalAlign:verticalAlignment(object),textAlign:textAlignment(fields,'center')};
           if(!object.valueIcon||width<2||height<2)return reading;
           const position=object.valueIconPosition||'before';
           const vertical=position==='above'||position==='below';

@@ -1,5 +1,6 @@
 #include "main_view_format.h"
 #include "texture_cache.h"
+#include "font_fit.h"
 #include <string.h>
 
 enum { MEDIA_GROUP_BADGE_TYPE = 0 };
@@ -18,6 +19,13 @@ bool main_view_format_read_object(const uint8_t **cursor, const uint8_t *end, ma
     o.clock_blink = o.type == MAIN_CLOCK_VALUE_TYPE;
     if (o.clock_blink) o.type = 3;
     o.text_alignment = (p[1] & SHARED_TEXT_ALIGN_MASK) >> SHARED_TEXT_ALIGN_SHIFT;
+    // Size bits 10–11 extend text placement without growing the record.
+    const unsigned vertical = (size_word >> 10) & 3;
+    if (vertical) {
+        if (vertical == 3 || (o.type != 1 && o.type != 3)) return false;
+        o.size &= 0x3ff;
+        o.text_alignment = (o.text_alignment ? o.text_alignment : FONT_ALIGN_LEFT) | (vertical << 2);
+    }
     o.underline = (p[1] & MAIN_TEXT_UNDERLINE_FLAG) != 0;
     if ((o.text_alignment || o.underline) && o.type != 1 && o.type != 3) return false;
     o.has_underline_color = (size_word & MAIN_UNDERLINE_COLOR_FLAG) != 0;

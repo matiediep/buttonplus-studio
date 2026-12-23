@@ -80,8 +80,11 @@ const DesignAdvice=(()=>{
   const title=studioT(support?'Werk ⟦0⟧ bij':'Controleer de versie van ⟦0⟧',{0:names[platform]});
   const label=studioT(DesignSupport.features[item.id].label);
   const lines=[item.index?label+' · '+studioT('⟦0⟧ · object ⟦1⟧',{0:item.name||studioT('Alle schermen'),1:item.index}):label];
+  // A new feature may have no verified controller release yet.
+  const verified=(DesignSupport.features[item.id].verified??DesignSupport.releases)[platform];
   lines.push(support?studioT('Deze versie (⟦0⟧) ondersteunt de gekozen functie niet.',{0:support.installed}):
-   studioT('Deze functie werkt met versie ⟦0⟧. Studio kon je versie niet controleren. Werk een oudere versie bij en probeer het opnieuw.',{0:DesignSupport.features[item.id].verified?.[platform]??DesignSupport.releases[platform]}));
+   verified?studioT('Deze functie werkt met versie ⟦0⟧. Studio kon je versie niet controleren. Werk een oudere versie bij en probeer het opnieuw.',{0:verified}):
+   studioT('Werk ⟦0⟧ bij',{0:names[platform]}));
   if(rejected)lines.push(studioT('Je ontwerp staat nog in de editor. Probeer na de update opnieuw op te slaan.'));
   if(firmware)lines.push(firmware.message);
   show(lines,platform,firmware?.panel,title);

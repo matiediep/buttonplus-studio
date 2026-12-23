@@ -249,8 +249,8 @@ function previewMediaHTML(media, capability, color, fallbackText='') {
  if (choice?.hidden) return '';
  if((media.energyArrow||media.chargerPlanIcon||media.wasteArtwork)&&choice?.svg)
   return `<img alt="" src="data:image/svg+xml;charset=utf-8,${esc(encodeURIComponent(choice.svg))}">`;
- if(choice?.mode==='text'&&['center','left','right'].includes(media.element?.textAlign)&&!media.weather)
-  return panelTextPreview(media.element,choice.text||key,DisplayModel.mainBox(media.element),color);
+ if(choice?.mode==='text'&&(media.element?.textAlign||['top','bottom'].includes(media.element?.verticalAlign))&&!media.weather)
+  return panelTextPreview({...media.element,textAlign:media.element.textAlign||'center'},choice.text||key,DisplayModel.mainBox(media.element),color);
  if (choice?.mode === 'text') return `<span class="display-text" style="color:${esc(color)}">${esc(choice.text || key)}</span>`;
  if (choice?.icon && IconLibrary.get(choice.icon)) {
   const tint=choice.colorId ? ColorPalette.resolve(state,choice.colorId) : choice.color;
@@ -260,10 +260,13 @@ function previewMediaHTML(media, capability, color, fallbackText='') {
  return `<span class="display-text">${esc(fallbackText)}</span>`;
 }
 
-function readingAlignmentField(value, attributes) {
- return `<label class="field"><span>${studioT('Tekstuitlijning')}</span><select ${attributes}>
-  ${DisplayModel.TEXT_ALIGNMENTS.map(([id,label])=>actionOption(id,studioT(label),value)).join('')}
+// Use the same axis controls for main screen and free button objects.
+function readingAlignmentField(object, fallback, field=key=>`data-prop="${key}"`) {
+ const axis=(label,key,options,value)=>`<label class="field"><span>${studioT(label)}</span><select ${field(key)}>
+  ${options.map(([id,name])=>actionOption(id,studioT(name),value)).join('')}
  </select></label>`;
+ return axis('Horizontaal','textAlign',DisplayModel.TEXT_ALIGNMENTS,object.textAlign||fallback)+
+  axis('Verticaal','verticalAlign',DisplayModel.VERTICAL_ALIGNMENTS,object.verticalAlign||'middle');
 }
 
 function screenElementPosition(element, editing) {
@@ -357,7 +360,14 @@ function fitAutoScreenTextBox(element) {
 }
 
 // Size and align the glyph ink inside the same pixel rectangle as the panel.
-function panelTextLayout(value, width, height, font, alignment, pixels) {
+// Anchor the entire block in the remaining height after fitting.
+function textBlockTop(space,vertical) {
+ if(space<=0)return Math.floor(space/2);
+ return vertical==='top'?0:vertical==='bottom'?space:Math.floor(space/2);
+}
+
+// Position one line using the same baseline and ink bounds as the panel.
+function panelTextLayout(value, width, height, font, alignment, pixels,vertical) {
  const fitWidth=width>4?width-4:width,fitHeight=height>4?height-4:height;
  let size=pixels==='auto'?1:pixels;
  let ink=measurePanelText(value,font,size);
@@ -375,8 +385,8 @@ function panelTextLayout(value, width, height, font, alignment, pixels) {
   alignment==='right'?width-inset-ink.width:inset;
  // Match the hhea ascent and descent of the bundled fonts and the firmware's row origin.
  const ascent=1984/2478;
- const baseline=Math.floor((height-size)/2)+Math.round(size*ascent);
- const centered=Math.trunc((height-ink.height)/2)-ink.top;
+ const baseline=textBlockTop(height-size,vertical)+Math.round(size*ascent);
+ const centered=(ink.height>height?Math.trunc((height-ink.height)/2):textBlockTop(height-ink.height,vertical))-ink.top;
  const y=pixels==='auto'||ink.height>height?centered:Math.max(-ink.top,Math.min(height-ink.height-ink.top,baseline));
  return {x:left-ink.left,y,size:size*font.em};
 }
@@ -392,9 +402,9 @@ function loadPanelPreviewFont(font) {
 }
 
 // Position each line inside its allocated row, keeping the original live string separately.
-function fittedSpans(value,width,height,font,alignment,pixels,fit) {
+function fittedSpans(value,width,height,font,alignment,pixels,fit,vertical) {
  const {lines,size}=DisplayModel.fitTextRows(value,width,height,pixels,fit,(line,n)=>measurePanelText(line,font,n));
- const top=Math.floor((height-lines.length*size)/2);
+ const top=textBlockTop(height-lines.length*size,vertical);
  return lines.map((line,i)=>{
   const pos=panelTextLayout(line,width,size,font,alignment,size);
   return `<tspan x="${pos.x}" y="${top+i*size+pos.y}" style="font-size:${pos.size}px">${esc(line)}</tspan>`;
@@ -412,15 +422,15 @@ function fittedPreview(e,value,box,color,button=false) {
  const width=stack?box.width:Math.max(1,box.width-side-(e.textIcon?2:0)),height=box.height-stack;
  const icon=e.textIcon?iconImage(e.textIcon,ColorPalette.fieldColor(state,e,'iconColor')):previewValueIcon(e.valueIcon);
  // Legacy free objects keep their original one-line fit and horizontal alignment.
- const legacy=!e.textFit?panelTextLayout(value,width,height,font,alignment,pixels):null;
+ const legacy=!e.textFit?panelTextLayout(value,width,height,font,alignment,pixels,e.verticalAlign):null;
  const direction=stack?'column':'row',reverse=['after','below'].includes(position)?'-reverse':'';
  loadPanelPreviewFont(font);
  return `<span class="fitted-copy" style="color:${esc(color||'currentColor')};${DisplayModel.fontStyle(e,button)};flex-direction:${direction}${reverse}">
   ${icon?`<span class="fit-icon" style="width:${side*100/box.width}%;height:${side*100/box.height}%">${icon}</span>`:''}
   <svg class="panel-text-preview" viewBox="0 0 ${width} ${height}" ${legacy?'':`data-fit="${esc(JSON.stringify(e.textFit))}"`}
-   data-full="${esc(value)}" data-font-family="${font.id}" data-alignment="${alignment}" data-pixels="${esc(pixels)}"
+   data-full="${esc(value)}" data-font-family="${font.id}" data-alignment="${alignment}" data-vertical="${esc(e.verticalAlign||'middle')}" data-pixels="${esc(pixels)}"
    style="width:${width*100/box.width}%;height:${height*100/box.height}%">
-   <text class="display-text" fill="currentColor"${legacy?` x="${legacy.x}" y="${legacy.y}" style="font-size:${legacy.size}px"`:''}>${legacy?esc(value):fittedSpans(value,width,height,font,alignment,pixels,e.textFit)}</text>
+   <text class="display-text" fill="currentColor"${legacy?` x="${legacy.x}" y="${legacy.y}" style="font-size:${legacy.size}px"`:''}>${legacy?esc(value):fittedSpans(value,width,height,font,alignment,pixels,e.textFit,e.verticalAlign)}</text>
   </svg>${e.underline?`<span style="position:absolute;inset:auto 0 0;border-bottom:1px solid ${esc(underlinePreviewColor(e)||'currentColor')}"></span>`:''}
  </span>`;
 }
@@ -428,13 +438,13 @@ function fittedPreview(e,value,box,color,button=false) {
 function updatePanelTextPreview(preview) {
  const text=preview.querySelector('.display-text');
  const {width,height}=preview.viewBox.baseVal;
- const {fontFamily,alignment,pixels}=preview.dataset;
+ const {fontFamily,alignment,pixels,vertical}=preview.dataset;
  if(preview.dataset.fit){
   text.innerHTML=fittedSpans(preview.dataset.full,width,height,DisplayModel.fontFamily({fontFamily}),alignment,
-   pixels==='auto'?pixels:Number(pixels),JSON.parse(preview.dataset.fit));
+   pixels==='auto'?pixels:Number(pixels),JSON.parse(preview.dataset.fit),vertical);
   return;
  }
- const layout=panelTextLayout(text.textContent,width,height,DisplayModel.fontFamily({fontFamily}),alignment,pixels==='auto'?pixels:Number(pixels));
+ const layout=panelTextLayout(text.textContent,width,height,DisplayModel.fontFamily({fontFamily}),alignment,pixels==='auto'?pixels:Number(pixels),vertical);
  text.setAttribute('x',layout.x);
  text.setAttribute('y',layout.y);
  text.style.fontSize=`${layout.size}px`;
@@ -488,10 +498,10 @@ function panelTextPreview(e,value,box,color) {
  const font=DisplayModel.fontFamily(e),pixels=DisplayModel.fontPixels(e);
  const alignment=DisplayModel.validTextAlignment(e.textAlign)?e.textAlign||'left':'left';
  loadPanelPreviewFont(font);
- const layout=panelTextLayout(value,box.width,box.height,font,alignment,pixels);
+ const layout=panelTextLayout(value,box.width,box.height,font,alignment,pixels,e.verticalAlign);
  const underlineColor=underlinePreviewColor(e);
  return `<svg class="panel-text-preview" viewBox="0 0 ${box.width} ${box.height}"
-   data-font-family="${font.id}" data-alignment="${alignment}" data-pixels="${pixels}" style="color:${esc(color)}">
+   data-font-family="${font.id}" data-alignment="${alignment}" data-vertical="${esc(e.verticalAlign||'middle')}" data-pixels="${pixels}" style="color:${esc(color)}">
   <text class="display-text" x="${layout.x}" y="${layout.y}" fill="currentColor"
    style="font-size:${layout.size}px">${esc(value)}</text>
   ${e.underline?`<rect class="panel-text-underline" y="100%" width="100%" height="1" transform="translate(0 -1)" fill="${esc(underlineColor||'currentColor')}" aria-hidden="true"/>`:''}
@@ -1796,7 +1806,7 @@ function screenMeasurementFields(e) {
    mqtt?'':readingValueFormatField(e,'data-prop="valueFormat"'));
   sections.push(
    ['text','Tekstopmaak',elementFontField(e)+elementUnderlineField(e)+(e.unitMode==='clock'?'':textFitFields(e,'screen'))],
-   ['alignment','Tekstuitlijning',readingAlignmentField(e.textAlign||'left','data-prop="textAlign"')],
+   ['alignment','Tekstuitlijning',readingAlignmentField(e,'left')],
    ['icon','Icoon',valueIconFields(e,true,{screen:true})],
    ['color','Kleur',colorScaleFields(e,capability,{includeIcon:false,screen:true})+elementUnderlineColorField(e)]
   );
@@ -1807,7 +1817,7 @@ function screenMeasurementFields(e) {
  sections.push(['value-media','Indeling',iconValueFields(e,e.nativeMedia.source ? capabilityFor({source:e.nativeMedia.source}) : capability)]);
  if(!e.nativeMedia.meter)sections.push(['text','Tekstopmaak',elementFontField(e)]);
  if(!e.nativeMedia.meter&&!e.nativeMedia.weather&&[...(e.nativeMedia.options||[]),e.nativeMedia.fallback].every(c=>c&&(c.hidden||c.mode==='text')))
-  sections.push(['alignment','Tekstuitlijning',readingAlignmentField(e.textAlign||'center','data-prop="textAlign"')]);
+  sections.push(['alignment','Tekstuitlijning',readingAlignmentField(e,'center')]);
  const color=e.nativeMedia.meter ?
   (e.nativeMedia.meter.style==='bars'?colorScaleFields(e,capability,{includeIcon:false,percentage:true,screen:true}):designColorField('Kleur','data-prop="colorId"',e)) :
   designColorField('Icoonkleur','data-prop="iconColorId"',e,'iconColor');
@@ -2129,6 +2139,7 @@ document.addEventListener('input',e=>{let t=e.target;
  else if(['width','x','y'].includes(key))el[key]=Number(t.value);
  else if(key==='rounding')el[key]=t.value==='none'?null:Number(t.value);
  else el[key]=t.value;
+ if(key==='verticalAlign'&&el[key]!=='middle')DesignAdvice.adding('verticalAlign');
  if(key==='allScreens'&&!el.allScreens)delete el.hiddenOnScreens;
  if(['allScreens','hiddenOnScreen'].includes(key)){
   redrawEditorAt(`[data-prop="${key}"]`);return

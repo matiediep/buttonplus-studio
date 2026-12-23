@@ -176,7 +176,7 @@
       }
       if (!DisplayModel.validFit(o.textFit) || !DisplayModel.validFontFamily(o.fontFamily)) return 'Ongeldig lettertype.';
       if (!validSize(o.size,160) || o.colorId===undefined && !validColor(o.color)) return 'Ongeldige grootte of kleur van het knopobject.';
-      if (['text','value'].includes(o.type)&&!DisplayModel.validTextAlignment(o.textAlign)) return 'Ongeldige tekstuitlijning.';
+      if (['text','value'].includes(o.type)&&(!DisplayModel.validTextAlignment(o.textAlign)||!DisplayModel.validVerticalAlignment(o.verticalAlign))) return 'Ongeldige tekstuitlijning.';
       if (o.type==='value') {
         if (o.valueIcon&&!IconLibrary.get(o.valueIcon)||o.valueIconPosition!==undefined&&
             !['before','after','above','below'].includes(o.valueIconPosition))return 'Ongeldig icoon.';

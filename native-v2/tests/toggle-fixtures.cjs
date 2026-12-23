@@ -39,8 +39,9 @@ assert.throws(()=>encode(1,{3:{off:{...types[0]},on:views[3].on}}));
 fs.writeFileSync(`${out}/example.bin`,encode(1,require('../examples/button-views-toggle.json').pages[1]));
 console.log('Encoder: five layouts, mixed actions, large dual layouts and invalid inputs passed');
 
-fs.writeFileSync(`${out}/fonts.bin`,encode(1,{3:{type:5,objects:[
- {type:'text',text:'Roboto',fontFamily:'roboto',x:0,y:0,width:160,height:23,size:18,color:'#FFFFFF'},
+const {encodeButtons}=require('../../homey-app/lib/native/encode-views');
+fs.writeFileSync(`${out}/fonts.bin`,encodeButtons(1,{3:{type:5,objects:[
+ {type:'text',text:'Roboto',verticalAlign:'top',fontFamily:'roboto',x:0,y:0,width:160,height:23,size:18,color:'#FFFFFF'},
  {type:'text',text:'12:34',valueId:42,fontFamily:'inter-tight',x:0,y:23,width:160,height:57,size:32,color:'#FFFFFF'}]}}));
 
 const moreFace={type:'mediaMap',valueId:143,fallback:{hidden:true},x:4,width:152,color:'#B7C8D0'};
@@ -214,8 +215,7 @@ for(const count of [4,5]){
 }
 
 // A live player selector starts on the left and can move when groups are reordered.
-const {encodeButtons}=require('../../homey-app/lib/native/encode-views');
 fs.writeFileSync(`${out}/media-selector.bin`,encodeButtons(1,{5:{type:5,objects:[
  {type:'icon',icon:'bulb',color:'#ffffff',x:7,y:24,width:32,height:32,size:32},
- {type:'text',text:'Sonos',textAlign:'left',textFit:{mode:'ellipsis'},color:'#ffffff',x:45,y:28,width:110,height:24,size:23}
+ {type:'text',text:'Sonos',verticalAlign:'bottom',textAlign:'left',textFit:{mode:'ellipsis'},color:'#ffffff',x:45,y:28,width:110,height:24,size:23}
 ]}}));

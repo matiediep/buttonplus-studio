@@ -518,8 +518,9 @@ bool button_views_next_object(const button_view *view, const uint8_t **cursor, v
     if (!*cursor || !button_view_format_read_object(cursor,view->objects_end,object,&live_values,NULL)) return false;
     if (view->mirror_media) {
         object->x=VIEW_SCREEN_WIDTH-object->x-object->width;
-        if (object->text_alignment==FONT_ALIGN_LEFT) object->text_alignment=FONT_ALIGN_RIGHT;
-        else if (object->text_alignment==FONT_ALIGN_RIGHT) object->text_alignment=FONT_ALIGN_LEFT;
+        const unsigned horizontal = object->text_alignment & FONT_HORIZONTAL_MASK;
+        if (horizontal==FONT_ALIGN_LEFT || horizontal==FONT_ALIGN_RIGHT)
+            object->text_alignment ^= FONT_ALIGN_LEFT ^ FONT_ALIGN_RIGHT;
     }
     // Only legacy static faces rely on asset substitution. A media map already chose its icon.
     if (room_link_status && !object->value_id && object->type==VIEW_OBJECT_ICON && object->asset==room_link_icon &&

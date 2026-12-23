@@ -2913,8 +2913,8 @@ const StudioMessages = {
   "Boven": [
     "Top",
     "En haut",
-    "oben",
-    "Top"
+    "Oben",
+    "Arriba"
   ],
   "Label": [
     "Label",
@@ -5197,8 +5197,8 @@ const StudioMessages = {
   "Midden": [
     "Center",
     "Centre",
-    "Zentrum",
-    "Center"
+    "Mitte",
+    "Centro"
   ],
   "Middenboven": [
     "Top center",
@@ -5528,8 +5528,8 @@ const StudioMessages = {
   "Onder": [
     "Bottom",
     "En bas",
-    "Boden",
-    "Bottom"
+    "Unten",
+    "Abajo"
   ],
   "Onderdeel valt buiten het scherm.": [
     "Item outside the screen.",
@@ -7809,6 +7809,8 @@ const StudioMessages = {
   "Tekst en iconen op het knopscherm laten mee oplichten": ["Highlight text and icons on the button display","Mettre en évidence le texte et les icônes de l’écran du bouton","Markieren Sie Text und Symbole auf dem Button Display","Destacar texto e iconos en la pantalla del botón"],
   "Ook het label en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.": ["The label and inline icons also use the highlight colour for 0.6 seconds. Requires panel firmware 0.3.119 or later.","Le libellé et les icônes intégrées utilisent aussi cette couleur pendant 0,6 seconde. Nécessite le firmware 0.3.119 ou ultérieur.","Das Label und die Inline-Symbole verwenden auch die Highlight-Farbe für 0,6 Sekunden. Erfordert Panel-Firmware 0,3.119 oder höher.","La etiqueta y los iconos de inline también utilizan el color destacado durante 0.6 segundos. Requiere firmware de panel 0.3.119 o posterior."],
   "Links of rechts schakelt ook Meerdere regels in.": ["Left or right also enables wrapping.","Gauche ou droite active aussi le retour à la ligne.","Links oder rechts aktiviert auch den Zeilenumbruch.","Izquierda o derecha también activa varias líneas."],
+  "Verticale tekstuitlijning": ["Vertical text alignment","Alignement vertical du texte","Vertikale Textausrichtung","Alineación vertical del texto"],
+  "Voor verticale tekstuitlijning is paneelfirmware 0.3.387 of nieuwer nodig.": ["Vertical text alignment requires panel firmware 0.3.387 or later.","L’alignement vertical du texte nécessite le micrologiciel 0.3.387 ou ultérieur.","Vertikale Textausrichtung erfordert Firmware 0.3.387 oder höher.","La alineación vertical requiere firmware 0.3.387 o posterior."],
   "Tekstuitlijning": ["Text alignment","Alignement du texte","Textausrichtung","Alineación de texto"],
   "Object dupliceren": ["Duplicate object","Dupliquer l’objet","Dupliziertes Objekt","Objeto duplicado"],
   "Object naar achteren": ["Send object backward", "Reculer l’objet", "Objekt nach hinten", "Mover objeto hacia atrás"],

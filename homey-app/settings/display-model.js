@@ -145,6 +145,9 @@
     if (![...media.options,media.fallback].every(choice=>validMediaChoice(choice,isValidMedia))) return 'Controleer de weergave van elke regel en van overige waarden.';
     return '';
   }
+  const VERTICAL_ALIGNMENTS = [['top','Boven'],['middle','Midden'],['bottom','Onder']];
+  // Check both axes before saving a screen or free button.
+  const validVerticalAlignment = value => value === undefined || VERTICAL_ALIGNMENTS.some(([id])=>id===value);
   const validTextAlignment = value => value === undefined || TEXT_ALIGNMENTS.some(([id])=>id===value);
   const INTER_TIGHT_BUILD = 376;
   const FONT_FAMILIES = [
@@ -774,5 +777,5 @@
     return true;
   }
 
-  return {screenRectangle,defaultTextFit,fitTextRows,fitModes,validFit,isChargingPlanFormat,INTER_TIGHT_BUILD,buttonFontForBuild,FONT_FAMILIES,fontFamily,validFontFamily,fontStyle,isMainDisplay,hasMainDisplayRgb,hasPanelRgb,detectedRgbConnectors,syncPanelBars,visibleOn,setHiddenOn,validScreenSvg,isShape,screenBackground,displayEntries,elements,editScreen,saveScreen,dateTimeOptions,topLabels,WIDTH,HEIGHT,FONTS,TEXT_ALIGNMENTS,validTextAlignment,elementSize,mainBox,UNIT_GROUPS,VARIABLE_SOURCE_ID,isReadableValue,sourceController,templateSourceController,MAX_ICON_VALUES,iconValueKey,checkIconValues,fontId,font,fontPixels,valueIconWidth,valueIconStackSize,normalize,position,screenDrag,screenResize,screenTextSize,fitScreenBox,screenSelectionBounds,screenSelectionGesture,buttonLayoutGesture,unit,unitSuffix,value,durationSeconds};
+  return {screenRectangle,defaultTextFit,fitTextRows,fitModes,validFit,isChargingPlanFormat,INTER_TIGHT_BUILD,buttonFontForBuild,FONT_FAMILIES,fontFamily,validFontFamily,fontStyle,isMainDisplay,hasMainDisplayRgb,hasPanelRgb,detectedRgbConnectors,syncPanelBars,visibleOn,setHiddenOn,validScreenSvg,isShape,screenBackground,displayEntries,elements,editScreen,saveScreen,dateTimeOptions,topLabels,WIDTH,HEIGHT,FONTS,TEXT_ALIGNMENTS,validTextAlignment,VERTICAL_ALIGNMENTS,validVerticalAlignment,elementSize,mainBox,UNIT_GROUPS,VARIABLE_SOURCE_ID,isReadableValue,sourceController,templateSourceController,MAX_ICON_VALUES,iconValueKey,checkIconValues,fontId,font,fontPixels,valueIconWidth,valueIconStackSize,normalize,position,screenDrag,screenResize,screenTextSize,fitScreenBox,screenSelectionBounds,screenSelectionGesture,buttonLayoutGesture,unit,unitSuffix,value,durationSeconds};
 });

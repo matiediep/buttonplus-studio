@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "main_views.h"
+#include "font_fit.h"
 #include "position_marker.h"
 #include "panel_clock.h"
 #include <time.h>
@@ -373,8 +374,10 @@ int main(int argc,char **argv) {
     assert(!main_views_active());
     uint8_t fonts[MAIN_WIRE_MAX];size_t font_bytes=load(argv[1],"fonts.bin",fonts);
     assert(main_views_save(fonts,font_bytes,2)==ESP_OK);main_views_select(1);
-    assert(main_views_object(0,&o) && o.font_family==1 && o.size==20);
-    assert(main_views_object(1,&o) && o.font_family==2 && o.size==32 && o.value_id==42);
+    assert(main_views_object(0,&o) && o.font_family==1 && o.size==20 && o.text_alignment==(FONT_ALIGN_LEFT|FONT_ALIGN_TOP));
+    assert(main_views_object(1,&o) && o.font_family==2 && o.size==32 && o.value_id==42 && o.text_alignment==(FONT_ALIGN_LEFT|FONT_ALIGN_BOTTOM));
+    fonts[17]|=0x0c;assert(main_views_save(fonts,font_bytes,2)==ESP_ERR_INVALID_ARG);
+    fonts[17]=0x44;
     for(size_t i=0;i<font_bytes;++i) assert(main_views_save(fonts,i,2)==ESP_ERR_INVALID_ARG);
     fonts[17]=0xc0;assert(main_views_save(fonts,font_bytes,2)==ESP_OK);main_views_select(1);
     assert(main_views_object(0,&o) && o.font_family==3 && o.size==20);

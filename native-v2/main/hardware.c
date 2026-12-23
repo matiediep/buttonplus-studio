@@ -867,8 +867,8 @@ esp_err_t display_compose_text_with_icon(uint16_t *pixels, font_rect window, tex
     const unsigned gap = 2;
     const unsigned stride = window.right - window.left;
     unsigned icon_x = original.x;
-    if (job.alignment == FONT_ALIGN_CENTER) icon_x += (original.width - side) / 2;
-    if (job.alignment == FONT_ALIGN_RIGHT) icon_x += original.width - side;
+    if ((job.alignment & FONT_HORIZONTAL_MASK) == FONT_ALIGN_CENTER) icon_x += (original.width - side) / 2;
+    if ((job.alignment & FONT_HORIZONTAL_MASK) == FONT_ALIGN_RIGHT) icon_x += original.width - side;
     if (original.width > side + gap) {
         job.box.width -= side + gap;
         if (before) job.box.x += side + gap;
