@@ -19,6 +19,9 @@ const PRESSURE_CLEANUP_DELAY=1000;
 const HEAP_PRESSURE=48*1024*1024;
 const MEMORY_CLEANUP_INTERVAL=10000;
 const TRANSFER_CLEANUP_INTERVAL=2000;
+const BACKGROUND_INTERVAL=10000;
+const BACKGROUND_COOLDOWN=30000;
+const BACKGROUND_GROWTH=8*1024*1024;
 const INPUT_QUIET_PERIOD=1500;
 const INCIDENT_STARTUP_DELAY=60000;
 
@@ -35,6 +38,24 @@ function traceMemory(diagnostics,phase) {
 // Measures pressure from physical V8 heap pages and externally allocated memory.
 function hasHeapPressure({total_physical_size,external_memory}) {
   return total_physical_size+external_memory>=HEAP_PRESSURE;
+}
+
+/** Compare the same physical pages and external allocations before and after idle work. */
+function footprint() {
+  const {total_physical_size,external_memory}=getHeapStatistics();
+  return total_physical_size+external_memory;
+}
+
+/** Keep one low-frequency check per runtime. A stable working set needs no collection. */
+function monitorBackground(runtime) {
+  runtime.cleanedBytes=footprint();
+  if(runtime.backgroundCheck||runtime.closed)return;
+  runtime.backgroundCheck=setInterval(()=>{
+    if(runtime.closed||runtime.editorCleanupUnavailable||runtime.memoryCollecting||runtime.editorCleanupTimer||
+       performance.now()-runtime.lastMemoryCleanup<BACKGROUND_COOLDOWN||!runtime.memoryCleanupIdle())return;
+    if(footprint()-runtime.cleanedBytes>=BACKGROUND_GROWTH)void runtime.collectEditorGarbage('background');
+  },BACKGROUND_INTERVAL);
+  runtime.backgroundCheck.unref();
 }
 
 class StudioRuntime {
@@ -300,6 +321,7 @@ class StudioRuntime {
         this.memoryPressurePending=false;
         this.placementMemoryPending=false;
       }
+      monitorBackground(this);
       this.diagnostics.record('editor-memory-released',{reason,physicalBefore,physicalAfter,elapsedMs:Math.round(performance.now()-this.lastMemoryCleanup),...released});
     } catch(error) {
       this.editorCleanupUnavailable=true;
@@ -361,6 +383,7 @@ class StudioRuntime {
     if(this.onRasterizerClosed)workerClosed.unsubscribe(this.onRasterizerClosed);
     clearTimeout(this.editorCleanupTimer);
     clearInterval(this.standbyClock);
+    clearInterval(this.backgroundCheck);
     this.homey.removeListener('memwarn',this.memoryWarning);
     this.homey.removeListener('cpuwarn',this.cpuWarning);
     if(this.settingsListener)this.homey.settings.removeListener('set',this.settingsListener);
