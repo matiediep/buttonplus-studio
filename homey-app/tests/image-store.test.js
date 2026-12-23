@@ -121,3 +121,21 @@ test('incident and energy lookups skip the image pool and preserve the complete 
  assert.equal(reads,1);
  assert.ok(backgroundAssets.length);
 });
+
+test('confirming the panel name skips the image pool while a real rename preserves both designs',()=>{
+ const {settings}=fixture();
+ const draft=workspace('draft pixels'),placed=workspace('placed pixels');
+ draft.panels[0].name=placed.panels[0].name='Panel';
+ Designs.saveDraft(settings,draft);
+ Designs.save(settings,{p:{state:placed}});
+ const studio=new (require('../lib/Studio'))({homey:{settings}});
+ const read=settings.get;
+ let reads=0;
+ settings.get=name=>{if(name===key)reads++;return read(name);};
+ studio.renamePanel('p','Panel');
+ assert.equal(reads,0);
+ studio.renamePanel('p','Kitchen');
+ draft.panels[0].name=placed.panels[0].name='Kitchen';
+ assert.deepEqual(Designs.draft(settings),draft);
+ assert.deepEqual(Designs.get(settings).p.state,placed);
+});

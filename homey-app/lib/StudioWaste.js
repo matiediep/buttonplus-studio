@@ -1,4 +1,5 @@
 'use strict';
+const {formatter}=require('../settings/weather-templates');
 
 const Waste=require('../settings/waste-templates');
 const {isDeepStrictEqual}=require('node:util');
@@ -7,9 +8,22 @@ const prefix='studio-waste-homey:';
 const fields=Waste.capabilities();
 const maxNotifications=12;
 const klikoCacheKey='studioWasteConfirmedPickups';
-const months=Array.from({length:12},(_,i)=>new Date(Date.UTC(2020,i,1))).map(date=>
- ['en','nl','fr'].flatMap(locale=>['long','short'].map(month=>
-  new Intl.DateTimeFormat(locale,{month,timeZone:'UTC'}).format(date).toLowerCase().replace(/\.$/,''))));
+let monthNames;
+/** Build month labels only for textual dates. Discard the six temporary formatters afterwards. */
+function monthNumber(name){
+ if(!monthNames){
+  const names=new Map();
+  for(const locale of ['en','nl','fr'])for(const month of ['long','short']){
+   const format=new Intl.DateTimeFormat(locale,{month,timeZone:'UTC'});
+   for(let index=0;index<12;index++){
+    const label=format.format(Date.UTC(2020,index,1)).toLowerCase().replace(/\.$/,'');
+    names.set(label,index+1);
+   }
+  }
+  monthNames=names;
+ }
+ return monthNames.get(name);
+}
 const labels={gft:'GFT',papier:'Papier',pmd:'PMD',rest:'Restafval',glas:'Glas',textiel:'Textiel',kca:'KCA',kerstbomen:'Kerstbomen'};
 // Trash Checker reports nearby pickups using its translated time indicators.
 const relativeDays=new Map([
@@ -38,9 +52,9 @@ function descriptor(id,name,values={}){
  return {id,name,zone:null,capabilities:fields.map(key=>({id:key,type:'string',getable:true,setable:false,value:values[key]??''}))};
 }
 
-/** Formats local calendar dates without shifting them when daylight saving changes. */
-function localDay(now,timeZone){
- return new Intl.DateTimeFormat('sv-SE',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+/** Reuse the same local calendar formatter while looking up the next midnight. */
+function localDayFormatter(timeZone){
+ return formatter('sv-SE',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format;
 }
 
 /** Advances a calendar date, independently of local clock changes. */
@@ -64,7 +78,7 @@ function dateValue(value,today){
  }else{
   const match=/^(?:(\d{1,2}) +(\p{L}+)|(\p{L}+) +(\d{1,2}))(?: +(\d{4}))?$/u.exec(clean);
   if(!match)return null;
-  day=Number(match[1]||match[4]);month=months.findIndex(names=>names.includes(match[2]||match[3]))+1;
+  day=Number(match[1]||match[4]);month=monthNumber(match[2]||match[3]);
   year=Number(match[5]);
  }
  if(!month||month>12||!day||day>31)return null;
@@ -139,7 +153,7 @@ function projection(schedule,today,locale,remembered=[]){
  }
  const dated=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.label.localeCompare(b.label));
  const rows=dated.filter(row=>row.date>=tomorrow);
- const dateFormat=new Intl.DateTimeFormat(locale||'en',{weekday:'long',timeZone:'UTC'});
+ const dateFormat=rows.length&&formatter(locale||'en',{weekday:'long',timeZone:'UTC'});
  const values={
   'waste-status': schedule===null?t('Bron niet beschikbaar','Source unavailable','Source indisponible'):
    rows.length>Waste.rowCount?`+${rows.length-Waste.rowCount} `+t('ophalingen','collections','collectes'):
@@ -235,11 +249,11 @@ function rememberKliko(settings,id,today,schedule){
 }
 
 /** Finds the next local midnight, including changes in the UTC offset. */
-function nextMidnight(now,timeZone,today){
+function nextMidnight(now,formatDay,today){
  let left=Math.floor(now.getTime()/1000),right=left+27*3600;
  while(left+1<right){
   const mid=Math.floor((left+right)/2);
-  if(localDay(new Date(mid*1000),timeZone)===today)left=mid;
+  if(formatDay(mid*1000)===today)left=mid;
   else right=mid;
  }
  return right;
@@ -248,13 +262,13 @@ function nextMidnight(now,timeZone,today){
 /** Reads the designated Homey waste device through the existing authorized device API. */
 async function read(api,id,clock,settings){
  const now=new Date(),timeZone=clock.timeZone||'Europe/Amsterdam';
- const today=localDay(now,timeZone);
+ const formatDay=localDayFormatter(timeZone),today=formatDay(now);
  const device=await api.devices.getDevice({id:id.slice(prefix.length),$cache:false,$updateCache:false}).catch(()=>null);
  const schedule=plan(device,today);
  const remembered=settings&&(!device||provider(device)==='nl.klikokalender')
   ?rememberKliko(settings,id,today,schedule):[];
  const result=projection(schedule,today,clock.langCode,remembered);
- return {...result,available:schedule!==null,expires:result.reminders.length?nextMidnight(now,timeZone,today):null};
+ return {...result,available:schedule!==null,expires:result.reminders.length?nextMidnight(now,formatDay,today):null};
 }
 
 /** Checks if a native binding belongs to the local Homey adapter. */

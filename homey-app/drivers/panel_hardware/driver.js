@@ -60,7 +60,7 @@ class StudioDriver extends Driver {
   panelNames() {
     return new Set([
       ...this.getDevices().map(d=>d.getName()),
-      ...(AppliedDesigns.draft(this.homey.settings)?.panels||[]).map(p=>p.name),
+      ...(AppliedDesigns.draft(this.homey.settings,{layoutOnly:true})?.panels||[]).map(p=>p.name),
     ]);
   }
   async identify(address,code,names=this.panelNames(),expectedMac,{newPanel=true,verifiedUnpairedUsb=false}={}) {
@@ -73,7 +73,7 @@ class StudioDriver extends Driver {
     },{newPanel,verifiedUsbMac:verifiedUnpairedUsb?expectedMac:undefined});
     const {id,mac,firmware}=config.info;
     const StarterDesign=require('../../settings/starter-design');
-    const savedDraft=AppliedDesigns.draft(this.homey.settings)?.panels.some(panel=>panel.id===id);
+    const savedDraft=AppliedDesigns.draft(this.homey.settings,{layoutOnly:true})?.panels.some(panel=>panel.id===id);
     if(savedDraft&&studio.canPlaceStarter(config)&&
       StarterDesign.firmwareBuild(firmware)>=StarterDesign.minimumFirmware){
       studio.rememberDesktopHandover(id,{mac,designToken:config.designToken,newDevice:true});
@@ -88,7 +88,7 @@ class StudioDriver extends Driver {
   pairingDevice(address,config,names=this.panelNames()) {
     const settings={address,mac:config.info.mac||'',firmware:config.info.firmware};
     for(let i=0;i<8;i++)settings[`connect${i}Type`]=config.info.connectors.find(c=>c.id===i)?.type||0;
-    const saved=AppliedDesigns.draft(this.homey.settings)?.panels.find(p=>p.id===config.info.id);
+    const saved=AppliedDesigns.draft(this.homey.settings,{layoutOnly:true})?.panels.find(p=>p.id===config.info.id);
     let name=saved?.name;
     if(!name) {
       let number=1;

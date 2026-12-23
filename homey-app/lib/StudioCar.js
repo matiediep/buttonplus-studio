@@ -1,4 +1,5 @@
 'use strict';
+const {formatter}=require('../settings/weather-templates');
 const Car=require('../settings/car-template');
 
 /** Resolve fractional charge limits, proximity and the next local charging deadline without polling the vehicle. */
@@ -27,7 +28,7 @@ module.exports=function carReading(source,read,homey,now=new Date()){
   if(time&&b===true&&c===true){
     const timeZone=homey.clock?.getTimezone?.();
     if(timeZone){
-      const local=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+      const local=formatter('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
       const [h,m]=local.split(':').map(Number);
       value=(Number(time[1])*60+Number(time[2])-h*60-m+1440)%1440;
     }

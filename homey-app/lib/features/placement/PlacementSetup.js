@@ -31,7 +31,7 @@ class PlacementSetup {
   starterRequired(device) {
     const id=device.getData().id;
     if(this.desktopHandover(id))return false;
-    const panel=AppliedDesigns.draft(this.studio.homey.settings)?.panels.find(item=>item.id===id);
+    const panel=AppliedDesigns.draft(this.studio.homey.settings,{layoutOnly:true})?.panels.find(item=>item.id===id);
     const build=StarterDesign.firmwareBuild(device.firmwareVersion);
     const migration=this.starterMigration(id);
     const observed=device.confirmedDesignToken??device.configuration?.designToken;

@@ -86,16 +86,16 @@ class StudioDesigns {
   renamePanel(id,name) {
     const {studio}=this;
     if(typeof name!=='string'||!name.trim())return;
-    const stored=AppliedDesigns.draft(studio.homey.settings);
-    const panel=stored?.panels.find(candidate=>candidate.id===id);
-    if(panel&&panel.name!==name){
-      studio.sync.writeDraft({...stored,panels:stored.panels.map(candidate=>candidate===panel?{...candidate,name}:candidate)});
-    }
-    const applied=AppliedDesigns.get(studio.homey.settings);
-    const placed=applied[id];
-    const placedPanel=placed?.state?.panels.find(panel=>panel.id===id);
+    const settings=studio.homey.settings;
+    const draftPanel=AppliedDesigns.draft(settings,{layoutOnly:true})?.panels.find(panel=>panel.id===id);
+    const rename=state=>({...state,panels:state.panels.map(panel=>panel.id===id?{...panel,name}:panel)});
+    // Device initialization usually confirms an unchanged name. Only a write needs the images.
+    if(draftPanel&&draftPanel.name!==name)studio.sync.writeDraft(rename(AppliedDesigns.draft(settings)));
+    const placedPanel=AppliedDesigns.runtime(settings)[id]?.state?.panels.find(panel=>panel.id===id);
     if(placedPanel&&placedPanel.name!==name){
-      const state={...placed.state,panels:placed.state.panels.map(panel=>panel===placedPanel?{...panel,name}:panel)};
+      const applied=AppliedDesigns.get(settings);
+      const placed=applied[id];
+      const state=rename(placed.state);
       AppliedDesigns.save(studio.homey.settings,{...applied,[id]:{...placed,state}});
       studio.sync.invalidate();
     }

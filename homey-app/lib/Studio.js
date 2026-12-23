@@ -22,10 +22,8 @@ const StudioButtonActions=require('./features/panel-control/StudioButtonActions'
 const StudioPanelInput=require('./features/panel-control/StudioPanelInput');
 const OpenMeteo=require('./OpenMeteo');
 const WeatherTemplates=require('../settings/weather-templates');
-const HomeyDefaultWeather=require('./HomeyDefaultWeather');
 const panelSummary=require('./StudioPanelSummary');
 const HomeyRainSources=require('./HomeyRainSources');
-const StudioEnergyPrices=require('./StudioEnergyPrices');
 const clone = v => JSON.parse(JSON.stringify(v));
 const designRevisionLabel = signature => signature ? createHash('sha256').update(signature).digest('hex').slice(0,12) : null;
 function coverMetadata(device) {
@@ -40,7 +38,6 @@ function coverMetadata(device) {
     ...(/(?:^|_)roller_shutter(?:_|$)/.test(driver.split(':').at(-1))?{coverClass:'shutter'}:{}),
   };
 }
-const StudioHomeyEnergy=require('./StudioHomeyEnergy');
 const isHomeBattery=device=>device.energyObj?.homeBattery===true||device.energy?.homeBattery===true;
 
 /** Resolve only adjustable cards used by the requested editor controls. */
@@ -139,7 +136,7 @@ class Studio {
   }
 
   get homeyDefaultWeather(){
-    return this.defaultWeatherService??=new HomeyDefaultWeather({read:()=>this.app.api.weather?.getWeather(),
+    return this.defaultWeatherService??=new (require('./HomeyDefaultWeather'))({read:()=>this.app.api.weather?.getWeather(),
       timeZone:()=>this.homey.clock?.getTimezone?.()||'UTC'});
   }
   get weatherHistory(){
@@ -345,7 +342,7 @@ class Studio {
     if(!state){
       const current=this.sync.storedPublication();
       if(this.configurationDraft?.publication!==current){
-        const draft=AppliedDesigns.draft(this.homey.settings);
+        const draft=AppliedDesigns.draft(this.homey.settings,{layoutOnly:true});
         this.configurationDraft={
           publication:current,
           state:{panels:(draft?.panels||[]).map(({id,name,deviceSettings})=>({id,name,deviceSettings}))},
@@ -549,7 +546,7 @@ class Studio {
     return {favoriteStarted:true};
   }
   priceReadings(sources,appliedState) {
-    this.energyPrices??=new StudioEnergyPrices(date=>this.app.api.energy.fetchDynamicElectricityPrices({date}));
+    this.energyPrices??=new (require('./StudioEnergyPrices'))(date=>this.app.api.energy.fetchDynamicElectricityPrices({date}));
     return this.energyPrices.readSources(sources,Configuration.dateTime(this.homey),undefined,id=>
       this.sync.priceTemplate(id)||DevicePages.resolve(appliedState||{},id));
   }
@@ -568,7 +565,7 @@ class Studio {
     return {id:'net_power',title:translate(this.homey,'Netafname / teruglevering (W)'),value,type:'number',getable:true,units:'W'};
   }
   homeyEnergy() {
-    return this.energyLive??=new StudioHomeyEnergy(this.app.api,
+    return this.energyLive??=new (require('./StudioHomeyEnergy'))(this.app.api,
       error=>this.app.runtime.diagnostics.error('homey-energy',error));
   }
   async batteryReadings() {
