@@ -287,7 +287,7 @@
   return invert?1-ratio:ratio;
  }
  function meterPreviewLevel(media,capability,reference){
-  if(media.meter.style!=='target-marker')return mediaKey(media,capability,capability?.value,reference);
+  if(!['target-marker','ring'].includes(media.meter.style))return mediaKey(media,capability,capability?.value,reference);
   const ratio=meterPosition(media.meter,rawNumber(capability),capability,reference);
   return ratio===null?'—':Math.round(ratio*1000)*METER_STEPS/1000;
  }
@@ -329,19 +329,33 @@
   const entry=media.text.choices.find(([value])=>value===key);
   return (entry?entry[1]:media.text.fallback) || Display.iconValueKey(capability?.value) || '—';
  }
- function meterSvg(level,width,height,color,{style,min,max,marker}={},colorScale){
+ /** Match the panel's RGB565 gradient between the same five colour stops. */
+ function ringColor(ratio){
+  const stops=[0xf986,0xfc03,0xff46,0x9f66,0x170c];
+  const n=Math.min(1,ratio)*4,i=Math.min(3,Math.floor(n)),weight=Math.floor((n-i)*255);
+  const channel=(shift,mask)=>Math.round(Math.round(((stops[i]>>shift&mask)*(255-weight)+
+   (stops[i+1]>>shift&mask)*weight)/255)*255/mask);
+  return 'rgb('+[channel(11,31),channel(5,63),channel(0,31)].join(',')+')';
+ }
+ /** Render the meter preview with an optional live goal on the same scale. */
+ function meterSvg(level,width,height,color,meter={},colorScale,goalCapability){
+  const {style,min,max,marker,ring}=meter;
   if(width<=0||height<=0)return '';
   const inactive='#34434D';
   const svg=content=>`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
   const fraction=meterFrame(level==='—'?0:level,style);
-  if(style==='car-ring'){
-   const x=width/2,y=height/2,r=Math.min(x,y)*.89;
-   // The centre stays clear for the exact percentage and range.
-   const arc=(ratio,stroke)=>{
-    const angle=Math.PI*(.75+1.5*ratio);
-    return ratio?`<path d="M ${x-r*Math.SQRT1_2} ${y+r*Math.SQRT1_2} A ${r} ${r} 0 ${ratio>2/3?1:0} 1 ${x+r*Math.cos(angle)} ${y+r*Math.sin(angle)}" fill="none" stroke="${stroke}" stroke-width="${r*.16}" stroke-linecap="round"/>`:'';
+  if(style==='ring'){
+   const x=width/2,y=height/2,r=Math.min(x,y)-ring.thickness/2-2;
+   const stroke=(ratio,tint)=>{
+    const length=ratio*ring.sweep/360;
+    return length>0?`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${tint}" stroke-width="${ring.thickness}" stroke-linecap="round" stroke-dasharray="${2*Math.PI*r*length} ${2*Math.PI*r}" transform="rotate(${ring.start} ${x} ${y})"/>`:'';
    };
-   return svg(arc(1,inactive)+arc(fraction,color));
+   const ratio=level==='—'?0:Number(level)/METER_STEPS;
+   const goal=ring.gradient?meterPosition(meter,rawNumber(goalCapability),goalCapability):null;
+   const tint=ring.gradient?ringColor(ratio/(goal||1)):color;
+   const half=ring.thickness/2+2;
+   const tick=goal>0?`<line x1="${x+r-half}" x2="${x+r+half}" y1="${y}" y2="${y}" transform="rotate(${ring.start+ring.sweep*goal} ${x} ${y})" stroke="white" stroke-width="3"/>`:'';
+   return svg(stroke(1,ring.track)+stroke(ratio,tint)+tick);
   }
   if(style==='shade-position'){
    if(level==='—')return svg('');

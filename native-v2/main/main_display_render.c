@@ -455,6 +455,38 @@ static const char *main_scene_miss(const main_scene *before, const main_scene *a
 
 #endif
 
+// Only the visible view needs animation state. Source indices include local and shared objects.
+static struct {
+    struct { ring_motion fill, goal; } *motion;
+    unsigned page, view, frames;
+    uint32_t token, started;
+    bool moving, visible, entering;
+} rings;
+
+// Reset progress on entry or design replacement. Never replay a completed animation on a value refresh.
+static void reset_rings(void) {
+    if (rings.motion) memset(rings.motion,0,MAIN_STATIC_OBJECTS*sizeof(*rings.motion));
+    rings.moving=false;
+    rings.entering=false;
+    rings.frames=0;
+}
+
+// Keep the final reading visible even when the optional animation state cannot be allocated.
+static void draw_ring(uint16_t *frame,const main_object *o,unsigned index,uint32_t now,bool *moving) {
+    const int target=ring_position(o->text);
+    if (!rings.motion && o->ring.duration_ms)
+        rings.motion=heap_caps_calloc(MAIN_STATIC_OBJECTS,sizeof(*rings.motion),MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    ring_style style=o->ring;
+    unsigned position=target<0?0:target;
+    if (rings.motion && index<MAIN_STATIC_OBJECTS) {
+        if (rings.entering)
+            rings.motion[index].fill.started=ring_entry_start(rings.started,now);
+        position=ring_step(&rings.motion[index].fill,style.duration_ms,now,target,moving);
+        style.goal=ring_goal(&rings.motion[index].goal,style.duration_ms,now,style.goal,moving);
+    }
+    ring_draw(frame+o->y*MAIN_WIDTH+o->x,MAIN_WIDTH,o->width,o->height,style,position,view_color(o->color));
+}
+
 // Composes the active layout unless the same resolved scene is already on the display.
 esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main_display_sink present) {
     const int64_t now=esp_timer_get_time();
@@ -481,7 +513,11 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
     if (!live_art && !full_frame && !pin_active && !incident_page && !art)
         scene = prepare_main_scene(slot, ordinary_count, background, phase % 2 != 0,
             show_sync, incident_objects, overlay_count, &miss);
-    if (scene && scene_presented && main_scene_equal(&scene_buffers[presented_scene], scene)) {
+    const unsigned view=main_views_view_generation();
+    const uint32_t token=panel_design_token();
+    const bool entered=rings.page!=page || rings.view!=view || rings.token!=token;
+    if (entered && rings.visible) reset_rings();
+    if (!rings.moving && !(entered && rings.visible) && scene && scene_presented && main_scene_equal(&scene_buffers[presented_scene], scene)) {
         main_clock_last_phase = phase;
         return ESP_OK;
     }
@@ -491,6 +527,7 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
         ESP_LOGI("display", "P%02u scene miss=%s", page, miss);
     }
 #endif
+    bool moving=false, ring_visible=false, marker_visible=false;
     if (scene) object_count = scene->count;
     scene_presented = false;
 
@@ -578,7 +615,11 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
             }
             error = draw_main_text(frame, &o, &job);
         } else if (o.type == MAIN_RAIN_CHART_TYPE) {
-            if (o.size == MAIN_CHART_LEVEL_FILL)
+            if (o.size == MAIN_CHART_RING) {
+                ring_visible=true;
+                marker_visible |= o.ring.goal>0;
+                draw_ring(frame,&o,source_index,(uint32_t)(now/1000),&moving);
+            } else if (o.size == MAIN_CHART_LEVEL_FILL)
                 draw_level_fill(frame,&o,color);
             else if (o.size == MAIN_CHART_DAY_MARKER)
                 day_marker_draw(frame,MAIN_WIDTH,o.x,o.y,o.width,o.height,o.text,color);
@@ -614,6 +655,22 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
     free(frame);
     keep_audio_titles(active_titles);
     if (error == ESP_OK) {
+        rings.page=page;
+        rings.view=view;
+        rings.token=token;
+        if (rings.entering) rings.started=ring_entry_start(rings.started,(uint32_t)(now/1000));
+        rings.entering=moving && (entered || !rings.visible);
+        if (moving && !rings.moving) {
+            // The first frame contains the empty track. Its transfer is not animation time.
+            rings.started=(uint32_t)((rings.entering?esp_timer_get_time():now)/1000);
+            rings.frames=0;
+        }
+        if (moving) ++rings.frames;
+        else if (rings.moving && ring_visible)
+            ESP_LOGI("ring","frames=%u elapsed_ms=%u marker=%d",rings.frames+1,(unsigned)((uint32_t)(now/1000)-rings.started),marker_visible);
+        if (!ring_visible && rings.visible && !entered) reset_rings();
+        rings.visible=ring_visible;
+        rings.moving=moving;
         main_clock_active = has_clock;
         main_clock_last_phase = phase;
         if (scene) {
@@ -630,10 +687,15 @@ esp_err_t main_display_render(int slot, bool show_sync, bool full_frame) {
     return main_display_render_to(slot, show_sync, full_frame, main_display_present);
 }
 
-// Updates scrolling audio and redraws only when the clock phase changes.
+// Tick visible transitions without blocking input or requesting more controller readings.
 void hardware_tick_main_clock(int slot, bool show_sync) {
     tick_audio_titles(slot);
-    if (slot < 0 || !main_clock_active || !main_views_active()) return;
+    if (slot < 0 || !main_views_active()) return;
+    if (rings.moving) {
+        main_display_render(slot,show_sync,false);
+        return;
+    }
+    if (!main_clock_active) return;
     const int64_t phase = clock_blink_phase(esp_timer_get_time());
     if (phase == main_clock_last_phase) return;
     // A failed transfer is retried on the next phase, not on every UI tick.
@@ -641,5 +703,5 @@ void hardware_tick_main_clock(int slot, bool show_sync) {
     main_display_render(slot, show_sync, false);
 }
 
-// Drops scrolling masks when the active main layout is no longer visible.
-void main_display_clear_audio_titles(void) { keep_audio_titles(0); }
+// Stop live effects when the main layout is no longer visible.
+void main_display_clear_audio_titles(void) { keep_audio_titles(0); if (rings.visible) reset_rings(); rings.visible=false; rings.page=0; }

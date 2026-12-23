@@ -61,10 +61,35 @@ bool main_view_format_read_object(const uint8_t **cursor, const uint8_t *end, ma
         memcpy(o.text, p, n); o.text[n] = 0; p += n;
         if (values) values->text(&o);
     } else if (o.type == MAIN_RAIN_CHART_TYPE) {
-        if (o.size>MAIN_CHART_DAY_MARKER || (scaled && o.size!=MAIN_CHART_LEVEL_FILL)) return false;
+        if (o.size>MAIN_CHART_GOAL_RING || (scaled && o.size!=MAIN_CHART_LEVEL_FILL)) return false;
         if (o.size==MAIN_CHART_VOLUME_WAVES && (o.width>96 || o.height>64)) return false;
         if (o.size!=MAIN_CHART_POSITION && (o.width<24 || o.height<8)) return false;
         if (!shared_value_read_id(&p,end,&o.value_id)) return false;
+        if (o.size==MAIN_CHART_RING || o.size==MAIN_CHART_GOAL_RING) {
+            if (end-p<10) return false;
+            o.ring=(ring_style){.start=main_view_format_u16(p),.sweep=main_view_format_u16(p+2),
+                .duration_ms=main_view_format_u16(p+4),.thickness=p[6],
+                .track=((p[7]>>3)<<11)|((p[8]>>2)<<5)|(p[9]>>3)};
+            if (o.ring.start>=360 || !o.ring.sweep || o.ring.sweep>360 || o.ring.duration_ms>2000 ||
+                !o.ring.thickness || 2*o.ring.thickness+6>o.width || 2*o.ring.thickness+6>o.height) return false;
+            p+=10;
+            if (o.size==MAIN_CHART_GOAL_RING) {
+                if (end-p<2) return false;
+                o.size=MAIN_CHART_RING;
+                o.ring.gradient=true;
+                const uint16_t goal_id=main_view_format_u16(p);
+                p+=2;
+                if (goal_id && values) {
+                    const uint16_t source=o.value_id;
+                    o.value_id=goal_id;
+                    values->text(&o);
+                    const int goal=ring_position(o.text);
+                    if (goal>0) o.ring.goal=goal;
+                    o.value_id=source;
+                    o.text[0]=0;
+                }
+            }
+        }
         if (values) values->text(&o);
     } else if (o.type == 4) {
         if (!shared_value_read_media(&p, end, &o.value_id, &o.type, &o.icon, &o.color, o.text, values ? values->media_text : NULL, true, references))

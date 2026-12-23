@@ -8,7 +8,7 @@ const {readPackage,sendFirmware,migrateFirmwareLayout}=require('./FirmwareUpdate
 
 const ORIGINAL_TRANSITION=240;
 const CURRENT_TRANSITION=280;
-const TARGET=379;
+const TARGET=382;
 const bundledVersion=`0.3.${TARGET}`;
 const SLOT_OLD=0x200000;
 const SLOT_NEW=0x300000;

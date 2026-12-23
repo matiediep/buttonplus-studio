@@ -73,6 +73,21 @@ if(process.argv[2]) {
     assert.deepEqual(guideWire,desktopEncode(1,{objects:[guide]}));
     assert.equal(guideWire.readUInt16LE(16),12);
     fs.writeFileSync(`${dir}/day-marker.bin`,guideWire);
+    const ring={...arrow,chartStyle:'ring',width:132,height:132,
+        ring:{start:135,sweep:270,thickness:10,track:'#34434D',duration:600}};
+    const ringWire=encodeMain(1,{objects:[ring]});
+    assert.deepEqual(ringWire,desktopEncode(1,{objects:[ring]}));
+    assert.equal(ringWire.length,32);
+    const goalRing={...ring,chartStyle:'goal-ring',goalId:94};
+    const goalWire=encodeMain(1,{objects:[goalRing]});
+    assert.deepEqual(goalWire,desktopEncode(1,{objects:[goalRing]}));
+    assert.equal(goalWire.readUInt16LE(16),14);
+    assert.equal(goalWire.readUInt16LE(32),94);
+    assert.throws(()=>encodeMain(1,{objects:[{...goalRing,goalId:65536}]}));
+    fs.writeFileSync(`${dir}/goal-ring.bin`,goalWire);
+    for(const invalid of [{start:-1},{sweep:0},{sweep:361},{thickness:64},{duration:2001},{track:'invalid'}])
+        assert.throws(()=>encodeMain(1,{objects:[{...ring,ring:{...ring.ring,...invalid}}]}));
+    fs.writeFileSync(`${dir}/ring.bin`,ringWire);
     fs.writeFileSync(`${dir}/media-volume.bin`,encodeMain(1,{objects:[{...object(),valueId:3}]}));
     fs.writeFileSync(`${dir}/main.bin`,encode(1,{background:'#101820',objects:Array.from({length:64},(_,i)=>object(i+1))}));
     fs.writeFileSync(`${dir}/shared.bin`,encode(0,shared));

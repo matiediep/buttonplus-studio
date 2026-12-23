@@ -3,13 +3,14 @@
 #include "panel_model.h"
 #include "shared_values.h"
 #include "device_list.h"
+#include "ring_meter.h"
 
 enum { MAIN_VIEW_MAX = 64, MAIN_WIRE_MAX = 8192, MAIN_TEXT_MAX = 96, MAIN_TEXT_UNDERLINE_FLAG = 0x10, MAIN_UNDERLINE_COLOR_FLAG = 0x2000, MAIN_CLOCK_VALUE_TYPE = 6, MAIN_RAIN_CHART_TYPE = 7 };
 enum { MAIN_OVERLAY_RECT = 240 };
 enum { MAIN_UNDERLINE_SPAN_FLAG = 0x1000 };
 enum { MAIN_CHART_BARS = 0, MAIN_CHART_RANGE = 1, MAIN_CHART_POSITION = 2, MAIN_CHART_LAMP_DIM, MAIN_CHART_LAMP_HUE,
        MAIN_CHART_LAMP_TINT, MAIN_CHART_LAMP_SATURATION, MAIN_CHART_LAMP_SWATCH, MAIN_CHART_LAMP_BACKGROUND, MAIN_CHART_VOLUME_WAVES, MAIN_CHART_LEVEL_FILL, MAIN_CHART_DAY_BARS,
-       MAIN_CHART_DAY_MARKER };
+       MAIN_CHART_DAY_MARKER, MAIN_CHART_RING, MAIN_CHART_GOAL_RING };
 typedef struct {
     uint16_t text_fit;
     uint8_t font_family;
@@ -19,7 +20,7 @@ typedef struct {
     uint16_t x, y, width, height, size;
     uint16_t underline_x, underline_y, underline_width;
     panel_rgb color, underline_color;
-    shared_text_icon text_icon;
+    union { shared_text_icon text_icon; ring_style ring; };
     char text[SHARED_LIVE_TEXT_BYTES + 1];
 } main_object;
 

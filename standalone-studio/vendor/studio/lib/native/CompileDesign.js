@@ -626,9 +626,10 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const media = selected || e;
       const alignedText=['center','left'].includes(e.textAlign)&&!media.weather&&!media.meter&&
         [...media.options,media.fallback].every(choice=>choice.hidden||choice.mode==='text');
+      const ring=firmwareBuild>=380 && media.meter?.style==='ring';
       const position=firmwareBuild>=162 && media.meter?.style==='target-marker';
       const valueMedia=ValueLayouts.bindingMedia(media,alignedText);
-      if(position)valueMedia.position=true;
+      if(position||ring)valueMedia.position=true;
       const valueId = binding(media.source || e.source, {
         ...(media.chargerPlanIcon?{item:{valueFormat:e.valueFormat,hideUnit:true}}:{raw:true}),
         ...(media.weather?{weather:true}:{}),...(valueMedia?{valueMedia}:{})
@@ -640,6 +641,13 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       if(media.meter){
         if(!(firmwareBuild>=72))throw new Error('Voor een vulbalk is paneelfirmware 0.3.72 of nieuwer nodig.');
         // Small source images are scaled by the panel. They share assets across identical bars.
+        if(ring){
+          const style=media.meter.ring;
+          const gradient=firmwareBuild>=381&&style.gradient;
+          const goalId=gradient&&style.goal?binding(style.goal,{raw:true,valueMedia}):0;
+          insert({...layout,type:'rainChart',chartStyle:gradient?'goal-ring':'ring',ring:style,goalId,valueId,size:'auto',color:textColor});
+          continue;
+        }
         if(position){
           insert({...layout,type:'rainChart',chartStyle:'position',valueId,size:'auto',color:textColor});
           continue;
@@ -648,7 +656,10 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         const compact=levels.length!==ValueLayouts.METER_STEPS+1;
         const scale=media.meter.style==='ruler'||compact?2:4;
         const width=Math.max(1,Math.round(layout.width/scale)),height=Math.max(1,Math.round(layout.height/scale));
-        const frame=level=>image(0,ValueLayouts.meterSvg(level,width,height,textColor,media.meter,colorScale),width,height);
+        const fullGeometry=media.meter.style==='ring';
+        const legacyMeter=fullGeometry?{...media.meter,ring:{...media.meter.ring,gradient:false}}:media.meter;
+        const frame=level=>image(0,ValueLayouts.meterSvg(level,fullGeometry?layout.width:width,
+          fullGeometry?layout.height:height,textColor,legacyMeter,colorScale),width,height);
         const options=[];
         for(const level of levels) options.push({value:String(level),imageId:await frame(level)});
         insert({...layout,type:'mediaMap',valueId,options,fallback:compact?{hidden:true}:options[0],size:'auto',color:textColor});
