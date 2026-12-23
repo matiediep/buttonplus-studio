@@ -7,6 +7,7 @@
 #include "panel_design.h"
 #include "shared_values.h"
 #include "startup_lights.h"
+#include "light_envelope.h"
 #include "esp_log.h"
 
 #include <string.h>
@@ -282,28 +283,31 @@ void panel_lights_expire_pulse(unsigned b, uint32_t now) {
 
 static uint16_t attention_buttons;
 
-// Light one connected pair at a time, then leave a dark step before repeating.
+// Stagger the startup glow across connected rows, keeping both sides and backs in sync.
 static void render_attention(panel_page *frame, uint32_t now) {
-    static uint32_t started;
-    static unsigned previous;
+    enum { ROW_DELAY_MS = 180, FRAME_MS = 20 };
+    static uint32_t started, last_frame;
     if (!attention_buttons) {
         attention_buttons = connected_buttons();
+        if (!attention_buttons) return;
         started = now;
-        previous = PANEL_SLOT_COUNT + 1;
-    }
-    const unsigned step = (now - started) / 180u % (__builtin_popcount(attention_buttons) / 2 + 1);
-    if (step == previous) return;
-    unsigned row = 0;
+    } else if (now - last_frame < FRAME_MS) return;
+
+    const unsigned rows = __builtin_popcount(attention_buttons) / 2;
+    const unsigned period = (rows - 1) * ROW_DELAY_MS + LIGHT_GLOW_MS;
+    const int elapsed = (now - started) % period;
+    int offset = 0;
     for (unsigned b = 0; b < PANEL_BUTTON_COUNT; b += 2) {
-        const bool on = (attention_buttons & (1u << b)) && row++ == step;
-        const panel_rgb color = {on ? 255 : 0, 0, 0};
+        if (!(attention_buttons & (1u << b))) continue;
+        const panel_rgb color = {255 * light_glow(elapsed - offset) / 1000, 0, 0};
+        offset += ROW_DELAY_MS;
         for (unsigned side = b; side < b + 2; ++side)
             frame->buttons[side].front = frame->buttons[side].rear = color;
     }
     frame->front_percent = frame->rear_percent = 100;
     const uint8_t no_flash[PANEL_BUTTON_COUNT] = {0};
     if (led_probe_render(frame, panel_core_config()->pulse, no_flash, NULL) == ESP_OK)
-        previous = step;
+        last_frame = now;
 }
 
 // Compose live page and backlight settings before applying temporary LED effects.

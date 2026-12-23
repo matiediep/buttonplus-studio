@@ -352,12 +352,31 @@ async function run() {
             testPanel.firmwareVersion='0.3.386';
             const normal=await call('%');
             await flows.action('open_pin_prompt',attention);
-            for(const row of [0,1,2,3,-1,0]){
-                const expected=Buffer.alloc(normal.length);
-                expected.set([1,100,100]);
-                if(row>=0)for(let i=0;i<4;i++)expected[3+row*12+3*i]=255;
-                assert.deepEqual(await call('%'),expected);
-                await edge(1,2,180);
+            // Sample two complete sweeps at the panel tick rate, including the loop boundary.
+            const frames=[];
+            for(let ms=0;ms<2880;ms+=20){
+                const frame=await call('%');
+                assert.deepEqual(frame.subarray(0,3),Buffer.of(1,100,100));
+                const levels=[];
+                for(let row=0;row<4;row++){
+                    const start=3+row*12,red=frame[start];
+                    for(let i=0;i<4;i++)
+                        assert.deepEqual(frame.subarray(start+3*i,start+3*i+3),Buffer.of(red,0,0));
+                    if(ms)assert(Math.abs(red-frames.at(-1)[row])<=26);
+                    levels.push(red);
+                }
+                frames.push(levels);
+                await edge(1,2,20);
+            }
+            assert.deepEqual(frames.slice(0,72),frames.slice(72));
+            for(let row=0;row<4;row++){
+                const peak=15+row*9;
+                assert.equal(frames[peak][row],255);
+                assert.equal(frames[peak-15][row],0);
+                assert.equal(frames[peak+30][row],0);
+                if(row===3)continue;
+                assert(frames[peak+1][row]<255 && frames[peak+1][row]>0);
+                assert(frames[peak][row+1]>0 && frames[peak+1][row+1]>frames[peak][row+1]);
             }
             await click(1);
             await wrong(4);
@@ -369,6 +388,24 @@ async function run() {
             assert.equal(Pin.result(await call('r')).outcome,'accepted');
             assert.deepEqual(await call('%'),normal);
 
+            // Short and full panels restart after the last installed row has faded.
+            for(const bars of [1,5]){
+                await call('m',Buffer.of(bars));
+                await flows.action('open_pin_prompt',attention);
+                await call('%');
+                await edge(1,2,300+bars*180);
+                const peak=await call('%');
+                assert.equal(peak[3+bars*12],255);
+                assert(peak[3+(bars-1)*12]>0);
+                await edge(1,2,600);
+                assert.equal((await call('%'))[3+bars*12],0);
+                await edge(1,2,300);
+                assert.equal((await call('%'))[3],255);
+                await finishDigits(Math.min(3,bars));
+                assert.equal(Pin.result(await call('r')).outcome,'accepted');
+                assert.equal((await call('%'))[0],0);
+            }
+            await call('m',Buffer.of(3));
             panel.pages[0].navigation[1].pin.attention=true;
             await assert.rejects(compileDesign(input,'a',hardware),/0\.3\.386/);
             hardware.info.firmware='0.3.386';

@@ -1,7 +1,7 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.386**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.387**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
 
@@ -9,8 +9,10 @@ release version.
 
 The existing authenticated PIN request or placed route carries a single optional flag.
 The PIN session owns timeout and cancellation. The lighting renderer uses the connected
-RGB pairs from startup, sending only changed steps every 180 ms without modifying saved
-lighting or transmitting animation frames over the network. A failed LED write retries
+RGB pairs from startup. From 0.3.387 each row follows the startup brightness curve
+(300 ms rise and 600 ms fade), starting 180 ms after the preceding connected row.
+Front and rear stay in sync. The panel computes brightness from elapsed time at most
+every 20 ms, without modifying saved lighting or sending frames over the network. A failed LED write retries
 on the next tick. Host tests exercise the sequence and recovery. Hardware verification is pending.
 
 ## Independent standby and home return in 0.3.385

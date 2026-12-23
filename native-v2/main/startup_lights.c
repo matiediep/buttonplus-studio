@@ -1,10 +1,5 @@
 #include "startup_lights.h"
-
-static unsigned ease(unsigned value, unsigned duration) {
-    if (value >= duration) return 1000;
-    const unsigned t = value * 1000 / duration;
-    return t * t / 1000 * (3000 - 2 * t) / 1000;
-}
+#include "light_envelope.h"
 
 static panel_rgb mix(panel_rgb from, panel_rgb to, unsigned amount) {
     return (panel_rgb){
@@ -48,11 +43,10 @@ bool startup_lights_frame(const panel_page *target, uint16_t connected, uint32_t
                 const unsigned button = 2 * row + (row % 2 ? 1 - side : side);
                 if (!(connected & (1u << button))) continue;
                 const int local = (int)elapsed - (int)(position * step);
-                unsigned glow = 0, halo = 0;
-                if (local >= 0 && local < 900)
-                    glow = local < 300 ? ease(local, 300) : 1000 - ease(local - 300, 600);
+                const unsigned glow = light_glow(local);
+                unsigned halo = 0;
                 if (local >= 80 && local < HALO_MS)
-                    halo = local < 420 ? ease(local - 80, 340) : 1000 - ease(local - 420, 600);
+                    halo = local < 420 ? light_ease(local - 80, 340) : 1000 - light_ease(local - 420, 600);
                 const panel_rgb color = rainbow(position * 1536 / count);
                 frame->buttons[button].front = mix(black, color, glow);
                 frame->buttons[button].rear = mix(black, color, halo);
@@ -63,8 +57,8 @@ bool startup_lights_frame(const panel_page *target, uint16_t connected, uint32_t
     }
 
     const unsigned time = elapsed - WAVE_MS;
-    const panel_rgb color = mix(black, warm, ease(time, 400));
-    const unsigned blend = time < 400 ? 0 : ease(time - 400, 600);
+    const panel_rgb color = mix(black, warm, light_ease(time, 400));
+    const unsigned blend = time < 400 ? 0 : light_ease(time - 400, 600);
     frame->front_percent = (front_cap * (1000 - blend) + target->front_percent * blend) / 1000;
     frame->rear_percent = (rear_cap * (1000 - blend) + target->rear_percent * blend) / 1000;
     for (unsigned b = 0; b < PANEL_BUTTON_COUNT; ++b) {

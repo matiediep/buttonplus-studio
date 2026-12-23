@@ -2695,7 +2695,8 @@ the device list handles the key. A paging key beside the main display keeps its 
 The optional boolean <code>pin.attention</code> on a page link and the <code>attention</code> option in
 Homey and Home Assistant use the same flag. Duration remains encoded but the panel ignores it and
 disables cancellation, even if bit 0 is set. Both sides and rear LEDs sweep down in red during entry
-and lockout. Acceptance restores normal lighting. The session remains volatile and is invalidated on
+and lockout. From 0.3.387 consecutive rows overlap, using the startup brightness curve on both sides
+and at the rear. Acceptance restores normal lighting. The session remains volatile and is invalidated on
 design replacement or restart. Older firmware rejects the flag. Tested with the host firmware harness.</p>
 <p>Firmware 0.3.304 enlarges the key digits, uses the PIN slot accent color and separates each pair with a vertical rule.</p>
 <p>Firmware 0.3.299 validates PIN entry on a main display with at least one button module.
