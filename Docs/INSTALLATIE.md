@@ -13,7 +13,9 @@ Gebruik je Homey of Home Assistant? Installeer ook de app voor jouw systeem en o
 
 ## Je Button+ V2 installeren
 
-1. **Installeer Desktop.** Sleep op de Mac de app uit de DMG naar **Programma’s**. Voer op Windows het installatiebestand uit. Start de app.
+1. **Installeer Button+ Studio Desktop.**
+   - **Windows** — Dubbelklik op `ButtonPlus-Studio-Desktop-Setup-Windows-x64.exe` en volg de installatie. Open daarna **Button+ Studio Desktop** via het **Startmenu**.
+   - **Mac** — Open het gedownloade DMG-bestand. Sleep **Button+ Studio Desktop** naar **Programma’s** en open de app daar.
 2. **Sluit je paneel aan** met een USB-C-datakabel. Kies **Panelen → Paneel toevoegen → Installeren via USB…** en volg de wizard.
 3. Kies **Desktop** (zelfstandig), **Homey** of **Home Assistant** als de wizard erom vraagt.
 4. Klik op **Verbinden en reservekopie maken**. Vul je wifi-gegevens (2,4 GHz) in. Laat de meegeleverde firmware en koppeling geselecteerd.
