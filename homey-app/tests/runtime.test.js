@@ -125,6 +125,45 @@ test('main display button events reach Flows even with the retired setting disab
   assert.deepEqual(writes.map(({idx,event})=>[idx,event]),[[0,'click'],[1,'double'],[2,'click']]);
 });
 
+test('all button triggers expose the applied source page even when the action navigates away',async()=>{
+  const {panel,store}=panelFixture(),app=panel.homey.app;
+  const applied=store.studioApplied.panel,layout=applied.state.panels[0];
+  const [first]=layout.pages;
+  layout.pages.unshift({...first,id:'hidden',enabled:false,name:'Hidden'});
+  for(let n=2;n<=64;n++)layout.pages.push({...first,id:'pg'+n,name:'Room '+n});
+  applied.pageCount=64;
+  store.studioState=design();
+  panel.nativeDesignReady=true;
+  const bridge=app.runtime.flows=new StudioFlows({homey:panel.homey});
+  bridge.definitions=require('../app.json').flow;
+  const seen=new Set();
+  let expectedPage=64;
+  for(const card of bridge.definitions.triggers.filter(card=>card.id.includes('button'))){
+    assert.equal(card.tokens.find(token=>token.name==='page').title.nl,'Paginanummer');
+    assert.equal(card.tokens.find(token=>token.name==='page_name').title.nl,'Paginanaam');
+    bridge.cards.set(card.id,{trigger:async(...args)=>{
+      const [tokens,state]=args.slice(-2);
+      assert.equal(state.page,expectedPage);
+      assert.equal(tokens.page,expectedPage);
+      assert.equal(tokens.page_name,expectedPage===64?'Room 64':'Home');
+      seen.add(card.id);
+    }});
+  }
+  app.studio.handleButton=async()=>{panel.page=2;};
+  for(const [id,code] of [0,2,3,4,7,8,1].entries()){
+    panel.page=65;
+    const data=Buffer.alloc(12);
+    data.set([64,4,code,id+1]);
+    await panel.receiveNative({path:'core/button/input',data});
+    if(code===2)assert.equal(panel.page,2);
+  }
+  await bridge.state(panel,'right',1,64,true);
+  await bridge.state(panel,'right',1,64,false);
+  assert.equal(seen.size,11);
+  expectedPage=1;
+  await panel.receiveNative({path:'core/button/input',data:Buffer.from([1,1,2,9,0,0,0,0,0,0,0])});
+});
+
 test('old designs accept and discard the obsolete Flow checkbox',()=>{
   const {validateState}=require('../lib/StudioCompiler');
   const Studio=require('../lib/Studio');

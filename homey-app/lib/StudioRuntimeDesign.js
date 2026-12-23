@@ -48,8 +48,8 @@ function projectRuntimeDesign(entry,id) {
   const layout=state&&{
     panels:panel?[{
       id,name:panel.name,lastSave:panel.lastSave,count:panel.count,barSlots:panel.barSlots,startPageId:panel.startPageId,
-      pages:pages.map(({id,enabled,screen,modules,templateId,devices,deviceGroups,coverLayout,incidentCategories,navigation})=>(
-        {id,enabled,screen,modules,templateId,devices,deviceGroups,coverLayout,incidentCategories,navigation})),
+      pages:pages.map(({id,name,enabled,screen,modules,templateId,devices,deviceGroups,coverLayout,incidentCategories,navigation})=>(
+        {id,name,enabled,screen,modules,templateId,devices,deviceGroups,coverLayout,incidentCategories,navigation})),
     }]:[],
     screens:screens.map(screen=>({id:screen.id,mainButtons:buttonActions(screen.mainButtons)})),
     modules:(state.modules||[]).filter(module=>usedModules.has(module.id))

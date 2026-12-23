@@ -16,6 +16,10 @@ test('store text changes preserve all existing Flow IDs, arguments, tokens, valu
    const index = argument.values?.findIndex(value => value.id === 'double') ?? -1;
    if (index >= 0) argument.values.splice(index + 1, 0, {id:'triple'});
   }
+  if (rel.startsWith('triggers/') && rel.includes('button')) {
+   if (!contract.tokens.some(token=>token.name==='page')) contract.tokens.push({name:'page',type:'number',example:'1'});
+   contract.tokens.push({name:'page_name',type:'string',example:'Home'});
+  }
   assert.deepEqual(strip(card),contract,rel);
   for(const lang of ['en','nl','fr']){
    assert.ok(card.title[lang],rel+lang);assert.doesNotMatch(card.title[lang],/[()]/);

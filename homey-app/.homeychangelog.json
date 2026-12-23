@@ -352,5 +352,10 @@
     "nl": "Studio controleert nu of de gekoppelde versie het statuslampje van Meer en de aandachtsmelding van het PIN-scherm ondersteunt.",
     "en": "Studio now checks whether the connected version supports the More button status LED and the PIN screen attention alert.",
     "fr": "Studio vérifie désormais si la version connectée prend en charge le voyant du bouton Plus et l’alerte lumineuse de l’écran PIN."
+  },
+  "0.1.784": {
+    "nl": "Knopkaarten geven nu het nummer en de naam van de pagina waarop je de knop indrukte door aan je Flow.",
+    "en": "Button triggers now tell your Flow the number and name of the page where you pressed the button.",
+    "fr": "Les cartes de déclenchement transmettent à votre Flow le numéro et le nom de la page où vous avez appuyé sur le bouton."
   }
 }

@@ -30,6 +30,26 @@
         "fr": "Nombre de répétitions de l’appui"
       },
       "example": "0 = first event, 1 = first repeat, etc."
+    },
+    {
+      "name": "page",
+      "type": "number",
+      "title": {
+        "en": "Page number",
+        "nl": "Paginanummer",
+        "fr": "Numéro de page"
+      },
+      "example": "1"
+    },
+    {
+      "name": "page_name",
+      "type": "string",
+      "title": {
+        "en": "Page name",
+        "nl": "Paginanaam",
+        "fr": "Nom de la page"
+      },
+      "example": "Home"
     }
   ],
   "args": [

@@ -315,6 +315,10 @@ Een bron zonder expliciete geldigheidsduur blijft vijf minuten geldig, met een b
 
 ## Geheugen na het opstarten
 
+**Pagina bij een knopgebeurtenis.** Gebruik in je Flow de tags **Paginanummer** (getal, vanaf 1) en **Paginanaam** (tekst). Druk je op pagina 3 ‘Verlichting’ op een knop die naar ‘Home’ springt, dan krijg je 3 en ‘Verlichting’. Bij een statuswijziging krijg je de pagina van de betreffende knop.
+
+De Flow-adapter gebruikt het paginanummer uit de gebeurtenis en leest de naam uit het geplaatste ontwerp van dat paneel. De runtime bewaart per ingeschakelde pagina alleen de naam extra. Er is geen extra paneelverzoek of opslag nodig. Als de naam ontbreekt, blijft de teksttag leeg. De bestaande tag `page` en de kaartfilters blijven behouden.
+
 Homey gebruikt de Flow-definities uit het SDK-manifest en laadt de PIN-verwerking, het plaatsingsarchief en bestandscontroles bij gebruik. Na de eerste verbindingen vraagt de runtime eenmalig via de bestaande opruimplanning om vrijgave van tijdelijke gegevens. De normale controles op paneelactiviteit, editorwerk en lopende plaatsingen blijven van kracht. Vergelijk procesgeheugen en gebruikte JavaScript-heap afzonderlijk.
 
 Bij een [Mac met een wisselend LAN-adres](../home-assistant-studio/macos/README.md) accepteert Homey een nieuw Studio-adres alleen via de bestaande Home Assistant-koppeling en na een beveiligde controle op poort 49880.

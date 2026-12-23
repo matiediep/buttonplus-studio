@@ -1,4 +1,5 @@
 'use strict';
+const AppliedDesigns=require('./StudioAppliedDesigns');
 const Controls=require('./features/panel-control/StudioPanelControls');
 const {operations:notificationOperations}=require('./native/PanelNotifications.cjs');
 
@@ -8,6 +9,12 @@ const Icons=require('../settings/icon-library');
 const value=arg=>arg && typeof arg==='object' ? arg.id : arg;
 const pinIconSuggestions=['lock','unlock','alarm'];
 const sides=arg=>arg==='any'||arg===undefined ? ['left','right'] : [arg];
+
+/** Resolve the event page in the applied, enabled page order even after navigation. */
+function buttonPageTokens(settings,id,page) {
+  const panel=AppliedDesigns.runtime(settings)[id]?.state?.panels[0];
+  return {page,page_name:panel?.pages[page-1]?.name??''};
+}
 
 // Existing public card IDs are a compatibility boundary. Their implementations
 // operate only on this panel's Studio slots; no group/configuration engine lives here.
@@ -112,14 +119,15 @@ class StudioFlows {
     const slots=this.slots(panel),bars=panel.connectors.filter(c=>c.type===1),slot=bars.findIndex(c=>c.id===connector);
     const on=panel.buttonValues.get(`${side}_${connector}_${message.page}`)||false;
     const state={device:message.id,side,connector,page:message.page,event,type:slot<0 ? 'display':'button',config:slot<0 ? slots?.display : slots?.buttons[slot]};
-    const tokens={left_right:side==='left',connector,state:on,value:String(on),page:message.page,repeatCount};
+    const tokens={left_right:side==='left',connector,state:on,value:String(on),repeatCount,
+      ...buttonPageTokens(this.homey.settings,state.device,state.page)};
     for(const id of ['button_event','connector_button_event','connector_button_event_app','config_button_change','config_name_button_change','config_name_button_change_app'])await this.fire(id,panel,tokens,state);
     const specific={long:'button_long_press',released:'button_release'}[event];
     if(specific)await this.fire(specific,panel,tokens,state);
   }
   async state(panel,side,connector,page,on) {
     const state={device:panel.getData().id,side,connector,page};
-    const tokens={left_right:side==='left',connector,page,state:on};
+    const tokens={left_right:side==='left',connector,state:on,...buttonPageTokens(this.homey.settings,state.device,page)};
     await this.fire('button_change',panel,tokens,state);
     await this.fire(on ? 'button_on':'button_off',panel,tokens,state);
   }

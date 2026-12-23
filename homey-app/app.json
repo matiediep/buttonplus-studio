@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "nl.tielemanbeheer.buttonplus.studio",
-  "version": "0.1.783",
+  "version": "0.1.784",
   "compatibility": ">=12.9.0",
   "sdk": 3,
   "platforms": [
@@ -337,11 +337,21 @@
             "name": "page",
             "type": "number",
             "title": {
-              "en": "Page selection",
-              "nl": "Paginakeuze",
-              "fr": "Choix de page"
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
             },
             "example": "1"
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
@@ -460,6 +470,26 @@
               "fr": "Nombre de répétitions de l’appui"
             },
             "example": "0 = first event, 1 = first repeat, etc."
+          },
+          {
+            "name": "page",
+            "type": "number",
+            "title": {
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
+            },
+            "example": "1"
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
@@ -626,11 +656,21 @@
             "name": "page",
             "type": "number",
             "title": {
-              "en": "Page selection",
-              "nl": "Paginakeuze",
-              "fr": "Choix de page"
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
             },
             "example": "1"
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
@@ -754,11 +794,21 @@
             "name": "page",
             "type": "number",
             "title": {
-              "en": "Page selection",
-              "nl": "Paginakeuze",
-              "fr": "Choix de page"
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
             },
             "example": "1"
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
@@ -882,11 +932,21 @@
             "name": "page",
             "type": "number",
             "title": {
-              "en": "Page selection",
-              "nl": "Paginakeuze",
-              "fr": "Choix de page"
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
             },
             "example": "1"
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
@@ -1010,11 +1070,21 @@
             "name": "page",
             "type": "number",
             "title": {
-              "en": "Page selection",
-              "nl": "Paginakeuze",
-              "fr": "Choix de page"
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
             },
             "example": "1"
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
@@ -1137,9 +1207,9 @@
             "name": "page",
             "type": "number",
             "title": {
-              "en": "Page selection",
-              "nl": "Paginakeuze",
-              "fr": "Choix de page"
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
             },
             "example": "1"
           },
@@ -1152,6 +1222,16 @@
               "fr": "Nombre de répétitions de l’appui"
             },
             "example": "0 = first event, 1 = first repeat, etc."
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "deprecated": true,
@@ -1335,9 +1415,9 @@
             "name": "page",
             "type": "number",
             "title": {
-              "en": "Page selection",
-              "nl": "Paginakeuze",
-              "fr": "Choix de page"
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
             },
             "example": "1"
           },
@@ -1350,6 +1430,16 @@
               "fr": "Nombre de répétitions de l’appui"
             },
             "example": "0 = first event, 1 = first repeat, etc."
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
@@ -1545,9 +1635,9 @@
             "name": "page",
             "type": "number",
             "title": {
-              "en": "Page selection",
-              "nl": "Paginakeuze",
-              "fr": "Choix de page"
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
             },
             "example": "1"
           },
@@ -1560,6 +1650,16 @@
               "fr": "Nombre de répétitions de l’appui"
             },
             "example": "0 = first event, 1 = first repeat, etc."
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
@@ -1749,6 +1849,26 @@
               "fr": "Nombre de répétitions de l’appui"
             },
             "example": "0 = first event, 1 = first repeat, etc."
+          },
+          {
+            "name": "page",
+            "type": "number",
+            "title": {
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
+            },
+            "example": "1"
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
@@ -1897,6 +2017,26 @@
               "fr": "Nombre de répétitions de l’appui"
             },
             "example": "0 = first event, 1 = first repeat, etc."
+          },
+          {
+            "name": "page",
+            "type": "number",
+            "title": {
+              "en": "Page number",
+              "nl": "Paginanummer",
+              "fr": "Numéro de page"
+            },
+            "example": "1"
+          },
+          {
+            "name": "page_name",
+            "type": "string",
+            "title": {
+              "en": "Page name",
+              "nl": "Paginanaam",
+              "fr": "Nom de la page"
+            },
+            "example": "Home"
           }
         ],
         "args": [
