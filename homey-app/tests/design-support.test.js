@@ -109,3 +109,39 @@ test('Desktop retains a rejected Homey draft across retries until acceptance',as
  assert.deepEqual(runtime.data.homeySnapshot.state,state);
  assert.equal(runtime.data.homeyDraft,undefined);
 });
+
+const settings=['../settings','../../standalone-studio/vendor/studio/settings'];
+if(process.env.TEST_STAGED_HA)settings.push('../../home-assistant-studio/native/custom_components/buttonplus_studio/www');
+for(const root of settings){
+ const model=require(root+'/design-support');
+ test(root+' detects More and PIN fields for saving and only active alerts for placement',()=>{
+  assert.deepEqual(model.features,require('../settings/design-support').features);
+  const page={name:'Home',enabled:false,buttonSheetAppearance:{label:'More'},navigation:{3:{pin:{templateId:'pin'}}}};
+  const panel={pages:[page]},state={screens:[],panels:[panel]};
+  const ids=()=>model.used(state).map(item=>item.id);
+  assert.deepEqual(ids(),[]);
+  for(const [key,value] of Object.entries({offColorId:'soft-red',pulse:false,pulseScreen:false,pulseColorId:'warm-white'})){
+   page.buttonSheetAppearance={[key]:value};
+   assert.deepEqual(ids(),['sheetLight']);
+  }
+  page.navigation[3].pin.attention=true;
+  assert.deepEqual(ids(),['sheetLight','pinAttention']);
+  const check=firmware=>model.firmwareIssue(model.used(state,panel,{elements:()=>[]}),firmware);
+  assert.equal(check('0.3.385'),undefined);
+  page.enabled=true;
+  assert.equal(check('0.3.385').id,'pinAttention');
+  assert.equal(check('0.3.386'),undefined);
+  page.navigation[3].pin.attention=false;
+  assert.equal(check('0.3.385'),undefined);
+ });
+ test(root+' recognises verified five-feature controllers without guessing future releases',()=>{
+  const features=['pages64','artwork','mqttArtwork','buttonLabelPosition','textFit'];
+  for(const [platform,installed,expected] of [['homey','0.1.779',0],['homey','0.1.780',1],['homey','0.1.781',2],
+   ['desktop','0.3.503',1],['desktop','0.3.504',2],['home-assistant','0.1.294',0],['home-assistant','0.1.295',2],['homey','9.9.9',0]]){
+   const snapshot={schema:1,platform,installed,features};
+   assert.deepEqual(model.read(snapshot,platform).features.slice(5),['sheetLight','pinAttention'].slice(0,expected));
+   assert.deepEqual(model.read({...snapshot,features:[]},platform).features,[]);
+   assert.equal(snapshot.features.length,5);
+  }
+ });
+}

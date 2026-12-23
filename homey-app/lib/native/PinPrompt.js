@@ -3,7 +3,7 @@
 const Pages = require('../../settings/device-pages');
 const {iconCode} = require('./encode-views');
 
-const MIN_BUILD = 299, LOCKOUT_BUILD = 305, ATTENTION_BUILD = 386;
+const MIN_BUILD = 299, LOCKOUT_BUILD = 305, ATTENTION_BUILD = require('../../settings/design-support').features.pinAttention.firmware;
 const lockoutFirmwareError='Voor een instelbare PIN-blokkade is paneelfirmware 0.3.305 of nieuwer nodig.';
 const OPEN = 'core/pin/open', ACK = 'core/pin/ack', RESULT = 'core/pin/result';
 const outcomes = ['', 'cancelled', 'test_passed', 'expired', 'accepted'];

@@ -1,15 +1,24 @@
 /** Shared feature identifiers for controller snapshots, editor checks and compilation. */
 const DesignSupport=(()=>{
+ const lightFields=['offColorId','pulse','pulseColorId','pulseScreen'];
  const features={
   pages64:{label:'16–64 pagina’s',firmware:384},
   artwork:{label:'Media-afbeelding',firmware:351},
   mqttArtwork:{label:'MQTT-afbeelding',firmware:355},
   buttonLabelPosition:{label:'Labelpositie',firmware:372},
   textFit:{label:'Tekst passend maken',firmware:350},
+  sheetLight:{label:'Statuslampje',verified:{homey:'0.1.780',desktop:'0.3.503','home-assistant':'0.1.295'}},
+  pinAttention:{label:'Aandachtsmelding',firmware:386,verified:{homey:'0.1.781',desktop:'0.3.504','home-assistant':'0.1.295'}},
  };
  // Published releases verified with all three features. Older builds may support a subset.
  const releases={homey:'0.1.740','home-assistant':'0.1.280',desktop:'0.3.432'};
  const ids=Object.keys(features);
+ const fiveFeatures=['pages64','artwork','mqttArtwork','buttonLabelPosition','textFit'];
+ const unlisted={
+  homey:{'0.1.780':['sheetLight'],'0.1.781':['sheetLight','pinAttention'],'0.1.782':['sheetLight','pinAttention']},
+  desktop:{'0.3.503':['sheetLight'],'0.3.504':['sheetLight','pinAttention'],'0.3.505':['sheetLight','pinAttention']},
+  'home-assistant':{'0.1.295':['sheetLight','pinAttention']},
+ };
  const previousFeatures=['artwork','mqttArtwork','textFit'];
  /** A published pre-contract release only guarantees its original feature set. */
  function previous(platform,installed){
@@ -27,6 +36,10 @@ const DesignSupport=(()=>{
    typeof value.installed!=='string'||!version.test(value.installed)||
    !Array.isArray(value.features)||value.features.length>128||
    !value.features.every(id=>typeof id==='string'&&/^[a-zA-Z][a-zA-Z0-9._-]{0,63}$/.test(id)))return null;
+  // These releases already compiled the options but advertised only the original five IDs.
+  const extra=unlisted[platform][value.installed];
+  if(extra&&value.features.length===fiveFeatures.length&&fiveFeatures.every(id=>value.features.includes(id)))
+   return {...value,features:[...value.features,...extra]};
   return value;
  }
  /** Do not reflect arbitrary input as a type name in diagnostics. */
@@ -71,6 +84,20 @@ const DesignSupport=(()=>{
   for(const p of panels)if(list(p?.pages).length>15)add('pages64',p.name);
   for(const p of panels)for(const page of list(p?.pages)){
    if(panel&&!page?.enabled)continue;
+   const sheet=page?.buttonSheetAppearance;
+   // Even false is a field an older controller must validate. No new wire format is needed.
+   if(!panel&&sheet&&lightFields.some(key=>Object.hasOwn(sheet,key)))add('sheetLight',page.name);
+   if(page?.navigation)for(const button of Object.keys(page.navigation)){
+    const link=page.navigation[button];
+    if(!link?.pin||!Object.hasOwn(link.pin,'attention'))continue;
+    if(panel){
+     if(!link.pin.attention)continue;
+     const pages=typeof module==='object'&&module.exports?require('./device-pages'):DevicePages;
+     if(!pages.activeNavigationEntry(state,panel,page,button))continue;
+    }
+    add('pinAttention',page.name);
+    break;
+   }
    // The compiler checks firmware only when a compact or incident face needs a new bit.
    if(!panel&&page?.buttonLabelPosition)add('buttonLabelPosition',page.name);
    if(panel){

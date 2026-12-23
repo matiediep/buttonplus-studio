@@ -81,7 +81,7 @@ const DesignAdvice=(()=>{
   const label=studioT(DesignSupport.features[item.id].label);
   const lines=[item.index?label+' · '+studioT('⟦0⟧ · object ⟦1⟧',{0:item.name||studioT('Alle schermen'),1:item.index}):label];
   lines.push(support?studioT('Deze versie (⟦0⟧) ondersteunt de gekozen functie niet.',{0:support.installed}):
-   studioT('Deze functie werkt met versie ⟦0⟧. Studio kon je versie niet controleren. Werk een oudere versie bij en probeer het opnieuw.',{0:DesignSupport.releases[platform]}));
+   studioT('Deze functie werkt met versie ⟦0⟧. Studio kon je versie niet controleren. Werk een oudere versie bij en probeer het opnieuw.',{0:DesignSupport.features[item.id].verified?.[platform]??DesignSupport.releases[platform]}));
   if(rejected)lines.push(studioT('Je ontwerp staat nog in de editor. Probeer na de update opnieuw op te slaan.'));
   if(firmware)lines.push(firmware.message);
   show(lines,platform,firmware?.panel,title);

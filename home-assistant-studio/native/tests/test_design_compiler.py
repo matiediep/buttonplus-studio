@@ -8,6 +8,7 @@ import json
 import re
 from pathlib import Path
 import struct
+import subprocess
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import AsyncMock, Mock
@@ -56,8 +57,19 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         support = Studio.design_support(None)
         self.assertEqual(support["schema"], 1)
         self.assertEqual(support["platform"], "home-assistant")
-        self.assertEqual(support["features"], ["pages64", "artwork", "mqttArtwork", "buttonLabelPosition", "textFit"])
+        self.assertIn("sheetLight", support["features"])
+        self.assertIn("pinAttention", support["features"])
 
+    def test_feature_parity(self):
+        """Compare every advertised identifier with the actual staged editor."""
+        try:
+            node = node_binary()
+        except ValueError as error:
+            self.skipTest(str(error))
+        web = Path(__file__).parents[1] / "custom_components/buttonplus_studio/www"
+        ids = subprocess.check_output(
+            [node, "-p", "JSON.stringify(require('./design-support.js').ids)"], cwd=web, timeout=10)
+        self.assertCountEqual(Studio.design_support(None)["features"], json.loads(ids))
 
     async def test_large_panel_compilation(self):
         """Pass all 64 pages through the native compiler and reject an incompatible panel."""
