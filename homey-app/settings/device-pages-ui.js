@@ -1067,7 +1067,7 @@ function weatherAppearanceControls(){
  return groups.flatMap(([heading,controls])=>controls.map((control,index)=>index?control:{...control,heading}));
 }
 
-/** Edits and previews the named palette colors supported by each template. */
+/** Edits and previews the icons and named palette colors supported by each template. */
 function bindPageTemplateAppearance(form,item){
  const group=form.querySelector('[data-template-appearance]');
  const kind=form.elements.namedItem('kind');
@@ -1154,7 +1154,7 @@ function bindPageTemplateAppearance(form,item){
   const activityColors=type==='heat'?Object.fromEntries(DevicePages.heatActivityChoices({},style)
    .map(face=>[face.value+'Icon',face.color])):null;
   const choices=keys.map((key,index)=>{
-   const cover=iconFields?.[index];
+   const cover=type==='car'?DevicePages.car.icons[key]:iconFields?.[index];
    const control=weatherControls?.[index];
    const face=style.energyFaces?.[key]||style.chargerFaces?.[key];
    const inherited=type==='media'&&(['tvIcon','speakerIcon'].includes(key)?current.icon:
@@ -1165,12 +1165,13 @@ function bindPageTemplateAppearance(form,item){
     face?face.icon:current[key]||(control?control.icon:defaultIcons[type][index]);
    const heatColor=type==='heat'&&key.endsWith('ModeIcon')?
     DevicePages.heatModeFace(key.slice(0,-'ModeIcon'.length),true,style).color:activityColors?.[key];
-   const color=cover?heatColor||style.accent:face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
+   const color=cover?heatColor||(type==='car'?cover.color:style.accent):face?.color||(control?(control.id==='back'?style.back:style.buttonIcon):[style.off,style.on,style.off][index]);
    const name=cover?(cover.name.endsWith('%')?cover.name:studioT(cover.name)):control||face?studioT('Icoon voor ⟦0⟧',{0:studioT((control||face).name)}):studioT(labels[key]);
    const symbol=face?.svg?`<img class="builtin-icon" alt="" src="data:image/svg+xml;charset=utf-8,${esc(encodeURIComponent(face.svg))}">`:
     face?.glyph?`<span class="builtin-icon" style="color:${esc(color)}">${esc(face.glyph)}</span>`:
     icon?iconImage(icon,color):studioT('Automatisch');
-   const heading=control?.heading?`<h4 class="weather-icon-heading">${esc(studioT(control.heading))}</h4>`:'';
+   const section=control?.heading||cover?.heading;
+   const heading=section?`<h4 class="weather-icon-heading">${esc(studioT(section))}</h4>`:'';
    return `${heading}<div class="field"><span>${name}</span><div class="row">
     <button type="button" class="icon-value-picker" data-appearance-icon="${key}" aria-label="${esc(name)}" aria-haspopup="dialog">
     ${symbol} ${studioT('Icoon wijzigen')}</button>

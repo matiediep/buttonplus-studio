@@ -3160,6 +3160,7 @@ for(const edition of editions){
     const draft=ui.previewDeviceTemplate(p,pg,false,false);
     const style=DevicePages.templateStyle(draft,ui.state);
     if(model.kind==='energy'||model.kind==='charger')return keys.map(key=>style[model.kind+'Faces'][key].icon);
+    if(model.kind==='car')return keys.map(key=>draft.appearance?.[key]||DevicePages.car.icons[key].icon);
     if(model.kind==='weather')return keys.map(key=>draft.appearance?.[key]||
      ui.WeatherTemplates.pageControls.find(tab=>tab.id+'Icon'===key)?.icon||key.slice(key.indexOf('-')+1));
     if(model.kind==='heat')return keys.map(key=>style[key]);
@@ -3171,6 +3172,10 @@ for(const edition of editions){
   const original=ui.deviceHTML();
   if(type==='heat')ui.iconImage=(id,color)=>`<img data-ink="${color}" data-icon="${id}">`;
   for(const [index,key] of keys.entries()){
+   if(type==='car'&&index===0){
+    assert.match(group.innerHTML,/>Overzicht<[^]*>Laaddetails<[^]*>Knoppen</);
+    assert.equal(group.innerHTML.match(/data-appearance-icon=/g).length,12);
+   }
    if(type==='weather'&&index===0){
     assert.doesNotMatch(group.innerHTML,/data-cover-icon-group/);
     assert.match(group.innerHTML,/>Meetwaarden<[^]*>Knoppen<[^]*>Weerbeeld</);
