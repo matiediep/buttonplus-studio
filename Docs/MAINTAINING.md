@@ -60,7 +60,7 @@ Use the exact filenames below. Keep capitalisation and extensions identical. Rec
 
 ## Development approach
 
-Follow the [project instructions](../AGENTS.md#verplicht-vóór-ontwerp-implementatie-en-review) and the [design documentation and application profiles](README.md#design-documents-and-application-profiles) for changes and reviews.
+Follow the [project instructions](../AGENTS.md#verplicht-vóór-ontwerp-implementatie-en-review) and the [design documentation and application profiles](README.md#ontwerpdocumenten-en-applicatieprofielen) for changes and reviews.
 
 ### Answer with a concise summary
 
