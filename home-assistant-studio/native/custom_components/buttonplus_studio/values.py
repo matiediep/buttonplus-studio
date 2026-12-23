@@ -102,7 +102,7 @@ def number(value):
     return numeric(value) if type(value) in (int, float) else None
 
 
-ENERGY_FORMATS = {"grid-positive", "grid-negative", "solar-today", "battery-percent", "battery-positive", "battery-negative", "energy-flow-power"}
+ENERGY_FORMATS = {"grid-positive", "grid-negative", "solar-today", "battery-percent", "battery-positive", "battery-negative", "car-charge-power", "energy-flow-power"}
 
 
 SOLAR_FACTORS = {
@@ -493,13 +493,15 @@ def binding_value(row, capability, reference, history, language="en", max_bytes=
             return f"{watts} W"
         text = f"{((watts + 50) // 100) / 10:.1f}"
         return (text.replace(".", ",") if language in {"nl", "fr"} else text) + " kW"
-    if format_spec.get("valueFormat") in {"battery-positive", "battery-negative"}:
+    if format_spec.get("valueFormat") in {"battery-positive", "battery-negative", "car-charge-power"}:
         factor = SOLAR_FACTORS["power"].get((capability.get("units") or "").strip().lower())
-        sign = 1 if format_spec["valueFormat"] == "battery-positive" else -1
+        sign = -1 if format_spec["valueFormat"] == "battery-negative" else 1
         power = sign * n * factor if factor else math.nan
         if not math.isfinite(power):
             return EMPTY
         text = rounded(max(0, power / 1000), 2)
+        if format_spec["valueFormat"] == "car-charge-power" and text == "0.00":
+            return EMPTY
         return (text.replace(".", ",") if language in {"nl", "fr"} else text) + " kW"
     if format_spec.get("valueFormat") in {"grid-positive", "grid-negative"}:
         unit = (capability.get("units") or "").lower()

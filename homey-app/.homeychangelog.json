@@ -312,5 +312,15 @@
     "en": "Re-deploy with firmware 0.3.383 to load favorite images on demand. The panel caches up to 16 images in memory.",
     "nl": "Plaats het ontwerp opnieuw met firmware 0.3.383 om favorietafbeeldingen op aanvraag te laden. Het paneel bewaart maximaal 16 afbeeldingen in het werkgeheugen.",
     "fr": "Déployez à nouveau le design avec le micrologiciel 0.3.383 pour charger les images des favoris à la demande. Le panneau conserve jusqu’à 16 images en mémoire."
+  },
+  "0.1.774": {
+    "en": "Car pages use the same name on the menu key and the display. The charge target key follows the reported limit. Deploy the page again.",
+    "nl": "Autopagina’s tonen dezelfde naam op de menuknop en het scherm. De laaddoelknop volgt de gemelde grens. Plaats de pagina opnieuw.",
+    "fr": "Les pages Auto affichent le même nom dans le menu et à l’écran. Le bouton de charge suit la limite signalée. Déployez à nouveau la page."
+  },
+  "0.1.775": {
+    "en": "The car overview shows charging power below the battery ring and a dash at zero. Warnings use the full bottom row. Deploy the page again.",
+    "nl": "Het auto-overzicht toont het laadvermogen onder de accuring en een streepje bij nul. Waarschuwingen krijgen de hele onderste regel. Plaats de pagina opnieuw.",
+    "fr": "La puissance de charge apparaît sous l’anneau de batterie, avec un tiret à zéro. Les alertes occupent toute la ligne du bas. Déployez à nouveau la page."
   }
 }

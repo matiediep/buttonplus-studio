@@ -802,10 +802,12 @@ class StudioBindings {
     for (const binding of values) {
       if(replay?.pending.size)await flushOverview();
       if (!current()) return;
-      const dependencies=DevicePages.derivedSources(binding.source);
+      const dependencies=binding.carGoal?[binding.carGoal]:DevicePages.derivedSources(binding.source);
       if(initialReads)await Promise.all(dependencies.map(readValue));
       if(isMediaGroupSource(binding.source)&&!this.values.has(binding.source))continue;
-      const cap=binding.carLabel?this.values.get(binding.source)??{value:binding.carLabel}:
+      const choice=binding.carLabel&&this.values.get(binding.source)?.value;
+      const cap=binding.carLabel?{value:choice&&choice!==binding.carLabel?choice:
+        DevicePages.car.targetCaption(binding,this.values.get(binding.carGoal)?.value)}:
         binding.source.startsWith('studio-car|')?require('./StudioCar')(binding.source,source=>this.values.get(source),panel.homey):
         DevicePages.derivedReading(binding.source,source=>this.values.get(source))||this.values.get(binding.source);
       const referenceSource=binding.valueMedia?.meter?.reference;

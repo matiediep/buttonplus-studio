@@ -144,7 +144,7 @@ function trackPanelSession(){
  if(panelSession?.id===panelId)return;
  panelSession={id:panelId,baseline:structuredClone(state),revision:lastSavedRevision};
  // Stage older per-button differences after the discard point, never in the applied design.
- let updated=false;
+ let updated=panel()&&DevicePages.syncCarNames(state,panel());
  for(const pg of panel()?.pages||[]){
   if(pg.devices?.length&&DevicePages.pageKind(state,pg)==='cover'&&retainCoverActions(pg.devices,pg.deviceGroups,pg))updated=true;
  }
@@ -893,6 +893,10 @@ function saveDefaultButton(item){
   if(!change)return false;
   state.pageTemplates=change.pageTemplates;
   pg.templateId=change.item.id;
+  if(template.kind==='car'){
+   const label=DevicePages.carButtonTitle(defaultButton);
+   DevicePages.syncCarNames(state,panel(),{page:pg,name:label&&label!==DevicePages.shortcutLabel(pg.name)?label:pg.name});
+  }
   editor.placement.template=pg.templateId;
   // A page button can be edited between two changes to the same module's controls.
   const pending=panelDesign.pending;
@@ -1902,8 +1906,11 @@ function commitPanelPages(p,pages,selected,layout={},applyAppearance){
  const candidate={...p,...layout,pages};
  const error=panelPagesError(p,candidate);
  if(error){toast(studioError(error));return false;}
+ const renamed=pages.find(pg=>pg.id===selected&&p.pages.some(old=>old.id===pg.id&&old.name!==pg.name));
  if(applyAppearance)applyAppearance();
  Object.assign(p,candidate);
+ if(renamed&&DevicePages.resolve(state,renamed.templateId)?.kind==='car')
+  DevicePages.syncCarNames(state,p,{page:renamed,name:renamed.name});
  panelDesign={mode:panelDesign.mode==='manage'&&layout.count!==undefined?'manage':'edit',slot:-1};
  mark();
  selectPage(selected);
@@ -2296,6 +2303,15 @@ function panelDesignChange(input){
    refreshPanelKeyPreview();
   }
   input.defaultValue=input.value=target.name=name;
+  if(!draft&&DevicePages.resolve(state,pg.templateId)?.kind==='car'){
+   DevicePages.syncCarNames(state,p,{page:pg,name});
+   if(editor?.defaultButton){
+    editor.defaultName=name;
+    const label=DevicePages.shortcutLabel(name);
+    if(editor.item.buttonLayouts?.[0]?.type===1)editor.item.left=label;
+    else if(DevicePages.carButtonTitle(editor.item))editor.item.topLabels[0]=label;
+   }
+  }
   const caption=$('#app .compose-inspector > .compose-caption h2');
   if(caption)caption.textContent=name;
   const option=$('[data-compose-page]')?.selectedOptions?.[0];

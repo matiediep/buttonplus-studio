@@ -211,6 +211,7 @@ test('One cycle button on the third bar preserves Back and binds the live choice
    assert.equal(Pages.check(state),'');
    const result=await compileDesign(state,panel.id,{info:{firmware:'0.3.379',connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]}});
    assert.deepEqual(result.values.filter(v=>v.carLabel).map(v=>v.source),goals.map(k=>k.source));
+   assert.deepEqual(result.values.filter(v=>v.carLabel).map(v=>v.carGoal),goals.map(()=>'ev|measure_max_soc'));
   }
  }
 });
@@ -290,7 +291,7 @@ test('Homey shows every choice but only writes a changed, still supported limit 
   const settings={get:()=>({p:{active:true,state,native:{values:[{source:car.choiceSource(t),carLabel:'Laaddoel'}]}}})};
   const input=new PanelInput({homey:{settings},app:{api},log:()=>{}},{});
   const d={getData:()=>({id:'p'}),getSettings:()=>({connect0Type:2}),bindings:{
-   setValue:(_,cap)=>labels.push(cap.value),enqueueSource:async()=>{}}};
+   values:new Map([['ev|measure_max_soc',{value:100}]]),setValue:(_,cap)=>labels.push(cap.value),enqueueSource:async()=>{}}};
   const press=async(event='click')=>{
    await input.dispatchButton(d,{id:'p',idx:6,event,page:1});
    await flush();
@@ -323,3 +324,97 @@ test('Homey shows every choice but only writes a changed, still supported limit 
   assert.equal(writes.length,1);
  }
 });
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ const Pages=require(root+'/settings/device-pages'),car=Pages.car;
+ test(root+' each car page owns its menu name and screen title',()=>{
+  const t={id:'a',kind:'car',name:'Auto (3)',...car.describe(vehicle)};
+  const pg={id:'p',templateId:'a',name:'Auto (2)'};
+  const menu={modules:[null,null,'m'],navigation:{8:{page:'p',gesture:'click',localButton:true}}};
+  const bar={id:'m',topLabels:['Anders','AUDI'],buttonLayouts:[null,{type:3}]};
+  const panel={count:3,pages:[menu,pg]},state={pageTemplates:[t],panels:[panel],modules:[bar]};
+  Pages.syncCarNames(state,panel);
+  assert.equal(pg.name,'AUDI');
+  assert.equal(t.name,'AUDI');
+  Pages.syncCarNames(state,panel,{page:pg,name:'Mijn auto'});
+  assert.deepEqual(bar.topLabels,['Anders','Mijn auto']);
+  assert.equal(t.name,'Mijn auto');
+  panel.pages.push({...pg,id:'other',name:'Andere auto'});
+  bar.topLabels[1]='E-tron';
+  Pages.syncCarNames(state,panel,{module:bar,side:1});
+  assert.equal(pg.name,'E-tron');
+  assert.equal(t.name,'Mijn auto');
+  assert.equal(panel.pages.at(-1).name,'Andere auto');
+ });
+ test(root+' goal captions follow measurements, including fractional and missing values',()=>{
+  assert.equal(car.targetCaption({carLabel:'Doel'},80),'80%');
+  assert.equal(car.targetCaption({carLabel:'Doel',carFraction:true},.9),'90%');
+  for(const value of [null,undefined,'',false,120])assert.equal(car.targetCaption({carLabel:'Doel'},value),'Doel');
+ });
+}
+
+test('Homey keeps the Audi and Mercedes readings separate and restores feedback after a choice',async()=>{
+ const Bindings=require('../lib/StudioBindings'),sent=[];
+ const bindings=new Bindings({nativeId:'p',page:1,getData:()=>({id:'p'}),
+  homey:{app:{runtime:{native:{value:async(_panel,id,text)=>sent.push([id,text])}}}},error:assert.fail});
+ const audi={id:1,source:'studio-car|choice:a',raw:true,carLabel:'Laaddoel',carGoal:'a|measure_charge_target_num'};
+ const mercedes={...audi,id:2,source:'studio-car|choice:b',carGoal:'b|measure_max_soc'};
+ const snapshot={native:{values:[audi,mercedes],switches:[]}};
+ const change=(source,value)=>{
+  bindings.setValue(source,{value});
+  return bindings.renderNative(snapshot,false,()=>true,false,null,new Set([source]));
+ };
+ await change(audi.carGoal,80);
+ await change(mercedes.carGoal,100);
+ await change(audi.source,'90%');
+ await change(audi.carGoal,70);
+ await change(audi.source,'Laaddoel');
+ await change(audi.carGoal,null);
+ assert.deepEqual(sent,[[1,'80%'],[2,'100%'],[1,'90%'],[1,'70%'],[1,'Laaddoel']]);
+});
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ const Pages=require(root+'/settings/device-pages'),Display=require(root+'/settings/display-model');
+ test(root+' vehicle overview reserves the footer for warnings and aligns power under the ring',()=>{
+  const t={kind:'car',name:'Auto',...Pages.car.describe(vehicle)};
+  const look=Pages.templateStyle(t,{});
+  for(const count of [0,1,2,3,5]){
+   const elements=Pages.car.elements(t,x=>x,false,look,{count});
+   const from=key=>elements.find(e=>e.source==='ev|'+t.fields[key]);
+   assert(!from('charging'));
+   const power=from('power'),warning=from('warning');
+   assert.equal(power.valueFormat,'car-charge-power');
+   const ring=Display.mainBox(elements.find(e=>e.meter));
+   const box=Display.mainBox(power),footer=Display.mainBox(warning);
+   assert.equal(box.x+box.width/2,ring.x+ring.width/2);
+   assert.equal(footer.x+footer.width/2,160);
+   assert.equal(footer.width,304);
+   assert(box.y+box.height<=footer.y);
+   for(const e of elements.filter(e=>e.text&&Display.mainBox(e).y>=198))
+    assert(footer.y+footer.height<=Display.mainBox(e).y);
+   assert.deepEqual(warning.options.map(o=>o.text),['Alarm actief','Geen alarm']);
+   const detail=Pages.car.elements(t,x=>x,true,look,{count});
+   assert(detail.some(e=>e.source==='ev|'+t.fields.charging));
+   assert(detail.some(e=>e.valueFormat==='battery-positive'));
+  }
+  const noRing={...t,fields:{...t.fields,battery:null,range:null,lock:'locked',driving:'driving',plug:'plug',heat:'heat'}};
+  const compact=Pages.car.elements(noRing,x=>x,false,look,{count:1});
+  const last=Display.mainBox(compact.find(e=>e.source==='ev|heat'));
+  assert(last.y+last.height<=Display.mainBox(compact.find(e=>e.valueFormat==='car-charge-power')).y);
+  const sparse={...t,fields:{battery:'measure_battery',power:'measure_power.charge',charging:'charge'}};
+  const items=Pages.car.elements(sparse,x=>x,false,look,{count:3});
+  const box=Display.mainBox(items.find(e=>e.valueFormat==='car-charge-power'));
+  assert.equal(box.x+box.width/2,160);
+  assert(!items.some(e=>e.source==='ev|charge'));
+ });
+ test(root+' suppress rounded zero only for the overview charge power',()=>{
+  const format=(value,units='kW',valueFormat='car-charge-power')=>
+   Display.value({type:'value',valueFormat},{type:'number',value,units},{langCode:'nl'});
+  assert(Pages.isEnergyValueFormat('car-charge-power'));
+  for(const n of [0,-5,4,null])assert.equal(format(n,'W'),'—');
+  assert.equal(format(7360,'W'),'7,36 kW');
+  assert.equal(format(7.36),'7,36 kW');
+  assert.equal(format(0,'kW','battery-positive'),'0,00 kW');
+  assert.equal(format(-7.36,'kW','battery-negative'),'7,36 kW');
+ });
+}

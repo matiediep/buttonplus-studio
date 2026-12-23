@@ -23,6 +23,14 @@ from .waste_schedule import is_waste_source
 LOGGER = logging.getLogger(__name__)
 
 
+def vehicle_caption(row, reading, choice, panel):
+    """Show only this panel's pending choice, otherwise the reported vehicle target."""
+    if choice and choice["panel"] == panel:
+        return f"{choice['value']}%"
+    value = number((reading or {}).get("value"))
+    return f"{int(value + .5)}%" if value is not None and 0 <= value <= 100 else row["carLabel"]
+
+
 def initial_value_page(state, panel, page_number):
     """Return the active layout kind and its referenced bindings."""
     layout = next((row for row in state.get("panels", ()) if row["id"] == panel), {})
@@ -465,7 +473,7 @@ class LiveValues:
                                       list(history.get(source, ())), language, limit, date_time)
                 if row.get("carLabel") and source.startswith("studio-car|choice:"):
                     choice = self.studio.button_actions.vehicle_choices.get(source.removeprefix("studio-car|choice:"))
-                    value = f"{choice['value']}%" if choice and choice["panel"] == panel else row["carLabel"]
+                    value = vehicle_caption(row, readings.get(reference), choice, panel)
                 encoded = wire_text(value,limit)
                 index = row["id"]
                 key = (panel, index)

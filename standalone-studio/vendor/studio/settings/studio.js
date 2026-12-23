@@ -1023,6 +1023,11 @@ function applyDesignEditor(){
   else state[kind][state[kind].findIndex(x=>x.id===item.id)]=item;
  }
  if(isNew&&placement)attachPanelPart(placement,item.id);
+ if(kind==='modules'&&placement&&editor.moduleSide!=null){
+  const side=editor.moduleSide;
+  if(DevicePages.carButtonTitle(item,side)!==DevicePages.carButtonTitle(JSON.parse(editor.original),side))
+   DevicePages.syncCarNames(state,panel(),{module:item,side});
+ }
  for(const p of state.panels){
   if(globalsChanged||p.pages.some(pg=>panelUsesDesign(pg,kind,item.id)))p.dirty=true;
  }

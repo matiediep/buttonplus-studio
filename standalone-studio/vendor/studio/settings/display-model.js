@@ -663,12 +663,13 @@
       const text=(Math.round(watts/100)/10).toFixed(1);
       return (['nl','fr'].includes(dateTime?.langCode)?text.replace('.',','):text)+' kW';
     }
-    if(e.valueFormat==='battery-positive'||e.valueFormat==='battery-negative'){
+    if(e.valueFormat==='battery-positive'||e.valueFormat==='battery-negative'||e.valueFormat==='car-charge-power'){
       const factor={w:1,kw:1000,mw:1000000}[String(capability.units||'').trim().toLowerCase()];
-      const sign=e.valueFormat==='battery-positive'?1:-1;
+      const sign=e.valueFormat==='battery-negative'?-1:1;
       const power=factor&&Number.isFinite(value)?sign*value*factor:NaN;
       if(!Number.isFinite(power))return '—';
       const text=Math.max(0,power/1000).toFixed(2);
+      if(e.valueFormat==='car-charge-power'&&text==='0.00')return '—';
       return (['nl','fr'].includes(dateTime?.langCode)?text.replace('.',','):text)+' kW';
     }
     if(e.valueFormat==='grid-positive'||e.valueFormat==='grid-negative'){
