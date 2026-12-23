@@ -148,6 +148,14 @@ int main(void) {
     assert(panel_sleep_tick(144010 * SECOND, true, false)); // Next 22:00.
 
     check_independent_timers();
+    // A popup wakes a one-shot sleep and postpones home return while it covers the page.
+    assert(panel_sleep_control(1, 500 * SECOND));
+    assert(panel_sleep_tick(500 * SECOND, true, false));
+    assert(panel_sleep_press(501 * SECOND));
+    assert(!panel_sleep_tick(501 * SECOND, true, true));
+    assert(!panel_home_timer_due(600 * SECOND, false));
+    assert(!panel_sleep_tick(601 * SECOND, true, false));
+    assert(!panel_home_timer_due(601 * SECOND, true));
     for (unsigned minute = 0; minute < 1440; ++minute) {
         const unsigned position = panel_sleep_position(minute);
         assert(position < 9);

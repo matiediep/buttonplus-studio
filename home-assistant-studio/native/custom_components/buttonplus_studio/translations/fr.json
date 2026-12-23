@@ -140,6 +140,12 @@
         "silver": "Argent",
         "charcoal": "Anthracite"
       }
+    },
+    "notification_display": {
+      "options": {
+        "banner": "Bandeau",
+        "popup": "Pop-up plein écran"
+      }
     }
   },
   "services": {
@@ -383,6 +389,13 @@
         },
         "color": {
           "name": "Couleur"
+        },
+        "display_mode": {
+          "name": "Affichage"
+        },
+        "duration_seconds": {
+          "name": "Durée en secondes",
+          "description": "Indiquez 0 seconde pour une durée illimitée. Fermez la fenêtre avec l’un des deux boutons sous l’écran principal. Les fenêtres nécessitent le micrologiciel 0.3.388."
         }
       }
     },

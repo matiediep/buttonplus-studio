@@ -5,9 +5,9 @@
     "fr": "Ajouter ou modifier une notification"
   },
   "titleFormatted": {
-    "nl": "Notificatie toevoegen of bijwerken [[notification_id]]: [[text]] ([[color]])",
-    "en": "Add or update notification [[notification_id]]: [[text]] ([[color]])",
-    "fr": "Ajouter ou modifier une notification [[notification_id]]: [[text]] ([[color]])"
+    "nl": "Notificatie toevoegen of bijwerken [[notification_id]]: [[text]] ([[color]]) · [[display_mode]] · [[duration_seconds]] s",
+    "en": "Add or update notification [[notification_id]]: [[text]] ([[color]]) · [[display_mode]] · [[duration_seconds]] s",
+    "fr": "Ajouter ou modifier une notification [[notification_id]]: [[text]] ([[color]]) · [[display_mode]] · [[duration_seconds]] s"
   },
   "args": [
     {
@@ -208,6 +208,52 @@
           }
         }
       ]
+    },
+    {
+      "name": "display_mode",
+      "type": "dropdown",
+      "title": {
+        "nl": "Weergave",
+        "en": "Display mode",
+        "fr": "Affichage"
+      },
+      "required": false,
+      "values": [
+        {
+          "id": "banner",
+          "label": {
+            "nl": "Balk",
+            "en": "Banner",
+            "fr": "Bandeau"
+          }
+        },
+        {
+          "id": "popup",
+          "label": {
+            "nl": "Schermvullende pop-up",
+            "en": "Full-screen pop-up",
+            "fr": "Pop-up plein écran"
+          }
+        }
+      ]
+    },
+    {
+      "name": "duration_seconds",
+      "type": "number",
+      "title": {
+        "nl": "Duur in seconden",
+        "en": "Duration in seconds",
+        "fr": "Durée en secondes"
+      },
+      "required": false,
+      "min": 0,
+      "max": 172800,
+      "step": 1
     }
-  ]
+  ],
+  "hint": {
+    "nl": "Kies 0 seconden voor onbeperkt. Sluit een pop-up met een van de twee knoppen onder het hoofdscherm. Pop-ups vereisen firmware 0.3.388.",
+    "en": "Use 0 seconds for no expiry. Press either button below the main screen to dismiss a pop-up. Pop-ups require firmware 0.3.388.",
+    "fr": "Indiquez 0 seconde pour une durée illimitée. Fermez la fenêtre avec l’un des deux boutons sous l’écran principal. Les fenêtres nécessitent le micrologiciel 0.3.388."
+  }
 }

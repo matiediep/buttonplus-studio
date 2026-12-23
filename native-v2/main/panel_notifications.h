@@ -25,6 +25,12 @@ uint8_t panel_notifications_command(bool shared, const uint8_t *data, size_t siz
 void panel_notifications_retain_local(uint8_t source, const uint8_t *const *ids, unsigned count);
 bool panel_notifications_set_local(uint8_t source, const uint8_t id[PANEL_NOTIFICATION_LOCAL_ID_BYTES],
                                    const char *text, notification_color color);
-unsigned panel_notifications_generation(bool visible, uint32_t now);
+/* Only full-screen popups can cover secondary pages. */
+typedef enum { NOTIFY_HIDDEN, NOTIFY_HOME, NOTIFY_OTHER } notification_view;
+bool panel_notifications_popup_pending(uint32_t now);
+unsigned panel_notifications_generation(notification_view view, uint32_t now);
+uint32_t panel_notifications_popup_order(void);
+// Consume a press on either main key, even if a newer popup has just arrived.
+bool panel_notifications_popup_press(uint32_t drawn, int screen, unsigned button);
 bool panel_notifications_visible(void);
 unsigned panel_notifications_objects(main_object out[PANEL_NOTIFICATION_OBJECTS]);

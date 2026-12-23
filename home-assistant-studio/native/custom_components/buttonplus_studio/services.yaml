@@ -248,6 +248,21 @@ upsert_notification:
         select:
           options: [red, coral, orange, amber, yellow, lime, green, emerald, mint, turquoise, cyan, sky_blue, blue, indigo, violet, purple, magenta, pink, silver, charcoal]
           translation_key: notification_color
+    display_mode:
+      default: banner
+      selector:
+        select:
+          options: [banner, popup]
+          translation_key: notification_display
+    duration_seconds:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 172800
+          step: 1
+          mode: box
+          unit_of_measurement: s
 
 remove_notification:
   fields:

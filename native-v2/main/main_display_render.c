@@ -495,21 +495,23 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
     unsigned active_titles=0;
     const unsigned page=panel_core_page();
     const bool pin_active=panel_pin_active();
-    const bool incident_page=panel_incidents_active(page);
+    const bool popup = !pin_active && panel_notifications_popup_order() != 0;
+    const bool incident_page=!popup && panel_incidents_active(page);
+    const bool exclusive = popup || pin_active || incident_page;
     static main_object incident_objects[INCIDENT_FRAME_OBJECTS];
     panel_rgb shade=main_views_background();
     const unsigned overlay_count = pin_active ? panel_pin_objects(incident_objects, &shade) :
         incident_page ? panel_incidents_objects(page, incident_objects, &shade) :
         panel_notifications_objects(incident_objects);
-    const unsigned ordinary_count=pin_active||incident_page?0:main_views_count();
+    const unsigned ordinary_count=exclusive?0:main_views_count();
     const uint16_t background = view_color(shade);
     unsigned art_edge, art_top;
-    const uint8_t *art=main_views_artwork(&art_edge,&art_top);
+    const uint8_t *art=exclusive ? NULL : main_views_artwork(&art_edge,&art_top);
     unsigned object_count = ordinary_count + overlay_count;
     main_scene *scene = NULL;
     const char *miss = "special-view";
     const unsigned art_page=main_media_status()?page:main_views_base_page();
-    const bool live_art=!pin_active && !incident_page && media_art_target(art_page,0);
+    const bool live_art=!exclusive && media_art_target(art_page,0);
     if (!live_art && !full_frame && !pin_active && !incident_page && !art)
         scene = prepare_main_scene(slot, ordinary_count, background, phase % 2 != 0,
             show_sync, incident_objects, overlay_count, &miss);
@@ -534,7 +536,7 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
     uint16_t *frame = heap_caps_malloc(MAIN_WIDTH * MAIN_HEIGHT * sizeof(*frame),
                                       MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!frame) return ESP_ERR_NO_MEM;
-    const main_static_layer *layer = (!art && !pin_active && !incident_page) ? find_static_layer(background) : NULL;
+    const main_static_layer *layer = (!art && !exclusive) ? find_static_layer(background) : NULL;
     if (layer) {
 #ifdef BUTTONPLUS_DISPLAY_SPI_TEST
         const bool trace = present != main_display_present;

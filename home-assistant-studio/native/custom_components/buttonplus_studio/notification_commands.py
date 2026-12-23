@@ -11,6 +11,8 @@ import voluptuous as vol
 COLORS = tuple(json.loads(Path(__file__).with_name("notification-colors.json").read_text(encoding="utf-8")))
 MINIMUM_FIRMWARE = 328
 EXPIRY_FIRMWARE = 329
+POPUP_FIRMWARE = 388
+MAX_SECONDS = 172800
 MAX_DURATION = 43200
 ROUTE = "core/notifications/set"
 REPLY = "core/notifications/state"
@@ -39,6 +41,13 @@ def text_value(value):
     return value
 
 
+def notification_seconds(value):
+    """Accept whole seconds from both YAML and the numeric selector."""
+    if type(value) not in (int, float) or not 0 <= value <= MAX_SECONDS or int(value) != value:
+        raise vol.Invalid("Gebruik een duur van 0 tot 172800 hele seconden.")
+    return int(value)
+
+
 def duration_value(value):
     """Accept the integer represented by the Home Assistant number selector."""
     if type(value) not in (int, float) or not 0 <= value <= MAX_DURATION or int(value) != value:
@@ -53,6 +62,8 @@ SCHEMAS = {
         vol.Required("notification_id"): IDENTITY,
         vol.Required("text"): vol.All(str, vol.Strip, text_value),
         vol.Required("color"): vol.In(COLORS),
+        vol.Optional("duration_seconds", default=0): notification_seconds,
+        vol.Optional("display_mode", default="banner"): vol.In(("banner", "popup")),
     },
     "remove_notification": {vol.Required("notification_id"): IDENTITY},
     "block_notification_color": {
@@ -69,13 +80,20 @@ def encode(action, fields, now=None):
     if operation <= 2:
         identity = fields["notification_id"].encode("ascii")
         expires = fields.get("expires_at") if operation == 1 else None
-        header = bytes((5 if expires is not None else operation, len(identity))) + identity
         if operation == 2:
-            return header
-        deadline = b""
+            return bytes((operation, len(identity))) + identity
+        mode = fields.get("display_mode", "banner")
+        seconds = notification_seconds(fields.get("duration_seconds", 0))
+        if mode not in ("banner", "popup") or (seconds and expires is not None):
+            raise ValueError("Ongeldige notificatieweergave of duur.")
+        current = time.time() if now is None else now
+        if seconds:
+            expires = int(current) + seconds
+        code = 6 if mode == "popup" else 5 if expires is not None else operation
+        header = bytes((code, len(identity))) + identity
+        deadline = bytes(4) if mode == "popup" else b""
         if expires is not None:
-            current = time.time() if now is None else now
-            if type(expires) is not int or not current < expires <= current + 172800:
+            if type(expires) is not int or not current < expires <= current + MAX_SECONDS:
                 raise ValueError("Gebruik een geldige vervaltijd binnen twee dagen.")
             deadline = struct.pack("<I", expires)
         return header + bytes((COLORS.index(fields["color"]),)) + deadline + fields["text"].encode("utf-8")
@@ -87,24 +105,30 @@ def encode(action, fields, now=None):
     return payload + struct.pack("<I", deadline)
 
 
-def supports_notifications(version):
+def supports_notifications(version, minimum=MINIMUM_FIRMWARE):
     """Check whether the panel reports firmware that supports the wire format."""
     match = re.fullmatch(r"0\.3\.(\d+)", version) if isinstance(version, str) else None
-    return bool(match and int(match[1]) >= MINIMUM_FIRMWARE)
+    return bool(match and int(match[1]) >= minimum)
 
 
 async def update_notification(automation, panel, action, fields):
     """Use the authenticated paired or delegated connection and check its acknowledgement."""
+    minimum = MINIMUM_FIRMWARE
+    if action == "upsert_notification":
+        if fields.get("display_mode") == "popup":
+            minimum = POPUP_FIRMWARE
+        elif fields.get("duration_seconds") or "expires_at" in fields:
+            minimum = EXPIRY_FIRMWARE
     if automation.shared(panel):
-        supported = automation.studio.shared_control.supports_control_firmware(panel, MINIMUM_FIRMWARE)
+        supported = automation.studio.shared_control.supports_control_firmware(panel, minimum)
     else:
         record = automation.transport.record(panel) or {}
-        supported = supports_notifications(record.get("firmware"))
+        supported = supports_notifications(record.get("firmware"), minimum)
         if not supported:
             info = await automation.transport.probe_info_locked(panel)
-            supported = supports_notifications(info.get("firmware"))
+            supported = supports_notifications(info.get("firmware"), minimum)
     if not supported:
-        raise ValueError(f"Notificaties vereisen paneelfirmware 0.3.{MINIMUM_FIRMWARE} of nieuwer.")
+        raise ValueError(f"Notificaties vereisen paneelfirmware 0.3.{minimum} of nieuwer.")
     nonce = secrets.token_bytes(4)
     data = await automation.command(panel, ROUTE, nonce + encode(action, fields), REPLY,
                                     lambda reply: len(reply) == 5 and reply.startswith(nonce))

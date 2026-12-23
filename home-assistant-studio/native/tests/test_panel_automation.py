@@ -197,6 +197,52 @@ class TestPanelAutomation(IsolatedAsyncioTestCase):
             await self.hass.services.async_call(DOMAIN, "block_notification_color",
                 {"device_id": self.device.id, "color": "red"}, blocking=True)
 
+    async def test_shared_popup_checks_delegate_version_and_action_selectors(self):
+        """Keep the editor defaults in sync with the delegated command and its minimum version."""
+        import yaml
+        services = Path(__file__).parents[1] / "custom_components/buttonplus_studio/services.yaml"
+        fields = yaml.safe_load(services.read_text())["upsert_notification"]["fields"]
+        self.assertEqual(fields["display_mode"]["default"], "banner")
+        self.assertEqual(fields["display_mode"]["selector"]["select"]["options"], ["banner", "popup"])
+        self.assertEqual(fields["duration_seconds"]["default"], 0)
+        self.assertEqual(fields["duration_seconds"]["selector"]["number"]["max"], 172800)
+        permissions = Mock(return_value=False)
+        async def send(panel, route, payload):
+            self.assertEqual((panel, route), (PANEL, "core/notifications/set"))
+            self.assertEqual(payload[4:], bytes([6, 1, 120, 6, 0, 0, 0, 0]) + b"Hoi")
+            return payload[:4] + bytes(1)
+        self.studio.shared_control = SimpleNamespace(known=lambda panel: panel == PANEL,
+            supports_control_firmware=permissions, command=send)
+        self.studio.data["panels"].clear()
+        args = {"notification_id": "x", "text": "Hoi", "color": "green", "display_mode": "popup"}
+        with self.assertRaisesRegex(ServiceValidationError, "0.3.388"):
+            await self.call("upsert_notification", **args)
+        permissions.assert_called_once_with(PANEL, 388)
+        permissions.return_value = True
+        await self.call("upsert_notification", **args)
+
+    async def test_popup_and_timed_banner(self):
+        """Check registered actions, duration validation, protocol bytes and firmware gating."""
+        fields = {"notification_id": "x", "text": "Hoi", "color": "green"}
+        self.firmware.record_data["firmware"] = "0.3.329"
+        self.firmware.probe_info_locked = AsyncMock(return_value=self.firmware.record_data)
+        with self.assertRaisesRegex(ServiceValidationError, "0.3.388"):
+            await self.call("upsert_notification", **fields, display_mode="popup")
+        with patch("custom_components.buttonplus_studio.notification_commands.time") as clock:
+            clock.time.return_value = 1000
+            await self.call("upsert_notification", **fields, duration_seconds=15.0)
+            self.firmware.record_data["firmware"] = "0.3.388"
+            await self.call("upsert_notification", **fields, display_mode="popup", duration_seconds=15)
+            await self.call("upsert_notification", **fields, display_mode="popup")
+        self.assertEqual(self.firmware.notifications, [
+            bytes([code, 1, 120, 6]) + expiry.to_bytes(4, "little") + b"Hoi"
+            for code, expiry in [(5, 1015), (6, 1015), (6, 0)]])
+        for bad in (-1, 1.5, True, 172801):
+            with self.assertRaisesRegex(Exception, "duration_seconds"):
+                await self.call("upsert_notification", **fields, duration_seconds=bad)
+        with self.assertRaisesRegex(Exception, "display_mode"):
+            await self.call("upsert_notification", **fields, display_mode="invalid")
+
     async def asyncTearDown(self):
         await self.hass.async_block_till_done()
         await self.hass.async_stop(force=True)
