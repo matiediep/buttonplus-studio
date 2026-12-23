@@ -38,27 +38,61 @@ function updatePanelLink(page,button,gesture){
  render();
 }
 
-// Stage a one-sided copy. Never edit a shared bar or copy actions from the destination.
-function prepareShortcutCopy(p,from,button,to,template){
- if(!to.defaultButton&&!template&&!DevicePages.shortcutSlot(state,p,from,button))return;
- return prepareShortcutBar(p,from,button,to,template);
-}
-
 /** Release a local button. Fixed menus return to their base bar after the last local link. */
 function prepareShortcutReset(p,from,button,link){
- if(!link.localButton&&(from.templateId||link.templateButton||link.gesture!=='click'))return;
- return prepareShortcutBar(p,from,button);
+ if(!link.localButton&&(link.templateButton||link.gesture!=='click'))return;
+ if(from.templateId)return prepareFixedButtonReset(p,from,button);
+ return prepareShortcutCopy(p,from,button);
+}
+
+/**
+ * Clear the inherited face as well as a visible local copy. Otherwise applying
+ * the fixed template after the last local link restores the original icon.
+ */
+function prepareFixedButtonReset(p,pg,button){
+ const template=DevicePages.resolve(state,pg.templateId);
+ const keys=DevicePages.navigationKeys(p),index=keys.indexOf(Number(button));
+ if(template?.kind!=='fixed'||index<2||pg.deviceLinks?.[button-1])return;
+ const slot=(index-2)>>1,side=index%2;
+ const base={...pg,modules:[...template.modules],navigation:undefined};
+ const modules=[...state.modules];
+ let change;
+ const original=moduleBy(template.modules[slot]);
+ if(original&&(!DevicePages.shortcutSlot(state,p,base,button)||original.backgroundIds?.[side]||
+    Object.values(original.ledColors?.[side]||{}).some(Boolean))&&!original.nativeViews?.[side]&&
+    !ButtonFaces.measurement(original,side)&&DevicePages.navigationGestures.every(g=>ButtonFaces.action(original,side,g)==='none')){
+  const bar=writablePageBar(p,base,slot,modules);
+  if(!original.buttonLayouts?.some(Boolean))bar.topLabels=DisplayModel.topLabels(original);
+  resetModuleSide(bar,side);
+  if(bar.id!==original.id)change=pageTemplateDraft(pg,template,withPanelPart(template,slot,bar.id));
+ }
+ // A local neighbour keeps its entire bar mounted even after this link disappears.
+ const local={...pg,modules:[...pg.modules]};
+ if(pg.navigation?.[keys[index^1]]?.localButton&&local.modules[slot]!==template.modules[slot]){
+  resetModuleSide(writablePageBar(p,local,slot,modules),side);
+ }else local.modules[slot]=base.modules[slot];
+ if(change?.pageTemplates.length>100){toast(studioT('Ongeldige paginasjablonen.'));return false;}
+ if(modules.length>100){toast(studioT('Ongeldige ontwerpbibliotheek.'));return false;}
+ return ()=>{
+  state.modules=modules;
+  if(change){
+   state.pageTemplates=change.pageTemplates;
+   pg.templateId=change.item.id;
+  }
+  pg.modules=local.modules;
+ };
 }
 
 /** Stage a one-sided change, isolating bars reused by another page or template. */
-function prepareShortcutBar(p,from,button,to,template){
+function prepareShortcutCopy(p,from,button,to,template){
  const keys=DevicePages.navigationKeys(p);
  const index=keys.indexOf(Number(button));
  if(index<2||DevicePages.pageKind(state,from)!=='fixed'||from.deviceLinks?.[button-1])return;
  const slot=(index-2)>>1,side=index%2,original=moduleBy(from.modules[slot]??DevicePages.resolve(state,from.templateId)?.modules?.[slot]);
- if(!to&&(!original||from.templateId&&!from.navigation[keys[index^1]]?.localButton))return;
+ if(!to&&!original)return;
  const copied=DevicePages.navigationEntry(from,button)?.localButton;
- if(original&&(to||!copied)&&(original.nativeViews?.[side]||ButtonFaces.action(original,side)!=='none'))return;
+ if(original&&(to||!copied)&&(original.nativeViews?.[side]||ButtonFaces.measurement(original,side)||
+    ButtonFaces.action(original,side)!=='none'))return;
  return stagePanelButton(p,from,slot,side,original,to,template);
 }
 
@@ -93,7 +127,9 @@ function linkPanelButton(source,destination){
  const previous=DevicePages.navigationEntry(from,source.button);
  if(!shortcut&&!DevicePages.designTemplate(DevicePages.pageKind(state,from))&&(!previous||previous.templateButton))return false;
  const gesture=previous?.templateButton||shortcut&&from.templateId?'click':previous?.gesture??source.gesture??'click';
- const appearance=(gesture==='click'||shortcut)&&previous?.page!==to.id?prepareShortcutCopy(p,from,source.button,to,targetTemplate):undefined;
+ // Refresh a legacy link without a local face, but keep a previously edited local copy.
+ const refresh=previous?.page!==to.id||!previous.localButton&&!previous.templateButton;
+ const appearance=(gesture==='click'||shortcut)&&refresh?prepareShortcutCopy(p,from,source.button,to,targetTemplate):undefined;
  if(appearance===false)return false;
  if(appearance)appearance();
  (from.navigation??={})[source.button]={page:to.id,gesture,...(previous?.pin&&!DevicePages.isSwitch(state,to)?{pin:previous.pin}:{}),...(appearance||previous?.page===to.id&&previous.localButton?{localButton:true}:shortcut&&gesture==='click'?{templateButton:true}:{})};
@@ -1772,7 +1808,7 @@ function leavePanelEditor(next){
 
 /** Only a populated, editable bar key can be cleared as a whole. */
 function selectedPanelButton(p,pg){
- if(panelDesign.mode!=='edit'||panelDesign.slot<2||pg.templateId||editor?.defaultButton||
+ if(panelDesign.mode!=='edit'||panelDesign.slot<2||DevicePages.pageKind(state,pg)!=='fixed'||editor?.defaultButton||
     editor?.inlineScreen||editor?.moduleGroup==='display')return;
  const part=panelPart(p,pg,panelDesign.slot);
  const {button,side,design}=part;
@@ -1781,6 +1817,7 @@ function selectedPanelButton(p,pg){
  if(link?.templateButton)return;
  const draft=editor?.inlineKey&&editor.placement?.slot===part.slot&&editor.moduleSide===side?editor.item:null;
  const actions=DevicePages.navigationGestures.map(gesture=>ButtonFaces.action(draft||design,side,gesture)).filter(action=>action!=='none');
+ if(pg.templateId&&(link||actions.length||ButtonFaces.measurement(design,side)))return;
  if(actions.some(action=>studioActionLocked(action)))return;
  if(link||actions.length||design&&(!DevicePages.shortcutSlot(state,p,pg,button)||design.backgroundIds?.[side]||
     Object.values(design.ledColors?.[side]||{}).some(Boolean)))return part;
@@ -1812,7 +1849,7 @@ function clearPanelButton(p,pg){
  const part=selectedPanelButton(p,pg);
  if(!part)return;
  const {slot,side,design,button,index}=part;
- const reset=design&&stagePanelButton(p,pg,slot,side,design);
+ const reset=pg.templateId?prepareFixedButtonReset(p,pg,button):design&&stagePanelButton(p,pg,slot,side,design);
  if(reset===false)return;
  if(reset)reset();
  if(pg.navigation){
