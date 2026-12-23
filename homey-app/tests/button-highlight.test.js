@@ -78,3 +78,28 @@ for (const root of ['..','../../standalone-studio/vendor/studio']) {
   assert.deepEqual(first.mainButtons.lights,savedLights);
  });
 }
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+': More uses the same rest and press colours on every sheet, only on the last left key',async()=>{
+  const {compileDesign}=require(root+'/lib/native/CompileDesign');
+  const pages=['home','extra'].map(id=>({id,name:id,enabled:true,modules:[null,null],screen:null}));
+  pages[1].buttonSheetOf='home';
+  const state={version:1,palette:Palette.defaults(),screens:[],modules:[],
+   panels:[{id:'p',name:'Panel',count:2,pages}]};
+  const compile=()=>compileDesign(state,'p',{info:{firmware:'0.3.372',connectors:[{id:0,type:2},{id:1,type:1},{id:3,type:1}]}});
+  const plain=await compile();
+  pages[0].buttonSheetAppearance={offColorId:'soft-green',pulse:true,pulseColorId:'soft-red',pulseScreen:true};
+  const {wire}=await compile();
+  for(const page of [1,2]){
+   const key=17+(page-1)*60+6*7;
+   assert.equal(wire.subarray(key,key+7).toString('hex'),'7f9e877f9e870c');
+   assert.deepEqual(wire.subarray(key+7,key+14),plain.wire.subarray(key+7,key+14));
+   let offset=1;
+   while(offset<wire.length&&(wire[offset]!==9||wire[offset+1]!==page))offset+=7+wire.readUInt32LE(offset+3);
+   assert.equal(wire.subarray(offset+7+16,offset+7+20).toString('hex'),'03b87570');
+  }
+  pages[0].buttonSheetAppearance.pulse=false;
+  delete pages[0].buttonSheetAppearance.offColorId;
+  assert.deepEqual((await compile()).wire,plain.wire);
+ });
+}

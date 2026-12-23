@@ -2074,7 +2074,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-button-label-position],[data-sheet-label],[data-sheet-color],[data-compose-sheets],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-button-label-position],[data-sheet-label],[data-sheet-color],[data-sheet-light],[data-compose-sheets],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();
@@ -2521,7 +2521,7 @@ function shortcutIconPreview(module,side,shortcut) {
 /** Apply navigation label colours without changing the underlying button layout. */
 function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
  const top = shortcut?.label ?? ButtonFaces.topLabel(module,side);
- const color = activeColor || moduleLedColor(module, side);
+ const color = shortcut?.lighting ? ColorPalette.resolve(state,shortcut.lighting.off) : activeColor || moduleLedColor(module, side);
  const measure=ButtonFaces.measurement(module,side);
  const generated=shortcut&&!shortcut.keepLayout&&top;
  const labelLayout = measure || module?.buttonLayouts?.[side];

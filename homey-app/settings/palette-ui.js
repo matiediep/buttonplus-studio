@@ -30,6 +30,15 @@ function designColorField(label, attributes, object, key='color', fallback='#FFF
  if (!selected) options.unshift({value:'',name:studioT('Bestaande kleur')});
  return palettePickerField(studioT(label),attributes,selected,options,color,hideLabel);
 }
+/** Render rest and press colours for both ordinary and generated buttons. */
+function statusLightFields(c,hasStates,attr){
+ const toggle=(key,label)=>`<label class="toggleline"><input type="checkbox" ${attr(key)} ${c[key]?'checked':''}>${studioT(label)}</label>`;
+ return (hasStates?paletteSelect(studioT("Kleur bij aan"),attr('on'),c.on):'')+
+  paletteSelect(hasStates?studioT("Kleur bij uit"):studioT("Kleur in rust"),attr('off'),c.off)+
+  toggle('pulse','Kort oplichten bij indrukken')+
+  (c.pulse?paletteSelect(studioT("Kleur van de highlight"),attr('pulseColor'),c.pulseColor)+
+   toggle('pulseScreen','Tekst en iconen op het knopscherm laten mee oplichten'):'');
+}
 let palettePickerTarget=null,palettePickerOpener=null;
 /** Show named colours and the shortcut to the palette configuration. */
 // Fixed notification colours are independent of the editable design palette.
@@ -83,7 +92,11 @@ document.addEventListener('click',event=>{
 });
 
 /** Edit the status colours and the optional press highlight. */
-function buttonStatusEditor(module,side){const c=ColorPalette.button(module,side);return `${ButtonFaces.hasStates(module,side)?paletteSelect(studioT("Kleur bij aan"),`data-led-side="${side}" data-led-field="on"`,c.on):''}${paletteSelect(ButtonFaces.hasStates(module,side)?studioT("Kleur bij uit"):studioT("Kleur in rust"),`data-led-side="${side}" data-led-field="off"`,c.off)}<label class="toggleline"><input type="checkbox" data-led-side="${side}" data-led-field="pulse" ${c.pulse?'checked':''}>${studioT("Kort oplichten bij indrukken")}</label>${c.pulse?paletteSelect(studioT("Kleur van de highlight"),`data-led-side="${side}" data-led-field="pulseColor"`,c.pulseColor)+`<label class="toggleline"><input type="checkbox" data-led-side="${side}" data-led-field="pulseScreen" ${c.pulseScreen?'checked':''}>${studioT("Tekst en iconen op het knopscherm laten mee oplichten")}</label>`:''}`}
+/** Bind the shared light fields to the selected module side. */
+function buttonStatusEditor(module,side){
+ return statusLightFields(ColorPalette.button(module,side),ButtonFaces.hasStates(module,side),
+  key=>`data-led-side="${side}" data-led-field="${key}"`);
+}
 function modulePreviewOn(m,i){if(!ButtonFaces.hasStates(m,i))return false;if(editor?.kind==='modules'&&editor.item===m&&buttonActionSide()===i&&canSimulateModuleState(m)&&editor.ledPreview!=='auto')return editor.ledPreview==='on';const [type,id,cap]=String(m?.actions[i]||'none').split('|');return type==='toggle'&&catalog.devices.find(d=>d.id===id)?.capabilities.find(c=>c.id===cap)?.value===true}
 function moduleLedColor(m,i){if(!m||ButtonFaces.isMeasurement(m,i))return '#000000';const c=ColorPalette.button(m,i);if(editor?.item===m&&editor.ledPreview==='pulseColor'&&buttonActionSide()===i)return ColorPalette.resolve(state,c.pulseColor)||'#000000';return ColorPalette.resolve(state,modulePreviewOn(m,i)?c.on:c.off)||'#000000'}
 /** Use the same defaults when adding in Settings or from a design. */

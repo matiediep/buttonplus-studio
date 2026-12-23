@@ -637,7 +637,10 @@ function sheetAppearanceFields(p,pg){
   paletteColorField(studioT('Icoonkleur'),'data-sheet-color="colorId"',style?.colorId,studioT('Standaard'),'#91BAFF')+
   paletteColorField(studioT('Tekstkleur'),'data-sheet-color="labelColorId"',style?.labelColorId,studioT('Standaard'),
    ColorPalette.fieldColor(state,p,'mainColor','#FFD35F'));
- return screenEditorSections('sheet-style',[['appearance','Weergave',fields]],{openFirst:!!panelDesign.sheetStyleOpen});
+ const lightKeys={off:'offColorId',pulse:'pulse',pulseColor:'pulseColorId',pulseScreen:'pulseScreen'};
+ const lights=statusLightFields(face.lighting||{},false,key=>`data-sheet-light="${lightKeys[key]}"`);
+ return screenEditorSections('sheet-style',[['appearance','Weergave',fields],['lighting','Statuslampje',lights]],
+  {openFirst:!!panelDesign.sheetStyleOpen,initialSection:panelDesign.sheetSection});
 }
 
 /** Preview the caption as plain text without redrawing the field or losing keyboard focus. */
@@ -653,23 +656,28 @@ function previewSheetLabel(input){
  return text;
 }
 
-/** Commit one shared caption or picker result and preserve both open sections. */
+/** Save appearance and light settings on the parent and reopen the edited section. */
 function setSheetAppearance(pg,key,value){
  if(page()!==pg||DevicePages.pageKind(state,pg)!=='fixed'||panelDesign.mode!=='page-settings'&&!sheetKeySelected(pg))return;
  const [owner,extra]=DevicePages.buttonSheets(panel(),pg);
- if(!extra||!['label','icon','colorId','labelColorId'].includes(key))return;
- if(value&&key!=='label'&&(key==='icon'?!IconLibrary.get(value)||IconLibrary.isMulticolor(value):!ColorPalette.resolve(state,value)))return;
+ const toggle=key==='pulse'||key==='pulseScreen';
+ const light=toggle||key==='offColorId'||key==='pulseColorId';
+ if(!extra||!light&&!['label','icon','colorId','labelColorId'].includes(key))return;
+ if(toggle?typeof value!=='boolean':value&&key!=='label'&&(key==='icon'?!IconLibrary.get(value)||IconLibrary.isMulticolor(value):!ColorPalette.resolve(state,value)))return;
  if((owner.buttonSheetAppearance?.[key]||'')===value)return;
  const style={...owner.buttonSheetAppearance};
- if(value)style[key]=value;
+ if(key==='pulse'&&value&&style.pulse===undefined&&!style.pulseColorId)
+  style.pulseColorId=ColorPalette.defaultId(state,'warm-white');
+ if(value||key==='pulse')style[key]=value;
  else delete style[key];
  if(Object.keys(style).length)owner.buttonSheetAppearance=style;
  else delete owner.buttonSheetAppearance;
  panelDesign.navigationOpen=panelDesign.sheetStyleOpen=true;
+ panelDesign.sheetSection=light?'lighting':'appearance';
  mark();
  if(key==='label')return;
  render();
- const selector=key==='icon'?'[data-action="compose-sheet-icon"]':'[data-sheet-color="'+key+'"]';
+ const selector=light?'[data-sheet-light="'+key+'"]':key==='icon'?'[data-action="compose-sheet-icon"]':'[data-sheet-color="'+key+'"]';
  const field=$(selector);
  (field?.closest('.palette-select')?.querySelector('[data-palette-open]')||field)?.focus();
 }
@@ -2311,6 +2319,12 @@ function panelDesignChange(input){
   const text=previewSheetLabel(input);
   input.defaultValue=input.value=text;
   return setSheetAppearance(pg,'label',text);
+ }
+ if(input.hasAttribute('data-sheet-light')){
+  const key=input.dataset.sheetLight;
+  if(key==='pulse'||key==='pulseScreen')return setSheetAppearance(pg,key,input.checked);
+  if(key==='offColorId'||key==='pulseColorId')return setSheetAppearance(pg,key,value);
+  return;
  }
  if(input.hasAttribute('data-sheet-color'))return setSheetAppearance(pg,input.dataset.sheetColor,value);
  if(input.hasAttribute('data-compose-sheets')){

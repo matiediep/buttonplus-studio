@@ -931,6 +931,38 @@ for(const edition of editions){
   await ui.panelDesignAction({},'select',String(2*p.count));
   await ui.panelDesignAction({isConnected:true},'test-key','click');
  }
+ test(edition+' shares the More status light across sheets and keeps the edited section open',async()=>{
+  const {ui,p,pg}=fixture();
+  sheetPalette(ui);
+  ui.pageId=pg.id;
+  ui.page=()=>p.pages.find(page=>page.id===ui.pageId);
+  ui.selectPage=id=>{ui.pageId=id;};
+  await ui.panelDesignAction({},'screen-settings');
+  ui.changeButtonSheets(p,pg,'enable');
+  const root=ui.page(),child=p.pages.at(-1),key=DevicePages.navigationKeys(p).at(-2);
+  const fields=()=>ui.panelInspector(p,ui.page(),true);
+  assert.match(fields(),/<summary>Weergave<[^]*<summary>Statuslampje<[^]*Kleur in rust/);
+  await testNextSheet(ui,p);
+  const change=(sheetLight,value)=>ui.panelDesignChange({value,checked:value,dataset:{sheetLight},hasAttribute:k=>k==='data-sheet-light'});
+  change('offColorId','soft-green');
+  change('pulse',true);
+  assert.match(fields(),/data-screen-section="lighting" open[^]*data-sheet-light="pulseColorId"[^]*data-sheet-light="pulseScreen"/);
+  change('pulseColorId','soft-red');
+  change('pulseScreen',true);
+  change('offColorId','missing');
+  for(const sheet of [root,child]){
+   const light=DevicePages.shortcutOptions(ui.state,p,sheet,key).lighting;
+   assert.deepEqual({...light},{off:'soft-green',pulse:true,pulseColor:'soft-red',pulseScreen:true});
+  }
+  assert.equal(child.buttonSheetAppearance,undefined);
+  const invalid=structuredClone(ui.state);
+  invalid.panels[0].pages[0].buttonSheetAppearance.pulse='true';
+  assert.equal(DevicePages.check(invalid),'Ongeldig knopblad.');
+  change('pulse',false);
+  assert.doesNotMatch(fields(),/data-sheet-light="pulseScreen"/);
+  change('offColorId','');
+  assert.equal(DevicePages.shortcutOptions(ui.state,p,child,key).lighting,undefined);
+ });
  test(edition+' edits the shared sheet icon and palette colours only on the parent',async()=>{
   const {ui,p,pg}=fixture();
   sheetPalette(ui);

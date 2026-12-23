@@ -226,7 +226,7 @@ function* designFields(state) {
  for (const panel of state.panels || []) {
   yield* objectFields(panel,['mainColor']);
   for (const page of Array.isArray(panel?.pages)?panel.pages:[])
-   yield* objectFields(page?.buttonSheetAppearance,['color','labelColor']);
+   yield* objectFields(page?.buttonSheetAppearance,['color','labelColor','offColor','pulseColor']);
  }
  for (const screen of [...(state.screens || []),{elements:state.globalElements}]) {
   for (const element of Array.isArray(screen.elements)?screen.elements:[]) yield* objectFields(element,['color','iconColor','underlineColor']);

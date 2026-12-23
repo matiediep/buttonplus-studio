@@ -822,10 +822,12 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       requireHoldFirmware(module);
       const row = compiled.buttons[slot][number];
       const button = connector.id*2+side+1;
-      const colorFor = (location,on) => row[name+location+'LED'+(on?'On':'Off')+'Color'] || '#000000';
       const measurement = Faces.measurement(module,side);
       const layout = module?.buttonLayouts?.[side];
       const templateShortcut=!DevicePages.listFor(state,page)&&shortcut(page,button);
+      const light=templateShortcut?.lighting;
+      const colorFor = (location,on) => light ? ColorPalette.resolve(state,light.off) :
+        row[name+location+'LED'+(on?'On':'Off')+'Color'] || '#000000';
       const label = templateShortcut?.label ?? row[name+'TopText'];
       const keepLayout = !templateShortcut || templateShortcut.keepLayout;
       const renderObject = async object => {
@@ -940,7 +942,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         }
         return {type:5,objects:layers};
       };
-      const pulse=ColorPalette.button(module,side);
+      const pulse=light||ColorPalette.button(module,side);
       if(pulse.pulse&&pulse.pulseScreen&&firmwareBuild<119)
         throw new Error('Voor tekst en iconen laten mee oplichten is paneelfirmware 0.3.119 of nieuwer nodig.');
       if(pulse.pulse&&firmwareBuild>=119){

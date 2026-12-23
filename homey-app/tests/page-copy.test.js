@@ -228,13 +228,15 @@ for(const edition of editions){
   remote.palette=[...defaults,{...local,color:'#445566'},{id:'b',name:'B',color:'#223344'}];
   state.backgroundAssets=[{id:'img',target:'screen',format:'png',data:'original'}];
   remote.backgroundAssets=[{...state.backgroundAssets[0],data:'other'},{id:'unused'}];
-  remote.panels[0].pages[0].buttonSheetAppearance={colorId:'a',labelColorId:'b'};
+  remote.panels[0].pages[0].buttonSheetAppearance={colorId:'a',labelColorId:'b',offColorId:'a',pulseColorId:'b',pulse:true};
   remote.screens[0].backgroundId='img';
   remote.screens[0].elements=[{type:'text',colorId:'a',color:'#445566'}];
   const source=remote.panels[0];
   const {library,next}=ui.preparePageCopy(remote,source,source.pages[0],target);
   const screen=library.screens.find(s=>s.id===next.screen);
   assert.equal(next.buttonSheetAppearance.colorId,screen.elements[0].colorId);
+  assert.equal(next.buttonSheetAppearance.offColorId,screen.elements[0].colorId);
+  assert.equal(next.buttonSheetAppearance.pulseColorId,next.buttonSheetAppearance.labelColorId);
   assert.equal(ui.ColorPalette.resolve(library,next.buttonSheetAppearance.labelColorId),'#223344');
   assert.equal(library.palette.length,defaults.length+3); // Local A, remapped A and the sheet label B.
   assert.equal(library.backgroundAssets.length,2);
