@@ -86,6 +86,29 @@ function choiceDevice(device,kind,scenes,homey){
     }))};
 }
 
+/** Read placed designs once per batch, releasing them before unrelated editor work. */
+function panelPublications(studio,state) {
+  if(!state?.panels?.length)return [];
+  const applied=AppliedDesigns.get(studio.homey.settings);
+  return state.panels.map(({id})=>({id,...studio.publication(state,id,studio.panelDesignVersions(state,id,applied[id]))}));
+}
+
+/** Project independent pickers at the inventory boundary, retaining no SDK device records. */
+async function independentChoices(studio,kind) {
+  const {devices}=studio.app.api;
+  const project=(device,id)=>{
+    if(kind==='heat'&&!Object.values(device.capabilitiesObj||{}).some(c=>/^measure_temperature(?:\.|$)/.test(c.id)))return;
+    const item=choiceDevice(device.id?device:{...device,id},kind,null,studio.homey);
+    if(kind==='cover'&&!item.capabilities.length)return;
+    if(kind==='artwork'&&!DevicePages.mediaDevices([item],false).length)return;
+    return item;
+  };
+  // Older Homeys supply split driver IDs. Keep driver normalization with the SDK adapter.
+  return studio.homey.platformVersion===2
+    ? Object.values(await devices.projectDevices(project))
+    : Object.values(await devices.getDevices()).map(device=>project(device,device.id)).filter(Boolean);
+}
+
 class Studio {
   constructor(app) { this.weather=new OpenMeteo({load:()=>app.homey.settings.get('studioWeatherLocations')||[],save:value=>app.homey.settings.set('studioWeatherLocations',value)}); this.homeyWeather=new HomeyRainSources({getApp:async id=>{const api=app.homey.api.getApiApp(id);if(!await api.getInstalled()||Number(String(await api.getVersion()).split('.')[0])<4)return null;return {get:({path})=>api.get(path)};},timeZone:()=>app.homey.clock?.getTimezone?.()||'Europe/Amsterdam',placeName:()=>translate(app.homey,'Homey-locatie')}); this.sync=new StudioSync(this); this.app = app; this.homey = app.homey; this.icons=new StudioIcons(this); this.placement=new StudioPlacement(this); this.busy = false; this.events = []; this.buttonActions=new StudioButtonActions(this); this.panelInput=new StudioPanelInput(this,this.buttonActions); }
   get deploymentJobs() { return this.placement.deploymentJobs; }
@@ -562,14 +585,16 @@ class Studio {
     if(!['heat','cover','lamp','list','media','artwork','car','charger','waste','switch','numeric'].includes(kind))
       throw new Error('Ongeldige apparaatkeuze.');
     const api=this.app.api,uncached={$cache:false,$updateCache:false};
-    const items=await api.devices.getDevices(uncached);
-    const inventory=Object.values(items);
     const action=kind==='switch'||kind==='numeric';
+    const needsInventory=action||kind==='lamp'||kind==='media';
+    const items=needsInventory?await api.devices.getDevices(uncached):null;
+    const inventory=needsInventory?Object.values(items):null;
     const [zones,scenes]=await Promise.all([
       action||kind==='lamp'?api.zones.getZones(uncached).catch(()=>({})):null,
       kind==='lamp'?LightScenes.catalogue(api,this.homey.settings,items):null,
     ]);
-    const devices=inventory.map(device=>choiceDevice(device,kind,scenes,this.homey));
+    const devices=inventory?inventory.map(device=>choiceDevice(device,kind,scenes,this.homey))
+      :await independentChoices(this,kind);
     if(action){
       const choices=devices.filter(d=>d.capabilities.length);
       if(kind==='numeric')await relativeRanges(this,choices);
@@ -611,16 +636,13 @@ class Studio {
     }
     if(kind==='waste')return {devices:Waste.catalogue(devices)};
     if(kind==='charger')return {devices:DevicePages.chargerDevices({homey:true,devices})};
-    if(kind==='heat')return {devices:devices.filter(d=>d.capabilities.some(c=>/^measure_temperature(?:\.|$)/.test(c.id)))};
-    if(kind==='cover')return {devices:devices.filter(d=>d.capabilities.length)};
-    if(kind==='media'||kind==='artwork'){
+    if(kind==='media'){
       const players=devices.filter(d=>DevicePages.mediaDevices([d],false).length);
-      if(kind==='media'){
-        const favorites=await require('./StudioMediaFavorites').byDevice(api,inventory,{settings:this.homey.settings});
-        for(const player of players)player.mediaFavorites=favorites[player.id];
-      }
+      const favorites=await require('./StudioMediaFavorites').byDevice(api,inventory,{settings:this.homey.settings});
+      for(const player of players)player.mediaFavorites=favorites[player.id];
       return {devices:players};
     }
+    if(kind!=='list'&&kind!=='lamp')return {devices};
     const choices=devices.filter(d=>DevicePages.availablePageDevices({devices:[d]},kind==='lamp').length);
     await relativeRanges(this,choices,true);
     if(kind==='lamp'){
@@ -637,14 +659,15 @@ class Studio {
     let lightRooms,mediaFavorites,scenes;
     const [devices, flows, advanced, zones, variables, rain, weather, grid, homeyDefault] = await Promise.all([
       this.app.api.devices.getDevices(uncached).then(async items=>{
-        mediaFavorites=includeZones?await require('./StudioMediaFavorites').byDevice(this.app.api,Object.values(items),{settings:this.homey.settings}):{};
-        const mediaGroups=includeZones?this.mediaGroups.catalogue(Object.values(items)):{};
+        const inventory=Object.values(items);
+        mediaFavorites=includeZones?await require('./StudioMediaFavorites').byDevice(this.app.api,inventory,{settings:this.homey.settings}):{};
+        const mediaGroups=includeZones?this.mediaGroups.catalogue(inventory):{};
         if(includeZones){
           lightRooms=LightRooms.groups(items);
           scenes=await LightScenes.catalogue(this.app.api,this.homey.settings,items);
         }
         const {muteCapability}=require('./StudioMediaGroups');
-        return Object.values(items).map(d=>{
+        return inventory.map(d=>{
           const capabilities=Object.values(d.capabilitiesObj||{});
           const mute=muteCapability(d);
           if(mute)capabilities.push({...mute,title:translate(this.homey,mute.title)});
@@ -794,7 +817,7 @@ class Studio {
   async bootstrap(includeCatalogue = true) {
     const catalog=includeCatalogue ? await this.catalogue(true) : {homey:true,deviceChoices:true,selectiveLive:true,revisionOnly:true,devices:[],flows:[],zones:[]};
     const {state,syncRevision}=this.designs.readEditorDraft();
-    const publication=state.panels.map(({id})=>({id,...this.publication(state,id)}));
+    const publication=panelPublications(this,state);
     const usesEnergy=state.panels.some(panel=>panel.pages?.some(page=>page.enabled&&
       DevicePages.resolve(state,page.templateId)?.kind==='energy'));
     await Promise.all([this.icons.recoverMissing(state),...(!includeCatalogue&&usesEnergy?[
@@ -883,7 +906,7 @@ class Studio {
     return JSON.stringify({...(pageTemplates.length?{pageTemplates}:{}),panel:{...p,deviceSettings,name:undefined,dirty:undefined,lastSave:undefined,initialDeployPending:undefined,initialDesignSignature:undefined,starterBase:undefined,barSlots:undefined,pages},screens:state.screens.filter(s=>screens.has(s.id)).map(s=>({...s,elements:s.elements.map(DisplayModel.normalize)})),modules:state.modules.filter(m=>modules.has(m.id)),...(state.globalElements?.length?{globalElements:state.globalElements.map(DisplayModel.normalize)}:{}),palette:ColorPalette.colors(state)});
   }
   /** Reports the published designs and their last known panel status. */
-  status(state,publication=state!==undefined?(state?.panels||[]).map(({id})=>({id,...this.publication(state,id)})):
+  status(state,publication=state!==undefined?panelPublications(this,state):
     this.sync.storedPublication().map(({id,...versions})=>({id,...this.publication(null,id,versions)})),
     syncRevision=state===undefined?this.sync.revision():this.sync.revision(state)) {
     const applied=Object.entries(AppliedDesigns.runtime(this.homey.settings));

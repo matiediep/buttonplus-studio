@@ -205,10 +205,13 @@ test('page device API keeps unrelated providers idle, preserves heating modes an
  const blind={id:'blind',name:'Blind',driverId:'homey:app:com.somfy.tahoma:roller_shutter',
   settings:{invertPosition:true},capabilitiesObj:{position:{id:'windowcoverings_set',type:'number',getable:true,setable:true}}};
  let reads=0;
- const homey={settings:{get:key=>key==='studioDesktopClients'?[{token:'test-grant'}]:undefined}};
- const studio=Object.assign(Object.create(Studio.prototype),{homey,app:{api:{devices:{getDevices:async()=>{
+ const homey={platformVersion:2,settings:{get:key=>key==='studioDesktopClients'?[{token:'test-grant'}]:undefined}};
+ const HomeyApi=require('../lib/StudioHomeyApi');
+ const sdk=new HomeyApi({platformVersion:2,api:{get:async()=>{
   reads++;return {thermostat,sensor,blind};
- }}}}});
+ }}});
+ sdk.devices.getDevices=assert.fail;
+ const studio=Object.assign(Object.create(Studio.prototype),{homey,app:{api:sdk}});
  homey.app={studio};
  const bridge=new Bridge(studio,{address:'192.0.2.1'});
  const read=(kind,token='test-grant')=>bridge.request({method:'POST',route:'/studio/editor/devices',payload:{kind},token});
@@ -232,7 +235,8 @@ test('each page picker keeps commands and device properties from the ordinary ca
  const dim={id:'dim',getable:true,setable:true,type:'number',value:.5};
  const light={id:'light',class:'light',name:'Lamp',zone:'room',capabilitiesObj:{onoff,dim}};
  const player={id:'player',class:'speaker',name:'Player',capabilitiesObj:{speaker_playing:{...onoff,id:'speaker_playing'},volume_set:{...dim,id:'volume_set'}}};
- const studio={homey:{settings:{get:()=>[]}},app:{api:{devices:{getDevices:async()=>({light,player})},
+ const studio={homey:{platformVersion:2,settings:{get:()=>[]}},app:{api:{devices:{getDevices:async()=>({light,player}),
+  projectDevices:async project=>Object.fromEntries([light,player].map(d=>[d.id,project(d,d.id)]).filter(([,d])=>d))},
   zones:{getZones:async()=>({room:{id:'room',name:'Room'}})},moods:{getMoods:async()=>({})}}},
   buttonActions:{relativeActionRange:async()=>({min:-1,max:1})}};
  const read=kind=>Studio.prototype.editorDevices.call(studio,kind);
@@ -248,4 +252,19 @@ test('each page picker keeps commands and device properties from the ordinary ca
  assert.equal(numeric.devices[0].capabilities[0].value,.5);
  assert.equal(numeric.devices[0].capabilities[0].relative.min,-1);
  assert.equal(numeric.zones[0].name,'Room');
+});
+
+test('independent device choices preserve driver identities across Homey generations',async()=>{
+ const HomeyApi=require('../lib/StudioHomeyApi');
+ for(const platformVersion of [1,2]){
+  const driverId='homey:app:com.somfy.tahoma:roller_shutter';
+  const homey={platformVersion,api:{get:async()=>({blind:{
+   ...platformVersion===1?{driverUri:'homey:app:com.somfy.tahoma',driverId:'roller_shutter'}:{driverId},
+   settings:{invertPosition:true},capabilitiesObj:{position:{id:'windowcoverings_set',type:'number'}},
+  }})}};
+  const {devices}=await Studio.prototype.editorDevices.call({homey,app:{api:new HomeyApi(homey)}},'cover');
+  assert.equal(devices[0].id,'blind');
+  assert.equal(devices[0].driverId,driverId);
+  assert.equal(devices[0].coverClosedAtZero,false);
+ }
 });
