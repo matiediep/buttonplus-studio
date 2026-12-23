@@ -26,6 +26,8 @@ function belongsToPageRoute(kind,readyMade){
 // Only independent, configurable pages can be added directly to a panel.
 const moduleSourceKinds=['weather','energy','car','waste','charger'];
 const modulePageKinds=['lamp','cover','media','heat',...moduleSourceKinds,'incidents'];
+// Simulated targets stay in the editor and never issue a vehicle command.
+const carPreviewTargets=new WeakMap();
 const pageTemplateTitles={fixed:'Zelf samengestelde pagina',switch:'Zelf samengestelde pagina · Onderdelen wisselen',detail:'Apparaatpagina',list:'Apparaatoverzicht',lamp:'Verlichting',cover:'Raambekleding',media:'Media',heat:'Verwarming/airco',energy:'Energie',weather:'Weer',car:'Auto',charger:'Laadpaal',waste:'Afvalbeheer',incidents:'Storingsmeldingen',pin:'PIN-scherm'};
 
 /** Keep automatic designs separate from manually created PIN templates. */
@@ -1447,7 +1449,7 @@ function carPagePreview(p,pg,template,compact,interactive){
  const keys=DevicePages.car.keys(p,template);
  const entries={};
  for(const key of keys)if(key.button>2&&key.gesture==='click'){
-  const action=key.back?'back':key.view?'car:charge':key.role==='target'?'car:target:'+key.level:catalog.homey?key.action:'';
+  const action=key.back?'back':key.view?'car:charge':key.role==='target'?'car:target':catalog.homey?key.action:'';
   entries[key.button]=[action,studioT(key.name),key.icon,key.color,key.back?'icon-only':undefined,undefined,look.text];
  }
  const sources=[...new Set(elements.map(e=>e.source).filter(Boolean))];
@@ -3055,7 +3057,24 @@ async function navigateDevicePagePreview(action,button,shortcut){
  if(action.startsWith('incident:'))return navigateIncidentPagePreview(action,p,pg,button);
  if(/^(on|off|toggle)\|/.test(action)&&DevicePages.resolve(state,pg?.templateId)?.kind==='car')
   return testPreviewButton(button,action);
- if(action.startsWith('car:target:'))return toast(studioT('Laaddoel')+' '+action.split(':').at(-1)+'% · '+studioT('Voorbeeld'));
+ if(action==='car:target'){
+  const t=DevicePages.resolve(state,pg?.templateId);
+  if(t?.kind!=='car'||!t.target)return;
+  const car=DevicePages.car,key=car.keys(p,t).find(k=>k.role==='target');
+  if(!key)return;
+  const previous=carPreviewTargets.get(t);
+  const current=previous?.level??car.currentTarget(t,id=>capabilityFor({source:t.device+'|'+id})?.value);
+  const level=car.nextTarget(key.levels,current);
+  clearTimeout(previous?.timer);
+  const caption=button?.querySelector('.template-caption');
+  if(caption)caption.textContent=level+'%';
+  const timer=setTimeout(()=>{
+   carPreviewTargets.delete(t);
+   if(caption)caption.textContent=studioT(key.name);
+  },5000);
+  carPreviewTargets.set(t,{level,timer});
+  return toast(studioT('Laaddoel')+' '+level+'% · '+studioT('Voorbeeld'));
+ }
  if(action.startsWith('car:')||action.startsWith('waste:')){
   if(!p||!pg)return;
   navigatePreviewSubview(p,pg,action==='waste:more'||action==='car:charge'?action:undefined,Boolean(button?.closest('[data-overview-panel]')));

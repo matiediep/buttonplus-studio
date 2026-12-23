@@ -86,3 +86,27 @@ class VehicleTest(unittest.IsolatedAsyncioTestCase):
         applied["token"] = "00000000"
         await handler.run_gesture("p", applied, 1, 7, "click")
         self.assertEqual(call.await_count, 2)
+
+        # The new caption identifies a cycle button without altering older placements.
+        caption = "studio-car|choice:ha-device:ev"
+        applied["values"] = [{"source": caption, "carLabel": "Laaddoel"}]
+        applied["token"] = "01020304"
+        state.attributes["max"] = 100
+        studio.spawn = asyncio.create_task
+        labels = []
+        studio.live_values = SimpleNamespace(queue_source_values=lambda *args, **kwargs:
+            labels.append(handler.vehicle_choices.get(template["device"], {}).get("value")))
+        call.reset_mock()
+        await handler.run_gesture("p", applied, 1, 7, "click")
+        await asyncio.sleep(0)
+        await handler.run_gesture("p", applied, 1, 7, "double")
+        self.assertEqual(labels, [90, 70])
+        await asyncio.sleep(4.8)
+        call.assert_not_awaited()
+        await handler.vehicle_choices[template["device"]]["timer"]
+        call.assert_awaited_once_with("number", "set_value", {"entity_id": entity, "value": 70}, blocking=True)
+        self.assertIsNone(labels[-1])
+        await handler.run_gesture("p", applied, 1, 7, "triple")
+        await handler.run_gesture("p", applied, 1, 7, "click")
+        await handler.vehicle_choices[template["device"]]["timer"]
+        self.assertEqual(call.await_count, 1)

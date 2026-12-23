@@ -765,10 +765,10 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const labelBottom=position!=='top';
     const captions=[];
     // Older panels retain compact navigation and its original placement rules.
-    const templateKey=(label,icon,color,ink,legacySize)=>{
-      if(!(firmwareBuild>=372))return {type:3,size:legacySize,icon,label,labelColor:ink,color};
+    const templateKey=(label,icon,color,ink,legacySize,valueId)=>{
+      if(!valueId&&!(firmwareBuild>=372))return {type:3,size:legacySize,icon,label,labelColor:ink,color};
       const boxes=DevicePages.templateButtonLayout(label,position);
-      const caption={type:'text',text:label,color:ink,...boxes.label};
+      const caption={type:'text',text:label,color:ink,...boxes.label,valueId};
       captions.push(caption);
       return {type:5,objects:[caption,{type:'icon',icon,color,...boxes.icon}]};
     };
@@ -971,11 +971,12 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         }
       }
     }
-    if(energy)for(const {button,gesture,icon,color,glyph,buttonCaption} of energy.keys){
+    if(energy)for(const {button,gesture,icon,color,glyph,buttonCaption,role,source} of energy.keys){
       if(button<=2||gesture!=='click')continue;
       const {iconY,iconHeight,iconSize}=DevicePages.mediaControlLayout;
       if(buttonCaption){
-        views[button]=templateKey(buttonCaption,wireIcon(icon),color,'#F3F7F8',48);
+        const valueId=role==='target'?binding(source,{raw:true,carLabel:buttonCaption}):undefined;
+        views[button]=templateKey(buttonCaption,wireIcon(icon),color,'#F3F7F8',48,valueId);
         continue;
       }
       views[button]={type:5,objects:[glyph?

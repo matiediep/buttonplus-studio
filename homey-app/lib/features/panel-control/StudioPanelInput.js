@@ -15,6 +15,7 @@ class StudioPanelInput {
     this.studio=studio;
     this.actions=actions;
     this.lastClicks=new Map();
+    this.carTargets=new Map();
   }
   /** Runs a held adjustment while the gesture and placed design remain current. */
   runHeldStep(device, applied, buttons, side, message) {
@@ -152,6 +153,66 @@ class StudioPanelInput {
     finally{if(this.coverWrites.get(key)===pending)this.coverWrites.delete(key);}
   }
 
+  /** Coalesce presses per vehicle, including grouped events from the panel. */
+  selectCarTarget(d,message,applied,t,key,steps){
+    const car=DevicePages.car, id=t.device, previous=this.carTargets.get(id);
+    clearTimeout(previous?.timer);
+    const active=()=>AppliedDesigns.runtime(this.studio.homey.settings)[message.id]===applied&&!d.deleted&&!d.disabled&&!d.stopped;
+    const show=value=>{
+      if(!active()||!d.bindings)return;
+      d.bindings.setValue(key.source,{type:'string',value});
+      void d.bindings.enqueueSource(d.bindings.generation,key.source).catch(()=>{});
+    };
+    const fail=()=>this.studio.log('error',message.id,'Auto-opdracht mislukt.');
+    const devices=this.studio.app.api.devices;
+    const load=()=>devices.getDevice({id,$cache:false,$updateCache:false});
+    const same=previous?.source===t.target.source;
+    if(previous&&previous.panel!==message.id)previous.reset();
+    const observed=same?undefined:car.currentTarget(t,cap=>d.bindings?.values?.get(id+'|'+cap)?.value);
+    const start=same?previous.level:observed!=null?Promise.resolve(observed):
+      load().then(device=>car.currentTarget(t,cap=>device.capabilitiesObj?.[cap]?.value));
+    const level=start.then(value=>car.nextTarget(key.levels,value,steps));
+    const pending={source:t.target.source,panel:message.id,level,reset:()=>show(key.name)};
+    this.carTargets.set(id,pending);
+    const current=()=>this.carTargets.get(id)===pending&&active();
+    const finish=()=>{
+      if(this.carTargets.get(id)!==pending)return;
+      this.carTargets.delete(id);
+      pending.reset();
+    };
+    level.then(value=>{if(current())show(value+'%');}).catch(()=>{finish();fail();});
+    pending.timer=setTimeout(async()=>{
+      try{
+        const value=await level;
+        if(!current())return;
+        const device=await load();
+        if(!current()||device.available===false||car.currentTarget(t,cap=>device.capabilitiesObj?.[cap]?.value)===value)return;
+        await this.writeCarTarget(device,t.target.source,value,current);
+      }catch{fail();}
+      finally{finish();}
+    },5000);
+    return true;
+  }
+
+  /** Revalidate the actual vehicle and its writable range immediately before sending. */
+  async writeCarTarget(device,source,level,current){
+    const car=DevicePages.car,api=this.studio.app.api,spec=car.limitCard(device);
+    if(spec&&source===spec.source){
+      const id='homey:device:'+device.id+':'+source;
+      const card=await api.flow.getFlowCardAction({id});
+      if(!car.targetCard(card,device)?.levels.includes(level)||!current())return false;
+      if(await api.flow.runFlowCardAction({id,args:{[spec.name]:spec.type==='dropdown'?String(level):level}})===false)
+        throw Error('Laaddoel geweigerd.');
+    }else{
+      const live=car.describe({id:device.id,driverId:device.driverId,class:device.class,
+        capabilities:Object.values(device.capabilitiesObj||{})});
+      if(live?.target?.source!==source||!live.target.levels.includes(level)||!current())return false;
+      const value=device.capabilitiesObj[source].type==='enum'?String(level):level;
+      await device.setCapabilityValue({capabilityId:source,value});
+    }
+    return true;
+  }
+
   /** Routes physical input using the confirmed panel design. */
   async dispatchButton(d,message){
     if(message.id!==d.getData().id)return false;
@@ -278,30 +339,22 @@ class StudioPanelInput {
     if (pageLink&&(pageLink.gesture===message.event||pageLink.gesture==='longpress'&&message.event==='repeat')) return true;
     const template=DevicePages.resolve(a.state,page.templateId);
     if(!message.context&&template?.kind==='car'){
-      const key=DevicePages.car.keys(panel,template).find(k=>k.button===message.idx+1&&k.gesture===message.event);
+      const car=DevicePages.car;
+      const choice=template.target&&a.native?.values?.find(row=>row.carLabel&&row.source===car.choiceSource(template));
+      const keys=car.keys(panel,template,!choice);
+      const cycle=keys.find(k=>k.levels&&k.button===message.idx+1);
+      if(cycle){
+        const steps=['click','double','triple'].indexOf(message.event)+1;
+        return !!steps&&this.selectCarTarget(d,message,a,template,{...cycle,name:choice.carLabel},steps);
+      }
+      const key=keys.find(k=>k.button===message.idx+1&&k.gesture===message.event);
       if(!key?.role)return Boolean(key);
       const role=key.role, cap=template.controls[role], api=this.studio.app.api;
       try{
         const device=await api.devices.getDevice({id:template.device,$cache:false,$updateCache:false});
         if(device.available===false||AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
-        if(role==='target'){
-          const source=template.target.source;
-          const spec=DevicePages.car.limitCard(device);
-          if(spec&&source===spec.source){
-            const id='homey:device:'+device.id+':'+source;
-            const card=await api.flow.getFlowCardAction({id});
-            if(!DevicePages.car.targetCard(card,device)?.levels.includes(key.level)||
-              AppliedDesigns.runtime(this.studio.homey.settings)[message.id]!==a)return false;
-            if(await api.flow.runFlowCardAction({id,args:{[spec.name]:spec.type==='dropdown'?String(key.level):key.level}})===false)throw Error('Laaddoel geweigerd.');
-          }else{
-            const live=DevicePages.car.describe({id:device.id,driverId:device.driverId,class:device.class,
-              capabilities:Object.values(device.capabilitiesObj||{})});
-            if(live?.target?.source!==source||!live.target.levels.includes(key.level))return false;
-            const value=device.capabilitiesObj[source].type==='enum'?String(key.level):key.level;
-            await device.setCapabilityValue({capabilityId:source,value});
-          }
-          return true;
-        }
+        if(role==='target')return await this.writeCarTarget(device,template.target.source,key.level,
+          ()=>AppliedDesigns.runtime(this.studio.homey.settings)[message.id]===a);
         if(role==='heat'||role==='charge'){
           const live=DevicePages.car.describe({...device,id:device.id,driverId:device.driverId,class:device.class,
             capabilities:Object.values(device.capabilitiesObj||{})});

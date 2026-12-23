@@ -463,6 +463,9 @@ class LiveValues:
                 limit = 192 if row.get("dayBars") or can_scroll and is_audio_label(row) else 48
                 value = binding_value(row, readings.get(source, {}), readings.get(reference, {}),
                                       list(history.get(source, ())), language, limit, date_time)
+                if row.get("carLabel") and source.startswith("studio-car|choice:"):
+                    choice = self.studio.button_actions.vehicle_choices.get(source.removeprefix("studio-car|choice:"))
+                    value = f"{choice['value']}%" if choice and choice["panel"] == panel else row["carLabel"]
                 encoded = wire_text(value,limit)
                 index = row["id"]
                 key = (panel, index)

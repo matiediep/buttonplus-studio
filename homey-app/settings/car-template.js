@@ -73,7 +73,7 @@
    return role;
   }
  }
- // Keep the preferred levels first, independent of the order supplied by a driver.
+ // Preserve the stored order for older designs. Cycle in numeric order only at runtime.
  const presets=[80,100,70,90];
  /** Match only a known writable charge limit on the selected vehicle. */
  function targetSource(id,ha){
@@ -123,7 +123,23 @@
    Array.isArray(target.levels)&&target.levels.length>0&&target.levels.length<=presets.length&&
    target.levels.every((n,i,a)=>presets.includes(n)&&(!i||presets.indexOf(a[i-1])<presets.indexOf(n)));
  }
- /** Use the spare bars below climate and charging. Keep the final right key for Back. */
+ /** Advance one or more clicks, starting at the lowest supported level if unknown. */
+ function nextTarget(levels,current,steps=1){
+  const first=levels.findIndex(level=>level>current);
+  return levels[((first<0?0:first)+steps-1)%levels.length];
+ }
+ /** Use the reported goal, including fractional limits, before a writable fallback. */
+ function currentTarget(t,read){
+  const goal=t.fields?.goal;
+  const fraction=goal==='@goal';
+  const reported=goal?read(fraction?'charge_limit':goal):undefined;
+  const value=reported??read(t.target.source);
+  if(value==null||value===''||!Number.isFinite(Number(value)))return;
+  return fraction&&reported!=null?Math.round(value*100):Number(value);
+ }
+ /** Identify the transient button caption in the confirmed layout. */
+ const choiceSource=t=>'studio-car|choice:'+t.device;
+ /** Keep earlier placements aligned with their printed short and hold labels. */
  function targetKeys(slots,target){
   if(!target||slots.length<3)return [];
   const buttons=slots.slice(2).flatMap(slot=>[slot*2+1,slot*2+2]).slice(0,-1);
@@ -206,7 +222,7 @@
  const detail=t=>!!(t.target||t.controls?.charge||t.controls?.start||t.controls?.stop||
   ['charging','power','goal','remaining','plug'].some(key=>t.fields?.[key]));
  /** Assign controls to the first bars and reserve the last right key for Back. */
- function keys(panel,t){
+ function keys(panel,t,legacy=false){
   const c=t.controls||{},slots=panel.barSlots?.length===panel.count?panel.barSlots:Array.from({length:panel.count},(_,i)=>i+1);
   const first=(slots[0]||0)*2,last=(slots.at(-1)||0)*2;
   const wide=slots.length>=3,nav=slots.length>=2?'click':'double';
@@ -225,7 +241,10 @@
      command:'off',name:'Stop laden',icon:'pause',color:'#FF998E'});
   }
   if(detail(t))list.push({button:wide?first+2:last+1,gesture:nav,view:'charge',name:'Laaddetails',icon:'charging',color:'#89D7FF'});
-  list.push(...targetKeys(slots,t.target));
+  if(legacy)list.push(...targetKeys(slots,t.target));
+  else if(wide&&t.target)list.push({button:slots[2]*2+1,gesture:'click',role:'target',
+   levels:[...t.target.levels].sort((a,b)=>a-b),source:choiceSource(t),
+   name:'Laaddoel',icon:'battery-charging',color:'#FFD284'});
   list.push({button:last+2,gesture:nav,back:true,name:'Terug',icon:'back',color:'#FFC38D'});
   for(const key of list)if(key.role==='heat'||key.role==='charge')
    key.action=[key.command||'on',t.device,c[key.role]].join('|');
@@ -255,9 +274,8 @@
   if(charging)value('charging',166,8,144,26,17,green,'center',state);
   else if(f.home||f.location)value(f.home?'home':'location',204,7,111,28,16,blue,'center',f.home?mapped.home:null);
   const rows=(charging?['goal','power','remaining','plug']:['lock',f.driving?'driving':'speed','plug','heat']).filter(k=>f[k]);
-  const ops=keys(panel,t),hold=ops.find(k=>k.gesture==='longpress'&&k.role!=='target');
-  const heldTarget=ops.find(k=>k.gesture==='longpress'&&k.role==='target');
-  const stretch=charging&&panel.count>=2&&!hold&&!heldTarget;
+  const ops=keys(panel,t),hold=ops.find(k=>k.gesture==='longpress');
+  const stretch=charging&&panel.count>=2&&!hold;
   const cx=rows.length?77:160,cy=stretch?133:106;
   if(f.battery){
    out.push({type:'mediaMap',source:source('battery'),meter:{style:'car-ring',min:0,max:100},options:[],fallback:{hidden:true},color:green,...box(cx-66,cy-66,132,132)});
@@ -289,10 +307,6 @@
    value('power',f.charging?161:12,168,f.charging?148:296,25,18,green);
   }
   if(panel.count){
-   if(charging&&heldTarget){
-    const short=ops.find(k=>k.button===heldTarget.button&&k.gesture==='click');
-    out.push(label(translate('Kort')+' '+short.level+'%  ·  '+translate('Lang')+' '+heldTarget.level+'%',6,193,308,34,18,yellow,'center'));
-   }
    if(panel.count===1)out.push(label(ops.filter(k=>k.gesture==='double').map(k=>'2× '+translate(k.name)).join('         '),5,211,310,24,15,blue,'center'));
    else if(!charging&&status&&f.power)value('power',10,198,hold?135:300,32,21,green);
    if(hold)out.push(label(translate('Lang')+' '+translate(hold.name),145,192,170,20,14,yellow,'center'));
@@ -313,10 +327,11 @@
  }
  /** Expand vehicle-only derived sources to their exact Homey readings. */
  function dependencies(source){
+  if(source?.startsWith('studio-car|choice:'))return [];
   const m=/^studio-car\|(home|remaining|goal):([a-zA-Z0-9_.-]{1,128})$/.exec(source);
   if(!m)return;
   return (m[1]==='goal'?['charge_limit']:m[1]==='home'?['measure_latitude','measure_longitude']:['text_end_charge_time','onoff_charging','onoff_connector'])
    .map(id=>m[2]+'|'+id);
  }
- return {dependencies,describe,valid,cardRole,limitCard,targetCard,keys,elements,detail};
+ return {choiceSource,currentTarget,nextTarget,dependencies,describe,valid,cardRole,limitCard,targetCard,keys,elements,detail};
 });
