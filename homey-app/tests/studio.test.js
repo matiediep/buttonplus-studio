@@ -517,7 +517,9 @@ test('screen drag stays at the right and bottom edges even when the pointer pull
   const viewport={width:320,height:240};
   const drag=Display.screenDrag(element,[]);
   const bottomMovement=120-Display.elementSize(element).height;
-  const edge=drag(158,bottomMovement-2,viewport);
+  const near=drag(158,bottomMovement-2,viewport);
+  assert.equal(Display.screenRectangle({...element,...near}).x,238);
+  const edge=drag(160,bottomMovement,viewport);
   assert.deepEqual(edge,{x:75,y:Number(((120+bottomMovement)*100/240).toFixed(4)),guideX:100,guideY:100});
   assert.deepEqual(drag(168,bottomMovement+8,viewport),edge);
   assert.deepEqual(drag(173,bottomMovement+13,viewport),edge);
@@ -534,7 +536,8 @@ test('free button objects snap to the canvas centre, neighbouring bounds and the
   assert.deepEqual(drag(120,48,viewport),{geometry:{x:70,y:34},guideX:50,guideY:50});
   const aligned={geometry:{x:100,y:20},guideX:62.5,guideY:25};
   assert.deepEqual(drag(180,20,viewport),aligned);
-  assert.deepEqual(drag(188,28,viewport),aligned);
+  assert.deepEqual(drag(181,21,viewport),aligned);
+  assert.deepEqual(drag(182,22,viewport).geometry,{x:101,y:21});
   assert.deepEqual(drag(600,480,viewport),{geometry:{x:140,y:68},guideX:100,guideY:100});
   assert.deepEqual(drag(-600,-480,viewport),{geometry:{x:0,y:0},guideX:0,guideY:0});
   assert.deepEqual(object,{x:10,y:10,width:20,height:12});

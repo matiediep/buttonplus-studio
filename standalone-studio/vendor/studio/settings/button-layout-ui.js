@@ -742,7 +742,7 @@ document.addEventListener('pointerdown',event=>{
  const track=resizeGroup||DisplayModel.buttonLayoutGesture({...object},objects.filter(other=>other!==object),handle?.dataset.resizeCorner);
  const [guideX,guideY]=canvas.querySelectorAll('[data-screen-guide]');
  guideY.classList.remove('text-baseline');
- const magnet=handle?null:dragBaseline(canvas,node,object,true,guideY);
+ const magnet=handle?null:dragBaseline(canvas,node,object,true);
  const {clientX,clientY,pointerId}=event;
  const selectionChanged=selectedFreeField(editor.moduleSide??0,objects.length)!==index;
  if(!resizeGroup)selectFreeCanvasObject(index);
@@ -754,7 +754,7 @@ document.addEventListener('pointerdown',event=>{
   if (move.pointerId!==pointerId||(!moved&&move.clientX===clientX&&move.clientY===clientY)) return;
   moved=true;
   const result=track(move.clientX-clientX,move.clientY-clientY,viewport);
-  magnet?.(result,move.clientY-clientY,viewport,guideY);
+  magnet?.(result,guideY);
   const {geometry,guideX:x,guideY:y}=result;
   if(resizeGroup){
    group.forEach(({element,node},i)=>refreshFreeField(node,Object.assign(element,geometry[i])));

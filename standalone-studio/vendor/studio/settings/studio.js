@@ -2162,31 +2162,27 @@ function alignedPositions(boxes,action,width,height){
  return positions.map(value=>({[axis]:value}));
 }
 
-// Resolve baseline magnets before the ordinary edge guides can hold a nearby line.
+// Highlight aligned text on the same pixel grid as the drag, without a second magnetic offset.
 function baselineMagnet(box,others,height,button){
  if(box.baseline===null)return null;
- const targets=others.filter(other=>other.baseline!==null).map(other=>other.y+other.baseline)
-  .filter(y=>y>=box.baseline&&y-box.baseline+box.height<=height);
- if(!targets.length)return null;
- let held=null;
- return (result,dy,viewport,guide)=>{
-  const raw=box.y+box.baseline+dy*height/viewport.height;
-  const distance=y=>Math.abs(raw-y)*viewport.height/height;
-  if(held!==null&&distance(held)>10)held=null;
-  if(held===null){
-   for(const y of targets)if(distance(y)<(held===null?5:distance(held)))held=y;
-  }
-  guide.classList.toggle('text-baseline',held!==null);
-  if(held===null)return;
-  result.guideY=held*100/height;
-  const y=held-box.baseline;
-  if(button)result.geometry.y=y;
-  else result.changes[0].y=Number((y*100/height).toFixed(4));
+ const targets=new Map();
+ for(const other of others){
+  if(other.baseline===null)continue;
+  const line=other.y+other.baseline;
+  const top=Math.round(line-box.baseline);
+  if(top>=0&&top+box.height<=height)targets.set(top,line);
+ }
+ if(!targets.size)return null;
+ return (result,guide)=>{
+  const top=button?result.geometry.y:Math.round(result.changes[0].y*height/100);
+  const line=targets.get(top);
+  guide.classList.toggle('text-baseline',line!==undefined);
+  if(line!==undefined)result.guideY=line*100/height;
  };
 }
 
 // Collect only visible neighbours on the active canvas, outside the pointer-move loop.
-function dragBaseline(canvas,node,element,button,guide){
+function dragBaseline(canvas,node,element,button){
  const height=button?80:DisplayModel.HEIGHT;
  const box=alignmentBox(node,element,button);
  if(box.baseline===null)return null;
@@ -2407,7 +2403,7 @@ document.addEventListener('pointerdown',event=>{
  const viewport={width:canvas.clientWidth,height:canvas.clientHeight};
  const [guideX,guideY]=canvas.querySelectorAll('[data-screen-guide]');
  guideY.classList.remove('text-baseline');
- const magnet=!corner&&members.length===1?dragBaseline(canvas,members[0].node,members[0].element,false,guideY):null;
+ const magnet=!corner&&members.length===1?dragBaseline(canvas,members[0].node,members[0].element,false):null;
  const pointer=event.pointerId;
  event.preventDefault();
  (handle||node||frame).focus({preventScroll:true});
@@ -2416,10 +2412,10 @@ document.addEventListener('pointerdown',event=>{
  canvas.onpointermove=move=>{
   if(move.pointerId!==pointer)return;
   const dx=move.clientX-event.clientX,dy=move.clientY-event.clientY;
-  if(!moved&&(tapSelect?Math.hypot(dx,dy)<6:!dx&&!dy))return;
+  if(!moved&&(tapSelect?Math.hypot(dx,dy)<(event.pointerType==='touch'?3:1):!dx&&!dy))return;
   moved=true;
   const result=track(dx,dy,viewport);
-  magnet?.(result,dy,viewport,guideY);
+  magnet?.(result,guideY);
   const {changes,guideX:x,guideY:y}=result;
   // Recalculate each frame from the original geometry, including when the pointer returns to it.
   if(corner){
