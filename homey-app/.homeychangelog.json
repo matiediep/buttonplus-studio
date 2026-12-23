@@ -337,5 +337,10 @@
     "en": "Changing a page link now updates the button. Removing the link clears the old icon and label, including on fixed pages.",
     "nl": "Bij een nieuwe paginakoppeling verandert de knop mee. Verwijder je de koppeling, dan verdwijnen ook het oude icoon en label op vaste pagina’s.",
     "fr": "Le bouton suit la nouvelle destination. Supprimer le lien efface aussi l’ancienne icône et le libellé, même sur une page fixe."
+  },
+  "0.1.781": {
+    "nl": "Kies Aandachtsmelding in PIN-scherm openen of per paginakoppeling. Met firmware 0.3.386 loopt rood licht tot de juiste pincode.",
+    "en": "Enable Attention alert in Open PIN screen or on a page link. Firmware 0.3.386 repeats a red light sequence until the correct PIN.",
+    "fr": "Activez Alerte lumineuse dans Ouvrir l’écran PIN ou sur un lien de page. Le micrologiciel 0.3.386 fait défiler les lumières rouges jusqu’au bon code PIN."
   }
 }
