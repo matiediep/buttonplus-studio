@@ -29,7 +29,12 @@ static inline int ring_position(const char *text) {
     return (int)n;
 }
 
-// Ease out from the last position. Unsigned subtraction tolerates the tick wrapping.
+// Exclude page composition and limit the first visible step if button displays are still busy.
+static inline uint32_t ring_entry_start(uint32_t presented,uint32_t now) {
+    return now-presented>50 ? now-50 : presented;
+}
+
+// Smoothstep accelerates and brakes symmetrically. Unsigned subtraction tolerates tick wrapping.
 static inline unsigned ring_sample(ring_motion *motion, unsigned duration, uint32_t now, bool *moving) {
     const uint32_t elapsed=now-motion->started;
     if (elapsed>=duration || motion->from==motion->target) {
@@ -37,8 +42,9 @@ static inline unsigned ring_sample(ring_motion *motion, unsigned duration, uint3
         return motion->target;
     }
     *moving=true;
-    const float left=1.0f-(float)elapsed/duration;
-    return (unsigned)(motion->target+((int)motion->from-motion->target)*left*left+.5f);
+    const float t=(float)elapsed/duration;
+    const float progress=t*t*(3.0f-2.0f*t);
+    return (unsigned)(motion->from+((int)motion->target-motion->from)*progress+.5f);
 }
 
 // A missing reading clears the active arc. Changes during motion start at the current position.

@@ -288,12 +288,20 @@ int main(int argc,char **argv) {
     ring_motion motion={0};
     bool moving=false;
     assert(ring_step(&motion,600,0,440,&moving)==0 && moving);
-    assert(ring_step(&motion,600,300,440,&moving)==330);
-    assert(ring_step(&motion,600,300,100,&moving)==330);
+    assert(ring_step(&motion,600,150,440,&moving)==69);
+    assert(ring_step(&motion,600,300,440,&moving)==220);
+    assert(ring_step(&motion,600,450,440,&moving)==371);
+    assert(ring_step(&motion,600,450,100,&moving)==371);
     moving=false;
-    assert(ring_step(&motion,600,900,100,&moving)==100 && !moving);
-    assert(ring_step(&motion,600,901,-1,&moving)==0 && !moving);
-    assert(ring_step(&motion,0,902,440,&moving)==440 && !moving);
+    assert(ring_step(&motion,600,1050,100,&moving)==100 && !moving);
+    assert(ring_step(&motion,600,1051,-1,&moving)==0 && !moving);
+    assert(ring_step(&motion,0,1052,440,&moving)==440 && !moving);
+    // A long screen switch must not skip the first part of the 44% animation.
+    assert(ring_entry_start(160,180)==160 && ring_entry_start(UINT32_MAX-10,15)==UINT32_MAX-10);
+    motion=(ring_motion){.started=ring_entry_start(160,375),.target=440};
+    assert(ring_sample(&motion,600,375,&moving)==9);
+    assert(ring_sample(&motion,600,625,&moving)==220);
+    assert(ring_sample(&motion,600,925,&moving)==440);
     static uint16_t pixels[132*132];
     ring_draw(pixels,132,132,132,o.ring,440,0x07e0);
     assert(pixels[66*132+7]==0x07e0 && pixels[66*132+124]==o.ring.track);
@@ -313,7 +321,7 @@ int main(int argc,char **argv) {
     moving=false;
     assert(ring_goal(&goal,600,0,700,&moving)==700 && !moving);
     assert(ring_goal(&goal,600,10,900,&moving)==700 && moving);
-    assert(ring_goal(&goal,600,310,900,&moving)==850);
+    assert(ring_goal(&goal,600,310,900,&moving)==800);
     assert(ring_goal(&goal,600,610,900,&moving)==900);
     assert(ring_goal(&goal,600,611,0,&moving)==0);
     memset(pixels,0,sizeof(pixels));

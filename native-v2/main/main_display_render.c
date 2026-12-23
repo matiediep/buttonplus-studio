@@ -460,13 +460,14 @@ static struct {
     struct { ring_motion fill, goal; } *motion;
     unsigned page, view, frames;
     uint32_t token, started;
-    bool moving, visible;
+    bool moving, visible, entering;
 } rings;
 
 // Reset progress on entry or design replacement. Never replay a completed animation on a value refresh.
 static void reset_rings(void) {
     if (rings.motion) memset(rings.motion,0,MAIN_STATIC_OBJECTS*sizeof(*rings.motion));
     rings.moving=false;
+    rings.entering=false;
     rings.frames=0;
 }
 
@@ -478,6 +479,8 @@ static void draw_ring(uint16_t *frame,const main_object *o,unsigned index,uint32
     ring_style style=o->ring;
     unsigned position=target<0?0:target;
     if (rings.motion && index<MAIN_STATIC_OBJECTS) {
+        if (rings.entering)
+            rings.motion[index].fill.started=ring_entry_start(rings.started,now);
         position=ring_step(&rings.motion[index].fill,style.duration_ms,now,target,moving);
         style.goal=ring_goal(&rings.motion[index].goal,style.duration_ms,now,style.goal,moving);
     }
@@ -655,8 +658,11 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
         rings.page=page;
         rings.view=view;
         rings.token=token;
+        if (rings.entering) rings.started=ring_entry_start(rings.started,(uint32_t)(now/1000));
+        rings.entering=moving && (entered || !rings.visible);
         if (moving && !rings.moving) {
-            rings.started=(uint32_t)(now/1000);
+            // The first frame contains the empty track. Its transfer is not animation time.
+            rings.started=(uint32_t)((rings.entering?esp_timer_get_time():now)/1000);
             rings.frames=0;
         }
         if (moving) ++rings.frames;
