@@ -8,7 +8,8 @@ const vm=require('node:vm');
 // Exercise the actual settings renderer and key handler without connecting to a controller.
 function createSettings(edition){
  const desktop=edition!=='Homey';
- const root=desktop?'../../standalone-studio/vendor/studio/settings':'../settings';
+ const root=edition==='HA'&&process.env.TEST_STAGED_HA?
+  '../../home-assistant-studio/native/custom_components/buttonplus_studio/www':desktop?'../../standalone-studio/vendor/studio/settings':'../settings';
  const context=vm.createContext({
   window:desktop?{desktopStudio:edition==='Desktop'?{appUpdate:true}:{}}:{},
   catalog:{nativeHomeAssistant:edition==='HA'},
@@ -20,12 +21,12 @@ function createSettings(edition){
   studioT:value=>value,esc:value=>value,studioHostController:()=>'homey',
   controllerConnections:{homey:{},ha:{title:'Home Assistant',details:()=>true}},
   controllerConnectionStatus:()=> 'Connected',
-  state:{panels:[]},paletteView:()=>'<h2>Palette</h2>',
+  IconLibrary:{all:()=>[]},state:{panels:[]},paletteView:()=>'<h2>Palette</h2>',
   render(){context.html=run('configurationView()');},
  });
  const run=script=>vm.runInContext(script,context);
  run(fs.readFileSync(path.join(__dirname,root,'configuration.js'),'utf8'));
- run('configuration={}');
+ run('configuration={panels:[]}');
  return {context,run};
 }
 
@@ -35,7 +36,7 @@ for(const edition of ['Homey','Desktop','HA']){
   context.render();
   assert.match(context.html,/Vormgeving[\s\S]*Verbindingen[\s\S]*Systeem/);
   const ids=Array.from(context.html.matchAll(/id="configuration-tab-(\w+)" role="tab"/g),match=>match[1]);
-  assert.deepEqual(ids,['colors',...edition==='Desktop'?[]:['icons'],'backgrounds','connections','mqtt',
+  assert.deepEqual(ids,['colors','icons','backgrounds','connections','mqtt',
    ...edition==='Homey'?[]:['dateTime'],...edition==='Desktop'?['appUpdates']:[],'firmware','manage']);
   const tabs=ids.map(value=>({dataset:{value},closest:()=>({querySelectorAll:()=>tabs})}));
   run('managementConfigurationView=()=>""');
@@ -43,6 +44,9 @@ for(const edition of ['Homey','Desktop','HA']){
   assert.equal(context.focus,'#configuration-tab-manage');
   context.keydown({key:'Home',target:{closest:()=>tabs.at(-1)},preventDefault(){}});
   assert.equal(context.focus,'#configuration-tab-colors');
+  context.keydown({key:'ArrowDown',target:{closest:()=>tabs[0]},preventDefault(){}});
+  assert.equal(context.focus,'#configuration-tab-icons');
+  assert.match(context.html,/data-action="custom-icon-choose"/);
  });
  test(edition+' separates the mobile overview, connection status and detail',()=>{
   const {context,run}=createSettings(edition);
@@ -61,3 +65,10 @@ for(const edition of ['Homey','Desktop','HA']){
   assert.match(context.html,/role="tablist"[\s\S]*role="tabpanel"[\s\S]*Palette/);
  });
 }
+
+test('Desktop keeps the same icon tab after connecting Homey',()=>{
+ const {context,run}=createSettings('Desktop');
+ run('configuration.homeyConnection={connected:true};selectSettingsSection("icons")');
+ assert.equal(context.html.match(/id="configuration-tab-icons"/g).length,1);
+ assert.match(context.html,/data-action="custom-icon-choose"/);
+});
