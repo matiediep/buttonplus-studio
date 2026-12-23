@@ -1,9 +1,19 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.384**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.385**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Independent standby and home return in 0.3.385
+
+Physical input updates both clocks. Sleep policy changes and remote wake or
+stay-awake commands update only the standby clock. Page navigation and the
+existing input guards still control the local home deadline. This applies to
+templates and free pages with the existing HOME_RETURN record, without a new
+Studio command or a design change. Run `tests/check-button-toggle.sh` to test
+both timers with simulated time. Confirm on hardware by sending stay-awake
+every 20 seconds on a detail page with a 30-second return interval.
 
 ## 64 pages in 0.3.384
 

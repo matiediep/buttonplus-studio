@@ -6,6 +6,39 @@ int panel_clock_minute(void) { return -1; }
 
 #define SECOND INT64_C(1000000)
 
+// Exercise the supervisor's sleep and return checks with recurring controller commands.
+static void check_independent_timers(void) {
+    uint8_t status[4];
+    panel_sleep_configure(NULL);
+    const unsigned commands[] = {3, 4, 2, 0};
+    for (unsigned i = 0; i < sizeof(commands) / sizeof(commands[0]); ++i) {
+        const unsigned command = commands[i];
+        assert(panel_sleep_control(3, 0));
+        assert(!panel_sleep_tick(0, true, false));
+        panel_home_timer_configure(30, 0);
+        for (int second = 1; second <= 30; ++second) {
+            const int64_t now = second * SECOND;
+            if (second % 10 == 0) assert(panel_sleep_control(command, now));
+            assert(!panel_sleep_tick(now, true, false));
+            assert(panel_home_timer_due(now, true) == (second == 30));
+        }
+        panel_sleep_status(status);
+        assert(!status[1] && status[3] == (command == 4 ? 3 : command));
+    }
+
+    // A real key restarts both timers. A remote wake extends only the sleep deadline.
+    assert(panel_sleep_control(2, 40 * SECOND));
+    assert(!panel_sleep_press(60 * SECOND));
+    assert(panel_sleep_control(4, 80 * SECOND));
+    assert(!panel_home_timer_due(90 * SECOND - 1, true));
+    assert(panel_home_timer_due(90 * SECOND, true));
+    assert(!panel_sleep_tick(380 * SECOND - 1, true, false));
+    assert(panel_sleep_tick(380 * SECOND, true, false));
+    assert(panel_sleep_press(381 * SECOND));
+    assert(!panel_home_timer_due(410 * SECOND, true));
+    assert(panel_home_timer_due(411 * SECOND, true));
+}
+
 int main(void) {
     const uint8_t night[] = {1, 0x28, 0x05, 0xa4, 0x01}; // 22:00–07:00
     const uint8_t both[] = {3, 0x28, 0x05, 0xa4, 0x01};
@@ -114,6 +147,7 @@ int main(void) {
     assert(!panel_sleep_tick(90301 * SECOND, true, false));
     assert(panel_sleep_tick(144010 * SECOND, true, false)); // Next 22:00.
 
+    check_independent_timers();
     for (unsigned minute = 0; minute < 1440; ++minute) {
         const unsigned position = panel_sleep_position(minute);
         assert(position < 9);

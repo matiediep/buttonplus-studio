@@ -641,6 +641,7 @@ async function check() {
       const nav=fixture(), panel=nav.panels[0];
       const [middle,home]=panel.pages;
       panel.startPageId=home.id;
+      panel.homeReturnSeconds=30;
       panel.pages.push(
         {id:'lights',name:'Lights',enabled:true,screen:null,modules:[],templateId:'lights',returnPage:middle.id,
           devices:Pages.lampDevices({kind:'lamp',controls:Pages.defaultLampControls},[{id:'lamp',name:'Deep light',status:'lamp|onoff',
@@ -788,6 +789,16 @@ async function check() {
         await clicks(4,2);
         await clicks(4,1);
         await verify(2,'Home');
+        // Exercise the configured start page from a free page and two template details.
+        for(const [page,button] of [[1,0],[3,3],[4,4]]){
+          await call('P',Buffer.of(page));
+          if(button)await clicks(button,1);
+          for(const second of [0,20,29,30]){
+            const current=await call('h',Buffer.of(second));
+            assert.equal(current[0],second===30?2:page,'home timer on page '+page+' at '+second+'s');
+          }
+          await verify(2,'Home');
+        }
         const compact=fixture();
         const small=compact.panels[0];
         small.count=0;
