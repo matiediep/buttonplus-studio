@@ -327,5 +327,10 @@
     "en": "When choosing a car, the panel preview appears only on the left.",
     "nl": "Bij het kiezen van een auto staat het paneelvoorbeeld alleen links.",
     "fr": "Lors du choix de la voiture, l’aperçu du panneau apparaît uniquement à gauche."
+  },
+  "0.1.777": {
+    "en": "Use up to 64 pages per panel with firmware 0.3.384. Studio sends large designs in smaller parts.",
+    "nl": "Gebruik tot 64 pagina’s per paneel met firmware 0.3.384. Studio verstuurt grote ontwerpen in kleinere delen.",
+    "fr": "Utilisez jusqu’à 64 pages par panneau avec le micrologiciel 0.3.384. Studio transmet les grands projets en plusieurs parties."
   }
 }
