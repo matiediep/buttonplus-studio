@@ -6,6 +6,7 @@ const DesignSupport=(()=>{
   artwork:{label:'Media-afbeelding',firmware:351},
   mqttArtwork:{label:'MQTT-afbeelding',firmware:355},
   buttonLabelPosition:{label:'Labelpositie',firmware:372},
+  verticalAlign:{label:'Verticale tekstuitlijning',firmware:387,verified:{}},
   textFit:{label:'Tekst passend maken',firmware:350},
   sheetLight:{label:'Statuslampje',verified:{homey:'0.1.780',desktop:'0.3.503','home-assistant':'0.1.295'}},
   pinAttention:{label:'Aandachtsmelding',firmware:386,verified:{homey:'0.1.781',desktop:'0.3.504','home-assistant':'0.1.295'}},
@@ -64,6 +65,7 @@ const DesignSupport=(()=>{
   const add=(id,name,index)=>{if(!found.has(id))found.set(id,{id,name,index});};
   const inspect=(item,name,index)=>{
    if(item?.type==='artwork')add(item.preference==='mqtt'?'mqttArtwork':'artwork',name,index);
+   if(item?.verticalAlign && item.verticalAlign!=='middle')add('verticalAlign',name,index);
    if(item?.textFit||item?.labelFit)add('textFit',name,index);
   };
   const screen=s=>list(panel?display.elements(state,s):s?.elements).forEach((item,i)=>inspect(item,s?.name,i+1));

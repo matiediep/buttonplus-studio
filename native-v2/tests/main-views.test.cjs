@@ -41,8 +41,8 @@ test('shared objects encode an explicit little-endian visibility mask', () => {
 });
 if(process.argv[2]) {
     const fs=require('node:fs'),dir=process.argv[2];
-    fs.writeFileSync(`${dir}/fonts.bin`,encode(1,{objects:[{...object(),fontFamily:'roboto',size:20},{...object(2),fontFamily:'roboto-condensed',size:32,valueId:42}]}));
     const {encodeMain}=require('../../homey-app/lib/native/encode-views');
+    fs.writeFileSync(`${dir}/fonts.bin`,encodeMain(1,{objects:[{...object(),fontFamily:'roboto',verticalAlign:'top',size:20},{...object(2),fontFamily:'roboto-condensed',verticalAlign:'bottom',size:32,valueId:42}]}));
     const clock={...object(),valueId:42,clockBlink:true,text:'12:45',underline:true,textAlign:'center'};
     assert.equal(encodeObject(clock)[1] & 7, 6);
     assert.throws(()=>encodeObject({...clock,valueId:undefined}));

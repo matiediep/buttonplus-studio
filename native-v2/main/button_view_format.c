@@ -1,5 +1,6 @@
 #include "button_view_format.h"
 #include "texture_cache.h"
+#include "font_fit.h"
 #include <string.h>
 
 enum { VIEW_SCHEMA = 1, VIEW_LABEL_BYTES = 24, VIEW_LIVE_FRONT = 3 };
@@ -75,11 +76,16 @@ bool button_view_format_read_object(const uint8_t **cursor, const uint8_t *end, 
         return false;
     const bool scaled = p[0] & SHARED_SCALE_FLAG;
     const bool custom_font = p[0] & 0x10;
+    const bool horizontal = object->text_alignment != 0;
     p += 9;
     if (custom_font) {
-        if (p == end || *p < 1 || *p > 3 ||
+        if (p == end || *p < 1 || *p > 11 ||
             (object->type != VIEW_OBJECT_TEXT && object->type != VIEW_OBJECT_BOUND_TEXT && object->type != VIEW_OBJECT_MEDIA_MAP)) return false;
-        object->font_family = *p++;
+        // The optional font byte carries vertical placement above its two family bits.
+        const unsigned vertical = *p & ~3u;
+        if (vertical && object->type == VIEW_OBJECT_MEDIA_MAP) return false;
+        object->font_family = *p++ & 3;
+        if (vertical) object->text_alignment = vertical | (object->text_alignment ? object->text_alignment : FONT_ALIGN_CENTER);
     }
     uint32_t unused_references = 0;
     switch (object->type) {
@@ -95,7 +101,7 @@ bool button_view_format_read_object(const uint8_t **cursor, const uint8_t *end, 
             __attribute__((fallthrough));
         case VIEW_OBJECT_TEXT:
             if (!read_text(&p, end, object->text, false,&object->text_fit)) return false;
-            if (object->text_alignment && !object->value_id && !inline_icon && !object->text_fit) return false;
+            if (horizontal && !object->value_id && !inline_icon && !object->text_fit) return false;
             if (values && shared_value_get(object->value_id))
                 strlcpy(object->text, shared_value_get(object->value_id), sizeof(object->text));
             break;

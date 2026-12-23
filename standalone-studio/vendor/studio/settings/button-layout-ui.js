@@ -300,12 +300,12 @@ function freeButtonEditorCanvas(module,side) {
    </div>`).join('')}${screenDragGuidesHTML()}</div>`;
 }
 
-/** Keep horizontal placement separate from font and line fitting on either canvas. */
+/** Keep text placement separate from font and line fitting on either canvas. */
 function textObjectSections(object,field,{target,typography,color}) {
  return [
   ['settings','Tekst',`<label class="field"><span>${studioT('Tekst')}</span><textarea rows="2" ${field('text')}>${esc(object.text)}</textarea></label>`],
   ['text','Tekstopmaak',typography],
-  ['alignment','Tekstuitlijning',readingAlignmentField(object.textAlign||(target==='text-icon'?'left':'center'),field('textAlign'))+
+  ['alignment','Tekstuitlijning',readingAlignmentField(object,target==='text-icon'?'left':'center',field)+
    (target!=='text-icon'&&!object.textFit&&!object.textIcon?`<small>${studioT('Links of rechts schakelt ook Meerdere regels in.')}</small>`:'')],
   ['icon','Icoon',objectTextIconFields(object,target,field,{screen:true})],
   ['color','Kleur',color]
@@ -335,7 +335,7 @@ function freeSelectedFields(object,index) {
  }):object.type==='value'?[
   ...freeMeasurementFields(object,index,field,capability),
   ['text','Tekstopmaak',typography],
-  ['alignment','Tekstuitlijning',readingAlignmentField(object.textAlign||'center',field('textAlign'))],
+  ['alignment','Tekstuitlijning',readingAlignmentField(object,'center',field)],
   ['icon','Icoon',valueIconFields(object,true,{screen:true,target:`free-value-icon-${index}`,field})],
   ['color','Kleur',color+colorScaleFields(object,capability,{includeIcon:false,selected:true})]
  ]:object.type==='icon'?iconObjectSections(object,field,{
@@ -585,6 +585,7 @@ function applyButtonLayoutInput(input) {
   if(key==='text')applyTextBreak(input,object,index);
   object[key] = key==='size' ? (input.value ? Number(input.value) : 'auto') :
    key==='decimals' ? (input.value==='none'?null:Number(input.value)) : key==='radius' ? Number(input.value) : input.value;
+  if(key==='verticalAlign'&&object[key]!=='middle')DesignAdvice.adding('verticalAlign');
   if(key==='textAlign'&&ensureButtonTextFit(object)){
    redrawEditorAt(`[data-layout-object="${index}"][data-object-field="textAlign"]`);
    return true;

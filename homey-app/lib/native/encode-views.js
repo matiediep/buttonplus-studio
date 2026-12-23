@@ -47,6 +47,14 @@ function assetId(catalog, name) {
     return Buffer.of(id);
 }
 
+// Zero keeps old layouts byte-identical. Code 3 is reserved.
+function verticalCode(object, text) {
+    const value = object.verticalAlign;
+    if (value === undefined) return 0;
+    assert(text && ['middle','top','bottom'].includes(value), 'Ongeldige tekstuitlijning.');
+    return value === 'top' ? 1 : value === 'bottom' ? 2 : 0;
+}
+
 const textAlignmentCodes = new Map([['left',1],['center',2],['right',3]]);
 
 function textAlignmentBits(object, allowsAlignment, defaultAlign) {
@@ -93,7 +101,7 @@ function encodeObject(object, defaultFont) {
         content = Buffer.concat([content,encodeTextIcon(object)]);
     }
     const text = kind===1 || (kind===5 && (object.fallback?.mode==='text' || object.options.some(choice=>choice.mode==='text')));
-    const font = fontCode(object, text ? defaultFont : 'inter');
+    const font = fontCode(object, text ? defaultFont : 'inter') | (verticalCode(object, kind===1) << 2);
     if (font) { wireKind |= 0x10; content = Buffer.concat([Buffer.of(font),content]); }
     const scale = encodeColorScale(object, rgb);
     if (scale) {
@@ -202,7 +210,7 @@ function encodeMainObject(o) {
     const header = Buffer.alloc(15);
     header[0] = o.id; header[1] = type;
     [x,y,width,height,size].forEach((n,i) => header.writeUInt16LE(n, 2+2*i));
-    header.writeUInt16LE(size | (fontCode(o) << 14),10);
+    header.writeUInt16LE(size | (verticalCode(o, type===1) << 10) | (fontCode(o) << 14),10);
     rgb(o.color).copy(header,12);
     let content;
     if(type===0){

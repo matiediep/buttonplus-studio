@@ -11,7 +11,8 @@ typedef struct {
 } font_rect;
 
 typedef enum {
-    FONT_ALIGN_DEFAULT = 0, FONT_ALIGN_LEFT, FONT_ALIGN_CENTER, FONT_ALIGN_RIGHT
+    FONT_ALIGN_DEFAULT = 0, FONT_ALIGN_LEFT, FONT_ALIGN_CENTER, FONT_ALIGN_RIGHT,
+    FONT_HORIZONTAL_MASK = 3, FONT_ALIGN_TOP = 4, FONT_ALIGN_BOTTOM = 8
 } font_alignment;
 
 font_rect font_rect_union(font_rect a, font_rect b);

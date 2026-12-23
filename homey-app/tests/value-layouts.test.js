@@ -67,6 +67,23 @@ for(const [name,root] of [['Homey','..'],['Desktop','../../standalone-studio/ven
  const {validateState}=require(root+'/lib/StudioCompiler');
  const {compileDesign}=require(root+'/lib/native/CompileDesign');
 
+ test(name+' gates vertical placement for static text and live values without changing centred designs',async()=>{
+  for(const field of [{type:'text',text:'Keuken'},{type:'value',source:room.value}]){
+   const item={...field,x:1,y:1,width:70,boxHeight:80,fontPixels:20,color:'#FFFFFF'};
+   const state=design([{id:'s',name:'Test',elements:[item]}]);
+   const compile=firmware=>compileDesign(state,'p',{info:{...hardware.info,firmware}});
+   const old=await compile('0.3.386');
+   item.verticalAlign='middle';
+   assert.deepEqual((await compile('0.3.386')).wire,old.wire);
+   item.verticalAlign='bottom';
+   validateState(state);
+   await assert.rejects(compile('0.3.386'),/0\.3\.387/);
+   assert.notDeepEqual((await compile('0.3.387')).wire,old.wire);
+   item.verticalAlign='invalid';
+   assert.throws(()=>validateState(state),/tekstuitlijning/);
+  }
+ });
+
  test(name+' proposes layouts by capability and suggests a neutral layout for ambiguous percentages',()=>{
   assert.equal(L.recommend(room.capability),'temperature');
   assert.equal(L.recommend(source('custom','°F',68).capability),'temperature');

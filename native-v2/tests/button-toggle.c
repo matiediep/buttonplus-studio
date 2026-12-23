@@ -344,6 +344,7 @@ int main(int argc,char **argv) {
     const button_view *font_view=button_views_get(3);assert(font_view && font_view->type==VIEW_FREE);
     const uint8_t *font_cursor=button_views_objects(font_view);view_object font_object;
     assert(button_views_next_object(font_view, &font_cursor,&font_object) && font_object.font_family==1 && font_object.size==18);
+    assert(font_object.text_alignment==(FONT_ALIGN_CENTER|FONT_ALIGN_TOP));
     assert(button_views_next_object(font_view, &font_cursor,&font_object) && font_object.font_family==3 && font_object.size==32);
     for(size_t i=0;i<fonts.size;++i)assert(button_views_save(fonts.data,i,2)==ESP_ERR_INVALID_ARG);
     // A single card follows the actual side on sparse bars, retaining its text and icon dimensions.
@@ -360,7 +361,7 @@ int main(int argc,char **argv) {
         view_object part;
         assert(button_views_next_object(face,&cursor,&part) && part.x==(side?121:7) && part.width==32);
         assert(button_views_next_object(face,&cursor,&part) && part.x==(side?5:45) && part.size==23);
-        assert(part.text_alignment==(side?FONT_ALIGN_RIGHT:FONT_ALIGN_LEFT) && !strcmp(part.text,"Sonos"));
+        assert(part.text_alignment==((side?FONT_ALIGN_RIGHT:FONT_ALIGN_LEFT)|FONT_ALIGN_BOTTOM) && !strcmp(part.text,"Sonos"));
     }
     button_views_show_context(NULL,0,0,0,0,-1);
     const blob many=load(dir,"many-objects.bin");

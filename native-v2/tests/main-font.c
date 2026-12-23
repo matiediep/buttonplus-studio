@@ -303,12 +303,32 @@ static void check_row_baseline(const unsigned char *font) {
     }
 }
 
+// Compare the entire fitted block for all nine placements on both font families.
+static void check_vertical_alignment(const unsigned char *font) {
+    for (unsigned lines=1; lines<=2; ++lines) {
+        for (unsigned h=1; h<=3; ++h) {
+            font_rect bounds[3];
+            for (unsigned v=0; v<3; ++v) {
+                font_mask block={0};
+                assert(font_fit_layout(&block,font,lines==1?"Test":"Test\nTest",120,80,20,h|(v<<2),9)==0);
+                bounds[v]=block.ink;
+                font_mask_release(&block);
+            }
+            assert(bounds[1].left==bounds[2].left && bounds[0].right==bounds[1].right);
+            assert(bounds[0].top-bounds[1].top==40-10*(int)lines);
+            assert(bounds[2].bottom-bounds[0].bottom==40-10*(int)lines);
+            assert(h==1 ? bounds[0].left<5 : h==2 ? bounds[0].left>30 && bounds[0].right<90 : bounds[0].right>115);
+        }
+    }
+}
+
 int main(int argc,char **argv) {
     assert(argc==3);FILE *f=fopen(argv[1],"rb");assert(f);
     fseek(f,0,SEEK_END);long n=ftell(f);rewind(f);unsigned char *font=malloc(n);assert(font);
     assert(fread(font,1,n,f)==(size_t)n);fclose(f);
     char text[97];memset(text,'i',96);text[96]=0;
     check_row_baseline(font);
+    check_vertical_alignment(font);
     font_mask mask={0};
     assert(font_fit_render_size(&mask,font,text,320,240,0)==0);
     assert(mask.alpha && mask.ink.right<=320 && mask.ink.bottom<=240);
@@ -349,6 +369,7 @@ int main(int argc,char **argv) {
     fclose(f);
     font_fit_use_hints(font, hint_data, hint_size);
     check_row_baseline(font);
+    check_vertical_alignment(font);
     assert(font_fit_render_size_left(&hinted, font, "Woonkamer", 106, 26, 16) == 0);
     assert(hinted.pixel_height == baseline.pixel_height && hinted.ink.left == baseline.ink.left);
     assert(memcmp(baseline.alpha, hinted.alpha, 106 * 26));

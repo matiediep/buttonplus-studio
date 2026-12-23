@@ -2326,6 +2326,8 @@ for(const edition of editions){
     const html=String(fields);
     assert.match(html,/Tekstopmaak[\s\S]*alignment,Tekstuitlijning/);
     assert.ok(html.includes(attr+'="textAlign"'));
+    assert.ok(html.includes(attr+'="verticalAlign"'));
+    assert.match(html,/Verticaal.*?[^]*BovenMidden\*Onder/);
     assert.ok(html.includes(({left:'Links',center:'Midden',right:'Rechts'})[textAlign||fallback]+'*'));
    }
    ui.ensureButtonTextFit(text);

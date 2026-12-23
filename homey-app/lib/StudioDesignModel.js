@@ -238,7 +238,7 @@ function validateState(state) {
            Number.isInteger(choice.imageId)&&choice.imageId>=128&&choice.imageId<=159));
         required(!error,error);
       }
-      if (e.type === 'value' || e.type === 'text') required(DisplayModel.validTextAlignment(e.textAlign),'Ongeldige tekstuitlijning.');
+      if (e.type === 'value' || e.type === 'text') required(DisplayModel.validTextAlignment(e.textAlign)&&DisplayModel.validVerticalAlignment(e.verticalAlign),'Ongeldige tekstuitlijning.');
       if (e.type === 'value') required(typeof e.source === 'string' && e.source.includes('|'), 'Selecteer een echte Homey-gegevensbron bij iedere waarde.');
       if(e.type==='value'&&MqttModel.isMqtt(e.source)){
         const config=MqttModel.decode(e.source),error=MqttModel.check(config);required(!error,error);

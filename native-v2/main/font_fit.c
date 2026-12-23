@@ -186,6 +186,13 @@ static int collect_glyphs(const stbtt_fontinfo *font,const char *text,glyph glyp
 
 }
 
+// Keep the legacy centre rounding for oversized rows and align only spare space.
+static int block_top(int space, font_alignment alignment) {
+    if (space > 0 && (alignment & FONT_ALIGN_TOP)) return 0;
+    if (space > 0 && (alignment & FONT_ALIGN_BOTTOM)) return space;
+    return space / 2;
+}
+
 static int render(font_mask *mask, const unsigned char *ttf, const char *text,
                   unsigned width, unsigned height, unsigned max_size, font_alignment alignment, bool exact, uint16_t hidden_glyphs, bool scroll, bool fixed_baseline) {
     *mask = (font_mask){0};
@@ -234,7 +241,7 @@ static int render(font_mask *mask, const unsigned char *ttf, const char *text,
         if (fit.right - fit.left > 8192) return -1;
         fit_width = fit.right - fit.left;
         width = fit_width + 4;
-        alignment = FONT_ALIGN_LEFT;
+        alignment = (alignment & ~FONT_HORIZONTAL_MASK) | FONT_ALIGN_LEFT;
     }
     uint8_t *alpha = font_alloc(width * height, &memory);
     if (!alpha) return -1;
@@ -243,16 +250,16 @@ static int render(font_mask *mask, const unsigned char *ttf, const char *text,
     const int inset = (width - fit_width) / 2;
     const int ink_width = fit.right - fit.left;
     int left = ((int)width - ink_width) / 2;
-    if (alignment == FONT_ALIGN_LEFT) left = inset;
-    if (alignment == FONT_ALIGN_RIGHT) left = (int)width - inset - ink_width;
+    if ((alignment & FONT_HORIZONTAL_MASK) == FONT_ALIGN_LEFT) left = inset;
+    if ((alignment & FONT_HORIZONTAL_MASK) == FONT_ALIGN_RIGHT) left = (int)width - inset - ink_width;
     left -= fit.left;
-    int top = ((int)height - (fit.bottom - fit.top)) / 2 - fit.top;
+    int top = block_top((int)height - (fit.bottom - fit.top),alignment) - fit.top;
     // Anchor exact rows to font metrics. Keep hinting and protect tight legacy boxes.
     if(fixed_baseline || (exact && fit.bottom-fit.top<=(int)height)) {
         int ascent;
         stbtt_GetFontVMetrics(&font,&ascent,NULL,NULL);
         const int space=(int)height-(int)size;
-        top=(space-(space<0 && space%2))/2+(int)(ascent*scale+0.5f);
+        top=block_top(space-(space<0 && space%2),alignment)+(int)(ascent*scale+0.5f);
         if(!fixed_baseline) {
             if(top+fit.top<0)top=-fit.top;
             if(top+fit.bottom>(int)height)top=(int)height-fit.bottom;
@@ -582,7 +589,7 @@ int font_fit_layout(font_mask *mask,const unsigned char *ttf,const char *text,un
     if(!alpha)return -1;
     memset(alpha,0,width*height);
     *mask=(font_mask){width,height,size,alpha,memory.peak,{0}};
-    unsigned y=(height-size*rows.count)/2;
+    unsigned y=block_top((int)height-(int)(size*rows.count),alignment);
     for(unsigned i=0;i<rows.count;++i,y+=size) {
         const size_t n=rows.length[i];
         memcpy(scratch,text+rows.start[i],n);
