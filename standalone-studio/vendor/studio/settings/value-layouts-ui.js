@@ -61,6 +61,71 @@ function valueLayoutObjects() {
  return objects;
 }
 
+// Keep presentation choices local to the picker. The design stores ordinary value rules.
+function statusPresentation(){
+ const session=valueLayoutSession;
+ if(session.id!=='status'||session.choice.capability.type!=='boolean')return null;
+ if(!session.status){
+  const [,glyph,caption]=ValueLayouts.elements('status',session.choice,{},studioT);
+  const rows=[true,false].map(active=>{
+   const value=String(active),label=studioT(active?'Aan':'Uit');
+   const face=glyph.nativeMedia.options.find(option=>option.value===value);
+   const original=caption.nativeMedia.options.find(option=>option.value===value).text;
+   return {value,label,original,text:original,icon:face.icon,color:face.color};
+  });
+  session.status={mode:'default',rows,withIcons:true};
+ }
+ return session.status;
+}
+
+// Translate presets without touching the actual source value or custom text.
+function statusCaption(row,mode){
+ if(mode==='custom')return DisplayModel.iconValueKey(row.text.trim());
+ if(mode==='yes')return studioT(row.value==='true'?'Ja':'Nee');
+ return mode==='switch'?row.label:row.original;
+}
+
+// Enforce the panel's text limits in both the preview and the insert action.
+function validStatusText(status){
+ return status?.mode!=='custom'||status.rows.every(row=>statusCaption(row,status.mode));
+}
+
+// Use the existing true/false mappings, retaining the title, unknown state and optional battery.
+function applyStatusPresentation(objects,status){
+ const [title,glyph,caption,...extra]=objects;
+ for(const row of status.rows){
+  glyph.nativeMedia.options.find(option=>option.value===row.value).icon=row.icon;
+  caption.nativeMedia.options.find(option=>option.value===row.value).text=statusCaption(row,status.mode)||'—';
+ }
+ if(status.mode==='icons'){
+  glyph.x=(100-glyph.width)/2;
+  return [title,glyph,...extra];
+ }
+ if(!status.withIcons){
+  Object.assign(caption,{x:title.x,width:title.width,textAlign:'center'});
+  return [title,caption,...extra];
+ }
+ return objects;
+}
+
+// Present both states together, including the source-specific defaults for locks and contacts.
+function statusFields(status){
+ const {mode,rows,withIcons}=status;
+ const modes=[['default',rows.map(row=>row.original).join(' / ')]];
+ if(rows.some(row=>row.original!==row.label))modes.push(['switch',rows.map(row=>row.label).join(' / ')]);
+ modes.push(['yes',studioT('Ja')+' / '+studioT('Nee')],['custom',studioT('Eigen tekst')],['icons',studioT('Alleen iconen')]);
+ const icons=mode==='icons'||withIcons;
+ return `<label class="field"><span>${studioT('Weergave')}</span><select data-status-mode>
+  ${modes.map(([id,label])=>actionOption(id,label,mode)).join('')}</select></label>
+  ${mode==='icons'?'':`<label class="toggleline"><input type="checkbox" data-status-icons ${withIcons?'checked':''}>${studioT('Icoon naast de tekst')}</label>`}
+  ${icons||mode==='custom'?`<div class="status-choices">${rows.map(row=>`<fieldset class="field">
+   <legend>${esc(row.label)}</legend>
+   ${mode==='custom'?`<input type="text" maxlength="48" required data-status-text="${row.value}" aria-label="${esc(studioT('Tekst')+' · '+row.label)}" value="${esc(row.text)}">`:''}
+   ${icons?`<button type="button" aria-haspopup="dialog" data-status-icon="${row.value}">${iconImage(row.icon,row.color)} ${studioT('Icoon wijzigen')}</button>`:''}
+  </fieldset>`).join('')}</div>`:''}
+  <p class="error" data-status-error role="alert" hidden>${studioT('Vul voor beide standen een geldige tekst in (maximaal 48 bytes per tekst).')}</p>`;
+}
+
 // Build a template without changing the saved design.
 function draftValueLayout() {
  const {id,choice,settings,icon,battery,showBattery,batteryBands,barAppearance}=valueLayoutSession;
@@ -75,8 +140,10 @@ function draftValueLayout() {
   const sources=Object.fromEntries(fields.map(field=>[field.key,field.value]));
   return ValueLayouts.elements(id,primary.value,{...settings,icon,sources},studioT);
  }
- return ValueLayouts.elements(id,choice,{...settings,icon,batteryBands,barAppearance,
+ const status=statusPresentation();
+ const objects=ValueLayouts.elements(id,choice,{...settings,icon:status?undefined:icon,batteryBands,barAppearance,
   battery:showBattery&&id!=='battery'?battery:null},studioT);
+ return status?applyStatusPresentation(objects,status):objects;
 }
 
 function valueLayoutBands(kind) {
@@ -145,7 +212,14 @@ function renderValueLayoutPreview() {
  }
  const validBarColors=id!=='level-bars'||(!checkStudioColorScale(valueLayoutSession.barAppearance?.colorScale)&&
   !$('#value-layout-picker .value-color-scale :invalid'));
- const enabled=!templateMessage&&validPower&&(!batteryError||validBattery)&&validTraffic&&validBarColors&&(!hasLimits||Number.isFinite(min)&&Number.isFinite(max)&&min<max)
+ const status=statusPresentation();
+ const validStatus=validStatusText(status);
+ if(status){
+  $('[data-status-error]').hidden=validStatus;
+  if(status.mode==='custom')for(const row of status.rows)
+   $(`[data-status-text="${row.value}"]`).setAttribute('aria-invalid',String(!statusCaption(row,status.mode)));
+ }
+ const enabled=validStatus&&!templateMessage&&validPower&&(!batteryError||validBattery)&&validTraffic&&validBarColors&&(!hasLimits||Number.isFinite(min)&&Number.isFinite(max)&&min<max)
   && (id!=='countdown'||max===null||Number.isFinite(max)&&max>0)
   && (id!=='volume-ruler'||Number.isFinite(marker)&&marker>=min&&marker<=max);
  const preview=$('#value-layout-preview');
@@ -156,6 +230,13 @@ function renderValueLayoutPreview() {
   const readExample=({source})=>inputs.get(source);
   preview.innerHTML=ValueLayouts.elements(id,example,{icon:valueLayoutSession.icon,sources},studioT)
    .map(element=>elementHTML(element,null,true,readExample)).join('');
+ }else if(status?.sample!==undefined){
+  const sample={...choice.capability,value:status.sample};
+  preview.innerHTML=valueLayoutObjects().map(element=>elementHTML(element,null,true,
+   item=>item.source===choice.value?sample:capabilityFor(item))).join('');
+  // A live refresh must not overwrite the simulated state.
+  for(const node of preview.querySelectorAll('[data-preview-source]'))
+   if(node.dataset.previewSource===choice.value)node.removeAttribute('data-preview-source');
  }else preview.innerHTML=valueLayoutObjects().map(element=>elementHTML(element)).join('');
  preview.setAttribute('aria-label',studioT(showExample?'Voorbeeld met voorbeeldwaarden':'Voorbeeld hoofdscherm'));
  const exampleLabel=$('[data-energy-flow-example]');
@@ -165,7 +246,7 @@ function renderValueLayoutPreview() {
 
 function renderValueLayouts() {
  const {choice,id,settings,icon,battery,showBattery}=valueLayoutSession,c=choice.capability;
- const {recommended}=valueLayoutSession;
+ const {recommended}=valueLayoutSession,status=statusPresentation();
  const limits={...ValueLayouts.defaults(id,c),...settings};
  const bounded=id==='countdown'||ValueLayouts.isMeterLayout(id);
  const barAppearance=id==='level-bars'?(valueLayoutSession.barAppearance??={colorScale:ValueLayouts.barColorScale(),color:'#65D9D1'}):null;
@@ -229,7 +310,10 @@ function renderValueLayouts() {
   <button type="button" data-value-layout-close aria-label="${studioT('Venster sluiten')}">✕</button></div>
  <div class="modalbody value-layout-body">
   <div class="date-time-template value-layout-preview-wrapper"><div id="value-layout-preview" class="date-time-template-lcd firmware-display" role="img"
-    aria-label="${studioT('Voorbeeld hoofdscherm')}"></div>${id==='energy-flow'?`<p data-energy-flow-example hidden>${studioT('Voorbeeldwaarden')}</p>`:''}</div>
+    aria-label="${studioT('Voorbeeld hoofdscherm')}"></div>
+   ${status?`<label class="field status-sample"><span>${studioT('Voorbeeld')}</span><select data-status-sample>
+    ${actionOption('',studioT('Actuele bronwaarde'),String(status.sample??''))}
+    ${status.rows.map(row=>actionOption(row.value,row.label,String(status.sample))).join('')}</select></label>`:''}${id==='energy-flow'?`<p data-energy-flow-example hidden>${studioT('Voorbeeldwaarden')}</p>`:''}</div>
   <div class="value-layout-fields">
    ${formats?`<label class="field"><span>${studioT('Indeling')}</span><select data-value-layout-kind>
     ${actionOption(choice.local,studioT(choice.local==='date'?'Datum':'Tijd'),id)}${actionOption('plain',studioT('Alleen waarde'),id)}
@@ -239,7 +323,7 @@ function renderValueLayouts() {
    </select></label>`:`<label class="field"><span>${studioT('Indeling')}</span><select data-value-layout-kind>
     ${renderValueLayoutOptions(c,recommended,id)}
    </select></label>`}
-   ${template?templateFields():traffic?trafficFields():id==='power'?bandFields('power'):id==='battery'||id==='plain'?'':iconField()}
+   ${status?statusFields(status):template?templateFields():traffic?trafficFields():id==='power'?bandFields('power'):id==='battery'||id==='plain'?'':iconField()}
    ${['energy-flow','now-playing'].includes(id)?iconField():''}
    ${id==='air-quality'?`<div class="value-layout-limits">
     ${(settings?.thresholds||[800,1000,1400]).map((threshold,i)=>`<label class="field"><span>${studioT('Grens ⟦0⟧ (ppm)',{0:i+1})}</span>
@@ -283,6 +367,7 @@ function setTrafficRow(index,fields) {
 
 function insertValueLayout() {
  if(valueLayoutSession?.editor!==editor||!deviceTemplateValid())return;
+ if(valueLayoutSession.id==='status'&&!validStatusText(valueLayoutSession.status))return;
  const objects=valueLayoutObjects(),items=editor.item.elements;
  const total=items.filter(entry=>!entry.allScreens).length+objects.length+(editor.item.backgroundId||editor.item.background?1:0);
  if(total>40){
@@ -298,12 +383,21 @@ function insertValueLayout() {
 }
 
 document.addEventListener('click',async event=>{
- const button=event.target.closest('[data-open-value-layouts],[data-value-layout-close],[data-value-layout-icon],[data-value-layout-reset-icon],[data-value-band-icon],#add-value-layout');
+ const button=event.target.closest('[data-open-value-layouts],[data-value-layout-close],[data-status-icon],[data-value-layout-icon],[data-value-layout-reset-icon],[data-value-band-icon],#add-value-layout');
  if(!button||button.disabled)return;
  if(button.hasAttribute('data-open-value-layouts')){
   await openWithEditorCatalogue(button,()=>pickLayoutSource(button,openValueLayouts));
  }else if(button.hasAttribute('data-value-layout-close'))$('#value-layout-picker').close();
- else if(button.hasAttribute('data-value-layout-icon')){
+ else if(button.hasAttribute('data-status-icon')){
+  const session=valueLayoutSession,status=statusPresentation();
+  const row=status.rows.find(entry=>entry.value===button.dataset.statusIcon);
+  openIconPicker('value-layout-icon',icon=>{
+   if(valueLayoutSession!==session||session.editor!==editor||statusPresentation()!==status)return;
+   row.icon=icon;
+   renderValueLayouts();
+   $(`[data-status-icon="${row.value}"]`)?.focus();
+  });
+ }else if(button.hasAttribute('data-value-layout-icon')){
   const session=valueLayoutSession;
   openIconPicker('value-layout-icon',icon=>{
    if(valueLayoutSession!==session||session.editor!==editor)return;
@@ -324,6 +418,19 @@ document.addEventListener('click',async event=>{
 });
 
 document.addEventListener('change',event=>{
+ if(event.target.matches('[data-status-sample]')){
+  statusPresentation().sample=event.target.value===''?undefined:event.target.value==='true';
+  renderValueLayoutPreview();
+  return;
+ }
+ if(event.target.matches('[data-status-mode],[data-status-icons]')){
+  const status=statusPresentation(),mode=event.target.matches('[data-status-mode]');
+  if(mode)status.mode=event.target.value;
+  else status.withIcons=event.target.checked;
+  renderValueLayouts();
+  $(mode?'[data-status-mode]':'[data-status-icons]').focus();
+  return;
+ }
  const source=event.target.dataset.deviceTemplateSource,reverse=event.target.dataset.deviceTemplateReverse;
  if(source||reverse){
   const settings=valueLayoutSession.settings??={};
@@ -383,6 +490,12 @@ document.addEventListener('change',event=>{
 });
 
 document.addEventListener('input',event=>{
+ if(event.target.matches('[data-status-text]')){
+  const row=statusPresentation().rows.find(entry=>entry.value===event.target.dataset.statusText);
+  row.text=event.target.value;
+  renderValueLayoutPreview();
+  return;
+ }
  if(event.target.matches('[data-device-template-threshold]')){
   const settings=valueLayoutSession.settings??={};
   (settings.thresholds??=[800,1000,1400])[Number(event.target.dataset.deviceTemplateThreshold)]=event.target.valueAsNumber;

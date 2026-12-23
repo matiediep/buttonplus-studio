@@ -1,4 +1,7 @@
 {
+  "Vul voor beide standen een geldige tekst in (maximaal 48 bytes per tekst).": true,
+  "Icoon naast de tekst": true,
+  "Alleen iconen": true,
   "Kort": true,
   "Laaddetails": true,
   "Voorverwarmen": true,

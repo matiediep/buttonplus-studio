@@ -1,5 +1,8 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Vul voor beide standen een geldige tekst in (maximaal 48 bytes per tekst).": ["Enter valid text for both states (up to 48 bytes each).", "Saisissez un texte valide pour chaque état (48 octets maximum par texte).", "Für beide Zustände gültigen Text eingeben (jeweils maximal 48 Byte).", "Escribe un texto válido para cada estado (máximo 48 bytes por texto)."],
+  "Icoon naast de tekst": ["Icon beside text", "Icône à côté du texte", "Symbol neben dem Text", "Icono junto al texto"],
+  "Alleen iconen": ["Icons only", "Icônes uniquement", "Nur Symbole", "Solo iconos"],
   "Kort": ["Short","Court","Kurz","Corto"],
   "Laaddetails": ["Charge details","Détails charge","Ladedetails","Datos de carga"],
   "Voorverwarmen": ["Preheat","Préchauffer","Vorheizen","Precalentar"],
@@ -2359,8 +2362,8 @@ const StudioMessages = {
   "Aan": [
     "On",
     "Activé",
-    "am",
-    "On"
+    "Ein",
+    "Encendido"
   ],
   "Aan / uit": [
     "Power",
@@ -3839,7 +3842,7 @@ const StudioMessages = {
   "Vul per regel de exacte tekst of code van de bron in en kies een icoon.": ["Enter the exact source text or code on each row and choose an icon.", "Saisissez le texte ou le code exact de la source pour chaque ligne et choisissez une icône.", "Geben Sie den genauen Quelltext oder Code in jeder Zeile ein und wählen Sie ein Symbol aus.", "Introduzca el texto o código fuente exactos en cada fila y elija un icono."],
   "Weergave per waarde": ["Appearance by value", "Affichage par valeur", "Aussehen nach Wert", "Apariencia por valor"],
   "Niets tonen": ["Hide", "Ne rien afficher", "Hüllen", "Escóndete"],
-  "Eigen tekst": ["Custom text", "Texte personnalisé", "Zolltarif", "Texto personalizado"],
+  "Eigen tekst": ["Custom text", "Texte personnalisé", "Eigener Text", "Texto personalizado"],
   "Leeg laat de bronwaarde zien": ["Leave empty to show the source value", "Laissez vide pour afficher la valeur source", "Leer lassen, um den Quellwert anzuzeigen", "Dejar vacío para mostrar el valor fuente"],
   "Overige waarden": ["Other values", "Autres valeurs", "Sonstige Werte", "Otros valores"],
   "Vul per regel de exacte tekst of code van de bron in en kies de weergave.": ["Enter the exact source text or code for each rule and choose what to show.", "Saisissez le texte ou le code exact de la source et choisissez quoi afficher pour chaque règle.", "Geben Sie den genauen Quelltext oder Code für jede Regel ein und wählen Sie aus, was angezeigt werden soll.", "Introduzca el texto o código fuente exacto para cada regla y elija qué mostrar."],
@@ -6605,8 +6608,8 @@ const StudioMessages = {
   "Uit": [
     "Off",
     "Désactivé",
-    "Ausgeschaltet",
-    "Fuera."
+    "Aus",
+    "Apagado"
   ],
   "Uiterlijk en helderheid": [
     "Appearance and brightness",
@@ -7808,8 +7811,8 @@ const StudioMessages = {
   "Kies een Flow…": ["Choose a Flow…","Choisir un Flow…","Wählen Sie einen Flow…","Elige un Flujo…"],
   "Voeg dit hoofdscherm toe aan een paneel om paginawissels te testen.": ["Add this main screen to a panel to test page changes.","Ajoutez cet écran principal à un panneau pour tester les changements de page.","Fügen Sie diesen Hauptbildschirm zu einem Panel hinzu, um Seitenänderungen zu testen.","Añadir esta pantalla principal a un panel para probar cambios de página."],
   "Lettertype": ["Font","Police","Schriftzug","Fuente"],
-  "Ja": ["Yes","Oui","Ja","Sí."],
-  "Nee": ["No","Non","Nein","No."],
+  "Ja": ["Yes","Oui","Ja","Sí"],
+  "Nee": ["No","Non","Nein","No"],
   "Knopactie": ["Button action","Action du bouton","Tastenaktion","Acción del botón"],
   "Tekst en iconen op het knopscherm laten mee oplichten": ["Highlight text and icons on the button display","Mettre en évidence le texte et les icônes de l’écran du bouton","Markieren Sie Text und Symbole auf dem Button Display","Destacar texto e iconos en la pantalla del botón"],
   "Ook het label en tekst-iconen krijgen 0,6 seconde de highlightkleur. Vereist paneelfirmware 0.3.119 of nieuwer.": ["The label and inline icons also use the highlight colour for 0.6 seconds. Requires panel firmware 0.3.119 or later.","Le libellé et les icônes intégrées utilisent aussi cette couleur pendant 0,6 seconde. Nécessite le firmware 0.3.119 ou ultérieur.","Das Label und die Inline-Symbole verwenden auch die Highlight-Farbe für 0,6 Sekunden. Erfordert Panel-Firmware 0,3.119 oder höher.","La etiqueta y los iconos de inline también utilizan el color destacado durante 0.6 segundos. Requiere firmware de panel 0.3.119 o posterior."],
