@@ -595,13 +595,16 @@ test('compact runtime keeps a confirmed projection per panel and replaces only t
  const changed=structuredClone(state);
  changed.screens[0].mainButtons.actions[1]='flow|changed';
  designs.saveDraft(settings,changed);
- designs.savePending(settings,'a',{snapshot:{...active,state:changed,native:{...active.native,token:'aabbccdd'}}});
+ const favoriteArtwork={player:{station:1,shared:1,playlist:255}};
+ designs.savePending(settings,'a',{snapshot:{...active,state:changed,native:{...active.native,token:'aabbccdd',favoriteArtwork}}});
  assert.strictEqual(designs.runtime(settings),runtime);
  designs.activatePending(settings,'a');
  const confirmed=designs.runtime(settings);
  assert.strictEqual(confirmed.b,runtime.b);
  assert.notStrictEqual(confirmed.a,runtime.a);
  assert.equal(confirmed.a.native.token,'aabbccdd');
+ assert.deepEqual(confirmed.a.native.favoriteArtwork,favoriteArtwork);
+ assert.equal(confirmed.b.native.favoriteArtwork,undefined);
  assert.equal(Faces.action(confirmed.a.state.screens[0].mainButtons,1),'flow|changed');
  assert.equal(Faces.action(runtime.a.state.screens[0].mainButtons,1),'flow|main');
  assert.deepEqual(designs.get(settings).a.state.backgroundAssets,state.backgroundAssets);
