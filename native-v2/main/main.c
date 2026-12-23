@@ -92,6 +92,7 @@ static void supervisor(void *arg) {
     uint8_t pressed_buttons = 0, consumed_buttons = 0;
     bool showing_confirmation = false;
     bool sleeping = false, consume_config = false;
+    uint32_t drawn_popup = 0;
     unsigned drawn_clock_minute = UINT32_MAX;
     bool drawn_clock_separator_hidden = false;
     unsigned drawn_page = 0, drawn_views = 0, drawn_main = 0;
@@ -257,6 +258,12 @@ static void supervisor(void *arg) {
                 if (edge.down) consumed_buttons |= bit;
                 continue;
             }
+            // Suppress the matching release even if the notification expires during this press.
+            if (edge.down && !panel_pin_active() &&
+                panel_notifications_popup_press(drawn_popup, screen, edge.number)) {
+                consumed_buttons |= bit;
+                continue;
+            }
             // A press on an old button label must not trigger the newly selected page's action.
             if (edge.down && (button_labels_pending ||
                 (filter_transition_presses && (int32_t)(edge.ms - button_labels_ready_ms) <= 0)) &&
@@ -276,9 +283,12 @@ static void supervisor(void *arg) {
         panel_core_switch_sync(sync_pending);
         const bool sleep_available = screen >= 0 && first_page_ready && !pairing && !*setup_code &&
             !firmware_update_trial() && !confirmation.action && config_button.diagnostics_until <= now;
-        const bool sleep_now = panel_sleep_tick(now, sleep_available, pressed_buttons || config_down || panel_pin_active());
+        // Temporarily inhibit standby without overwriting its schedule or navigating home.
+        const bool popup_pending = sleep_available && !wifi_portal && panel_notifications_popup_pending(input_ms);
+        if (sleeping && popup_pending) panel_sleep_press(now);
+        const bool sleep_now = panel_sleep_tick(now, sleep_available, pressed_buttons || config_down || panel_pin_active() || popup_pending);
         if (sleeping && !sleep_now) {
-            if (!panel_pin_active()) panel_core_go_home();
+            if (!panel_pin_active() && !popup_pending) panel_core_go_home();
             drawn_page = 0;
             drawn_clock_minute = UINT32_MAX;
         }
@@ -289,7 +299,7 @@ static void supervisor(void *arg) {
         panel_pin_tick(input_ms);
         shared_value_local_sample(panel_temperature_centidegrees(), ambient_light_lux(), hardware_shared_value_changed);
         if (panel_core_page() != previous_page) panel_home_timer_activity(now);
-        const bool return_available = !panel_pin_active() && !sleeping && !pressed_buttons && !config_down &&
+        const bool return_available = !popup_pending && !panel_pin_active() && !sleeping && !pressed_buttons && !config_down &&
             show_page && first_page_ready && !pairing && !wifi_portal &&
             !firmware_update_trial() && !route_confirmation && config_button.diagnostics_until <= now;
         if (panel_home_timer_due(now, return_available) && !panel_core_at_home())
@@ -333,8 +343,16 @@ static void supervisor(void *arg) {
         if (!show_page && screen >= 0 && drawn_sync != sync_pending &&
                 hardware_draw_sync_icon(screen,sync_pending) == ESP_OK) drawn_sync=sync_pending;
         const bool draw_main = !diagnostic_screen && !setup_screen && !confirmation_screen;
-        const unsigned notifications = panel_notifications_generation(show_page && screen >= 0 &&
-            draw_main && !pin_active && panel_core_at_home() && !panel_incidents_active(page), input_ms);
+        const notification_view notification_mode = !show_page || screen < 0 || !draw_main || pin_active || wifi_portal
+            || firmware_update_trial() ? NOTIFY_HIDDEN :
+            panel_core_at_home() && !panel_incidents_active(page) ? NOTIFY_HOME : NOTIFY_OTHER;
+        const unsigned notifications = panel_notifications_generation(notification_mode, input_ms);
+        const uint32_t popup_order = panel_notifications_popup_order();
+        if (popup_order && !drawn_popup && screen >= 0) {
+            // Unrelated button modules must still receive releases of ongoing holds.
+            consumed_buttons |= pressed_buttons & (3u << (2 * screen));
+            panel_core_release_screen_buttons(screen);
+        }
         const bool banner = panel_notifications_visible();
         const bool page_transition = draw_main && drawn_main_page && drawn_main_page != page;
         const bool main_transition = draw_main && (leaving_overlay || page_transition || drawn_main_view != main_view || drawn_pin_active != pin_active);
@@ -365,6 +383,7 @@ static void supervisor(void *arg) {
                     drawn_pin_seconds = pin_seconds;
                     drawn_pin_active = pin_active;
                     drawn_notifications = notifications;
+                    drawn_popup = popup_order;
                     drawn_banner = banner;
                 }
                 media_art_painted();
@@ -374,7 +393,7 @@ static void supervisor(void *arg) {
                 drawn_sync = sync_pending;
             }
         }
-        if (show_page && !panel_pin_active() && !diagnostic_screen && !setup_screen && !confirmation_screen &&
+        if (!popup_order && show_page && !panel_pin_active() && !diagnostic_screen && !setup_screen && !confirmation_screen &&
                 drawn_main == main_generation && drawn_sync == sync_pending)
             hardware_tick_main_clock(screen, sync_pending);
         const bool redraw_diagnostics = diagnostic_screen && (!showing_diagnostics || diagnostics_dirty || sample_due);
@@ -407,7 +426,7 @@ static void supervisor(void *arg) {
         }
         firmware_update_tick(startup_healthy && wifi_online && first_page_ready);
         if (screen >= 0 && first_page_ready && show_page && !wifi_portal && draw_main &&
-            !pin_active && !refresh_panel && !main_changed)
+            !popup_order && !pin_active && !refresh_panel && !main_changed)
             main_display_prepare_static_tick();
         vTaskDelay(pdMS_TO_TICKS(20));
     }

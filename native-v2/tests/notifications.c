@@ -89,7 +89,60 @@ static double channel(unsigned byte) {
     return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4);
 }
 
+/* Reproduce popup priority, physical dismissal and recovery with both controller namespaces. */
+static void check_popups(void) {
+    const uint8_t banner[] = {UPSERT, 1, 'x', PANEL_NOTIFICATION_COLOR_green, 'G'};
+    const uint8_t popup_command[] = {UPSERT_POPUP, 1, 'x', PANEL_NOTIFICATION_COLOR_blue, 0,0,0,0, 'B'};
+    const uint32_t end = clock_utc + 15;
+    uint8_t timed[] = {UPSERT_POPUP, 1, 'y', PANEL_NOTIFICATION_COLOR_red, end,end>>8,end>>16,end>>24, 'R'};
+    main_object objects[PANEL_NOTIFICATION_OBJECTS];
+    assert(panel_notifications_command(false, banner, sizeof(banner)) == NOTIFICATION_OK);
+    assert(panel_notifications_command(true, popup_command, sizeof(popup_command)) == NOTIFICATION_OK);
+    assert(panel_notifications_popup_pending(0));
+    panel_notifications_generation(NOTIFY_HIDDEN, 0);
+    assert(!panel_notifications_visible() && !panel_notifications_popup_order());
+    panel_notifications_generation(NOTIFY_OTHER, 1);
+    const uint32_t first = panel_notifications_popup_order();
+    assert(first && panel_notifications_objects(objects)==2);
+    assert(objects[0].width==320 && objects[0].height==240 && objects[1].text_fit);
+    assert(objects[1].text_alignment==FONT_ALIGN_CENTER && !strcmp(objects[1].text,"B"));
+    assert(panel_notifications_command(false, timed, sizeof(timed)) == NOTIFICATION_OK);
+    panel_notifications_generation(NOTIFY_HOME, 2);
+    assert(panel_notifications_popup_order()!=first && !dismiss_popup(first));
+    assert(panel_notifications_objects(objects)==2 && !strcmp(objects[1].text,"R"));
+    reboot();
+    panel_notifications_generation(NOTIFY_OTHER, 3);
+    assert(panel_notifications_objects(objects)==2 && !strcmp(objects[1].text,"R"));
+    clock_utc=end;
+    panel_notifications_generation(NOTIFY_OTHER, 15003);
+    assert(panel_notifications_popup_order()==first);
+    fail_storage=true;
+    assert(panel_notifications_popup_press(first, 1, 4));
+    assert(panel_notifications_popup_order()==first);
+    fail_storage=false;
+    assert(!panel_notifications_popup_press(first, 1, 2));
+    assert(!panel_notifications_popup_press(first, -1, 1));
+    assert(!panel_notifications_popup_press(0, 1, 3));
+    assert(panel_notifications_popup_press(first, 1, 3));
+    reboot();
+    panel_notifications_generation(NOTIFY_OTHER, 15004);
+    assert(!panel_notifications_visible());
+    expect_banner(15005, "G", "1");
+    assert(panel_notifications_command(false, timed, sizeof(timed))==NOTIFICATION_INVALID);
+    assert(panel_notifications_command(false, timed, 8)==NOTIFICATION_INVALID);
+    assert(panel_notifications_command(false, popup_command, sizeof(popup_command))==NOTIFICATION_OK);
+    panel_notifications_generation(NOTIFY_HOME, 15006);
+    const uint32_t replaced = panel_notifications_popup_order();
+    assert(replaced);
+    assert(panel_notifications_command(false, banner, sizeof(banner))==NOTIFICATION_OK);
+    assert(panel_notifications_popup_press(replaced, 1, 4));
+    expect_banner(15007, "G", "1");
+    assert(panel_notifications_reset_for_pairing());
+    reboot();
+}
+
 int main(void) {
+    check_popups();
     const uint8_t owner[] = {UPSERT, 1, 'x', PANEL_NOTIFICATION_COLOR_green, 'G'};
     const uint8_t shared[] = {UPSERT, 1, 'x', PANEL_NOTIFICATION_COLOR_blue, 'B'};
     const uint8_t newer[] = {UPSERT, 1, 'x', PANEL_NOTIFICATION_COLOR_green, 'N'};

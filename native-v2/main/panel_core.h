@@ -38,6 +38,8 @@ void panel_core_cancel_startup_lights(void);
 void panel_core_finish_startup(void);
 void panel_core_switch_sync(bool pending);
 void panel_core_cancel_clicks(void);
+// End only the two gestures covered by a new notification popup.
+void panel_core_release_screen_buttons(unsigned slot);
 
 void panel_core_apply_design(const panel_config *next, size_t size);
 

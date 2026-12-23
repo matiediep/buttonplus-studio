@@ -157,6 +157,12 @@
         "silver": "Zilver",
         "charcoal": "Antraciet"
       }
+    },
+    "notification_display": {
+      "options": {
+        "banner": "Balk",
+        "popup": "Schermvullende pop-up"
+      }
     }
   },
   "services": {
@@ -400,6 +406,13 @@
         },
         "color": {
           "name": "Kleur"
+        },
+        "display_mode": {
+          "name": "Weergave"
+        },
+        "duration_seconds": {
+          "name": "Duur in seconden",
+          "description": "Kies 0 seconden voor onbeperkt. Sluit een pop-up met een van de twee knoppen onder het hoofdscherm. Pop-ups vereisen firmware 0.3.388."
         }
       }
     },

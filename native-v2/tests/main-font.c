@@ -322,6 +322,22 @@ static void check_vertical_alignment(const unsigned char *font) {
     }
 }
 
+// Render the popup at both extremes of its text budget with the panel fonts.
+static void check_popup_text(const unsigned char *font) {
+    char long_text[89];
+    memset(long_text, 'W', 88);
+    long_text[88] = 0;
+    font_mask brief, full;
+    const unsigned policy=(12<<5)|2;
+    assert(!font_fit_layout(&brief,font,"Welkom",296,216,64,FONT_ALIGN_CENTER,policy));
+    assert(!font_fit_layout(&full,font,long_text,296,216,64,FONT_ALIGN_CENTER,policy));
+    assert(brief.pixel_height>full.pixel_height && full.pixel_height>=12);
+    assert(full.ink.bottom<=216 && full.ink.right<=296 && full.ink.bottom-full.ink.top>full.pixel_height);
+    assert(brief.ink.top>60 && brief.ink.bottom<156);
+    font_mask_release(&brief);
+    font_mask_release(&full);
+}
+
 int main(int argc,char **argv) {
     assert(argc==3);FILE *f=fopen(argv[1],"rb");assert(f);
     fseek(f,0,SEEK_END);long n=ftell(f);rewind(f);unsigned char *font=malloc(n);assert(font);
@@ -329,6 +345,7 @@ int main(int argc,char **argv) {
     char text[97];memset(text,'i',96);text[96]=0;
     check_row_baseline(font);
     check_vertical_alignment(font);
+    check_popup_text(font);
     font_mask mask={0};
     assert(font_fit_render_size(&mask,font,text,320,240,0)==0);
     assert(mask.alpha && mask.ink.right<=320 && mask.ink.bottom<=240);
@@ -370,6 +387,7 @@ int main(int argc,char **argv) {
     font_fit_use_hints(font, hint_data, hint_size);
     check_row_baseline(font);
     check_vertical_alignment(font);
+    check_popup_text(font);
     assert(font_fit_render_size_left(&hinted, font, "Woonkamer", 106, 26, 16) == 0);
     assert(hinted.pixel_height == baseline.pixel_height && hinted.ink.left == baseline.ink.left);
     assert(memcmp(baseline.alpha, hinted.alpha, 106 * 26));

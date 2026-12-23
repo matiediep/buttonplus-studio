@@ -123,10 +123,36 @@ het startscherm worden de actieve meldingen weer getoond.
 
 | Homey Flow-kaart | Home Assistant-actie | Invoer naast het paneel |
 | --- | --- | --- |
-| Notificatie toevoegen of bijwerken | `buttonplus_studio.upsert_notification` | `notification_id`, `text`, `color` |
+| Notificatie toevoegen of bijwerken | `buttonplus_studio.upsert_notification` | `notification_id`, `text`, `color`, optioneel `display_mode` en `duration_seconds` |
 | Notificatie verwijderen | `buttonplus_studio.remove_notification` | `notification_id` |
 | Notificatiekleur blokkeren | `buttonplus_studio.block_notification_color` | `color`, `duration_minutes` (0 voor permanent) |
 | Notificatiekleur vrijgeven | `buttonplus_studio.unblock_notification_color` | `color` |
+
+Kies **Balk** (`banner`, standaard) of **Schermvullende pop-up** (`popup`, firmware 0.3.388).
+Bij **Duur in seconden** betekent 0 of een leeg veld dat de melding blijft staan.
+Kies voor een tijdelijke melding 1 tot 172800 seconden. Een tijdelijke balk vereist
+firmware 0.3.329 of hoger. De tijd gaat in bij verzending en loopt door als een
+andere melding voorrang heeft of de balk op de huidige pagina verborgen is.
+De klok op het paneel moet voor tijdelijke meldingen gelijklopen.
+
+Een pop-up wekt het paneel en bedekt het hoofdscherm. Druk op een van beide
+knoppen onder dat scherm om de melding te verwijderen. De nieuwste pop-up
+heeft voorrang, gevolgd door eerdere nog actieve pop-ups en daarna de gewone
+pagina. PIN-invoer en systeemschermen houden voorrang.
+
+Voorbeeld van een Home Assistant-actie voor een deurbelmelding van 15 seconden.
+Vervang `jouw_apparaat_id` door de apparaat-ID van het paneel.
+
+```yaml
+action: buttonplus_studio.upsert_notification
+data:
+  device_id: jouw_apparaat_id
+  notification_id: deurbel
+  text: Er staat iemand voor de deur
+  color: blue
+  display_mode: popup
+  duration_seconds: 15
+```
 
 Kleur-ID’s zijn op beide platforms gelijk. Gebruik bijvoorbeeld `green` en ID
 `afval-gft`. Update of verwijder die melding met hetzelfde ID. Per paneel en

@@ -3,7 +3,7 @@
 const DevicePages=require('../../../settings/device-pages');
 const AppliedDesigns=require('../../StudioAppliedDesigns');
 const {pageNumber}=require('../../native/PanelClient');
-const {supportsNotifications,minimumFirmware}=require('../../native/PanelNotifications.cjs');
+const {supportsNotifications,notificationFirmware}=require('../../native/PanelNotifications.cjs');
 
 /** Returns the protocol client used by this Homey panel. */
 function client(panel) {
@@ -12,7 +12,8 @@ function client(panel) {
 
 /** Sends a Flow notification to the selected paired panel. */
 async function updateNotification(panel, action, fields) {
-  if (!supportsNotifications(panel.firmwareVersion || panel.getSetting('firmware')))
+  const minimumFirmware = notificationFirmware(action, fields);
+  if (!supportsNotifications(panel.firmwareVersion || panel.getSetting('firmware'), minimumFirmware))
     throw new Error(`Notificaties vereisen paneelfirmware 0.3.${minimumFirmware} of nieuwer.`);
   return client(panel).updateNotification(panel.nativeId, action, fields);
 }

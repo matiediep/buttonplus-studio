@@ -139,6 +139,13 @@ void panel_buttons_release(uint8_t button, uint8_t context) {
     *click = (panel_click){0};
 }
 
+// Release pending screen gestures without disturbing the other modules.
+void panel_core_release_screen_buttons(unsigned slot) {
+    if (slot >= PANEL_BUTTON_COUNT / 2) return;
+    for (unsigned button = slot * 2 + 1; button <= slot * 2 + 2; ++button)
+        panel_buttons_release(button, panel_navigation_button_context(button));
+}
+
 // Resets clicks when a new design becomes active.
 void panel_buttons_reset_clicks(void) { memset(clicks, 0, sizeof(clicks)); }
 

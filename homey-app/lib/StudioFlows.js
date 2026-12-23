@@ -175,7 +175,8 @@ class StudioFlows {
       return true;
     }
     if(Object.hasOwn(notificationOperations,id)){
-      await Controls.updateNotification(panel,id,{...args,color:value(args.color)});
+      await Controls.updateNotification(panel,id,{...args,color:value(args.color),
+        display_mode:value(args.display_mode) || 'banner',duration_seconds:args.duration_seconds ?? 0});
       return true;
     }
     const sleepModes={panel_sleep_once:'once',panel_sleep_auto:'auto',panel_sleep_wake:'wake',panel_sleep_awake:'awake'};

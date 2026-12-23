@@ -157,6 +157,12 @@
         "silver": "Silver",
         "charcoal": "Charcoal"
       }
+    },
+    "notification_display": {
+      "options": {
+        "banner": "Banner",
+        "popup": "Full-screen pop-up"
+      }
     }
   },
   "services": {
@@ -361,6 +367,13 @@
         },
         "color": {
           "name": "Color"
+        },
+        "display_mode": {
+          "name": "Display mode"
+        },
+        "duration_seconds": {
+          "name": "Duration in seconds",
+          "description": "Use 0 seconds for no expiry. Press either button below the main screen to dismiss a pop-up. Pop-ups require firmware 0.3.388."
         }
       }
     },

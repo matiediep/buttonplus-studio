@@ -11,7 +11,7 @@
 enum { RED = PANEL_NOTIFICATION_COLOR_red, EXTERNAL_SLOTS = 12, MAX_ID = 40,
        MAX_TEXT = PANEL_NOTIFICATION_TEXT_BYTES,
        INTERVAL_MS = 3000, MAX_BLOCK_SECONDS = 30 * 24 * 60 * 60, CLOCK_TOLERANCE_SECONDS = 300 };
-enum { UPSERT = 1, REMOVE, BLOCK, UNBLOCK, UPSERT_EXPIRING };
+enum { UPSERT = 1, REMOVE, BLOCK, UNBLOCK, UPSERT_EXPIRING, UPSERT_POPUP };
 
 static const uint32_t palette[] = {
 #define NOTIFICATION_COLOR(id, rgb) rgb,
@@ -28,6 +28,7 @@ typedef struct {
     uint8_t color;
     char id[MAX_ID + 1], text[MAX_TEXT + 1];
     uint32_t expires;
+    uint8_t popup;
 } notification;
 
 static notification external[2][EXTERNAL_SLOTS];
@@ -39,7 +40,8 @@ static unsigned count_visible, current, generation;
 static bool initialized, dirty, showing, clock_checked;
 static uint32_t next_expiry, checked_at;
 
-static bool pairing_reset;
+static bool pairing_reset, rotation_changed;
+static const notification *popup;
 static const char reset_key[] = "pair_reset";
 
 /* Missing slots are already clean, including those erased before an interrupted reboot. */
@@ -71,6 +73,7 @@ bool panel_notifications_reset_for_pairing(void) {
     const bool saved = nvs_set_u32(handle, reset_key, 1) == ESP_OK && nvs_commit(handle) == ESP_OK;
     if (saved) {
         initialized = pairing_reset = dirty = true;
+        popup = NULL;
         memset(external, 0, sizeof(external));
         memset(local, 0, sizeof(local));
         memset(local_source, 0, sizeof(local_source));
@@ -110,7 +113,8 @@ static void load(void) {
             notification row = {0};
             size_t size = sizeof(row);
             if (nvs_get_blob(handle, key, &row, &size) != ESP_OK ||
-                (size != sizeof(row) && size != offsetof(notification, expires)) ||
+                (size != sizeof(row) && size != offsetof(notification, popup) && size != offsetof(notification, expires)) ||
+                row.popup > 1 ||
                 !row.order || row.color >= COLOR_COUNT || !row.id[0] || !row.text[0] ||
                 row.id[MAX_ID] || row.text[MAX_TEXT]) continue;
             external[source][slot] = row;
@@ -130,7 +134,7 @@ static void load(void) {
 static bool save(const char *key, const notification *row, const uint32_t *deadline) {
     nvs_handle_t handle;
     if (nvs_open_from_partition("bp_main", "notifications", NVS_READWRITE, &handle) != ESP_OK) return false;
-    esp_err_t error = row ? nvs_set_blob(handle, key, row, sizeof(*row)) :
+    esp_err_t error = row ? nvs_set_blob(handle, key, row, row->popup ? sizeof(*row) : offsetof(notification, popup)) :
         deadline ? nvs_set_u32(handle, key, *deadline) : nvs_erase_key(handle, key);
     if (error == ESP_ERR_NVS_NOT_FOUND) error = ESP_OK;
     if (error == ESP_OK) error = nvs_commit(handle);
@@ -173,7 +177,8 @@ static uint8_t mutate_row(unsigned source, const uint8_t *data, size_t size) {
     if (size < 3) return NOTIFICATION_INVALID;
     const unsigned id_size = data[1];
     if (size < 2 + id_size || !valid_id(data + 2, id_size)) return NOTIFICATION_INVALID;
-    const bool expiring = data[0] == UPSERT_EXPIRING;
+    const bool fullscreen = data[0] == UPSERT_POPUP;
+    const bool expiring = fullscreen || data[0] == UPSERT_EXPIRING;
     const bool upsert = data[0] == UPSERT || expiring;
     const size_t offset = 2 + id_size, text_offset = offset + (expiring ? 5 : 1);
     if (upsert ? (size <= text_offset || data[offset] >= COLOR_COUNT ||
@@ -183,8 +188,8 @@ static uint8_t mutate_row(unsigned source, const uint8_t *data, size_t size) {
     if (expiring) {
         for (unsigned i = 0; i < 4; ++i) expires |= (uint32_t)data[offset + 1 + i] << (8 * i);
         const time_t utc = time(NULL);
-        if (expires < PLAUSIBLE_UTC || (utc >= PLAUSIBLE_UTC &&
-            (expires <= utc || expires - utc > 2 * 24 * 60 * 60))) return NOTIFICATION_INVALID;
+        if ((!fullscreen || expires) && (expires < PLAUSIBLE_UTC || (utc >= PLAUSIBLE_UTC &&
+            (expires <= utc || expires - utc > 2 * 24 * 60 * 60)))) return NOTIFICATION_INVALID;
     }
     char id[MAX_ID + 1] = {0};
     memcpy(id, data + 2, id_size);
@@ -205,13 +210,15 @@ static uint8_t mutate_row(unsigned source, const uint8_t *data, size_t size) {
     notification next = {0};
     if (upsert) {
         const bool same_id = old->order && !strcmp(old->id, id);
-        next.order = same_id ? old->order : sequence + 1;
+        next.popup = fullscreen;
         next.color = data[offset];
         memcpy(next.id, id, sizeof(id));
         memcpy(next.text, data + text_offset, size - text_offset);
         next.expires = expires;
-        if (same_id && old->color == next.color && old->expires == next.expires &&
+        if (same_id && old->popup == next.popup && old->color == next.color && old->expires == next.expires &&
             !strcmp(old->text, next.text)) return NOTIFICATION_OK;
+        // A newly changed popup takes priority. A stale key press cannot dismiss its replacement.
+        next.order = same_id && !fullscreen && !old->popup ? old->order : sequence + 1;
     }
     char key[10];
     snprintf(key, sizeof(key), "n%u_%u", source, slot);
@@ -251,6 +258,7 @@ uint8_t panel_notifications_command(bool shared, const uint8_t *data, size_t siz
     if (pairing_reset) return NOTIFICATION_STORAGE;
     switch (data[0]) {
         case UPSERT:
+        case UPSERT_POPUP:
         case UPSERT_EXPIRING:
         case REMOVE:
             return mutate_row(shared, data, size);
@@ -320,6 +328,7 @@ static void rebuild(uint32_t utc) {
             next_expiry = deadline;
     }
     count_visible = 0;
+    popup = NULL;
     for (unsigned source = 0; source < 2; ++source)
         for (unsigned slot = 0; slot < EXTERNAL_SLOTS; ++slot) {
             const notification *row = &external[source][slot];
@@ -328,18 +337,23 @@ static void rebuild(uint32_t utc) {
                 if (!utc || utc >= row->expires) continue;
                 if (!next_expiry || row->expires < next_expiry) next_expiry = row->expires;
             }
-            visible[count_visible++] = row;
+            if (row->popup) {
+                if (!popup || row->order > popup->order) popup = row;
+            } else visible[count_visible++] = row;
         }
     for (unsigned slot = 0; slot < PANEL_NOTIFICATION_LOCAL_SLOTS; ++slot) {
         const notification *row = &local[slot];
         if (row->order && !hidden[row->color]) visible[count_visible++] = row;
     }
-    qsort(visible, count_visible, sizeof(*visible), compare_rows);
+    if (popup) {
+        visible[0] = popup;
+        count_visible = 1;
+    } else qsort(visible, count_visible, sizeof(*visible), compare_rows);
     dirty = false;
 }
 
-/* Advances the display independently of incident pages and controller traffic. */
-unsigned panel_notifications_generation(bool allowed, uint32_t now) {
+/* Refresh before sleep decisions, keeping the display invalidation for the next frame. */
+bool panel_notifications_popup_pending(uint32_t now) {
     load();
     uint32_t utc = clock_checked ? checked_at : 0;
     static uint32_t checked_ms;
@@ -351,9 +365,45 @@ unsigned panel_notifications_generation(bool allowed, uint32_t now) {
         checked_ms = now;
         clock_checked = true;
     }
-    const bool changed = dirty;
-    if (changed) rebuild(utc);
-    if (!allowed || !count_visible) {
+    if (dirty) {
+        rebuild(utc);
+        rotation_changed = true;
+    }
+    return popup != NULL;
+}
+
+/* Return the identity of the displayed popup, never a hidden or replaced row. */
+uint32_t panel_notifications_popup_order(void) {
+    return showing && popup && popup->popup && popup->order == current_order ? current_order : 0;
+}
+
+/* Remove only the row last presented, in its original owner or delegate namespace. */
+static bool dismiss_popup(uint32_t order) {
+    if (!order || order != panel_notifications_popup_order()) return false;
+    for (unsigned source = 0; source < 2; ++source) {
+        for (unsigned slot = 0; slot < EXTERNAL_SLOTS; ++slot) {
+            if (popup != &external[source][slot]) continue;
+            uint8_t command[2 + MAX_ID] = {REMOVE, (uint8_t)strlen(popup->id)};
+            memcpy(command + 2, popup->id, command[1]);
+            return mutate_row(source, command, 2 + command[1]) == NOTIFICATION_OK;
+        }
+    }
+    return false;
+}
+
+/* Consume the press even on a storage failure. The row stays available for a retry. */
+bool panel_notifications_popup_press(uint32_t drawn, int screen, unsigned button) {
+    if (!drawn || screen < 0 || !button || (button - 1) / 2 != (unsigned)screen) return false;
+    (void)dismiss_popup(drawn);
+    return true;
+}
+
+/* Advance banners at home and give the newest popup exclusive priority on any normal page. */
+unsigned panel_notifications_generation(notification_view view, uint32_t now) {
+    const bool fullscreen = panel_notifications_popup_pending(now);
+    const bool changed = rotation_changed;
+    rotation_changed = false;
+    if (view == NOTIFY_HIDDEN || (view != NOTIFY_HOME && !fullscreen) || !count_visible) {
         if (showing) ++generation;
         showing = false;
         current_order = 0;
@@ -387,7 +437,7 @@ static unsigned linear(unsigned byte) {
     return byte <= 10 ? byte * 1000 / 3294 : (byte * byte * (byte + 255)) / 33163;
 }
 
-/* Composes the notification strip over the ordinary main display. */
+/* Compose a contrast-safe banner or one fitted, centred block on a full-screen background. */
 unsigned panel_notifications_objects(main_object out[PANEL_NOTIFICATION_OBJECTS]) {
     if (!showing) return 0;
     const notification *row = visible[current];
@@ -396,6 +446,14 @@ unsigned panel_notifications_objects(main_object out[PANEL_NOTIFICATION_OBJECTS]
     const unsigned luminance = (2126 * linear(background.red) + 7152 * linear(background.green) +
         722 * linear(background.blue)) / 10000;
     const panel_rgb foreground = luminance > 175 ? (panel_rgb){0, 0, 0} : (panel_rgb){255, 255, 255};
+    if (row->popup) {
+        out[0] = (main_object){.type=MAIN_OVERLAY_RECT, .width=320, .height=240, .color=background};
+        // Wrap and shrink from 64 px down to 12 px with as many rows as the box fits.
+        out[1] = (main_object){.type=1, .x=12, .y=12, .width=296, .height=216, .size=64,
+            .text_fit=(12 << 5) | 2, .text_alignment=FONT_ALIGN_CENTER, .color=foreground};
+        snprintf(out[1].text, sizeof(out[1].text), "%s", row->text);
+        return 2;
+    }
     out[0] = (main_object){.type=MAIN_OVERLAY_RECT, .width=320, .height=25, .color=background};
     out[1] = (main_object){.type=1, .x=6, .width=256, .height=25, .size=17, .color=foreground};
     out[2] = (main_object){.type=1, .x=264, .width=52, .height=25, .size=15,

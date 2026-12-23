@@ -73,3 +73,39 @@ test('A Homey Flow runs the selected panel command and requires its matching rep
   panel.firmwareVersion = '0.3.326';
   await assert.rejects(() => flow.action('remove_notification', args), /0\.3\.328/);
 });
+
+test('Homey and Desktop encode timed banners and full-screen notifications identically', () => {
+  const desktop = require('../../standalone-studio/vendor/studio/lib/native/PanelNotifications.cjs');
+  const fields = {notification_id:'x', text:'Hoi', color:'green'};
+  for (const encode of [encodeNotification, desktop.encodeNotification]) {
+    const send = options => encode('upsert_notification', {...fields, ...options}, 1000000);
+    assert.deepEqual(send({display_mode:'banner', duration_seconds:0}), send({}));
+    assert.deepEqual(send({duration_seconds:15}), send({expires_at:1015}));
+    assert.deepEqual(send({display_mode:'popup'}), Buffer.of(6,1,120,6,0,0,0,0,72,111,105));
+    assert.deepEqual(send({display_mode:'popup',duration_seconds:15}), Buffer.of(6,1,120,6,247,3,0,0,72,111,105));
+    assert.equal(send({duration_seconds:172800}).readUInt32LE(4), 173800);
+    assert.equal(send({display_mode:'popup',notification_id:'x'.repeat(40),text:'é'.repeat(44)}).length+4,139);
+    for (const duration_seconds of [-1, 0.1, 172801, '15', true, NaN]) assert.throws(()=>send({duration_seconds}));
+    assert.throws(()=>send({display_mode:'unsupported'}));
+    assert.throws(()=>send({duration_seconds:1,expires_at:1015}));
+  }
+});
+
+test('Panel Flow accepts old arguments and gates only the new options on supported firmware', async () => {
+  const card = require('../app.json').flow.actions.find(c=>c.id==='upsert_notification');
+  assert.deepEqual(card.args.slice(-2).map(arg=>[arg.name,arg.required]),[['display_mode',false],['duration_seconds',false]]);
+  const sent=[];
+  const native={updateNotification:(id,action,fields)=>sent.push(encodeNotification(action,fields,1000000))};
+  const device={nativeId:'aa0011',getData:()=>({}),firmwareVersion:'0.3.328',homey:{app:{runtime:{native}}}};
+  const flow = new StudioFlows({});
+  const send = extra=>flow.action(card.id,{device,notification_id:'x',text:'Hoi',color:{id:'green'},...extra});
+  await send({});
+  await assert.rejects(send({duration_seconds:5}),/0\.3\.329/);
+  device.firmwareVersion='0.3.329';
+  await send({duration_seconds:15});
+  await assert.rejects(send({display_mode:{id:'popup'}}),/0\.3\.388/);
+  device.firmwareVersion='0.3.388';
+  await send({display_mode:{id:'popup'},duration_seconds:15});
+  assert.deepEqual(sent.map(row=>row[0]),[1,5,6]);
+  assert.equal(sent[2].readUInt32LE(4),1015);
+});
