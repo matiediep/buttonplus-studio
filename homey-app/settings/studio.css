@@ -949,9 +949,6 @@ button.publish-needed{color:#8a4b0b;background:#fff0d6;border-color:#d9b16b}
 .free-background-asset .background-thumbnail{aspect-ratio:2/1}
 .free-background-actions{margin-top:8px;flex-wrap:wrap}
 
-.free-object-heading{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.free-object-heading h4{margin:0;flex:1}
-.free-button-objects > .module-face:not(.selected) .free-object-heading > button{display:none}
 .free-object-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 9px;text-align:left;border:0;background:transparent}
 .free-object-toggle span{font-size:1.15rem;line-height:1}
 .free-object-toggle[aria-expanded="true"] span{transform:rotate(90deg)}
@@ -2217,9 +2214,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 .compose-result,.compose-section,.compose-shared,[data-compose-options]{display:grid;gap:10px;min-width:0}
 .compose-result{background:#f6f8f9;border-radius:10px;padding:12px;gap:5px;font-size:14px}
 .compose-section,.compose-shared{padding-top:14px;border-top:1px solid var(--line)}
-.compose-members{display:flex;gap:6px;flex-wrap:wrap;max-height:124px;overflow:auto}
-#app .compose-inspector .compose-members button{font-size:13px;padding:6px 9px;min-height:30px}
-#app .compose-members [aria-current=true]{background:#e2f5ee;color:#095a45;border-color:#4f9987}
 #app .compose-inspector :is(input,select){max-width:100%;min-width:0;padding-block:8px}
 #app .compose-inspector [hidden]{display:none}
 :is(#modal,[data-compose-devices]) .page-device-card.compose-current{outline:2px solid #26795e;outline-offset:-2px}
@@ -2236,9 +2230,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 }
 
 #app .topbar.compose-publication h1{font-size:18px;line-height:1.3;letter-spacing:normal}
-.compose-destination{border:1px solid #d5e0df;border-radius:10px;padding:10px 12px}
-.compose-destination summary{font-weight:600;color:#145e4f;cursor:pointer;font-size:14px}
-.compose-destination[open]>*+*{margin-top:12px}
 .compose-apply{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .compose-apply small{width:100%;color:#52666b}
 
@@ -2263,7 +2254,6 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 @media(prefers-reduced-motion:reduce){.compose-errors{transition:none}}
 
 /* Compact placement reuses the full device row and group controls. */
-.compose-members>span{display:inline-flex;align-items:center;font-size:13px;border-radius:6px;padding:5px 8px;background:#eff4f3;color:#34574e}
 [data-compose-devices]{min-width:0;container-type:inline-size}
 .compose-device-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .compose-device-head h3{margin:0}

@@ -11,7 +11,7 @@ class StudioSync {
  invalidate(){this.draftRevision=undefined;this.draftPublication=undefined;this.priceTemplates=undefined;}
  priceTemplate(id){
   if(!this.priceTemplates){
-   const state=AppliedDesigns.draft(this.studio.homey.settings);
+   const state=AppliedDesigns.draft(this.studio.homey.settings,{layoutOnly:true});
    this.priceTemplates=new Map((state?.pageTemplates||[]).filter(template=>template.kind==='energy')
     .map(template=>[template.id,Object.fromEntries(DevicePages.energyPriceSettings.map(field=>[field,template[field]]))]));
   }

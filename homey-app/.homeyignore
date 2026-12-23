@@ -3,3 +3,9 @@ tests/
 .localdebug.json
 eslint.config.cjs
 scripts/
+vendor/firmware/*.bpf
+!vendor/firmware/Studio-0.3.235.bpf
+vendor/upgrade-firmware/*.bpf
+!vendor/upgrade-firmware/Studio-0.3.240.bpf
+!vendor/upgrade-firmware/Studio-0.3.280.bpf
+!vendor/upgrade-firmware/Studio-0.3.388.bpf

@@ -2340,7 +2340,7 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('const readingValueFormats ='),studio.indexOf('function objectTextIconFields('))+
-   studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf('function options(arr,')),ui);
+   studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf("document.addEventListener('click'",studio.indexOf('function objectPropertyTabs('))),ui);
   const blank=()=>'';
   Object.assign(ui,{editor:{},valueSourceEditor:()=>'SOURCE',capabilityFor:e=>({type:e.kind||'number'}),
    MqttModel:{isMqtt:s=>s==='mqtt'},iconValueDrafts:new WeakMap(),elementFontField:blank,readingAlignmentField:blank,
@@ -2369,7 +2369,7 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const studio=readFileSync(file('studio'),'utf8');
   const start=studio.indexOf('function updateObjectPosition(');
-  vm.runInContext(studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf('function options(arr,'))+studio.slice(start,studio.indexOf("document.addEventListener('input'",start)),ui);
+  vm.runInContext(studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf("document.addEventListener('click'",studio.indexOf('function objectPropertyTabs(')))+studio.slice(start,studio.indexOf("document.addEventListener('input'",start)),ui);
   ui.editor={...ui.placedButtonEditor(ui.panel(),ui.page(),null,'style'),inlinePageButton:true};
   ui.screenEditorSections=(_group,fields)=>fields.map(([,label,body])=>label+body).join('');
   ui.$=()=>null;

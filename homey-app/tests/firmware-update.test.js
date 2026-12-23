@@ -231,7 +231,7 @@ test('the Firmware tab offers a local file for the selected OTA-capable panel',(
 
 
 
-for(const [installed,transition,target] of [[239,240,244],[253,280,386],[280,280,386],[330,null,386]]){
+for(const [installed,transition,target] of [[239,240,244],[253,280,388],[280,280,388],[330,null,388]]){
   test(`firmware 0.3.${installed} on the ${transition?2:3} MiB layout updates to 0.3.${target}`, async () => {
     const {readFileSync}=require('node:fs');
     const {join}=require('node:path');
@@ -287,7 +287,7 @@ for(const [installed,transition,target] of [[239,240,244],[253,280,386],[280,280
     const plan=await upgrade.request({action:'upgrade-plan',panelId:'123abc'});
     assert.equal(plan.requiresBackup,false);
     let finished;
-    if(target===386){
+    if(target===388){
       assert.equal(plan.version,`0.3.${target}`);
       const job=await upgrade.request({action:'upgrade-start',panelId:'123abc'});
       assert.equal(job.started,true);

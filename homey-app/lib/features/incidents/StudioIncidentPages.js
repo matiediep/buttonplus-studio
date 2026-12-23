@@ -38,7 +38,7 @@ class StudioIncidentPages {
 
   /** Synchronizes Homey and MQTT sources with the saved incident templates. */
   syncIncidentSources() {
-    const current=AppliedDesigns.draft(this.homey.settings);
+    const current=AppliedDesigns.draft(this.homey.settings,{layoutOnly:true});
     if(current?.pageTemplates?.some(template=>template.kind==='incidents')){
       const StudioHomeyIncidents=require('./StudioHomeyIncidents');
       const StudioIncidentDelivery=require('./StudioIncidentDelivery');
@@ -49,7 +49,11 @@ class StudioIncidentPages {
         configuration:()=>this.homey.settings.get('studioIncidentConfiguration')||{},
         deliver:change=>this.#relayIncidents(change,{homeyEvents:true}),
         onError:error=>runtime.diagnostics.error('studio-incidents',error),
-        onSync:count=>runtime.diagnostics.record('incident-inventory-synchronized',{devices:count}),
+        // The delayed inventory runs after startup cleanup. Release its transient data once idle.
+        onSync:count=>{
+          runtime.diagnostics.record('incident-inventory-synchronized',{devices:count});
+          runtime.scheduleEditorCleanup();
+        },
       });
       this.#homeyIncidents.tick();
     }else if(this.#homeyIncidents){
@@ -64,7 +68,7 @@ class StudioIncidentPages {
         read:()=>this.homey.settings.get('studioMqttIncidentRecords'),
         write:records=>this.homey.settings.set('studioMqttIncidentRecords',records),
       }),
-      deliver:change=>this.#relayMqttIncidents(change),getState:()=>AppliedDesigns.draft(this.homey.settings)||{},
+      deliver:change=>this.#relayMqttIncidents(change),getState:()=>AppliedDesigns.draft(this.homey.settings,{layoutOnly:true})||{},
       readTimes:()=>this.#sourceTimes,
       writeTimes:times=>{this.#sourceTimes=times;},
       mqtt:this.app.runtime.externalMqtt(),

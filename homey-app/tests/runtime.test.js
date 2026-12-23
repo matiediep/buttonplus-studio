@@ -1118,3 +1118,33 @@ test('Homey reuses SDK Flow definitions and defers placement and PIN modules unt
   `],{cwd:join(__dirname,'..'),encoding:'utf8'}));
   assert.deepEqual(loaded,[]);
 });
+
+test('startup releases shared device reads while live listeners keep receiving values',async t=>{
+  const {panel,store}=panelFixture();
+  const values=store.studioApplied.panel.native.values=[
+    {id:1,source:'sensor|measure_temperature',raw:true},
+    {id:2,source:'sensor|measure_humidity',raw:true},
+  ];
+  const callbacks=new Map();
+  const devices=new Map([['sensor',Promise.resolve({
+    capabilitiesObj:{measure_temperature:{value:16},measure_humidity:{value:50}},
+    makeCapabilityInstance(id,callback){
+      callbacks.set(id,callback);
+      return {destroy:()=>callbacks.delete(id)};
+    },
+  })]]);
+  const bindings=panel.bindings;
+  t.after(()=>bindings.stop());
+  bindings.initialValues.takePrimed=()=>({token:'aa',expires:Date.now()+10000,devices});
+  panel.nativeDesignReady=true;
+  const sent=[];
+  panel.homey.app.runtime.native.value=async(_id,id,value)=>sent.push([id,value]);
+  await bindings.start(true);
+  assert.equal(devices.size,0);
+  assert.equal(callbacks.size,2);
+  sent.length=0;
+  callbacks.get('measure_temperature')(29);
+  await bindings.queue;
+  assert.equal(bindings.values.get(values[0].source).value,29);
+  assert.deepEqual(sent,[[1,'29']]);
+});

@@ -4,11 +4,12 @@
  const model=factory(node?require('./device-pages'):root.DevicePages,
   node?require('./weather-templates'):root.WeatherTemplates,
   node?require('./color-palette'):root.ColorPalette,
-  node?require('./screen-objects'):root.ScreenObjects,
+  // Firmware and migration checks do not need the screen templates.
+  ()=>node?require('./screen-objects'):root.ScreenObjects,
   node?require('./button-faces'):root.ButtonFaces,
   node?require('./icon-library'):root.IconLibrary);
  if(node)module.exports=model;else root.StarterDesign=model;
-})(globalThis,(Pages,Weather,Palette,ScreenObjects,Faces,Icons)=>{
+})(globalThis,(Pages,Weather,Palette,screenObjects,Faces,Icons)=>{
  'use strict';
  const version=1;
  const minimumFirmware=195;
@@ -232,7 +233,7 @@
   };
   // Makes room for a shortcut below the date and temperature.
   const homeElements=shift=>{
-   const elements=structuredClone(ScreenObjects.templates.find(item=>item.id==='calendar-clock-columns').elements);
+   const elements=structuredClone(screenObjects().templates.find(item=>item.id==='calendar-clock-columns').elements);
    const temperature=elements.find(element=>element.source==='studio-system|panel_temperature');
    temperature.fontFamily=fontFamily;
    if(shift){
