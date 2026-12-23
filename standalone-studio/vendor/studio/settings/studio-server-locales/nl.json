@@ -527,6 +527,8 @@
   "Rode balk op dit paneel": true,
   "Rode balk op dit paneel – alle actieve meldingen": true,
   "Rode balk op dit paneel – alleen urgente meldingen": true,
+  "Rode balk op dit paneel – geen storingsmeldingen": true,
+  "Voor het uitschakelen van de storingsbalk is paneelfirmware 0.3.387 of nieuwer nodig.": true,
   "Kies welke meldingen de rode balk toont.": true,
   "Voor alle actieve meldingen in de rode balk is paneelfirmware 0.3.294 of nieuwer nodig.": true,
   "Meldingscategorieën kiezen": true,

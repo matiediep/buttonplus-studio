@@ -8,6 +8,7 @@ const DesignSupport=(()=>{
   buttonLabelPosition:{label:'Labelpositie',firmware:372},
   textFit:{label:'Tekst passend maken',firmware:350},
   sheetLight:{label:'Statuslampje',verified:{homey:'0.1.780',desktop:'0.3.503','home-assistant':'0.1.295'}},
+  incidentBannerOff:{label:'Rode balk op dit paneel – geen storingsmeldingen',firmware:387,verified:{homey:'0.1.785',desktop:'0.3.507','home-assistant':'0.1.297'}},
   pinAttention:{label:'Aandachtsmelding',firmware:386,verified:{homey:'0.1.781',desktop:'0.3.504','home-assistant':'0.1.295'}},
  };
  // Published releases verified with all three features. Older builds may support a subset.
@@ -81,7 +82,11 @@ const DesignSupport=(()=>{
    for(const m of list(state?.modules)){buttons(m,0);buttons(m,1);}
   }
   const panels=panel?[panel]:list(state?.panels);
-  for(const p of panels)if(list(p?.pages).length>15)add('pages64',p.name);
+  for(const p of panels){
+   if(list(p?.pages).length>15)add('pages64',p.name);
+   if(p?.incidentBannerMode==='none'&&(!panel||list(p.pages).some(page=>page?.enabled&&page.incidentCategories)))
+    add('incidentBannerOff',p.name);
+  }
   for(const p of panels)for(const page of list(p?.pages)){
    if(panel&&!page?.enabled)continue;
    const sheet=page?.buttonSheetAppearance;

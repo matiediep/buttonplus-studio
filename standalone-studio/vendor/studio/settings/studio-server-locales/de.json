@@ -527,6 +527,8 @@
   "Rode balk op dit paneel": "Rote Leiste auf diesem Panel",
   "Rode balk op dit paneel – alle actieve meldingen": "Rote Leiste auf diesem Panel – alle aktiven Meldungen",
   "Rode balk op dit paneel – alleen urgente meldingen": "Rote Leiste auf diesem Panel – nur dringende Meldungen",
+  "Rode balk op dit paneel – geen storingsmeldingen": "Rote Leiste auf diesem Panel – keine Störungsmeldungen",
+  "Voor het uitschakelen van de storingsbalk is paneelfirmware 0.3.387 of nieuwer nodig.": "Zum Ausschalten der Störungsleiste ist Panel-Firmware 0.3.387 oder neuer erforderlich.",
   "Kies welke meldingen de rode balk toont.": "Wähle die Meldungen aus, die in der roten Leiste angezeigt werden.",
   "Voor alle actieve meldingen in de rode balk is paneelfirmware 0.3.294 of nieuwer nodig.": "Für alle aktiven Meldungen in der roten Leiste ist Panel-Firmware 0.3.294 oder neuer erforderlich.",
   "Meldingscategorieën kiezen": "Choose incident categories",

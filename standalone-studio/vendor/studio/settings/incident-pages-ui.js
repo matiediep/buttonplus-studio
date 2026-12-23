@@ -559,6 +559,7 @@ function incidentPlacementFields(existing,target,inline){
    <select name="incidentBannerMode" aria-label="${esc(studioT('Rode balk op dit paneel'))}">
     <option value="all" ${bannerMode==='all'?'selected':''}>${esc(studioT('Rode balk op dit paneel – alle actieve meldingen'))}</option>
     <option value="urgent" ${bannerMode==='urgent'?'selected':''}>${esc(studioT('Rode balk op dit paneel – alleen urgente meldingen'))}</option>
+    <option value="none" ${bannerMode==='none'?'selected':''}>${esc(studioT('Rode balk op dit paneel – geen storingsmeldingen'))}</option>
    </select>
   </div>
   <div class="page-device-settings">

@@ -64,7 +64,8 @@ static uint16_t layout_hours(const uint8_t *wire,unsigned offset) {
 
 // Check the exact layout length before reading optional hours or icon slots.
 static bool config_format(const uint8_t *wire,size_t size) {
-    return wire && ((size==INCIDENT_CONFIG_SIZE && wire[0]==1) ||
+    const unsigned modes=INCIDENT_CONFIG_ALL|INCIDENT_CONFIG_NONE;
+    return wire && size && (wire[0]&modes)!=modes && ((size==INCIDENT_CONFIG_SIZE && wire[0]==1) ||
                     (size==INCIDENT_COLORS_CONFIG_SIZE && (wire[0]&~INCIDENT_CONFIG_ALL)==2) ||
                     (((size==INCIDENT_HOURS_CONFIG_SIZE && (wire[0]&INCIDENT_CONFIG_VERSION)==3) ||
                       (size==INCIDENT_ICONS_CONFIG_SIZE && (wire[0]&INCIDENT_CONFIG_VERSION)==4)) &&
@@ -1185,7 +1186,9 @@ static void publish_notifications(void) {
     for (unsigned page = 1; page <= PANEL_MAX_PAGES && count < MAX_ITEMS; ++page) {
         const snapshot *data = current_snapshot(page);
         if (!data) continue;
-        const bool show_all = banner_shows_all(panel_incidents_config(page));
+        const uint8_t *layout = panel_incidents_config(page);
+        if (!layout || (layout[0] & INCIDENT_CONFIG_NONE)) continue;
+        const bool show_all = banner_shows_all(layout);
         for (unsigned i = 0; i < data->item_count && count < MAX_ITEMS; ++i) {
             const item *row = &data->items[i];
             if (row->suppressed || (!show_all && !row->urgent)) continue;

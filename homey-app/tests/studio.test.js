@@ -96,6 +96,9 @@ test('incident banner defaults to all on compatible panels and honors the saved 
     panel.incidentBannerMode='all';
     assert.deepEqual(await compile('0.3.294'),[0x83,0x83]);
     await assert.rejects(compile('0.3.293'),/rode balk.*0\.3\.294/);
+    panel.incidentBannerMode='none';
+    await assert.rejects(compile('0.3.386'),/storingsbalk.*0\.3\.387/);
+    assert.deepEqual(await compile('0.3.387'),[0x23,0x23]);
     panel.incidentBannerMode='unsupported';
     await assert.rejects(compile('0.3.294'),/Kies welke meldingen/);
   }

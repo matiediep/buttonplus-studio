@@ -357,5 +357,10 @@
     "nl": "Knopkaarten geven nu het nummer en de naam van de pagina waarop je de knop indrukte door aan je Flow.",
     "en": "Button triggers now tell your Flow the number and name of the page where you pressed the button.",
     "fr": "Les cartes de déclenchement transmettent à votre Flow le numéro et le nom de la page où vous avez appuyé sur le bouton."
+  },
+  "0.1.785": {
+    "nl": "Vanaf paneelfirmware 0.3.387 kun je de rode storingsbalk uitschakelen. De storingslijst blijft beschikbaar.",
+    "en": "With panel firmware 0.3.387 or later, you can turn off the red incident banner and keep the incident list.",
+    "fr": "À partir du micrologiciel 0.3.387, vous pouvez désactiver le bandeau rouge et conserver la liste des incidents."
   }
 }

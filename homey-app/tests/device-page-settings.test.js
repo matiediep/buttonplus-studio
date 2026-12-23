@@ -347,12 +347,12 @@ for(const edition of editions){
   const feature=readFileSync(resolve(__dirname,edition,'incident-pages-ui.js'),'utf8');
   const template={name:'Storingen'};
   const target={};
-  let markup,submit,settings;
+  let markup,submit,settings,mode='urgent';
   const form={addEventListener:(_event,handler)=>{submit=handler;}};
   const context=vm.createContext({
    DevicePages,template,target,esc:String,studioT:String,state:{},catalog:{homey:true},
    pageTemplateField:(_label,input)=>input,previewFirmwareSupports:()=>true,modal:(_title,_name,body)=>{markup=body;},$:()=>form,
-   FormData:class{getAll(){return ['homey:battery'];}get(key){return {'recent-hours':'72','banner-hours':'',incidentBannerMode:'urgent'}[key];}},
+   FormData:class{getAll(){return ['homey:battery'];}get(key){return {'recent-hours':'72','banner-hours':'',incidentBannerMode:mode}[key];}},
    save:value=>{settings=value;},
   });
   vm.runInContext(feature,context);
@@ -364,6 +364,13 @@ for(const edition of editions){
   submit({preventDefault(){}});
   assert.equal(settings.incidentBannerMode,'urgent');
   assert.deepEqual(settings.incidentCategories,['homey:battery']);
+  mode='none';
+  submit({preventDefault(){}});
+  assert.equal(settings.incidentBannerMode,'none');
+  assert.deepEqual(settings.incidentCategories,['homey:battery']);
+  target.incidentBannerMode=settings.incidentBannerMode;
+  open();
+  assert.match(markup,/value="none" selected>Rode balk op dit paneel – geen storingsmeldingen/);
   target.incidentBannerMode='urgent';
   context.previewFirmwareSupports=()=>false;
   open();

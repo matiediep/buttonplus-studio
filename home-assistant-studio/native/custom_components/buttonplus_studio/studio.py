@@ -351,7 +351,7 @@ class Studio:
         """Advertise design features independently of the current draft revision."""
         return {"schema": 1, "platform": "home-assistant", "installed": VERSION,
                 "features": ["pages64", "artwork", "mqttArtwork", "buttonLabelPosition", "textFit",
-                             "sheetLight", "pinAttention"]}
+                             "sheetLight", "incidentBannerOff", "pinAttention"]}
 
     def bootstrap(self):
         """Return the editor snapshot and controller capabilities."""

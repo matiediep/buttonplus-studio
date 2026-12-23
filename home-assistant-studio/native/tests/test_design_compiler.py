@@ -59,6 +59,7 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         self.assertEqual(support["platform"], "home-assistant")
         self.assertIn("sheetLight", support["features"])
         self.assertIn("pinAttention", support["features"])
+        self.assertIn("incidentBannerOff", support["features"])
 
     def test_feature_parity(self):
         """Compare every advertised identifier with the actual staged editor."""
