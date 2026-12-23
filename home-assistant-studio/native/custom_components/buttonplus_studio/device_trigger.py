@@ -18,7 +18,7 @@ TRIGGERS = {name: "button" for name in GESTURES.values()} | {
     "page_changed": "page_changed", "sleep_changed": "sleep_changed",
     "button_on": "button_state_changed", "button_off": "button_state_changed",
 }
-PAGE = NumberSelector({"min": 1, "max": 16, "mode": "box"})
+PAGE = NumberSelector({"min": 1, "max": 64, "mode": "box"})
 CONNECTOR = NumberSelector({"min": 0, "max": 5, "mode": "box"})
 SIDE = SelectSelector({"options": ["left", "right"], "translation_key": "side"})
 DESIGN = TextSelector()

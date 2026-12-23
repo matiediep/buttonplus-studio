@@ -1,6 +1,7 @@
 'use strict';
 /* eslint-disable no-control-regex -- Firmware text rejects ASCII controls. */
 const assert = require('node:assert/strict');
+const {MAX_PAGES} = require('../../settings/device-pages');
 const IconLibrary = require('../../settings/icon-library');
 const {FIRST_SLOT,MAX_PANEL}=require('../../settings/custom-icons');
 const {icons, extendedIcons, images} = require('./catalog.json');
@@ -126,7 +127,7 @@ function encodeButtonView(view, defaultFont) {
 }
 
 function encodeLegacy(page, views, buttonCount=8, defaultFont='inter') {
-    assert(Number.isInteger(page) && page >= 1 && page <= 16, 'Ongeldig paginanummer');
+    assert(Number.isInteger(page) && page >= 1 && page <= MAX_PAGES, 'Ongeldig paginanummer');
     assert(views && Object.keys(views).every(key => /^\d{1,2}$/.test(key) && Number(key)>=3 && Number(key)<=buttonCount),
         'Ongeldig knopschermnummer');
     const fields = [Buffer.from([buttonCount>8?0x81:1, page])];
@@ -269,7 +270,7 @@ function encodeMainObject(o) {
     if (scale) header[1] |= 0x80;
     return Buffer.concat(scale ? [header, content, scale] : [header, content]);
 }
-function pageNumber(page) { assert(Number.isInteger(page) && page >= 1 && page <= 16, 'Gebruik pagina 1–16'); }
+function pageNumber(page) { assert(Number.isInteger(page) && page >= 1 && page <= MAX_PAGES, 'Gebruik pagina 1–64'); }
 function encodeMain(page, view, pageCount = 16) {
     if (page !== 0) pageNumber(page);
     else {
@@ -279,6 +280,7 @@ function encodeMain(page, view, pageCount = 16) {
     }
     assert(Array.isArray(view.objects) && view.objects.length <= 64, 'Gebruik maximaal 64 objecten');
     assert(new Set(view.objects.map(o=>o.id)).size === view.objects.length, 'Object-id’s moeten uniek zijn');
+    const wideMask = page === 0 && pageCount > 16;
     const records = view.objects.map(object => {
         const record = encodeMainObject(object);
         if (page !== 0) {
@@ -288,11 +290,11 @@ function encodeMain(page, view, pageCount = 16) {
         const pages = object.showOnPages;
         assert(Array.isArray(pages) && pages.every(p => Number.isInteger(p) && p >= 1 && p <= pageCount)
             && new Set(pages).size === pages.length, `Gebruik unieke paginanummers 1–${pageCount} in showOnPages`);
-        const mask = Buffer.alloc(2);
-        mask.writeUInt16LE(pages.reduce((bits, p) => bits | (1 << (p - 1)), 0));
+        const mask = Buffer.alloc(wideMask ? 8 : 2);
+        for (const p of pages) mask[(p-1) >> 3] |= 1 << ((p-1) & 7);
         return Buffer.concat([mask, record]);
     });
-    const wire = Buffer.concat([Buffer.from([1,page]),rgb(view.background ?? '#000000'),
+    const wire = Buffer.concat([Buffer.from([wideMask ? 2 : 1,page]),rgb(view.background ?? '#000000'),
         Buffer.from([records.length]),...records]);
     assert(wire.length <= 8192, 'De hoofdschermindeling is te groot');
     return wire;

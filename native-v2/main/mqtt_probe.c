@@ -235,20 +235,26 @@ void mqtt_probe_pairing_tick(bool online, bool local_requested, bool remote_allo
     send_bytes(PAIR_CODE, reply, size, false);
 }
 
-static void send_input(uint8_t page,uint8_t button,uint8_t kind,const uint16_t *device) {
+static void send_input(uint8_t page,uint8_t button,uint8_t kind,uint8_t context,const uint16_t *device) {
     static uint32_t session, sequence;
     if (!session) session = esp_random() | 1;
     if (++sequence == 0) session = esp_random() | 1;
     const uint32_t number = sequence;
-    uint8_t input[25] = {page, button, kind};
+    uint8_t input[26] = {page, button, kind};
     for (unsigned i = 0; i < 4; ++i) {
         input[3 + i] = session >> (8 * i);
         input[7 + i] = number >> (8 * i);
     }
-    const size_t size=device?(panel_core_scene_stamp(kind,input+13)?25:13):11;
+    size_t size=device?(panel_core_scene_stamp(kind,input+13)?25:13):11;
     if (device) {
         input[11]=*device;
         input[12]=*device >> 8;
+    }
+    // Extended frames append context so the session, sequence and scene stay at fixed offsets.
+    if (page > 16) input[size++] = context;
+    else {
+        input[0] |= (context >> 4) << 5;
+        input[1] |= context << 4;
     }
     if (panel_http_has_action_channel()) {
         panel_actions_send(input,size);
@@ -257,21 +263,21 @@ static void send_input(uint8_t page,uint8_t button,uint8_t kind,const uint16_t *
     send_bytes(INPUT_EVENT,input,size,false);
     if (device) return;
     if (kind == PANEL_OFF || kind == PANEL_ON) {
-        const uint8_t state[] = {page, button, kind == PANEL_ON};
+        const uint8_t state[] = {input[0], input[1], kind == PANEL_ON};
         send_bytes(BUTTON_ACTION, state, sizeof(state), false);
         send_bytes(BUTTON_STATE, state, sizeof(state), false);
         return;
     }
-    const uint8_t event[] = {page, button, kind};
+    const uint8_t event[] = {input[0], input[1], kind};
     send_bytes(BUTTON_EVENT, event, sizeof(event), false);
 }
 
-void mqtt_probe_button(uint8_t page,uint8_t button,uint8_t kind) {
-    send_input(page,button,kind,NULL);
+void mqtt_probe_button(uint8_t page,uint8_t button,uint8_t kind,uint8_t context) {
+    send_input(page,button,kind,context,NULL);
 }
 
 void mqtt_probe_device_button(uint8_t page,uint8_t button,uint8_t kind,uint16_t index) {
-    if (!panel_design_hue_input(page,index,kind)) send_input(page,button,kind,&index);
+    if (!panel_design_hue_input(page,index,kind)) send_input(page,button,kind,0,&index);
 }
 
 static void publish_button_states(void) {
@@ -391,12 +397,14 @@ static void handle_core_request(const request *packet) {
             } else {
                 enum { HEADER = offsetof(panel_config, pages), PAGE = offsetof(panel_page, buttons)
                     + PANEL_LEGACY_BUTTONS * sizeof(panel_button_config) };
-                uint8_t legacy[HEADER + PANEL_MAX_PAGES * PAGE];
+                uint8_t *legacy = heap_caps_malloc(HEADER + config->count * PAGE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+                if (!legacy) break;
                 memcpy(legacy, config, HEADER);
                 legacy[0] = 1;
                 for (unsigned i = 0; i < config->count; ++i)
                     memcpy(legacy + HEADER + i * PAGE, &config->pages[i], PAGE);
                 send_bytes(PANEL_STATE, legacy, HEADER + config->count * PAGE, false);
+                free(legacy);
             }
             break;
         }

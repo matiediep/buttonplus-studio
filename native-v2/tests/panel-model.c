@@ -14,19 +14,21 @@ static void emit(uint8_t page, uint8_t button, uint8_t kind) {
 
 static void configuration(void) {
     panel_config config = {.version = PANEL_SCHEMA, .count = PANEL_MAX_PAGES};
-    assert(panel_config_size(&config) == 965);
-    assert(panel_config_valid(&config, 965));
-    assert(!panel_config_valid(&config, 964));
-    assert(!panel_config_valid(&config, 966));
-    config.pages[15].mini_percent = 101;
-    assert(!panel_config_valid(&config, 965));
-    config.pages[15].mini_percent = 100;
-    config.pages[15].buttons[7].flags = 3;
-    assert(!panel_config_valid(&config, 965));
-    config.pages[15].buttons[7].flags = PANEL_NEXT | PANEL_FLASH_REAR;
-    assert(panel_config_valid(&config, 965));
+    assert(panel_config_size(&config) == 5637);
+    assert(panel_config_valid(&config, 5637));
+    assert(!panel_config_valid(&config, 5636));
+    assert(!panel_config_valid(&config, 5638));
+    config.pages[63].mini_percent = 101;
+    assert(!panel_config_valid(&config, 5637));
+    config.pages[63].mini_percent = 100;
+    config.pages[63].buttons[7].flags = 3;
+    assert(!panel_config_valid(&config, 5637));
+    config.pages[63].buttons[7].flags = PANEL_NEXT | PANEL_FLASH_REAR;
+    assert(panel_config_valid(&config, 5637));
+    config.count = 65;
+    assert(!panel_config_valid(&config, sizeof(config)));
     config.count = 1;
-    assert(panel_config_valid(&config, 65));
+    assert(panel_config_valid(&config, 93));
     config.count = 0;
     assert(!panel_config_valid(&config, 5));
 

@@ -83,22 +83,24 @@ void panel_core_apply_design(const panel_config *next, size_t size) {
 // Validates and saves legacy panel settings before replacing active state.
 esp_err_t panel_core_save(const panel_config *next, size_t size) {
     if (panel_design_active()) return ESP_ERR_INVALID_STATE;
-    panel_config decoded;
-    if (!panel_config_decode(&decoded, next, size)) return ESP_ERR_INVALID_ARG;
-    const size_t decoded_size = panel_config_size(&decoded);
-    if (custom && decoded_size == panel_config_size(config) && memcmp(config, &decoded, decoded_size) == 0)
-        return ESP_OK;
-    for (unsigned page = 1; page <= decoded.count; ++page) {
+    if (!panel_config_valid(next, size)) return ESP_ERR_INVALID_ARG;
+    bool same = custom && next->count == config->count &&
+        !memcmp(&config->pulse, &next->pulse, sizeof(config->pulse));
+    for (unsigned page = 1; page <= next->count; ++page) {
+        panel_page decoded;
+        panel_config_read_page(&decoded, next, page - 1);
+        same = same && !memcmp(&config->pages[page - 1], &decoded, sizeof(decoded));
         uint16_t mask = 0, states = 0;
         button_views_states(page, &mask, &states);
         for (unsigned i = 0; i < VIEW_COUNT; ++i)
-            if ((mask & (1u << i)) && (decoded.pages[page - 1].buttons[i + VIEW_FIRST_BUTTON - 1].flags & 3))
+            if ((mask & (1u << i)) && (decoded.buttons[i + VIEW_FIRST_BUTTON - 1].flags & 3))
                 return ESP_ERR_INVALID_ARG;
     }
+    if (same) return ESP_OK;
     const esp_err_t error = save_panel_config(next, size);
     if (error != ESP_OK) return error;
 
-    memcpy(config, &decoded, decoded_size);
+    panel_config_decode(config, next, size);
     custom = true;
     panel_navigation_reset(1);
     panel_lights_clear_override();
@@ -124,7 +126,7 @@ esp_err_t panel_runtime_save_levels(bool auto_dim) {
 }
 
 // Keeps sensor, input, and lighting updates in their existing supervisor order.
-void panel_core_tick(uint32_t now, panel_emit emit) {
+void panel_core_tick(uint32_t now, panel_input_emit emit) {
     ambient_light_tick(now);
     panel_temperature_tick(now);
     panel_device_refresh_overview();

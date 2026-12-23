@@ -28,9 +28,14 @@ static inline unsigned design_link_stride(size_t size) {
 static inline unsigned design_button_mask(const uint8_t *data, size_t size) {
     return data && size ? data[0] | (size > 1 ? (unsigned)data[1] << 8 : 0) : 0;
 }
-enum { DESIGN_PARTS_UNAVAILABLE = 0x80, DESIGN_PARTS_MASK = (1u << PANEL_SLOT_COUNT) - 1, DESIGN_PARTS_TARGET_MASK = 0x0f,
+enum { DESIGN_PARTS_UNAVAILABLE = 0x80, DESIGN_PARTS_MASK = (1u << PANEL_SLOT_COUNT) - 1,
        DESIGN_ROUTE_PARTS = 0xc0, DESIGN_ROUTE_PREVIOUS = 0xfa, DESIGN_ROUTE_NEXT = 0xfb };
 enum { DESIGN_ROUTE_BACK = DESIGN_ROUTE_PAGE, DESIGN_ROUTE_HOME = 0xfe, DESIGN_ROUTE_BASE = 0xff };
+// Preserve routes 193..249 and use the gap after alternate 100 for parts 58..64.
+static inline uint8_t design_parts_target(uint8_t route) {
+    if (route > DESIGN_ROUTE_PARTS && route < DESIGN_ROUTE_PREVIOUS) return route - DESIGN_ROUTE_PARTS;
+    return route >= 101 && route <= 107 ? route - 43 : 0;
+}
 enum { DESIGN_MAIN_IMAGE_FIRST = 256 };
 enum { DESIGN_MAX_BYTES = 1536 * 1024, DESIGN_LEGACY_MAX_BYTES = 508000 - 4 };
 enum { CUSTOM_ICON_BASE = 224, CUSTOM_ICON_COUNT = 16, CUSTOM_ICON_SVG_BYTES = 16 * 1024,

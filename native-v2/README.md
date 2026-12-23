@@ -1,9 +1,17 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.383**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.384**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## 64 pages in 0.3.384
+
+The [page contract](../Docs/Firmware-Developer-Reference.html#pages64) keeps old designs readable. The storage controller checks support before placement. The firmware validates every record and destination before activation. A failed transfer leaves the previous design intact. Controller authentication and ownership are unchanged. No SQL or data migration is involved.
+
+Placed main views borrow immutable bytes from the active design. Activation clears borrowed references before freeing the previous design. Only mutable legacy layouts own their buffers. This avoids up to 64 × 8192 bytes of local screen copies, plus the shared layer. Button state and visibility use 64-bit masks. Configuration validation expands one page at a time. Temporary brightness storage uses the active count and is released on completion. Allocation failure rejects a save or leaves design defaults on restore.
+
+Run `node native-v2/tests/check-studio-design.cjs --pages64` and `--page-parts` from the repository root. These exercise the host build of firmware with both Studio compilers. Physical peak memory, latency and wear under repeated full placements still require a device test.
 
 ## Favourite cache in 0.3.383
 

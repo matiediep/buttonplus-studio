@@ -26,10 +26,12 @@ esp_err_t panel_core_set_brightness(bool main_screen, uint8_t percent);
 esp_err_t panel_core_set_auto_dim(bool enabled);
 void panel_core_dim_state(uint8_t state[3]);
 esp_err_t panel_core_legacy_front(unsigned percent);
-void panel_core_edge(const hardware_button_edge *edge, panel_emit emit);
+// Keep the full page separate from alternate and device context until transmission.
+typedef void (*panel_input_emit)(uint8_t page, uint8_t button, uint8_t kind, uint8_t context);
+void panel_core_edge(const hardware_button_edge *edge, panel_input_emit emit);
 void panel_core_set_sleep(bool enabled);
 void panel_core_set_wifi_setup(bool enabled);
-void panel_core_tick(uint32_t now, panel_emit emit);
+void panel_core_tick(uint32_t now, panel_input_emit emit);
 
 void panel_core_startup_lights(uint32_t end);
 void panel_core_cancel_startup_lights(void);

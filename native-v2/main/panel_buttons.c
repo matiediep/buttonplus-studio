@@ -9,7 +9,7 @@
 
 // Button recognition and controller callbacks run on the supervisor.
 static panel_click clicks[PANEL_BUTTON_COUNT];
-static panel_emit event_sink;
+static panel_input_emit event_sink;
 static uint32_t input_now;
 static bool switches_waiting;
 
@@ -25,9 +25,9 @@ void panel_core_cancel_clicks(void) {
     panel_lights_mark_dirty();
 }
 
-// Encodes and emits an event for an alternate or a legacy device action.
+// Emits an event for an alternate or a legacy device action.
 void panel_buttons_emit_context(uint8_t page, uint8_t button, uint8_t kind, uint8_t context) {
-    event_sink(page | ((context >> 4) << 5), button | ((context & 15u) << 4), kind);
+    event_sink(page, button, kind, context);
 }
 
 // Applies input restrictions and dispatches a recognised gesture.
@@ -58,7 +58,7 @@ static void emit_click(uint8_t page, uint8_t button, uint8_t kind) {
     const uint8_t override = panel_navigation_route_override(page, button, gesture);
     if (override) {
         panel_navigation_route(page, button, kind);
-        event_sink(override, button, kind);
+        event_sink(override, button, kind, 0);
         return;
     }
     if (context) {
@@ -71,14 +71,14 @@ static void emit_click(uint8_t page, uint8_t button, uint8_t kind) {
     }
     const uint8_t source = panel_core_button_page(page, button);
     const bool routed = panel_navigation_route(page, button, kind);
-    event_sink(source, button, kind);
+    event_sink(source, button, kind, 0);
     page = source;
     if (routed || kind != PANEL_SINGLE || switches_waiting || !page || page > panel_core_config()->count) return;
     const uint8_t flags = panel_core_config()->pages[page - 1].buttons[button - 1].flags;
     bool on;
     if (!(flags & 3) && button_views_state(page, button, &on) == ESP_OK &&
             button_views_set_state(page, button, !on) == ESP_OK) {
-        event_sink(page, button, on ? PANEL_OFF : PANEL_ON);
+        event_sink(page, button, on ? PANEL_OFF : PANEL_ON, 0);
         panel_lights_mark_dirty();
     }
 }
@@ -106,7 +106,7 @@ static bool display_spi_test_edge(const hardware_button_edge *edge) {
 #endif
 
 // Interprets a hardware edge and applies immediate feedback in supervisor order.
-void panel_core_edge(const hardware_button_edge *edge, panel_emit emit) {
+void panel_core_edge(const hardware_button_edge *edge, panel_input_emit emit) {
     event_sink = emit;
     input_now=edge->ms;
     panel_pin_tick(input_now);
@@ -143,14 +143,14 @@ void panel_buttons_release(uint8_t button, uint8_t context) {
 void panel_buttons_reset_clicks(void) { memset(clicks, 0, sizeof(clicks)); }
 
 // Processes visual predictions before sleep or click expiry.
-void panel_buttons_prepare_tick(uint32_t now, panel_emit emit) {
+void panel_buttons_prepare_tick(uint32_t now, panel_input_emit emit) {
     input_now=now;event_sink=emit;
     main_views_expire_adjustments(now);
     button_views_expire_playback(now);
 }
 
 // Expires each button gesture before expiring that button's visual pulse.
-void panel_buttons_tick(uint32_t now, panel_emit emit) {
+void panel_buttons_tick(uint32_t now, panel_input_emit emit) {
     event_sink = emit;
     for (unsigned b = 0; b < PANEL_BUTTON_COUNT; ++b) {
         panel_click_expire(&clicks[b], b + 1, now, emit_click);

@@ -30,5 +30,5 @@ bool button_view_format_read_object(const uint8_t **cursor, const uint8_t *end, 
     const button_view_value_resolver *values, uint32_t *references);
 bool button_view_format_decode(const uint8_t *wire, size_t size, button_view *views, uint16_t *text_mask,
     bool *has_objects, uint32_t *references, button_view_toggle_meta *meta,
-    uint16_t initialized, const uint16_t *states);
+    uint64_t initialized, const uint16_t *states);
 size_t button_view_format_empty(uint8_t page, uint8_t wire[VIEW_WIRE_MAX]);

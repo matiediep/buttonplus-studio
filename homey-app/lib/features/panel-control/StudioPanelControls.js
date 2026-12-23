@@ -114,7 +114,7 @@ async function setPage(device,value) {
   const applied=AppliedDesigns.runtime(device.homey.settings)[id];
   const panel=applied?.state?.panels.find(item=>item.id===id);
   const pages=panel?.pages.filter(page=>page.enabled);
-  let target=pageNumber(value,current,device.bindings.compiled?.pageCount||16);
+  let target=pageNumber(value,current,device.bindings.compiled?.pageCount||DevicePages.MAX_PAGES);
   if(pages?.some(page=>DevicePages.isSwitch(applied.state,page))){
     const selectable=DevicePages.navigable(applied.state,panel);
     if(value==='first')target=pages.indexOf(selectable[0])+1;

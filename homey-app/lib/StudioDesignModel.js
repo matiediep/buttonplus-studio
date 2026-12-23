@@ -333,7 +333,7 @@ function validateState(state) {
     required(p.backupFirmware===undefined||BackupFirmware.build(p.backupFirmware)>0,'De firmwareversie in de configuratieback-up wordt niet ondersteund.');
     required(p.mainColor === undefined || /^#[0-9a-fA-F]{6}$/.test(p.mainColor), 'Ongeldige paneelkleur.');
     required(Number.isInteger(p.count) && p.count >= 0 && p.count <= DevicePages.MAX_BARS, 'Kies nul tot vijf knopmodules.');
-    required(Array.isArray(p.pages) && p.pages.length >= 1 && p.pages.length <= 15, 'Gebruik één tot vijftien pagina’s per paneel.');
+    required(Array.isArray(p.pages) && p.pages.length >= 1 && p.pages.length <= DevicePages.MAX_PAGES, 'Gebruik 1 tot 64 pagina’s per paneel.');
     if (p.barSlots !== undefined)
       required(Array.isArray(p.barSlots) && p.barSlots.length===p.count &&
         p.barSlots.every((slot,i)=>Number.isInteger(slot) && slot>=1 && slot<=DevicePages.MAX_BARS && (i===0 || p.barSlots[i-1]<slot)),

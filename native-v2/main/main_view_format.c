@@ -134,18 +134,18 @@ bool main_view_format_read_object(const uint8_t **cursor, const uint8_t *end, ma
 // Validates the layout, including the furthest destination of a movable card.
 bool main_view_format_valid_translated(const uint8_t *wire, size_t size, uint8_t pages, uint32_t *references,
     unsigned dx,unsigned dy) {
-    if (size < MAIN_VIEW_HEADER_SIZE || size > MAIN_WIRE_MAX || wire[0] != 1 || !pages || pages > PANEL_MAX_PAGES ||
+    if (size < MAIN_VIEW_HEADER_SIZE || size > MAIN_WIRE_MAX || (wire[0] != 1 && !(wire[0] == 2 && !wire[1])) || !pages || pages > PANEL_MAX_PAGES ||
             main_view_format_page(wire) > pages || main_view_format_count(wire) > MAIN_VIEW_MAX)
         return false;
     const bool shared = main_view_format_page(wire) == 0;
     if (shared && (wire[2] || wire[3] || wire[4])) return false;
-    const unsigned allowed = (1u << pages) - 1;
+    const uint64_t allowed = UINT64_MAX >> (64 - pages);
     bool ids[256] = {0};
     const uint8_t *p = main_view_format_objects(wire), *end = wire + size;
     for (unsigned i = 0; i < main_view_format_count(wire); ++i) {
         if (shared) {
-            if (end - p < 2 || (main_view_format_u16(p) & ~allowed)) return false;
-            p += 2;
+            if ((size_t)(end - p) < main_mask_bytes(wire) ||
+                    (main_view_format_read_mask(wire, &p) & ~allowed)) return false;
         }
         main_object o;
         if (!main_view_format_read_object(&p, end, &o, NULL, references) || ids[o.id] ||

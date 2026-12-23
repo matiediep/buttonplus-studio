@@ -52,6 +52,37 @@ async function run() {
             panels:[{id:'a',name:'Studio',count:1,pages:[1,2].map(n=>({id:`p${n}`,name:`P${n}`,
                 modules:['m'],screen:'s',enabled:true}))}]};
         const hw = {info:{firmware:'0.3.71',connectors:[{id:0,type:2},{id:1,type:1}]}};
+        // Place the complete upper boundary through the real wire validator and reload persisted levels.
+        if(process.argv.includes('--pages64')){
+            const draft=structuredClone(cfg),panel=draft.panels[0];
+            const base=panel.pages[0];
+            panel.pages=Array.from({length:64},(_,i)=>({...base,id:'p'+(i+1),name:'P'+(i+1)}));
+            panel.pages[0].navigation={1:{page:'p64',gesture:'click'}};
+            hw.info.firmware='0.3.383';
+            await assert.rejects(compileDesign(draft,'a',hw),/0[.]3[.]384/);
+            hw.info.firmware='0.3.384';
+            const {wire}=await compileDesign(draft,'a',hw);
+            const desktop=require('../../standalone-studio/vendor/studio/lib/native/CompileDesign');
+            assert.deepEqual((await desktop.compileDesign(draft,'a',hw)).wire,wire);
+            const token=Buffer.of(1,2,3,4);
+            assert.deepEqual(await call('S',Buffer.concat([token,wire])),Buffer.of(0));
+            assert.equal((await call('C',token))[4],0);
+            assert.deepEqual(await call('~'),Buffer.of(64));
+            for(const page of [1,16,17,32,33,63,64]){
+                await call('P',Buffer.of(page));
+                assert.equal((await call('P'))[0],page);
+                await call('A',Buffer.of(0));
+            }
+            await call('B',Buffer.of(47));
+            await call('R');
+            assert.deepEqual(await call('~'),Buffer.of(64));
+            await call('P',Buffer.of(64));
+            assert.equal((await call('B'))[0],47);
+            panel.pages.push({...base,id:'p65'});
+            await assert.rejects(compileDesign(draft,'a',hw),/64/);
+            console.log('64-page placement, display, persistence and bounds passed');
+            return;
+        }
         if(process.argv.includes('--wifi')){
             const desktop=require('../../standalone-studio/vendor/studio/lib/native/CompileDesign');
             const draft=structuredClone(cfg);
@@ -544,6 +575,24 @@ async function run() {
                 await expectLayout(1,'Base',['top','middle']);
                 await click(2);
                 await expectLayout(4,'Other',[]);
+            }
+            // Move both sheets into the high range. Page 64 remains a normal destination.
+            const large=structuredClone(group);
+            const list=large.panels[0].pages;
+            list.splice(1,0,...Array.from({length:60},(_,i)=>({...list[3],id:'pad'+i,name:'Pad '+i})));
+            for(const [edition,compile] of compilers.entries()){
+                const token=Buffer.of(40+edition,0,0,0);
+                const {wire}=await compile(large,'a',{info:{...hardware.info,firmware:'0.3.384'}});
+                assert.equal((await call('S',Buffer.concat([token,wire])))[0],0);
+                assert.equal((await call('C',token))[4],0);
+                await edge(1,2,10);
+                await click(7);
+                await expectLayout(1,'Base',['new-top','new-middle']);
+                await click(7);
+                await expectLayout(1,'Base',['new-top','middle']);
+                await click(7);
+                await click(2);
+                await expectLayout(64,'Other',[]);
             }
             console.log('Panel firmware and both compilers: partial, chained, full-bar and screen swaps, reset, and resolved buttons passed.');
             return;

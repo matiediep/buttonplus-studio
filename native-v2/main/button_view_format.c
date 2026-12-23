@@ -169,7 +169,7 @@ static bool read_view(const uint8_t **cursor, const uint8_t *end,
 // Decodes the supported layout schemas with the supplied volatile page states.
 bool button_view_format_decode(const uint8_t *wire, size_t size, button_view *views, uint16_t *text_mask,
     bool *has_objects, uint32_t *references, button_view_toggle_meta *meta,
-    uint16_t initialized, const uint16_t *states) {
+    uint64_t initialized, const uint16_t *states) {
     if (size < 2 + VIEW_LEGACY_COUNT || size > VIEW_WIRE_MAX) return false;
     const unsigned schema = wire[0] & 0x7f;
     const unsigned count = wire[0] & 0x80 ? VIEW_COUNT : VIEW_LEGACY_COUNT;
@@ -198,7 +198,7 @@ bool button_view_format_decode(const uint8_t *wire, size_t size, button_view *vi
             if (dual) {
                 if (p == end || *p > 1) return false;
                 on = *p++;
-                if (initialized & (1u << (page - 1)))
+                if (initialized & (UINT64_C(1) << (page - 1)))
                     on = (states[page - 1] & (1u << i)) != 0;
                 result.mask |= 1u << i;
                 if (on) result.on |= 1u << i;

@@ -274,8 +274,9 @@ bool panel_navigation_route(uint8_t page, uint8_t button, uint8_t kind) {
         panel_core_select(panel_navigation_step_page(page, target == DESIGN_ROUTE_NEXT ? PANEL_NEXT : PANEL_PREVIOUS));
         return true;
     }
-    if ((target & ~DESIGN_PARTS_TARGET_MASK) == DESIGN_ROUTE_PARTS) {
-        switch_parts(target & DESIGN_PARTS_TARGET_MASK);
+    const uint8_t parts = design_parts_target(target);
+    if (parts) {
+        switch_parts(parts);
         return true;
     }
     if (target & DESIGN_ROUTE_PAGE) {

@@ -32,20 +32,25 @@ function openInput(key, frame) {
   }
 }
 
+/** Extended frames carry a separate context byte after the unchanged action data. */
 function decodeInput(input) {
-  if (!input || ![inputSize,wideInputSize,sceneInputSize].includes(input.length)) return null;
+  if (!input) return null;
+  const extended=input.length%2===0;
+  const length=input.length-Number(extended);
+  if (![inputSize,wideInputSize,sceneInputSize].includes(length)) return null;
   const [pageByte, buttonByte, code] = input;
-  const page = pageByte & 31, button = buttonByte & 15;
-  if (page < 1 || page > 16 || button < 1 || button > 12) return null;
-  const packedContext = (pageByte >> 5) * 16 + (buttonByte >> 4);
-  const wide=input.length>=wideInputSize;
-  if(code===228&&input.length!==sceneInputSize)return null;
-  if(input.length===sceneInputSize&&code!==228&&(code<64||code>=192))return null;
+  const page = extended ? pageByte : pageByte & 31, button = extended ? buttonByte : buttonByte & 15;
+  if (page < (extended?17:1) || page > (extended?DevicePages.MAX_PAGES:16) || button < 1 || button > 12) return null;
+  const packedContext = extended ? input[length] : (pageByte >> 5) * 16 + (buttonByte >> 4);
+  if(packedContext>=128)return null;
+  const wide=length>=wideInputSize;
+  if(code===228&&length!==sceneInputSize)return null;
+  if(length===sceneInputSize&&code!==228&&(code<64||code>=192))return null;
   if(wide&&packedContext)return null;
   const context=wide?DevicePages.WIDE_DEVICE_CONTEXT+input.readUInt16LE(inputSize):packedContext;
   if((wide||code>8)&&!DevicePages.isDeviceInput(context,button,code))return null;
-  return {page,button,code,context,...(input.length===sceneInputSize?
-    {sceneToken:input.subarray(13,17).toString('hex'),sceneVersion:input.subarray(17).toString('hex')}:{})};
+  return {page,button,code,context,...(length===sceneInputSize?
+    {sceneToken:input.subarray(13,17).toString('hex'),sceneVersion:input.subarray(17,sceneInputSize).toString('hex')}:{})};
 }
 
 class PanelActions {
@@ -63,7 +68,7 @@ class PanelActions {
     const {WebSocketServer} = require('ws');
     const server = createServer({headersTimeout: 3000, requestTimeout: 3000},
       (_request, response) => response.writeHead(404).end());
-    const ws = new WebSocketServer({noServer: true, maxPayload: frameSize(sceneInputSize), perMessageDeflate: false});
+    const ws = new WebSocketServer({noServer: true, maxPayload: frameSize(sceneInputSize+1), perMessageDeflate: false});
     this.server = server;
     this.ws = ws;
     server.maxConnections = 32;
@@ -129,7 +134,7 @@ class PanelActions {
         peer.send(signedFrame(key, types.ready));
         return;
       }
-      if (![frameSize(inputSize),frameSize(wideInputSize),frameSize(sceneInputSize)].includes(frame.length) || frame[0] !== types.input) return peer.terminate();
+      if (![inputSize,wideInputSize,sceneInputSize].some(n=>frame.length===frameSize(n)||frame.length===frameSize(n+1)) || frame[0] !== types.input) return peer.terminate();
       const input = openInput(encryptionKey, frame);
       if (!decodeInput(input))
         return peer.terminate();

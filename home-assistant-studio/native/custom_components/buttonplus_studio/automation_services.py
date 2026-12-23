@@ -27,13 +27,13 @@ SCHEMAS = {
     "set_sleep": {vol.Required("mode"): vol.In(SLEEP_COMMANDS)},
     "set_page": {
         vol.Optional("command", default="index"): vol.In(("index", "first", "next", "previous")),
-        vol.Optional("index"): integer(1, 16),
+        vol.Optional("index"): integer(1, 64),
     },
     "set_button": {
         vol.Required("connector"): integer(1, 5),
         vol.Optional("side", default="both"): vol.In(("left", "right", "both")),
         vol.Required("on"): bool,
-        vol.Optional("page"): integer(1, 16),
+        vol.Optional("page"): integer(1, 64),
     },
     "set_brightness": {vol.Optional(key): integer(0, 100) for key in ("main", "mini", "led")},
     "set_auto_dim": {vol.Required("mode"): vol.In(("auto", "fixed"))},

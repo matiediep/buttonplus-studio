@@ -38,7 +38,9 @@ static void record_device_event(uint8_t page,uint8_t button,uint8_t kind,uint16_
     device_event[3]=index;
     device_event[4]=index>>8;
 }
-static void record_event(uint8_t page, uint8_t button, uint8_t kind) {
+static void record_event(uint8_t page, uint8_t button, uint8_t kind, uint8_t context) {
+    page |= (context >> 4) << 5;
+    button |= context << 4;
     button_event[0] = page;
     button_event[1] = button;
     button_event[2] = kind;
@@ -218,6 +220,19 @@ int main(void) {
         } else if (line[0] == 'W') {
             assert(size == 0 && panel_design_init() == ESP_OK);
             response[0] = panel_core_page();
+            reply(response, 1);
+        } else if (line[0] == '~') {
+            // Select every placed layout twice, including after reload, without allocating a cache.
+            extern unsigned test_preferred_allocations;
+            const unsigned before = test_preferred_allocations;
+            assert(panel_design_active());
+            for (unsigned pass = 0; pass < 2; ++pass)
+                for (unsigned page = 1; page <= panel_core_config()->count; ++page) {
+                    main_views_select(page);
+                    assert(main_views_count() > 0);
+                }
+            assert(test_preferred_allocations == before);
+            response[0] = panel_core_config()->count;
             reply(response, 1);
         } else if (line[0] == 'P') {
             if (size) panel_core_select(data[0]);

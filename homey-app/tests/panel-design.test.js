@@ -798,7 +798,7 @@ for(const edition of editions){
   await ui.panelDesignAction({},'manage');
   assert.equal(original.name,'Shared screen');
   assert.equal(pg.name,'Thuis');
-  p.pages.push(...Array(13).fill(pg));
+  p.pages.push(...Array(62).fill(pg));
   assert.match(ui.designPagePicker(p,pg),/compose-add[^>]*disabled/);
  });
  test(edition+' keeps both empty keys selectable without a plus overlay',()=>{
@@ -1624,7 +1624,7 @@ for(const edition of editions){
   assert.equal(vm.runInContext('panelDesign.slot',ui),5);
   assert.equal(p.pages.length,2);
   assert.equal(pg.navigation,undefined);
-  while(p.pages.length<15)p.pages.push({...pg,id:String(p.pages.length)});
+  while(p.pages.length<64)p.pages.push({...pg,id:String(p.pages.length)});
   assert.match(ui.panelObjectControls(),/data-action="compose-link-module"[^>]+disabled/);
   await ui.panelDesignAction({},'link-module');
   assert.equal(vm.runInContext('panelDesign.mode',ui),'edit');
@@ -1723,10 +1723,10 @@ for(const edition of editions){
   const {ui,p,pg}=fixture();
   await ui.panelDesignAction({},'add');
   await ui.startModulePage({dataset:{value:'heat'},isConnected:false},p,pg);
-  while(p.pages.length<15)p.pages.push({...pg,id:String(p.pages.length)});
+  while(p.pages.length<64)p.pages.push({...pg,id:String(p.pages.length)});
   await ui.startModulePage({dataset:{value:'heat'},isConnected:true},p,pg);
   assert.equal(vm.runInContext('panelDesign.mode',ui),'add');
-  assert.equal(p.pages.length,15);
+  assert.equal(p.pages.length,64);
   assert.equal(ui.state.pageTemplates.length,0);
  });
  test(edition+' offers destinations on an empty key without a cancel bar or any draft changes',async()=>{

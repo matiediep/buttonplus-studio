@@ -31,10 +31,14 @@ static inline const uint8_t *main_view_format_objects(const uint8_t *wire) {
     return wire + MAIN_VIEW_HEADER_SIZE;
 }
 
-// Consumes the visibility mask before a validated shared-layer object.
-static inline unsigned main_view_format_read_mask(const uint8_t **cursor) {
-    const unsigned mask = main_view_format_u16(*cursor);
-    *cursor += 2;
+// Shared layout v2 carries one visibility bit per page, least significant byte first.
+static inline unsigned main_mask_bytes(const uint8_t *wire) { return wire[0] == 2 ? 8 : 2; }
+
+// Read the mask only after the caller validates the remaining record length.
+static inline uint64_t main_view_format_read_mask(const uint8_t *wire, const uint8_t **cursor) {
+    uint64_t mask = 0;
+    for (unsigned i = 0; i < main_mask_bytes(wire); ++i)
+        mask |= (uint64_t)*(*cursor)++ << (8 * i);
     return mask;
 }
 
