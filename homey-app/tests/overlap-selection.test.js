@@ -16,7 +16,7 @@ function fixture(root,free){
  const objects=[{type:'text'},{type:'text'},{type:'text'}];
  const editor={kind:free?'modules':'screens',item:{elements:objects}};
  const guide={classList:{remove(){}}};
- const canvas={ownerDocument:{elementsFromPoint:()=>layers},querySelector:()=>null,
+ const canvas={classList:{contains:name=>name==='multiple'&&active.length>1},ownerDocument:{elementsFromPoint:()=>layers},querySelector:()=>null,
   querySelectorAll:()=>[guide,guide],getBoundingClientRect:()=>({width:160,height:80}),
   setPointerCapture(){capture=this;}};
  const makeNode=index=>({
