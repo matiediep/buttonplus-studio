@@ -1576,7 +1576,7 @@
   ...Array.from(new Set(Object.values(weather().icons)),id=>'condition-weather-'+id),
   ...['rain-chance','wind-speed','humidity','uv-index','clear-day','rainfall','pressure','wind-direction','wind-gusts'].map(id=>'metric-weather-'+id)]:
   kind==='energy'?Object.keys(energyIcons):kind==='media'?mediaIconFields:kind==='cover'?coverIconFields:
-  kind==='charger'?Object.keys(chargerIcons):kind==='waste'?wasteIconFields:kind==='incidents'?incidentIconFields.map(field=>field.key):['car','detail','list','pin'].includes(kind)?[]:appearanceIcons;
+  kind==='charger'?Object.keys(chargerIcons):kind==='waste'?wasteIconFields:kind==='incidents'?incidentIconFields.map(field=>field.key):kind==='car'?Object.keys(car.icons):['detail','list','pin'].includes(kind)?[]:appearanceIcons;
  const appearanceHex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
  const templateAppearance=kind=>Object.hasOwn(appearanceColors,kind);
  /** Resolves template palette references and defaults for the preview and panel. */

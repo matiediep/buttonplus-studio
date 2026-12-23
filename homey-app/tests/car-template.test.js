@@ -418,3 +418,37 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert.equal(format(-7.36,'kW','battery-negative'),'7,36 kW');
  });
 }
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ const Pages=require(root+'/settings/device-pages'),car=Pages.car;
+ const {compileDesign}=require(root+'/lib/native/CompileDesign');
+ test(root+' saved car icons are independent across screens, keys and shortcuts',async()=>{
+  const template={kind:'car',id:'ev',name:'EV',...car.describe(vehicle),buttonIcon:'lock',
+   target:{source:'measure_charge_target',levels:[80,100,70,90]}};
+  const page={id:'a',name:'EV',templateId:'ev',enabled:true,screen:null,modules:[null,null,null]};
+  const panel={id:'p',name:'Panel',count:3,barSlots:[1,2,3],pages:[page]};
+  const state={version:1,screens:[],modules:[],pageTemplates:[template],panels:[panel]};
+  const hardware={info:{firmware:'0.3.383',connectors:[{id:0,type:2},...panel.barSlots.map(id=>({id,type:1}))]}};
+  const compile=async design=>(await compileDesign(design,panel.id,hardware)).wire;
+  const screen=(t,detail=false,count=3)=>car.elements(t,x=>x,detail,Pages.templateStyle(t,state),{count})
+   .filter(e=>e.type==='icon').map(e=>e.icon);
+  assert.equal(Pages.check(state),'');
+  const original=await compile(state);
+  const fields=Pages.appearanceIconFields('car');
+  assert.equal(fields.length,12);
+  for(const key of fields){
+   const saved=JSON.parse(JSON.stringify(state)),t=saved.pageTemplates[0];
+   t.appearance={[key]:'snow'};
+   assert.equal(Pages.check(saved),'');
+   const expected=k=>k===key?'snow':car.icons[k].icon;
+   assert.deepEqual(screen(t),['titleIcon','lockIcon','drivingIcon','plugIcon','heatIcon'].map(expected));
+   assert.deepEqual(screen(t,true),['chargeTitleIcon','plugIcon'].map(expected));
+   assert.deepEqual(car.keys(panel,t).map(k=>k.icon),['warmIcon','startIcon','stopIcon','detailsIcon','targetIcon','backIcon'].map(expected));
+   assert.equal(screen(t,false,0).at(-2),expected('warmIcon'));
+   assert.equal(t.buttonIcon,'lock');
+   assert.notDeepEqual(await compile(saved),original,key);
+  }
+  template.appearance={titleIcon:'nonexistent-icon'};
+  assert(Pages.check(state));
+ });
+}

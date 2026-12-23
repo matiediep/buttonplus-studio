@@ -154,8 +154,29 @@
  }
  /** Identify the transient button caption in the confirmed layout. */
  const choiceSource=t=>'studio-car|choice:'+t.device;
+ // The same artwork can represent different functions. Store each choice independently.
+ const blue='#89D7FF';
+ const icons={
+  titleIcon:{heading:'Overzicht',name:'Paginatitel',icon:'car-color',color:blue},
+  lockIcon:{name:'Afgesloten',icon:'lock',color:blue},
+  drivingIcon:{name:'Rijdt',icon:'car-color',color:blue},
+  plugIcon:{name:'Aangesloten',icon:'charging',color:blue},
+  heatIcon:{name:'Klimaat',icon:'temperature',color:blue},
+  chargeTitleIcon:{heading:'Laaddetails',name:'Laden',icon:'car-charging',color:blue},
+  warmIcon:{heading:'Knoppen',name:'Voorverwarmen',icon:'car-heating',color:'#FFD284'},
+  detailsIcon:{name:'Laaddetails',icon:'charging',color:blue},
+  startIcon:{name:'Start laden',icon:'car-charging',color:'#8EE9BB'},
+  stopIcon:{name:'Stop laden',icon:'pause',color:'#FF998E'},
+  targetIcon:{name:'Laaddoel',icon:'battery-charging',color:'#FFD284'},
+  backIcon:{name:'Terug',icon:'back',color:'#FFC38D'},
+ };
+ /** Resolve the saved artwork without changing the action or its colour. */
+ const artwork=(t,key)=>t.appearance?.[key]||icons[key].icon;
+ /** Use the same button face on the preview and the panel. */
+ const face=(t,key)=>({icon:artwork(t,key),color:icons[key].color});
  /** Keep earlier placements aligned with their printed short and hold labels. */
- function targetKeys(slots,target){
+ function targetKeys(slots,t){
+  const target=t.target;
   if(!target||slots.length<3)return [];
   const buttons=slots.slice(2).flatMap(slot=>[slot*2+1,slot*2+2]).slice(0,-1);
   const levels=target.levels.slice(0,buttons.length+(buttons.length%2));
@@ -165,7 +186,7 @@
    const name=level+'%';
    const label=!held&&i===buttons.length-1&&levels[i+1]?name+' / '+levels[i+1]+'%':name;
    result.push({button:buttons[held?i-1:i],gesture:held?'longpress':'click',role:'target',level,
-    name:label,icon:'battery-charging',color:'#FFD284'});
+    name:label,...face(t,'targetIcon')});
   }
   return result;
  }
@@ -242,32 +263,32 @@
   const first=(slots[0]||0)*2,last=(slots.at(-1)||0)*2;
   const wide=slots.length>=3,nav=slots.length>=2?'click':'double';
   const list=[];
-  if(c.heat||c.warm)list.push({button:first+1,gesture:'click',role:c.heat?'heat':'warm',name:'Voorverwarmen',icon:'car-heating',color:'#FFD284'});
+  if(c.heat||c.warm)list.push({button:first+1,gesture:'click',role:c.heat?'heat':'warm',name:'Voorverwarmen',...face(t,'warmIcon')});
   const split=c.charge&&c.charge!==t.fields?.charging;
   const charge=wide?slots[1]*2+1:first+2;
   if(c.charge||c.start||c.stop){
    const toggle=c.charge&&!wide&&!split;
    const stop=!c.charge&&!c.start;
    list.push({button:charge,gesture:'click',role:c.charge?'charge':stop?'stop':'start',
-    name:toggle?'Laden aan/uit':stop?'Stop laden':'Start laden',icon:stop?'pause':'car-charging',
-    color:stop?'#FF998E':'#8EE9BB',command:toggle?'toggle':stop?'off':'on'});
+    name:toggle?'Laden aan/uit':stop?'Stop laden':'Start laden',...face(t,stop?'stopIcon':'startIcon'),
+    command:toggle?'toggle':stop?'off':'on'});
    if(c.charge&&!toggle||!c.charge&&c.start&&c.stop)
     list.push({button:wide?charge+1:charge,gesture:wide?'click':'longpress',role:c.charge?'charge':'stop',
-     command:'off',name:'Stop laden',icon:'pause',color:'#FF998E'});
+     command:'off',name:'Stop laden',...face(t,'stopIcon')});
   }
-  if(detail(t))list.push({button:wide?first+2:last+1,gesture:nav,view:'charge',name:'Laaddetails',icon:'charging',color:'#89D7FF'});
-  if(legacy)list.push(...targetKeys(slots,t.target));
+  if(detail(t))list.push({button:wide?first+2:last+1,gesture:nav,view:'charge',name:'Laaddetails',...face(t,'detailsIcon')});
+  if(legacy)list.push(...targetKeys(slots,t));
   else if(wide&&t.target)list.push({button:slots[2]*2+1,gesture:'click',role:'target',
    levels:[...t.target.levels].sort((a,b)=>a-b),source:choiceSource(t),...targetReading(t),
-   name:'Laaddoel',icon:'battery-charging',color:'#FFD284'});
-  list.push({button:last+2,gesture:nav,back:true,name:'Terug',icon:'back',color:'#FFC38D'});
+   name:'Laaddoel',...face(t,'targetIcon')});
+  list.push({button:last+2,gesture:nav,back:true,name:'Terug',...face(t,'backIcon')});
   for(const key of list)if(key.role==='heat'||key.role==='charge')
    key.action=[key.command||'on',t.device,c[key.role]].join('|');
   return list;
  }
  /** Build the two 320 × 240 screens from the same supported readings. */
  function elements(t,translate,charging,look,panel){
-  const f=t.fields||{},out=[],blue='#89D7FF',yellow='#FFD284',green=look.on,white=look.text;
+  const f=t.fields||{},out=[],yellow='#FFD284',green=look.on,white=look.text;
   const box=(x,y,w,h)=>({x:x/3.2,y:y/2.4,width:w/3.2,boxHeight:h});
   const label=(text,x,y,w,h,fontPixels=17,color=white,textAlign='left')=>({type:'text',text,fontPixels,fontFamily:'inter',color,textAlign,...box(x,y,w,h)});
   const icon=(icon,x,y,z)=>out.push({type:'icon',icon,iconColor:blue,...box(x,y,z,z)});
@@ -284,7 +305,7 @@
    plug:{...bool('Aangesloten','Kabel los'),connected:'Aangesloten',disconnected:'Kabel los'},charging:state,heat:f.heat==='thermostat_mode'?
     {off:'Klimaat uit',auto:'Klimaat aan',defrost:'Klimaat aan',keep_mode:'Klimaat aan',dog_mode:'Klimaat aan',camp_mode:'Klimaat aan'}:bool('Klimaat aan','Klimaat uit'),
    tyre:f.tyre==='tpms_warning'?{off:'Bandenspanning OK',soft:'Bandenspanning laag',hard:'Bandenspanning laag'}:bool('Bandenspanning laag','Bandenspanning OK')};
-  icon(charging?'car-charging':'car-color',10,3,33);
+  icon(artwork(t,charging?'chargeTitleIcon':'titleIcon'),10,3,33);
   out.push(label(charging?translate('Laden'):t.name,48,5,charging?130:153,30,22));
   if(charging)value('charging',166,8,144,26,17,green,'center',state);
   else if(f.home||f.location)value(f.home?'home':'location',204,7,111,28,16,blue,'center',f.home?mapped.home:null);
@@ -299,7 +320,6 @@
   }
   value('range',cx-50,cy+(f.battery?8:-22),100,27,19,blue);
   const titles={goal:'Laaddoel',power:'Vermogen',remaining:'Resterend',speed:'Snelheid'};
-  const images={lock:'lock',plug:'charging',driving:'car-color',heat:'temperature'};
   const left=f.battery||f.range?149:16,width=308-left;
   const abovePower=!charging&&f.power&&!f.battery&&!f.range;
   const step=Math.min(48,(stretch?184:abovePower?112:132)/rows.length);
@@ -309,7 +329,7 @@
     out.push(label(translate(titles[k]),left,y,width,15,13,look.off,'center'));
     value(k,left,y+14,width,step-13,Math.min(23,step-14),k==='goal'?yellow:green);
    }else{
-    if(images[k])icon(images[k],left+2,y+(step-22)/2,22);
+    if(icons[k+'Icon'])icon(artwork(t,k+'Icon'),left+2,y+(step-22)/2,22);
     value(k,left+29,y,width-29,step,17,white,'left',mapped[k]);
    }
   });
@@ -351,5 +371,5 @@
   return (m[1]==='goal'?['charge_limit']:m[1]==='home'?['measure_latitude','measure_longitude']:['text_end_charge_time','onoff_charging','onoff_connector'])
    .map(id=>m[2]+'|'+id);
  }
- return {choiceSource,targetCaption,currentTarget,nextTarget,dependencies,describe,valid,cardRole,limitCard,targetCard,keys,elements,detail};
+ return {icons,choiceSource,targetCaption,currentTarget,nextTarget,dependencies,describe,valid,cardRole,limitCard,targetCard,keys,elements,detail};
 });
