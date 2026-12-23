@@ -219,6 +219,12 @@ open_pin_prompt:
       name: Prompt text
       selector:
         text:
+    attention:
+      name: Attention alert
+      description: Red lights sweep down until the correct PIN is entered. Ignores duration and cancellation.
+      default: false
+      selector:
+        boolean:
     allow_cancel:
       name: Allow cancellation
       default: true

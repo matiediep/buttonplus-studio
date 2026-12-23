@@ -161,7 +161,7 @@ class StudioFlows {
       }else codes=input.split(',').map(code=>code.trim());
       await this.app.runtime.native.openPinPrompt(panel.nativeId,{
         id:args.request_id,title:args.title,instruction:args.instruction||undefined,icon:value(args.icon)??'',seconds:args.seconds,
-        codes,allowCancel:value(args.allow_cancel)!=='no',language:this.homey.i18n.getLanguage(),
+        codes,attention:value(args.attention)==='yes',allowCancel:value(args.allow_cancel)!=='no',language:this.homey.i18n.getLanguage(),
         firmwareBuild,attempts:args.attempts,lockoutMinutes:args.lockout_minutes,
       });
       return true;

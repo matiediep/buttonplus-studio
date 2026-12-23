@@ -1,4 +1,5 @@
 #include "panel_runtime.h"
+#include "panel_pin.h"
 #include "ambient_light.h"
 #include "button_views.h"
 #include "led_probe.h"
@@ -30,14 +31,21 @@ static bool first_page_visible;
 static uint16_t startup_buttons;
 static uint32_t startup_lights_at;
 
-// Initialises the start animation for modules with RGB lighting.
-void panel_core_startup_lights(uint32_t end) {
-    startup_lights_at = end - STARTUP_LIGHTS_MS;
+// Collect installed RGB pairs in physical top-to-bottom order.
+static uint16_t connected_buttons(void) {
+    uint16_t buttons = 0;
     for (unsigned slot = 0; slot < HARDWARE_SLOT_COUNT; ++slot) {
         const bp_module_type type = hardware_module_type(slot);
         if (bp_rgb_count(type))
-            startup_buttons |= 3u << (2 * slot);
+            buttons |= 3u << (2 * slot);
     }
+    return buttons;
+}
+
+// Initialises the start animation for modules with RGB lighting.
+void panel_core_startup_lights(uint32_t end) {
+    startup_lights_at = end - STARTUP_LIGHTS_MS;
+    startup_buttons = connected_buttons();
 }
 
 // Cancels the start animation and blacks out its LEDs.
@@ -272,7 +280,33 @@ void panel_lights_expire_pulse(unsigned b, uint32_t now) {
     }
 }
 
-// Composes current page lighting and writes changes in supervisor order.
+static uint16_t attention_buttons;
+
+// Light one connected pair at a time, then leave a dark step before repeating.
+static void render_attention(panel_page *frame, uint32_t now) {
+    static uint32_t started;
+    static unsigned previous;
+    if (!attention_buttons) {
+        attention_buttons = connected_buttons();
+        started = now;
+        previous = PANEL_SLOT_COUNT + 1;
+    }
+    const unsigned step = (now - started) / 180u % (__builtin_popcount(attention_buttons) / 2 + 1);
+    if (step == previous) return;
+    unsigned row = 0;
+    for (unsigned b = 0; b < PANEL_BUTTON_COUNT; b += 2) {
+        const bool on = (attention_buttons & (1u << b)) && row++ == step;
+        const panel_rgb color = {on ? 255 : 0, 0, 0};
+        for (unsigned side = b; side < b + 2; ++side)
+            frame->buttons[side].front = frame->buttons[side].rear = color;
+    }
+    frame->front_percent = frame->rear_percent = 100;
+    const uint8_t no_flash[PANEL_BUTTON_COUNT] = {0};
+    if (led_probe_render(frame, panel_core_config()->pulse, no_flash, NULL) == ESP_OK)
+        previous = step;
+}
+
+// Compose live page and backlight settings before applying temporary LED effects.
 void panel_lights_render(uint32_t now) {
     const uint8_t page_number = panel_core_page();
     static unsigned views_generation;
@@ -377,6 +411,14 @@ void panel_lights_render(uint32_t now) {
         // Hand off the final colours at the logo deadline, including an exact
         // black frame for a new panel, even if its first page takes longer to draw.
         startup_buttons = 0;
+        lights_dirty = true;
+    }
+    if (panel_pin_attention()) {
+        render_attention(&effective, now);
+        return;
+    }
+    if (attention_buttons) {
+        attention_buttons = 0;
         lights_dirty = true;
     }
     if ((!first_page_visible && !starting) || !lights_dirty) return;

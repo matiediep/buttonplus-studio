@@ -212,6 +212,10 @@ class TestPanelAutomation(IsolatedAsyncioTestCase):
         defaults = encode_request(**fields)
         custom = encode_request(**fields, attempts=2, lockout_minutes=3)
         previous = encode_request(**fields, firmware_build=304)
+        alert = encode_request(**fields, attention=True, firmware_build=386)
+        self.assertEqual(alert, defaults[:19] + bytes([4]) + defaults[20:])
+        with self.assertRaisesRegex(ServiceValidationError, "0.3.386"):
+            encode_request(**fields, attention=True, firmware_build=385)
         self.assertEqual(defaults[6], 3)
         self.assertEqual(defaults[20:22], bytes([5, 1]))
         self.assertEqual(custom[20:22], bytes([2, 3]))
@@ -246,6 +250,10 @@ class TestPanelAutomation(IsolatedAsyncioTestCase):
 
         await open_prompt(device_id=self.device.id, icon="lock")
         await open_prompt(panel_id=PANEL)
+        with self.assertRaisesRegex(ServiceValidationError, "0.3.386"):
+            await open_prompt(device_id=self.device.id, attention=True)
+        self.firmware.record_data["firmware"] = "0.3.386"
+        await open_prompt(device_id=self.device.id, attention=True)
         with self.assertRaisesRegex(ServiceValidationError, "precies één"):
             await open_prompt(device_id=[self.device.id, other.id])
         with self.assertRaisesRegex(ServiceValidationError, "rechtstreeks gekoppeld"):
@@ -255,7 +263,7 @@ class TestPanelAutomation(IsolatedAsyncioTestCase):
         self.hass.auth = SimpleNamespace(async_get_user=AsyncMock(return_value=SimpleNamespace(is_admin=False)))
         with self.assertRaises(Unauthorized):
             await open_prompt(context=Context(user_id="viewer"), device_id=self.device.id)
-        self.assertEqual(self.firmware.pin_requests, [(PANEL, b"test-prompt")] * 2)
+        self.assertEqual(self.firmware.pin_requests, [(PANEL, b"test-prompt")] * 3)
 
     async def test_sleep_actions_and_status_readback(self):
         changes = []

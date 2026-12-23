@@ -33,6 +33,9 @@ static blob saved_levels;
 static uint8_t files_marker;
 int64_t esp_timer_get_time(void) { return 0; }
 static panel_page last_leds;
+
+// Expose the last LED driver frame to the firmware integration harness.
+const panel_page *test_led_frame(void) { return &last_leds; }
 static unsigned blackouts, led_frames, main_backlight, mini_backlight;
 static unsigned actions, last_action, singles, doubles, triples;
 #ifdef TEST_DEVICE_LIST

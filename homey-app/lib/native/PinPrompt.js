@@ -3,7 +3,7 @@
 const Pages = require('../../settings/device-pages');
 const {iconCode} = require('./encode-views');
 
-const MIN_BUILD = 299, LOCKOUT_BUILD = 305;
+const MIN_BUILD = 299, LOCKOUT_BUILD = 305, ATTENTION_BUILD = 386;
 const lockoutFirmwareError='Voor een instelbare PIN-blokkade is paneelfirmware 0.3.305 of nieuwer nodig.';
 const OPEN = 'core/pin/open', ACK = 'core/pin/ack', RESULT = 'core/pin/result';
 const outcomes = ['', 'cancelled', 'test_passed', 'expired', 'accepted'];
@@ -22,7 +22,10 @@ function field(value, max) {
 /** Builds the shared prompt for placed credentials or transient automation PINs. */
 function prompt({title, instruction, icon='', seconds=30, codes, credentials, background='#131313',
   text='#F3F1EC', language='nl', allowCancel=true, firmwareBuild=LOCKOUT_BUILD,
-  attempts, lockoutMinutes}) {
+  attempts, lockoutMinutes, attention=false}) {
+  if(typeof attention!=='boolean')throw new Error('Controleer de aandachtsmelding.');
+  if(attention&&!(firmwareBuild>=ATTENTION_BUILD))
+    throw new Error('Voor een aandachtsmelding is paneelfirmware 0.3.386 of nieuwer nodig.');
   const configurable=firmwareBuild>=LOCKOUT_BUILD;
   if(!configurable&&(attempts!==undefined||lockoutMinutes!==undefined))
     throw new Error(lockoutFirmwareError);
@@ -52,7 +55,7 @@ function prompt({title, instruction, icon='', seconds=30, codes, credentials, ba
   const iconBytes = Buffer.from(icon);
   return Buffer.concat([Buffer.of(configurable?3:2,seconds,entries.length,titleBytes.length,iconBytes.length,languages[language]??1),
     Buffer.from(background.slice(1),'hex'),Buffer.from(text.slice(1),'hex'),
-    Buffer.of(labelBytes.length,Number(allowCancel)+(credentials?2:0)),
+    Buffer.of(labelBytes.length,(attention?4:Number(allowCancel))|(credentials?2:0)),
     ...(configurable?[Buffer.of(limit,minutes)]:[]),titleBytes,iconBytes,labelBytes,...entries.flat()]);
 }
 
@@ -92,6 +95,7 @@ function route(state,link,button,gesture,destination,language,panel,firmwareBuil
   if (credentials?.some(row=>row.length!==length) || (length!==undefined && codes?.some(code=>code.length!==length)))
     throw new Error('Kies in Paneelinstellingen één PIN-lengte en vervang pincodes met een andere lengte.');
   if (codes?.some(code=>code.length>6)) {
+    if(link.pin.attention)throw new Error('Gebruik pincodes van 3 tot 6 cijfers voor een aandachtsmelding.');
     if(template.pinAttempts!==undefined||template.pinLockoutMinutes!==undefined)
       throw new Error('Gebruik pincodes van 3 tot 6 cijfers voor een instelbare PIN-blokkade.');
     const titleBytes=field(title,80);
@@ -104,7 +108,7 @@ function route(state,link,button,gesture,destination,language,panel,firmwareBuil
   const body = prompt({title,instruction:panel.pinSettings?.instruction || template.pinInstruction,
     icon:iconCode(icon)>=0?icon:'',credentials:codes?undefined:credentials,codes,
     background:look.background,text:look.text,language,firmwareBuild,
-    attempts:template.pinAttempts,lockoutMinutes:template.pinLockoutMinutes});
+    attention:link.pin.attention,attempts:template.pinAttempts,lockoutMinutes:template.pinLockoutMinutes});
   const header = Buffer.of(0,button,gesture,destination,body.length&255,body.length>>8);
   return Buffer.concat([header,body]);
 }

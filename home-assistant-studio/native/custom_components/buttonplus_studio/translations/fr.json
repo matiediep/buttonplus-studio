@@ -173,6 +173,10 @@
         "instruction": {
           "name": "Texte de saisie"
         },
+        "attention": {
+          "name": "Alerte lumineuse",
+          "description": "Défilement rouge jusqu’au bon code PIN, sans délai ni annulation."
+        },
         "allow_cancel": {
           "name": "Autoriser l’annulation"
         }

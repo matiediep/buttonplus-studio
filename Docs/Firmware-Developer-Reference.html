@@ -2691,11 +2691,17 @@ the device list handles the key. A paging key beside the main display keeps its 
 </section>
 <section class="guide-section" id="pin-test-prompts">
 <h2>PIN prompts</h2>
+<p>From firmware 0.3.386, version 3 flag bit 2 requests an attention alert. It defaults to off.
+The optional boolean <code>pin.attention</code> on a page link and the <code>attention</code> option in
+Homey and Home Assistant use the same flag. Duration remains encoded but the panel ignores it and
+disables cancellation, even if bit 0 is set. Both sides and rear LEDs sweep down in red during entry
+and lockout. Acceptance restores normal lighting. The session remains volatile and is invalidated on
+design replacement or restart. Older firmware rejects the flag. Tested with the host firmware harness.</p>
 <p>Firmware 0.3.304 enlarges the key digits, uses the PIN slot accent color and separates each pair with a vertical rule.</p>
 <p>Firmware 0.3.299 validates PIN entry on a main display with at least one button module.
 A single click selects the first digit of a pair and a double click selects the second.
 The right main key pages through pairs on one or two modules. The left key cancels when allowed.
-A valid PIN completes the prompt automatically. The panel expires an active request after its deadline
+A valid PIN completes the prompt automatically. Without an attention alert, the panel expires an active request after its deadline
 or closes it on page or design changes. Firmware 0.3.299–0.3.304 ends the request after five failed entries
 within a minute and imposes a 30-second panel cooldown. Keep firmware 0.3.298 PIN test outcomes out of access-control automations.</p>
 <p>From firmware 0.3.305 the default is five consecutive failed entries and a one-minute panel-wide lockout.

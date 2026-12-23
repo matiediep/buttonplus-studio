@@ -1036,6 +1036,9 @@ function panelLinkControls(p,pg,part){
     <label class="field"><span>${studioT('PIN-scherm')}</span><select data-compose-pin-template>
     ${actionOption(standardId,studioT('Standaard'),current.id)}
     ${custom.map(t=>actionOption(t.id,t.name,current.id)).join('')}</select></label></details>`:''}
+    <label class="toggleline compose-pin-toggle"><input type="checkbox" data-compose-pin-attention ${link.pin.attention?'checked':''}>
+    ${studioT('Aandachtsmelding')}</label>
+    <small>${studioT('Rood looplicht tot de juiste pincode, zonder tijdslimiet of annuleren.')}</small>
     ${pinTemplatePreview(current,destination?.name,p.pinSettings?.instruction,DevicePages.panelPinLength(p.pinSettings))}
     ${!p.pinSettings?.credentials?.length&&!link.pin.codes?.length?`<small>${studioT('Stel eerst ten minste één pincode in bij het paneel.')}</small>`:''}
     ${cmd('codes',studioT('PIN-scherm instellen'),'','quiet')}`:''}`:''}`}</div>`;
@@ -2405,6 +2408,13 @@ function panelDesignChange(input){
  if(input.hasAttribute('data-compose-link')){
   panelDesign.destination=false;
   linkPanelButton({page:pg.id,button:part.button,gesture:panelDesign.gesture},value);
+ }else if(input.hasAttribute('data-compose-pin-attention')){
+  const pin=DevicePages.navigationEntry(pg,part.button)?.pin;
+  if(!pin)return;
+  if(input.checked)pin.attention=true;
+  else delete pin.attention;
+  mark();
+  render();
  }else if(input.hasAttribute('data-compose-pin')||input.hasAttribute('data-compose-pin-template')){
   const id=input.hasAttribute('data-compose-pin')?(input.checked?panelPinId(p):''):value;
   if(applyLinkPin(pg,part.button,id))mark();
