@@ -1442,6 +1442,12 @@ function wastePagePreview(p,pg,template,compact,interactive){
  </div>`;
 }
 
+/** Only expose vehicle switch commands owned by the active controller. */
+function carPreviewAction(key){
+ if(!key.action||!(catalog.homey||catalog.nativeHomeAssistant)||studioActionLocked(key.action))return '';
+ return key.action;
+}
+
 /** Draw a vehicle and its optional charge view from the compiled page model. */
 function carPagePreview(p,pg,template,compact,interactive){
  const look=DevicePages.templateStyle(template,state);
@@ -1451,7 +1457,7 @@ function carPagePreview(p,pg,template,compact,interactive){
  const goal=keys.find(k=>k.role==='target')?.carGoal;
  const entries={};
  for(const key of keys)if(key.button>2&&key.gesture==='click'){
-  const action=key.back?'back':key.view?'car:charge':key.role==='target'?'car:target':catalog.homey?key.action:'';
+  const action=key.back?'back':key.view?'car:charge':key.role==='target'?'car:target':carPreviewAction(key);
   const pending=key.role==='target'&&carPreviewTargets.get(template);
   const label=pending?pending.level+'%':key.carGoal?DevicePages.car.targetCaption({...key,carLabel:studioT(key.name)},
    capabilityFor({source:key.carGoal})?.value):studioT(key.name);

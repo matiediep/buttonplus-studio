@@ -342,3 +342,7 @@ Reserveer voor plaatsing een apart token van 64 willekeurige hextekens per panee
 Voor een Sonos-speaker die Home Assistant niet automatisch vindt, kun je het lokale IP-adres in de Sonos-integratie opgeven met `sonos.media_player.hosts`. Button+ Studio gebruikt de spelers uit die integratie voor favorieten en bediening. Zie de [Sonos-configuratie van Home Assistant](https://www.home-assistant.io/integrations/sonos/#advanced-use).
 
 Voor Home Assistant Container op een Mac met een wisselend LAN-adres is er een [optionele lokale netwerkconfiguratie](../macos/README.md).
+
+### Auto bedienen in het voorbeeld
+
+Voorverwarmen en laden in het interactieve voorbeeld bedienen de gekoppelde Home Assistant-schakelaars direct. Met één knoppenbalk wisselt dezelfde laadschakelaar tussen aan en uit. Met drie balken zijn starten en stoppen afzonderlijke knoppen. Bij afzonderlijke bediening en terugmelding op een smalle indeling stop je door lang in te drukken. De eigenaar van de bron controleert de opdracht.

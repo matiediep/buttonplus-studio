@@ -62,7 +62,7 @@ update in Homey or in the Home Assistant update settings.
 - **UI and verification.** Reuse the shared editor patterns and icon set. Check the first usable screen and affected workflows with representative designs. Apply the [Desktop verification procedure](../Docs/MAINTAINING.md#local-mac-verification-after-each-desktop-change); record Windows-specific checks separately when relevant. Set numerical response and memory targets locally when representative measurements are available.
 - **Design and compatibility.** Follow the [shared design guidance](../Docs/README.md#ontwerpdocumenten-en-applicatieprofielen) and [supported Studio and firmware combinations](../Docs/MAINTAINING.md#studio-and-panel-firmware-compatibility).
 
-Incident pages use a [dedicated Desktop component](src/features/incidents/DesktopIncidentPages.cjs) for MQTT sources, the editor catalogue and delivery to paired panels. It uses the shared incident model, wire encoder and [editor component](vendor/studio/settings/incident-pages-ui.js). The Desktop runtime and panel adapter supply the existing storage and authenticated transport.
+Incident pages use a [dedicated Desktop component](src/features/incidents/DesktopIncidentPages.cjs) for MQTT sources, the editor catalogue and delivery to paired panels. It uses the shared incident model, wire encoder and [editor component](vendor/studio/settings/incident-pages-ui.js). The standalone preview saves each dismissal against the displayed occurrence before confirming it. Bulk dismissal shares one panel refresh with nearby physical dismissals. A recurring fault has a new generation and remains visible. The Desktop runtime and panel adapter supply the existing storage and authenticated transport.
 
 ### Component boundaries
 

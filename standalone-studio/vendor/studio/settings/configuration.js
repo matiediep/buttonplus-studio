@@ -552,7 +552,7 @@ function settingsGroups(){
  return [
   ['Vormgeving',[
    ['colors','Kleurenpalet','Benoemde kleuren voor je knoppen'],
-   ...(configuration.homeyConnection||!globalThis.window?.desktopStudio||catalog.nativeHomeAssistant?[['icons','Eigen iconen','SVG toevoegen en terughalen']]:[]),
+   ['icons','Eigen iconen','SVG toevoegen en terughalen'],
    ['backgrounds','Achtergronden','Voor hoofdschermen en knopschermen'],
   ]],
   ['Verbindingen',[

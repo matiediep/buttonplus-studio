@@ -138,4 +138,30 @@ test('the Desktop incident page follows multiple topics on a real MQTT broker',
   const recurring=await until('A new pump report is created after recovery',()=>row('Kelderpomp in storing'));
   assert.notEqual(recurring.generation,initial.generation);
   assert.ok(recurring.startedAt>initial.startedAt);
+  const dismiss=({key,generation})=>runtime.dispatch('POST','/studio/incidents/dismiss',{key,generation});
+  assert.deepEqual(await dismiss(initial),{dismissed:false});
+  assert.deepEqual(await dismiss(recurring),{dismissed:true});
+  assert.equal(row('Kelderpomp in storing'),undefined);
+});
+
+test('editor dismissals persist once per occurrence and share the physical panel refresh',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'bp-dismiss-'));
+ const runtime=new Runtime(directory);
+ t.after(async()=>{await runtime.close();await rm(directory,{force:true,recursive:true});});
+ runtime.data.incidents={a:{key:'a',generation:'new'},b:{key:'b',generation:'new'}};
+ runtime.data.nativeApplied={p:{}};
+ const sent=[];
+ runtime.incidents.sendPanel=async id=>{sent.push(id);};
+ const dismiss=(key,generation='new')=>runtime.dispatch('POST','/studio/incidents/dismiss',{key,generation});
+ assert.deepEqual(await dismiss('a','old'),{dismissed:false});
+ assert.deepEqual(await dismiss('__proto__'),{dismissed:false});
+ assert.deepEqual(await dismiss('a'),{dismissed:true});
+ const saved=runtime.data.incidents.a;
+ assert.equal(saved.dismissReason,'manual');
+ assert.deepEqual(await dismiss('a'),{dismissed:true});
+ assert.equal(runtime.data.incidents.a,saved);
+ assert.deepEqual(await dismiss('b'),{dismissed:true});
+ assert.deepEqual(sent,[]);
+ await until('One refresh for both removals',()=>sent.length);
+ assert.deepEqual(sent,['p']);
 });

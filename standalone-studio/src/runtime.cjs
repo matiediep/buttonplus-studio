@@ -366,6 +366,8 @@ class Runtime {
     }
     if(this.data.homeyConnection&&route.startsWith('/studio'))return this.homey.dispatch(method,route,body);
 
+    if(method==='POST'&&route==='/studio/incidents/dismiss')
+      return this.incidents.dismissEditor(body?.key,body?.generation);
     if(method==='POST'&&route==='/studio/diagnostics'){
       if(body.action==='migrate-layout'){
         if(!/^[a-f0-9]{64}$/.test(body.backupSha256||'')||this.operationBusy||this.usbBusy||this.firmware?.busy||
