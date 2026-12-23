@@ -1223,6 +1223,13 @@ const homeyServicesGuide={
   guide.de=translateGuide(guide.en,0);
   guide.es=translateGuide(guide.en,1);
  }
+ for(const [lang,text] of Object.entries({
+  nl:'Vanaf paneelfirmware 0.3.385 blijft de tijd voor terugkeer naar de startpagina doorlopen als een Flow het paneel wakker houdt. Bij 30 seconden gaat het paneel dus ook op een sjabloon na 30 seconden zonder bediening terug. Het paneel blijft daarbij wakker.',
+  en:'From firmware 0.3.385, a Flow that keeps the panel awake leaves the return timer running. With a 30-second delay the panel returns to the start page after 30 seconds without interaction, including on templates. The panel stays awake.',
+  fr:'À partir du micrologiciel 0.3.385, un Flow qui maintient le panneau éveillé laisse le délai de retour en cours. Avec un délai de 30 secondes, le panneau revient à l’accueil après 30 secondes sans intervention, même sur un modèle. Il reste éveillé.',
+  de:'Ab Firmware 0.3.385 läuft die Rückkehrzeit weiter, wenn ein Flow das Panel wach hält. Bei 30 Sekunden kehrt das Panel auch aus Vorlagen nach 30 Sekunden ohne Bedienung zur Startseite zurück und bleibt wach.',
+  es:'Desde el firmware 0.3.385, un Flow que mantiene el panel despierto deja que siga el temporizador de retorno. Con un plazo de 30 segundos, el panel vuelve al inicio tras 30 segundos sin interacción, incluso desde una plantilla, y sigue despierto.'
+ }))content[lang].design.push(text);
  for(const [lang,guide] of Object.entries(multimediaGroupOverviewGuide)) content[lang].design.push(guide);
  for(const [lang,guide] of Object.entries({
   nl:'Kies voor een Sonos-knop Apparaat aan/uit → de speler → Groep dempen. Kies bij Toevoegen → Waarde dezelfde speler en Groep dempen om de stand te tonen. On betekent dat de hele groep gedempt is. Speelt de speler alleen, dan bedien je alleen die speler. De muziek loopt door.',

@@ -65,8 +65,14 @@ static bool within_schedule(int64_t now) {
         minute >= start_minute || minute < end_minute;
 }
 
-void panel_sleep_activity(int64_t now) {
+// Sleep policy and controller events only extend the standby deadline.
+static void record_sleep_activity(int64_t now) {
     last_activity = now;
+}
+
+// Physical button activity starts a new interval for each independent timer.
+void panel_sleep_activity(int64_t now) {
+    record_sleep_activity(now);
     panel_home_timer_activity(now);
 }
 
@@ -99,14 +105,14 @@ bool panel_sleep_press(int64_t now) {
 // Apply the active sleep policy and clear a scheduled wake at the end of its window.
 bool panel_sleep_tick(int64_t now, bool available, bool held) {
     if (available && !available_before) {
-        panel_sleep_activity(now);
+        record_sleep_activity(now);
         if (!ready_once) {
             ready_once = true;
             automatic_sleep_at = now + MIN_AWAKE_US;
         }
     }
     available_before = available;
-    if (held) panel_sleep_activity(now);
+    if (held) record_sleep_activity(now);
     const bool idle_expired = now - last_activity >= IDLE_US;
     bool wants_sleep = false;
     if (control_mode == 0) {
@@ -131,7 +137,7 @@ bool panel_sleep_control(unsigned command, int64_t now) {
     if (command != 1) {
         if (asleep || command == 4) automatic_sleep_at = now + MIN_AWAKE_US;
         asleep = false;
-        panel_sleep_activity(now);
+        record_sleep_activity(now);
     }
     return true;
 }

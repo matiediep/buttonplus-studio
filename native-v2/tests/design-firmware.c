@@ -2,6 +2,7 @@
 #include "wifi_maintenance.h"
 #include "panel_http_design.h"
 #include "panel_core.h"
+#include "panel_sleep.h"
 #include "panel_media_overview.h"
 #include "panel_pin.h"
 #include "main_views.h"
@@ -237,6 +238,16 @@ int main(void) {
         } else if (line[0] == 'P') {
             if (size) panel_core_select(data[0]);
             else response[0] = panel_core_page();
+            reply(response, 1);
+        } else if (line[0] == 'h') {
+            // Advance an awake panel after a button release, with a Flow keeping it awake.
+            assert(size == 1);
+            const int64_t now = data[0] * INT64_C(1000000);
+            if (!data[0]) panel_sleep_activity(now);
+            else if (data[0] % 20 == 0) assert(panel_sleep_control(3, now));
+            assert(!panel_sleep_tick(now, true, false));
+            if (panel_home_timer_due(now, true) && !panel_core_at_home()) panel_core_go_home();
+            response[0] = panel_core_page();
             reply(response, 1);
         } else if (line[0] == 'O') {
             assert(size <= 1);
