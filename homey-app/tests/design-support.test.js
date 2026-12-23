@@ -150,7 +150,7 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
  test(root+' warns on saving More and PIN settings to older controllers without changing the draft',()=>{
   for(const [installed,option,label] of [['0.1.779',{buttonSheetAppearance:{pulse:false}},'Status LED'],
    ['0.1.780',{navigation:{3:{pin:{attention:true}}}},'Attention alert']]){
-   const {context,elements,advice}=editor(root);
+   const {elements,advice}=editor(root);
    const design={panels:[{pages:[option]}]},before=structuredClone(design);
    advice.adopt({homeyConnected:true,designSupport:{platform:'homey',schema:1,installed,
     features:['pages64','artwork','mqttArtwork','buttonLabelPosition','textFit']}});
