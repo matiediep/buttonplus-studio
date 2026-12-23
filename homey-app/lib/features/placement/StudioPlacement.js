@@ -201,7 +201,9 @@ class StudioPlacement {
           const favorites=await optional(()=>studio.mediaFavorites(ids,{includeArtwork,players}),'Mediafavorieten');
           if(favorites){
             DevicePages.applyMediaFavorites(state,id,favorites);
-            if(includeArtwork)
+            if(includeArtwork && hardware.info.diagnostics?.favoriteCache===1)
+              artwork=DevicePages.favoriteReferences(favorites);
+            else if(includeArtwork)
               artwork=await require('../../StudioFavoriteArtwork').prepareInWorker(favorites,build>=DevicePages.FAVORITE_LARGE_ART_BUILD?
                 DevicePages.FAVORITE_LARGE_ART_SIZE:DevicePages.FAVORITE_ART_SIZE);
           }

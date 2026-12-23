@@ -88,6 +88,33 @@ async function checkFavoriteCategories({call,clicks,edge,connectors}) {
   ];
   const compileCategories=(client,build)=>client.compileDesign(categorized,'panel',
     {info:{firmware:'0.3.'+build,connectors}},undefined,undefined,{langCode:'nl'});
+  // Compile shared references without a raster, then let the actual firmware validator accept them.
+  const refs=pages.favoriteReferences({node:sonos.favorites.map((row,i)=>({...row,image:'https://test.invalid/'+(i%2)}))});
+  const dynamic=async client=>client.compileDesign(categorized,'panel',
+    {info:{firmware:'0.3.383',diagnostics:{favoriteCache:1},connectors}},undefined,undefined,{langCode:'nl'},refs);
+  const live=await dynamic(homey);
+  assert.deepEqual((await dynamic(desktop)).wire,live.wire);
+  assert.deepEqual({...live.favoriteArtwork.node},{album:1,playlist1:2,playlist2:1,track:2});
+  const marker=Buffer.of(20,0,0,2,0,0,0,80,2);
+  assert(live.wire.includes(marker));
+  assert(!live.wire.includes(Buffer.from('test.invalid')));
+  const liveToken=Buffer.from('bcde5700','hex');
+  assert.equal((await call('S',Buffer.concat([liveToken,live.wire])))[0],0);
+  assert.equal((await call('C',liveToken))[4],0);
+  // Compare identical 44-image inputs with and without the new capability.
+  const sample=structuredClone(categorized);
+  const items=Array.from({length:44},(_,i)=>({id:'s'+i,name:'Station '+i,image:'https://test.invalid/'+i}));
+  sample.panels[0].pages[1].devices[0].favorites=pages.mediaFavorites(items);
+  const images=items.map((_,i)=>Buffer.alloc(12800,i+1).toString('base64'));
+  const references=pages.favoriteReferences({node:items});
+  const compare=(client,enabled)=>client.compileDesign(sample,'panel',
+    {info:{firmware:'0.3.383',connectors,diagnostics:enabled?{favoriteCache:1}:{}}},
+    undefined,undefined,{langCode:'nl'},enabled?references:{...references,images,edge:80});
+  const embedded=await compare(homey,false),cached=await compare(homey,true);
+  assert.equal(embedded.wire.length-cached.wire.length,44*12800-1);
+  assert.deepEqual((await compare(desktop,true)).wire,cached.wire);
+  assert.deepEqual(cached.favoriteArtwork,embedded.favoriteArtwork);
+  assert(cached.wire.includes(Buffer.of(20,0,0,2,0,0,0,80,44)));
   const categories=await compileCategories(homey,226);
   assert.deepEqual((await compileCategories(desktop,226)).wire,categories.wire);
   const iconIds=require('node:fs').readFileSync(path.join(__dirname,'../main/studio_icon_ids.inc'),'utf8');

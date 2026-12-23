@@ -1071,13 +1071,16 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     throw new Error('De aangesloten knopmodules komen niet overeen met de Studio-indeling.');
   const highResolution=firmwareBuild>=DevicePages.FAVORITE_LARGE_ART_BUILD&&artwork?.edge===DevicePages.FAVORITE_LARGE_ART_SIZE;
   const favoriteEdge=highResolution?DevicePages.FAVORITE_LARGE_ART_SIZE:DevicePages.FAVORITE_ART_SIZE;
+  const dynamicFavorites=hardware.info.diagnostics?.favoriteCache===1;
   const favoriteImages=[];
   const imageRefs=new Map(), favoriteArtwork=Object.create(null);
   const favoriteArt=(device,favorite)=>{
     const key=DevicePages.favoriteSource(device.status);
     const index=artwork?.devices?.[key]?.[favorite.id];
-    if(!Number.isInteger(index)||index<0||index>=DevicePages.MAX_FAVORITE_ART)return 0;
-    if(!imageRefs.has(index)){
+    if(!Number.isInteger(index)||index<0||index>=(dynamicFavorites?255:DevicePages.MAX_FAVORITE_ART))return 0;
+    if(dynamicFavorites){
+      if(!imageRefs.has(index))imageRefs.set(index,imageRefs.size+1);
+    }else if(!imageRefs.has(index)){
       const encoded=artwork?.images?.[index];
       const bytes=favoriteEdge**2*2;
       if(typeof encoded!=='string'||encoded.length!==Math.ceil(bytes/3)*4)return 0;
@@ -1193,7 +1196,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     assets.push(record(21,0,0,Buffer.concat([index,...mainImages])));
   }
   for (const [id,slot] of customSlots) assets.push(record(6,0,slot,encodeIcon({...Icons.get(id),id})));
-  if(favoriteImages.length)assets.push(record(20,0,0,Buffer.concat(highResolution?[Buffer.of(favoriteEdge),...favoriteImages]:favoriteImages)));
+  if(dynamicFavorites&&imageRefs.size)assets.push(record(20,0,0,Buffer.of(DevicePages.FAVORITE_LARGE_ART_SIZE,imageRefs.size)));
+  else if(favoriteImages.length)assets.push(record(20,0,0,Buffer.concat(highResolution?[Buffer.of(favoriteEdge),...favoriteImages]:favoriteImages)));
   if(firmwareBuild>=266){
     const sensors=values.filter(binding=>
       ['studio-system|panel_temperature','studio-system|panel_lux'].includes(binding.source)&&

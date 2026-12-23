@@ -71,3 +71,32 @@ class TestMediaFavorites(IsolatedAsyncioTestCase):
             play.assert_awaited_once_with(hass, player_api.base_url, "bluos:playlist")
             await media_favorites.play(hass, registry, entity, "1")
             player_api.load_preset.assert_awaited_once_with(1)
+
+
+class TestFavoriteCover(IsolatedAsyncioTestCase):
+    async def test_only_requested_cover_uses_owner_upload(self):
+        """Check slot resolution, owner header, unchanged pixels and stale design rejection."""
+        from asyncio import Lock
+        from base64 import b64encode
+        from custom_components.buttonplus_studio import favorite_artwork
+
+        request = bytes.fromhex("11223344010000000000000002")
+        design = {"token": "11223344", "favoriteArtwork": {"media_player.room": {"other": 1, "song": 2}}}
+        transport = SimpleNamespace(lock=lambda _: Lock(), record=lambda _: "owner", upload_bulk=AsyncMock())
+        studio = SimpleNamespace(data={"applied": {"panel": design}, "placements": {}}, hass=None,
+                                 devices=SimpleNamespace(entities={}), transport=transport,
+                                 favorite_requests={"panel": [request, None]})
+        selected = {"id": "song", "image": "https://test.invalid/song"}
+        rows = {"media_player.room": {"items": [{"id": "other"}, selected]}}
+        pixels = bytes(range(256))*50
+        with patch.object(media_favorites, "catalogue", return_value=rows) as catalogue, \
+                patch.object(favorite_artwork, "prepare", return_value={"images": [b64encode(pixels)]}) as prepare:
+            await favorite_artwork.respond(studio, "panel")
+            prepare.assert_awaited_once_with(None, {"media_player.room": [selected]}, 80)
+            header = request[:12]+bytes.fromhex("000250005000000000")
+            transport.upload_bulk.assert_awaited_once_with("panel", "artwork", header+pixels, writer="owner")
+            design["token"] = "44332211"
+            studio.favorite_requests["panel"] = [request, None]
+            await favorite_artwork.respond(studio, "panel")
+            self.assertEqual(catalogue.await_count, 1)
+            self.assertFalse(studio.favorite_requests)

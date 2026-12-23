@@ -49,7 +49,7 @@ function projectRuntimeDesign(entry,id) {
       .map(({id,name})=>({id,name})),
   };
   const runtimeNative=native&&{
-    token:native.token,pageCount:native.pageCount,values:native.values,switches:native.switches,
+    favoriteArtwork:native.favoriteArtwork,token:native.token,pageCount:native.pageCount,values:native.values,switches:native.switches,
     audioLayout:native.audioLayout,foreignController:native.foreignController,configurationRevision:native.configurationRevision,
     sortedCoverPresets:native.sortedCoverPresets,localPageRoutes:native.localPageRoutes,ntpClock:native.ntpClock,
     sections:Object.hasOwn(native.sections||{},'0b0000')?{'0b0000':true}:undefined,

@@ -105,10 +105,11 @@ async function prepare(favorites,{edge=Pages.FAVORITE_ART_SIZE,request=require('
   return result;
 }
 
-async function prepareWithWorker(favorites,edge) {
+/** Isolate rasterisation and bypass persistent storage for on-demand images. */
+async function prepareWithWorker(favorites,edge,transient=false) {
   const {Worker}=require('node:worker_threads');
   const worker=new Worker(path.join(__dirname,'StudioFavoriteArtworkWorker.js'),{
-    execArgv:[],workerData:{favorites,edge},
+    execArgv:[],workerData:{favorites,edge,transient},
   });
   try {
     return await new Promise((resolve,reject)=>{
@@ -136,3 +137,57 @@ async function prepareInWorker(favorites,edge) {
 }
 
 module.exports={prepare,prepareInWorker};
+
+// Keep one active fetch and only the latest pending selection per panel.
+const jobs=new WeakMap();
+
+/** Resolve the placed identity against the player's current catalogue, never a panel-supplied URL. */
+async function sendCover(panel,request,job){
+  const {app,settings}=panel.homey;
+  const applied=()=>require('./StudioAppliedDesigns').runtime(settings)[panel.buttonId];
+  const design=applied();
+  const valid=()=>!panel.stopped&&!panel.disabled&&!panel.deleted&&!app.runtime.closed&&
+    !app.studio.uploading?.has(panel.buttonId)&&design?.active&&design===applied()&&
+    design.native?.token===request.subarray(0,4).toString('hex')&&!job.next;
+  if(!valid())return;
+  for(const [device,refs] of Object.entries(design.native.favoriteArtwork||{})){
+    if(!Object.values(refs).includes(request[12]))continue;
+    const favorites=await app.studio.mediaFavorites(new Set([device]),{includeArtwork:true});
+    if(!valid())return;
+    // A shared station can still be available through a different placed player.
+    const item=Pages.mediaFavoriteItems(favorites[device]).find(row=>
+      Object.hasOwn(refs,row.id)&&refs[row.id]===request[12]&&imageUrl(row.image));
+    if(!item)continue;
+    const edge=Pages.FAVORITE_LARGE_ART_SIZE;
+    const result=await prepareWithWorker({[device]:[{id:item.id,image:item.image}]},edge,true);
+    if(!result.images[0]||!valid())return;
+    const pixels=Buffer.from(result.images[0],'base64');
+    if(pixels.length!==edge*edge*2)return;
+    const header=Buffer.alloc(21);
+    request.copy(header,0,0,12);
+    header[13]=request[12];
+    header.writeUInt16LE(edge,14);
+    header.writeUInt16LE(edge,16);
+    return app.runtime.panelHttp().uploadBulk(panel.nativeId,'artwork',[header,pixels]);
+  }
+}
+
+/** Coalesce retries without blocking button events or keeping pixel buffers between requests. */
+module.exports.respond=async function respond(panel,request){
+  if(request.length!==13||!request[12])return;
+  const pending=jobs.get(panel);
+  if(pending){
+    if(!pending.active.equals(request))pending.next=request;
+    return;
+  }
+  const job={active:request};
+  jobs.set(panel,job);
+  try{
+    while(job.active){
+      try{await sendCover(panel,job.active,job);}
+      catch{/* Optional image. The visible panel retries with backoff. */}
+      job.active=job.next;
+      job.next=null;
+    }
+  }finally{jobs.delete(panel);}
+};

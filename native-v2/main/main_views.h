@@ -33,6 +33,7 @@ void main_views_show(uint8_t alternate);
 void main_views_show_context(const uint8_t *view,size_t size,const char *name,uint16_t status,uint16_t level);
 void main_views_show_media_overview(const device_list_view *shell,const device_list_view *cards,
     const uint16_t *group_values,unsigned slots,unsigned sheet,unsigned sheets,const char *name);
+unsigned main_views_favorite_request(void);
 const uint8_t *main_views_artwork(unsigned *edge, unsigned *top);
 void main_views_show_favorite(const uint8_t *view,size_t size,const char *name,unsigned image,uint8_t index,uint8_t count);
 void main_views_show_group(const uint8_t *view,size_t size,const char *name,uint16_t status,uint8_t index);

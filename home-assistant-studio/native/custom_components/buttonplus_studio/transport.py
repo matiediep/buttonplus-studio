@@ -287,7 +287,7 @@ class PanelTransport:
             if not online or restarted:
                 self.receive(panel, "probe/availability", b"online")
             if panel in self.data["panels"] and route in {
-                "core/page/state", "core/sleep/state", "core/button/state", "core/button/states",
+                "core/media/favorite", "core/page/state", "core/sleep/state", "core/button/state", "core/button/states",
                 "core/switch-sync/state", "core/brightness/state", "core/temperature/state", "core/illuminance/state",
                 "core/auto-dim/state", "core/rear-light/state", "core/incidents/dismiss", "core/pin/result",
             }:

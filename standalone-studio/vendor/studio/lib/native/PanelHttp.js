@@ -33,7 +33,7 @@ const bulkErrors = {
   invalid_firmware_package: 'Het paneel accepteert dit firmwarepakket niet.',
 };
 const messages = new Set([
-  'core/notifications/state',
+  'core/media/favorite', 'core/notifications/state',
   'probe/config/result', 'probe/info/result', 'probe/availability',
   'core/config/state', 'core/config/ack', 'core/page/state',
   'core/hardware/state', 'core/button/event', 'core/views/ack',

@@ -1,4 +1,4 @@
-"""Prepare compact opaque RGB565 covers before sending a panel design."""
+"""Resolve RGB565 covers on demand or embed them for older panels."""
 import asyncio
 from base64 import b64encode
 from io import BytesIO
@@ -100,3 +100,60 @@ async def prepare(hass, favorites, edge=EDGE):
     except TimeoutError:
         pass
     return result
+
+
+async def _send_cover(studio, panel, pending):
+    """Fetch one placed favourite by ID from its registered player and upload unchanged RGB565."""
+    from base64 import b64decode
+    from struct import pack
+    from . import media_favorites
+
+    request = pending[0]
+    design = studio.data["applied"].get(panel)
+
+    def valid():
+        """Reject responses superseded by navigation or placement."""
+        return (design and not design.get("foreign") and design.get("token") == request[:4].hex()
+                and studio.data["applied"].get(panel) is design and not studio.data["placements"].get(panel)
+                and pending[1] is None)
+
+    if not valid():
+        return
+    for entity, refs in design.get("favoriteArtwork", {}).items():
+        if request[12] not in refs.values():
+            continue
+        result = await media_favorites.catalogue(studio.hass, studio.devices.entities, [entity])
+        rows = result.get(entity) or []
+        if isinstance(rows, dict):
+            rows = rows["items"]
+        if not valid():
+            return
+        item = next((row for row in rows if refs.get(row["id"]) == request[12] and cover_url(row.get("image"))), None)
+        if not item:
+            continue
+        artwork = await prepare(studio.hass, {entity: [item]}, LARGE_EDGE)
+        if not artwork["images"]:
+            return
+        pixels = b64decode(artwork["images"][0], validate=True)
+        if len(pixels) != LARGE_EDGE * LARGE_EDGE * 2:
+            return
+        header = request[:12] + pack("<BBHH3x", 0, request[12], LARGE_EDGE, LARGE_EDGE)
+        async with studio.transport.lock(panel):
+            if valid():
+                await studio.transport.upload_bulk(panel, "artwork", header + pixels, writer=studio.transport.record(panel))
+        return
+
+
+async def respond(studio, panel):
+    """Serialize cover requests and skip obsolete selections while scrolling."""
+    pending = studio.favorite_requests[panel]
+    try:
+        while pending[0]:
+            try:
+                await _send_cover(studio, panel, pending)
+            except Exception:
+                # The panel retries a visible image with a bounded backoff.
+                pass
+            pending[:] = [pending[1], None]
+    finally:
+        studio.favorite_requests.pop(panel, None)

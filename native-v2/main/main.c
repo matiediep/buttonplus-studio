@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "media_art.h"
+#include "favorite_cache.h"
 #include "panel_notifications.h"
 #include "panel_incidents.h"
 #include "panel_pin.h"
@@ -296,6 +297,7 @@ static void supervisor(void *arg) {
         texture_cache_tick();
         mqtt_probe_light(input_ms);
         if (sleeping) {
+            favorite_cache_tick(0,esp_timer_get_time());
             const unsigned minute = panel_sleep_minute(now);
             const bool minute_changed = minute != drawn_clock_minute;
             const bool hide_separator = clock_blink_phase(now) % 2 != 0;
@@ -337,7 +339,10 @@ static void supervisor(void *arg) {
         const bool page_transition = draw_main && drawn_main_page && drawn_main_page != page;
         const bool main_transition = draw_main && (leaving_overlay || page_transition || drawn_main_view != main_view || drawn_pin_active != pin_active);
         const bool main_changed = draw_main && (main_transition || drawn_main != main_generation || drawn_pin_seconds != pin_seconds || drawn_notifications != notifications);
-        const bool refresh_panel = media_art_dirty(esp_timer_get_time()) || page_transition || drawn_page != page || drawn_views != views ||
+        const unsigned favorite=show_page && draw_main && !pin_active && !wifi_portal &&
+            !panel_incidents_active(page) ? main_views_favorite_request() : 0;
+        const bool cover_changed=favorite_cache_tick(favorite,esp_timer_get_time());
+        const bool refresh_panel = cover_changed || media_art_dirty(esp_timer_get_time()) || page_transition || drawn_page != page || drawn_views != views ||
             drawn_sync != sync_pending || drawn_pin != pin_generation || drawn_incidents != incidents_generation || clock_changed || hardware_shared_values_dirty() || (draw_main && drawn_banner && !banner && !main_views_active());
         if (show_page && wifi_portal && !wifi_minis_ready)
             wifi_minis_ready = hardware_draw_wifi_setup(panel_core_has_config()) == ESP_OK;

@@ -64,6 +64,7 @@ class Studio:
         self.compiler_slot = asyncio.Semaphore(1)
         self.placement = Placement(self)
         self.tasks=set()
+        self.favorite_requests = {}
         self.runtime = StudioRuntime(self)
         self.transport=PanelTransport(hass,self.data,self.receive)
         self.transport.observe_address=self.panel_registration.observe_panel_address
@@ -358,6 +359,15 @@ class Studio:
 
     def receive(self,panel,route,payload):
         """Route authenticated panel messages to their owning feature."""
+        if route == "core/media/favorite":
+            if len(payload) == 13 and payload[12]:
+                pending = self.favorite_requests.get(panel)
+                if pending is None:
+                    self.favorite_requests[panel] = [payload, None]
+                    self.spawn(favorite_artwork.respond(self, panel))
+                elif pending[0] != payload:
+                    pending[1] = payload
+            return
         if route == PIN_RESULT:
             publish_pin_result(self.hass, panel, payload)
             return

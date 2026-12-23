@@ -61,6 +61,12 @@ record *panel_design_index_record(design_index *design, uint8_t kind, uint8_t pa
 
 // Checks the dimensions and count of packed favourites artwork.
 static bool favorite_art_layout(record art,unsigned *edge,size_t *count) {
+    // A two-byte descriptor contains only the edge and number of live references.
+    if(art.size==2) {
+        *edge=art.data[0];
+        *count=art.data[1];
+        return *edge==FAVORITE_LARGE_ART_EDGE && *count;
+    }
     const bool large=art.size%2!=0;
     *edge=large?FAVORITE_LARGE_ART_EDGE:FAVORITE_ART_EDGE;
     const size_t bytes=*edge * *edge * 2;
@@ -75,7 +81,7 @@ const uint8_t *panel_design_index_favorite_art(const design_index *design, unsig
     if (!design || !index) return NULL;
     const record art=design->favorite_art;
     size_t count;
-    if (!favorite_art_layout(art,edge,&count) || index>count) return NULL;
+    if (art.size==2 || !favorite_art_layout(art,edge,&count) || index>count) return NULL;
     return art.data+(art.size%2)+(index-1)*(*edge * *edge * 2);
 }
 

@@ -1,4 +1,5 @@
 #include "media_art.h"
+#include "favorite_cache.h"
 #include "panel_notifications.h"
 #include "panel_http.h"
 #include "panel_core.h"
@@ -313,6 +314,10 @@ static const char *apply_value_batch(value_batch_job *job) {
     if (!token || token != panel_design_token() || job->generation != atomic_load(&live_generation))
         return "409 Conflict";
     if (job->artwork) {
+        if(job->size>=ART_HEADER && !wire[12]) {
+            if(job->live || !job->art_body)return "403 Forbidden";
+            return favorite_cache_install(job->art_body,job->size,esp_timer_get_time());
+        }
         if(job->size<ART_HEADER || !batch_allow(wire[13],job)) return "403 Forbidden";
         if(job->art_body)return media_art_install(job->art_body,job->size,esp_timer_get_time());
         return media_art_receive(wire,job->size,esp_timer_get_time());

@@ -377,6 +377,10 @@ class StudioPanel extends Device {
     if (!Object.hasOwn(input,'holdSession') && !this.observeNativeInput(input)) return;
     const studio = this.homey.app.studio;
     const flows = this.homey.app.runtime.flows;
+    if(path==='core/media/favorite'){
+      if(!retained)require('../../lib/StudioFavoriteArtwork').respond(this,data);
+      return;
+    }
     if (path==='core/switch-sync/state') return this.receiveSwitchSync(data);
     if (path === 'probe/availability') {
       if (String(data) === 'online') {
