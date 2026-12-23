@@ -31,7 +31,7 @@ Gebruik de ontwerp-README’s als projectinstructies. Open de toepasselijke docu
 
 - [Beveiliging](ontwerprichtlijnen/README-beveiliging.md) geldt bij ontwerp, implementatie en review. Gebruik het lokale beveiligingsprofiel. Voer de [verplichte beveiligingscheck vóór implementatie](ontwerprichtlijnen/README-beveiliging.md#verplichte-beveiligingscheck-vóór-implementatie) uit. Volg na implementatie de [15 beveiligingscontroles](ontwerprichtlijnen/README-beveiliging.md#minimale-beveiligingscontrole-per-wijziging) en meld open bevindingen. Controleer vóór iedere commit de selectie op geheimen en laat de lokale Git-hooks slagen.
 
-Lees ook het [lokale applicatieprofiel](Docs/README.md#ontwerpdocumenten-en-applicatieprofielen) van elk geraakt onderdeel. Volg bij een ontbrekend profiel de vaste vragen uit het codeontwerp en leg de antwoorden in de lokale README vast. Rapporteer bij oplevering de uitgevoerde controles en open bevindingen. Voer vóór elke release de verplichte contentcontrole uit. Zie de [releaseprocedure](Docs/git-workflow.md#voorbereiden-bouwen-en-publiceren).
+Lees ook het lokale applicatieprofiel van elk geraakt onderdeel ([Homey](homey-app/README.md#applicatieprofiel), [Desktop](standalone-studio/README.md#application-profile), [Home Assistant](home-assistant-studio/native/README.md#applicatieprofiel) en [paneelfirmware](native-v2/README.md#application-profile)). Volg bij een ontbrekend profiel de vaste vragen uit het codeontwerp en leg de antwoorden in de lokale README vast. Rapporteer bij oplevering de uitgevoerde controles en open bevindingen. Voer vóór elke release de verplichte contentcontrole uit. Zie de [releaseprocedure](Docs/git-workflow.md#voorbereiden-bouwen-en-publiceren).
 
 De Button+-afspraken hieronder en de lokale profielen vullen de ontwerp-README’s aan. Specifieke projectafspraken over publieke interfaces, ondersteunde versies, firmware, releases en plaatsing blijven leidend voor Button+.
 
@@ -56,7 +56,7 @@ Ga uit van de actuele koppeling met de vijftekencode en beveiligd lokaal HTTP. V
 
 ## Afhankelijkheden bij publicatie en volledige builds
 
-Voer vóór elke publicatie en bij een verzoek om alles te bouwen de volledige [afhankelijkhedencontrole uit de project-README](Docs/MAINTAINING.md#check-dependencies-before-publication-or-a-full-build) uit.
+Voer vóór elke publicatie en bij een verzoek om alles te bouwen de volledige [afhankelijkhedencontrole uit de Git-werkwijze](Docs/git-workflow.md#check-dependencies-before-publication-or-a-full-build) uit.
 
 ## Versienummers bij codewijzigingen
 
@@ -73,7 +73,7 @@ Voer vóór elke publicatie en bij een verzoek om alles te bouwen de volledige [
 
 ## Gedeelde functionaliteit in Homey en Studio Desktop
 
-Neem ook de native Home Assistant-integratie onder `home-assistant-studio/native/` mee bij wijzigingen en releases. De [project-README](Docs/MAINTAINING.md#maintain-and-build-all-three-studio-editions) beschrijft welke onderdelen de drie edities delen, de platformspecifieke grenzen en de build van het Home Assistant-pakket.
+Neem ook de native Home Assistant-integratie onder `home-assistant-studio/native/` mee bij wijzigingen en releases. De [Git-werkwijze](Docs/git-workflow.md#maintain-and-build-all-three-studio-editions) beschrijft welke onderdelen de drie edities delen, de platformspecifieke grenzen en de build van het Home Assistant-pakket.
 
 Houd de gedeelde functionaliteit van `homey-app/` en `standalone-studio/` gelijk. Controleer bij **iedere softwarewijziging** welke onderdelen ook in de andere omgeving moeten worden verwerkt en voer die aanpassingen binnen dezelfde wijziging uit, voordat je het werk als afgerond meldt. Dit geldt in beide richtingen, ook voor verbeteringen en foutoplossingen die in Desktop beginnen.
 
@@ -94,4 +94,4 @@ Controleer bij **iedere softwarewijziging**, voordat je het werk als afgerond me
 - Bewerk de gedeelde bronnen en voer daarna `node scripts/sync-documentation.cjs` uit wanneer de ingebouwde documentatie is gewijzigd. Controleer dat Desktop en Homey dezelfde actuele inhoud ontvangen; bewerk de gegenereerde Desktop-kopieën niet afzonderlijk.
 - Meld bij afronding kort dat de documentatie is bijgewerkt, of dat de controle geen noodzakelijke aanpassingen opleverde. Een softwarewijziging is pas afgerond nadat deze controle is gedaan.
 
-Zie [Docs/README.md](Docs/README.md) voor de documentatiebronnen en synchronisatie.
+Zie [scripts/sync-documentation.cjs](scripts/sync-documentation.cjs) voor de documentatiebronnen en synchronisatie.

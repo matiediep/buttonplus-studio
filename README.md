@@ -66,7 +66,7 @@ Each release lists supported versions and tested combinations. Open **Info** in 
 
 ## Source and development
 
-This repository contains the source for [Button+ Studio Desktop](standalone-studio/), [Button+ Studio for Homey](homey-app/), [Button+ Studio for Home Assistant](home-assistant-studio/native/) and [ButtonPlus-Studio firmware](native-v2/). See the [installation guide](Docs/INSTALLATIE.md), [user guides](Docs/Guides.md) and [maintainer guide](Docs/MAINTAINING.md).
+This repository contains the source for [Button+ Studio Desktop](standalone-studio/), [Button+ Studio for Homey](homey-app/), [Button+ Studio for Home Assistant](home-assistant-studio/native/) and [ButtonPlus-Studio firmware](native-v2/). See the [installation guide](Docs/INSTALLATIE.md) and [user guides](Docs/Guides.md).
 
 ## License
 

@@ -71,7 +71,7 @@ Na een ontbrekende of onvolledige groepsuitlezing volgt na twee seconden één g
 - **Een nieuwe bron op een paneel** krijgt zijn uitlezing bij de bronadapter. Live waarden koppelt het resultaat aan de waarde-ID’s van het bevestigde ontwerp. De editor gebruikt de broncatalogus om de bron aan te bieden.
 - **Een aanroeper heeft toegang nodig tot iets wat de interface nog niet biedt.** Bepaal welke component eigenaar is, stel de benodigde contractwijziging voor en vraag vooraf toestemming. Implementeer de logica bij die component zodra de wijziging is goedgekeurd.
 
-Bij wijzigingen aan gedeelde eigenschappen van de editor, het ontwerpmodel, de compiler of het paneelprotocol gelden ook de afspraken voor [Studio Desktop en de native Home Assistant-integratie](MAINTAINING.md#maintain-and-build-all-three-studio-editions). De Homey SDK, Homey-opslag en Flow-kaarten blijven verantwoordelijkheden van de Homey-adapters.
+Bij wijzigingen aan gedeelde eigenschappen van de editor, het ontwerpmodel, de compiler of het paneelprotocol gelden ook de afspraken voor [Studio Desktop en de native Home Assistant-integratie](git-workflow.md#maintain-and-build-all-three-studio-editions). De Homey SDK, Homey-opslag en Flow-kaarten blijven verantwoordelijkheden van de Homey-adapters.
 
 ### Mediaspeler van een bestaande afbeelding
 

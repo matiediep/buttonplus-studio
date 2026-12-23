@@ -202,7 +202,7 @@ entries and one minute.
 - **Use and runtime.** The ESP32-S3 panel runs continuously with physical buttons, display modules and local sensors. Direct input feedback and bounded RAM, CPU and flash use take priority.
 - **C, ESP-IDF and build tools.** Follow the existing ESP-IDF and CMake configuration and the documented firmware build for each target. Keep timing-sensitive code and allocations bounded. Use the existing tool entry points and verify changes against the selected build profile and relevant panel hardware when hardware behaviour is affected.
 - **Interaction and data.** Follow the [physical button feedback rules](../README.md#handle-button-feedback-on-the-panel-first). Keep [panel-owned values local](../README.md#keep-panel-owned-values-local-and-use-homey-events) and preserve the confirmed design until a compatible replacement is ready to activate.
-- **Verification.** Check the relevant [supported Studio and firmware combinations](../Docs/MAINTAINING.md#studio-and-panel-firmware-compatibility). Choose representative hardware and module combinations for display, input and resource measurements. Record the target and distinguish simulator results from physical validation. Follow the [shared design guidance](../Docs/README.md#ontwerpdocumenten-en-applicatieprofielen) within the platform limits.
+- **Verification.** Check the relevant [supported Studio and firmware combinations](../Docs/git-workflow.md#studio-and-panel-firmware-compatibility). Choose representative hardware and module combinations for display, input and resource measurements. Record the target and distinguish simulator results from physical validation. Follow the [shared design guidance](../ontwerprichtlijnen/README.md) within the platform limits.
 
 ## Firmware features and component ownership
 
@@ -742,7 +742,7 @@ panel design fits during both regular and trial startup.
 The maintained [English developer reference](../Docs/Firmware-Developer-Reference.html)
 is the source for protocol, design formats, feature limits and version gates.
 User guides are generated from the shared documentation sources described in
-[Docs/README.md](../Docs/README.md).
+[scripts/sync-documentation.cjs](../scripts/sync-documentation.cjs).
 
 Host checks are in `tests/`; use the relevant `check-*.sh` script for the area you
 change. Hardware tests are separate and must be reported as such. Preserve the

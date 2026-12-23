@@ -59,8 +59,8 @@ update in Homey or in the Home Assistant update settings.
 - **Use and runtime.** The macOS and Windows Electron app supports interactive editing, panel management and USB setup. Prioritise a responsive editor and reliable USB and placement workflows. The Homey idle-memory target applies to the Homey runtime.
 - **JavaScript, Electron and USB tooling.** Follow [package.json](package.json) and the existing npm build and tests. Preserve the boundaries between Electron main, preload and renderer. Keep heavy I/O off the renderer and release listeners and timers with their owner. Reuse shared editor HTML, CSS and components. For the Python USB helper, follow the [native tooling and packaging instructions](native-tools/README.md) and verify the affected flow with the packaged helper on the relevant OS.
 - **Data and loading.** Keep local designs and controller connections intact across upgrades. The [shared design model](vendor/studio/lib/StudioDesignModel.js) validates designs when loading, saving, importing and preparing them for compilation. The panel’s direct controller owns deployment and device actions. Follow the established [connection rules](#homey-and-home-assistant-connections) and keep the early Wi-Fi scan needed by USB setup.
-- **UI and verification.** Reuse the shared editor patterns and icon set. Check the first usable screen and affected workflows with representative designs. Apply the [Desktop verification procedure](../Docs/MAINTAINING.md#local-mac-verification-after-each-desktop-change); record Windows-specific checks separately when relevant. Set numerical response and memory targets locally when representative measurements are available.
-- **Design and compatibility.** Follow the [shared design guidance](../Docs/README.md#ontwerpdocumenten-en-applicatieprofielen) and [supported Studio and firmware combinations](../Docs/MAINTAINING.md#studio-and-panel-firmware-compatibility).
+- **UI and verification.** Reuse the shared editor patterns and icon set. Check the first usable screen and affected workflows with representative designs. Apply the [Desktop verification procedure](../Docs/git-workflow.md#local-mac-verification-after-each-desktop-change); record Windows-specific checks separately when relevant. Set numerical response and memory targets locally when representative measurements are available.
+- **Design and compatibility.** Follow the [shared design guidance](../ontwerprichtlijnen/README.md) and [supported Studio and firmware combinations](../Docs/git-workflow.md#studio-and-panel-firmware-compatibility).
 
 Incident pages use a [dedicated Desktop component](src/features/incidents/DesktopIncidentPages.cjs) for MQTT sources, the editor catalogue and delivery to paired panels. It uses the shared incident model, wire encoder and [editor component](vendor/studio/settings/incident-pages-ui.js). The standalone preview saves each dismissal against the displayed occurrence before confirming it. Bulk dismissal shares one panel refresh with nearby physical dismissals. A recurring fault has a new generation and remains visible. The Desktop runtime and panel adapter supply the existing storage and authenticated transport.
 
@@ -128,7 +128,7 @@ same.
 | 3. Editor performance | Measure from launch to a usable Panels view, first-response size, editor opening and save time. Use small and large libraries, cold and warm starts, standalone and Homey-connected modes. Optimize the measured bottlenecks first. | Compare the same profiles and scenarios before and after each change. Check late responses, available controls during loading and the save and placement workflows. |
 | 4. Verification across editions | Add shared examples for design validation, compiler output, previews, placement confirmation and supported firmware capabilities. Exercise each edition through its normal adapters. | Run the same examples in Desktop, Homey and Home Assistant and document intentional platform differences. Record Windows and physical-panel checks separately from automated and simulated results. |
 
-The [three-edition verification](../Docs/README.md#studio-verificatie-over-drie-edities)
+The [three-edition verification](../Docs/examples/studio-verification/studio-verification.test.cjs)
 covers the same design, preview, firmware boundary and placement confirmation
 in Desktop, Homey and Home Assistant.
 
@@ -291,7 +291,7 @@ CSC_IDENTITY_AUTO_DISCOVERY=false npm run pack:mac -- --arm64 \
   --config.extraMetadata.manualDesktopUpdates=true
 ```
 
-Follow the [local Mac installation and verification steps](../Docs/MAINTAINING.md#local-mac-verification-after-each-desktop-change). Check that `codesign -dv "/Applications/Button+ Studio Desktop.app"` reports `Signature=adhoc`.
+Follow the [local Mac installation and verification steps](../Docs/git-workflow.md#local-mac-verification-after-each-desktop-change). Check that `codesign -dv "/Applications/Button+ Studio Desktop.app"` reports `Signature=adhoc`.
 
 For local DMG and ZIP files use `npm run dist:mac:unsigned`. For a local Windows x64 Setup EXE use `npm run dist:win:unsigned`. To build Setup and Portable together, run `npx electron-builder --win nsis portable --x64 --config.win.signExecutable=false --config.extraMetadata.manualDesktopUpdates=true --publish never`. Each target has its own download name. Keep release credentials out of these builds. Reserve the Parallels VM for final Windows release checks.
 
@@ -512,7 +512,7 @@ De eerdere release-informatie hieronder blijft als achtergrond beschikbaar; de b
 
 Houd de gedeelde functionaliteit van Button+ Studio Desktop en de Homey-app gelijk. Neem bij iedere softwarewijziging gedeelde toevoegingen, foutoplossingen en firmwareondersteuning binnen dezelfde wijziging in beide omgevingen mee. Dit geldt in beide richtingen. Behoud Electron, desktop-IPC, lokale opslag en USB-integratie in Desktop en Homey SDK, apparaten en Flows in Homey. De kopie onder `vendor/studio/` wordt niet automatisch vanuit Homey bijgewerkt; vergelijk de betrokken onderdelen gericht en behoud de Desktop-aanpassingen. Controleer beide omgevingen en vermeld bij afronding wat is overgenomen of waarom een onderdeel omgevingsspecifiek is. Zie [AGENTS.md](../AGENTS.md).
 
-Controleer bij **iedere softwarewijziging** of de documentatie over firmwarefuncties nog klopt. Dit geldt ook voor wijzigingen aan de Desktop-interface, installatie, koppeling en communicatie met het paneel. Werk noodzakelijke aanpassingen tegelijk bij, controleer de relevante talen en synchroniseer de gedeelde handleidingen voordat het werk als afgerond wordt gemeld. Vermeld bij afronding dat de documentatie is bijgewerkt of dat de controle geen aanpassingen vereiste. Zie [AGENTS.md](../AGENTS.md) en [Docs/README.md](../Docs/README.md) voor de projectafspraken, bronnen en werkwijze.
+Controleer bij **iedere softwarewijziging** of de documentatie over firmwarefuncties nog klopt. Dit geldt ook voor wijzigingen aan de Desktop-interface, installatie, koppeling en communicatie met het paneel. Werk noodzakelijke aanpassingen tegelijk bij, controleer de relevante talen en synchroniseer de gedeelde handleidingen voordat het werk als afgerond wordt gemeld. Vermeld bij afronding dat de documentatie is bijgewerkt of dat de controle geen aanpassingen vereiste. Zie [AGENTS.md](../AGENTS.md) en [scripts/sync-documentation.cjs](../scripts/sync-documentation.cjs) voor de projectafspraken, bronnen en werkwijze.
 
 ## Panelen vinden en koppelen
 
