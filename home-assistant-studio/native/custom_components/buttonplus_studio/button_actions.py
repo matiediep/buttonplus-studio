@@ -194,6 +194,7 @@ class ButtonActions:
         self.seen = deque(maxlen=256)
         self.device_repeat_inflight = set()
         self.cover_locks = {}
+        self.vehicle_choices = {}
 
     def receive(self, panel, payload):
         """Validate one decoded button event and publish its existing automation events."""
@@ -326,9 +327,60 @@ class ButtonActions:
         if any(isinstance(result, Exception) for result in results):
             raise ValueError("Een of meer apparaten hebben de groepsactie niet bevestigd.")
 
+    def _select_limit(self, panel, applied, vehicle, caption, levels, steps):
+        """Show the last choice immediately and restart one timer per vehicle."""
+        device = vehicle["device"]
+        source = vehicle["target"]["source"]
+        previous = self.vehicle_choices.get(device)
+        if previous and previous["source"] == source:
+            current = previous["value"]
+        else:
+            _, cap = self.studio.devices.reading(device + "|" + source)
+            current = (cap or {}).get("value")
+        levels = sorted(levels)
+        first = next((i for i, n in enumerate(levels) if isinstance(current, (int, float)) and n > current), 0)
+        value = levels[(first + steps - 1) % len(levels)]
+        choice = {"panel": panel, "source": source, "value": value}
+        self.vehicle_choices[device] = choice
+        refresh = self.studio.live_values.queue_source_values
+        if previous:
+            if previous.get("timer"):
+                previous["timer"].cancel()
+            if previous["panel"] != panel:
+                refresh(previous["panel"], {caption}, live=True)
+        refresh(panel, {caption}, live=True)
+
+        async def send():
+            """Discard superseded work even if another click arrives during the status check."""
+            try:
+                await asyncio.sleep(5)
+                choice["timer"] = None
+                if self.vehicle_choices.get(device) is choice and self.studio.confirmed_design(panel) is applied:
+                    await self._write_limit(panel, applied, vehicle, value, choice)
+            except Exception:
+                LOGGER.warning("Could not set the vehicle charge limit")
+            finally:
+                if self.vehicle_choices.get(device) is choice:
+                    del self.vehicle_choices[device]
+                    refresh(panel, {caption}, live=True)
+
+        choice["timer"] = self.studio.spawn(send())
+
     async def _vehicle_limit(self, panel, applied, vehicle, bars, button, gesture):
         """Recheck the placed design, entity ownership and current limits before one write."""
         target = vehicle.get("target") or {}
+        levels = target.get("levels", [])
+        if not levels or levels != [n for n in (80, 100, 70, 90) if n in levels]:
+            return
+        if not target.get("source", "").startswith("state.number."):
+            return
+        caption = "studio-car|choice:" + vehicle["device"]
+        if any(row.get("carLabel") and row["source"] == caption for row in applied.get("values", [])):
+            steps = {"click": 1, "double": 2, "triple": 3}.get(gesture)
+            if steps and button == bars[2] * 2 + 1:
+                self._select_limit(panel, applied, vehicle, caption, levels, steps)
+            return
+        # Older placements still show the fixed short and hold assignments.
         buttons = [slot * 2 + side for slot in bars[2:] for side in (1, 2)][:-1]
         if button not in buttons or gesture not in ("click", "longpress"):
             return
@@ -337,14 +389,13 @@ class ButtonActions:
             if button != buttons[-1]:
                 return
             index += 1
-        levels = target.get("levels", [])
-        if levels != [n for n in (80, 100, 70, 90) if n in levels] or index >= len(levels):
-            return
-        source = target.get("source", "")
-        if not source.startswith("state.number."):
-            return
+        if index < len(levels):
+            await self._write_limit(panel, applied, vehicle, levels[index])
+
+    async def _write_limit(self, panel, applied, vehicle, value, choice=None):
+        """Check panel identity, live range and ownership before writing a supported target."""
+        source = vehicle["target"]["source"]
         entity = source.removeprefix("state.")
-        value = levels[index]
         async with self.studio.transport.lock(panel):
             current = await self.studio.transport.status(panel)
             if self.studio.confirmed_design(panel) is not applied or current[:4].hex() != applied["token"]:
@@ -352,6 +403,8 @@ class ButtonActions:
             _, cap = self.studio.devices.reading(vehicle["device"] + "|" + source)
             limits = vehicle_limit(self.studio.hass.states.get(entity))
             if not limits or not cap or cap.get("value") is None or not limits["min"] <= value <= limits["max"]:
+                return
+            if choice and (self.vehicle_choices.get(vehicle["device"]) is not choice or cap["value"] == value):
                 return
             steps = (value - limits["min"]) / limits["step"]
             if abs(steps - round(steps)) > 1e-7:

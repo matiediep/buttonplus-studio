@@ -705,7 +705,7 @@ class StudioBindings {
         }
         return bySource;
       };
-      this.bindingIndex={design,values:index(design.values,row=>row.source.startsWith('studio-car|remaining:')?[row.source,...bindingSources(row)]:bindingSources(row)),switches:index(design.switches||[],row=>[row.source])};
+      this.bindingIndex={design,values:index(design.values,row=>row.carLabel||row.source.startsWith('studio-car|remaining:')?[row.source,...bindingSources(row)]:bindingSources(row)),switches:index(design.switches||[],row=>[row.source])};
     }
     const select=bySource=>[...new Set([...sources].flatMap(source=>bySource.get(source)||[]))]
       .sort((left,right)=>left.position-right.position).map(({row})=>row);
@@ -805,7 +805,8 @@ class StudioBindings {
       const dependencies=DevicePages.derivedSources(binding.source);
       if(initialReads)await Promise.all(dependencies.map(readValue));
       if(isMediaGroupSource(binding.source)&&!this.values.has(binding.source))continue;
-      const cap=binding.source.startsWith('studio-car|')?require('./StudioCar')(binding.source,source=>this.values.get(source),panel.homey):
+      const cap=binding.carLabel?this.values.get(binding.source)??{value:binding.carLabel}:
+        binding.source.startsWith('studio-car|')?require('./StudioCar')(binding.source,source=>this.values.get(source),panel.homey):
         DevicePages.derivedReading(binding.source,source=>this.values.get(source))||this.values.get(binding.source);
       const referenceSource=binding.valueMedia?.meter?.reference;
       const reference=referenceSource ? initialReads?await readValue(referenceSource):this.values.get(referenceSource) : undefined;

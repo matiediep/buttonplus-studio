@@ -155,7 +155,7 @@ test('Audi status is independent of remembered commands and the last right key r
  }
 });
 
-test('Charge presets preserve Back and put optional choices only on additional bars',async()=>{
+test('One cycle button on the third bar preserves Back and binds the live choice',async()=>{
  for(const root of ['..','../../standalone-studio/vendor/studio']){
   const Pages=require(root+'/settings/device-pages'),car=Pages.car;
   const {compileDesign}=require(root+'/lib/native/CompileDesign');
@@ -171,12 +171,13 @@ test('Charge presets preserve Back and put optional choices only on additional b
    const panel={id:'panel',name:'Panel',count:slots.length,barSlots:slots,pages:[page]};
    const state={version:1,screens:[],modules:[],pageTemplates:[t],panels:[panel]};
    const keys=car.keys(panel,t),goals=keys.filter(k=>k.role==='target');
-   assert.deepEqual(goals.map(k=>k.level),slots.length===2?[]:slots.length===3?[80,100]:[80,100,70,90]);
+   assert.deepEqual(goals.map(k=>k.levels),slots.length===2?[]:[[70,80,90,100]]);
    assert.equal(keys.find(k=>k.back).button,slots.at(-1)*2+2);
    assert.equal(new Set(keys.map(k=>k.button+'-'+k.gesture)).size,keys.length);
-   if(slots.length===3)assert.deepEqual(goals.map(k=>[k.button,k.gesture]),[[slots[2]*2+1,'click'],[slots[2]*2+1,'longpress']]);
+   if(slots.length>=3)assert.deepEqual(goals.map(k=>[k.button,k.gesture]),[[slots[2]*2+1,'click']]);
    assert.equal(Pages.check(state),'');
-   await compileDesign(state,panel.id,{info:{firmware:'0.3.379',connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]}});
+   const result=await compileDesign(state,panel.id,{info:{firmware:'0.3.379',connectors:[{id:0,type:2},...slots.map(id=>({id,type:1}))]}});
+   assert.deepEqual(result.values.filter(v=>v.carLabel).map(v=>v.source),goals.map(k=>k.source));
   }
  }
 });
@@ -225,4 +226,67 @@ test('HA percentage entities use their reported range, step and device ID',()=>{
  assert(car.valid(t));
  assert.deepEqual(t.target,{source:id,levels:[80,100]});
  assert(!car.valid({...t,target:{source:'state.number.ev_temperature',levels:[80]}}));
+});
+
+test('Cycle starts at the reported target, wraps and skips unsupported percentages',()=>{
+ for(const root of ['..','../../standalone-studio/vendor/studio']){
+  const car=require(root+'/settings/car-template');
+  const levels=[70,80,90,100];
+  assert.deepEqual([undefined,70,80,85,90,100].map(n=>car.nextTarget(levels,n)),[70,80,90,90,100,70]);
+  assert.equal(car.nextTarget([80,100],80,3),100);
+  assert.equal(car.currentTarget({fields:{goal:'@goal'}},()=>0.8),80);
+ }
+});
+
+test('Homey shows every choice but only writes a changed, still supported limit after five quiet seconds',async context=>{
+ context.mock.timers.enable({apis:['setTimeout']});
+ const PanelInput=require('../lib/features/panel-control/StudioPanelInput');
+ const car=require('../settings/car-template');
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ for(const cardMode of [true,false]){
+  const target={id:'measure_charge_target',type:'enum',getable:true,setable:true,values:['70','80','90','100'].map(id=>({id}))};
+  const caps=cardMode?vehicle.capabilities:[...vehicle.capabilities,target];
+  const writes=[],labels=[];
+  const device={id:'ev',class:'car',capabilitiesObj:Object.fromEntries(caps.map(c=>[c.id,{...c,value:c.id==='measure_max_soc'?80:null}])),
+   setCapabilityValue:async value=>writes.push(value)};
+  const card={id:'homey:device:ev:configure_max_soc',args:[{name:'max_soc',type:'number',min:30,max:100,step:10}]};
+  const api={devices:{getDevice:async()=>device},flow:{getFlowCardAction:async()=>card,runFlowCardAction:async args=>writes.push(args)}};
+  const t={kind:'car',id:'t',...car.describe({...vehicle,capabilities:caps,carTarget:car.targetCard(card,device)})};
+  const panel={id:'p',count:3,pages:[{id:'one',enabled:true,templateId:'t',modules:[null,null,null]}]};
+  const state={panels:[panel],screens:[],modules:[],pageTemplates:[t]};
+  const settings={get:()=>({p:{active:true,state,native:{values:[{source:car.choiceSource(t),carLabel:'Laaddoel'}]}}})};
+  const input=new PanelInput({homey:{settings},app:{api},log:()=>{}},{});
+  const d={getData:()=>({id:'p'}),getSettings:()=>({connect0Type:2}),bindings:{
+   setValue:(_,cap)=>labels.push(cap.value),enqueueSource:async()=>{}}};
+  const press=async(event='click')=>{
+   await input.dispatchButton(d,{id:'p',idx:6,event,page:1});
+   await flush();
+  };
+  await press();
+  context.mock.timers.tick(4900);
+  await press();
+  await press();
+  assert.deepEqual(labels,['90%','100%','70%']);
+  context.mock.timers.tick(4999);
+  await flush();
+  assert.deepEqual(writes,[]);
+  context.mock.timers.tick(1);
+  await flush();
+  assert.deepEqual(writes,[cardMode?{id:card.id,args:{max_soc:70}}:{capabilityId:target.id,value:'70'}]);
+  assert.equal(labels.at(-1),'Laaddoel');
+  await press('triple');
+  await press();
+  context.mock.timers.tick(5000);
+  await flush();
+  await press('double');
+  card.args[0].max=90;
+  target.values.pop();
+  context.mock.timers.tick(5000);
+  await flush();
+  await press();
+  d.disabled=true;
+  context.mock.timers.tick(5000);
+  await flush();
+  assert.equal(writes.length,1);
+ }
 });

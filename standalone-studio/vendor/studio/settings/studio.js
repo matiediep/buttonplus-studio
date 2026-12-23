@@ -786,10 +786,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=button-sides-379').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=car-cycle').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=button-sides-379'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=car-cycle'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){
