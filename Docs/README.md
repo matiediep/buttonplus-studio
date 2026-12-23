@@ -1,5 +1,7 @@
 # Documentatie onderhouden
 
+**[Quickstart — Button+ Studio downloaden en installeren](INSTALLATIE.md)** · [Updates en herstel](INSTALLATIE-DETAILS.md#updates) · [Handleidingen](Guides.md)
+
 Bij **iedere softwarewijziging** moet worden gecontroleerd of de documentatie over firmwarefuncties nog overeenkomt met de implementatie. Dit geldt ook wanneer de wijziging alleen in Button+ Studio Desktop of de Homey-app plaatsvindt en de firmware anders wordt aangesproken of uitgelegd. Werk noodzakelijke documentatiewijzigingen tegelijk met de software bij, voordat het werk als afgerond wordt gemeld.
 
 Controleer in het bijzonder bediening en schermteksten, installatie, wifi, koppelen, beschikbare functies, MQTT- en HTTP-interfaces, binaire formaten, foutcodes, limieten, voorbeelden en minimale firmwareversies. Beschrijf fysiek geteste werking en nog onbeproefde functies naar hun werkelijke status.

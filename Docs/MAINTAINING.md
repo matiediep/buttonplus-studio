@@ -1,6 +1,6 @@
 # Maintaining Button+ Studio
 
-[Project overview](../README.md) · [Documentation index](README.md)
+**[Quickstart — Download and install Button+ Studio](INSTALLATIE.md)** · [Project overview](../README.md) · [Documentation index](README.md)
 
 ## Local Mac verification after each Desktop change
 
