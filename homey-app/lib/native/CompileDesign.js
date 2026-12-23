@@ -98,6 +98,9 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     throw new Error('De aangesloten knopmodules komen niet overeen met de Studio-indeling.');
   const warnings = new Set();
   const firmwareBuild = Number(/^0\.3\.(\d+)$/.exec(hardware.info.firmware)?.[1]);
+  if(panel.pages.length>DevicePages.MAX_PAGES)throw new Error('Gebruik 1 tot 64 pagina’s per paneel.');
+  if(panel.pages.length>15 && !(firmwareBuild>=designFeatures.pages64.firmware))
+    throw new Error('Voor meer dan 15 pagina’s is paneelfirmware 0.3.384 of nieuwer nodig.');
   /** Preserve compact keys on older panels unless the user specifically requires a bottom label. */
   function compactLabelBelow(position){
     if(position==='top')return false;
@@ -263,6 +266,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   const screenRouteCount = buttonCount * gestures.length;
   const Weather = require('../../settings/weather-templates');
   const Waste = require('../../settings/waste-templates');
+  /** Routes 250 and above are reserved. Parts 58..64 use the gap after alternate 100. */
+  function partsRoute(number) { return number>57 ? number+43 : 0xc0+number; }
   const backRoute = 0x80, homeRoute = 0xfe, baseRoute = 0xff;
   const homeShortcut = firmwareBuild >= DevicePages.TEMPLATE_HOME_BUILD;
   const viewHistory = firmwareBuild >= DevicePages.VIEW_HISTORY_BUILD;
@@ -418,7 +423,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           linkedBackButtons.push(button+1);
         const replacement=DevicePages.switchTarget(state,shortcutPanel,page,button+1,gesture,action);
         if(replacement){
-          routes[button*4+index]=0xc0|pageNumber(replacement);
+          routes[button*4+index]=partsRoute(pageNumber(replacement));
           continue;
         }
         if(action==='back'){
@@ -435,7 +440,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         }
         const destination=deferredByMap&&step?nextPage(page,step):ordinaryRoute(Faces.pageTarget(action));
         if(destination&&(!DevicePages.isSwitch(state,page)||DevicePages.switchConnection(state,page,pages[destination-1])))
-          routes[button*4+index]=DevicePages.isSwitch(state,page)?0xc0|destination:0x80|destination;
+          routes[button*4+index]=DevicePages.isSwitch(state,page)?partsRoute(destination):0x80|destination;
       }
     };
     const main = state.screens.find(screen=>screen.id===page.screen);
@@ -466,8 +471,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const target=pages.find(candidate=>candidate.id===link.page);
       const destination=pageNumber(target);
       if(destination){
-        const type=DevicePages.switchConnection(state,page,target)?0xc0:0x80;
-        routes[(Number(button)-1)*4+gestures.indexOf(link.gesture)]=type|destination;
+        routes[(Number(button)-1)*4+gestures.indexOf(link.gesture)]=
+          DevicePages.switchConnection(state,page,target)?partsRoute(destination):0x80|destination;
       }
     }
     const overflow=wasteOverflows.get(page.id);
@@ -507,7 +512,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           throw new Error('Maak de knop linksonder vrij om te bladeren.');
         const destination=pageNumber(pages.find(item=>item.id===face.page));
         if(!destination)throw new Error('Ongeldig knopblad.');
-        routes[(button-1)*gestures.length]=0xc0|destination;
+        routes[(button-1)*gestures.length]=partsRoute(destination);
       }
     }
     let selectedScreenLeds = 0;
@@ -515,7 +520,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     if (firmwareBuild >= DevicePages.SCREEN_LED_BUILD) for (const {button,gesture} of viewKeys) {
       const target = routes[(button-1)*gestures.length+gestures.indexOf(gesture)];
       const bit = 1 << (button-1);
-      if ((rgbButtonMask & bit) && (target === baseRoute || (target > 0 && target < 0x80)))
+      if ((rgbButtonMask & bit) && (target === baseRoute || (target > 0 && target <= 100)))
         selectedScreenLeds |= bit;
     }
     const cancelLED=scheduleViews.get(page.id)?.find(key=>key.cancel);
@@ -531,7 +536,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     return selectedScreenLeds ? Buffer.concat([routes,maskWire(selectedScreenLeds)]) : routes;
   }
   const routes = pages.map(screenActions);
-  const localPageRoutes = routes.some(route=>route.subarray(0,screenRouteCount).some(target=>target>=0x80));
+  const localPageRoutes = routes.some(route=>route.subarray(0,screenRouteCount).some(target=>target>100));
   const alternateTargets=new Set([...alternateViews.values()].map(view=>view.target));
   const alternates=[...alternateTargets].map(id=>displayScreens.find(screen=>screen.id===id));
   const displayState={...state,screens:displayScreens};

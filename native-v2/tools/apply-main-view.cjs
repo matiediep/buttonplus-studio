@@ -64,7 +64,7 @@ function encodeObject(o) {
     if (scale) header[1] |= 0x80;
     return Buffer.concat(scale ? [header, content, scale] : [header, content]);
 }
-function pageNumber(page) { assert(Number.isInteger(page) && page >= 1 && page <= 16, 'Gebruik pagina 1–16'); }
+function pageNumber(page) { assert(Number.isInteger(page) && page >= 1 && page <= 64, 'Gebruik pagina 1–64'); }
 function encode(page, view, pageCount = 16) {
     if (page !== 0) pageNumber(page);
     else {
@@ -74,6 +74,7 @@ function encode(page, view, pageCount = 16) {
     }
     assert(Array.isArray(view.objects) && view.objects.length <= 64, 'Gebruik maximaal 64 objecten');
     assert(new Set(view.objects.map(o=>o.id)).size === view.objects.length, 'Object-id’s moeten uniek zijn');
+    const wideMask = page === 0 && pageCount > 16;
     const records = view.objects.map(object => {
         const record = encodeObject(object);
         if (page !== 0) {
@@ -83,11 +84,11 @@ function encode(page, view, pageCount = 16) {
         const pages = object.showOnPages;
         assert(Array.isArray(pages) && pages.every(p => Number.isInteger(p) && p >= 1 && p <= pageCount)
             && new Set(pages).size === pages.length, `Gebruik unieke paginanummers 1–${pageCount} in showOnPages`);
-        const mask = Buffer.alloc(2);
-        mask.writeUInt16LE(pages.reduce((bits, p) => bits | (1 << (p - 1)), 0));
+        const mask = Buffer.alloc(wideMask ? 8 : 2);
+        for (const p of pages) mask[(p-1) >> 3] |= 1 << ((p-1) & 7);
         return Buffer.concat([mask, record]);
     });
-    const wire = Buffer.concat([Buffer.from([1,page]),rgb(view.background ?? '#000000'),
+    const wire = Buffer.concat([Buffer.from([wideMask ? 2 : 1,page]),rgb(view.background ?? '#000000'),
         Buffer.from([records.length]),...records]);
     assert(wire.length <= 8192, 'De hoofdschermindeling is te groot');
     return wire;
@@ -138,7 +139,7 @@ async function main() {
     // Validate all button settings before publishing any layout.
     const dummyInventory = Buffer.from([1,1,2,0,0,0]);
     for (const [page,view] of pages) if (view.buttons)
-        patchButtons(Buffer.from([1,16,0,0,0,...Array(16*60).fill(0)]),page,view,dummyInventory);
+        patchButtons(Buffer.from([1,64,0,0,0,...Array(64*60).fill(0)]),page,view,dummyInventory);
     const mqtt = require('../../homey-app/node_modules/mqtt');
     const client = mqtt.connect(process.env.MQTT_URL,{username:process.env.MQTT_USERNAME,
         password:process.env.MQTT_PASSWORD,reconnectPeriod:0,connectTimeout:5000});

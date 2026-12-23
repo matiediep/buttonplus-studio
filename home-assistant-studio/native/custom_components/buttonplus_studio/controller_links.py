@@ -114,7 +114,7 @@ class ControllerLinks:
                 or not re.fullmatch(r"[a-f0-9]{6}", panel["id"]) or panel.get("controller") not in {"homey", "desktop"}
                 or not text(panel.get("name")) or not isinstance(panel.get("token"), str)
                 or not re.fullmatch(r"[a-f0-9]{8}", panel["token"]) or panel["token"] == "00000000"
-                or not text(panel.get("firmware")) or not isinstance(panel.get("pages"), list) or len(panel["pages"]) > 15
+                or not text(panel.get("firmware")) or not isinstance(panel.get("pages"), list) or len(panel["pages"]) > 64
                 or any(panel.get(key) is not None and (not isinstance(panel[key], str)
                        or not re.fullmatch(r"[a-f0-9]{1,16}", panel[key])) for key in revision_keys)
                 or any(not isinstance(page, dict) or not text(page.get("name"))

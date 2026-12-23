@@ -29,7 +29,7 @@ class PanelRgbError(ValueError):
 
 
 def page_state(data):
-    if len(data) == 2 and 1 <= data[0] <= data[1] <= 16:
+    if len(data) == 2 and 1 <= data[0] <= data[1] <= 64:
         return tuple(data)
     return None
 
@@ -55,7 +55,7 @@ def detected_rgb_connectors(connectors):
 
 
 def configured_lighting(data, page):
-    if len(data) < 5 or data[0] not in (1, 2) or not 1 <= page <= data[1] <= 16:
+    if len(data) < 5 or data[0] not in (1, 2) or not 1 <= page <= data[1] <= 64:
         return None
     size = 60 if data[0] == 1 else 88
     if len(data) != 5 + size * data[1]:
@@ -67,7 +67,7 @@ def configured_lighting(data, page):
 
 
 def button_states(data):
-    if len(data) < 2 or data[0] not in (1, 2) or not 1 <= data[1] <= 16:
+    if len(data) < 2 or data[0] not in (1, 2) or not 1 <= data[1] <= 64:
         return None
     width = data[0]
     stride = 1 + width * 2
@@ -295,7 +295,7 @@ class PanelAutomation:
             self.update_sleep(panel, state)
         elif route == "core/button/state" and len(payload) == 3:
             page, button, on = payload
-            if 1 <= page <= 16 and 3 <= button <= 12 and on <= 1:
+            if 1 <= page <= 64 and 3 <= button <= 12 and on <= 1:
                 self.update_buttons(panel, {(page, button): bool(on)})
         elif route == "core/button/states" and (states := button_states(payload)) is not None:
             self.update_buttons(panel, states, replace=True)
@@ -463,7 +463,7 @@ class PanelAutomation:
     async def set_page(self, panel, command, index=None):
         current, count = await self.read_page(panel)
         if self.shared(panel):
-            response = await self.command(panel, "core/page/selectable", b"\0", None, lambda data: len(data) == 2)
+            response = await self.command(panel, "core/page/selectable", b"\0", None, lambda data: len(data) == (8 if count > 16 else 2))
             mask = int.from_bytes(response, "little")
             selectable = [i for i in range(1, count + 1) if mask & (1 << (i - 1))]
         else:
@@ -651,7 +651,7 @@ class PanelAutomation:
     async def sync_switches_locked(self, panel, bindings):
         state = await self.command(
             panel, "core/switch-sync/get", b"\0", "core/switch-sync/state",
-            lambda data: len(data) in (11, 12) and any(data[:4]) and 1 <= data[8] <= 16 and data[10] <= 1,
+            lambda data: len(data) in (11, 12) and any(data[:4]) and 1 <= data[8] <= 64 and data[10] <= 1,
         )
         if state[4:8].hex() != self.studio.confirmed_design(panel)["token"]:
             return

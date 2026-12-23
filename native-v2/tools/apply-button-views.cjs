@@ -74,7 +74,7 @@ function encodeObject(object) {
 }
 
 function encodeLegacy(page, views) {
-    assert(Number.isInteger(page) && page >= 1 && page <= 16, 'Ongeldig paginanummer');
+    assert(Number.isInteger(page) && page >= 1 && page <= 64, 'Ongeldig paginanummer');
     assert(views && Object.keys(views).every(key => /^0?[3-8]$/.test(key)),
         'Configureer knopscherm 03–08');
     const fields = [Buffer.from([1, page])];

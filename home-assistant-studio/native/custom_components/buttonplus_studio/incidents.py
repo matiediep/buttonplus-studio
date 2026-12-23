@@ -49,7 +49,7 @@ class IncidentStore:
             commit = operation == "confirm"
             pattern = r"[a-f0-9]{32}" if commit else r"[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}"
             if (key is not None or operation not in ("preview", "confirm") or scope not in ("recent", "all")
-                    or type(page) is not int or not 1 <= page <= 16 or not isinstance(ids, list)
+                    or type(page) is not int or not 1 <= page <= 64 or not isinstance(ids, list)
                     or len(ids) > (32 if commit else 64) or (commit and not ids)
                     or any(not isinstance(value, str) or not re.fullmatch(pattern, value) for value in ids)
                     or len(set(ids)) != len(ids)):

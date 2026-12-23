@@ -27,8 +27,8 @@ bool panel_navigation_route(uint8_t page, uint8_t button, uint8_t kind);
 void panel_buttons_reset_clicks(void);
 void panel_buttons_release(uint8_t button, uint8_t context);
 void panel_buttons_emit_context(uint8_t page, uint8_t button, uint8_t kind, uint8_t context);
-void panel_buttons_prepare_tick(uint32_t now, panel_emit emit);
-void panel_buttons_tick(uint32_t now, panel_emit emit);
+void panel_buttons_prepare_tick(uint32_t now, panel_input_emit emit);
+void panel_buttons_tick(uint32_t now, panel_input_emit emit);
 
 // Incident page gesture routing.
 bool panel_incidents_is_back_button(unsigned page,unsigned button);

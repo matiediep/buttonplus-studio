@@ -21,7 +21,9 @@
 #define STORE "bp_main"
 #define STORE_OFFSET 0x660000
 #define STORE_SIZE 0x30000
-static uint8_t *cache[PANEL_MAX_PAGES + 1];
+// Placed layouts borrow immutable bytes until design_changed. Only legacy edits own storage.
+static const uint8_t *cache[PANEL_MAX_PAGES + 1];
+static uint8_t *legacy_layout[PANEL_MAX_PAGES + 1];
 static size_t lengths[PANEL_MAX_PAGES + 1];
 static uint8_t selected, alternate_id;
 static const uint8_t *alternate_view;
@@ -506,10 +508,10 @@ size_t main_views_read(uint8_t page, uint8_t *wire) {
 static void select_shared(void) {
     visible_shared_count = 0;
     if (!selected || !lengths[0]) return;
-    const unsigned page_bit = 1u << (selected - 1);
+    const uint64_t page_bit = UINT64_C(1) << (selected - 1);
     const uint8_t *p = main_view_format_objects(cache[0]), *end = cache[0] + lengths[0];
     for (unsigned i = 0; i < main_view_format_count(cache[0]); ++i) {
-        const unsigned mask = main_view_format_read_mask(&p);
+        const uint64_t mask = main_view_format_read_mask(cache[0], &p);
         const uint16_t offset = p - cache[0];
         uint32_t refs = 0;
         if (!main_view_format_read_object(&p, end, NULL, NULL, panel_design_active() ? &refs : NULL)) break;
@@ -517,12 +519,17 @@ static void select_shared(void) {
     }
 }
 
+// Bind directly to the validated record, or load a mutable legacy layout from NVS.
 static bool load_page(uint8_t page) {
     if (cache[page]) return false;
+    if (panel_design_active()) {
+        cache[page] = panel_design_record(DESIGN_MAIN, page, 0, &lengths[page]);
+        return cache[page] != NULL;
+    }
     uint8_t *wire = allocate();
     if (!wire) return false;
     lengths[page] = main_views_read(page, wire);
-    cache[page] = wire;
+    cache[page] = legacy_layout[page] = wire;
     return true;
 }
 
@@ -545,7 +552,7 @@ esp_err_t main_views_save(const uint8_t *wire, size_t size, uint8_t pages) {
     }
     if (e == ESP_OK) {
         unsigned i = main_view_format_page(wire);
-        free(cache[i]); cache[i] = copy; lengths[i] = size;
+        free(legacy_layout[i]); cache[i] = legacy_layout[i] = copy; lengths[i] = size;
         if (i == 0) select_shared();
         ++generation;
     } else free(copy);
@@ -808,8 +815,8 @@ esp_err_t main_views_update(const uint8_t *wire, size_t size, uint8_t pages) {
                 size_t next = lengths[i] - (p-begin) + record_size;
                 if (next <= MAIN_WIRE_MAX) {
                     size_t offset = begin-cache[i];
-                    memmove(cache[i]+offset+record_size, p, end-p);
-                    memcpy(cache[i]+offset, record, record_size);
+                    memmove(legacy_layout[i]+offset+record_size, p, end-p);
+                    memcpy(legacy_layout[i]+offset, record, record_size);
                     lengths[i] = next; ++generation; e = ESP_OK;
                 }
                 break;
@@ -831,7 +838,8 @@ void main_views_design_changed(void) {
     main_views_show(0);
     shared_value_clear_wide();
     for (unsigned i = 0; i <= PANEL_MAX_PAGES; ++i) {
-        free(cache[i]);
+        free(legacy_layout[i]);
+        legacy_layout[i] = NULL;
         cache[i] = NULL;
         lengths[i] = 0;
     }

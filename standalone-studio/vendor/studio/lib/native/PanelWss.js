@@ -134,7 +134,7 @@ class PanelWss {
       const message=binary && parse(data);
       if(!message || peer.pairing || !this.selected(id))return;
       peer.alive=true;
-      if(message.path==='core/button/input' && [11,13,25].includes(message.payload.length)){
+      if(message.path==='core/button/input' && [11,12,13,14,25,26].includes(message.payload.length)){
         this.count(id,'buttonInputs');
         if(message.payload[2]===2)this.count(id,'buttonClicks');
       }

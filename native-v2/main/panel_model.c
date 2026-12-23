@@ -38,14 +38,19 @@ bool panel_config_valid(const panel_config *config, size_t size) {
     return true;
 }
 
+// Decode backwards-compatible pages into a caller-owned slot, including in-place expansion.
+void panel_config_read_page(panel_page *out, const panel_config *wire, unsigned index) {
+    const size_t stride = wire_page_size(wire->version);
+    const uint8_t *base = (const uint8_t *)wire + offsetof(panel_config, pages);
+    memmove(out, base + index * stride, stride);
+    memset((uint8_t *)out + stride, 0, sizeof(*out) - stride);
+}
+
 bool panel_config_decode(panel_config *out, const panel_config *wire, size_t size) {
     if (!panel_config_valid(wire, size)) return false;
-    const size_t page_size = wire_page_size(wire->version);
-    const uint8_t *pages = (const uint8_t *)wire + offsetof(panel_config, pages);
     // Expand from the back so an existing configuration can be decoded in place.
     for (unsigned i = wire->count; i-- > 0;) {
-        memmove(&out->pages[i], pages + i * page_size, page_size);
-        memset((uint8_t *)&out->pages[i] + page_size, 0, sizeof(panel_page) - page_size);
+        panel_config_read_page(&out->pages[i], wire, i);
     }
     memmove(out, wire, offsetof(panel_config, pages));
     out->version = PANEL_SCHEMA;

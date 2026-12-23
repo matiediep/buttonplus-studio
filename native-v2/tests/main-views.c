@@ -12,8 +12,8 @@
 static const char *reported_group_volume;
 const char *panel_media_overview_group_volume(unsigned anchor) {return anchor?reported_group_volume:NULL;}
 bool panel_media_overview_group_level(unsigned anchor,uint16_t value) {(void)anchor;(void)value;return false;}
-static uint8_t saved[17][MAIN_WIRE_MAX];
-static size_t sizes[17];
+static uint8_t saved[PANEL_MAX_PAGES+1][MAIN_WIRE_MAX];
+static size_t sizes[PANEL_MAX_PAGES+1];
 void *heap_caps_malloc_prefer(size_t n,size_t choices,...) {(void)choices; return malloc(n);}
 void *heap_caps_calloc_prefer(size_t count,size_t size,size_t choices,...) {
     (void)choices;
@@ -355,6 +355,18 @@ int main(int argc,char **argv) {
     main_views_select(4);
     assert(!main_views_active() && !main_views_count());
     assert(main_views_read(0,readback) == shared_size && memcmp(readback,shared,shared_size) == 0);
+    // Check bit 63, truncated records and a mask outside the configured pages.
+    uint8_t wide[MAIN_WIRE_MAX];
+    const size_t wide_size = load(argv[1], "wide.bin", wide);
+    assert(main_views_save(wide,wide_size,63)==ESP_ERR_INVALID_ARG);
+    for (size_t size=0; size<wide_size; ++size)
+        assert(main_views_save(wide,size,64)==ESP_ERR_INVALID_ARG);
+    assert(main_views_save(wide,wide_size,64)==ESP_OK);
+    main_views_select(64);
+    assert(main_views_count()==1 && main_views_object(0,&o) && o.id==1);
+    main_views_select(32);
+    assert(main_views_count()==0);
+    main_views_select(4);
     shared[5] = 0;
     assert(main_views_save(shared,6,16) == ESP_OK);
     main_views_select(3);

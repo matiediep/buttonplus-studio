@@ -1,5 +1,6 @@
 'use strict';
 
+const {MAX_PAGES}=require('../../settings/device-pages');
 const {encodeValueId}=require('./value-id.cjs');
 const {PanelValueQueue,supportsValueBatches}=require('./PanelValueQueue');
 /* eslint-disable no-control-regex -- Firmware text rejects ASCII controls. */
@@ -61,7 +62,7 @@ class PanelClient {
       const {operation,page,scope,ids}=selection||{};
       const commit=operation==='confirm';
       const pattern=commit?/^[a-f0-9]{32}$/:/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-      if(key!==undefined||(!commit&&operation!=='preview')||!Number.isInteger(page)||page<1||page>16||
+      if(key!==undefined||(!commit&&operation!=='preview')||!Number.isInteger(page)||page<1||page>MAX_PAGES||
         !['recent','all'].includes(scope)||!Array.isArray(ids)||ids.length>(commit?32:64)||(commit&&!ids.length)||
         new Set(ids).size!==ids.length||Array.from(ids).some(value=>typeof value!=='string'||!pattern.test(value)))
         throw new Error('Ongeldige permanente afmelding.');

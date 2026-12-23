@@ -42,6 +42,14 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
    assert.equal(model.read(payload,'homey'),null);
   }
  });
+ test(root+' advertises the 64-page contract and checks disabled pages too',()=>{
+  const state=library(),panel=state.panels[0];
+  panel.pages=Array.from({length:16},()=>({enabled:false}));
+  assert.ok(model.describe('desktop','0.3.501').features.includes('pages64'));
+  const used=model.used(state,panel,display);
+  assert.equal(model.firmwareIssue(used,'0.3.383').minimum,384);
+  assert.equal(model.firmwareIssue(used,'0.3.384'),undefined);
+ });
  test(root+' checks the full library for saves, active visible objects for placement',()=>{
   const state=library(),panel=state.panels[0];
   const check=()=>model.used(state,panel,display);

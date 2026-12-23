@@ -3665,11 +3665,17 @@ const StudioMessages = {
     "Verwenden Sie zwischen 1 und 100 Farben.",
     "Use entre 1 y 100 colores."
   ],
-  "Gebruik één tot vijftien pagina’s per paneel.": [
-    "Use one to fifteen pages per panel.",
-    "Utilisez de une à quinze pages par panneau.",
-    "Verwenden Sie eine bis fünfzehn Seiten pro Panel.",
-    "Use una a quince páginas por panel."
+  "Voor meer dan 15 pagina’s is paneelfirmware 0.3.384 of nieuwer nodig.": [
+    "More than 15 pages require panel firmware 0.3.384 or later.",
+    "Au-delà de 15 pages, le micrologiciel 0.3.384 ou ultérieur est requis.",
+    "Mehr als 15 Seiten erfordern Panel-Firmware 0.3.384 oder höher.",
+    "Más de 15 páginas requieren firmware del panel 0.3.384 o posterior."
+  ],
+  "Gebruik 1 tot 64 pagina’s per paneel.": [
+    "Use 1 to 64 pages per panel.",
+    "Utilisez de 1 à 64 pages par panneau.",
+    "Verwenden Sie 1 bis 64 Seiten pro Panel.",
+    "Use de 1 a 64 páginas por panel."
   ],
   "Gebruik een zelfstandige SVG zonder scripts of externe inhoud.": [
     "Use a standalone SVG with no scripts or external content.",

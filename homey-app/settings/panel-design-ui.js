@@ -641,9 +641,9 @@ function setSheetAppearance(pg,key,value){
 /** Keep only the parent in ordinary page navigation. Extra sheets consume one firmware page each. */
 function sheetSettings(p,pg){
  const enabled=DevicePages.buttonSheets(p,pg).length>1;
- const unavailable=!p.count||!enabled&&p.pages.length>=15;
+ const unavailable=!p.count||!enabled&&p.pages.length>=DevicePages.MAX_PAGES;
  const hint=!p.count?'Sluit minstens één knoppenbalk aan om te bladeren.':
-  unavailable?'Gebruik één tot vijftien pagina’s per paneel.':'Klik op Meer om de knop in te stellen. Blader met 1× bij Knoptesten.';
+  unavailable?'Gebruik 1 tot 64 pagina’s per paneel.':'Klik op Meer om de knop in te stellen. Blader met 1× bij Knoptesten.';
  return ['navigation','Navigatie',`<label class="sheet-choice"><input type="checkbox" data-compose-sheets ${enabled?'checked':''} ${unavailable?'disabled':''}>
   ${studioT("Meerdere knoppenpagina's")}</label><p class="configuration-hint">${studioT(hint)}</p>
   ${enabled&&p.count?sheetAppearanceFields(p,pg):''}`];
@@ -837,7 +837,7 @@ function changeButtonSheets(p,pg,operation){
   }
   pages=pages.filter(item=>item.buttonSheetOf!==root.id);
  }else{
-  if(pages.length>=15)return toast(studioT('Gebruik één tot vijftien pagina’s per paneel.'));
+  if(pages.length>=DevicePages.MAX_PAGES)return toast(studioT('Gebruik 1 tot 64 pagina’s per paneel.'));
   const sheet=newButtonSheet(p,first,sheets.length+1);
   if(!extra.length&&!vacantPanelKey(p,root,more)&&!moveSheetKey(p,first,more,sheet,p.count===1?3:2,modules))
    return toast(studioT('Maak de knop linksonder vrij om te bladeren.'));
@@ -861,7 +861,7 @@ function buttonSheetControls(p,pg){
  if(sheets.length<2||!p.count)return '';
  const last=sheets.at(-1);
  const used=DevicePages.navigationKeys(p).some((_,i)=>i>=2&&i!==2*p.count&&!vacantPanelKey(p,last,i));
- const add=used&&p.pages.length<15?panelCommand('add-sheet','＋ '+studioT('Knopblad toevoegen'),'','small'):'';
+ const add=used&&p.pages.length<DevicePages.MAX_PAGES?panelCommand('add-sheet','＋ '+studioT('Knopblad toevoegen'),'','small'):'';
  const remove=pg.buttonSheetOf?studioTrashButton(1,'data-action="compose-remove-sheet"',studioT('Knopblad verwijderen')):'';
  return `<div class="sheet-controls"><span class="sheet-number"><strong>${studioT('Knopblad')} ${sheetPosition(sheets,pg)}</strong>${remove}</span>${add}</div>`;
 }
@@ -964,7 +964,7 @@ function panelLinkControls(p,pg,part){
  const fixed=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
  const targets=p.pages.filter(q=>DevicePages.canConnect(state,pg,q)&&(fixed||
   (DevicePages.resolve(state,q.templateId)&&DevicePages.shortcutSlot(state,p,pg,part.button))));
- const create=fixed&&!DevicePages.isSwitch(state,pg)&&p.pages.length<15;
+ const create=fixed&&!DevicePages.isSwitch(state,pg)&&p.pages.length<DevicePages.MAX_PAGES;
  if(!targets.length&&!link&&!create)return panelDesign.destination?panelCommand('cancel-link',studioT('Terug')):'';
  const pin=link&&!DevicePages.listFor(state,pg)&&!['switch','incidents'].includes(DevicePages.pageKind(state,pg))&&
   !DevicePages.isSwitch(state,p.pages.find(q=>q.id===link.page));
@@ -999,7 +999,7 @@ function panelLinkControls(p,pg,part){
 
 /** Show each built-in module with the same icon as its default page button. */
 function panelPageChoices(p){
- const disabled=p.pages.length>=15?'disabled':'';
+ const disabled=p.pages.length>=DevicePages.MAX_PAGES?'disabled':'';
  const modules=modulePageKinds.map(kind=>{
   const icon=iconImage(DevicePages.shortcutIcons[kind],'#126c58');
   const label=esc(studioT(pageTemplateTitles[kind]));
@@ -1019,7 +1019,7 @@ function panelPageChoices(p){
 /** Keep a fresh module in the inspector until the source form validates it. */
 function startModulePage(button,p,pg){
  const kind=button.dataset.value;
- if(!button.isConnected||panel()!==p||page()!==pg||panelDesign.mode!=='add'||p.pages.length>=15||!modulePageKinds.includes(kind))return;
+ if(!button.isConnected||panel()!==p||page()!==pg||panelDesign.mode!=='add'||p.pages.length>=DevicePages.MAX_PAGES||!modulePageKinds.includes(kind))return;
  try{
   const used=new Set(p.pages.map(item=>DevicePages.templateNameKey(item.name)));
   const title=studioT(pageTemplateTitles[kind]);
@@ -1136,7 +1136,7 @@ function designPagePicker(p,pg){
  return `<div class="compose-picker">
   <label>${studioT('Pagina')}<select data-compose-page>${options}</select></label>
   ${panelDesign.mode==='sample'?'':`<button type="button" class="compose-add" data-action="compose-add"
-   aria-label="${studioT('Pagina toevoegen')}" title="${studioT('Pagina toevoegen')}" ${p.pages.length>=15?'disabled':''}>
+   aria-label="${studioT('Pagina toevoegen')}" title="${studioT('Pagina toevoegen')}" ${p.pages.length>=DevicePages.MAX_PAGES?'disabled':''}>
    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9L13 2Zm0 0v7h7"/>
     <path d="M8.5 15h7M12 11.5v7" stroke-width="2.2"/>
@@ -1724,7 +1724,7 @@ function panelKeyActions(p,pg,part,gesture,face,link){
 function panelActionMenu(main,gesture,face,side,link,vacant){
  const modes=availableButtonModes(main,gesture).filter(([id])=>id!=='none'&&(link||id!=='page')&&
   !(id==='adjust'&&gesture==='click'&&face&&studioActionLocked(ButtonFaces.action(face,side,'longpress'))));
- const items=(vacant?panelCommand('link-module',studioT('Kant-en-klare module toevoegen'),'','',panel().pages.length>=15?'disabled':''):'')+
+ const items=(vacant?panelCommand('link-module',studioT('Kant-en-klare module toevoegen'),'','',panel().pages.length>=DevicePages.MAX_PAGES?'disabled':''):'')+
   (!link?panelCommand('destination',studioT('Naar pagina')):'')+
   modes.map(([id,label])=>panelCommand('choose-action',studioT(label),id)).join('');
  return studioAddMenu(items,studioT('Actie kiezen'));
@@ -2159,7 +2159,7 @@ async function panelDesignAction(b,command,value){
  const part=panelPart(p,pg,Math.max(0,panelDesign.slot));
  switch(command){
   case 'link-module':
-   if(p.pages.length>=15||!vacantPanelKey(p,pg,panelDesign.slot))return;
+   if(p.pages.length>=DevicePages.MAX_PAGES||!vacantPanelKey(p,pg,panelDesign.slot))return;
    panelDesign={mode:'add',slot:-1,shortcutSource:{page:pg.id,button:part.button,gesture:panelDesign.gesture||'click'}};
    render();
    focusDesignSettings();

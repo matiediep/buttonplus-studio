@@ -211,9 +211,8 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
     if (next->services && next->services->weather.data &&
         !panel_weather_valid(next->services->weather.data,next->services->weather.size)) return false;
 #endif
-    panel_config decoded;
-    const panel_config *core = &decoded;
-    if (p != end || !panel_config_decode(&decoded, (const panel_config *)next->core.data, next->core.size)) return false;
+    const panel_config *core = (const panel_config *)next->core.data;
+    if (p != end || !panel_config_valid(core, next->core.size)) return false;
     const record wifi = next->wifi_auto_reconnect;
     if (wifi.data && (wifi.size != 1 || wifi.data[0] > 1)) return false;
     if (next->media_art.data && !media_art_valid(next->media_art.data,next->media_art.size,core->count)) return false;
@@ -249,6 +248,8 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
     bool valid = false;
     uint32_t main_refs = 0, device_events = 0;
     for (unsigned page = 0; page <= PANEL_MAX_PAGES; ++page) {
+        panel_page decoded;
+        if (page && page <= core->count) panel_config_read_page(&decoded, core, page - 1);
         record main = next->main[page], buttons = page ? next->buttons[page-1] : (record){0}, highlights = page ? next->highlights[page-1] : (record){0};
         if (highlights.data) {
             if (!page || page > core->count || (highlights.size != 24 && highlights.size != (PANEL_BUTTON_COUNT - 2) * 4)) goto finished;
@@ -264,7 +265,7 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
             if (main.data && !main_views_validate_design(main.data, main.size, page, core->count, &main_refs))
                 goto finished;
             if (page && (!main.data || !buttons.data ||
-                !button_views_validate_design(buttons.data, buttons.size, page, &core->pages[page - 1], &refs)))
+                !button_views_validate_design(buttons.data, buttons.size, page, &decoded, &refs)))
                 goto finished;
         }
         if (page && next->pin_routes[page-1].data &&
@@ -298,7 +299,7 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
                     live_media_view_valid(&list,&layout,view-details,&main_refs) :
                     main_views_validate_design(layout.main,layout.main_size,1,1,&main_refs);
                 if (!valid_main ||
-                    !button_views_validate_design(layout.buttons,layout.button_size,page,&core->pages[page-1],&refs))
+                    !button_views_validate_design(layout.buttons,layout.button_size,page,&decoded,&refs))
                     goto finished;
             }
         }
@@ -340,9 +341,9 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
             if (!slot) continue;
             if (next->page_parts.data) {
                 const uint8_t source_parts = next->page_parts.data[i];
-                if ((slot & ~DESIGN_PARTS_TARGET_MASK) == DESIGN_ROUTE_PARTS) {
-                    const uint8_t target = slot & DESIGN_PARTS_TARGET_MASK;
-                    if (!target || target > core->count || target == i + 1) goto finished;
+                const uint8_t target = design_parts_target(slot);
+                if (target) {
+                    if (target > core->count || target == i + 1) goto finished;
                     const uint8_t target_parts = next->page_parts.data[target - 1];
                     if ((source_parts | target_parts) & DESIGN_PARTS_UNAVAILABLE ||
                             !(source_parts | target_parts))

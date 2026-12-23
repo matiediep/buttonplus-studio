@@ -202,7 +202,7 @@ class ButtonActions:
             return
         page, button, kind, context, boot, sequence = decoded
         device = device_input(context, button, kind)
-        if not 1 <= page <= 16 or not 1 <= button <= 12 or kind not in AUTOMATION_GESTURES and kind not in (5, 6) and not device:
+        if not 1 <= page <= 64 or not 1 <= button <= 12 or kind not in AUTOMATION_GESTURES and kind not in (5, 6) and not device:
             return
         identity=(panel,boot,sequence)
         if identity in self.seen:
@@ -218,7 +218,7 @@ class ButtonActions:
         if not device:
             self.studio.hass.bus.async_fire("buttonplus_studio_click",{"panel_id":panel,"page":page,"button":button,"gesture":gesture})
         if applied:=self.studio.confirmed_design(panel):
-            self.studio.spawn(self.run_gesture(panel,applied,page,button,gesture,context,kind,*([payload[13:]] if len(payload)==25 else [])))
+            self.studio.spawn(self.run_gesture(panel,applied,page,button,gesture,context,kind,*([payload[13:25]] if len(payload) in (25, 26) else [])))
 
 
     @staticmethod

@@ -16,7 +16,8 @@ from homeassistant.helpers.trigger import TriggerConfig, TriggerInfo
 
 from custom_components.buttonplus_studio import DOMAIN, device_trigger, trigger
 from custom_components.buttonplus_studio.automation_services import register_services
-from custom_components.buttonplus_studio.panel_automation import PanelAutomation, button_states
+from custom_components.buttonplus_studio.panel_automation import PanelAutomation, button_states, page_state
+from custom_components.buttonplus_studio.transport import decode_input
 from custom_components.buttonplus_studio.panel_registration import PanelRegistration
 from custom_components.buttonplus_studio.pin_prompts import (
     INCIDENT_ICON_IDS, encode_request, publish_result, register_pin_services,
@@ -267,6 +268,18 @@ class TestPanelAutomation(IsolatedAsyncioTestCase):
             self.assertEqual((status["asleep"], status["automatic_sleep"]), expected)
         await self.hass.async_block_till_done()
         self.assertEqual(len(changes), 4)
+
+    def test_pages_64(self):
+        """Keep page, context and device index independent on extended inputs."""
+        self.assertEqual(page_state(bytes([64, 64])), (64, 64))
+        self.assertIsNone(page_state(bytes([65, 65])))
+        data = bytes([64, 3, 2, 1, 0, 0, 0, 2, 0, 0, 0])
+        self.assertEqual(decode_input(data + bytes([99]))[:4], (64, 3, 2, 99))
+        self.assertEqual(decode_input(data + bytes([3, 1, 0]))[:4], (64, 3, 2, 387))
+        self.assertIsNone(decode_input(data + bytes([128])))
+        self.assertIsNone(decode_input(bytes([65]) + data[1:] + bytes([0])))
+        states = bytes([2, 64]) + b"".join(bytes([n, 0, 2, 0, 2]) for n in range(1, 65))
+        self.assertTrue(button_states(states)[64, 12])
 
     async def test_page_skips_overlay_and_reads_design_and_extended_button_mask(self):
         await self.call("set_page", command="next")

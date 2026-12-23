@@ -56,8 +56,33 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         support = Studio.design_support(None)
         self.assertEqual(support["schema"], 1)
         self.assertEqual(support["platform"], "home-assistant")
-        self.assertEqual(support["features"], ["artwork", "mqttArtwork", "buttonLabelPosition", "textFit"])
+        self.assertEqual(support["features"], ["pages64", "artwork", "mqttArtwork", "buttonLabelPosition", "textFit"])
 
+
+    async def test_large_panel_compilation(self):
+        """Pass all 64 pages through the native compiler and reject an incompatible panel."""
+        web = Path(__file__).parents[1] / "custom_components/buttonplus_studio/www"
+        state = json.loads((web / "seed.json").read_text())
+        panel = "aabbcc"
+        pages = [{"id": f"p{i}", "name": f"P{i}", "enabled": True, "screen": "welcome",
+                  "modules": ["demo-light"]} for i in range(1, 65)]
+        state["panels"] = [{"id": panel, "name": "Test", "count": 1, "barSlots": [1], "pages": pages}]
+        snapshot = {"state": await validate_draft(state, []), "validated": True, "syncRevision": "17",
+                    "customIcons": [], "configuration": {"dateTime": {}}}
+        inventory = {"info": {"firmware": "0.3.383", "connectors": [{"id": 0, "type": 2}, {"id": 1, "type": 1}]},
+                     "designToken": "01234567", "previousValues": []}
+        with self.assertRaisesRegex(ValueError, "0[.]3[.]384"):
+            await compile_saved_design(panel, snapshot, inventory, AsyncMock(return_value={}))
+        inventory["info"]["firmware"] = "0.3.384"
+        result = await compile_saved_design(panel, snapshot, inventory, AsyncMock(return_value={}))
+        wire = base64.b64decode(result["wire"], validate=True)
+        offset, screens = 1, []
+        while offset < len(wire):
+            kind, page, _, size = struct.unpack_from("<BBBI", wire, offset)
+            if kind == 2 and page:
+                screens.append(page)
+            offset += size + 7
+        self.assertEqual(screens, list(range(1, 65)))
 
     async def test_saved_design_uses_shared_svg_rasterizer_without_browser(self):
         try:

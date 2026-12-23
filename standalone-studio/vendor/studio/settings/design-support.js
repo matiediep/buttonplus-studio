@@ -1,6 +1,7 @@
 /** Shared feature identifiers for controller snapshots, editor checks and compilation. */
 const DesignSupport=(()=>{
  const features={
+  pages64:{label:'16–64 pagina’s',firmware:384},
   artwork:{label:'Media-afbeelding',firmware:351},
   mqttArtwork:{label:'MQTT-afbeelding',firmware:355},
   buttonLabelPosition:{label:'Labelpositie',firmware:372},
@@ -66,7 +67,9 @@ const DesignSupport=(()=>{
    screen({elements:state?.globalElements});
    for(const m of list(state?.modules)){buttons(m,0);buttons(m,1);}
   }
-  for(const p of panel?[panel]:list(state?.panels))for(const page of list(p?.pages)){
+  const panels=panel?[panel]:list(state?.panels);
+  for(const p of panels)if(list(p?.pages).length>15)add('pages64',p.name);
+  for(const p of panels)for(const page of list(p?.pages)){
    if(panel&&!page?.enabled)continue;
    // The compiler checks firmware only when a compact or incident face needs a new bit.
    if(!panel&&page?.buttonLabelPosition)add('buttonLabelPosition',page.name);

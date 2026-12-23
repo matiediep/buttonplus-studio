@@ -173,12 +173,11 @@ size_t panel_control_apply(const char *route, const uint8_t *request, size_t siz
         }
         case SELECTABLE_PAGES: {
             if (!query(request, size)) return 0;
-            uint16_t mask = 0;
+            const size_t bytes = config->count > 16 ? 8 : 2;
+            memset(result, 0, bytes);
             for (unsigned i = 0; i < config->count; ++i)
-                if (panel_core_page_selectable(i + 1)) mask |= 1U << i;
-            result[0] = mask & 255;
-            result[1] = mask >> 8;
-            return 2;
+                if (panel_core_page_selectable(i + 1)) result[i / 8] |= 1u << (i % 8);
+            return bytes;
         }
         case TEMPERATURE_STATE: {
             if (!query(request, size)) return 0;

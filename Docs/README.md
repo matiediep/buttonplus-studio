@@ -445,8 +445,11 @@ dit of een ander paneel. Controleer de lijst met onderliggende pagina’s en
 geef de kopie een naam. Eén keer toevoegen maakt het hele ontwerp zelfstandig,
 met eigen schermen, knopmodules, instellingen en onderlinge koppelingen.
 Gedeelde subpagina’s komen één keer mee. Terug verwijst naar de nieuwe
-herkomst. Dezelfde apparaten blijven gekoppeld. De grens van 15 pagina’s
-geldt voor het hele paneel. Bij onvoldoende ruimte wordt niets toegevoegd.
+herkomst. Dezelfde apparaten blijven gekoppeld. De grens van 64 pagina’s
+geldt voor het hele paneel, inclusief uitgeschakelde pagina’s en knopbladen.
+Voor plaatsing boven 15 pagina’s moeten de opslagcontroller en de editor
+`pages64` ondersteunen en is firmware 0.3.384 of nieuwer nodig. De grens
+van 1,5 MiB inclusief herstelconfiguratie blijft gelden. Bij onvoldoende ruimte wordt niets toegevoegd.
 
 Klik onder **Kant-en-klare module toevoegen** op de gewenste module. Het
 icoon komt overeen met dat van de standaardpaginaknop. Bestaande

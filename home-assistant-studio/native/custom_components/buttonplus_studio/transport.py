@@ -161,15 +161,18 @@ def device_input(context, button, kind):
 
 
 def decode_input(payload):
-    if len(payload) not in (11, 13, 25):
+    """Decode legacy packed input and extended page frames with trailing context."""
+    extended = len(payload) % 2 == 0
+    size = len(payload) - int(extended)
+    if size not in (11, 13, 25):
         return None
     page_byte, button_byte, kind, boot, sequence = struct.unpack_from("<BBBII", payload)
-    page, button = page_byte & 31, button_byte & 15
-    packed_context = (page_byte >> 5) * 16 + (button_byte >> 4)
-    if not 1 <= page <= 16 or not 1 <= button <= 12 or not boot:
+    page, button = (page_byte, button_byte) if extended else (page_byte & 31, button_byte & 15)
+    packed_context = payload[size] if extended else (page_byte >> 5) * 16 + (button_byte >> 4)
+    if not ((17 <= page <= 64) if extended else (1 <= page <= 16)) or packed_context >= 128 or not 1 <= button <= 12 or not boot:
         return None
-    wide = len(payload) >= 13
-    if (kind == 228 and len(payload) != 25) or (len(payload) == 25 and kind != 228 and not 64 <= kind < 192):
+    wide = size >= 13
+    if (kind == 228 and size != 25) or (size == 25 and kind != 228 and not 64 <= kind < 192):
         return None
     if wide and packed_context:
         return None
@@ -322,7 +325,7 @@ class PanelTransport:
                 if message.type != WSMsgType.BINARY or self.record(panel) is not record or self.peers.get(panel) is not peer:
                     break
                 frame = message.data
-                if len(frame) not in (40, 42, 54) or frame[0] != 4:
+                if len(frame) not in (40, 41, 42, 43, 54, 55) or frame[0] != 4:
                     break
                 try:
                     payload = encryption.decrypt(frame[1:13], frame[13:], frame[:1])

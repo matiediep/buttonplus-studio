@@ -123,9 +123,11 @@ for(const edition of editions){
   assert.equal(next.navigation[1].gesture,'double');
   assert.equal(next.navigation[2],pages[3].id);
   assert.notEqual(pages[2].id,'l');
-  while(target.pages.length<13)target.pages.push({...target.pages[0],id:String(target.pages.length)});
-  assert.throws(()=>ui.preparePageCopy(state,source,pg,target),/vijftien/);
-  assert.equal(target.pages.length,13);
+  while(target.pages.length<61)target.pages.push({...target.pages[0],id:String(target.pages.length)});
+  assert.equal(ui.preparePageCopy(state,source,pg,target).pages.length,64);
+  target.pages.push({...target.pages[0],id:'overflow'});
+  assert.throws(()=>ui.preparePageCopy(state,source,pg,target),/64/);
+  assert.equal(target.pages.length,62);
   assert.equal(state.modules.length,1);
  });
  test(edition+' resolves fixed layouts and rewrites routes found only on alternate displays and gestures',()=>{
@@ -164,8 +166,8 @@ for(const edition of editions){
   const template=DevicePages.resolve(library,next.templateId);
   assert.equal(template.gridSource,'meter|measure_power');
   assert.notEqual(template.name,'Energie');
-  target.pages.length=15;
-  assert.throws(()=>ui.preparePageCopy(state,source,pg,target),/vijftien/);
+  target.pages.length=64;
+  assert.throws(()=>ui.preparePageCopy(state,source,pg,target),/64/);
  });
  test(edition+' copies module settings independently both within and between panels',()=>{
   const {ui,state,source,target,pg}=fixture();

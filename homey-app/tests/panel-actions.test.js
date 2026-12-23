@@ -129,8 +129,20 @@ for (const [environment, prefix] of [
       assert.deepEqual(received.at(-1), [`buttonplus/${id}/core/button/input`, wide, false]);
       assert.equal(received.filter(([topic])=>topic.endsWith("/core/button/input")).length, 2);
 
+      // A retry preserves the sequence and the origin even when page and context use high bits.
+      const last=Buffer.concat([wide,Buffer.of(0)]);
+      last[0]=64;
+      last[7]=3;
+      assert.deepEqual(decodeInput(last),{page:64,button:3,code:19,context:387});
+      await send(peer,frame(session,last),session);
+      assert.deepEqual(received.at(-1),[`buttonplus/${id}/core/button/input`,last,false]);
+      const alternate=Buffer.concat([input,Buffer.of(99)]);
+      alternate[0]=33;
+      assert.equal(decodeInput(alternate).context,99);
+      alternate[0]=65;
+      assert.equal(decodeInput(alternate),null);
       const next = Buffer.from(input);
-      next[7]=3;
+      next[7]=4;
       const modified = frame(session, next);
       modified[13] ^= 1;
       const tampered = once(peer, 'close');

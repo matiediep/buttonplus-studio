@@ -26,7 +26,7 @@ unsigned texture_find_icon(const char *id) {
 #include "nvs.h"
 
 typedef struct { uint8_t data[8192]; size_t size; } blob;
-static blob blobs[3][17];
+static blob blobs[3][PANEL_MAX_PAGES+1];
 static uint8_t *saved_design;
 static size_t saved_design_size;
 static blob saved_levels;
@@ -51,7 +51,13 @@ int hardware_main_display_slot(void) { return 0; }
 
 __attribute__((weak)) bool panel_http_send(const char *path,const void *data,size_t size) { (void)path;(void)data;(void)size;return true; }
 void *heap_caps_malloc(size_t size, unsigned capabilities) { (void)capabilities; return malloc(size); }
-void *heap_caps_malloc_prefer(size_t size, size_t count, ...) { (void)count; return malloc(size); }
+// Track allocations during selection without counting setup or placement.
+unsigned test_preferred_allocations;
+void *heap_caps_malloc_prefer(size_t size, size_t count, ...) {
+    (void)count;
+    ++test_preferred_allocations;
+    return malloc(size);
+}
 void *heap_caps_calloc_prefer(size_t count, size_t size, size_t choices, ...) { (void)choices; return calloc(count,size); }
 const char *esp_err_to_name(esp_err_t error) { (void)error; return "host"; }
 esp_err_t esp_partition_register_external(const void *a, size_t b, size_t c, const char *d, int e, int f, const esp_partition_t **p) {
@@ -139,7 +145,8 @@ esp_err_t led_probe_render(const panel_page *page,panel_rgb pulse,const uint8_t 
     ++led_frames;
     return ESP_OK;
 }
-static void emit(uint8_t page,uint8_t button,uint8_t kind) {
+static void emit(uint8_t page,uint8_t button,uint8_t kind,uint8_t context) {
+    (void)context;
     (void)page;(void)button;
     if (kind==PANEL_SINGLE) ++singles;
     if (kind==PANEL_DOUBLE) ++doubles;
@@ -191,14 +198,14 @@ void main_views_show_context(const uint8_t *view,size_t size,const char *name,ui
     ++context_view;
 }
 
-static void context_emit(uint8_t page,uint8_t button,uint8_t kind) {
+static void context_emit(uint8_t page,uint8_t button,uint8_t kind,uint8_t context) {
     if (kind!=PANEL_SINGLE) return;
-    selected_context=(page>>5)*16+(button>>4);
+    selected_context=context;
     assert(selected_context>=101 && (page&31)==2 && (button&15)==5);
     ++context_events;
 }
 
-static void tap_key(uint8_t key,uint32_t now,panel_emit receive) {
+static void tap_key(uint8_t key,uint32_t now,panel_input_emit receive) {
     hardware_button_edge edge={.number=key,.ms=now,.down=true};
     panel_core_edge(&edge,receive);
     edge.down=false;

@@ -28,7 +28,7 @@ typedef struct {
     button_view active[VIEW_COUNT];
     char *live_values[PANEL_MAX_PAGES][VIEW_COUNT];
     uint16_t states[PANEL_MAX_PAGES], toggle_masks[PANEL_MAX_PAGES];
-    uint16_t initialized;
+    uint64_t initialized;
     uint16_t toggle_mask;
     panel_rgb front[VIEW_COUNT], rear[VIEW_COUNT];
     live_front_rule live_front[VIEW_COUNT];
@@ -297,7 +297,7 @@ static bool page_has_text(uint8_t page, unsigned index) {
 static void store_toggle_meta(uint8_t source, const button_view_toggle_meta *meta) {
     view_state->states[source - 1] = meta->on;
     view_state->toggle_masks[source - 1] = meta->mask;
-    view_state->initialized |= 1u << (source - 1);
+    view_state->initialized |= UINT64_C(1) << (source - 1);
 }
 
 static bool source_is_visible(uint8_t page) {
@@ -406,7 +406,7 @@ unsigned button_views_select(uint8_t page) {
 // Reads the known toggle state or initializes it from the stored layout.
 bool button_views_states(uint8_t page, uint16_t *mask, uint16_t *on) {
     if (!view_state || !page || page > PANEL_MAX_PAGES) return false;
-    if (view_state->initialized & (1u << (page - 1))) {
+    if (view_state->initialized & (UINT64_C(1) << (page - 1))) {
         *mask = view_state->toggle_masks[page - 1];
         *on = view_state->states[page - 1];
         return true;
@@ -582,7 +582,7 @@ esp_err_t button_views_save(const uint8_t *wire, size_t size, uint8_t page_count
             free(values[i]);
             values[i] = NULL;
         }
-        view_state->initialized &= ~(1u << (page - 1));
+        view_state->initialized &= ~(UINT64_C(1) << (page - 1));
         if (loaded_page == page) loaded_page = 0;
         button_assets_prune(page, references);
     }

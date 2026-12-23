@@ -7,7 +7,7 @@
 enum {
     PANEL_LEGACY_SLOTS = 4, PANEL_SLOT_COUNT = 6,
     PANEL_LEGACY_BUTTONS = 2 * PANEL_LEGACY_SLOTS, PANEL_BUTTON_COUNT = 2 * PANEL_SLOT_COUNT,
-    PANEL_MAX_PAGES = 16, PANEL_SCHEMA = 2,
+    PANEL_MAX_PAGES = 64, PANEL_SCHEMA = 2,
 };
 enum { PANEL_PREVIOUS = 1, PANEL_NEXT = 2, PANEL_FLASH_FRONT = 4, PANEL_FLASH_REAR = 8 };
 enum { PANEL_DOWN, PANEL_UP, PANEL_SINGLE, PANEL_DOUBLE, PANEL_TRIPLE, PANEL_OFF, PANEL_ON, PANEL_LONG, PANEL_REPEAT };
@@ -37,7 +37,7 @@ typedef struct {
     panel_page pages[PANEL_MAX_PAGES];
 } panel_config;
 
-_Static_assert(sizeof(panel_page) == 88 && sizeof(panel_config) == 1413, "Panel wire format");
+_Static_assert(sizeof(panel_page) == 88 && sizeof(panel_config) == 5637, "Panel wire format");
 
 typedef struct {
     uint32_t last_down, repeat_at;
@@ -66,6 +66,8 @@ bool panel_confirmation_expire(panel_confirmation *prompt, int64_t now);
 
 panel_config_action panel_config_button_update(panel_config_button *button, bool down, int64_t now);
 
+// Expands one validated wire page without copying the complete configuration.
+void panel_config_read_page(panel_page *out, const panel_config *wire, unsigned index);
 bool panel_config_decode(panel_config *out, const panel_config *wire, size_t size);
 size_t panel_config_size(const panel_config *config);
 bool panel_config_valid(const panel_config *config, size_t size);

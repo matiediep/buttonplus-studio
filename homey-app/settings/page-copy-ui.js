@@ -62,7 +62,7 @@ function copyPageRoutes(design,source,original,target){
  const copies=new Map([[original.id,structuredClone(original)]]);
  const incoming=new Map();
  for(const [id,copy] of copies){
-  if(target.pages.length+copies.size>15)throw Error('Gebruik één tot vijftien pagina’s per paneel.');
+  if(target.pages.length+copies.size>DevicePages.MAX_PAGES)throw Error('Gebruik 1 tot 64 pagina’s per paneel.');
   copy.id=newStudioUuid();
   delete copy.canvasPosition;
   for(const child of outgoing(byId.get(id))){
@@ -228,7 +228,7 @@ function copyPageParts(design,source,routes){
 
 /** Prepare the entire subtree as one validated draft change. */
 function preparePageCopy(design,source,original,target){
- if(!source.pages.includes(original)||target.pages.length>=15)throw Error('Gebruik één tot vijftien pagina’s per paneel.');
+ if(!source.pages.includes(original)||target.pages.length>=DevicePages.MAX_PAGES)throw Error('Gebruik 1 tot 64 pagina’s per paneel.');
  const routes=copyPageRoutes(design,source,original,target);
  const {copies}=routes;
  const used=new Set(target.pages.map(pg=>DevicePages.templateNameKey(pg.name)));
@@ -359,7 +359,7 @@ function earlierModuleDraft(item,target){
 
 /** Present the panel groups and a single naming step. No design is written on selection. */
 async function openPageCopy(target){
- if(target.pages.length>=15)return;
+ if(target.pages.length>=DevicePages.MAX_PAGES)return;
  const environment=workspaceEnvironment(),visual=environment==='desktop';
  const title=studioT('Bestaande pagina kopiëren');
  modal(title,target.name,`<form id="copy-page-form">

@@ -319,7 +319,7 @@ static bool plan_static_records(const uint8_t *wire, size_t size, uint8_t page, 
     if (!wire) return true;
     const uint8_t *cursor = main_view_format_objects(wire), *end = wire + size;
     for (unsigned i = 0; i < main_view_format_count(wire); ++i) {
-        const bool visible = !shared || (main_view_format_read_mask(&cursor) & (1u << (page - 1)));
+        const bool visible = !shared || (main_view_format_read_mask(wire, &cursor) & (UINT64_C(1) << (page - 1)));
         const uint8_t *start = cursor;
         main_object object;
         uint32_t image_refs = 0;

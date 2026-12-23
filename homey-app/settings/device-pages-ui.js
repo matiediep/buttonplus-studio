@@ -2213,7 +2213,7 @@ function panelPagesError(target,updatedPanel,design=state){
  const sharedIncidentCategories=new Map((typeof sharedPanelEditor!=='undefined'?
   sharedPanelEditor?.snapshot.state.panels.find(panel=>panel.id===target.id)?.pages||[]:[])
   .filter(page=>page.incidentCategories).map(page=>[page.id,page.incidentCategories]));
- return updatedPanel.pages.length>15?'Gebruik één tot vijftien pagina’s per paneel.':
+ return updatedPanel.pages.length>DevicePages.MAX_PAGES?'Gebruik 1 tot 64 pagina’s per paneel.':
   DevicePages.check({...design,panels:design.panels.map(item=>item.id===target.id?updatedPanel:item)},{sharedIncidentCategories});
 }
 

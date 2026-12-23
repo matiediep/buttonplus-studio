@@ -147,8 +147,9 @@ static void activate(uint8_t *wire, size_t size, uint32_t token, design_index *n
 
 // Persists runtime brightness settings against the active design token.
 esp_err_t panel_design_save_levels(const panel_config *config, bool auto_dim) {
-    uint8_t wire[5 + sizeof(panel_config)];
     const size_t size = panel_config_size(config);
+    uint8_t *wire = allocate(5 + size);
+    if (!wire) return ESP_ERR_NO_MEM;
     design_write_u32(wire, active_token);
     wire[4] = auto_dim;
     memcpy(wire + 5, config, size);
@@ -159,6 +160,7 @@ esp_err_t panel_design_save_levels(const panel_config *config, bool auto_dim) {
         if (error == ESP_OK) error = nvs_commit(handle);
         nvs_close(handle);
     }
+    free(wire);
     return error;
 }
 
@@ -166,15 +168,18 @@ esp_err_t panel_design_save_levels(const panel_config *config, bool auto_dim) {
 static void restore_levels(void) {
     nvs_handle_t handle;
     if (nvs_open_from_partition(STORE, "design", NVS_READONLY, &handle) != ESP_OK) return;
-    uint8_t wire[5 + sizeof(panel_config)];
-    size_t size = sizeof(wire);
+    size_t size = 5 + panel_config_size(panel_core_config());
+    uint8_t *wire = allocate(size);
+    if (!wire) { nvs_close(handle); return; }
     const esp_err_t error = nvs_get_blob(handle, "levels", wire, &size);
     nvs_close(handle);
-    if (error != ESP_OK || size < 5 || design_read_u32(wire) != active_token || wire[4] > 1) return;
     const panel_config *config = (const panel_config *)(wire + 5);
-    if (!panel_config_valid(config, size - 5) || config->count != panel_core_config()->count) return;
-    panel_core_apply_design(config, size - 5);
-    panel_core_apply_design_dim(wire[4] != 0);
+    if (error == ESP_OK && size >= 5 && design_read_u32(wire) == active_token && wire[4] <= 1 &&
+            panel_config_valid(config, size - 5) && config->count == panel_core_config()->count) {
+        panel_core_apply_design(config, size - 5);
+        panel_core_apply_design_dim(wire[4] != 0);
+    }
+    free(wire);
 }
 
 // Loads the old NVS design when it is needed at startup.

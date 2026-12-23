@@ -91,5 +91,10 @@ if(process.argv[2]) {
     fs.writeFileSync(`${dir}/media-volume.bin`,encodeMain(1,{objects:[{...object(),valueId:3}]}));
     fs.writeFileSync(`${dir}/main.bin`,encode(1,{background:'#101820',objects:Array.from({length:64},(_,i)=>object(i+1))}));
     fs.writeFileSync(`${dir}/shared.bin`,encode(0,shared));
+    const layer={objects:[{...object(),showOnPages:[17,33,64]}]};
+    const extended=encode(0,layer,64);
+    assert.deepEqual([...extended.slice(6,14)],[0,0,1,0,1,0,0,128]);
+    assert.deepEqual(extended,require('../../homey-app/lib/native/encode-views').encodeMain(0,layer,64));
+    fs.writeFileSync(`${dir}/wide.bin`,extended);
     fs.writeFileSync(`${dir}/update.bin`,update(1,{...object(),text:'Bijgewerkt',color:'#00FF00'}));
 }
