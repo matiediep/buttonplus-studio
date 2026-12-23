@@ -39,3 +39,15 @@ for(const edition of editions){
   assert.equal(picker.open,false);
  });
 }
+
+for(const edition of editions){
+ test(edition+' captures a multi-select click before selection reflows the button preview',()=>{
+  const calls=[],listeners=[];
+  const canvas={},node={dataset:{freeField:'1'},closest:()=>canvas,setPointerCapture:id=>calls.push(id)};
+  const ui={editor:{kind:'modules',freeSelectByTap:true},document:{addEventListener(type,fn){if(type==='pointerdown')listeners.push(fn);}}};
+  vm.runInNewContext(readFileSync(resolve(__dirname,edition,'button-layout-ui.js'),'utf8'),ui);
+  Object.assign(ui,{editableLayout:()=>({objects:[{},{}]}),objectPointerTarget:()=>({node}),toggleFreeObject:i=>calls.push(i)});
+  for(const listener of listeners)listener({target:{closest:()=>node},button:0,isPrimary:true,pointerId:47,preventDefault(){}});
+  assert.deepEqual(calls,[47,1]);
+ });
+}

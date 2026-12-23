@@ -522,3 +522,36 @@ for(const root of alignmentEditors){
   }
  });
 }
+
+for(const root of alignmentEditors){
+ test(root+': match both dimensions, keep text size, fit edges and resize together',()=>{
+  const read=name=>fs.readFileSync(path.resolve(__dirname,'../..',root,name+'.js'),'utf8');
+  const studio=read('studio'),button=read('button-layout-ui');
+  const DisplayModel=require(path.resolve(__dirname,'../..',root,'display-model'));
+  const ctx=vm.createContext({DisplayModel,esc:String,studioT:String});
+  vm.runInContext(studio.slice(studio.indexOf('function objectCopyLabel'),studio.indexOf('function screenObjectDuplicateButton'))+
+    studio.slice(studio.indexOf('function equalBoxSizes'),studio.indexOf('function alignedPositions'))+
+    button.slice(button.indexOf('function equalButtonResize'),button.indexOf("document.addEventListener('pointerdown'",button.indexOf('function equalButtonResize'))),ctx);
+  assert.doesNotMatch(ctx.objectCopyButton(1,''),/equalSize/);
+  assert.match(ctx.objectCopyButton(2,''),/equalSize/);
+  const items=[{type:'text',x:0,y:0,width:100,height:20},{type:'value',x:100,y:50,width:60,height:30}];
+  const matched=ctx.equalBoxSizes(items,true);
+  assert.deepEqual({...matched[1]},{x:60,y:50,width:100,height:30});
+  const track=ctx.equalButtonResize(matched.map(element=>({element})),'se');
+  for(const g of track(-10,-5,{width:160,height:80}).geometry)assert.deepEqual([g.width,g.height],[90,25]);
+  for(const g of track(10,5,{width:160,height:80}).geometry)assert.deepEqual([g.width,g.height],[100,30]);
+  assert.equal(ctx.equalBoxSizes([...items,{type:'circle',width:10,height:10}],true),null);
+  const screen=items.map(({height,width,...e})=>({...e,fontPixels:15,width:width/3.2,boxHeight:height}));
+  const changes=ctx.equalBoxSizes(screen,false);
+  screen.forEach((e,i)=>Object.assign(e,changes[i]));
+  assert.deepEqual(DisplayModel.screenRectangle(screen[1]),{x:220,y:120,width:100,height:30});
+  assert.equal(screen[1].fontPixels,15);
+  screen.splice(1,0,{...screen[0],x:32,y:20});
+  const resize=DisplayModel.screenSelectionGesture(screen,[],'se',false);
+  for(let i=1;i<30;i++){
+   const result=resize(-i,i,{width:320,height:240});
+   const sizes=screen.map((e,j)=>DisplayModel.elementSize({...e,...result.changes[j]}));
+   assert.deepEqual(sizes,[sizes[0],sizes[0],sizes[0]]);
+  }
+ });
+}

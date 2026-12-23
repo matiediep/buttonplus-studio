@@ -241,6 +241,7 @@ const StudioMessages = {
   "Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.": ["Dynamic images require panel firmware 0.3.355.", "Les images dynamiques nécessitent le firmware 0.3.355 du panneau.", "Dynamische Bilder erfordern Panel-Firmware 0.3.355.", "Las imágenes dinámicas requieren el firmware 0.3.355 del panel."],
   "Dynamische afbeelding": ["Dynamic image", "Image dynamique", "Dynamisches Bild", "Imagen dinámica"],
   "Uitlijnen": ["Align", "Aligner", "Ausrichten", "Alinear"],
+  "Even groot": ["Match size", "Même taille", "Gleiche Größe", "Igualar tamaño"],
   "Tekstbasislijn": ["Text baseline", "Ligne de base du texte", "Textgrundlinie", "Línea de base del texto"],
   "Horizontaal centreren": ["Center horizontally", "Centrer horizontalement", "Horizontal zentrieren", "Centrar horizontalmente"],
   "Verticaal centreren": ["Center vertically", "Centrer verticalement", "Vertikal zentrieren", "Centrar verticalmente"],
