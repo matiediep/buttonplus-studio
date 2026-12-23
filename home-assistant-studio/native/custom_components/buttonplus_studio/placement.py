@@ -242,12 +242,25 @@ class Placement:
             if not isinstance(options, list) or len(options) > media_favorites.MAX_FAVORITES or not all(isinstance(item, dict) for item in options):
                 raise ValueError("Ongeldige mediafavorieten.")
             device["favorites"] = media_favorites.clean(options)
+            if "favoriteArtwork" in body:
+                for favorite in device["favorites"]:
+                    favorite.pop("image", None)
             if categorized:
                 device["favoriteCategories"] = True
             else:
                 device.pop("favoriteCategories", None)
             if len(device["favorites"]) != len(options):
                 raise ValueError("Ongeldige mediafavorieten.")
+        # Accept only references to favourites belonging to this panel's placed players.
+        references = body.get("favoriteArtwork", {})
+        allowed = {(entity, item["id"]) for entity, device in media_devices for item in device.get("favorites", [])}
+        if not isinstance(references, dict) or any(
+            not isinstance(refs, dict) or not refs or any(
+                (entity, identifier) not in allowed or type(slot) is not int or not 1 <= slot <= 255
+                for identifier, slot in refs.items()
+            ) for entity, refs in references.items()
+        ):
+            raise ValueError("Ongeldige verwijzing naar een favoriet.")
         groups = body.get("mediaGroups", {})
         if not isinstance(groups, dict):
             raise ValueError("Ongeldige kamergroepen.")
@@ -337,6 +350,7 @@ class Placement:
                 wire = None
                 check_placement()
                 self.studio.data["placements"][panel] = {
+                    "favoriteArtwork": references,
                     "configurationRevision": archive_revision,
                     "revision": None if usb_recovery else revision, "token": token, "size": wire_size, "state": snapshot, "starter": body.get("starter") is True, "resetDefault": reset and not usb_recovery, "usbRecovery": usb_recovery, "values": values, "ntpClock": ntp_clock, "switches": switches, "sortedCoverPresets": sorted_presets, "localPageRoutes": local_page_routes, "contextButtons": context_buttons,
                 }
@@ -358,9 +372,11 @@ class Placement:
             ]}, "core": {}}
         if target is None:
             target = next(item for item in self.studio.data["state"]["panels"] if item["id"] == panel)
-        if verify_firmware:
+        diagnostics = {}
+        if verify_firmware or any(self.studio.media_devices(target)):
             async with self.studio.transport.lock(panel):
-                firmware = (await self.studio.transport.probe_info_locked(panel)).get("firmware")
+                diagnostics = await self.studio.transport.probe_info_locked(panel)
+                firmware = diagnostics.get("firmware")
                 info = await self.studio.transport.inventory_locked(panel)
             if not isinstance(firmware, str) or not re.fullmatch(r"0\.3\.\d+", firmware):
                 raise ValueError("Het paneel gaf geen geldige firmwareversie terug.")
@@ -376,7 +392,7 @@ class Placement:
             "previousValues": applied.get("values", []) if same_design else [],
             "temperatureOffset": temperature_offset(self.studio.data["panels"][panel]),
             "info": {"id": panel, "firmware": firmware or self.studio.data["panels"][panel]["firmware"],
-                     "connectors": info["connectors"]},
+                     "connectors": info["connectors"], "diagnostics": {"favoriteCache": diagnostics.get("favoriteCache")}},
             "designToken": token, "designSize": size, "core": {},
             "canPlaceStarter": self.can_place_starter(panel, token, size),
             "canDeploy": self.can_deploy(panel, token, size),

@@ -70,3 +70,34 @@ test('origin restrictions limit reuse and no-store bypasses persistent pixels',a
   const create=()=>({transient:()=>pixels,close:async()=>{}});
   assert.equal((await prepare(favorites(1),{edge:1,request,create})).images.length,1);
 });
+
+test('live requests use the placed identity and preserve all 80x80 pixels without fetching neighbours',async t=>{
+  const http=require('node:http');
+  const hits=[];
+  const server=http.createServer((req,res)=>{hits.push(req.url);res.writeHead(200,{'Content-Type':'image/png'});res.end(png);});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const base='http://127.0.0.1:'+server.address().port;
+  const rows=[{id:'one',image:base+'/one'},{id:'two',image:base+'/two'}];
+  const design={active:true,native:{token:'11223344',favoriteArtwork:{offline:{station:2},player:{one:1,two:2}}}};
+  t.mock.method(require('../lib/StudioAppliedDesigns'),'runtime',()=>({panel:design}));
+  const uploads=[];
+  const panel={nativeId:'abc123',buttonId:'panel',homey:{app:{
+    studio:{mediaFavorites:async ids=>{if(ids.has('offline'))return {offline:null};assert.deepEqual([...ids],['player']);return {player:{items:rows}};}},
+    runtime:{panelHttp:()=>({uploadBulk:(...args)=>uploads.push(args)})}
+  }}};
+  const {respond}=require('../lib/StudioFavoriteArtwork');
+  const request=Buffer.from('11223344010000000000000002','hex');
+  await Promise.all([respond(panel,request),respond(panel,request)]);
+  await respond(panel,Buffer.alloc(13,1));
+  assert.deepEqual(hits,['/two']);
+  assert.equal(uploads.length,1);
+  const [id,kind,[header,bytes]]=uploads[0];
+  assert.equal(id,'abc123');
+  assert.equal(kind,'artwork');
+  assert.equal(header.toString('hex'),'112233440100000000000000000250005000000000');
+  const reference=await prepare({player:[rows[1]]},{edge:80,request:async()=>ok,
+    create:()=>({render:require('../lib/native/SvgRasterizerWorker').raster,close:async()=>{}})});
+  assert.equal(bytes.length,12800);
+  assert(bytes.equals(Buffer.from(reference.images[0],'base64')));
+});

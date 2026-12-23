@@ -5,9 +5,12 @@ const {prepare}=require('./StudioFavoriteArtwork');
 const renderer=require('./native/SvgRasterizerWorker');
 const Index=require('./FavoriteArtworkIndex');
 
-const {favorites,edge}=workerData;
-/** Keep source references and rendering local to this placement worker. */
-const create=({cacheDirectory})=>Index.wrap(cacheDirectory,{render:renderer.raster,close:async()=>{}});
+const {favorites,edge,transient}=workerData;
+/** Live favourites bypass the persistent placement raster cache. */
+const create=({cacheDirectory})=>{
+  const rasterizer={render:renderer.raster,close:async()=>{}};
+  return transient?rasterizer:Index.wrap(cacheDirectory,rasterizer);
+};
 
 prepare(favorites,{edge,create}).then(
   result=>parentPort.postMessage({result,backend:renderer.backend}),

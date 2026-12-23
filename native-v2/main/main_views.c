@@ -1,4 +1,5 @@
 #include "media_art.h"
+#include "favorite_cache.h"
 #include "main_views.h"
 #include "main_view_format.h"
 #include "media_group_display.h"
@@ -37,8 +38,7 @@ static bool media_context, media_adjustable;
 static uint16_t heat_target;
 static device_list_entry media_player;
 static bool group_context;
-static const uint8_t *favorite_artwork;
-static unsigned favorite_artwork_edge;
+static unsigned favorite_image, requested_image;
 static bool favorite_view;
 static char favorite_position[12];
 static uint8_t group_index;
@@ -375,7 +375,7 @@ static playing_art media_artwork(void) {
             best=score;
             result=(playing_art){.image=entry[bytes+2],.label=label};
         } else if (score && score==best) result=(playing_art){0};
-        entry+=bytes+3+media_player.favorite_categories_wire;
+        entry+=bytes+3+media_player.favorite_categories_wire+2*media_player.favorite_group_keys;
     }
     return result;
 }
@@ -439,7 +439,7 @@ static void apply_context(main_object *o) {
                 o->width+=MEDIA_GROUPED_HEADING_LEFT-MEDIA_HEADING_LEFT;
                 o->x=MEDIA_HEADING_LEFT;
             }
-            if (favorite_artwork && favorite_position[0]) {
+            if (favorite_image && favorite_position[0]) {
                 o->y=133;
                 o->height=52;
                 o->text_alignment=2;
@@ -571,6 +571,7 @@ void main_views_show(uint8_t alternate) {
     size_t size = 0;
     const uint8_t *view = alternate ? panel_design_record(DESIGN_ALTERNATE_MAIN, 0, alternate, &size) : NULL;
     if (alternate && !view) return;
+    requested_image=0;
     contextual=false;
     media_overview_slots=media_group_anchor=0;
     media_group_prediction[0]=0;
@@ -598,7 +599,7 @@ void main_views_show_context(const uint8_t *view,size_t size,const char *name,ui
     media_context=false;
     group_context=false;
     favorite_view=false;
-    favorite_artwork=NULL;
+    favorite_image=requested_image=0;
     favorite_position[0]=0;
     context_last_value=3;
     alternate_id=0;
@@ -625,25 +626,37 @@ void main_views_show_media_overview(const device_list_view *shell,const device_l
     snprintf(media_sheet_counter,sizeof(media_sheet_counter),"%u / %u",sheet,sheets);
 }
 
+// Keep only the numeric reference between frames, never a borrowed PSRAM pointer.
+unsigned main_views_favorite_request(void) { return contextual ? requested_image : 0; }
+
+// Resolve the browser or playback cover from the active design or its transient cache.
 const uint8_t *main_views_artwork(unsigned *edge, unsigned *top) {
+    requested_image=0;
     if (!contextual) return NULL;
-    if (favorite_position[0]) {
-        *edge=favorite_artwork_edge;
-        *top=50;
-        return favorite_artwork;
-    }
+    const bool browsing=favorite_position[0]!=0;
 #ifdef ESP_PLATFORM
-    if(media_context && media_art_target(selected,0))return NULL;
+    if(!browsing && media_context && media_art_target(selected,0))return NULL;
 #endif
-    *top=43;
-    return panel_design_favorite_art(media_artwork().image,edge);
+    const unsigned image=browsing?favorite_image:media_artwork().image;
+    if(!image)return NULL;
+    *top=browsing?50:43;
+#ifdef ESP_PLATFORM
+    size_t size;
+    const uint8_t *descriptor=panel_design_record(DESIGN_FAVORITE_ART,0,0,&size);
+    if(size==2 && descriptor && image<=descriptor[1]) {
+        requested_image=image;
+        *edge=descriptor[0];
+        return favorite_cache_pixels(image);
+    }
+#endif
+    return panel_design_favorite_art(image,edge);
 }
 void main_views_show_favorite(const uint8_t *view,size_t size,const char *name,unsigned image,uint8_t index,uint8_t count) {
     main_views_show_context(view,size,name,0,0);
     context_last_value=2;
     favorite_view=true;
     if (count) snprintf(favorite_position,sizeof(favorite_position),"%u/%u",index+1u,(unsigned)count);
-    favorite_artwork=panel_design_favorite_art(image,&favorite_artwork_edge);
+    favorite_image=image;
 }
 void main_views_show_group(const uint8_t *view,size_t size,const char *name,uint16_t status,uint8_t index) {
     main_views_show_context(view,size,name,status,0);

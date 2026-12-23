@@ -50,7 +50,7 @@ static void send_info(const char *request_id) {
             "\"totalPsramBytes\":%u,\"largestPsramBlockBytes\":%u,"
             "\"flashBytes\":%u,\"unassignedFlashBytes\":%u,"
             "\"app1Bytes\":%u,\"usedApp1Bytes\":%u,\"freeApp1Bytes\":%u,"
-            "\"designFilesystem\":%s,\"designBytes\":%u,\"designMaxBytes\":%u,"
+            "\"favoriteCache\":1,\"designFilesystem\":%s,\"designBytes\":%u,\"designMaxBytes\":%u,"
             "\"appBytes\":%u,\"usedAppBytes\":%u,\"freeAppBytes\":%u,"
             "\"instructionCacheBytes\":%u,\"dataCacheBytes\":%u,"
             "\"network\":\"%s\",\"ethernet\":{\"present\":%s,\"link\":%s,\"speed\":%u,"

@@ -43,8 +43,10 @@ async function run(){
  const cwd=path.resolve(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'art-'));
  try{
   const bin=path.join(dir,'check');
-  execFileSync('cc',['-std=c11','-Wall','-Werror','-Itests/host','-Imain','tests/media-art.c','-o',bin],{cwd});
-  execFileSync(bin,[],{stdio:'inherit'});
+  for(const test of ['media-art','favorite-cache']){
+   execFileSync('cc',['-std=c11','-Wall','-Werror','-Itests/host','-Imain','tests/'+test+'.c','-o',bin],{cwd});
+   execFileSync(bin,[],{stdio:'inherit'});
+  }
   assert.deepEqual(await check('../../homey-app'),await check('../../standalone-studio/vendor/studio'));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
