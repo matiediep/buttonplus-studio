@@ -366,14 +366,15 @@ test('panels share pending BluOS reads but commands, failures and completed read
  const fresh=a.refreshPlayer(item,{afterCommand:true});
  await Promise.resolve();
  assert.equal(jobs.length,2);
- jobs[0].resolve({volume_set:0.2});
- await Promise.all([old,other]);
+
  const joined=b.refreshPlayer(item);
  await Promise.resolve();
  assert.equal(jobs.length,2);
  jobs[1].resolve({volume_set:0.5});
- await Promise.all([fresh,joined]);
- assert.deepEqual(updates,[['b',0.2],['a',0.5],['b',0.5]]);
+ await fresh;
+ jobs[0].resolve({volume_set:0.2});
+ await Promise.all([old,other,joined]);
+ assert.deepEqual(updates,[['a',0.5],['b',0.5]]);
  const failed=a.refreshPlayer(item);
  await Promise.resolve();
  jobs[2].reject(new Error('offline'));
@@ -384,4 +385,139 @@ test('panels share pending BluOS reads but commands, failures and completed read
  jobs[3].resolve({volume_set:0.6});
  await retry;
  assert.deepEqual(updates.at(-1),['b',0.6]);
+});
+
+test('a late BluOS change refreshes one shared snapshot for all panels and fields',async t=>{
+ const {StudioMediaValues}=require('../lib/StudioMediaValues');
+ const device=blu('d','192.0.2.1'),app={getHomeyDeviceById:async()=>device};
+ const item={status:'d|speaker_playing',level:'d|volume_set',title:'d|speaker_track'};
+ const gate=Promise.withResolvers(),started=Promise.withResolvers();
+ const read=t.mock.method(BluOS,'readMedia',async()=>{
+  if(read.mock.callCount()===0){started.resolve();return gate.promise;}
+  return {volume_set:0.5,speaker_track:'New',speaker_playing:true};
+ });
+ const updates=[];
+ const panel=id=>new StudioMediaValues(app,id,[item],new Set(),{
+  readValue:()=>null,publishValues:rows=>updates.push([id,...rows.map(([,v])=>v.value)]),
+ });
+ const a=panel('a'),b=panel('b');
+ const initial=a.refreshPlayer(item);
+ await started.promise;
+ const changes=[a,b].flatMap(p=>[item.level,item.title,item.status].map(key=>p.capabilityRefresh(key,device)()));
+ gate.resolve({volume_set:0.2,speaker_track:'Old'});
+ await Promise.all([initial,...changes]);
+ assert.equal(read.mock.callCount(),2);
+ assert.deepEqual(updates.sort(),[['a',true,0.5,'New'],['b',true,0.5,'New']]);
+});
+
+test('Sonos group snapshots share one inventory but a later mute uses the new coordinator',async t=>{
+ const player=(id,uid)=>({id,driverId:'homey:app:com.sonos:cloud',data:{householdId:'test',playerId:uid}});
+ const a=player('a','RINCON_111111111111'),b=player('b','RINCON_222222222222');
+ const gate=Promise.withResolvers(),started=Promise.withResolvers();
+ let grouped=true,reads=0,muted=false;
+ const writes=[];
+ t.mock.method(require('../lib/StudioSonos'),'localTopology',async()=>{
+  const coordinator=grouped?b:a;
+  if(++reads===1){started.resolve();await gate.promise;}
+  return new Map([a,b].map(p=>[p.data.playerId,{coordinator:p===b?b.data.playerId:coordinator.data.playerId,
+   host:p===a?'192.168.1.10':'192.168.1.11'}]));
+ });
+ const service=new StudioMediaGroups(api([a,b]),{request:async(input,{body}={})=>{
+  const url=new URL(input),target=url.hostname.endsWith('.10')?a:b;
+  if(url.pathname.endsWith('device_description.xml'))return reply('<root><device><UDN>uuid:'+target.data.playerId+'</UDN></device></root>');
+  const write=body.includes('SetGroupMute');
+  if(write){writes.push(target.id);muted=true;}
+  const verb=write?'SetGroupMute':'GetGroupMute';
+  return reply('<Envelope><Body><'+verb+'Response><CurrentMute>'+Number(muted)+'</CurrentMute></'+verb+'Response></Body></Envelope>');
+ }});
+ const inventory=Promise.resolve([a,b]);
+ const first=service.snapshot('a',['b'],inventory),peer=service.snapshot('b',['a'],inventory);
+ await started.promise;
+ grouped=false;
+ const change=service.mute(a,()=>true);
+ const later=service.snapshot('a',['b'],Promise.resolve([a,b]));
+ await new Promise(resolve=>setImmediate(resolve));
+ gate.resolve();
+ const [old,other,,current]=await Promise.all([first,peer,change,later]);
+ assert.equal(old[0].linked,true);
+ assert.equal(other[0].linked,true);
+ assert.deepEqual(writes,['a']);
+ assert.equal(current[0].linked,false);
+ assert.equal(reads,3);
+});
+
+test('Sonos and other Homey players retain live values during a slower fallback read',async()=>{
+ const {StudioMediaValues}=require('../lib/StudioMediaValues');
+ for(const driverId of ['homey:app:com.sonos:cloud','homey:app:example:player']){
+  const item={status:'d|speaker_playing',level:'d|volume_set',title:'d|speaker_track'};
+  const device={id:'d',driverId,capabilitiesObj:{volume_set:{value:0.2},speaker_track:{value:'Old'}}};
+  const gate=Promise.withResolvers(),values=new Map();
+  const panel=new StudioMediaValues({getHomeyDeviceById:()=>gate.promise},'a',[item],new Set(),{
+   readValue:key=>values.get(key),publishValues:rows=>rows.forEach(([key,value])=>values.set(key,value)),
+  });
+  const slow=panel.refreshPlayer(item);
+  assert.equal(panel.capabilityRefresh(item.level,device),undefined);
+  values.set(item.level,{value:0.5});
+  values.set(item.title,{value:'New'});
+  gate.resolve(device);
+  await slow;
+  assert.equal(values.get(item.level).value,0.5);
+  assert.equal(values.get(item.title).value,'New');
+ }
+});
+
+test('queued Sonos leave and playback use membership after the preceding join',async()=>{
+ const room=(id,label)=>({id,name:id,driverId:'homey:app:com.sonos:cloud',data:{householdId:'test'},
+  capabilitiesObj:{sonos_group:{value:label}}});
+ const joined=Promise.withResolvers(),started=Promise.withResolvers();
+ const calls=[];
+ let linked=false;
+ const homey={devices:{getDevices:async()=>({
+  A:room('A',linked?'A + 1':'A'),B:room('B',linked?'A + 1':'B'),
+ })},flow:{
+  getFlowCardAutocomplete:async()=>[{id:'A',name:'A'}],
+  runFlowCardAction:async action=>{
+   calls.push(action.id);
+   if(action.id.includes('join')){started.resolve();await joined.promise;linked=true;}
+   else linked=false;
+  },
+ }};
+ const service=new StudioMediaGroups(homey,{discover:async()=>assert.fail('complete group')});
+ const join=service.change('A','B',true);
+ await started.promise;
+ const play=service.control('B','play',null,action=>calls.push(action));
+ const leave=service.change('A','B',false);
+ await new Promise(resolve=>setImmediate(resolve));
+ joined.resolve();
+ await Promise.all([join,play,leave]);
+ assert.deepEqual(calls,['homey:device:B:cloud_join_household_player','on|A|speaker_playing','homey:device:B:cloud_leave_current_group']);
+});
+
+test('a change during a failed shared read recovers once and skips stopped panels',async t=>{
+ const {StudioMediaValues}=require('../lib/StudioMediaValues');
+ const app={getHomeyDeviceById:async id=>blu(id,'192.0.2.1')};
+ const jobs=[],updates=[];
+ t.mock.method(BluOS,'readMedia',()=>{
+  const job=Promise.withResolvers();
+  jobs.push(job);
+  return job.promise;
+ });
+ const create=id=>{
+  const item={status:id+'|speaker_playing',level:id+'|volume_set'};
+  const panel=new StudioMediaValues(app,id,[item],new Set(),{
+   readValue:()=>null,publishValues:rows=>updates.push([id,rows[0][1].value]),
+  });
+  return {panel,read:panel.refreshPlayer(item),change:panel.capabilityRefresh(item.level,blu(id,'192.0.2.1'))};
+ };
+ const a=create('a'),b=create('b');
+ await Promise.resolve();
+ assert.equal(jobs.length,1);
+ await a.panel.stop();
+ for(let i=0;i<20;i++)b.change();
+ jobs[0].reject(new Error('timeout'));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(jobs.length,2);
+ jobs[1].resolve({volume_set:0.6});
+ await Promise.all([a.read,b.read]);
+ assert.deepEqual(updates,[['b',0.6]]);
 });

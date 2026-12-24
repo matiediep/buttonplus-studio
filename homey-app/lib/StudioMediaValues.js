@@ -6,19 +6,35 @@ const DevicePages=require('../settings/device-pages');
 
 const pendingPlayers=new WeakMap();
 
-/** Share only overlapping reads of the same physical player within one Homey app. */
+/** Share a read across panels, repeating it once per burst of changes during the request. */
 function readPlayer(app,device,afterCommand) {
   const origin=BluOS.playerOrigin(device);
   let reads=pendingPlayers.get(app);
   if(!reads)pendingPlayers.set(app,reads=new Map());
-  if(!afterCommand&&reads.has(origin))return reads.get(origin);
-  const pending=BluOS.readMedia(device).finally(()=>{
-    // A command may already have started a newer read for this player.
-    if(reads.get(origin)===pending)reads.delete(origin);
-    if(!reads.size)pendingPlayers.delete(app);
-  });
-  reads.set(origin,pending);
-  return pending;
+  const previous=reads.get(origin);
+  if(previous&&!afterCommand)return previous.promise;
+  const job={deviceId:device.id};
+  reads.set(origin,job);
+  job.promise=(async()=>{
+    try{
+      do{
+        job.changed=false;
+        try{
+          const values=await BluOS.readMedia(device);
+          if(!job.changed&&!job.replacement)return values;
+        }catch(error){
+          if(!job.changed&&!job.replacement)throw error;
+        }
+      }while(!job.replacement);
+      // A newer command owns the result for every panel still awaiting the previous snapshot.
+      return job.replacement;
+    }finally{
+      if(reads.get(origin)===job)reads.delete(origin);
+      if(!reads.size)pendingPlayers.delete(app);
+    }
+  })();
+  if(previous)previous.replacement=job.promise;
+  return job.promise;
 }
 
 /** Selects the configured players from the confirmed panel design. */
@@ -202,7 +218,21 @@ class StudioMediaValues {
   /** Returns a refresh callback when a Homey capability event must read a BluOS player. */
   capabilityRefresh(source,device) {
     const item=this.sources.get(source);
-    if(item&&BluOS.isPlayer(device))return ()=>this.refreshPlayer(item);
+    if(!item||!BluOS.isPlayer(device))return;
+    // Match aliases by address and follow address changes by ID. Do not retain the device.
+    const id=device.id;
+    let origin;
+    try{origin=BluOS.playerOrigin(device);}catch{
+      // The next read resolves the device again and reports an invalid address if it persists.
+    }
+    return ()=>{
+      if(this.stopped)return;
+      const reads=pendingPlayers.get(this.app);
+      if(reads)for(const [address,job] of reads){
+        if(job.deviceId===id||address===origin)job.changed=true;
+      }
+      return this.refreshPlayer(item);
+    };
   }
 
   /** Identifies player text fields that can use the firmware's scrolling labels. */
@@ -228,6 +258,7 @@ class StudioMediaValues {
         if(!current())return;
         const before=new Map(sources.map(source=>[source,this.readValue(source)]));
         const device=await this.app.getHomeyDeviceById(id);
+        if(!current())return;
         const isBluOSPlayer=BluOS.isPlayer(device);
         const direct=isBluOSPlayer?await readPlayer(this.app,device,afterCommand):{};
         if(!current())return;

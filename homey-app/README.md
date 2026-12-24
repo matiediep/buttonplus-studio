@@ -147,6 +147,14 @@ Volg de [SDK- en pakketvalidatie](#homey-apps-sdk-en-validatie). Voor ESLint 10 
 
 Na plaatsing bevat de compacte weergave voor live bediening alleen de koppelingen van speler en favoriet naar afbeeldingsnummer 1–255. Homey laat oude editorafbeeldingen en ongeldige koppelingen weg. Zie de [werking van de paneelcache](../Docs/Media-artwork.md#favourite-images-on-demand).
 
+### Actuele spelerwaarden en groepen vanaf 0.1.800
+
+Bij een wijziging tijdens het ophalen van BluOS-status en volume haalt Homey de spelerwaarden nogmaals op voordat de panelen ze tonen. Gelijktijdige meldingen voor dezelfde speler delen de volgende uitlezing. Na een opdracht gebruiken ook andere wachtende panelen de nieuwe meting. Alleen de uitlezing wordt herhaald. Een gewone Homey-speler, waaronder Sonos, verwerkt de ontvangen waarde rechtstreeks.
+
+Sonos-kamers delen de lokale groepsindeling binnen één verversing. Een nieuwe verversing of een opdracht gebruikt geen nog lopende uitlezing van een eerdere verversing. Een groepsopdracht die achter een andere opdracht moest wachten leest de apparaten opnieuw en controleert het muzieksysteem voordat ze verdergaat. Dit geldt ook voor BluOS. De bestaande controles op gedeelde kamers en de identiteit van de hoofdspeler blijven van kracht.
+
+De automatische tests in `tests/media-groups.test.js` simuleren vertraagde antwoorden, overlappende wijzigingen en een wisseling van hoofdspeler. Fysieke luidsprekers zijn hiervoor niet vereist.
+
 ### Mediagroepen in de voorvertoning
 
 Homey bewaart voor de mediagroepvoorvertoning maximaal één minuut een index met speler-ID’s en mediasystemen. Bij ieder previewverzoek leest Studio de actuele spelers van de betrokken systemen opnieuw. Gelijktijdige indexverversingen delen één Homey-aanvraag. De index staat alleen in werkgeheugen en bewaart geen instellingen, adressen of capabilitywaarden. Bij toevoegen of verplaatsen van een speler kan het tot de volgende indexverversing duren voor deze in de voorvertoning verschijnt. Desktop gebruikt bij een Homey-voorvertoning dezelfde Homey-route.

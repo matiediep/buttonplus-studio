@@ -61,7 +61,7 @@ class StudioMediaGroups {
     this.request=request;
     this.discover=discover;
     this.sonosHosts=new Map();
-    this.sonosPending=new Map();
+    this.sonosSnapshots=new WeakMap();
     this.writes=new Map();
     this.muteObservers=new Map();
   }
@@ -101,29 +101,36 @@ class StudioMediaGroups {
     return Object.fromEntries([...systems.values()].flatMap(items=>items.map(player=>[player.id,
       items.filter(peer=>peer.id!==player.id).map(peer=>({id:peer.id,name:peer.name}))])));
   }
+  /** Share topology only among rows of the same refresh, never with a command or a later refresh. */
+  #snapshotTopology(player,devices){
+    let snapshots=this.sonosSnapshots.get(devices);
+    if(!snapshots)this.sonosSnapshots.set(devices,snapshots=new Map());
+    const provider=system(player);
+    if(!snapshots.has(provider)){
+      const read=this.readSonos(player,devices).finally(()=>snapshots.delete(provider));
+      snapshots.set(provider,read);
+    }
+    return snapshots.get(provider);
+  }
+  /** Discover the current coordinator independently of pending display reads. */
   async readSonos(device,devices){
-    const id=sonosId(device),provider=system(device);
+    const id=sonosId(device);
     if(!id)throw new Error('Het Sonos-speler-ID is niet beschikbaar in Homey.');
-    if(this.sonosPending.has(provider))return this.sonosPending.get(provider);
-    const work=(async()=>{
-      const read=async hosts=>{
-        const results=await Promise.allSettled([...new Set(hosts)].map(async host=>
-          readTopology(host,this.request)));
-        return results.find(result=>result.status==='fulfilled'&&result.value.has(id))?.value;
-      };
-      const inventory=devices??await this.devices();
-      const cached=this.sonosHosts.get(id);
-      const nodes=await Sonos.localTopology(this.settings,device,inventory,this.request)||
-        (cached&&await read([cached]))||await read(await this.discover());
-      if(!nodes)throw new Error('De lokale Sonos-speler is niet gevonden.');
-      if(!Sonos.localAddress(this.settings,device)){
-        for(const [uid,node] of nodes)this.sonosHosts.set(uid,node.host);
-        Sonos.rememberTopology(this.settings,device,nodes);
-      }
-      return nodes;
-    })().finally(()=>this.sonosPending.delete(provider));
-    this.sonosPending.set(provider,work);
-    return work;
+    const read=async hosts=>{
+      const results=await Promise.allSettled([...new Set(hosts)].map(async host=>
+        readTopology(host,this.request)));
+      return results.find(result=>result.status==='fulfilled'&&result.value.has(id))?.value;
+    };
+    const inventory=devices??await this.devices();
+    const cached=this.sonosHosts.get(id);
+    const nodes=await Sonos.localTopology(this.settings,device,inventory,this.request)||
+      (cached&&await read([cached]))||await read(await this.discover());
+    if(!nodes)throw new Error('De lokale Sonos-speler is niet gevonden.');
+    if(!Sonos.localAddress(this.settings,device)){
+      for(const [uid,node] of nodes)this.sonosHosts.set(uid,node.host);
+      Sonos.rememberTopology(this.settings,device,nodes);
+    }
+    return nodes;
   }
   /** Resolve the current coordinator inside the same queue as joins and group volume. */
   async mute(player,next,allowed){
@@ -209,7 +216,7 @@ class StudioMediaGroups {
       const household=[...known.values()];
       const group=cloudGroup(player,household);
       const unresolved=peers.some(peer=>known.has(peer.id)&&!cloudGroup(known.get(peer.id),household));
-      const nodes=(!group||unresolved)?await this.readSonos(player,devices).catch(()=>null):null;
+      const nodes=(!group||unresolved)?await this.#snapshotTopology(player,devices).catch(()=>null):null;
       const current=nodes?.get(sonosId(player));
       linked=peer=>{
         const other=nodes?.get(sonosId(peer));
@@ -220,16 +227,31 @@ class StudioMediaGroups {
     }
     return peers.map(peer=>({...peer,linked:known.has(peer.id)?linked(known.get(peer.id)):null}));
   }
+  /** Resolve player membership again after waiting for a command on this music system. */
+  async #withPlayers(id,operation,run){
+    let devices=await this.devices();
+    const provider=system(devices.find(device=>device.id===id));
+    if(!provider)throw new Error('Deze speler ondersteunt geen kamergroepen.');
+    const previous=this.writes.get(provider);
+    if(operation==='volume-repeat'&&previous)return {members:[]};
+    const write=(async()=>{
+      if(previous){
+        devices=null; // Release the obsolete device inventory while the previous command runs.
+        await previous.catch(()=>{});
+        devices=await this.devices();
+      }
+      const player=devices.find(device=>device.id===id);
+      if(system(player)!==provider)throw new Error('Het muzieksysteem van deze speler is gewijzigd.');
+      return run(player,devices,provider);
+    })();
+    this.writes.set(provider,write);
+    try{return await write;}finally{if(this.writes.get(provider)===write)this.writes.delete(provider);}
+  }
   /** Applies a control to the currently confirmed group and its coordinator. */
   async control(id,operation,value,execute,allowed) {
-    const devices=await this.devices();
-    const player=devices.find(device=>device.id===id),provider=system(player);
-    if(!provider)throw new Error('Deze speler ondersteunt geen kamergroepen.');
-    const peers=devices.filter(item=>system(item)===provider);
-    const previous=this.writes.get(provider)||Promise.resolve();
-    if(operation==='volume-repeat'&&this.writes.has(provider))return {members:[]};
-    const volume=operation==='volume'||operation==='volume-repeat';
-    const write=previous.catch(()=>{}).then(async()=>{
+    return this.#withPlayers(id,operation,async(player,devices,provider)=>{
+      const peers=devices.filter(item=>system(item)===provider);
+      const volume=operation==='volume'||operation==='volume-repeat';
       const bluos=BluOS.isPlayer(player);
       const group=bluos?await BluOS.readGroup(player,this.request):cloudGroup(player,peers);
       const nodes=bluos?null:(!group||volume?await this.readSonos(player,devices).catch(()=>null):null);
@@ -266,16 +288,12 @@ class StudioMediaGroups {
       }
       return {members:linked.map(item=>item.id),...(operation==='favorite'?{favoriteStarted:true}:{})};
     });
-    this.writes.set(provider,write);
-    try{return await write;}finally{if(this.writes.get(provider)===write)this.writes.delete(provider);}
   }
+  /** Join or leave only after verifying the peer against the current household. */
   async change(id,peerId,join){
-    const devices=await this.devices();
-    const player=devices.find(device=>device.id===id),peer=devices.find(device=>device.id===peerId);
-    const provider=system(player);
-    if(!provider||provider!==system(peer)||id===peerId)throw new Error('Kies een compatibele kamer.');
-    const previous=this.writes.get(provider)||Promise.resolve();
-    const write=previous.catch(()=>{}).then(async()=>{
+    return this.#withPlayers(id,'change',async(player,devices,provider)=>{
+      const peer=devices.find(device=>device.id===peerId);
+      if(provider!==system(peer)||id===peerId)throw new Error('Kies een compatibele kamer.');
       if(BluOS.isPlayer(player)){
         const group=await BluOS.readGroup(player,this.request);
         const removeSelf=!join&&BluOS.playerOrigin(peer)===group.coordinator;
@@ -315,8 +333,6 @@ class StudioMediaGroups {
           current=>changePaired(player,peer,join,current,this.request));
       }
     });
-    this.writes.set(provider,write);
-    try{await write;}finally{if(this.writes.get(provider)===write)this.writes.delete(provider);}
   }
 }
 module.exports = {GROUP_MUTE,muteCapability,StudioMediaGroups,system,topology};
