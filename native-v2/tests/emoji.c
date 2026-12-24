@@ -1,5 +1,6 @@
 #include "emoji_cache.h"
 #include "font_fit.h"
+#include "main_scene.h"
 #include "esp_heap_caps.h"
 #include "panel_http.h"
 #include "panel_design.h"
@@ -50,6 +51,11 @@ int main(void) {
     }
     assert(s==strings+sizeof strings);
     assert(match("🎅")!=match("🎅🏻") && match("🇳🇱")!=match("👩🏽‍💻") && match("1️⃣"));
+    // A tile can arrive between two presentations of the exact same label.
+    main_object label={.type=SHARED_MEDIA_TEXT,.text="Demo: 🎅🏻 testdata"};
+    assert(!main_scene_object_supported(&label));
+    strcpy(label.text,"Demo: testdata");
+    assert(main_scene_object_supported(&label));
     unsigned id=match("🎅🏻");
     FILE *ttf=fopen("assets/inter_text_semibold.ttf","rb");
     assert(ttf && !fseek(ttf,0,SEEK_END));

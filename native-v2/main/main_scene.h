@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "emoji_cache.h"
 #include "button_assets.h"
 #include "main_views.h"
 #include "panel_design.h"
@@ -25,6 +26,16 @@ static inline bool main_scene_color_equal(panel_rgb a, panel_rgb b) {
     return a.red == b.red && a.green == b.green && a.blue == b.blue;
 }
 
+// Keep downloadable glyphs out of reusable scenes and baked layers so a reply can repaint them.
+static inline bool main_scene_has_emoji(const char *text) {
+    const uint8_t *p=(const uint8_t *)text,*end=p+strlen(text);
+    while(p<end) {
+        if(emoji_match(&p,end))return true;
+        ++p;
+    }
+    return false;
+}
+
 // Limits reuse to objects whose appearance is determined by their resolved fields.
 static inline bool main_scene_object_supported(const main_object *object) {
     switch (object->type) {
@@ -33,7 +44,7 @@ static inline bool main_scene_object_supported(const main_object *object) {
         case MAIN_RAIN_CHART_TYPE:
             return true;
         case SHARED_MEDIA_TEXT:
-            return !object->audio_title &&
+            return !object->audio_title && !main_scene_has_emoji(object->text) &&
                    (!object->text_icon.position || object->text_icon.asset < CUSTOM_ICON_BASE);
         case SHARED_MEDIA_ICON:
             return object->icon < CUSTOM_ICON_BASE;

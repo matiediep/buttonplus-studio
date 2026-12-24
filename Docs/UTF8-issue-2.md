@@ -1,16 +1,24 @@
 # Vierbyte-tekst op Button+ en kosten van emoji
 
-[Issue 2](https://github.com/matiediep/buttonplus-studio/issues/2) beschrijft een agendatitel van 23 bytes die een compleet waardepakket blokkeerde. De voorbeeldtitel `Demo: 🎅🏻 testdata` bevat twee codepunten van vier bytes. Firmware 0.3.389 bewaart beide. Die versie toont hiervoor twee vraagtekens. Vanaf 0.3.392 kan het paneel de complete combinatie in kleur tonen.
+[Issue 2](https://github.com/matiediep/buttonplus-studio/issues/2) beschrijft een agendatitel van 23 bytes die een compleet waardepakket blokkeerde. De voorbeeldtitel `Demo: 🎅🏻 testdata` bevat twee codepunten van vier bytes. Firmware 0.3.389 bewaart beide. Die versie toont hiervoor twee vraagtekens. Vanaf 0.3.393 kan het paneel de complete combinatie in kleur tonen.
 
-## Stap 3 in firmware 0.3.392
+## Stap 3 in firmware 0.3.393
 
 Homey, Desktop en de native Home Assistant-integratie leveren dezelfde lokale bibliotheek van 2.284.025 bytes. De eigenaar leest per aanvraag één tegel op een vaste positie. Het paneel vraagt alleen het volgnummer van de emoji op. De omringende tekst blijft op het paneel. De bestaande versleutelde HTTP-verbinding gebruikt [twee eigen berichten](Firmware-Developer-Reference.html#emoji-tiles). Een verzoek bevat 15 bytes en het antwoord 575 bytes vóór versleuteling en HTTP.
 
 De index in flash bevat 48.877 bytes tekst en 7.926 bytes posities. De 64 tegels van 32 × 32 pixels gebruiken samen hoogstens 35 KiB PSRAM. Daar komen de administratie en de bestaande tekstmaskers bij. Een masker bewaart per getekende emoji een tijdelijke kopie van 560 bytes plus positie en verwijzing, zodat een scrollende titel geldig blijft bij vervanging van een tegel. De cache schrijft geen flash. De weergave kiest de langste volledige reeks binnen de bestaande veldgrens. Bij meer dan 64 verschillende zichtbare emoji blijven de overige tijdelijk vraagtekens.
 
-Een onderbroken aanvraag wordt opnieuw geprobeerd zolang de tegel nodig is. Het paneel controleert het ontwerp en de aanvraag bij ontvangst. Een nieuw ontwerp of een herstart leegt de cache. De hosttest controleert alle 3.963 posities, samengestelde tekens, de kleurweergave, verouderde antwoorden en vervanging. De fysieke weergave en tijden op het paneel zijn nog niet getest. De editor gebruikt de lokale emojiweergave van de browser.
+Een onderbroken aanvraag wordt opnieuw geprobeerd zolang de tegel nodig is. Het paneel controleert het ontwerp en de aanvraag bij ontvangst. Een nieuw ontwerp of een herstart leegt de cache. De hosttest controleert alle 3.963 posities, samengestelde tekens, de kleurweergave, verouderde antwoorden en vervanging. In 0.3.392 kon het hoofdscherm een eerder getekend vraagteken hergebruiken nadat Studio de afbeelding had geleverd. De schermvergelijking zag alleen de ongewijzigde tekst. Vanaf 0.3.393 vallen schermen met herkende emoji buiten deze optimalisatie. De gewone pixelvergelijking beperkt het SPI-verkeer nog steeds tot de gewijzigde gebieden. De editor gebruikt de lokale emojiweergave van de browser.
 
 De bron voor versie 1 is `homey-app/lib/native/emoji-v1.bin`. Draai `python3 scripts/sync-emoji.py` om de index en de twee andere edities te reproduceren. Het bestand begint met vier u32 LE-waarden voor de zijde, het aantal reeksen, de lengte van de teksttabel en het aantal tegels. Daarna volgen per reeks twee u16 LE-waarden voor de tekstpositie en het nulgebaseerde tegelnummer, vervolgens de nulgescheiden UTF-8-reeksen met afsluitende nul en vanaf byte 64.745 de tegels. Wijzig de volgorde binnen versie 1 nooit.
+
+## Praktijkmeting op ESP32-S3 met 0.3.393
+
+Homey 0.1.799 leverde de afbeeldingen via wifi. De Homey-, Desktop- en Home Assistant-zenders schreven afwisselend een korte tekst met één emoji in hetzelfde zichtbare weerveld. De USB-console registreerde voor alle 64 nieuwe emoji eerst de tijdelijke tekst en vervolgens een tweede overdracht met gewijzigde pixels. De mediaan van verzenden tot de laatste schermoverdracht was 1.157 ms. Eén geweigerde HTTP-uitdaging is opnieuw aangevraagd. De tijd van de mislukte poging zit niet in de meting.
+
+Met volle cache duurde de eerste weergave van negen nieuwe emoji mediaan 1.441 ms. Direct herhalen met een andere voorletter duurde mediaan 285 ms. De laatste tekenbewerking inclusief pixeloverdracht kostte respectievelijk 93,1 en 93,6 ms. De console meldde 64 toegewezen tegelbuffers met 35.840 bytes aan beelddata. De hardwarediagnose gaf op dat moment 6.198.480 bytes vrij PSRAM en 164.595 bytes vrij intern geheugen. De grootste vrije PSRAM-ruimte bleef 5.898.240 bytes. Bij vervanging werd een recent gebruikte emoji direct getoond en moest de oudste opnieuw worden opgehaald.
+
+De metingen betreffen een hoofdscherm en één gekoppelde Homey. Ze verifiëren de pixeloverdracht, niet de visuele kwaliteit of een zelfstandige koppeling van de andere twee edities.
 
 ## Ontwerp en herstel in 0.3.389
 
@@ -36,4 +44,4 @@ Alleen al de 3.580 PNG’s van 32 pixels in de onderzochte kleurverzameling vrag
 
 **Advies voor een proef** — Begin met 100 monochrome maskers op één grootte. Ze kunnen direct uit flash worden gelezen en de tekstkleur volgen. Meet daarnaast een kleine selectie kleurenafbeeldingen als kleur belangrijk is. Leg per ondersteunde combinatie, ook voor huidtinten, vast welke tegel erbij hoort. Een lettertype alleen verzorgt die samenstelling niet. Gebruik voor distributie uitsluitend geschikt gelicentieerde bronnen.
 
-De tijden zijn geen ESP32-S3-metingen. Meet vóór een keuze op het paneel de vrije interne heap, de grootste vrije blokken, PSRAM en de mediaan en p95 van de tekentijd met 0, 1 en 8 symbolen per regel. Test koude en warme cache, scrollende tekst, knopinvoer en meldingen tijdens updates. De huidige controle betreft de testbuild, de firmware-hosttests, de Studio-tests en lokaal HTTP-verkeer. De fysieke schermen en de verwerkingstijden op hardware zijn nog niet geverifieerd.
+De tijden in deze eerdere vergelijking zijn op een Mac gemeten. Meet vóór een keuze op het paneel de vrije interne heap, de grootste vrije blokken, PSRAM en de mediaan en p95 van de tekentijd met 0, 1 en 8 symbolen per regel. Test koude en warme cache, scrollende tekst, knopinvoer en meldingen tijdens updates. De controle van 0.3.389 betrof de testbuild, de firmware-hosttests, de Studio-tests en lokaal HTTP-verkeer. De fysieke schermen en de verwerkingstijden op hardware zijn nog niet geverifieerd.

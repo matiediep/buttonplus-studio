@@ -7,6 +7,7 @@
 #include <string.h>
 #ifdef ESP_PLATFORM
 #include "esp_random.h"
+#include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 static portMUX_TYPE mux=portMUX_INITIALIZER_UNLOCKED;
 #define LOCK() portENTER_CRITICAL(&mux)
@@ -128,8 +129,16 @@ void emoji_install(const uint8_t *data,size_t size) {
     uint32_t token=panel_design_token();
     if(!pending || !pending->visible || size!=EMOJI_HEADER+EMOJI_TILE ||
        memcmp(data,request,EMOJI_HEADER) || memcmp(data,&token,4))return;
-    if(!pending->tile)pending->tile=heap_caps_malloc(EMOJI_TILE,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
-    if(!pending->tile)return;
+    if(!pending->tile) {
+        pending->tile=heap_caps_malloc(EMOJI_TILE,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+        if(!pending->tile)return;
+#ifdef ESP_PLATFORM
+        // Report allocation milestones once per design, without any text or tile identifiers.
+        unsigned count=0;
+        for(unsigned i=0;i<LIMIT;i++)if(slots[i].tile)count++;
+        if(!(count & (count-1)))ESP_LOGI("emoji","tiles=%u bytes=%u",count,count*EMOJI_TILE);
+#endif
+    }
     memcpy(pending->tile,data+EMOJI_HEADER,EMOJI_TILE);
     pending->ready=dirty=missing=true;
     pending=NULL;

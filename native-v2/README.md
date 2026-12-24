@@ -1,17 +1,19 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.392**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.393**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
 
-## Color emoji in 0.3.392
+## Color emoji in 0.3.393
 
 The shared font renderer matches the longest fully qualified sequence and requests
 missing tiles from the paired Studio. See the [wire format](../Docs/Firmware-Developer-Reference.html#emoji-tiles)
 and [memory and recovery notes](../Docs/UTF8-issue-2.md). Run
-`bash native-v2/tests/check-emoji.sh` from the repository root. Physical display
-and latency checks are pending.
+`bash native-v2/tests/check-emoji.sh` from the repository root. Serial tests on hardware verified a second pixel transfer when a tile arrives,
+a single transfer on cache hits and replacement at 64 allocated tiles. The owner was
+Homey. Desktop and Home Assistant also sent live values. Visual fidelity has not
+been checked by eye.
 
 ## Availability retries in 0.3.391
 

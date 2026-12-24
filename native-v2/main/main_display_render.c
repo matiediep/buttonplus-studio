@@ -177,16 +177,6 @@ static void keep_audio_titles(unsigned active) {
     }
 }
 
-// Keep downloadable glyphs out of baked layers so a reply can repaint them.
-static bool has_emoji(const char *text) {
-    const uint8_t *p=(const uint8_t *)text,*end=p+strlen(text);
-    while(p<end) {
-        if(emoji_match(&p,end))return true;
-        ++p;
-    }
-    return false;
-}
-
 // Preserve scroll position while repainting a newly arrived tile.
 static const font_mask *audio_title_mask(const main_object *object, text_job *job, int64_t now) {
     const unsigned i=object->audio_title-1;
@@ -195,7 +185,7 @@ static const font_mask *audio_title_mask(const main_object *object, text_job *jo
         old->x==object->x && old->y==object->y && old->width==object->width && old->height==object->height &&
         old->font_family==object->font_family && old->size==object->size &&
         old->text_alignment==object->text_alignment && !strcmp(old->text,object->text);
-    if (same && !has_emoji(object->text)) {
+    if (same && !main_scene_has_emoji(object->text)) {
         audio_titles[i].object.color=object->color;
         return &audio_titles[i].mask;
     }
@@ -336,7 +326,7 @@ static bool plan_static_records(const uint8_t *wire, size_t size, uint8_t page, 
         main_object object;
         uint32_t image_refs = 0;
         if (!main_view_format_read_object(&cursor, end, &object, NULL, &image_refs)) return false;
-        if (visible && main_static_add(&static_pages.plan, main_static_record(start) && !has_emoji(object.text), main_static_bounds(&object)))
+        if (visible && main_static_add(&static_pages.plan, main_static_record(start) && !main_scene_has_emoji(object.text), main_static_bounds(&object)))
             static_pages.records[static_pages.planned++] = (main_static_record_span){start, cursor};
     }
     return true;
