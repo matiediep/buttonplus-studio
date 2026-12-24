@@ -21,6 +21,7 @@ const MEMORY_CLEANUP_INTERVAL=10000;
 const TRANSFER_CLEANUP_INTERVAL=2000;
 const BACKGROUND_INTERVAL=10000;
 const BACKGROUND_COOLDOWN=30000;
+const NATIVE_TRIM_INTERVAL=60000;
 const BACKGROUND_GROWTH=8*1024*1024;
 const INPUT_QUIET_PERIOD=1500;
 const INCIDENT_STARTUP_DELAY=60000;
@@ -53,7 +54,12 @@ function monitorBackground(runtime) {
   runtime.backgroundCheck=setInterval(()=>{
     if(runtime.closed||runtime.editorCleanupUnavailable||runtime.memoryCollecting||runtime.editorCleanupTimer||
        performance.now()-runtime.lastMemoryCleanup<BACKGROUND_COOLDOWN||!runtime.memoryCleanupIdle())return;
-    if(footprint()-runtime.cleanedBytes>=BACKGROUND_GROWTH)void runtime.collectEditorGarbage('background');
+    if(footprint()-runtime.cleanedBytes>=BACKGROUND_GROWTH){
+      void runtime.collectEditorGarbage('background');
+    }else if(!runtime.nativeTrimUnavailable&&performance.now()-(runtime.lastNativeTrim??runtime.lastMemoryCleanup)>=NATIVE_TRIM_INTERVAL){
+      // Native allocator pages can remain resident even when the JavaScript heap is stable.
+      runtime.trimIdleNativeMemory();
+    }
   },BACKGROUND_INTERVAL);
   runtime.backgroundCheck.unref();
 }
@@ -343,6 +349,7 @@ class StudioRuntime {
       const started=performance.now();
       traceMemory(this.diagnostics,'allocator-trim-start');
       const nativeTrim=heapTrim();
+      this.lastNativeTrim=started;
       traceMemory(this.diagnostics,'allocator-trim-finish');
       return {nativeTrim,nativeTrimMs:Math.round(performance.now()-started)};
     } catch (error) {

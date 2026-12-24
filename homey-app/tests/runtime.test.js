@@ -1178,3 +1178,34 @@ test('background collection requires new growth, cooldown and idle panel input',
  check();
  assert.equal(calls.length,1);
 });
+
+test('idle native trim returns allocator pages independently without collecting JavaScript',async t=>{
+ const Runtime=require('../lib/StudioRuntime');
+ const runtime=Object.assign(Object.create(Runtime.prototype),{
+  app:{studio:{}},queues:new Map(),diagnostics:{record(){},error:assert.fail},
+ });
+ let check,trimmed=0;
+ t.mock.method(global,'setInterval',fn=>{check=fn;return {unref(){}};});
+ runtime.trimIdleNativeMemory=()=>{trimmed++;runtime.lastNativeTrim=performance.now();return {nativeTrim:true};};
+ await runtime.collectEditorGarbage('editor');
+ runtime.collectEditorGarbage=assert.fail;
+ runtime.lastMemoryCleanup=-Infinity;
+ runtime.cleanedBytes=Infinity;
+ check();
+ assert.equal(trimmed,1);
+ runtime.lastNativeTrim=-Infinity;
+ runtime.lastPanelInput=performance.now();
+ check();
+ runtime.lastPanelInput=-Infinity;
+ runtime.queues.set('panel',{});
+ check();
+ runtime.queues.clear();
+ assert.equal(trimmed,1);
+ check();
+ check();
+ assert.equal(trimmed,2);
+ runtime.lastNativeTrim=-Infinity;
+ runtime.nativeTrimUnavailable=true;
+ check();
+ assert.equal(trimmed,2);
+});
