@@ -1,9 +1,17 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.388**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.389**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Display text in 0.3.389
+
+The same bounded UTF-8 decoder validates main and button views, display values,
+rules and notifications. It accepts four-byte scalars without expanding field
+limits. The European fonts substitute one question mark per missing glyph.
+Studio adapts legacy text at encoding time and isolates rejected live fields.
+See [issue 2 measurements](../Docs/UTF8-issue-2.md) for the test scope and emoji options.
 
 ## Notification pop-ups in 0.3.388
 

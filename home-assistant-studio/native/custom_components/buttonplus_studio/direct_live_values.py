@@ -6,6 +6,7 @@ from aiohttp import ClientError
 from homeassistant.components.dhcp.helpers import async_discovered_service_info
 
 from .pairing import local_ipv4
+from .value_delivery import RejectedValues
 from .values import (binding_value, cover_state_reading, cover_state_source, derived_sources,
                      energy_flow_reading, energy_flow_source, is_audio_label, solar_reading,
                      solar_source, wire_text)
@@ -134,6 +135,11 @@ class DirectLiveValues:
             return
         try:
             await self.studio.transport.send_live_values(panel, entry, records)
+        except RejectedValues as error:
+            if not error.fields:
+                return
+            for field in error.fields:
+                updates.pop((panel, field), None)
         except (ValueError, OSError, TimeoutError, ClientError):
             if not await self.recover_direct_address(panel, entry, records):
                 return

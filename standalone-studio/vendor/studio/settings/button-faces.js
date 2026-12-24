@@ -149,7 +149,7 @@
   function validText(value, max, fit) {
     return !Array.from(value).some(char => {
       const code = char.codePointAt(0);
-      return (code < 32 && !(fit && code===10)) || code === 127 || code > 0xffff || (code >= 0xd800 && code <= 0xdfff);
+      return (code < 32 && !(fit && code===10)) || code === 127 || (code >= 0xd800 && code <= 0xdfff);
     }) && byteLength(value) <= max;
   }
   function checkLayout(selected, label, texts = []) {
@@ -291,7 +291,7 @@
 
   function deviceModuleLabel(zone, deviceName) {
     const clean = text => String(text ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ')
-      .replace(/[\ud800-\udfff]/g, '').trim().replace(/\s+/g, ' ');
+      .replace(/[\ud800-\udfff]/gu, '').trim().replace(/\s+/g, ' ');
     const fitWords = (text, limit) => {
       const words = [];
       let length = 0;
@@ -345,9 +345,9 @@
     if (!deviceModuleLayouts(capability).includes(layout)) return null;
     const kind = capability.id.split('.')[0];
     const target = device.id + '|' + capability.id;
-    const safe = text => text.normalize('NFC').replace(/[\u0000-\u001f\u007f\ud800-\udfff]/g, '').trim();
+    const safe = text => text.normalize('NFC').replace(/[\u0000-\u001f\u007f\ud800-\udfff]/gu, '').trim();
     const label = deviceModuleLabel(zone, device.name);
-    const name = safe(device.name + ' · ' + capability.title).slice(0, 50).trim();
+    const name = [...safe(device.name + ' · ' + capability.title)].slice(0, 50).join('').trim();
     if (layout === 'read-left' || layout === 'read-right') {
       const measure = {...measurementDraft(target,label),labelSize:'auto'};
       return {name,left:translate('Linker knop'),right:translate('Rechter knop'),

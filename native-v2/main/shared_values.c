@@ -1,3 +1,4 @@
+#include "display_utf8.h"
 #include "panel_design.h"
 #include "shared_values.h"
 #include "button_assets.h"
@@ -148,19 +149,9 @@ void shared_value_clear_wide(void) {
     }
 }
 
+// Shared values and display rules are single-line fields.
 static bool valid_text(const uint8_t *p, const uint8_t *end) {
-    while (p < end) {
-        const unsigned c = *p++;
-        if (c >= 32 && c < 127) continue;
-        if (c >= 0xc2 && c <= 0xdf && p < end && (*p & 0xc0) == 0x80) {
-            ++p;
-        } else if (c >= 0xe0 && c <= 0xef && end - p >= 2 &&
-                   (p[0] & 0xc0) == 0x80 && (p[1] & 0xc0) == 0x80 &&
-                   (c != 0xe0 || p[0] >= 0xa0) && (c != 0xed || p[0] < 0xa0)) {
-            p += 2;
-        } else return false;
-    }
-    return true;
+    return display_valid(p, end, false);
 }
 
 esp_err_t shared_value_set(const uint8_t *wire, size_t size, bool *changed) {

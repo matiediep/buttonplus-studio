@@ -369,6 +369,14 @@ int main(int argc,char **argv) {
     memset(breaks,'\n',192);breaks[192]=0;
     assert(font_fit_layout(&mask,font,breaks,3,240,1,FONT_ALIGN_LEFT,33)==0);
     font_mask_release(&mask);
+    // Unsupported scalars occupy exactly one fallback glyph each.
+    font_mask emoji, fallback;
+    assert(!font_fit_render_size(&emoji,font,"A🎅🏻é",180,48,24));
+    assert(!font_fit_render_size(&fallback,font,"A??é",180,48,24));
+    assert(emoji.width == fallback.width && emoji.height == fallback.height);
+    assert(!memcmp(emoji.alpha,fallback.alpha,emoji.width*emoji.height));
+    font_mask_release(&emoji);
+    font_mask_release(&fallback);
     check_pin_labels(font);
     check_left(font, 0);
     check_left(font, 27);

@@ -1035,7 +1035,9 @@ for(const edition of editions){
   const invalid=JSON.parse(JSON.stringify(ui.state));
   const warnings=[];
   ui.toast=message=>warnings.push(message);
-  for(const value of ['é'.repeat(13),'Meer😀','a\nb']){
+  invalid.panels[0].pages[0].buttonSheetAppearance.label='Meer😀';
+  assert.notEqual(DevicePages.check(invalid),'Ongeldig knopblad.');
+  for(const value of ['é'.repeat(13),'😀'.repeat(7),'a\nb']){
    invalid.panels[0].pages[0].buttonSheetAppearance.label=value;
    assert.equal(DevicePages.check(invalid),'Ongeldig knopblad.');
    input.value=value;

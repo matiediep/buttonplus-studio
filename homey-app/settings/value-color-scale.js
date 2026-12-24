@@ -22,7 +22,7 @@
     const text=typeof entry?.value==='string' ? entry.value.normalize('NFC') : '';
     if (!text.trim() || new TextEncoder().encode(text).length>48 || Array.from(text).some(char=>{
      const cp=char.codePointAt(0);
-     return cp<32 || cp===127 || cp>0xffff || (cp>=0xd800 && cp<=0xdfff);
+     return cp<32 || cp===127 || (cp>=0xd800 && cp<=0xdfff);
     })) return 'Ongeldige kleurinstelling.';
     if (used.has(text)) return 'Gebruik elke tekstwaarde maar één keer.';
     if (!isColor(entry.color)) return 'Kies een geldige kleur voor elk kleurpunt.';

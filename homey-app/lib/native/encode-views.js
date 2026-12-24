@@ -24,8 +24,8 @@ const Display = require('../../settings/display-model');
 function characters(value, limit, fit) {
     assert(Display.validFit(fit), 'Ongeldige tekstopmaak.');
     const checked=fit && typeof value==='string' ? value.replaceAll('\n',' ') : value;
-    assert(typeof value === 'string' && !/[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/u.test(checked),
-        'Gebruik gewone Europese tekst zonder regeleinden');
+    assert(typeof value === 'string' && !/[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(checked),
+        'Gebruik geldige UTF-8-tekst zonder regeleinden');
     const bytes = Buffer.from(value.normalize('NFC'), 'utf8');
     assert(bytes.length > 0 && bytes.length <= limit, `Tekst moet 1–${limit} UTF-8-bytes lang zijn`);
     if (!fit) return Buffer.concat([Buffer.of(bytes.length),bytes]);

@@ -131,7 +131,7 @@
  }
  function label(caption,y=8,x=7,width=86,fontSize=2){
   // The wire stores fixed labels in a 96-byte, single-line text field.
-  const clean=[...String(caption||'—').normalize('NFC').replace(/[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/gu,' ')].slice(0,32).join('').trim()||'—';
+  const clean=[...String(caption||'—').normalize('NFC').replace(/[\u0000-\u001f\u007f\uD800-\uDFFF]/gu,' ')].slice(0,32).join('').trim()||'—';
   return {type:'text',text:clean,x,y,width,fontSize,textAlign:'center',color:colors.muted};
  }
  function media(choice,nativeMedia,options={}){

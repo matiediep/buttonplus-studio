@@ -12,7 +12,8 @@ from .energy_prices import is_price_clock_source, is_price_source
 from .firmware_packages import build
 from .media_groups import group_numbers
 from .mqtt_sources import source_config as mqtt_source
-from .transport import VALUE_BATCH_BUILD, value_batches
+from .transport import VALUE_BATCH_BUILD
+from .value_delivery import FULL_UTF8_BUILD, deliver_values, legacy_text
 from .values import (BATTERY_SOURCES, CLOCK_SOURCES, ENERGY_FORMATS, binding_value,
                      cover_state_reading, cover_state_source, derived_sources,
                      energy_flow_reading, energy_flow_source, is_audio_label, number,
@@ -67,6 +68,7 @@ class LiveValues:
         """Keep unsent work and acknowledged values within the controller lifetime."""
         self.studio = studio
         self.pose = {}
+        self.rejected_values = {}
         self.history = {}
         self.pending_values = {}
         self.value_windows = {}
@@ -432,8 +434,7 @@ class LiveValues:
             target = next((item for item in applied["state"]["panels"] if item["id"] == panel), {})
             media = [(entity, device, "studio-media-group|" + quote(device["status"], safe=""))
                      for entity, device in self.studio.media_devices(target) if device.get("groups")]
-            version = self.studio.data["panels"].get(panel, {}).get("firmware", "")
-            firmware_build = int(version[4:]) if version.startswith("0.3.") and version[4:].isdecimal() else 0
+            firmware_build = build(self.studio.data["panels"].get(panel, {}).get("firmware", ""))
             numbers = (group_numbers({entity: self.studio.media_groups.linked_peers(entity)
                                       for entity, _, _ in media})
                        if firmware_build >= 194 and any(source in sources for _, _, source in media) else {})
@@ -474,7 +475,7 @@ class LiveValues:
                 if row.get("carLabel") and source.startswith("studio-car|choice:"):
                     choice = self.studio.button_actions.vehicle_choices.get(source.removeprefix("studio-car|choice:"))
                     value = vehicle_caption(row, readings.get(reference), choice, panel)
-                encoded = wire_text(value,limit)
+                encoded = wire_text(legacy_text(value) if firmware_build < FULL_UTF8_BUILD else value, limit)
                 index = row["id"]
                 key = (panel, index)
                 if self.pose.get(key) == encoded:
@@ -491,9 +492,11 @@ class LiveValues:
                     self.pose[key] = encoded
             if records:
                 record = self.studio.transport.record(panel)
-                offset = 0
-                for payload in value_batches(applied["token"], (row[2] for row in records)):
+                async def send(payload):
+                    """Keep all subrequests under the current panel lock."""
                     await self.studio.transport.value_batch_locked(panel, record, payload)
-                    for key, encoded, _ in records[offset:offset + payload[12]]:
-                        self.pose[key] = encoded
-                    offset += payload[12]
+
+                async for index in deliver_values(panel, applied["token"], [row[2] for row in records],
+                                                  send, self.rejected_values):
+                    key, encoded, _ = records[index]
+                    self.pose[key] = encoded

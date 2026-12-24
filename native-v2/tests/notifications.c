@@ -142,6 +142,9 @@ static void check_popups(void) {
 }
 
 int main(void) {
+    const uint8_t emoji[] = "Demo: 🎅🏻 testdata";
+    assert(valid_text(emoji, sizeof(emoji)-1));
+    assert(!valid_text(emoji, 9));
     check_popups();
     const uint8_t owner[] = {UPSERT, 1, 'x', PANEL_NOTIFICATION_COLOR_green, 'G'};
     const uint8_t shared[] = {UPSERT, 1, 'x', PANEL_NOTIFICATION_COLOR_blue, 'B'};

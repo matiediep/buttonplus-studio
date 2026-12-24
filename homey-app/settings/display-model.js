@@ -101,7 +101,7 @@
   const MAX_ICON_VALUES = 16;
   function iconValueKey(value) {
     const key=String(value ?? '').normalize('NFC');
-    if (!key || /[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/u.test(key)) return '';
+    if (!key || /[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(key)) return '';
     return encodeURIComponent(key).replace(/%[0-9A-F]{2}/g,'x').length<=48 ? key : '';
   }
   function validMediaChoice(choice, isImage) {

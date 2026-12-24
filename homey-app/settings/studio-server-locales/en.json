@@ -684,7 +684,7 @@
   "Kies een vrije knop voor de sjabloonkoppeling.": "Choose a free button to link the template.",
   "Controleer de knopnaam en het knopicoon van het paginasjabloon.": "Check the page template’s button name and icon.",
   "Studio gebruikt deze naam en dit icoon bij een koppeling vanaf een vrije knop. Laat de knopnaam leeg om de sjabloonnaam te gebruiken.": "Studio uses this name and icon when you link from a free button. Leave the button name blank to use the template name.",
-  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder emoji of regeleinden.": "Use up to 24 UTF-8 bytes for the button name, without emoji or line breaks.",
+  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder regeleinden.": "Use up to 24 UTF-8 bytes for the button name, without line breaks.",
   "Voor sjabloonknoppen op apparaatoverzichten is paneelfirmware 0.3.219 of nieuwer nodig.": "Template buttons on device overviews require panel firmware 0.3.219 or later.",
   "Wisselpagina": "Swap page",
   "Kies een wisselpagina.": "Choose a swap page.",

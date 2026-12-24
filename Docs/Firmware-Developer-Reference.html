@@ -152,7 +152,7 @@ body{margin:0;background:#f5f7fa;font:15px/1.65 system-ui,sans-serif;color:#2434
 </tr>
 <tr>
 <td>Text</td>
-<td>Printable BMP UTF-8; no line breaks, ASCII controls, DEL, surrogate characters or emoji outside the BMP. Use NFC-normalized text. Display fonts do not promise full Unicode glyph coverage.</td>
+<td>Firmware 0.3.389+ accepts UTF-8 Unicode scalar values (1–4 bytes) in screen text, labels and live values. Use NFC. ASCII controls and DEL are prohibited except LF in fitted text. Surrogates, overlong encodings and incomplete sequences are invalid. Each missing glyph displays as <code>?</code>. Emoji sequences are not composed. For earlier builds use printable BMP text. Field byte limits are unchanged. Display value batches are atomic. Only HTTP 422 permits isolation into smaller authenticated batches with fresh receipt IDs. Studio allows up to 24 extra requests per original batch and defers unchanged rejected fields for 120 seconds. Only confirmed records count as delivered.</td>
 </tr>
 <tr>
 <td>Commands</td>

@@ -13,7 +13,7 @@ from .waste_schedule import is_waste_source
 
 EMPTY = "—"
 COMPACT_METERS = {"temperature-track", "target-marker", "shade-position", "track-progress"}
-INVALID_KEY = re.compile(r"[\x00-\x1f\x7f\ud800-\udfff\U00010000-\U0010ffff]")
+INVALID_KEY = re.compile(r"[\x00-\x1f\x7f\ud800-\udfff]")
 
 
 CLOCK_SOURCES = frozenset("studio-system|" + name for name in (

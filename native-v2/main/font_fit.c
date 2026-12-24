@@ -1,3 +1,4 @@
+#include "display_utf8.h"
 #include "font_fit.h"
 
 #include <stdbool.h>
@@ -96,21 +97,6 @@ static const uint8_t *hinted_glyph(const unsigned char *ttf, unsigned size, unsi
     return glyph;
 }
 
-// The bundled European subset uses codepoints representable in three UTF-8 bytes.
-static int next_codepoint(const unsigned char **text) {
-    const unsigned char *p = *text;
-    int ch = *p++;
-    if (ch >= 0xc2 && ch <= 0xdf && (*p & 0xc0) == 0x80)
-        ch = ((ch & 0x1f) << 6) | (*p++ & 0x3f);
-    else if (ch >= 0xe0 && ch <= 0xef && (p[0] & 0xc0) == 0x80 && (p[1] & 0xc0) == 0x80) {
-        ch = ((ch & 0xf) << 12) | ((p[0] & 0x3f) << 6) | (p[1] & 0x3f);
-        p += 2;
-    } else if (ch >= 0x80)
-        ch = '?';
-    *text = p;
-    return ch;
-}
-
 static int glyph_origin(const stbtt_fontinfo *font, const glyph *glyph, float scale,
                         const uint8_t *record, float *previous_error) {
     const float pen = glyph->pen * scale;
@@ -173,8 +159,12 @@ static int collect_glyphs(const stbtt_fontinfo *font,const char *text,glyph glyp
     unsigned count = 0;
     int pen = 0;
     const unsigned char *p = (const unsigned char *)text;
-    while (*p && count < MAX_TEXT_GLYPHS) {
-        int index = stbtt_FindGlyphIndex(font, next_codepoint(&p));
+    const unsigned char *end = p + strlen(text);
+    while (p < end && count < MAX_TEXT_GLYPHS) {
+        int cp = display_next(&p, end);
+        if (cp < 0) return -1;
+        // The bundled format-4 fonts cover only the BMP. Never truncate a scalar to 16 bits.
+        int index = cp <= 0xffff ? stbtt_FindGlyphIndex(font, cp) : 0;
         if (!index) index = stbtt_FindGlyphIndex(font, '?');
         if (count) pen += stbtt_GetGlyphKernAdvance(font, glyphs[count - 1].index, index);
         glyphs[count++] = (glyph){index, pen};

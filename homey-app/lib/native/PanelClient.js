@@ -1,6 +1,7 @@
 'use strict';
 
 const {MAX_PAGES}=require('../../settings/device-pages');
+const {displayText}=require('./display-text.cjs');
 const {encodeValueId}=require('./value-id.cjs');
 const {PanelValueQueue,supportsValueBatches}=require('./PanelValueQueue');
 /* eslint-disable no-control-regex -- Firmware text rejects ASCII controls. */
@@ -409,9 +410,11 @@ class PanelClient {
     return {field,text:state.subarray(key.length+1).toString('utf8')};
   }
 
+  // Encode the current value for the target panel before queueing it.
   async value(id, valueId, text, maxBytes=48, design, initial=false) {
-    const bytes = Buffer.from(text.normalize('NFC'), 'utf8');
-    if (!bytes.length || bytes.length > maxBytes || /[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/u.test(text))
+    const build=Number(/^0\.3\.(\d+)$/.exec(design?.firmware)?.[1]);
+    const bytes = Buffer.from(displayText(text.normalize('NFC'),build), 'utf8');
+    if (!bytes.length || bytes.length > maxBytes || /[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(text))
       throw new Error(`Waarde ${valueId} moet 1–${maxBytes} ondersteunde UTF-8-bytes bevatten.`);
     const revision = this.designRevisions.get(id);
     const key=encodeValueId(valueId);

@@ -127,3 +127,12 @@ class LiveValuesTest(IsolatedAsyncioTestCase):
         self.assertNotIn("binding_resolutions", normal)
         self.assertEqual(recovered["source_reads"], {"second": 1})
         self.assertEqual(recovered["value_writes"], {"second": 1})
+
+        # The same Home Assistant state event must fit both firmware generations.
+        studio.data["panels"]["first"]["firmware"] = "0.3.389"
+        title = "Demo: 🎅🏻 testdata"
+        for entity in entities.values():
+            hass.states.async_set(entity, title)
+        await drain()
+        self.assertEqual(live.pose["first", 1], title.encode())
+        self.assertEqual(live.pose["second", 1], b"Demo: ?? testdata")
