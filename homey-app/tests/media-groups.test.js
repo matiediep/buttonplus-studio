@@ -349,3 +349,39 @@ test('a confirmed peer remains selectable during a failed read and recovers with
  assert.equal(commands,1);
  assert.equal(reads,5);
 });
+
+test('panels share pending BluOS reads but commands, failures and completed reads stay fresh',async t=>{
+ const {StudioMediaValues}=require('../lib/StudioMediaValues');
+ const jobs=[],updates=[],errors=[];
+ t.mock.method(BluOS,'readMedia',()=>new Promise((resolve,reject)=>jobs.push({resolve,reject})));
+ const app={getHomeyDeviceById:async id=>blu(id,'192.0.2.1'),runtime:{diagnostics:{error:(_,error)=>errors.push(error)}}};
+ const item={status:'d|speaker_playing',level:'d|volume_set'};
+ const panel=id=>new StudioMediaValues(app,id,[item],new Set(),{
+  readValue:()=>null,publishValues:rows=>updates.push([id,rows[0][1].value]),
+ });
+ const a=panel('a'),b=panel('b');
+ const old=a.refreshPlayer(item),other=b.refreshPlayer(item);
+ await Promise.resolve();
+ assert.equal(jobs.length,1);
+ const fresh=a.refreshPlayer(item,{afterCommand:true});
+ await Promise.resolve();
+ assert.equal(jobs.length,2);
+ jobs[0].resolve({volume_set:0.2});
+ await Promise.all([old,other]);
+ const joined=b.refreshPlayer(item);
+ await Promise.resolve();
+ assert.equal(jobs.length,2);
+ jobs[1].resolve({volume_set:0.5});
+ await Promise.all([fresh,joined]);
+ assert.deepEqual(updates,[['b',0.2],['a',0.5],['b',0.5]]);
+ const failed=a.refreshPlayer(item);
+ await Promise.resolve();
+ jobs[2].reject(new Error('offline'));
+ await failed;
+ assert.equal(errors.length,1);
+ const retry=b.refreshPlayer(item);
+ await Promise.resolve();
+ jobs[3].resolve({volume_set:0.6});
+ await retry;
+ assert.deepEqual(updates.at(-1),['b',0.6]);
+});

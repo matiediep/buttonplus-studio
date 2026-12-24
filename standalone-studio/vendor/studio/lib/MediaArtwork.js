@@ -2,10 +2,7 @@
 const {createHash}=require('node:crypto');
 const {isIP}=require('node:net');
 const {lookup}=require('node:dns/promises');
-const {parseXml}=require('@rgrove/parse-xml');
 const fetch=require('./StudioFetch');
-const {imageSize}=require('image-size');
-const rasterizer=require('./native/SvgRasterizer');
 const local=ip=>isIP(ip)===4&&/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip);
 const maxBytes=524288;
 let serial=0, queue=Promise.resolve();
@@ -22,6 +19,7 @@ function field(node,key){
 // Read the playing track and, when available, the stream's station artwork.
 async function readPlayer(player,preference,signal){
  if(!player||!local(player.host))return {};
+ const {parseXml}=require('@rgrove/parse-xml');
  const sonos=player.type==='sonos';
  const base='http://'+player.host+':'+(sonos?1400:11000);
  const xml=async(path,options={})=>{
@@ -86,12 +84,12 @@ async function download({url,base},signal){
 
 // Size one raster for all destinations and bypass the persistent SVG cache.
 async function raster(data,boxes,alpha=false){
- const {width:w,height:h,type}=imageSize(data);
+ const {width:w,height:h,type}=require('image-size').imageSize(data);
  if(!['jpg','png','gif','webp'].includes(type)||!w||!h||w>2048||h>2048)throw new Error('Invalid media image');
  const scale=Math.min(1,320/w,320/h,Math.sqrt(76800/(w*h)),Math.max(...boxes.map(([x,y,fit])=>(fit==='fit'?Math.min:Math.max)(x/w,y/h))));
  const width=Math.max(1,Math.floor(w*scale)),height=Math.max(1,Math.floor(h*scale));
  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'"><image preserveAspectRatio="none" width="'+width+'" height="'+height+'" xlink:href="data:image/'+(type==='jpg'?'jpeg':type)+';base64,'+data.toString('base64')+'"/></svg>';
- const worker=rasterizer();
+ const worker=require('./native/SvgRasterizer')();
  try{return await worker.render(svg,width,height,alpha?undefined:'#000000',true,alpha);}
  finally{await worker.close();}
 }
