@@ -77,6 +77,7 @@ function assetNotices(isDesktop) {
     ['Roboto', 'OFL-1.1', 'homey-app/settings/fonts/Roboto-OFL.txt'],
     ['Roboto Condensed', 'OFL-1.1', 'Docs/third-party-licenses/Roboto-Condensed-OFL.txt'],
     ['Studio Button Glyphs', 'OFL-1.1', 'homey-app/lib/StudioButtonGlyphs-OFL.txt'],
+    ['Noto Color Emoji and Unicode Emoji 18.0', 'OFL-1.1 and Unicode-3.0', 'homey-app/lib/native/emoji-LICENSE.txt'],
     ['NanoSVG (panel firmware)', 'zlib', 'native-v2/main/third_party/nanosvg-LICENSE.txt'],
     ['littlefs (panel firmware)', 'BSD-3-Clause', 'native-v2/main/third_party/littlefs/LICENSE.md'],
   ];

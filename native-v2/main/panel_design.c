@@ -1,3 +1,4 @@
+#include "emoji_cache.h"
 #include "media_art.h"
 #include "favorite_cache.h"
 #include "panel_hue.h"
@@ -121,6 +122,7 @@ static void activate(uint8_t *wire, size_t size, uint32_t token, design_index *n
 #ifdef ESP_PLATFORM
     media_art_reset();
     favorite_cache_reset();
+    emoji_cache_reset();
     if (design_records && design_records->services) {
         panel_hue_stop(design_records->services->bridge);
         panel_weather_stop(design_records->services->forecast);

@@ -1,3 +1,4 @@
+#include "emoji_cache.h"
 #include "media_art.h"
 #include "main_view_format.h"
 #include "panel_notifications.h"
@@ -577,7 +578,7 @@ static void fill_region_pixels(uint8_t *target, unsigned first, unsigned rows, c
             const unsigned y = image->clockwise ? area.bottom - 1 - col : area.top + col;
             const unsigned index = y * mask->width + x;
             const uint16_t color = image->texture ? image->texture[index] :
-                blend_rgb565(image->foreground, image->background, mask->alpha ? mask->alpha[index] : 0);
+                blend_rgb565(font_color(mask,index,image->foreground), image->background, mask->alpha ? mask->alpha[index] : 0);
             *target++ = color >> 8;
             *target++ = color;
         }
@@ -772,7 +773,7 @@ void display_compose_text(uint16_t *pixels, font_rect window, const text_box *bo
         uint16_t *out = pixels + (y - window.top) * stride + area.left - window.left;
         const unsigned input = (y - box->y) * mask->width + area.left - box->x;
         for (unsigned x = 0; x < area.right - area.left; ++x)
-            out[x] = blend_rgb565(box->foreground, box->background, mask->alpha ? mask->alpha[input + x] : 0);
+            out[x] = blend_rgb565(font_color(mask,input+x,box->foreground), box->background, mask->alpha ? mask->alpha[input + x] : 0);
     }
 }
 
@@ -886,7 +887,7 @@ esp_err_t display_compose_text_with_icon(uint16_t *pixels, font_rect window, tex
                 uint16_t *out = pixels + (y - window.top) * stride + ink.left - window.left;
                 const uint8_t *alpha = m->alpha + (y - job.box.y) * m->width + ink.left - job.box.x;
                 for (unsigned x = ink.left; x < ink.right; ++x, ++out, ++alpha)
-                    *out = blend_rgb565(job.box.foreground, *out, *alpha);
+                    *out = blend_rgb565(font_color(m,alpha-m->alpha,job.box.foreground), *out, *alpha);
             }
         }
         font_mask_release(&result.mask);
@@ -984,6 +985,7 @@ static int parallel_main_slot(void) {
 
 // Presents ready page frames through the SPI queue, with a serial fallback.
 esp_err_t hardware_draw_page(unsigned page, bool draw_main, bool show_sync, bool main_transition) {
+    emoji_begin_frame();
     button_display_set_painted_page(0);
     const int64_t start = esp_timer_get_time();
     const unsigned before_bytes = wire_pixel_bytes, before_windows = wire_windows;

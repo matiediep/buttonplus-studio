@@ -16,6 +16,7 @@ from aiohttp import ClientConnectorError, ClientError, ClientSession, ClientTime
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from .emoji_tile import emoji_reply
 from .media_groups import group_event
 from .value_delivery import RejectedValues, deliver_values, legacy_record, value_batches as value_batches
 from .panel_clock import has_panel_clock
@@ -169,6 +170,7 @@ class PanelTransport:
     def __init__(self, hass, data, receive):
         self.hass, self.data, self.receive = hass, data, receive
         self.pending = {}
+        self.emoji_pending = set()
         self.replies = {}
         self.locks = defaultdict(asyncio.Lock)
         self.pair_lock = asyncio.Lock()
@@ -282,6 +284,10 @@ class PanelTransport:
         if panel not in self.pending:
             if not online or restarted:
                 self.receive(panel, "probe/availability", b"online")
+            if (route == "core/emoji/get" and panel in self.data["panels"]
+                    and panel not in self.emoji_pending):
+                self.emoji_pending.add(panel)
+                self.hass.async_create_task(self._reply_emoji(panel, record, payload))
             if panel in self.data["panels"] and route in {
                 "core/media/favorite", "core/page/state", "core/sleep/state", "core/button/state", "core/button/states",
                 "core/switch-sync/state", "core/brightness/state", "core/temperature/state", "core/illuminance/state",
@@ -289,6 +295,18 @@ class PanelTransport:
             }:
                 self.receive(panel, route, payload)
         return web.json_response({"challenge": next_nonce}, headers={"Cache-Control": "no-store"})
+
+    async def _reply_emoji(self, panel, record, header):
+        """Read off the event loop and serialize with other commands to this owner."""
+        try:
+            payload = await self.hass.async_add_executor_job(emoji_reply, header)
+            async with self.lock(panel):
+                if payload and self.record(panel) is record and panel not in self.pending:
+                    await self._post_command(panel, record, "core/emoji/set", payload)
+        except (ClientError, TimeoutError, ValueError, OSError):
+            LOGGER.debug("Emoji reply unavailable, panel will retry", exc_info=True)
+        finally:
+            self.emoji_pending.discard(panel)
 
     async def actions(self, request):
         panel = request.match_info["panel"]

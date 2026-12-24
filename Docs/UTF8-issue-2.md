@@ -1,15 +1,25 @@
 # Vierbyte-tekst op Button+ en kosten van emoji
 
-[Issue 2](https://github.com/matiediep/buttonplus-studio/issues/2) beschrijft een agendatitel van 23 bytes die een compleet waardepakket blokkeerde. De voorbeeldtitel `Demo: 🎅🏻 testdata` bevat twee codepunten van vier bytes. Firmware 0.3.389 bewaart beide. Het huidige lettertype toont hiervoor twee vraagtekens.
+[Issue 2](https://github.com/matiediep/buttonplus-studio/issues/2) beschrijft een agendatitel van 23 bytes die een compleet waardepakket blokkeerde. De voorbeeldtitel `Demo: 🎅🏻 testdata` bevat twee codepunten van vier bytes. Firmware 0.3.389 bewaart beide. Die versie toont hiervoor twee vraagtekens. Vanaf 0.3.392 kan het paneel de complete combinatie in kleur tonen.
 
-## Ontwerp en herstel
+## Stap 3 in firmware 0.3.392
+
+Homey, Desktop en de native Home Assistant-integratie leveren dezelfde lokale bibliotheek van 2.284.025 bytes. De eigenaar leest per aanvraag één tegel op een vaste positie. Het paneel vraagt alleen het volgnummer van de emoji op. De omringende tekst blijft op het paneel. De bestaande versleutelde HTTP-verbinding gebruikt [twee eigen berichten](Firmware-Developer-Reference.html#emoji-tiles). Een verzoek bevat 15 bytes en het antwoord 575 bytes vóór versleuteling en HTTP.
+
+De index in flash bevat 48.877 bytes tekst en 7.926 bytes posities. De 64 tegels van 32 × 32 pixels gebruiken samen hoogstens 35 KiB PSRAM. Daar komen de administratie en de bestaande tekstmaskers bij. Een masker bewaart per getekende emoji een tijdelijke kopie van 560 bytes plus positie en verwijzing, zodat een scrollende titel geldig blijft bij vervanging van een tegel. De cache schrijft geen flash. De weergave kiest de langste volledige reeks binnen de bestaande veldgrens. Bij meer dan 64 verschillende zichtbare emoji blijven de overige tijdelijk vraagtekens.
+
+Een onderbroken aanvraag wordt opnieuw geprobeerd zolang de tegel nodig is. Het paneel controleert het ontwerp en de aanvraag bij ontvangst. Een nieuw ontwerp of een herstart leegt de cache. De hosttest controleert alle 3.963 posities, samengestelde tekens, de kleurweergave, verouderde antwoorden en vervanging. De fysieke weergave en tijden op het paneel zijn nog niet getest. De editor gebruikt de lokale emojiweergave van de browser.
+
+De bron voor versie 1 is `homey-app/lib/native/emoji-v1.bin`. Draai `python3 scripts/sync-emoji.py` om de index en de twee andere edities te reproduceren. Het bestand begint met vier u32 LE-waarden voor de zijde, het aantal reeksen, de lengte van de teksttabel en het aantal tegels. Daarna volgen per reeks twee u16 LE-waarden voor de tekstpositie en het nulgebaseerde tegelnummer, vervolgens de nulgescheiden UTF-8-reeksen met afsluitende nul en vanaf byte 64.745 de tegels. Wijzig de volgorde binnen versie 1 nooit.
+
+## Ontwerp en herstel in 0.3.389
 
 - De firmware leest UTF-8 begrensd per veld. Hetzelfde leespad geldt voor de weergave, het hoofdscherm, de knoppen, waarderegels, meldingen en livewaarden. Ongeldige UTF-8, stuurtekens en afgebroken reeksen blijven geweigerd. De veldlengtes blijven in bytes. Er zijn geen nieuwe lettertypen, buffers per teken, SQL-aanroepen of opslagmigraties.
 - Homey en Desktop passen de uitvoer van de ontwerpcompiler en livewaarden aan de doelversie aan. Home Assistant gebruikt dezelfde Desktop-compiler en een eigen Python-zender. Tot en met 0.3.388 vervangen de zenders elk vierbyte-codepunt in de schermtekst door een vraagteken. Bij gedelegeerde Home Assistant-waarden ontbreekt de paneelversie. Na een geïsoleerde 422 probeert de zender dan de oudere representatie. Zonder pakketondersteuning gebruikt hij deze direct. Verschillende sleutels met dezelfde vervanging kunnen op oude firmware samenvallen.
 - De normale route blijft één geauthenticeerd verzoek per pakket van maximaal 100 velden en 4096 bytes. De firmware past alleen een volledig geldig pakket toe. Bij HTTP 422 delen de zenders het pakket op in kleinere groepen met nieuwe verzoek-ID’s en dezelfde ontwerptoken. Een enkel fout veld vergt bij 100 waarden maximaal 14 extra verzoeken voor isolatie. Elke oorspronkelijke groep heeft ruimte voor 24 extra verzoeken. Bij veel fouten kunnen groepen onbevestigd blijven. Rechten, adres, authenticatie en controle van de ontvangstbevestiging blijven gelijk. Time-outs, fouten in bevestigingen en 403 leiden niet tot opsplitsen.
 - Alleen bevestigde waarden tellen als afgeleverd. Elke wachtrij onthoudt maximaal 100 geweigerde velden in het werkgeheugen. Een identieke waarde mag na 120 seconden weer mee met een normale update. Veranderde tekst mag direct mee. De foutmelding noemt het veld en de lengte, zonder de tekst zelf. Een nieuwe volledige synchronisatie haalt de actuele bronwaarden op. Opnieuw invoeren van de agenda is overbodig.
 
-## Onderzoek naar stap 3
+## Eerdere metingen voor stap 3
 
 De ESP-IDF 5.5.7-testbuild voor ESP32-S3 is 2.226.032 bytes groot. In een Studio-slot van 3 MiB blijft 919.696 bytes vrij vóór eventuele extra ondertekeningsgegevens. De tabel vergelijkt voorbeelden per 100 tekens op 32 × 32 pixels. Afmetingen en kleur bepalen de opslag van ongecomprimeerde beelden. Een index, uitlijning, extra code, reeksen en varianten komen erbij.
 

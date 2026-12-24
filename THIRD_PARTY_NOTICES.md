@@ -35,3 +35,10 @@ and build materials, including for GPL and LGPL components of the USB worker.
 Record the exact source revision and build instructions alongside each binary release. Check the linked source from a public session and confirm that it matches the package. Verify the notices and corresponding source for bundled components, including the USB worker and firmware.
 
 The public Desktop 0.3.391 beta includes a project source archive from revision `cf4c004eff29917d209723c5b1f6cc298bdb3fc5`. Use the named archive for this build. [Desktop 0.3.391 source archive](https://github.com/matiediep/buttonplus-studio/releases/download/desktop-v0.3.391/ButtonPlus-Studio-0.3.391-source.tar.gz)
+
+## Offline emoji tiles and firmware sequence index
+
+Studio v1 tiles are 32-pixel rasterizations of [Noto Color Emoji](https://github.com/google/fonts/tree/main/ofl/notocoloremoji)
+using HarfBuzz and Skia, quantized to 16 palette entries with Pillow. The index uses
+the fully qualified sequences in [Unicode Emoji 18.0](https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt).
+The [copyright and license notices](homey-app/lib/native/emoji-LICENSE.txt) ship with each library.

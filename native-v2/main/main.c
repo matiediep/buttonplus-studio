@@ -1,3 +1,4 @@
+#include "emoji_cache.h"
 // SPDX-License-Identifier: GPL-3.0-only
 #include "media_art.h"
 #include "favorite_cache.h"
@@ -360,7 +361,7 @@ static void supervisor(void *arg) {
         const unsigned favorite=show_page && draw_main && !pin_active && !wifi_portal &&
             !panel_incidents_active(page) ? main_views_favorite_request() : 0;
         const bool cover_changed=favorite_cache_tick(favorite,esp_timer_get_time());
-        const bool refresh_panel = cover_changed || media_art_dirty(esp_timer_get_time()) || page_transition || drawn_page != page || drawn_views != views ||
+        const bool refresh_panel = emoji_tick(esp_timer_get_time()) || cover_changed || media_art_dirty(esp_timer_get_time()) || page_transition || drawn_page != page || drawn_views != views ||
             drawn_sync != sync_pending || drawn_pin != pin_generation || drawn_incidents != incidents_generation || clock_changed || hardware_shared_values_dirty() || (draw_main && drawn_banner && !banner && !main_views_active());
         if (show_page && wifi_portal && !wifi_minis_ready)
             wifi_minis_ready = hardware_draw_wifi_setup(panel_core_has_config()) == ESP_OK;

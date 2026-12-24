@@ -1,3 +1,4 @@
+#include "emoji_cache.h"
 #include "media_art.h"
 #include "panel_notifications.h"
 #include "display_render_internal.h"
@@ -176,14 +177,25 @@ static void keep_audio_titles(unsigned active) {
     }
 }
 
-// Reuses or rasterizes a scrollable audio label.
+// Keep downloadable glyphs out of baked layers so a reply can repaint them.
+static bool has_emoji(const char *text) {
+    const uint8_t *p=(const uint8_t *)text,*end=p+strlen(text);
+    while(p<end) {
+        if(emoji_match(&p,end))return true;
+        ++p;
+    }
+    return false;
+}
+
+// Preserve scroll position while repainting a newly arrived tile.
 static const font_mask *audio_title_mask(const main_object *object, text_job *job, int64_t now) {
     const unsigned i=object->audio_title-1;
     const main_object *old=&audio_titles[i].object;
-    if (audio_titles[i].mask.alpha && old->value_id==object->value_id &&
+    const bool same=audio_titles[i].mask.alpha && old->value_id==object->value_id &&
         old->x==object->x && old->y==object->y && old->width==object->width && old->height==object->height &&
         old->font_family==object->font_family && old->size==object->size &&
-        old->text_alignment==object->text_alignment && !strcmp(old->text,object->text)) {
+        old->text_alignment==object->text_alignment && !strcmp(old->text,object->text);
+    if (same && !has_emoji(object->text)) {
         audio_titles[i].object.color=object->color;
         return &audio_titles[i].mask;
     }
@@ -194,7 +206,7 @@ static const font_mask *audio_title_mask(const main_object *object, text_job *jo
     if (result.error!=ESP_OK) return NULL;
     audio_titles[i].object=*object;
     audio_titles[i].mask=result.mask;
-    audio_titles[i].started=now;
+    if(!same)audio_titles[i].started=now;
     return &audio_titles[i].mask;
 }
 
@@ -221,7 +233,7 @@ static void tick_audio_titles(int slot) {
         const uint16_t foreground=view_color(o->color);
         for (unsigned y=0; y<height; ++y)
             for (unsigned x=0; x<o->width; ++x)
-                audio_title_pixels[y*o->width+x]=blend_rgb565(foreground,background,
+                audio_title_pixels[y*o->width+x]=blend_rgb565(scroll_color(mask,x,y+mask->ink.top,offset,foreground),background,
                     text_scroll_alpha(mask,x,y+mask->ink.top,offset));
         const text_box box={.x=o->x,.y=o->y+mask->ink.top,.width=o->width,.height=height};
         const font_mask dimensions={.width=o->width,.height=height};
@@ -264,7 +276,7 @@ static esp_err_t draw_main_text(uint16_t *frame, const main_object *object, cons
             for (unsigned y = mask->ink.top; y < mask->ink.bottom; ++y)
                 for (unsigned x = mask->ink.left; x < mask->ink.right; ++x) {
                     uint16_t *pixel = frame + (object->y + y) * MAIN_WIDTH + object->x + x;
-                    *pixel = blend_rgb565(job->box.foreground, *pixel, mask->alpha[y * mask->width + x]);
+                    *pixel = blend_rgb565(font_color(mask,y*mask->width+x,job->box.foreground), *pixel, mask->alpha[y * mask->width + x]);
                 }
         }
         font_mask_release(&result.mask);
@@ -324,7 +336,7 @@ static bool plan_static_records(const uint8_t *wire, size_t size, uint8_t page, 
         main_object object;
         uint32_t image_refs = 0;
         if (!main_view_format_read_object(&cursor, end, &object, NULL, &image_refs)) return false;
-        if (visible && main_static_add(&static_pages.plan, main_static_record(start), main_static_bounds(&object)))
+        if (visible && main_static_add(&static_pages.plan, main_static_record(start) && !has_emoji(object.text), main_static_bounds(&object)))
             static_pages.records[static_pages.planned++] = (main_static_record_span){start, cursor};
     }
     return true;
@@ -609,7 +621,7 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
                     for (unsigned y=mask->ink.top; y<mask->ink.bottom; ++y)
                         for (unsigned x=0; x<o.width; ++x) {
                             uint16_t *pixel=frame+(o.y+y)*MAIN_WIDTH+o.x+x;
-                            *pixel=blend_rgb565(color,*pixel,text_scroll_alpha(mask,x,y,offset));
+                            *pixel=blend_rgb565(scroll_color(mask,x,y,offset,color),*pixel,text_scroll_alpha(mask,x,y,offset));
                         }
                     draw_main_underline(frame, &o, color);
                     continue;

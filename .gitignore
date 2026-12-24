@@ -27,6 +27,7 @@
 !/scripts/
 /scripts/*
 !/scripts/copy-studio-library.cjs
+!/scripts/sync-emoji.py
 !/scripts/sync-documentation.cjs
 !/scripts/sync-studio-server-locales.cjs
 !/scripts/sync-firmware-backup-integrity.cjs

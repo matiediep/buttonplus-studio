@@ -108,6 +108,7 @@
       "allowToChangeInstallationDirectory": true
     },
     "asarUnpack": [
+      "vendor/studio/lib/native/emoji-v1.bin",
       "src/mcp-client.cjs",
       "src/mcp-tools.cjs",
       "vendor/esptool-native/**/*"
