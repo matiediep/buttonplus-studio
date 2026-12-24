@@ -30,8 +30,10 @@
   <button class="homey-button-primary-full" id="connect" type="submit" disabled></button>
   <p id="status" role="status" hidden><strong id="status-label"></strong><span id="status-message"></span></p>
   <p id="repair-wait" hidden><strong id="repair-wait-text"></strong></p>
+  <button type="submit" class="homey-button-secondary" id="resume-link" formnovalidate hidden></button>
 </form>
 <script>
+const retry=document.getElementById('resume-link');
 const text = key => Homey.__('studioPair.' + key);
 const form = document.getElementById('repair');
 const address = document.getElementById('address');
@@ -86,11 +88,19 @@ form.addEventListener('submit', async event => {
   wait.hidden = false;
   showStatus(text('repairChecking'));
   try {
-    let outcome = await Homey.emit('set_ip_connection', {ip, code:document.getElementById('pair-code').value});
+    retry.hidden=true;
+    const code=event.submitter===retry?'@retry':document.getElementById('pair-code').value;
+    let outcome = await Homey.emit('set_ip_connection', {ip, code});
     while (outcome.pending) {
       showStatus(text(stageLabels[outcome.stage]));
       await new Promise(resolve => setTimeout(resolve, 500));
       outcome = await Homey.emit('set_ip_status', {});
+    }
+    if(outcome.retry){
+      document.getElementById('pair-code').value='';
+      statusMessage.style.whiteSpace='pre-line';
+      retry.textContent=outcome.retry;
+      retry.hidden=false;
     }
     if (outcome.errorKey || outcome.error) {
       showStatus(outcome.errorKey ? text(outcome.errorKey) : outcome.error);

@@ -232,7 +232,7 @@ const char *mqtt_pair_status_text(void) {
     switch (atomic_load(&result)) {
         case PAIR_CHECKING: return "Checking secure connection";
         case PAIR_FAILED: return "Pairing failed. Try again.";
-        case PAIR_SAVED: return "Button+ Studio connected";
+        case PAIR_SAVED: return "Saved. Restarting...";
         default: return "Enter code / press a button to exit";
     }
 }

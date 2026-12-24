@@ -144,6 +144,7 @@ class PanelHttp {
     Object.assign(this, {save, receive, observe, acceptsAction, requireActionSourceAddress, address, port, actionPort, allowActionPortFallback});
     this.records = load() || {};
     this.pending = new Map();
+    this.retries = new Map();
     this.states = new Map();
     this.liveStates = new Map();
     this.wifiJobs = new Map();
@@ -255,28 +256,77 @@ class PanelHttp {
       .catch(error => this.observe?.(error));
   }
 
+  /** Release the temporary credential when the window closes. */
+  discardRetry(address) {
+    clearTimeout(this.retries.get(address)?.timer);
+    this.retries.delete(address);
+  }
+
+  /** Keep only identity and confirmed transport credentials, never the setup code. */
+  rememberRetry({id, mac, firmware}, record) {
+    for (const [address, entry] of this.retries)
+      if (address === record.address || entry.info.id === id) this.discardRetry(address);
+    if (this.retries.size >= 8) this.discardRetry(this.retries.keys().next().value);
+    const timer = setTimeout(() => this.discardRetry(record.address), 600000);
+    timer.unref?.();
+    this.retries.set(record.address, {info:{id, mac, firmware, state:'ready'}, record, timer});
+  }
+
+  /** Return public identity only for the existing ownership check. */
+  retryIdentity(address) {
+    const saved = this.retries.get(address);
+    if (!saved) throw new Error('Open CONFIG opnieuw en gebruik een nieuwe installatiecode.');
+    return {...saved.info};
+  }
+
+  /** Read an authenticated TCP snapshot directly, even with both callbacks blocked. */
+  async linkReport(info, record) {
+    const base = 'http://' + record.address + ':8082/buttonplus/v1/';
+    const options = {timeout:3000, size:128, redirect:'error'};
+    try {
+      const first = await this.fetch(base + 'challenge', options);
+      const next = await first.text();
+      if (!first.ok || !nonce.test(next)) return 'unknown';
+      if (Number(info.firmware.split('.').at(-1)) < 390) return 'old';
+      const body = encode(record.key, 'command', info.id, next, 'core/link/check', Buffer.from([1]));
+      const response = await this.fetch(base + 'command', {...options, method:'POST', body});
+      if (!response.ok) return 'rejected';
+      const result = await response.text();
+      if (!/^[a-f0-9]{32}\.[0-4]{3}\.[a-f0-9]{64}$/.test(result) || !result.startsWith(next) ||
+          !timingSafeEqual(signature(record.key, 'link', info.id, result.slice(0,36)), Buffer.from(result.slice(37),'hex')))
+        return 'invalid';
+      return result.slice(33,36);
+    } catch { return 'unknown'; }
+  }
+
+  /** Resume only the confirmed session after repeating the caller's ownership checks. */
   async pair({panelAddress, code, verify = () => {}}) {
     const {pairingIdentity, provisionPairing} = require('./PanelPairing');
-    const info = await pairingIdentity(panelAddress);
+    const retry = code === '@retry';
+    const info = retry ? this.retryIdentity(panelAddress) : await pairingIdentity(panelAddress);
+    const saved = retry && this.retries.get(panelAddress);
     if (info.state !== 'ready' || !/^0\.3\.(\d+)$/.test(info.firmware) ||
         Number(info.firmware.split('.').at(-1)) < 147)
       throw new Error('Open de koppelmodus op een paneel met firmware 0.3.147 of nieuwer.');
     if (this.pending.has(info.id)) throw new Error('Paneel wordt al gekoppeld via HTTP.');
     await verify(info);
     const {ACTION_BUILD} = require('./PanelActions');
-    const record = {address: panelAddress, key: randomBytes(32).toString('hex')};
+    const record = retry ? saved.record : {address: panelAddress, key: randomBytes(32).toString('hex')};
     if (Number(info.firmware.split('.').at(-1)) >= ACTION_BUILD) {
       await this.startActions();
       record.actionPort = this.actions.port;
     }
     if (this.pending.has(info.id)) throw new Error('Paneel wordt al gekoppeld via HTTP.');
+    if (retry && this.retries.get(panelAddress) !== saved)
+      throw new Error('Open CONFIG opnieuw en gebruik een nieuwe installatiecode.');
     const prior = this.states.get(info.id);
     this.states.delete(info.id);
     this.pending.set(info.id, record);
     try {
-      await provisionPairing(panelAddress, info, code, {
+      if (!retry) await provisionPairing(panelAddress, info, code, {
         http: true, host: this.address, port: this.port, token: record.key, actionPort: record.actionPort,
       });
+      if (!retry) this.rememberRetry(info, record);
       const deadline = Date.now() + 22000;
       const sleep = require('node:timers/promises').setTimeout;
       const ready = () => {
@@ -284,15 +334,21 @@ class PanelHttp {
         return status.connected && (!record.actionPort || status.actionsConnected);
       };
       while (!ready() && Date.now() < deadline) await sleep(250);
-      if (!this.status(info.id).connected) throw new Error('Geen ondertekende HTTP-melding van het paneel ontvangen.');
-      if (!ready()) throw new Error('Geen geauthenticeerde WebSocket voor knopacties ontvangen.');
+      if (!ready()) {
+        const report = await this.linkReport(info, record);
+        const status = this.status(info.id);
+        const flags = Number(status.connected).toString() + Number(status.actionsConnected);
+        if (!ready()) throw new Error(`[BP-LINK ${this.address} 0 ${this.port} ${record.actionPort || 0} ${report} ${flags}]`);
+      }
       const records = {...this.records, [info.id]: record};
       await this.save(records);
       this.records = records;
+      this.discardRetry(panelAddress);
       this.announce(info.id);
       return info;
     } catch (error) {
       if (prior) this.states.set(info.id, prior);
+      else this.states.delete(info.id);
       throw error;
     } finally {
       this.pending.delete(info.id);
@@ -309,6 +365,8 @@ class PanelHttp {
   }
 
   async remove(id) {
+    for (const [address, saved] of this.retries)
+      if (saved.info.id === id) this.discardRetry(address);
     if (!this.selected(id)) return;
     const records = {...this.records};
     delete records[id];
@@ -485,6 +543,7 @@ class PanelHttp {
   }
 
   async close() {
+    for (const address of this.retries.keys()) this.discardRetry(address);
     this.agent?.destroy();
     await this.startingActions?.catch(() => {});
     await this.actions?.close();

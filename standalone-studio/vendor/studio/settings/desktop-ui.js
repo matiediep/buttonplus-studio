@@ -399,11 +399,11 @@ document.addEventListener('click',async event=>{
   event.stopImmediatePropagation();const candidate=desktopCandidates[Number(button.dataset.desktopPair)];if(!candidate||desktopPairBusy||button.disabled)return;
   const hue=button.hasAttribute('data-hue-starter');
   if(hue?candidate!==desktopPlatformOrigin?.candidate:!$('#desktop-takeover-consent')?.checked)return;
-  const code=hue?desktopPlatformOrigin.code:$('#desktop-panel-code')?.value.trim();
+  const code=button.dataset.resumeLink?'@retry':hue?desktopPlatformOrigin.code:$('#desktop-panel-code')?.value.trim();
   desktopPairBusy=true;button.disabled=true;const label=$('#desktop-pair-result');
   label.textContent=studioT("Pairing and checking panel…");
   try{
-   if(hue||!candidate.designSize){
+   if(code!=='@retry'&&(hue||!candidate.designSize)){
     await chooseDesktopStarterHome('desktop');
     if(!button.isConnected)return;
    }
@@ -427,7 +427,9 @@ document.addEventListener('click',async event=>{
    toast(result.starterError?studioT('Ontwerp opgeslagen. Plaatsen mislukt: ⟦0⟧',{0:studioError(result.starterError)}):
     studioT(applied?'Paneel gekoppeld.':'Panel paired. You can now deploy a design.'));
   }catch(error){
-   if(hue&&desktopReturnToPlatforms()){
+   if(showPairingIssue(error,label,button,$('#desktop-panel-code'))){
+    button.disabled=false;
+   }else if(hue&&desktopReturnToPlatforms()){
     $('#desktop-pair-result').textContent=studioError(error.message);
    }else{
     label.textContent=studioError(error.message);

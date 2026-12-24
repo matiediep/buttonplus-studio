@@ -67,5 +67,116 @@
   }
   return source;
  }
- return {languages,normalize,resolve,addMessages,text,message};
+ /** Look up recovery messages in the current Studio language. */
+ function linkLabels(language){
+  return {
+ "nl": [
+  "Opnieuw verbinden",
+  "niet getest",
+  "open",
+  "geweigerd",
+  "time-out",
+  "onbekend",
+  "beveiligd verbonden",
+  "geen bevestiging",
+  "Knoppen",
+  "Controleer de Studio-integratie, firewall en bij Docker de poortkoppelingen.",
+  "Controleer de netwerkverbinding en het adres van de controller.",
+  "De poorten antwoorden. Controleer de authenticatie en Studio-logboeken.",
+  "Voor een poorttest is firmware 0.3.390 of nieuwer nodig.",
+  "Geen geldig rapport via TCP 8082. Bekijk Diagnose op het paneel.",
+  "Probeer het binnen tien minuten opnieuw zonder CONFIG."
+ ],
+ "en": [
+  "Reconnect",
+  "not tested",
+  "open",
+  "refused",
+  "timed out",
+  "unknown",
+  "authenticated",
+  "unconfirmed",
+  "Buttons",
+  "Check the Studio integration, firewall and Docker port mappings.",
+  "Check the network and controller address.",
+  "Ports respond. Check authentication and Studio logs.",
+  "Port checks require firmware 0.3.390 or later.",
+  "No valid report over TCP 8082. Check panel diagnostics.",
+  "Retry within ten minutes without CONFIG."
+ ],
+ "fr": [
+  "Se reconnecter",
+  "non testé",
+  "ouvert",
+  "refusé",
+  "délai dépassé",
+  "inconnu",
+  "authentifié",
+  "non confirmé",
+  "Boutons",
+  "Vérifiez Studio, le pare-feu et les ports Docker.",
+  "Vérifiez le réseau et l’adresse du contrôleur.",
+  "Ports ouverts. Vérifiez l’authentification et les journaux Studio.",
+  "Le test exige le firmware 0.3.390 ou supérieur.",
+  "Aucun rapport valide sur TCP 8082. Consultez le diagnostic du panneau.",
+  "Réessayez dans les dix minutes sans CONFIG."
+ ],
+ "de": [
+  "Erneut verbinden",
+  "nicht geprüft",
+  "offen",
+  "abgelehnt",
+  "Zeitüberschreitung",
+  "unbekannt",
+  "authentifiziert",
+  "unbestätigt",
+  "Tasten",
+  "Studio-Integration, Firewall und Docker-Portfreigaben prüfen.",
+  "Netzwerk und Controller-Adresse prüfen.",
+  "Ports erreichbar. Authentifizierung und Studio-Protokolle prüfen.",
+  "Porttest ab Firmware 0.3.390 verfügbar.",
+  "Kein gültiger Bericht über TCP 8082. Diagnose am Panel prüfen.",
+  "Innerhalb von zehn Minuten ohne CONFIG erneut versuchen."
+ ],
+ "es": [
+  "Volver a conectar",
+  "sin probar",
+  "abierto",
+  "rechazado",
+  "tiempo agotado",
+  "desconocido",
+  "autenticado",
+  "sin confirmar",
+  "Botones",
+  "Comprueba Studio, el cortafuegos y los puertos de Docker.",
+  "Comprueba la red y la dirección del controlador.",
+  "Puertos abiertos. Comprueba la autenticación y los registros de Studio.",
+  "La prueba requiere firmware 0.3.390 o posterior.",
+  "Sin informe válido por TCP 8082. Consulta el diagnóstico del panel.",
+  "Vuelve a intentarlo en diez minutos sin CONFIG."
+ ]
+}[normalize(language)];
+ }
+ /** Identify confirmed sessions in discovery without exposing credentials. */
+ function retryLabel(language){return linkLabels(language)[0];}
+ /** Format only validated observations. A TCP handshake does not authenticate Studio. */
+ function pairingIssue(message,language){
+  const match=/\[BP-LINK ([\d.]{7,15}) (\d{1,5}) (\d{1,5}) (\d{1,5}) ([0-4]{3}|old|unknown|invalid|rejected) ([01]{2})\]/.exec(message);
+  if(!match)return null;
+  const [,host,web,http,actions,report,flags]=match;
+  const labels=linkLabels(language);
+  const measured=/^[0-4]{3}$/.test(report);
+  const lines=[host];
+  for(const [index,port] of [web,http,actions].entries()){
+   if(port==='0')continue;
+   const state=measured?labels[1+Number(report[index])]:labels[1];
+   const auth=index?' · '+labels[flags[index-1]==='1'?6:7]:'';
+   lines.push([ 'Web','HTTP',labels[8] ][index]+' TCP '+port+' — '+state+auth);
+  }
+  const both=report[1]==='1'&&(actions==='0'||report[2]==='1');
+  const partial=report.includes('1')||flags.includes('1');
+  lines.push(labels[report==='old'?12:!measured?13:both?11:partial?9:10],labels[14]);
+  return {message:lines.join('\n'),retry:labels[0]};
+ }
+ return {languages,normalize,resolve,addMessages,text,message,pairingIssue,retryLabel};
 });
