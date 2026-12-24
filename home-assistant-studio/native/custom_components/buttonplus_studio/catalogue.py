@@ -8,7 +8,7 @@ from homeassistant.components.climate.const import ClimateEntityFeature
 from homeassistant.components.cover.const import CoverEntityFeature
 from homeassistant.components.media_player.const import MediaPlayerEntityFeature
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.helpers import area_registry, device_registry, entity_registry, floor_registry
+from homeassistant.helpers import area_registry, device_registry, entity_registry, floor_registry, label_registry
 
 from . import light_scenes
 
@@ -379,6 +379,38 @@ class DeviceCatalogue:
                       if str(values["lamp_color"]["value"]).startswith("#")), "on" if lit else "off" if known else None)
         caps.append({"id": "lamp_color", "title": "Actuele lampkleur", "type": "string", "getable": True, "setable": False, "value": color})
         return {"id": LIGHT_ROOM_PREFIX + area, "name": item.name if item else area, "capabilities": caps}
+
+    def add_picker_filters(self, devices):
+        """Attach metadata once per eligible entity, exclusively for editor choices."""
+        labels = label_registry.async_get(self.hass)
+        for device in devices:
+            if not device["id"].startswith((DEVICE_PREFIX, ENTITY_PREFIX)):
+                continue
+            filters = {}
+            for cap in device["capabilities"]:
+                entity_id = cap["id"].partition(".")[2]
+                if entity_id in filters:
+                    continue
+                state = self.hass.states.get(entity_id)
+                if state is None:
+                    continue
+                info = filters[entity_id] = {}
+                if state.state == STATE_UNAVAILABLE:
+                    info["unavailable"] = True
+                if state.domain == "binary_sensor" and (kind := state.attributes.get("device_class")):
+                    info["binaryClass"] = kind
+                entry = self.entities.async_get(entity_id)
+                if not entry:
+                    continue
+                info["integration"] = entry.platform
+                if entry.entity_category:
+                    info["category"] = entry.entity_category.value
+                parent = self.devices.async_get(entry.device_id) if entry.device_id else None
+                ids = entry.labels | parent.labels if parent else entry.labels
+                if ids:
+                    info["labels"] = sorted({label.name for key in ids if (label := labels.async_get_label(key))})
+            if filters:
+                device["entityFilters"] = filters
 
     def action_devices(self, kind):
         """Keep writable targets and zones, including numeric defaults and room controls."""
