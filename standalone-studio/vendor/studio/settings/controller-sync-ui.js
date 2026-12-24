@@ -5,7 +5,7 @@ api=function(method,path,body){
  return controllerApi(method,path,body);
 };
 const versionedPanelFirmwareLabel=panelFirmwareLabel;
-panelFirmwareLabel=function(id){const version=configuration?.panels?.find(p=>p.id===id)?.configurationRevision;return versionedPanelFirmwareLabel(id)+(version?' · configuratie '+esc(version):'');};
+panelFirmwareLabel=function(id){const version=configuration?.panels?.find(p=>p.id===id)?.configurationRevision;return versionedPanelFirmwareLabel(id)+(version?' · '+esc(studioT('configuratie ⟦0⟧',{0:version})):'');};
 // Preserve Homey-specific editor behavior before Desktop supplies its independent adapters.
 const controllerEditor={studioT,render,valueSourceEditor,panelSettingsView,showPanelPublishDialog,panelFirmwareLabel,mqttConfigurationView,configurationView,firmwareConfigurationView,managementConfigurationView,panelPublicationControl,buttonActionModes:[...buttonActionModes]};
 
@@ -194,6 +194,6 @@ studioPoll(async()=>{
  controllerRefreshBusy=true;
  try{if(await refreshControllerValues()===false||desktopHomey||catalog.homey===false)return;const result=await api('GET',catalog.revisionOnly?'/studio/revision':'/studio/status');if(!studioVisible())return;if(result.syncRevision&&result.syncRevision!==controllerRevision){
   if(!editor&&!$('#modal').open&&!$('#design-conflict')?.open&&designRevision===lastSavedRevision)await boot();
-  else toast("Setup changed elsewhere. Your draft is safe. Reload Studio for the latest version.");
+  else toast(studioT('De configuratie is elders gewijzigd. Je concept blijft behouden. Open Studio opnieuw voor de nieuwste versie.'));
  }}catch{/* Reconnect is checked on the next poll. */}finally{controllerRefreshBusy=false;}
 },5000);

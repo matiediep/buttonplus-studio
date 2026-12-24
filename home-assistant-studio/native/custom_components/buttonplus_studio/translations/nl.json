@@ -177,7 +177,8 @@
           "name": "Koptekst"
         },
         "codes": {
-          "name": "Pincodes"
+          "name": "Pincodes",
+          "description": "Geef één pincode of een lijst met maximaal acht tekenreeksen of objecten met code en name. Elke pincode heeft drie tot zes cijfers."
         },
         "seconds": {
           "name": "Seconden"

@@ -41,7 +41,7 @@ document.addEventListener('click',async event=>{
  }catch(error){toast(error.message);}finally{if(usbSetup)button.disabled=false;}
 },true);
 const versionedPanelFirmwareLabel=panelFirmwareLabel;
-panelFirmwareLabel=function(id){const version=configuration?.panels?.find(p=>p.id===id)?.configurationRevision;return versionedPanelFirmwareLabel(id)+(version?' · configuratie '+version:'');};
+panelFirmwareLabel=function(id){const version=configuration?.panels?.find(p=>p.id===id)?.configurationRevision;return versionedPanelFirmwareLabel(id)+(version?' · '+esc(studioT('configuratie ⟦0⟧',{0:version})):'');};
 // Preserve Homey-specific editor behavior before Desktop supplies its independent adapters.
 const controllerEditor={studioT,render,valueSourceEditor,panelSettingsView,showPanelPublishDialog,panelFirmwareLabel,mqttConfigurationView,configurationView,firmwareConfigurationView,managementConfigurationView,panelPublicationControl,buttonActionModes:[...buttonActionModes]};
 
@@ -234,7 +234,7 @@ studioPoll(async()=>{
   homeyStudioConnected=true;
   if(result.syncRevision&&result.syncRevision!==controllerRevision){
    if(!editor&&!$('#modal').open&&!$('#design-conflict')?.open&&designRevision===lastSavedRevision)await boot();
-   else toast('De configuratie is elders gewijzigd. Je concept blijft behouden; open Studio opnieuw voor de nieuwste versie.');
+   else toast(studioT('De configuratie is elders gewijzigd. Je concept blijft behouden. Open Studio opnieuw voor de nieuwste versie.'));
   }
  }catch{
   homeyStudioConnected=false;

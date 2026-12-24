@@ -17,4 +17,24 @@ if [ -n "$sensitive_paths" ]; then
     exit 1
 fi
 
-exec "$hook_dir/scan-secrets" git --staged .
+"$hook_dir/scan-secrets" git --staged .
+
+# Check only staged editor sources, even when a file is partially staged.
+translation_test=homey-app/tests/studio-translations.test.js
+if git cat-file -e ":$translation_test" 2>/dev/null; then
+    set -- "$translation_test" 'homey-app/locales/*.json' \
+        'home-assistant-studio/native/custom_components/buttonplus_studio/translations/*.json' \
+        'home-assistant-studio/native/frontend/*.js' home-assistant-studio/buttonplus_studio/ha-editor.js
+    for editor in homey-app/settings standalone-studio/vendor/studio/settings; do
+        set -- "$@" "$editor/*.js" "$editor/backup-download.html" "$editor/studio-server-locales/*.json"
+    done
+    if ! git diff --cached --quiet -- "$@"; then
+        staged=$(mktemp -d "${TMPDIR:-/tmp}/studio-translations.XXXXXXXX")
+        trap 'rm -rf "$staged"' EXIT
+        git ls-files --cached -z -- "$@" | git checkout-index --prefix="$staged/" --stdin -z
+        # Linked worktrees can use the development dependencies of the primary checkout.
+        common=$(git rev-parse --path-format=absolute --git-common-dir)
+        NODE_PATH="$repo_root/homey-app/node_modules:$(dirname "$common")/homey-app/node_modules" \
+            node --test "$staged/$translation_test"
+    fi
+fi
