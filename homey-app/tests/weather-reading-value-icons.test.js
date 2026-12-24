@@ -1,20 +1,22 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),vm=require('node:vm'),{createRequire}=require('node:module');
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),vm=require('node:vm');
 for(const base of ['..','../../standalone-studio/vendor/studio']){
  const directory=path.resolve(__dirname,base),Icons=require(directory+'/settings/icon-library');
  const state=elements=>({version:1,screens:[{id:'s',name:'Reading',elements}],modules:[],panels:[{id:'p',name:'Panel',count:1,pages:[{id:'pg',name:'Reading',screen:'s',modules:[],enabled:true}]}]});
  const scale={stops:[{value:0,color:'#FF0000'},{value:10,color:'#00FF00'}]};
- test(base+' coloured value icons keep their palette independently of numeric colour scales',async()=>{
-  const filename=directory+'/lib/native/CompileDesign.js',local=createRequire(filename),captured=[],buttonViews=[];
-  const context={Buffer,module:{exports:{}},__dirname:path.dirname(filename),require:id=>id==='./encode-views'?{...local(id),encodeMain(page,view,...args){captured.push(view);return local(id).encodeMain(page,view,...args);},encodeButtons(...args){buttonViews.push(...args);return local(id).encodeButtons(...args);}}:local(id)};
-  vm.runInNewContext(fs.readFileSync(filename,'utf8'),context,{filename});
+ test(base+' coloured value icons keep their palette independently of numeric colour scales',async t=>{
+  // Observe the actual encoder inputs after firmware-specific text handling.
+  const encoder=require(directory+'/lib/native/encode-views');
+  const main=t.mock.method(encoder,'encodeMain');
+  const buttons=t.mock.method(encoder,'encodeButtons');
+  const {compileDesign}=require(directory+'/lib/native/CompileDesign');
   const data=state([{type:'value',source:'station|uv',valueIcon:'weather-uv-index',color:'#FF00FF',colorScale:scale,width:40,x:0,y:0},{type:'value',source:'station|wind',valueIcon:'wind',color:'#FF00FF',colorScale:scale,width:40,x:50,y:0}]);
   data.modules=[{id:'m',name:'Wind',actions:['none','none'],measurements:[{source:'station|wind',valueIcon:'weather-wind-speed',colorScale:scale,unit:'Bft',decimals:0},null]}];data.panels[0].pages[0].modules=['m'];
   const hardware=firmware=>({info:{firmware,connectors:[{id:0,type:2},{id:1,type:1}]}});
-  await assert.rejects(context.module.exports.compileDesign(data,'p',hardware('0.3.128')),/0\.3\.129/);
-  await context.module.exports.compileDesign(data,'p',hardware('0.3.129'));
-  const objects=captured.flatMap(v=>v.objects),coloured=objects.find(o=>o.type==='icon'&&o.icon==='weather-uv-index'),mono=objects.find(o=>o.type==='icon'&&o.icon==='wind');
-  assert.equal(coloured.color,'#FFFFFF');assert.equal(coloured.colorScale,undefined);assert.equal(mono.color,'#FF00FF');assert(mono.colorScale);assert(objects.some(o=>o.type==='text'&&o.colorScale));assert(buttonViews.length>0);
+  await assert.rejects(compileDesign(data,'p',hardware('0.3.128')),/0\.3\.129/);
+  await compileDesign(data,'p',hardware('0.3.129'));
+  const objects=main.mock.calls.flatMap(call=>call.arguments[1].objects),coloured=objects.find(o=>o.type==='icon'&&o.icon==='weather-uv-index'),mono=objects.find(o=>o.type==='icon'&&o.icon==='wind');
+  assert.equal(coloured.color,'#FFFFFF');assert.equal(coloured.colorScale,undefined);assert.equal(mono.color,'#FF00FF');assert(mono.colorScale);assert(objects.some(o=>o.type==='text'&&o.colorScale));assert(buttons.mock.callCount()>0);
  });
  test(base+' previews render coloured artwork and retain masks for monochrome value icons',()=>{
   const context={IconLibrary:Icons,document:{addEventListener(){}},esc:s=>String(s)};vm.createContext(context);vm.runInContext(fs.readFileSync(directory+'/settings/value-color-scale-ui.js','utf8'),context);
