@@ -12,7 +12,7 @@ static display_diff *display_cache[HARDWARE_SLOT_COUNT][2];
 static uint16_t diff_pixel(void *context, unsigned x, unsigned y) {
     const diff_patch *p=context;
     const unsigned i=(y-p->box->y)*p->mask->width+x-p->box->x;
-    return p->texture ? p->texture[i] : blend_rgb565(p->box->foreground,p->box->background,
+    return p->texture ? p->texture[i] : blend_rgb565(font_color(p->mask,i,p->box->foreground),p->box->background,
                                                    p->mask->alpha ? p->mask->alpha[i] : 0);
 }
 

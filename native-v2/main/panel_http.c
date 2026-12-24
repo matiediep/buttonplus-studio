@@ -1,3 +1,4 @@
+#include "emoji_cache.h"
 #include "media_art.h"
 #include "favorite_cache.h"
 #include "panel_notifications.h"
@@ -878,6 +879,7 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
     *separator = 0;
     if (delegated && strcmp(message + 33, "firmware/request")) return reply(req, "404 Not Found", "");
     const bool owner = !control && !live && !delegated;
+    const bool emoji = owner && !strcmp(message + 33, "core/emoji/set");
     const bool link_check = owner && !strcmp(message + 33, "core/link/check");
     const bool configure_control = owner && !strcmp(message + 33, "core/control/grant");
     const bool configure_firmware = owner && !strcmp(message + 33, "core/firmware/grant");
@@ -890,13 +892,14 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
     const bool artwork = (live || owner) && !strcmp(message + 33,"core/media/frame");
     const bool value_batch = artwork || !strcmp(message + 33, "core/values/batch");
     if (control ? !panel_control_allowed(message + 33) : live ? !shared_value && !value_batch :
-        !link_check && !configure_control && !configure_live && !configure_wifi && !configure_ethernet && !configure_firmware && !value_batch &&
+        !emoji && !link_check && !configure_control && !configure_live && !configure_wifi && !configure_ethernet && !configure_firmware && !value_batch &&
         !panel_http_incidents_accepts(message + 33) && strcmp(message + 33, PANEL_NOTIFICATION_COMMAND) &&
         !panel_pin_command(message + 33) &&
         (!strcmp(message + 33, "core/live/value") || !mqtt_probe_accepts_http_path(message + 33)))
         return reply(req, "404 Not Found", "");
     const size_t sealed_size = hex_length / 2;
     const size_t payload_size = sealed_size - HTTP_IV_BYTES - HTTP_TAG_BYTES;
+    if (emoji && payload_size != EMOJI_HEADER + EMOJI_TILE) return reply(req, "422 Unprocessable Content", "");
     uint8_t *sealed = (uint8_t *)separator + 1;
     if (!hex_decode(sealed, (const char *)sealed, sealed_size))
         return reply(req, "400 Bad Request", "");
@@ -1026,7 +1029,9 @@ size_t panel_http_receive(char path[49], void *data, size_t capacity) {
     if (!panel_http_ready() || xQueueReceive(incoming, &item, 0) != pdPASS) return 0;
     const bool current = !item->design_token || (item->design_token == panel_design_token() &&
         item->live_generation == atomic_load(&live_generation));
-    const size_t size = current && item->size <= capacity ? item->size : 0;
+    const bool emoji = !strcmp(item->path, "core/emoji/set");
+    if (current && emoji) emoji_install(item->bytes,item->size);
+    const size_t size = current && !emoji && item->size <= capacity ? item->size : 0;
     if (size) {
         strcpy(path, item->path);
         memcpy(data, item->bytes, size);

@@ -35,7 +35,7 @@ const bulkErrors = {
   invalid_firmware_package: 'Het paneel accepteert dit firmwarepakket niet.',
 };
 const messages = new Set([
-  'core/media/favorite', 'core/notifications/state',
+  'core/emoji/get', 'core/media/favorite', 'core/notifications/state',
   'probe/config/result', 'probe/info/result', 'probe/availability',
   'core/config/state', 'core/config/ack', 'core/page/state',
   'core/hardware/state', 'core/button/event', 'core/views/ack',
@@ -54,6 +54,7 @@ const messages = new Set([
   'core/wifi/networks', 'core/wifi/status', 'core/network/address', 'core/incidents/dismiss', 'core/incidents/state', 'core/incidents/permanent/state', 'core/pin/ack', 'core/pin/result',
 ]);
 const commands = new Set([
+  'core/emoji/set',
   'core/notifications/set',
   'probe/config/get', 'probe/config/set', 'probe/info/get',
   'core/config/get', 'core/config/set', 'core/page/set',
@@ -146,6 +147,7 @@ class PanelHttp {
     Object.assign(this, {save, receive, observe, acceptsAction, requireActionSourceAddress, address, port, actionPort, allowActionPortFallback});
     this.records = load() || {};
     this.pending = new Map();
+    this.emojiPending = new Set();
     this.retries = new Map();
     this.states = new Map();
     this.liveStates = new Map();
@@ -253,7 +255,25 @@ class PanelHttp {
     this.deliver(id, 'probe/availability', Buffer.from('online'));
   }
 
+  // Acknowledge the event immediately and queue at most one reply per paired panel.
+  async replyEmoji(id, bytes) {
+    const record = this.records[id];
+    if (!record || this.emojiPending.has(id)) return;
+    this.emojiPending.add(id);
+    try {
+      const payload = await require('./EmojiTile').emojiReply(bytes);
+      if (payload && this.records[id] === record && !this.pending.has(id))
+        await this.send(id, 'core/emoji/set', payload);
+    } finally {
+      this.emojiPending.delete(id);
+    }
+  }
+
   deliver(id, route, bytes) {
+    if (route === 'core/emoji/get') {
+      this.replyEmoji(id, bytes).catch(error => this.observe?.(error));
+      return;
+    }
     Promise.resolve().then(() => this.receive('buttonplus/' + id + '/' + route, bytes, false))
       .catch(error => this.observe?.(error));
   }

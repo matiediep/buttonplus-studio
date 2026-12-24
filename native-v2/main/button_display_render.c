@@ -124,7 +124,7 @@ static esp_err_t compose_free_view(uint16_t *pixels, font_rect window, const but
             uint16_t *out = pixels + (y - window.top) * stride + ink.left - window.left;
             const uint8_t *alpha = mask->alpha + (y - object.y) * mask->width + ink.left - object.x;
             for (unsigned x = ink.left; x < ink.right; ++x, ++out, ++alpha)
-                *out = blend_rgb565(job.box.foreground, *out, *alpha);
+                *out = blend_rgb565(font_color(mask,alpha-mask->alpha,job.box.foreground), *out, *alpha);
         }
         font_mask_release(&result.mask);
     }

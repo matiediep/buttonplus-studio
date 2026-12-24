@@ -1,3 +1,4 @@
+#include "emoji_cache.h"
 #include "display_utf8.h"
 #include "font_fit.h"
 
@@ -123,7 +124,12 @@ static bounds measure(const stbtt_fontinfo *font, const glyph *glyphs, unsigned 
         bounds b;
         const uint8_t *record = use_hints ? hinted_glyph(font->data, size, glyphs[i].index) : NULL;
         const int x = glyph_origin(font, &glyphs[i], scale, record, &previous_error);
-        if (record) {
+        if (glyphs[i].index<0) {
+            b.left=0;
+            b.right=(int)size;
+            b.top=-(int)(size*4/5);
+            b.bottom=b.top+(int)size;
+        } else if (record) {
             b.left = (int8_t)record[0];
             b.top = (int8_t)record[1];
             b.right = b.left + record[2];
@@ -161,12 +167,20 @@ static int collect_glyphs(const stbtt_fontinfo *font,const char *text,glyph glyp
     const unsigned char *p = (const unsigned char *)text;
     const unsigned char *end = p + strlen(text);
     while (p < end && count < MAX_TEXT_GLYPHS) {
+        unsigned id=emoji_match(&p,end);
+        if(id) {
+            int ascent,descent;
+            stbtt_GetFontVMetrics(font,&ascent,&descent,NULL);
+            glyphs[count++]=(glyph){-(int)id,pen};
+            pen+=ascent-descent;
+            continue;
+        }
         int cp = display_next(&p, end);
         if (cp < 0) return -1;
         // The bundled format-4 fonts cover only the BMP. Never truncate a scalar to 16 bits.
         int index = cp <= 0xffff ? stbtt_FindGlyphIndex(font, cp) : 0;
         if (!index) index = stbtt_FindGlyphIndex(font, '?');
-        if (count) pen += stbtt_GetGlyphKernAdvance(font, glyphs[count - 1].index, index);
+        if (count && glyphs[count-1].index>=0) pen += stbtt_GetGlyphKernAdvance(font, glyphs[count - 1].index, index);
         glyphs[count++] = (glyph){index, pen};
         int advance;
         stbtt_GetGlyphHMetrics(font, index, &advance, NULL);
@@ -181,6 +195,26 @@ static int block_top(int space, font_alignment alignment) {
     if (space > 0 && (alignment & FONT_ALIGN_TOP)) return 0;
     if (space > 0 && (alignment & FONT_ALIGN_BOTTOM)) return space;
     return space / 2;
+}
+
+// Transfer ownership into the final fitted mask without duplicating tile buffers.
+static void move_colors(font_mask *dst,font_mask *src,unsigned y) {
+    while(src->colors) {
+        font_tile *t=src->colors;
+        src->colors=t->next;
+        t->y+=(int)y;
+        t->next=dst->colors;
+        dst->colors=t;
+    }
+}
+
+// Release transient snapshots, including partially composed masks on allocation failure.
+static void free_colors(font_tile *colors) {
+    while(colors) {
+        font_tile *next=colors->next;
+        font_free(colors,NULL);
+        colors=next;
+    }
 }
 
 static int render(font_mask *mask, const unsigned char *ttf, const char *text,
@@ -255,15 +289,40 @@ static int render(font_mask *mask, const unsigned char *ttf, const char *text,
             if(top+fit.bottom>(int)height)top=(int)height-fit.bottom;
         }
     }
+    font_tile *colors=NULL;
     font_rect ink = {0};
     float previous_error = 0;
     for (unsigned i = 0; i < (unsigned)count; ++i) {
         const uint8_t *record = fixed_baseline ? NULL : hinted_glyph(ttf, size, glyphs[i].index);
         const int origin = glyph_origin(&font, &glyphs[i], scale, record, &previous_error);
-        if ((i < 16 && ((hidden_glyphs >> i) & 1u)) || stbtt_IsGlyphEmpty(&font, glyphs[i].index)) continue;
+        if (i<16 && ((hidden_glyphs>>i)&1u))continue;
+        const uint8_t *tile=NULL;
+        if(glyphs[i].index<0) {
+            if(left+origin>=(int)width || left+origin+(int)size<=0)continue;
+            tile=emoji_lookup(-glyphs[i].index);
+            if(tile) {
+                font_tile *t=font_alloc(sizeof(*t),&memory);
+                if(t) {
+                    t->x=left+origin;
+                    t->y=top-(int)(size*4/5);
+                    t->edge=(int)size;
+                    t->next=colors;
+                    memcpy(t->bytes,tile,sizeof t->bytes);
+                    colors=t;
+                } else {
+                    memory.failed=false;
+                    tile=NULL;
+                }
+            }
+            if(!tile)glyphs[i].index=stbtt_FindGlyphIndex(&font,'?');
+        }
+        if(!tile && stbtt_IsGlyphEmpty(&font,glyphs[i].index))continue;
         int w = 0, h = 0, x = 0, y = 0;
         uint8_t *bitmap = NULL;
-        if (record) {
+        if(tile) {
+            w=h=(int)size;
+            y=-(int)(size*4/5);
+        } else if (record) {
             x = (int8_t)record[0];
             y = (int8_t)record[1];
             w = record[2];
@@ -273,10 +332,11 @@ static int render(font_mask *mask, const unsigned char *ttf, const char *text,
         }
         if (memory.failed) {
             font_free(bitmap, &memory);
+            free_colors(colors);
             font_free(alpha, &memory);
             return -1;
         }
-        if (!bitmap && !record) continue;
+        if (!tile && !bitmap && !record) continue;
         x += left + origin;
         y += top;
         const int x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y;
@@ -289,6 +349,11 @@ static int render(font_mask *mask, const unsigned char *ttf, const char *text,
                 uint8_t *dst = alpha + row * width + x0;
                 for (int col = 0; col < x1 - x0; ++col) {
                     const int column = x0 - x + col;
+                    if(tile) {
+                        unsigned index=font_palette_index(tile,column,row-y,w);
+                        if(tile[32+index]>dst[col])dst[col]=tile[32+index];
+                        continue;
+                    }
                     const unsigned pixel = (row - y) * w + column;
                     const uint8_t coverage = record ? hinted_coverage(record, pixel) * 17 : bitmap[pixel];
                     if (coverage > dst[col]) dst[col] = coverage;
@@ -297,7 +362,7 @@ static int render(font_mask *mask, const unsigned char *ttf, const char *text,
         }
         font_free(bitmap, &memory);
     }
-    *mask = (font_mask){width, height, size, alpha, memory.peak, ink};
+    *mask = (font_mask){width, height, size, alpha, memory.peak, ink,colors};
     return 0;
 }
 
@@ -333,6 +398,8 @@ int font_fit_render_clock(font_mask *mask, const unsigned char *ttf, const char 
 }
 
 void font_mask_release(font_mask *mask) {
+    free_colors(mask->colors);
+    mask->colors=NULL;
     font_free(mask->alpha, NULL);
     mask->alpha = NULL;
 }
@@ -362,10 +429,22 @@ static int render_one_label(font_mask *mask,const unsigned char *ttf,const char 
     if(alpha) {
         memcpy(alpha,line.alpha,width*line.height);
         memset(alpha+width*line.height,0,width*(height-line.height));
-        *mask=(font_mask){width,height,line.pixel_height,alpha,memory.peak+line.peak_bytes,line.ink};
+        *mask=(font_mask){width,height,line.pixel_height,alpha,memory.peak+line.peak_bytes,line.ink,NULL};
+        move_colors(mask,&line,0);
     }
     font_mask_release(&line);
     return alpha ? 0 : -1;
+}
+
+// Move to the first complete character or emoji ending at or after the target.
+static size_t boundary_at(const char *text,size_t length,size_t target,bool before) {
+    const uint8_t *base=(const uint8_t *)text,*p=base;
+    while((size_t)(p-base)<target) {
+        size_t last=p-base;
+        if(!emoji_match(&p,base+length) && display_next(&p,base+length)<0)++p;
+        if(before && (size_t)(p-base)>target)return last;
+    }
+    return p-base;
 }
 
 static void truncate_label(char out[MAX_TEXT_GLYPHS+sizeof("…")],const stbtt_fontinfo *font,
@@ -383,7 +462,7 @@ static void truncate_label(char out[MAX_TEXT_GLYPHS+sizeof("…")],const stbtt_f
     }
     end=strlen(text);
     while(end) {
-        do {--end;} while(end && ((unsigned char)text[end]&0xc0)==0x80);
+        end=boundary_at(text,end,end-1,true);
         memcpy(out,text,end);
         memcpy(out+end,"…",sizeof("…"));
         if(line_fits(font,out,width,size))return;
@@ -410,7 +489,8 @@ static int render_two_lines(font_mask *mask,const unsigned char *ttf,const char 
     for(;size>=minimum;--size) {
         size_t fitting=0,boundary=0;
         for(size_t end=1;end<length;++end) {
-            if(((unsigned char)text[end]&0xc0)==0x80)continue;
+            end=boundary_at(text,length,end,false);
+            if(end==length)break;
             memcpy(first,text,end);
             first[end]=0;
             if(!line_fits(&font,first,available,size))break;
@@ -446,7 +526,9 @@ static int render_two_lines(font_mask *mask,const unsigned char *ttf,const char 
         font_rect ink=bottom.ink;
         if(ink.top!=ink.bottom) { ink.top+=row; ink.bottom+=row; }
         *mask=(font_mask){width,height,top.pixel_height,alpha,
-                          memory.peak+top.peak_bytes+bottom.peak_bytes,font_rect_union(top.ink,ink)};
+                          memory.peak+top.peak_bytes+bottom.peak_bytes,font_rect_union(top.ink,ink),NULL};
+        move_colors(mask,&top,0);
+        move_colors(mask,&bottom,row);
     }
     font_mask_release(&top);
     font_mask_release(&bottom);
@@ -491,12 +573,12 @@ static size_t fitting_prefix(const stbtt_fontinfo *font,const char *text,size_t 
     size_t low=0,high=length;
     while(low<high) {
         size_t mid=(low+high+1)/2;
-        while(mid<length && ((unsigned char)text[mid]&0xc0)==0x80)++mid;
+        mid=boundary_at(text,length,mid,false);
         memcpy(out,text,mid);
         strcpy(out+mid,dots?"…":"");
         if(fits_row(font,out,width,size))low=mid;
         else high=mid-1;
-        while(high && high<length && ((unsigned char)text[high]&0xc0)==0x80)--high;
+        high=boundary_at(text,length,high,true);
     }
     return low;
 }
@@ -578,7 +660,7 @@ int font_fit_layout(font_mask *mask,const unsigned char *ttf,const char *text,un
     uint8_t *alpha=font_alloc(width*height,&memory);
     if(!alpha)return -1;
     memset(alpha,0,width*height);
-    *mask=(font_mask){width,height,size,alpha,memory.peak,{0}};
+    *mask=(font_mask){width,height,size,alpha,memory.peak,{0},NULL};
     unsigned y=block_top((int)height-(int)(size*rows.count),alignment);
     for(unsigned i=0;i<rows.count;++i,y+=size) {
         const size_t n=rows.length[i];
@@ -591,12 +673,14 @@ int font_fit_layout(font_mask *mask,const unsigned char *ttf,const char *text,un
             return -1;
         }
         memcpy(alpha+y*width,line.alpha,width*size);
+        if(mask->peak_bytes<memory.live+line.peak_bytes)mask->peak_bytes=memory.live+line.peak_bytes;
+        for(font_tile *t=line.colors;t;t=t->next)memory.live+=sizeof(*t)+sizeof(allocation_header);
+        move_colors(mask,&line,y);
         if(line.ink.bottom>line.ink.top) {
             line.ink.top+=y;
             line.ink.bottom+=y;
             mask->ink=font_rect_union(mask->ink,line.ink);
         }
-        if(mask->peak_bytes<memory.peak+line.peak_bytes)mask->peak_bytes=memory.peak+line.peak_bytes;
         font_mask_release(&line);
     }
     return 0;

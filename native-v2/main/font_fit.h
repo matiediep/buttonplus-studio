@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include "emoji_cache.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -22,7 +23,37 @@ typedef struct {
     uint8_t *alpha;
     size_t peak_bytes;
     font_rect ink;
+    struct font_tile *colors;
 } font_mask;
+
+// A retained scrolling mask must survive eviction. Store packed tiles only at glyph locations.
+typedef struct font_tile {
+    struct font_tile *next;
+    int x,y,edge;
+    uint8_t bytes[EMOJI_TILE];
+} font_tile;
+
+// Sample the same nearest-neighbour pixel for coverage and color.
+static inline unsigned font_palette_index(const uint8_t *tile,unsigned x,unsigned y,unsigned edge) {
+    unsigned pos=(y*32/edge)*32+x*32/edge;
+    return (tile[48+pos/2]>>(pos%2?0:4))&15;
+}
+
+// Resolve a colored pixel only when its coverage won over the surrounding text.
+static inline uint16_t font_tile_color(const font_mask *mask,size_t i,uint16_t foreground) {
+    int x=i%mask->width,y=i/mask->width;
+    for(font_tile *t=mask->colors;t;t=t->next) {
+        if(x<t->x || x>=t->x+t->edge || y<t->y || y>=t->y+t->edge)continue;
+        unsigned index=font_palette_index(t->bytes,x-t->x,y-t->y,t->edge);
+        if(t->bytes[32+index]==mask->alpha[i])return t->bytes[index*2]|t->bytes[index*2+1]<<8;
+    }
+    return foreground;
+}
+
+// Plain ink follows the current theme. Only emoji carry their own RGB565 values.
+static inline uint16_t font_color(const font_mask *mask,size_t i,uint16_t foreground) {
+    return mask->colors && mask->alpha[i] ? font_tile_color(mask,i,foreground) : foreground;
+}
 
 // Set once, before the display workers start. The caller retains both buffers.
 void font_fit_use_hints(const unsigned char *ttf, const uint8_t *data, size_t bytes);
