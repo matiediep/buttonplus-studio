@@ -1148,3 +1148,33 @@ test('startup releases shared device reads while live listeners keep receiving v
   assert.equal(bindings.values.get(values[0].source).value,29);
   assert.deepEqual(sent,[[1,'29']]);
 });
+
+test('background collection requires new growth, cooldown and idle panel input',async t=>{
+ const Runtime=require('../lib/StudioRuntime');
+ const runtime=Object.assign(Object.create(Runtime.prototype),{
+  app:{studio:{}},queues:new Map(),diagnostics:{record(){},error:assert.fail},nativeTrimUnavailable:true,
+ });
+ let check;
+ t.mock.method(global,'setInterval',fn=>{check=fn;return {unref(){}};});
+ await runtime.collectEditorGarbage('editor');
+ const calls=[];
+ runtime.collectEditorGarbage=reason=>calls.push(reason);
+ runtime.cleanedBytes=0;
+ check();
+ runtime.lastMemoryCleanup=-Infinity;
+ runtime.cleanedBytes=Infinity;
+ check();
+ runtime.cleanedBytes=0;
+ runtime.lastPanelInput=performance.now();
+ check();
+ runtime.lastPanelInput=-Infinity;
+ runtime.editorCleanupTimer={};
+ check();
+ runtime.editorCleanupTimer=null;
+ assert.deepEqual(calls,[]);
+ check();
+ assert.deepEqual(calls,['background']);
+ runtime.closed=true;
+ check();
+ assert.equal(calls.length,1);
+});

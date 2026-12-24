@@ -1,4 +1,5 @@
 'use strict';
+const {formatter}=require('../settings/weather-templates');
 
 const {barAlphabet}=require('../settings/rain-chart');
 const {priceId,isPriceSource,priceTemplateId,validEnergyPriceAmount,energyPriceTariff,energyPriceTitle}=require('../settings/device-pages');
@@ -7,7 +8,7 @@ const quarter=900000;
 const refresh=5*60*1000;
 
 function localDate(now,timeZone) {
-  return new Intl.DateTimeFormat('sv-SE',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+  return formatter('sv-SE',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 }
 
 function slots(report) {
@@ -27,8 +28,8 @@ function slots(report) {
 function readings(dates,reports,{timeZone,langCode},now,{offset=0,factor=1,consumer=false}={}) {
   const days=reports.map(slots);
   const axisLabel=value=>String(Math.round(value*10)/10);
-  const date=new Intl.DateTimeFormat(langCode,{timeZone:'UTC',day:'numeric',month:'long'});
-  const clock=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const date=formatter(langCode,{timeZone:'UTC',day:'numeric',month:'long'});
+  const clock=formatter('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const priceFormat=new Intl.NumberFormat(langCode,{maximumFractionDigits:1,useGrouping:false});
   const caps=[];
   const add=(day,key,value)=>caps.push({id:day+'_'+key,value,type:'string',getable:true,units:''});

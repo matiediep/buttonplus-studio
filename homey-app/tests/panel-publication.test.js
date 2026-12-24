@@ -359,3 +359,13 @@ for(const [name,settings] of [['Homey','../settings'],['Desktop en Home Assistan
   assert.match(old,/Modulebus \(I²C\)<\/dt><dd>—/);
  });
 }
+
+test('a publication batch resolves the placed designs only once and preserves every revision',t=>{
+ const {studio,store}=fixture();
+ const state={panels:['new','second'].map(id=>({id,name:id,count:1,pages:[]})),screens:[],modules:[]};
+ store.studioApplied={new:{active:true,verified:true,state,native:{values:[]}}};
+ const expected=state.panels.map(({id})=>({id,...studio.publication(state,id)}));
+ const read=t.mock.method(DesignStorage,'get');
+ assert.deepEqual(studio.status(state).publication,expected);
+ assert.equal(read.mock.callCount(),1);
+});
