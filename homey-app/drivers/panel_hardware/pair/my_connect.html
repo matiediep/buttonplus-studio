@@ -20,11 +20,13 @@
   <label class="homey-form-label" for="pair-code" id="pair-code-label"></label>
   <input class="homey-form-input" id="pair-code" required minlength="5" maxlength="5" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters">
   <button class="homey-button-primary-full" id="connect" type="submit"></button>
+  <button type="submit" class="homey-button-secondary" id="resume-link" formnovalidate hidden></button>
 </form>
 <p id="status" role="status"></p>
 <button class="homey-button-secondary" id="check-owner" type="submit" form="connection" hidden></button>
 <script>
 (()=>{
+const retry=document.getElementById('resume-link');
 const text=key=>Homey.__('studioPair.'+key);
 Homey.setTitle(text('title'));
 document.getElementById('open-pairing').textContent=text('openPairing');
@@ -77,11 +79,20 @@ document.getElementById('connection').addEventListener('submit',async event=>{
   checkOwner.hidden=true;
   document.getElementById('status').textContent=text('checking');
   try {
-    const code=document.getElementById('pair-code').value;
+    retry.hidden=true;
+    const code=event.submitter===retry?'@retry':document.getElementById('pair-code').value;
     const discoveredPanel=discoveredPanels[0];
     const device=await (discoveredPanel
       ?Homey.emit('discovered_connection',{id:discoveredPanel.data.id,code})
       :Homey.emit('manual_connection',{ip:document.getElementById('address').value.trim(),code}));
+    if(device.retry){
+      document.getElementById('pair-code').value='';
+      document.getElementById('status').style.whiteSpace='pre-line';
+      retry.textContent=device.retry;
+      retry.hidden=false;
+      showError(device);
+      return;
+    }
     if(device.ownershipConflict===true) {
       showError(device);
       checkOwner.hidden=false;

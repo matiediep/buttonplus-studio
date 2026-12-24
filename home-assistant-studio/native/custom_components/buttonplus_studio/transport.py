@@ -183,6 +183,9 @@ class PanelTransport:
         self.peers = {}
         self.receipts = {}
         self.pair_events = {}
+        self.retries = {}
+        self.retry_store = None
+        self.retry_saved = set()
         self.studio_peer_handler = None
         self.observe_address = None
         self.standby_clock_task = None
@@ -208,6 +211,8 @@ class PanelTransport:
         self.standby_clock_task = asyncio.create_task(self._standby_clock_loop())
 
     async def close(self):
+        for address in list(self.retries):
+            self._discard_retry(address)
         if self.standby_clock_task:
             self.standby_clock_task.cancel()
             await asyncio.gather(self.standby_clock_task, return_exceptions=True)
@@ -262,10 +267,14 @@ class PanelTransport:
             self.boot[panel] = payload
             if restarted:
                 self.reset_remote_challenge(panel)
-            if panel in self.pair_events:
-                self.pair_events[panel][0].set()
-            elif self.observe_address:
+            if panel not in self.pair_events and self.observe_address:
                 self.observe_address(panel, record, request.remote)
+        # A fresh authenticated state also proves the callback when the boot message was lost.
+        if panel in self.pair_events and (route in {"core/page/state", "core/button/states",
+                "core/switch-sync/state", "core/network/address", "core/brightness/state",
+                "core/sleep/state", "core/temperature/state", "core/illuminance/state"} or
+                (route == "probe/availability" and self.boot.get(panel) == payload)):
+            self.pair_events[panel][0].set()
         if waiting := self.replies.get(panel):
             expected, predicate, future = waiting
             if route == expected and not future.done() and predicate(payload):
@@ -331,13 +340,21 @@ class PanelTransport:
         finally:
             if self.peers.get(panel) is peer:
                 self.peers.pop(panel, None)
+                if panel in self.pair_events:
+                    self.pair_events[panel][1].clear()
             await peer.close()
         return peer
 
     def lock(self, panel):
         return self.locks[panel]
 
-    async def forget(self, panel):
+    async def forget(self, panel, *, keep_retry=False):
+        """Close the current peer and revoke unfinished pairing on explicit removal."""
+        if not keep_retry:
+            for address, saved in list(self.retries.items()):
+                if saved[0]["id"] == panel:
+                    self._discard_retry(address)
+            await self._sync_retries()
         if peer := self.peers.pop(panel, None):
             await peer.close()
         for cache in (self.challenges, self.remote_challenges, self.boot, self.last_seen, self.receipts):
@@ -391,50 +408,179 @@ class PanelTransport:
         except (ClientError, TimeoutError, OSError):
             return False
 
+    def _discard_retry(self, address):
+        """Release a temporary credential on expiry, replacement or success."""
+        saved = self.retries.pop(address, None)
+        if saved:
+            saved[2].cancel()
+
+    def resumable_panels(self, host):
+        """Return discovery metadata only, without retry keys or setup codes."""
+        return [{**{field: record[field] for field in ("id", "mac", "address", "firmware")}, "resume": True}
+                for record, target, _, _, expires in self.retries.values()
+                if target == host and expires > time.time()]
+
+    async def restore_retries(self, store, host):
+        """Load unexpired, controller-bound failures from the private HA store."""
+        self.retry_store = store
+        items = await store.async_load() or []
+        if not isinstance(items, list):
+            await store.async_remove()
+            return
+        for item in items[:8]:
+            try:
+                record = item["record"]
+                address = local_ipv4(record["address"])
+                key = record["key"]
+                expires = item["expires"]
+                if (item["host"] != host or not 0 < expires - time.time() <= 600
+                        or not re.fullmatch(r"[a-f0-9]{6}", record["id"])
+                        or not re.fullmatch(r"(?:[a-f0-9]{2}:){5}[a-f0-9]{2}", record["mac"])
+                        or not record["mac"].replace(":", "").endswith(record["id"])
+                        or not re.fullmatch(r"0\.3\.\d+", record["firmware"])
+                        or record["transport"] != "http" or not MAC.fullmatch(key)
+                        or not isinstance(record["name"], str) or not 0 < item["web"] <= 65535
+                        or self.data["panels"].get(record["id"], {}).get("key") == key):
+                    continue
+                self._remember_retry(record, host, item["web"], expires)
+                self.retry_saved.add(address)
+            except (TypeError, KeyError, ValueError):
+                continue
+        if len(items) != len(self.retries):
+            await self._sync_retries(force=True)
+
+    async def _sync_retries(self, *, force=False):
+        """Write only failed sessions, dropping successful and expired records."""
+        if self.retry_store is None or not (force or self.retry_saved):
+            return
+        self.retry_saved.intersection_update(self.retries)
+        items = [{"record": record, "host": host, "web": web, "expires": expires}
+                 for address, (record, host, _, web, expires) in self.retries.items()
+                 if address in self.retry_saved]
+        if items:
+            await self.retry_store.async_save(items)
+        else:
+            await self.retry_store.async_remove()
+
+    async def _expire_retry(self, address, record):
+        """Serialize expiry with pairing so an older timer cannot erase a new key."""
+        async with self.pair_lock:
+            if self.retries.get(address, (None,))[0] is record:
+                self._discard_retry(address)
+                await self._sync_retries()
+
+    def _remember_retry(self, record, host, web_port, expires=None):
+        """Keep only confirmed credentials in memory, never the setup code."""
+        for address, (old, _, _, _, _) in list(self.retries.items()):
+            if old["id"] == record["id"] or address == record["address"]:
+                self._discard_retry(address)
+        if len(self.retries) >= 8:
+            self._discard_retry(next(iter(self.retries)))
+        address = record["address"]
+        expires = expires or time.time() + 600
+        timer = asyncio.get_running_loop().call_later(expires - time.time(),
+            lambda: self.hass.async_create_task(self._expire_retry(address, record)))
+        self.retries[address] = (record, host, timer, web_port, expires)
+
+    async def _link_report(self, record):
+        """Verify the direct, owner-only TCP report without relying on callbacks."""
+        panel = record["id"]
+        key = bytes.fromhex(record["key"])
+        base = self.endpoint(record)
+        timeout = ClientTimeout(total=3)
+        try:
+            nonce = await self.request_challenge(base, timeout)
+            if int(record["firmware"].split(".")[-1]) < 390:
+                return "old"
+            message = encode_command(key, panel, nonce, "core/link/check", bytes([1]))
+            async with self.session.post(f"{base}/command", data=message, timeout=timeout,
+                                         allow_redirects=False) as response:
+                if response.status != 200:
+                    return "rejected"
+                reply = (await read_limited(response, 101)).decode("ascii")
+            if re.fullmatch(nonce + r"\.[0-4]{3}\.[a-f0-9]{64}", reply) and hmac.compare_digest(
+                    reply[37:], http_mac(key, "link", panel, reply[:36]).hex()):
+                return reply[33:36]
+            return "invalid"
+        except (ClientError, ValueError, TimeoutError, OSError):
+            return "unknown"
+
+    async def _offer(self, info, record, host, web_port, code, stage):
+        """Send a single offer and retain it only after verified confirmation."""
+        configuration = {"http": True, "host": host, "port": PORT, "token": record["key"],
+                         "actionPort": ACTION_PORT, "webPort": web_port}
+        payload, expected = await self.hass.async_add_executor_job(encrypt_offer, info, code, configuration)
+        if stage:
+            await stage(record)
+        endpoint = f"http://{record['address']}:8081/studio/pair"
+        async with self.session.post(endpoint, data=payload, allow_redirects=False,
+                                     headers={"Content-Type": CONTENT_TYPE}) as response:
+            if response.status != 202:
+                raise ValueError("Koppeling geweigerd. Open CONFIG opnieuw en controleer de code.")
+            reply = json.loads(await read_limited(response, 1024))
+        confirmation = reply.get("confirmation") if isinstance(reply, dict) else None
+        if not isinstance(confirmation, str) or not hmac.compare_digest(expected, confirmation):
+            raise ValueError("De cryptografische bevestiging van het paneel klopt niet.")
+        if not stage:
+            self._remember_retry(record, host, web_port)
+            # Supersede any failed offer for this address or panel immediately.
+            if self.retry_saved:
+                self.retry_saved.discard(record["address"])
+                await self._sync_retries(force=True)
+
     async def pair(self, panel_ip, host_ip, code, name, register, expected_id=None, verify=None, expected_mac=None, stage=None):
+        """Complete a new pairing or resume its confirmed connection without another CONFIG."""
         panel_ip, host_ip = local_ipv4(panel_ip), local_ipv4(host_ip)
         async with self.pair_lock:
-            endpoint = f"http://{panel_ip}:8081/studio/pair"
-            info = await self.pairing_identity(panel_ip)
+            retry = code == "@retry" and not stage
+            web_port = getattr(getattr(self.hass, "http", None), "server_port", None) or 8123
+            if retry:
+                saved = self.retries.get(panel_ip)
+                if not saved or saved[1] != host_ip or saved[4] <= time.time():
+                    raise ValueError("Open CONFIG opnieuw en gebruik een nieuwe installatiecode.")
+                record, _, _, web_port, _ = saved
+                info = record
+            else:
+                info = await self.pairing_identity(panel_ip)
+                record = {"id": info["id"], "mac": info["mac"], "address": panel_ip,
+                          "firmware": info["firmware"], "transport": "http",
+                          "name": (name.strip() or f"Button+ {info['id']}")[:80], "key": secrets.token_hex(32)}
             panel = info["id"]
             if (expected_id and panel != expected_id) or (expected_mac and info["mac"] != expected_mac):
                 raise ValueError("Het IP-adres hoort bij een ander Button+-paneel.")
             if verify:
                 await verify(panel)
             async with self.lock(panel):
-                record = {"id": panel, "mac": info["mac"], "address": panel_ip,
-                          "firmware": info["firmware"], "transport": "http",
-                          "name": (name.strip() or f"Button+ {panel}")[:80], "key": secrets.token_hex(32)}
-                configuration = {"http": True, "host": host_ip, "port": PORT,
-                                 "token": record["key"], "actionPort": ACTION_PORT}
-                payload, expected = await self.hass.async_add_executor_job(encrypt_offer, info, code, configuration)
-                if stage:
-                    await stage(record)
-                await self.forget(panel)
+                if retry and self.retries.get(panel_ip) is not saved:
+                    raise ValueError("Open CONFIG opnieuw en gebruik een nieuwe installatiecode.")
+                await self.forget(panel, keep_retry=True)
                 ready = self.pair_events[panel] = (asyncio.Event(), asyncio.Event())
                 self.pending[panel] = record
                 try:
-                    async with self.session.post(endpoint, data=payload, allow_redirects=False,
-                                                 headers={"Content-Type": CONTENT_TYPE}) as response:
-                        if response.status != 202:
-                            raise ValueError("Koppeling geweigerd. Open CONFIG opnieuw en controleer de code.")
-                        reply = json.loads(await read_limited(response, 1024))
-                    confirmation = reply.get("confirmation") if isinstance(reply, dict) else None
-                    if not isinstance(confirmation, str) or not hmac.compare_digest(expected, confirmation):
-                        raise ValueError("De cryptografische bevestiging van het paneel klopt niet.")
+                    if not retry:
+                        await self._offer(info, record, host_ip, web_port, code, stage)
                     try:
                         async with asyncio.timeout(40):
-                            await asyncio.gather(*(event.wait() for event in ready))
-                    except TimeoutError as error:
-                        port = PORT if not ready[0].is_set() else ACTION_PORT
-                        raise ValueError(f"Geen geauthenticeerde verbinding van het paneel. Controleer TCP {port} en open CONFIG opnieuw.") from error
+                            while not all(event.is_set() for event in ready):
+                                await asyncio.gather(*(event.wait() for event in ready))
+                    except TimeoutError:
+                        report = await self._link_report(record)
+                        if not all(event.is_set() for event in ready) or panel not in self.peers:
+                            if stage:
+                                raise ValueError(f"Controleer de verbinding met {host_ip} op TCP {PORT} en {ACTION_PORT}.")
+                            self.retry_saved.add(panel_ip)
+                            await self._sync_retries()
+                            flags = f"{int(ready[0].is_set())}{int(panel in self.peers)}"
+                            raise ValueError(f"[BP-LINK {host_ip} {web_port} {PORT} {ACTION_PORT} {report} {flags}]") from None
                     inventory = await self.inventory_locked(panel)
                     await register(record, inventory)
+                    self._discard_retry(panel_ip)
+                    await self._sync_retries()
                 finally:
                     self.pair_events.pop(panel, None)
                     self.pending.pop(panel, None)
                     if self.record(panel) is not record:
-                        await self.forget(panel)
+                        await self.forget(panel, keep_retry=True)
                 self.receive(panel, "probe/availability", b"online")
                 return record
 

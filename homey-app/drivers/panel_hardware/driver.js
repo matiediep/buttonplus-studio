@@ -9,11 +9,18 @@ const {localized,translate}=require('../../lib/StudioLanguage');
 const macKey=value=>String(value||'').replace(/[:-]/g,'').toLowerCase();
 const ipNumber=address=>address.split('.').reduce((value,octet)=>(value<<8)|Number(octet),0);
 
+/** Render transport observations in the Homey session language. */
+function pairingIssue(homey,error){
+  return require('../../settings/studio-language').pairingIssue(error.message,homey.i18n?.getLanguage?.());
+}
+
 /** Return the ownership warning as data so the pairing page can offer a retry. */
 async function pairingResponse(homey,identify) {
   try {
     return await identify();
   } catch(error) {
+    const issue=pairingIssue(homey,error);
+    if(issue)return issue;
     if(error.code!=='PANEL_OWNED_BY_HOME_ASSISTANT')throw error;
     return {ownershipConflict:true,message:translate(homey,error.message)};
   }
@@ -260,7 +267,9 @@ class StudioDriver extends Driver {
         const result=await device.repair(ip,code,stage=>{ status={stage,pending:true}; });
         status={stage:result.available?'connected':'paused'};
       } catch (error) {
-        if (error.type === 'system' || error.type === 'request-timeout' ||
+        const issue=pairingIssue(this.homey,error);
+        if(issue)status={error:issue.message,retry:issue.retry};
+        else if (error.type === 'system' || error.type === 'request-timeout' ||
             error.message === 'Open de beveiligde koppelmodus op het paneel.') {
           status={errorKey:'repairUnreachable'};
         } else if (error.code === 'PANEL_REPLY_TIMEOUT') {

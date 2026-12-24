@@ -10,6 +10,10 @@
 #include "panel_control.h"
 
 #include <stdatomic.h>
+#include <errno.h>
+#include <fcntl.h>
+#include "esp_system.h"
+#include "esp_attr.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -66,6 +70,12 @@ typedef struct {
 } live_grant;
 
 static const char *partition_label;
+// Only the next software reboot may run the one-off pairing check. No credentials in RTC.
+static RTC_NOINIT_ATTR uint32_t pairing_marker;
+static uint16_t web_port;
+static atomic_bool callback_ok;
+static atomic_uint link_report;
+static bool check_after_boot;
 static char panel_id[7], challenge[33];
 static char live_challenge[33];
 static char firmware_challenge[33], firmware_context;
@@ -79,7 +89,7 @@ static atomic_uint live_generation;
 static uint8_t encryption_key[32];
 static QueueHandle_t incoming, outgoing;
 static httpd_handle_t server;
-static atomic_bool selected, ready;
+static atomic_bool selected, ready, heartbeat_reset;
 static const char digits[] = "0123456789abcdef";
 
 static void hex_encode(char *out, const uint8_t *bytes, size_t size) {
@@ -150,6 +160,9 @@ static bool valid(const link_record *link) {
 }
 
 void panel_http_init(const char *partition, const char *id) {
+    check_after_boot = esp_reset_reason() == ESP_RST_SW && (pairing_marker >> 16) == 0xb9c1;
+    web_port = check_after_boot ? (uint16_t)pairing_marker : 0;
+    pairing_marker = 0;
     partition_label = partition;
     snprintf(panel_id, sizeof(panel_id), "%s", id);
     nvs_handle_t handle;
@@ -177,6 +190,9 @@ esp_err_t panel_http_configure(const char *json) {
     const cJSON *port = cJSON_GetObjectItemCaseSensitive(doc, "port");
     const cJSON *token = cJSON_GetObjectItemCaseSensitive(doc, "token");
     const cJSON *action_port = cJSON_GetObjectItemCaseSensitive(doc, "actionPort");
+    const cJSON *web = cJSON_GetObjectItemCaseSensitive(doc, "webPort");
+    const int reference = cJSON_IsNumber(web) && web->valuedouble == web->valueint &&
+        web->valueint > 0 && web->valueint <= 65535 ? web->valueint : 0;
     link_record next = {0};
     bool ok = cJSON_IsString(host) && strlen(host->valuestring) < sizeof(next.host) &&
         cJSON_IsNumber(port) && port->valuedouble == port->valueint &&
@@ -211,6 +227,7 @@ esp_err_t panel_http_configure(const char *json) {
             nvs_close(handle);
         }
     }
+    if (error == ESP_OK) pairing_marker = 0xb9c10000u | reference;
     mbedtls_platform_zeroize(&next, sizeof(next));
     return error;
 }
@@ -758,6 +775,75 @@ static const char *wifi_command(const char *route, const uint8_t *bytes, size_t 
     return result == ESP_OK ? "202 Accepted" : "422 Unprocessable Content";
 }
 
+// TCP only. Never accept a destination from a diagnostic request.
+static unsigned probe_port(uint16_t port) {
+    if (!port) return 0;
+    struct sockaddr_in dst = {.sin_family = AF_INET, .sin_port = htons(port)};
+    if (!inet_aton(active.host, &dst.sin_addr)) return 4;
+    int fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (fd < 0) return 4;
+    int error = EIO;
+    if (fcntl(fd, F_SETFL, O_NONBLOCK) == 0) {
+        error = connect(fd, (struct sockaddr *)&dst, sizeof(dst)) == 0 ? 0 : errno;
+        if (error == EINPROGRESS) {
+            fd_set writefds;
+            FD_ZERO(&writefds);
+            FD_SET(fd, &writefds);
+            fd_set errors = writefds;
+            struct timeval limit = {.tv_usec = 450000};
+            int result = select(fd+1, NULL, &writefds, &errors, &limit);
+            socklen_t len = sizeof(error);
+            if (!result) error = ETIMEDOUT;
+            else if (result < 0 || getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &len) != 0) error = EIO;
+        }
+    }
+    close(fd);
+    return !error ? 1 : error == ECONNREFUSED ? 2 : error == ETIMEDOUT ? 3 : 4;
+}
+
+// Pack the three observations into a single atomic screen snapshot.
+static unsigned check_ports(void) {
+    unsigned result = probe_port(web_port);
+    result |= probe_port(active.port) << 4;
+    result |= probe_port(active.action_port) << 8;
+    atomic_store(&link_report, result);
+    return result;
+}
+
+// Show the latest failed pairing check in the existing diagnostics overlay.
+bool panel_http_diagnostic_row(unsigned index, char *line, size_t size) {
+    const unsigned report = atomic_load(&link_report);
+    if (!report || index >= 3) return false;
+    const uint16_t ports[] = {web_port, active.port, active.action_port};
+    const char *labels[] = {"Web", "HTTP", "Actions"};
+    const char *states[] = {"-", "open", "refused", "timeout", "error"};
+    if (!ports[index]) snprintf(line, size, "Studio %s", active.host);
+    else snprintf(line, size, "%s TCP %u: %s", labels[index], ports[index], states[(report >> (4*index)) & 15]);
+    return true;
+}
+
+// Check locally even when Studio cannot reach the panel after the restart.
+static void check_boot_link(void *arg) {
+    (void)arg;
+    if (panel_http_ready()) check_ports();
+    vTaskDelete(NULL);
+}
+
+// Bind the report to the authenticated command nonce; no callback channel required.
+static esp_err_t link_reply(httpd_req_t *req, const char *nonce) {
+    const unsigned report = check_ports();
+    char response[101];
+    memcpy(response, nonce, 32);
+    response[32] = '.';
+    for (unsigned i = 0; i < 3; i++) response[33+i] = '0' + ((report >> (4*i)) & 15);
+    uint8_t digest[32];
+    if (!mac("BP-HTTP/2 link ", response, 36, digest)) return reply(req, "503 Service Unavailable", "");
+    response[36] = '.';
+    hex_encode(response + 37, digest, sizeof(digest));
+    response[100] = 0;
+    return reply(req, "200 OK", response);
+}
+
 static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
     const bool live = req->user_ctx == &live_writer;
     const bool delegated = req->user_ctx == &firmware_context;
@@ -792,6 +878,7 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
     *separator = 0;
     if (delegated && strcmp(message + 33, "firmware/request")) return reply(req, "404 Not Found", "");
     const bool owner = !control && !live && !delegated;
+    const bool link_check = owner && !strcmp(message + 33, "core/link/check");
     const bool configure_control = owner && !strcmp(message + 33, "core/control/grant");
     const bool configure_firmware = owner && !strcmp(message + 33, "core/firmware/grant");
     const bool configure_live = owner && !strcmp(message + 33, "core/live/grant");
@@ -803,7 +890,7 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
     const bool artwork = (live || owner) && !strcmp(message + 33,"core/media/frame");
     const bool value_batch = artwork || !strcmp(message + 33, "core/values/batch");
     if (control ? !panel_control_allowed(message + 33) : live ? !shared_value && !value_batch :
-        !configure_control && !configure_live && !configure_wifi && !configure_ethernet && !configure_firmware && !value_batch &&
+        !link_check && !configure_control && !configure_live && !configure_wifi && !configure_ethernet && !configure_firmware && !value_batch &&
         !panel_http_incidents_accepts(message + 33) && strcmp(message + 33, PANEL_NOTIFICATION_COMMAND) &&
         !panel_pin_command(message + 33) &&
         (!strcmp(message + 33, "core/live/value") || !mqtt_probe_accepts_http_path(message + 33)))
@@ -840,6 +927,13 @@ static esp_err_t parse_command(httpd_req_t *req, char *message, size_t length) {
         return result;
     }
     if (limited) mbedtls_platform_zeroize(limited_key, sizeof(limited_key));
+    if (link_check) {
+        const bool ok = decrypted && item->size == 1 && item->bytes[0] == 1;
+        free(item);
+        if (!ok) return reply(req, "422 Unprocessable Content", "");
+        renew_nonce(next);
+        return link_reply(req, message);
+    }
     if (configure_control) {
         const bool success = decrypted && install_control_grant(item->bytes, item->size);
         mbedtls_platform_zeroize(item->bytes, item->size);
@@ -1011,35 +1105,37 @@ static bool next_challenge(const response_body *response, char nonce[33], bool *
     return ok;
 }
 
-static void send_event(const packet *item, char nonce[33]) {
+// Only a valid acknowledgement completes this event. A fresh challenge alone can request another POST.
+static bool send_event(const char *path, const void *bytes, size_t size, char nonce[33]) {
     if (!nonce[0]) {
         response_body response = {0};
-        if (callback(false, NULL, &response) != 200 || !next_challenge(&response, nonce, NULL)) return;
+        if (callback(false, NULL, &response) != 200 || !next_challenge(&response, nonce, NULL)) return false;
     }
-    const size_t sealed_size = HTTP_IV_BYTES + item->size + HTTP_TAG_BYTES;
+    const size_t sealed_size = HTTP_IV_BYTES + size + HTTP_TAG_BYTES;
     uint8_t *sealed = heap_caps_malloc(sealed_size, http_server_memory_caps());
     char *json = heap_caps_malloc(2 * sealed_size + 160, http_server_memory_caps());
     if (!sealed || !json) {
         free(sealed);
         free(json);
-        return;
+        return false;
     }
     esp_fill_random(sealed, HTTP_IV_BYTES);
     mbedtls_gcm_context gcm;
     mbedtls_gcm_init(&gcm);
     const bool encrypted = mbedtls_gcm_setkey(&gcm, MBEDTLS_CIPHER_ID_AES, encryption_key, 256) == 0 &&
-        mbedtls_gcm_crypt_and_tag(&gcm, MBEDTLS_GCM_ENCRYPT, item->size, sealed, HTTP_IV_BYTES, NULL, 0,
-            item->bytes, sealed + HTTP_IV_BYTES, HTTP_TAG_BYTES, sealed + sealed_size - HTTP_TAG_BYTES) == 0;
+        mbedtls_gcm_crypt_and_tag(&gcm, MBEDTLS_GCM_ENCRYPT, size, sealed, HTTP_IV_BYTES, NULL, 0,
+            bytes, sealed + HTTP_IV_BYTES, HTTP_TAG_BYTES, sealed + sealed_size - HTTP_TAG_BYTES) == 0;
     mbedtls_gcm_free(&gcm);
     if (!encrypted) {
         free(sealed);
         free(json);
-        return;
+        return false;
     }
+    bool accepted = false;
     char *message = json + sizeof("{\"message\":\"") - 1;
     memcpy(json, "{\"message\":\"", message - json);
     for (int attempt = 0; attempt < 2; ++attempt) {
-        const int prefix = sprintf(message, "%s.%s.", nonce, item->path);
+        const int prefix = sprintf(message, "%s.%s.", nonce, path);
         hex_encode(message + prefix, sealed, sealed_size);
         char *end = message + prefix + 2 * sealed_size;
         uint8_t digest[32];
@@ -1050,22 +1146,60 @@ static void send_event(const packet *item, char nonce[33]) {
         response_body response = {0};
         bool retry = false;
         if (callback(true, json, &response) != 200 || !next_challenge(&response, nonce, &retry)) nonce[0] = 0;
+        accepted = !retry && nonce[0];
+        if (accepted) atomic_store(&callback_ok, true);
         if (!retry || !nonce[0]) break;
     }
     free(sealed);
     free(json);
+    return accepted;
 }
 
+// Wake the worker once per connection. A full queue already guarantees a wake-up.
+static void set_http_ready(bool online) {
+    if (online == panel_http_ready()) return;
+    if (online) atomic_store(&heartbeat_reset, true);
+    atomic_store(&ready, online);
+    if (online) {
+        packet *wake = NULL;
+        xQueueSendToFront(outgoing, &wake, 0);
+    }
+}
+
+// One worker owns the challenge and the heartbeat deadline, including during queue congestion.
 static void event_worker(void *arg) {
     (void)arg;
     char nonce[33] = {0};
+    char boot_status[16];
+    snprintf(boot_status, sizeof(boot_status), "online:%08lx", (unsigned long)(esp_random() | 1u));
+    packet *item = NULL;
+    int64_t due = 0;
+    unsigned retry_seconds = 1;
     while (true) {
-        packet *item;
-        if (xQueueReceive(outgoing, &item, portMAX_DELAY) != pdPASS) continue;
-        if (panel_http_ready()) send_event(item, nonce);
-        else nonce[0] = 0;
+        const bool online = panel_http_ready();
+        if (online && atomic_exchange(&heartbeat_reset, false)) {
+            due = 0;
+            retry_seconds = 1;
+            nonce[0] = 0;
+        }
+        const int64_t remaining = due - esp_timer_get_time();
+        if (online && remaining <= 0) {
+            const bool accepted = send_event("probe/availability", boot_status, strlen(boot_status), nonce);
+            due = esp_timer_get_time() + (accepted ? 15 : retry_seconds) * 1000000LL;
+            if (accepted) retry_seconds = 1;
+            else if (retry_seconds < 8) retry_seconds *= 2;
+            continue;
+        }
+        if (!item) {
+            // Check the deadline again after waking, before starting another ordinary callback.
+            const TickType_t wait = online ? pdMS_TO_TICKS(remaining / 1000) + 1 : portMAX_DELAY;
+            xQueueReceive(outgoing, &item, wait);
+            continue;
+        }
+        if (online) send_event(item->path, item->bytes, item->size, nonce);
         mbedtls_platform_zeroize(item->bytes, item->size);
         free(item);
+        item = NULL;
     }
 }
 
@@ -1077,7 +1211,14 @@ static esp_err_t station_only(httpd_handle_t server_handle, int fd) {
 void panel_http_tick(bool wifi_online) {
     if (!panel_http_selected()) return;
     panel_actions_tick(wifi_online);
-    atomic_store(&ready, wifi_online && server != NULL);
+    if (check_after_boot && wifi_online && esp_timer_get_time() >= 18000000) {
+        check_after_boot = false;
+        if (!atomic_load(&callback_ok) || (active.action_port && !panel_actions_connected()))
+            xTaskCreate(check_boot_link, "link-check", 4096, NULL, 2, NULL);
+    }
+    if (atomic_load(&link_report) && atomic_load(&callback_ok) && panel_actions_connected())
+        atomic_store(&link_report, 0);
+    set_http_ready(wifi_online && server != NULL);
     process_bulk();
     panel_http_firmware_process();
     process_control_command();
@@ -1130,7 +1271,7 @@ void panel_http_tick(bool wifi_online) {
         if (httpd_stop(server) == ESP_OK) server = NULL;
         return;
     }
-    atomic_store(&ready, true);
+    set_http_ready(true);
 }
 
 // Authenticate the entire capability table, including the Bridge destination.

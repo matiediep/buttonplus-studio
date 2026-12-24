@@ -7,6 +7,7 @@
 #include "esp_ota_ops.h"
 #include "memory_status.h"
 #include "mqtt_pair.h"
+#include "panel_http.h"
 #include "panel_temperature.h"
 #include "wifi_setup.h"
 #include "panel_ethernet.h"
@@ -73,6 +74,7 @@ esp_err_t panel_overlay_draw_diagnostics(int slot, diagnostic_rows rows) {
     format_clock(i2c, sizeof(i2c), clocks.module_i2c_khz, "kHz");
     snprintf(rows[9], sizeof(rows[9]), "CPU %s   PSRAM %s", cpu, psram);
     snprintf(rows[10], sizeof(rows[10]), "SPI %s   I2C-modules %s", spi, i2c);
+    for (unsigned i = 0; i < 3; i++) panel_http_diagnostic_row(i, rows[8+i], sizeof(rows[8+i]));
     return hardware_draw_diagnostics(slot, rows);
 }
 

@@ -104,7 +104,7 @@ class StudioPanelConnection {
       const panel=await this.panelHttp().pair({panelAddress:address,code,verify:async identity=>{
         await verify?.(identity);
         const StudioPanelPeers=require('../../StudioPanelPeers');
-        if(newPanel){
+        if(newPanel&&code!=='@retry'){
           const {confirmUnpaired}=require('../../native/PanelPairing');
           await StudioPanelPeers.checkNewPanelOwner(this.settings,identity.id,
             ()=>identity.mac===verifiedUsbMac||confirmUnpaired(address));
