@@ -5,7 +5,8 @@ const fetch=require('../../../vendor/studio/lib/StudioFetch');
 const {randomBytes}=require('node:crypto');
 const {Bonjour}=require('bonjour-service');
 const {vendorFromMdns}=require('../../discovery.cjs');
-const {ipNumber,interfaces,discoveryNetworks,localScanHosts}=require('../../local-networks.cjs');
+const panelRoute=require('../../panel-route.cjs');
+const {interfaces,discoveryNetworks,localScanHosts}=require('../../local-networks.cjs');
 const StarterDesign=require('../../../vendor/studio/settings/starter-design');
 const ColorPalette=require('../../../vendor/studio/settings/color-palette');
 const DevicePages=require('../../../vendor/studio/settings/device-pages');
@@ -54,13 +55,26 @@ class DesktopPanelConnection {
  }
  /** Reopens saved pairings when the recorded local address is available. */
  async start(){
+  await this.#checkListener();
+  this.networkTimer=setInterval(()=>{
+   if(this.stopped||this.checking||this.runtime.operationBusy||this.runtime.usbBusy||this.runtime.firmware?.busy)return;
+   this.checking=this.#checkListener().catch(error=>this.runtime.log(error.message)).finally(()=>{this.checking=null;});
+  },15000);
+  this.networkTimer.unref();
+ }
+
+ /** Wait for a saved interface to return. Never replace a panel's stored endpoint silently. */
+ async #checkListener(){
   const saved=this.data.http;
   if(!Object.keys(saved?.panels||{}).length)return;
-  try{
-   await this.panelHttp(saved.address);
-  }catch(error){
-   if(error.code!=='EADDRNOTAVAIL')throw error;
-   this.runtime.log('Saved panel network interface unavailable. Desktop panels will remain offline.');
+  const address=this.httpPanels?.address||saved.address;
+  const missing=!interfaces().some(network=>network.address===address);
+  if(missing&&!this.networkMissing)
+   this.runtime.log('Saved panel network unavailable. Restore the address or reconnect panels with a new CONFIG code.');
+  this.networkMissing=missing;
+  if(!missing&&!this.httpPanels){
+   try{await this.panelHttp(address);}
+   catch(error){if(error.code!=='EADDRNOTAVAIL')throw error;}
   }
  }
 
@@ -295,13 +309,11 @@ class DesktopPanelConnection {
  /** Registers the panel that the USB installer identified. */
  async pairFromUsb({address,mac,code,unpaired},onStarter){
   validIP(address);
-  const localAddress=this.httpPanels?.address||
-   interfaces().find(network=>(ipNumber(address)&ipNumber(network.netmask))===(ipNumber(network.address)&ipNumber(network.netmask)))?.address;
   const expectedId=mac.replaceAll(':','').slice(-6);
   const saved=Object.values(this.data.panels).find(record=>record.mac?.toLowerCase()===mac);
   if(saved&&saved.id!==expectedId)throw new Error("Panel identity changed. Scan again.");
   if(saved?.homeyControllerId)throw new Error("This panel belongs to Homey. Choose Connect to Homey to keep its connection.");
-  const result=await this.pairStandalone({address,localAddress,expectedId,expectedMac:mac,confirmStandalone:true,code},false,unpaired===true,onStarter);
+  const result=await this.pairStandalone({address,expectedId,expectedMac:mac,confirmStandalone:true,code},false,unpaired===true,onStarter);
   return {...result,panelId:expectedId};
  }
  /** Verifies identity and ownership before updating the registration and design. */
@@ -329,13 +341,20 @@ class DesktopPanelConnection {
   if(candidate.id!==expectedId||(expectedMac&&candidate.mac.toLowerCase()!==expectedMac))throw new Error("Panel identity changed. Scan again.");
   if(!hue&&!unpairedFromUsb&&candidate.controller?.kind==='home-assistant')throw new Error("This panel belongs to Home Assistant. Keep its current connection.");
   if(!hue&&!unpairedFromUsb&&candidate.controller?.kind==='homey')throw new Error("This panel belongs to Homey. Choose Connect to Homey to keep its connection.");
+  if(!reconnect&&!hue&&confirmStandalone!==true)throw new Error("Confirm standalone use first. This disconnects the previous controller.");
+  if(this.checking)await this.checking;
   const networks=interfaces();
-  const onPanelNetwork=network=>(ipNumber(address)&ipNumber(network.netmask))===(ipNumber(network.address)&ipNumber(network.netmask));
-  if(reconnect){
-   const preferred=networks.find(network=>network.address===previous.localAddress);
-   const direct=preferred&&onPanelNetwork(preferred)?preferred:networks.find(onPanelNetwork);
-   localAddress=this.httpPanels?.address||direct?.address||preferred?.address;
-  }else if(!hue&&confirmStandalone!==true)throw new Error("Confirm standalone use first. This disconnects the previous controller.");
+  const route=await panelRoute(address);
+  const bound=this.httpPanels?.address;
+  const active=networks.some(network=>network.address===bound);
+  if(!route)throw new Error("No local network found. Connect to Wi-Fi or Ethernet.");
+  if(retry||reuse){
+   if(!active)throw new Error('Open CONFIG opnieuw en gebruik een nieuwe installatiecode.');
+   localAddress=bound;
+  }else if(!localAddress){
+   // USB and reconnection have no adapter selector. Keep a working endpoint if possible.
+   localAddress=active?bound:route;
+  }
   if(!networks.some(network=>network.address===localAddress))throw new Error("Select this computer’s network address.");
   if(previous?.mac&&previous.mac.toLowerCase()!==candidate.mac.toLowerCase())throw new Error("MAC address differs from the paired panel.");
   let lights;
@@ -349,10 +368,26 @@ class DesktopPanelConnection {
     throw new Error('Hue smart plugs require panel firmware 0.3.'+DevicePages.OVERVIEW_SHORTCUTS_BUILD+' or later.');
    if(!lights.devices.length)throw new Error('No lights found on this Hue Bridge.');
   }
-  const transport=await this.panelHttp(localAddress);
-  const pair=reuse?{id:expectedId}:await transport.pair({panelAddress:address,code,verify:identity=>{
-   if(identity.id!==candidate.id||identity.mac.toLowerCase()!==candidate.mac.toLowerCase())throw new Error("Panel identity changed. Scan again.");
-  }});
+  const moving=bound&&bound!==localAddress;
+  if(moving){
+   if(active&&Object.keys(this.data.http?.panels||{}).some(id=>id!==expectedId))
+    throw new Error('Other panels still use this network. Select their adapter.');
+   await this.#closeListener();
+  }
+  let pair;
+  try{
+   const transport=await this.panelHttp(localAddress);
+   pair=reuse?{id:expectedId}:await transport.pair({panelAddress:address,code,verify:identity=>{
+    if(identity.id!==candidate.id||identity.mac.toLowerCase()!==candidate.mac.toLowerCase())throw new Error("Panel identity changed. Scan again.");
+   }});
+  }catch(error){
+   // A confirmed offer needs the new listener for @retry. Restore the old one if provisioning failed.
+   if(moving&&active&&!this.#canResume(address,expectedId)){
+    await this.#closeListener();
+    await this.panelHttp(bound).catch(failure=>this.runtime.log(failure.message));
+   }
+   throw error;
+  }
   const inventory=await this.native.read(pair.id);
   if(hue&&(inventory.info.id!==expectedId||(inventory.info.mac&&inventory.info.mac.toLowerCase()!==expectedMac.toLowerCase())))
    throw new Error('Panel identity changed. Scan again.');
@@ -429,9 +464,23 @@ class DesktopPanelConnection {
  /** Stops the listeners and lets active discovery scans release their resources. */
  async close(){
   this.stopped=true;
+  clearInterval(this.networkTimer);
+  await this.checking;
+  await this.#closeListener();
+  for(const job of this.scans.values())await job.promise;
+ }
+
+ /** Retain the new listener only when the transport has a matching confirmed offer. */
+ #canResume(address,id){
+  try{return this.httpPanels?.retryIdentity(address)?.id===id;}
+  catch{return false;}
+ }
+
+ /** Release both ports before switching adapters or shutting down. */
+ async #closeListener(){
   await this.httpPanels?.close();
   if(this.httpServer)await new Promise(resolve=>this.httpServer.close(resolve));
-  for(const job of this.scans.values())await job.promise;
+  this.httpServer=this.httpPanels=null;
  }
 }
 

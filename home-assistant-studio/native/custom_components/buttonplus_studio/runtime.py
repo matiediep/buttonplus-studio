@@ -1,11 +1,12 @@
 """Home Assistant config-entry lookup and Studio runtime lifecycle."""
 import asyncio
-import os
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.helpers.event import async_track_time_interval, async_track_utc_time_change
+
+from .controller_network import _apply_address, _current
 
 DOMAIN = "buttonplus_studio"
 
@@ -32,8 +33,9 @@ class StudioRuntime:
         hass = studio.hass
         studio.energy_manager = await async_get_manager(hass)
         await studio.transport.start()
-        if os.environ.get("BUTTONPLUS_HOST_ADDRESS") == "file":
-            studio.spawn_background(studio.peers.watch_address())
+        # Resolve before restoring pending pairings, without waiting for remote peers.
+        _apply_address(studio, await _current(hass, studio.entry.data))
+        studio.spawn_background(studio.peers.watch_address())
         from .media_artwork import observe
         studio.spawn_background(observe(studio))
         await studio.diagnostics.start()

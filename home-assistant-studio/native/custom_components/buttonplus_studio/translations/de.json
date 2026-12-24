@@ -3,9 +3,24 @@
     "step": {
       "user": {
         "title": "Button+ Studio einrichten",
-        "description": "Gib die lokale IPv4-Adresse ein, über die die Panels Home Assistant auf den TCP-Ports 49880 und 49881 erreichen können.",
+        "description": "Empfohlenes Netzwerk: {recommended}. Wähle ✎ für eine feste Adresse oder eine Portweiterleitung.",
         "data": {
-          "address": "IPv4-Adresse des Home Assistant-Hosts"
+          "network": "Netzwerk"
+        }
+      },
+      "manual": {
+        "title": "Adresse manuell eingeben",
+        "description": "Gib die LAN-Adresse ein, über die die Panels Home Assistant auf den TCP-Ports 49880 und 49881 erreichen. Bei Docker mit Portweiterleitung verwende die Adresse des Hosts. Nach einer Änderung benötigen die Panels möglicherweise einen neuen CONFIG-Code.",
+        "data": {
+          "address": "IPv4-Adresse des Home Assistant-Hosts",
+          "forward": "Ports werden an Home Assistant weitergeleitet (Docker/NAT)"
+        }
+      },
+      "reconfigure": {
+        "title": "Button+ Studio einrichten",
+        "description": "Empfohlenes Netzwerk: {recommended}. Wähle ✎ für eine feste Adresse oder eine Portweiterleitung.",
+        "data": {
+          "network": "Netzwerk"
         }
       }
     },
@@ -13,7 +28,8 @@
       "invalid_address": "Gib eine erreichbare lokale IPv4-Adresse ein."
     },
     "abort": {
-      "already_configured": "Button+ Studio ist bereits eingerichtet. Füge weitere Panels im Editor in der Seitenleiste hinzu."
+      "already_configured": "Button+ Studio ist bereits eingerichtet. Füge weitere Panels im Editor in der Seitenleiste hinzu.",
+      "reconfigure_successful": "Netzwerk aktualisiert."
     }
   },
   "entity": {

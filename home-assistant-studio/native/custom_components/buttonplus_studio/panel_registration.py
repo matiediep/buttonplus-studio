@@ -9,6 +9,7 @@ from homeassistant.components.network import async_get_adapters
 from homeassistant.helpers import device_registry
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
+from .controller_network import _pair_address
 from .pairing import local_ipv4
 from .panel_automation import SIGNAL_PANEL_ADDED
 from .runtime import DOMAIN
@@ -157,7 +158,7 @@ class PanelRegistration:
         if body.get("confirmStandalone") is not True:
             raise ValueError("Bevestig dat deze koppeling de huidige paneelcontroller kan vervangen.")
         await self.transport.pair(
-            body["address"], self.studio.entry.data["address"], body["code"], body.get("name", ""), self.register_pairing,
+            body["address"], await _pair_address(self.studio, body["address"]), body["code"], body.get("name", ""), self.register_pairing,
             expected_mac=body.get("expectedMac"), verify=(self.studio.controller_links.verify_pairing_owner if body["code"] == "@retry"
                 else lambda panel: self.studio.controller_links.verify_add_panel_owner(panel, body["address"])),
         )
@@ -176,7 +177,7 @@ class PanelRegistration:
             await self.register_pairing(record, inventory, usb=True)
 
         await self.transport.pair(
-            address, self.studio.entry.data["address"], code, "", register,
+            address, await _pair_address(self.studio, address), code, "", register,
             expected_mac=mac, verify=verify,
         )
         return mac.replace(":", "")[-6:]
@@ -246,7 +247,7 @@ class PanelRegistration:
         if not record:
             raise ValueError("Kies een bestaand Button+-paneel.")
         await self.transport.pair(
-            body["address"], self.studio.entry.data["address"], body["code"], record["name"],
+            body["address"], await _pair_address(self.studio, body["address"]), body["code"], record["name"],
             self.register_pairing, expected_id=panel, verify=self.studio.controller_links.verify_pairing_owner,
         )
         return {"available": self.transport.available(panel)}

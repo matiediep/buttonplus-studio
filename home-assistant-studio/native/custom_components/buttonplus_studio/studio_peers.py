@@ -4,7 +4,6 @@ import asyncio
 import hmac
 import ipaddress
 import logging
-from pathlib import Path
 import json
 import re
 import secrets
@@ -13,9 +12,13 @@ from time import time
 from aiohttp import web, ClientError, ClientTimeout
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from homeassistant.components import network, persistent_notification
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import light_scenes
+from .controller_network import _apply_address, _current, _lan, _mode
+
 _PREFIX = b"buttonplus-studio-peer/v1/"
 _KEY = re.compile(r"[a-f0-9]{64}")
 _GRANT = re.compile(r"[a-f0-9]{32}")
@@ -23,7 +26,7 @@ _PEER = re.compile(r"[a-zA-Z0-9_-]{1,80}")
 _PANEL = re.compile(r"(?:btn_)?([a-f0-9]{6})")
 _LIMIT = 5 * 1024 * 1024 + 28
 _ADDRESS = "/studio/controller/peer-address"
-_HOST_FILE = Path("/run/buttonplus-host/address")
+
 _LOGGER = logging.getLogger(__name__)
 _WORKSPACE = "/studio/controller/panel-workspace"
 _WORKSPACES = "/studio/controller/workspaces"
@@ -169,24 +172,47 @@ class StudioPeers:
         return result["result"]
 
     async def watch_address(self):
-        """Follow an opt-in, read-only host address feed without blocking Home Assistant."""
+        """Follow automatic addresses and warn when existing panels need a new code."""
         confirmed = {}
+        studio = self.studio
+        entry = studio.entry
+        notice = "buttonplus_studio_network"
+        last = object()
         while True:
             try:
-                raw = await self.studio.hass.async_add_executor_job(_HOST_FILE.read_text)
-                await self.refresh_address(raw.strip(), confirmed)
-            except (OSError, ValueError):
+                address = await _current(studio.hass, entry.data)
+                if _mode(entry.data) == "manual":
+                    await network.async_reload_adapters(studio.hass)
+                    adapters = await network.async_get_adapters(studio.hass)
+                    if not any(item["address"] == address for adapter in adapters for item in adapter["ipv4"]):
+                        address = None
+                if address:
+                    await self.refresh_address(address, confirmed)
+                else:
+                    confirmed.clear()
+                old = entry.data.get("previous_address", address)
+                affected = [key for key, record in studio.data["panels"].items()
+                            if record.get("transport") == "http" and record.get("controllerAddress", old) != address]
+                message = None
+                if not address:
+                    message = "Controleer het netwerk bij Button+ Studio → Opnieuw configureren."
+                elif affected:
+                    message = (f"Het adres van Studio is nu {address}. Koppel deze panelen opnieuw met "
+                               f"een nieuwe CONFIG-code als ze offline blijven: {', '.join(affected)}.")
+                if message != last:
+                    if message:
+                        persistent_notification.async_create(studio.hass, message, "Button+ Studio", notice)
+                    else:
+                        persistent_notification.async_dismiss(studio.hass, notice)
+                    last = message
+            except (OSError, ValueError, HomeAssistantError):
                 confirmed.clear()
-            await asyncio.sleep(15)
+            await asyncio.sleep(15 if _mode(entry.data) == "file" else 60)
 
     async def refresh_address(self, address, confirmed):
         """Update the local controller and ask each paired Homey to verify the new endpoint."""
-        ip = ipaddress.IPv4Address(address)
-        if not any(ip in ipaddress.IPv4Network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
-            raise ValueError("Invalid host address")
-        entry = self.studio.entry
-        if entry.data["address"] != address:
-            self.studio.hass.config_entries.async_update_entry(entry, data={**entry.data, "address": address})
+        address = _lan(address)
+        _apply_address(self.studio, address)
         peers = self.studio.data.get("studioPeers", {})
         for old in confirmed.keys() - peers.keys():
             del confirmed[old]

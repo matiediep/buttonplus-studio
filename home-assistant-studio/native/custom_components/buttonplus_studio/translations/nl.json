@@ -3,9 +3,24 @@
     "step": {
       "user": {
         "title": "Button+ Studio instellen",
-        "description": "Vul het lokale IPv4-adres in waarop je fysieke panelen Home Assistant via TCP 49880 en 49881 kunnen bereiken.",
+        "description": "Aanbevolen netwerk: {recommended}. Kies ✎ voor een vast adres of portforwarding.",
         "data": {
-          "address": "Lokaal IPv4-adres van Home Assistant"
+          "network": "Netwerk"
+        }
+      },
+      "manual": {
+        "title": "Handmatig adres",
+        "description": "Gebruik het LAN-adres waarop panelen Home Assistant bereiken via TCP 49880 en 49881. Bij Docker met poortdoorschakeling gebruik je het adres van de host. Na een wijziging kunnen panelen een nieuwe CONFIG-code nodig hebben.",
+        "data": {
+          "address": "Lokaal IPv4-adres van Home Assistant",
+          "forward": "Poorten worden doorgestuurd naar Home Assistant (Docker/NAT)"
+        }
+      },
+      "reconfigure": {
+        "title": "Button+ Studio instellen",
+        "description": "Aanbevolen netwerk: {recommended}. Kies ✎ voor een vast adres of portforwarding.",
+        "data": {
+          "network": "Netwerk"
         }
       }
     },
@@ -13,7 +28,8 @@
       "invalid_address": "Vul een bereikbaar lokaal IPv4-adres in."
     },
     "abort": {
-      "already_configured": "Button+ Studio is al ingesteld. Voeg panelen toe vanuit de Studio-editor in de zijbalk."
+      "already_configured": "Button+ Studio is al ingesteld. Voeg panelen toe vanuit de Studio-editor in de zijbalk.",
+      "reconfigure_successful": "Netwerk bijgewerkt."
     }
   },
   "entity": {

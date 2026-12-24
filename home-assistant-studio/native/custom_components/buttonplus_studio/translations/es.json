@@ -3,9 +3,24 @@
     "step": {
       "user": {
         "title": "Configurar Button+ Studio",
-        "description": "Introduce la dirección IPv4 local que los paneles físicos pueden usar para acceder a Home Assistant por los puertos TCP 49880 y 49881.",
+        "description": "Red recomendada: {recommended}. Elige ✎ para usar una dirección fija o la redirección de puertos.",
         "data": {
-          "address": "Dirección IPv4 del servidor de Home Assistant"
+          "network": "Red"
+        }
+      },
+      "manual": {
+        "title": "Introducir la dirección manualmente",
+        "description": "Introduce la dirección de la red local que usan los paneles para acceder a Home Assistant por los puertos TCP 49880 y 49881. Si usas Docker con redirección de puertos, indica la dirección del equipo anfitrión. Tras un cambio, los paneles pueden necesitar un nuevo código CONFIG.",
+        "data": {
+          "address": "Dirección IPv4 del servidor de Home Assistant",
+          "forward": "Los puertos se redirigen a Home Assistant (Docker/NAT)"
+        }
+      },
+      "reconfigure": {
+        "title": "Configurar Button+ Studio",
+        "description": "Red recomendada: {recommended}. Elige ✎ para usar una dirección fija o la redirección de puertos.",
+        "data": {
+          "network": "Red"
         }
       }
     },
@@ -13,7 +28,8 @@
       "invalid_address": "Introduce una dirección IPv4 local accesible."
     },
     "abort": {
-      "already_configured": "Button+ Studio ya está configurado. Añade más paneles desde el editor de la barra lateral."
+      "already_configured": "Button+ Studio ya está configurado. Añade más paneles desde el editor de la barra lateral.",
+      "reconfigure_successful": "Red actualizada."
     }
   },
   "entity": {

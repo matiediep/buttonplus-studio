@@ -3,9 +3,24 @@
     "step": {
       "user": {
         "title": "Set up Button+ Studio",
-        "description": "Enter the local IPv4 address that physical panels can use to reach Home Assistant on TCP 49880 and 49881.",
+        "description": "Recommended network: {recommended}. Choose ✎ for a fixed address or port forwarding.",
         "data": {
-          "address": "Home Assistant host IPv4 address"
+          "network": "Network"
+        }
+      },
+      "manual": {
+        "title": "Manual address",
+        "description": "Enter the LAN address panels use to reach Home Assistant over TCP 49880 and 49881. For Docker with forwarded ports use the host address. After a change panels may need a new CONFIG code.",
+        "data": {
+          "address": "Home Assistant host IPv4 address",
+          "forward": "Ports are forwarded to Home Assistant (Docker/NAT)"
+        }
+      },
+      "reconfigure": {
+        "title": "Set up Button+ Studio",
+        "description": "Recommended network: {recommended}. Choose ✎ for a fixed address or port forwarding.",
+        "data": {
+          "network": "Network"
         }
       }
     },
@@ -13,7 +28,8 @@
       "invalid_address": "Enter a reachable local IPv4 address."
     },
     "abort": {
-      "already_configured": "Button+ Studio is already configured. Add more panels from its sidebar editor."
+      "already_configured": "Button+ Studio is already configured. Add more panels from its sidebar editor.",
+      "reconfigure_successful": "Network updated."
     }
   },
   "entity": {

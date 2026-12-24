@@ -7,6 +7,7 @@ from aiohttp import ClientError
 from . import light_scenes
 from .catalogue import room_id, source_parts
 from .design_snapshot import compact, read_desktop_archive
+from .controller_network import _pair_address
 from .pairing import local_ipv4
 from .source_actions import config_value
 from .values import derived_sources
@@ -295,7 +296,7 @@ class ControllerLinks:
                         await register(pending, inventory)
                         self.handover_jobs.pop(panel, None)
                         return
-            await self.studio.transport.pair(transfer["address"], self.studio.entry.data["address"], code, "", register,
+            await self.studio.transport.pair(transfer["address"], await _pair_address(self.studio, transfer["address"]), code, "", register,
                                       expected_id=panel, expected_mac=transfer["mac"], verify=verify, stage=stage)
             self.handover_jobs.pop(panel, None)
         except Exception as error:
