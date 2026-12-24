@@ -20,9 +20,18 @@ class PanelValueQueue {
   constructor(send) {
     this.send=send;
     this.panels=new Map();
+    this.rejected=new Map();
   }
 
+  // Suppress only an unchanged field refused for this exact design.
   add(panel,token,revision,id,bytes,initial=false) {
+    const key=panel+':'+id;
+    const rejected=this.rejected.get(key);
+    if(rejected){
+      if(rejected.token===token&&rejected.revision===revision&&rejected.until>performance.now()&&rejected.bytes.equals(bytes))
+        return Promise.resolve(false);
+      this.rejected.delete(key);
+    }
     let queue=this.panels.get(panel);
     if(!queue) {
       queue={entries:new Map(),bytes:HEADER_BYTES};
@@ -46,7 +55,7 @@ class PanelValueQueue {
       previous.resolve(false);
       queue.bytes-=previous.bytes.length;
     }
-    const promise=new Promise((resolve,reject)=>queue.entries.set(id,{bytes,resolve,reject}));
+    const promise=new Promise((resolve,reject)=>queue.entries.set(id,{bytes,resolve,reject,id}));
     queue.bytes+=bytes.length;
     this.schedule(panel,queue);
     return promise;
@@ -74,6 +83,33 @@ class PanelValueQueue {
     this.schedule(panel,queue);
   }
 
+  // Retry only atomic value rejections, with a new receipt ID for each subset.
+  async deliver(panel,token,revision,entries,budget) {
+    const header=Buffer.concat([Buffer.from(token,'hex'),randomBytes(8),Buffer.of(entries.length)]);
+    try {
+      const sent=await this.send(panel,revision,Buffer.concat([header,...entries.map(({bytes})=>bytes)]));
+      for(const entry of entries)entry.resolve(sent!==false);
+    } catch(error) {
+      if(error.status!==422)throw error;
+      if(entries.length===1){
+        const {id,bytes,reject}=entries[0];
+        if(this.rejected.size>=MAX_FIELDS)this.rejected.delete(this.rejected.keys().next().value);
+        this.rejected.set(panel+':'+id,{token,revision,bytes,until:performance.now()+120000});
+        reject(new Error('HTTP 422: paneelwaarde '+id+' geweigerd ('+bytes[bytes[0]?1:3]+' bytes).'));
+        return;
+      }
+      if(budget.remaining<=0){
+        for(const entry of entries)entry.reject(error);
+        return;
+      }
+      budget.remaining--;
+      const mid=entries.length>>1;
+      await this.deliver(panel,token,revision,entries.slice(0,mid),budget);
+      await this.deliver(panel,token,revision,entries.slice(mid),budget);
+    }
+  }
+
+  // Settle each field independently while serializing batches for a panel.
   async flush(panel,queue) {
     const {token,revision}=queue;
     const entries=[];
@@ -88,9 +124,7 @@ class PanelValueQueue {
     queue.initial=false;
     queue.sending=true;
     try {
-      const header=Buffer.concat([Buffer.from(token,'hex'),randomBytes(8),Buffer.of(entries.length)]);
-      const sent=await this.send(panel,revision,Buffer.concat([header,...entries.map(({bytes})=>bytes)],length));
-      for(const entry of entries)entry.resolve(sent!==false);
+      await this.deliver(panel,token,revision,entries,{remaining:12});
     } catch(error) {
       for(const entry of entries)entry.reject(error);
     } finally {

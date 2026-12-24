@@ -759,7 +759,7 @@
   "Kies een vrije knop voor de sjabloonkoppeling.": true,
   "Controleer de knopnaam en het knopicoon van het paginasjabloon.": true,
   "Studio gebruikt deze naam en dit icoon bij een koppeling vanaf een vrije knop. Laat de knopnaam leeg om de sjabloonnaam te gebruiken.": true,
-  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder emoji of regeleinden.": true,
+  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder regeleinden.": true,
   "Voor sjabloonknoppen op apparaatoverzichten is paneelfirmware 0.3.219 of nieuwer nodig.": true,
   "Wisselpagina": true,
   "Kies een wisselpagina.": true,

@@ -1,3 +1,4 @@
+#include "display_utf8.h"
 #include "main_view_format.h"
 #include "texture_cache.h"
 #include "font_fit.h"
@@ -54,18 +55,7 @@ bool main_view_format_read_object(const uint8_t **cursor, const uint8_t *end, ma
         if (p==end) return false;
         const unsigned n = shared_text_length(&p,end,o.clock_blink?NULL:&o.text_fit);
         if (!n || n > MAIN_TEXT_MAX || end - p < n) return false;
-        // Match the existing European-text renderer: valid BMP UTF-8, LF only for fitted text.
-        const uint8_t *q = p, *limit = p + n;
-        while (q < limit) {
-            unsigned cp = *q++;
-            if (cp >= 0xc2 && cp <= 0xdf && q < limit && (*q & 0xc0) == 0x80)
-                cp = ((cp & 31) << 6) | (*q++ & 63);
-            else if (cp >= 0xe0 && cp <= 0xef && limit - q >= 2 &&
-                     (q[0] & 0xc0) == 0x80 && (q[1] & 0xc0) == 0x80) {
-                cp = ((cp & 15) << 12) | ((q[0] & 63) << 6) | (q[1] & 63); q += 2;
-                if (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff)) return false;
-            } else if ((cp < 32 && !(o.text_fit && cp==10)) || cp >= 127) return false;
-        }
+        if (!display_valid(p, p + n, o.text_fit != 0)) return false;
         memcpy(o.text, p, n); o.text[n] = 0; p += n;
         if (values) values->text(&o);
     } else if (o.type == MAIN_RAIN_CHART_TYPE) {

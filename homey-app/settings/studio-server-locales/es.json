@@ -753,7 +753,7 @@
   "Kies een vrije knop voor de sjabloonkoppeling.": "Elige un botón libre para vincular la plantilla.",
   "Controleer de knopnaam en het knopicoon van het paginasjabloon.": "Comprueba el nombre y el icono del botón de la plantilla de página.",
   "Studio gebruikt deze naam en dit icoon bij een koppeling vanaf een vrije knop. Laat de knopnaam leeg om de sjabloonnaam te gebruiken.": "Studio usa este nombre y este icono al vincular desde un botón libre. Deja el nombre del botón vacío para usar el de la plantilla.",
-  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder emoji of regeleinden.": "Usa hasta 24 bytes UTF-8 para el nombre del botón, sin emojis ni saltos de línea.",
+  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder regeleinden.": "Usa hasta 24 bytes UTF-8 para el nombre del botón, sin saltos de línea.",
   "Voor sjabloonknoppen op apparaatoverzichten is paneelfirmware 0.3.219 of nieuwer nodig.": "Los botones de plantilla en las vistas de dispositivos requieren el firmware 0.3.219 o posterior.",
   "Wisselpagina": "Página de intercambio",
   "Kies een wisselpagina.": "Elige una página de intercambio.",

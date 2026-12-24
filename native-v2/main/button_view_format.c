@@ -1,3 +1,4 @@
+#include "display_utf8.h"
 #include "button_view_format.h"
 #include "texture_cache.h"
 #include "font_fit.h"
@@ -29,20 +30,17 @@ static bool read_text(const uint8_t **data, const uint8_t *end, char *out, bool 
     if(!length || length>(upper?VIEW_LABEL_BYTES:VIEW_TEXT_BYTES) || end-p<length)return false;
     const uint8_t *limit=p+length;
     while (p < limit) {
-        unsigned cp = *p++;
-        if (cp >= 0xc2 && cp <= 0xdf && p < limit && (*p & 0xc0) == 0x80) {
-            cp = ((cp & 31) << 6) | (*p++ & 63);
-        } else if (cp >= 0xe0 && cp <= 0xef && limit - p >= 2 &&
-                   (p[0] & 0xc0) == 0x80 && (p[1] & 0xc0) == 0x80) {
-            cp = ((cp & 15) << 12) | ((p[0] & 63) << 6) | (p[1] & 63);
-            p += 2;
-            if (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff)) return false;
-        } else if ((cp < 32 && !(fit && *fit && cp==10)) || cp >= 127) {
-            return false;
-        }
-
+        const uint8_t *start = p;
+        int scalar = display_next(&p, limit);
+        if ((scalar < 32 && !(fit && *fit && scalar == 10)) || scalar == 127) return false;
         if (!out) continue;
-        if (upper) cp = upper_codepoint(cp);
+        unsigned cp = (unsigned)scalar;
+        if (!upper || cp > 0xffff) {
+            memcpy(out, start, p - start);
+            out += p - start;
+            continue;
+        }
+        cp = upper_codepoint(cp);
         if (cp >= 0x800) *out++ = 0xe0 | (cp >> 12);
         if (cp >= 0x80) *out++ = (cp < 0x800 ? 0xc0 : 0x80) | ((cp >> 6) & (cp < 0x800 ? 31 : 63));
         *out++ = cp < 0x80 ? cp : 0x80 | (cp & 63);

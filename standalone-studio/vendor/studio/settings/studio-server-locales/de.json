@@ -759,7 +759,7 @@
   "Kies een vrije knop voor de sjabloonkoppeling.": "Wähle eine freie Taste für die Vorlagenverknüpfung.",
   "Controleer de knopnaam en het knopicoon van het paginasjabloon.": "Prüfe Tastenname und Tastensymbol der Seitenvorlage.",
   "Studio gebruikt deze naam en dit icoon bij een koppeling vanaf een vrije knop. Laat de knopnaam leeg om de sjabloonnaam te gebruiken.": "Studio verwendet diesen Namen und dieses Symbol beim Verknüpfen einer freien Taste. Lass den Tastennamen leer, um den Vorlagennamen zu verwenden.",
-  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder emoji of regeleinden.": "Verwende für den Tastennamen höchstens 24 UTF-8-Bytes ohne Emoji oder Zeilenumbrüche.",
+  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder regeleinden.": "Verwende für den Tastennamen höchstens 24 UTF-8-Bytes ohne Zeilenumbrüche.",
   "Voor sjabloonknoppen op apparaatoverzichten is paneelfirmware 0.3.219 of nieuwer nodig.": "Vorlagentasten in Geräteübersichten erfordern Panel-Firmware 0.3.219 oder neuer.",
   "Wisselpagina": "Swap-Seite",
   "Kies een wisselpagina.": "Wählen Sie eine Swap-Seite.",

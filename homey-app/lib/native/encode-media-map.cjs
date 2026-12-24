@@ -24,8 +24,8 @@ function encodeMediaMap(object, iconCode, images, allowUploaded = false, wideIma
         if (choice?.hidden === true) return Buffer.of(0);
         if (choice?.mode === 'text') {
             const text = choice.text ?? '';
-            assert(typeof text === 'string' && !/[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/u.test(text),
-                'Gebruik gewone Europese tekst voor een weergaveregel');
+            assert(typeof text === 'string' && !/[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(text),
+                'Gebruik geldige UTF-8-tekst voor een weergaveregel');
             const bytes = Buffer.from(text.normalize('NFC'));
             assert(bytes.length <= 48, 'Gebruik maximaal 48 UTF-8-bytes per weergaveregel');
             return Buffer.concat([Buffer.of(1, bytes.length), bytes]);
@@ -49,8 +49,8 @@ function encodeMediaMap(object, iconCode, images, allowUploaded = false, wideIma
     const keys = new Set();
     const entries = options.map(choice => {
         assert(typeof choice.value === 'string' &&
-            !/[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/u.test(choice.value),
-            'Gebruik gewone Europese tekst voor een keuzewaarde');
+            !/[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(choice.value),
+            'Gebruik geldige UTF-8-tekst voor een keuzewaarde');
         const key = choice.value.normalize('NFC');
         const text = Buffer.from(key, 'utf8');
         assert(text.length >= 1 && text.length <= 48 && !keys.has(key),

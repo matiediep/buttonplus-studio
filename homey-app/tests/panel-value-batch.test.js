@@ -71,3 +71,29 @@ test('a timed-out value POST retries the same package and requires a matching 20
     await assert.rejects(http.send(id,'core/values/batch',bytes),/bevestiging/);
   }finally{await http.close();}
 });
+
+test('HTTP 422 splits an authenticated value batch and verifies each new receipt',async()=>{
+  const id='012345',key='11'.repeat(32),challenge='22'.repeat(16);
+  const http=new PanelHttp({load:()=>({[id]:{address:'192.0.2.1',key}})});
+  const Client=require('../lib/native/PanelClient');
+  const client=new Client({publishValueBatch:(panel,bytes)=>http.send(panel,'core/values/batch',bytes)});
+  const ids=new Set();
+  http.fetch=async(url,options)=>{
+    if(!options.method)return {ok:true,text:async()=>challenge};
+    const {bytes}=decode(key,'command',id,challenge,options.body);
+    const receipt=bytes.subarray(4,12).toString('hex');
+    ids.add(receipt);
+    if(bytes.subarray(13).includes('bad'))return {ok:false,status:422};
+    return {ok:true,status:200,text:async()=>challenge+'.'+receipt};
+  };
+  try{
+    const design={firmware:'0.3.389',token:'01020304'};
+    const send=(field,text)=>client.value(id,field,text,48,design);
+    const results=await Promise.allSettled([send(6,'12:34'),send(7,'bad'),send(8,'20°C')]);
+    assert.deepEqual(results.map(r=>r.status),['fulfilled','rejected','fulfilled']);
+    assert.equal(ids.size,5);
+    assert.equal(http.status(id).batchedValues,2);
+    assert.equal(await send(7,'Demo: 🎅🏻 testdata'),true);
+    assert.equal(http.status(id).batchedValues,3);
+  }finally{await http.close();}
+});

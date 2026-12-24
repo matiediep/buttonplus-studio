@@ -759,7 +759,7 @@
   "Kies een vrije knop voor de sjabloonkoppeling.": "Choisissez un bouton libre pour associer le modèle.",
   "Controleer de knopnaam en het knopicoon van het paginasjabloon.": "Vérifiez le nom et l’icône du bouton du modèle de page.",
   "Studio gebruikt deze naam en dit icoon bij een koppeling vanaf een vrije knop. Laat de knopnaam leeg om de sjabloonnaam te gebruiken.": "Studio utilise ce nom et cette icône pour les liens créés depuis un bouton libre. Laissez le nom du bouton vide pour utiliser le nom du modèle.",
-  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder emoji of regeleinden.": "Utilisez au maximum 24 octets UTF-8 pour le nom du bouton, sans emoji ni saut de ligne.",
+  "Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder regeleinden.": "Utilisez au maximum 24 octets UTF-8 pour le nom du bouton, sans saut de ligne.",
   "Voor sjabloonknoppen op apparaatoverzichten is paneelfirmware 0.3.219 of nieuwer nodig.": "Les boutons de modèle sur les vues d’ensemble des appareils nécessitent le micrologiciel 0.3.219 ou ultérieur.",
   "Wisselpagina": "Page de remplacement",
   "Kies een wisselpagina.": "Choisissez une page de remplacement.",

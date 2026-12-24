@@ -1,5 +1,5 @@
 'use strict';
-const {encodeMain,encodeButtons:encodePanelButtons}=require('./encode-views');
+const {viewEncoders}=require('./display-text.cjs');
 const OVERVIEW_STATUS_LEDS_BUILD = 199;
 const LIVE_MEDIA_OVERVIEW_BUILD = 329;
 const MEDIA_VOLUME_FEEDBACK_BUILD = 349;
@@ -30,7 +30,6 @@ function labelWithin(value,fallback,limit){
  const safe=value.normalize('NFC').replace(/[\u0000-\u001f\u007f\uD800-\uDFFF]/gu,'').trim();
  let label='';
  for(const char of safe){
-  if(char.codePointAt(0)>0xffff)continue;
   if(Buffer.byteLength(label+char)>limit)break;
   label+=char;
  }
@@ -73,6 +72,7 @@ function lampCardImage(on,template,state){
 }
 // Compiles placed device entries and their main and button views for the target firmware.
 function wireForList({sceneController,page,pages,number,bars,priorCount,wide,binding,language,template,detailTemplate,firmwareBuild,cardImages=[],heatArc,heatActivities={},overviewShortcut,favoriteArt=()=>0,state,wireIcon=icon=>icon}){
+ const {encodeMain,encodeButtons:encodePanelButtons}=viewEncoders(firmwareBuild);
  const lang=language?.split('-')[0];
  const [title,on,off,toggle,less,more,back,level]=labels[lang]||labels.en;
  // All generated button layouts use the same firmware-dependent typeface.

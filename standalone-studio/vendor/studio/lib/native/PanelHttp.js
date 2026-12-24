@@ -499,6 +499,7 @@ class PanelHttp {
     }
   }
 
+  // Preserve the status of atomic value rejections for the delivery queue.
   async request(id, record, state, route, bytes, live = false) {
     const batch=route==='core/values/batch'||route==='core/media/frame';
     const base = 'http://' + record.address + ':8082/buttonplus/v1/';
@@ -523,7 +524,11 @@ class PanelHttp {
         if (response.status === 503) await require('node:timers/promises').setTimeout(50);
         continue;
       }
-      if (!response.ok) throw new Error('Button+ HTTP command failed (' + response.status + ').');
+      if (!response.ok) {
+        const error=new Error('Button+ HTTP command failed (' + response.status + ').');
+        if(route==='core/values/batch')error.status=response.status;
+        throw error;
+      }
       let next;
       try { next=await response.text(); }
       catch(error) {

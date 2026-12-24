@@ -649,7 +649,7 @@ function previewSheetLabel(input){
  if(DevicePages.shortcutLabel(text)!==text){
   input.value=input.dataset.lastValid??input.defaultValue;
   text=input.value.normalize('NFC').trim();
-  toast(studioT('Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder emoji of regeleinden.'));
+  toast(studioT('Gebruik voor de knopnaam maximaal 24 UTF-8-bytes zonder regeleinden.'));
  }else input.dataset.lastValid=input.value;
  const preview=$('[data-compose-canvas] [data-sheet-key] .mini-top');
  if(preview)preview.textContent=text||input.placeholder;

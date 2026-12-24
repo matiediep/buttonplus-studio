@@ -17,6 +17,7 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .media_groups import group_event
+from .value_delivery import RejectedValues, deliver_values, legacy_record, value_batches as value_batches
 from .panel_clock import has_panel_clock
 
 from .pairing import checked_panel, encrypt_offer, local_ipv4
@@ -36,8 +37,6 @@ DESIGN_MAX = 1536 * 1024
 ARCHIVE_MAX = 512 * 1024
 MAX_PAYLOAD = 8192
 VALUE_BATCH_BUILD = 223
-VALUE_BATCH_FIELDS = 100
-VALUE_BATCH_BYTES = 4096
 MAX_EVENT = 16700
 CONTENT_TYPE = "application/octet-stream"
 
@@ -64,22 +63,6 @@ def encode_command(key, panel, nonce, route, payload, direction="command"):
     message = f"{nonce}.{route}.{sealed.hex()}"
     return f"{message}.{http_mac(key, direction, panel, message).hex()}"
 
-
-def value_batches(token, records):
-    """Split encoded values within the firmware's field and byte limits."""
-    header = bytes.fromhex(token)
-    if len(header) != 4 or header == bytes(4):
-        raise ValueError("Ongeldig actief paneelontwerp.")
-    batch = []
-    length = 13
-    for record in records:
-        if len(batch) == VALUE_BATCH_FIELDS or length + len(record) > VALUE_BATCH_BYTES:
-            yield header + secrets.token_bytes(8) + bytes([len(batch)]) + b"".join(batch)
-            batch, length = [], 13
-        batch.append(record)
-        length += len(record)
-    if batch:
-        yield header + secrets.token_bytes(8) + bytes([len(batch)]) + b"".join(batch)
 
 
 def decode_event(key, panel, message):
@@ -194,6 +177,7 @@ class PanelTransport:
         self.session = None
         self.challenges = {}
         self.remote_challenges = {}
+        self.rejected_values = {}
         self.boot = {}
         self.last_seen = {}
         self.peers = {}
@@ -469,6 +453,7 @@ class PanelTransport:
         return f"http://{record['address']}:{COMMAND_PORT}/buttonplus/v1"
 
     async def value_batch_locked(self, panel, record, payload, *, live=False, nonce=None, route="core/values/batch"):
+        """Require a matching receipt and distinguish atomic value rejection from other failures."""
         base, key = self.endpoint(record), bytes.fromhex(record["key"])
         timeout = ClientTimeout(total=3)
         cached = None if live else self.remote_challenges.pop(panel, None)
@@ -489,6 +474,8 @@ class PanelTransport:
                         if not live:
                             self.remote_challenges[panel] = parts[0]
                         return parts[0]
+                    if response.status == 422 and route == "core/values/batch":
+                        raise RejectedValues()
                     if response.status not in (409, 503):
                         raise ValueError(f"Waardepakket geweigerd (HTTP {response.status}).")
             except (ClientError, TimeoutError) as error:
@@ -500,6 +487,7 @@ class PanelTransport:
         raise ReplyTimeout("Het paneel heeft het waardepakket niet bevestigd.")
 
     async def send_live_values(self, panel, record, records):
+        """Deliver authorized fields, identifying any that remain unconfirmed."""
         if not records:
             return
         local_ipv4(record["address"])
@@ -507,11 +495,21 @@ class PanelTransport:
             nonce, supported = await self.request_challenge(
                 self.endpoint(record), ClientTimeout(total=3), live=True, with_batch_support=True)
             if supported:
-                for payload in value_batches(record["token"], records):
-                    nonce = await self.value_batch_locked(panel, record, payload, live=True, nonce=nonce)
+                async def send(payload):
+                    """Each rejection consumes the last challenge just like a receipt."""
+                    nonlocal nonce
+                    current, nonce = nonce, None
+                    nonce = await self.value_batch_locked(panel, record, payload, live=True, nonce=current)
+
+                pending = set(range(len(records)))
+                async for index in deliver_values(panel, record["token"], records, send, self.rejected_values, direct=True):
+                    pending.remove(index)
+                if pending:
+                    raise RejectedValues({int.from_bytes(records[i][1:3], "little") if not records[i][0]
+                                          else records[i][0] for i in pending})
                 return
         for payload in records:
-            await self.send_live(panel, record, payload)
+            await self.send_live(panel, record, legacy_record(payload))
 
     async def send_live(self, panel, record, payload):
         if not isinstance(panel, str) or not re.fullmatch(r"[a-f0-9]{6}", panel) or not 0 < len(payload) <= 196:

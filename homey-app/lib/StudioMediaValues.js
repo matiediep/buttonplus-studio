@@ -23,7 +23,7 @@ function groupPlayerIds(item) {
 /** Normalizes player text and truncates it at a complete character. */
 function mediaLabel(value,maxBytes) {
   // eslint-disable-next-line no-control-regex -- Panel labels cannot contain control characters.
-  const clean=String(value??'').normalize('NFC').replace(/[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/gu,' ').trim();
+  const clean=String(value??'').normalize('NFC').replace(/[\u0000-\u001f\u007f\uD800-\uDFFF]/gu,' ').trim();
   if(Buffer.byteLength(clean)<=maxBytes)return clean;
   let shortened='',bytes=0;
   for(const char of clean){

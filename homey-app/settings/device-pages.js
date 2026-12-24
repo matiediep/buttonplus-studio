@@ -2303,7 +2303,7 @@
   cover:'curtains-open',media:'speaker',heat:'temperature',weather:'sun',energy:'bolt',car:'car-color',charger:'charging',waste:waste.icon,incidents:'warning',pin:'lock'};
  const shortcutTextLimit=24;
  const shortcutLabel=value=>{
-  const normalized=value.normalize('NFC').replace(/[\u0000-\u001f\u007f\uD800-\uDFFF\u{10000}-\u{10ffff}]/gu,'').trim();
+  const normalized=value.normalize('NFC').replace(/[\u0000-\u001f\u007f\uD800-\uDFFF]/gu,'').trim();
   const encoder=new TextEncoder();
   let label='';
   for(const char of normalized){

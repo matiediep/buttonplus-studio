@@ -1,3 +1,4 @@
+#include "display_utf8.h"
 #include "panel_notifications.h"
 
 #include <stdio.h>
@@ -155,20 +156,9 @@ static bool valid_id(const uint8_t *bytes, size_t size) {
 
 /* Accepts printable UTF-8 and rejects truncated, overlong and surrogate sequences. */
 static bool valid_text(const uint8_t *bytes, size_t size) {
-    if (!size || size > MAX_TEXT) return false;
+    if (!size || size > MAX_TEXT || !display_valid(bytes, bytes + size, false)) return false;
     bool content = false;
-    for (size_t i = 0; i < size;) {
-        const uint8_t first = bytes[i++];
-        if (first < 0x20 || first == 0x7f) return false;
-        content |= first != ' ';
-        if (first < 0x80) continue;
-        unsigned rest = first >= 0xc2 && first <= 0xdf ? 1 :
-            first >= 0xe0 && first <= 0xef ? 2 : first >= 0xf0 && first <= 0xf4 ? 3 : 0;
-        if (!rest || i + rest > size) return false;
-        if ((first == 0xe0 && bytes[i] < 0xa0) || (first == 0xed && bytes[i] >= 0xa0) ||
-            (first == 0xf0 && bytes[i] < 0x90) || (first == 0xf4 && bytes[i] >= 0x90)) return false;
-        while (rest--) if ((bytes[i++] & 0xc0) != 0x80) return false;
-    }
+    for (size_t i = 0; i < size; ++i) content |= bytes[i] != ' ';
     return content;
 }
 

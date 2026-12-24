@@ -3,7 +3,7 @@ const {features:designFeatures}=require('../../settings/design-support');
 const ColorPalette = require('../../settings/color-palette');
 
 const createSvgRasterizer = require('./SvgRasterizer');
-const {encodeButtons, encodeMain} = require('./encode-views');
+const {viewEncoders} = require('./display-text.cjs');
 const {extendedMediaChoice, firstWideImage} = require('./encode-media-map.cjs');
 const {compile,compileValidated,displayItem} = require('../StudioCompiler');
 const Faces = require('../../settings/button-faces');
@@ -98,6 +98,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     throw new Error('De aangesloten knopmodules komen niet overeen met de Studio-indeling.');
   const warnings = new Set();
   const firmwareBuild = Number(/^0\.3\.(\d+)$/.exec(hardware.info.firmware)?.[1]);
+  const {encodeButtons,encodeMain}=viewEncoders(firmwareBuild);
   if(panel.pages.length>DevicePages.MAX_PAGES)throw new Error('Gebruik 1 tot 64 pagina’s per paneel.');
   if(panel.pages.length>15 && !(firmwareBuild>=designFeatures.pages64.firmware))
     throw new Error('Voor meer dan 15 pagina’s is paneelfirmware 0.3.384 of nieuwer nodig.');

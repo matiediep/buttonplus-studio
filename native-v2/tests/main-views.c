@@ -158,7 +158,29 @@ static void check_media_group_feedback(const char *dir) {
     reported_group_volume=NULL;
 }
 
+// Verify atomic validation and preservation of the issue #2 agenda bytes.
+static void agenda_changed(uint16_t id, bool changed) {
+    assert(id >= 6 && id <= 8 && changed);
+}
+
+static void check_agenda(void) {
+    uint8_t rows[] = "\006\00512:34\007\027Demo: 🎅🏻 testdata\010\00520°C";
+    const uint8_t invalid[][4] = {{0xf0,0x80,0x80,0x80},{0xf4,0x90,0x80,0x80},
+        {0xed,0xa0,0x80,0x41},{0xf0,0x9f,0x8e,0x41},{0xf5,0x80,0x80,0x80}};
+    for (unsigned i=0;i<sizeof(invalid)/4;i++) {
+        memcpy(rows+15,invalid[i],4);
+        assert(shared_value_set_batch(rows,sizeof(rows)-1,3,allow_value,NULL,agenda_changed)==ESP_ERR_INVALID_ARG);
+        assert(!shared_value_get(6));
+    }
+    memcpy(rows+15,"🎅",4);
+    assert(shared_value_set_batch(rows,sizeof(rows)-1,3,allow_value,NULL,agenda_changed)==ESP_OK);
+    assert(!strcmp(shared_value_get(7),"Demo: 🎅🏻 testdata"));
+    assert(!strcmp(shared_value_get(6),"12:34") && !strcmp(shared_value_get(8),"20°C"));
+    for (int id=6;id<=8;id++) shared_value_clear(id);
+}
+
 int main(int argc,char **argv) {
+    check_agenda();
     // Reject truncated, reserved or out-of-range extensions before reading the string.
     const uint8_t extended[]={129,138,1,'X'};
     uint16_t fit=0;

@@ -1,3 +1,4 @@
+#include "button_view_format.h"
 #include "panel_design.h"
 #include "font_fit.h"
 #include <assert.h>
@@ -316,6 +317,10 @@ static void check_startup_lights(void) {
 }
 
 int main(int argc,char **argv) {
+    const uint8_t emoji[] = "\027Demo: 🎅🏻 testdata";
+    char title[VIEW_TEXT_BYTES+1];
+    assert(button_view_format_live_text(emoji,sizeof(emoji)-1,title));
+    assert(!strcmp(title,"Demo: 🎅🏻 testdata"));
     assert(argc==2); const char *dir=argv[1];
     assert(panel_core_init("test",35)==ESP_OK);
     assert(button_views_init(true)==ESP_OK);
