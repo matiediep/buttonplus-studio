@@ -89,7 +89,7 @@ static atomic_uint live_generation;
 static uint8_t encryption_key[32];
 static QueueHandle_t incoming, outgoing;
 static httpd_handle_t server;
-static atomic_bool selected, ready;
+static atomic_bool selected, ready, heartbeat_reset;
 static const char digits[] = "0123456789abcdef";
 
 static void hex_encode(char *out, const uint8_t *bytes, size_t size) {
@@ -1105,35 +1105,37 @@ static bool next_challenge(const response_body *response, char nonce[33], bool *
     return ok;
 }
 
-static void send_event(const packet *item, char nonce[33]) {
+// Only a valid acknowledgement completes this event. A fresh challenge alone can request another POST.
+static bool send_event(const char *path, const void *bytes, size_t size, char nonce[33]) {
     if (!nonce[0]) {
         response_body response = {0};
-        if (callback(false, NULL, &response) != 200 || !next_challenge(&response, nonce, NULL)) return;
+        if (callback(false, NULL, &response) != 200 || !next_challenge(&response, nonce, NULL)) return false;
     }
-    const size_t sealed_size = HTTP_IV_BYTES + item->size + HTTP_TAG_BYTES;
+    const size_t sealed_size = HTTP_IV_BYTES + size + HTTP_TAG_BYTES;
     uint8_t *sealed = heap_caps_malloc(sealed_size, http_server_memory_caps());
     char *json = heap_caps_malloc(2 * sealed_size + 160, http_server_memory_caps());
     if (!sealed || !json) {
         free(sealed);
         free(json);
-        return;
+        return false;
     }
     esp_fill_random(sealed, HTTP_IV_BYTES);
     mbedtls_gcm_context gcm;
     mbedtls_gcm_init(&gcm);
     const bool encrypted = mbedtls_gcm_setkey(&gcm, MBEDTLS_CIPHER_ID_AES, encryption_key, 256) == 0 &&
-        mbedtls_gcm_crypt_and_tag(&gcm, MBEDTLS_GCM_ENCRYPT, item->size, sealed, HTTP_IV_BYTES, NULL, 0,
-            item->bytes, sealed + HTTP_IV_BYTES, HTTP_TAG_BYTES, sealed + sealed_size - HTTP_TAG_BYTES) == 0;
+        mbedtls_gcm_crypt_and_tag(&gcm, MBEDTLS_GCM_ENCRYPT, size, sealed, HTTP_IV_BYTES, NULL, 0,
+            bytes, sealed + HTTP_IV_BYTES, HTTP_TAG_BYTES, sealed + sealed_size - HTTP_TAG_BYTES) == 0;
     mbedtls_gcm_free(&gcm);
     if (!encrypted) {
         free(sealed);
         free(json);
-        return;
+        return false;
     }
+    bool accepted = false;
     char *message = json + sizeof("{\"message\":\"") - 1;
     memcpy(json, "{\"message\":\"", message - json);
     for (int attempt = 0; attempt < 2; ++attempt) {
-        const int prefix = sprintf(message, "%s.%s.", nonce, item->path);
+        const int prefix = sprintf(message, "%s.%s.", nonce, path);
         hex_encode(message + prefix, sealed, sealed_size);
         char *end = message + prefix + 2 * sealed_size;
         uint8_t digest[32];
@@ -1144,23 +1146,60 @@ static void send_event(const packet *item, char nonce[33]) {
         response_body response = {0};
         bool retry = false;
         if (callback(true, json, &response) != 200 || !next_challenge(&response, nonce, &retry)) nonce[0] = 0;
-        if (!retry && nonce[0]) atomic_store(&callback_ok, true);
+        accepted = !retry && nonce[0];
+        if (accepted) atomic_store(&callback_ok, true);
         if (!retry || !nonce[0]) break;
     }
     free(sealed);
     free(json);
+    return accepted;
 }
 
+// Wake the worker once per connection. A full queue already guarantees a wake-up.
+static void set_http_ready(bool online) {
+    if (online == panel_http_ready()) return;
+    if (online) atomic_store(&heartbeat_reset, true);
+    atomic_store(&ready, online);
+    if (online) {
+        packet *wake = NULL;
+        xQueueSendToFront(outgoing, &wake, 0);
+    }
+}
+
+// One worker owns the challenge and the heartbeat deadline, including during queue congestion.
 static void event_worker(void *arg) {
     (void)arg;
     char nonce[33] = {0};
+    char boot_status[16];
+    snprintf(boot_status, sizeof(boot_status), "online:%08lx", (unsigned long)(esp_random() | 1u));
+    packet *item = NULL;
+    int64_t due = 0;
+    unsigned retry_seconds = 1;
     while (true) {
-        packet *item;
-        if (xQueueReceive(outgoing, &item, portMAX_DELAY) != pdPASS) continue;
-        if (panel_http_ready()) send_event(item, nonce);
-        else nonce[0] = 0;
+        const bool online = panel_http_ready();
+        if (online && atomic_exchange(&heartbeat_reset, false)) {
+            due = 0;
+            retry_seconds = 1;
+            nonce[0] = 0;
+        }
+        const int64_t remaining = due - esp_timer_get_time();
+        if (online && remaining <= 0) {
+            const bool accepted = send_event("probe/availability", boot_status, strlen(boot_status), nonce);
+            due = esp_timer_get_time() + (accepted ? 15 : retry_seconds) * 1000000LL;
+            if (accepted) retry_seconds = 1;
+            else if (retry_seconds < 8) retry_seconds *= 2;
+            continue;
+        }
+        if (!item) {
+            // Check the deadline again after waking, before starting another ordinary callback.
+            const TickType_t wait = online ? pdMS_TO_TICKS(remaining / 1000) + 1 : portMAX_DELAY;
+            xQueueReceive(outgoing, &item, wait);
+            continue;
+        }
+        if (online) send_event(item->path, item->bytes, item->size, nonce);
         mbedtls_platform_zeroize(item->bytes, item->size);
         free(item);
+        item = NULL;
     }
 }
 
@@ -1179,7 +1218,7 @@ void panel_http_tick(bool wifi_online) {
     }
     if (atomic_load(&link_report) && atomic_load(&callback_ok) && panel_actions_connected())
         atomic_store(&link_report, 0);
-    atomic_store(&ready, wifi_online && server != NULL);
+    set_http_ready(wifi_online && server != NULL);
     process_bulk();
     panel_http_firmware_process();
     process_control_command();
@@ -1232,7 +1271,7 @@ void panel_http_tick(bool wifi_online) {
         if (httpd_stop(server) == ESP_OK) server = NULL;
         return;
     }
-    atomic_store(&ready, true);
+    set_http_ready(true);
 }
 
 // Authenticate the entire capability table, including the Bridge destination.

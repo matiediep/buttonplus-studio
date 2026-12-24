@@ -49,7 +49,7 @@ enum {
     IMAGE_SET, IMAGE_GET, BUTTON_SET, BUTTON_GET, BUTTONS_GET,
     MAIN_SET, MAIN_GET, MAIN_OBJECT_SET, SHARED_SET, AUTO_DIM_SET, BRIGHTNESS_MAIN_SET, BRIGHTNESS_MINI_SET, SOURCES_SET, SHARED_GET, PAGE_GET, BRIGHTNESS_LED_SET,
     FIRMWARE_REQUEST, SWITCH_SYNC_GET, SWITCH_SYNC_SET, REAR_LIGHTING_GET, REAR_LIGHTING_SET, SLEEP_CLOCK_SET, SLEEP_GET, SLEEP_SET, PAIR_OPEN, LIVE_SET, REQUEST_TOPICS,
-    CONFIG_RESULT = REQUEST_TOPICS, AVAILABILITY,
+    CONFIG_RESULT = REQUEST_TOPICS,
     PANEL_STATE, PANEL_ACK, PAGE_STATE, HARDWARE_RESULT, BUTTON_EVENT, VIEWS_ACK, VIEWS_STATE, VALUE_ACK,
     IMAGE_ACK, IMAGE_STATE, BUTTON_ACK, BUTTON_STATE, BUTTON_ACTION, BUTTON_STATES, MAIN_ACK, MAIN_STATE, MAIN_OBJECT_ACK, SHARED_ACK,
     AUTO_DIM_ACK, AUTO_DIM_STATE, ILLUMINANCE_STATE, BRIGHTNESS_MAIN_ACK, BRIGHTNESS_MINI_ACK, BRIGHTNESS_STATE,
@@ -75,7 +75,7 @@ static const char *const paths[TOPIC_COUNT] = {
         "core/brightness/main/set", "core/brightness/mini/set", "core/sources/set", "core/values/get",
         "core/page/get", "core/brightness/led/set", "firmware/request",
         "core/switch-sync/get", "core/switch-sync/set", "core/rear-light/get", "core/rear-light/set", "core/sleep/clock", "core/sleep/get", "core/sleep/set", "core/pairing/open", "core/live/value",
-        "probe/config/result", "probe/availability",
+        "probe/config/result",
         "core/config/state", "core/config/ack", "core/page/state", "core/hardware/state", "core/button/event", "core/views/ack", "core/views/state", "core/value/ack",
         "core/image/ack", "core/image/state", "core/button/ack", "core/button/state", "core/button/action", "core/button/states",
         "core/main/ack", "core/main/state", "core/main/object/ack", "core/values/ack",
@@ -761,26 +761,22 @@ void mqtt_probe_tick(bool wifi_connected) {
     button_assets_tick();
     const int64_t now = esp_timer_get_time();
     panel_http_design_expire_archive(now, connected);
-    static int64_t next_http_heartbeat;
-    static char boot_status[16], last_ip[16];
+    static int64_t next_address;
+    static char last_ip[16];
     char ip[16];
     wifi_setup_ip(ip, sizeof(ip));
     const bool changed = strcmp(last_ip, ip) != 0;
     const bool switched = changed && *last_ip && *ip;
     if (changed) {
         strcpy(last_ip, ip);
-        next_http_heartbeat = 0;
+        next_address = 0;
     }
     mqtt_sources_tick(wifi_connected && !switched, now);
     panel_http_tick(wifi_connected && !switched);
     process_transport();
-    if (panel_http_ready() && now >= next_http_heartbeat) {
-        if (!boot_status[0]) snprintf(boot_status, sizeof(boot_status), "online:%08lx", (unsigned long)(esp_random() | 1u));
-        if (send_bytes(AVAILABILITY, boot_status, strlen(boot_status), false)) {
-            next_http_heartbeat = now + 15000000;
-            if (*ip && panel_ethernet_status().present)
-                panel_http_send("core/network/address", ip, strlen(ip));
-        }
+    if (panel_http_ready() && *ip && now >= next_address) {
+        if (!panel_ethernet_status().present || panel_http_send("core/network/address", ip, strlen(ip)))
+            next_address = now + 15000000;
     }
     uint8_t sync[12];
     const size_t sync_size = switch_sync_snapshot(sync);

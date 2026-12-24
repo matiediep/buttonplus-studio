@@ -1,9 +1,24 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.390**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.391**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.374. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Availability retries in 0.3.391
+
+The HTTP worker sends a single boot heartbeat on connection and schedules its
+successor from the controller response. Acknowledgement requires HTTP 200,
+a valid next challenge and no retry request. A failed exchange is retried
+after 1, 2, 4 and then 8 seconds, returning to 15 seconds on success.
+A due heartbeat precedes queued status events, without interrupting an active
+request or consuming a queue slot for each retry. A reconnect resets the
+deadline and challenge, retaining the boot identifier. Ethernet address
+announcements keep their own 15-second cadence.
+
+Run `node native-v2/tests/check-panel-heartbeat.cjs` from the repository root
+for simulated timing, queue saturation and reconnect checks. Physical network
+timing still requires a panel test.
 
 ## Connection diagnostics in 0.3.390
 
