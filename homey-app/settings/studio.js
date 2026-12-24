@@ -1996,9 +1996,9 @@ case'confirm-panel-reset':{
  if(mode==='empty'||mode==='default')await publishSelectedPanel(b,{id:v,resetMode:mode});
  break;
 }
-case'restore':modal('Vorig Button+ Studio-ontwerp herstellen',panel().name,'<p>Het laatst vervangen Button+ Studio-ontwerp wordt opnieuw toegepast op dit paneel.</p>',
-  '<button data-action="close">Annuleren</button><button class="primary" data-action="confirm-restore">Herstellen</button>');break;
-case'confirm-restore':b.disabled=true;try{await api('POST','/studio/restore',{panelId});$('#modal').close();toast("Vorig Studio-ontwerp toegepast.")}catch(e){b.disabled=false;toast(e.message)}break;
+case'restore':modal(studioT('Vorig ontwerp herstellen'),panel().name,`<p>${studioT('Het laatst vervangen ontwerp wordt opnieuw toegepast op dit paneel.')}</p>`,
+  `<button data-action="close">${studioT('Annuleren')}</button><button class="primary" data-action="confirm-restore">${studioT('Herstellen')}</button>`);break;
+case'confirm-restore':b.disabled=true;try{await api('POST','/studio/restore',{panelId});$('#modal').close();toast(studioT('Vorig ontwerp hersteld.'))}catch(e){b.disabled=false;toast(studioError(e.message))}break;
 case'remove-text-icon':{
  const object=textIconTarget(v);
  if(object?.type==='text'){
@@ -2029,7 +2029,7 @@ case'remove-text-icon':{
  break;
 }case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
-case'remove-background':removeScreenBackground();break;case'new-panel':modal(studioT("Een fysiek paneel koppelen"),studioT("Koppel elk paneel één keer aan Button+ Studio."),("<p>" + studioT("Open in Homey") + " <strong>" + studioT("Apparaten → Toevoegen → Button+ Studio → Button+ panel") + "</strong>. Open de MQTT-koppelmodus op het paneel en voer het lokale IP-adres in.</p>"),("<button data-action=\"close\">" + studioT("Sluiten") + "</button><button class=\"primary\" data-action=\"refresh\">" + studioT("Panelen vernieuwen") + "</button>"));break;
+case'remove-background':removeScreenBackground();break;case'new-panel':modal(studioT("Een fysiek paneel koppelen"),studioT("Koppel elk paneel één keer aan Button+ Studio."),("<p>" + studioT("Open in Homey") + " <strong>" + studioT("Apparaten → Toevoegen → Button+ Studio → Button+ panel") + "</strong>. " + studioT("Druk twee keer kort op CONFIG op het paneel.") + " " + studioT("Controleer het IP-adres en vul de installatiecode van vijf tekens in.") + "</p>"),("<button data-action=\"close\">" + studioT("Sluiten") + "</button><button class=\"primary\" data-action=\"refresh\">" + studioT("Panelen vernieuwen") + "</button>"));break;
 case'refresh':$('#modal').close();await boot();break;}});
 function navigatePanelPage(direction) {
  const pages = panel().pages;

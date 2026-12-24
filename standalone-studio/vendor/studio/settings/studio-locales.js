@@ -1,5 +1,74 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Vorig ontwerp herstellen": ["Restore previous design", "Restaurer la conception précédente", "Vorheriges Design wiederherstellen", "Restaurar el diseño anterior"],
+  "Het laatst vervangen ontwerp wordt opnieuw toegepast op dit paneel.": ["The last replaced design will be restored on this panel.", "La dernière conception remplacée sera restaurée sur ce panneau.", "Das zuletzt ersetzte Design wird auf diesem Panel wiederhergestellt.", "Se restaurará el último diseño sustituido en este panel."],
+  "Vorig ontwerp hersteld.": ["Previous design restored.", "Conception précédente restaurée.", "Vorheriges Design wiederhergestellt.", "Diseño anterior restaurado."],
+  "De configuratie is elders gewijzigd. Je concept blijft behouden. Open Studio opnieuw voor de nieuwste versie.": ["Settings changed elsewhere. Your draft is safe. Reopen Studio for the latest version.", "Les réglages ont été modifiés ailleurs. Votre brouillon est conservé. Rouvrez Studio pour obtenir la dernière version.", "Die Einstellungen wurden an anderer Stelle geändert. Dein Entwurf bleibt erhalten. Öffne Studio erneut, um die neueste Version zu laden.", "La configuración ha cambiado en otro lugar. Se conserva tu borrador. Vuelve a abrir Studio para obtener la última versión."],
+  "configuratie ⟦0⟧": ["configuration ⟦0⟧", "configuration ⟦0⟧", "Konfiguration ⟦0⟧", "configuración ⟦0⟧"],
+  "De Studio-aanvraag is mislukt.": ["The Studio request failed.", "La demande de Studio a échoué.", "Die Studio-Anfrage ist fehlgeschlagen.", "La solicitud de Studio ha fallado."],
+  "Ongeldige knopscherm-highlight-instelling.": ["Invalid button screen highlight setting.", "Réglage de surbrillance de l’écran du bouton non valide.", "Ungültige Hervorhebungseinstellung für den Tastenbildschirm.", "Ajuste de resaltado de la pantalla del botón no válido."],
+  "Ongeldige Button+ Studio Desktop-link.": ["Invalid Button+ Studio Desktop link.", "Lien Button+ Studio Desktop non valide.", "Ungültiger Link für Button+ Studio Desktop.", "Enlace de Button+ Studio Desktop no válido."],
+  "Home Assistant heeft de aanvraag van Button+ Studio niet beantwoord.": ["Home Assistant did not respond to the Button+ Studio request.", "Home Assistant n’a pas répondu à la demande de Button+ Studio.", "Home Assistant hat auf die Anfrage von Button+ Studio nicht geantwortet.", "Home Assistant no ha respondido a la solicitud de Button+ Studio."],
+  "Dit paneel heeft al een ontwerp van een andere installatie.": ["This panel already has a design from another installation.", "Ce panneau contient déjà une conception provenant d’une autre installation.", "Dieses Panel enthält bereits ein Design aus einer anderen Installation.", "Este panel ya tiene un diseño de otra instalación."],
+  "Het ontwerp is elders gewijzigd. Herlaad Button+ Studio.": ["The design was changed elsewhere. Reload Button+ Studio.", "La conception a été modifiée ailleurs. Rechargez Button+ Studio.", "Das Design wurde an anderer Stelle geändert. Lade Button+ Studio neu.", "El diseño se ha modificado en otro lugar. Vuelve a cargar Button+ Studio."],
+  "Kies een Button+ Studio-back-up uit Home Assistant.": ["Choose a Button+ Studio backup from Home Assistant.", "Choisissez une sauvegarde Button+ Studio provenant de Home Assistant.", "Wähle eine Sicherung von Button+ Studio aus Home Assistant.", "Elige una copia de seguridad de Button+ Studio de Home Assistant."],
+  "De eigen iconen in de reservekopie zijn ongeldig.": ["The custom icons in the backup are invalid.", "Les icônes personnalisées de la sauvegarde ne sont pas valides.", "Die eigenen Symbole in der Sicherung sind ungültig.", "Los iconos personalizados de la copia de seguridad no son válidos."],
+  "Open het paneel opnieuw.": ["Reopen the panel.", "Rouvrez le panneau.", "Öffne das Panel erneut.", "Vuelve a abrir el panel."],
+  "Ongeldige achtergrondbibliotheek.": ["Invalid background library.", "Bibliothèque d’arrière-plans non valide.", "Ungültige Hintergrundbibliothek.", "Biblioteca de fondos no válida."],
+  "Ongeldig aantal pixels voor de achtergrond.": ["Invalid background pixel count.", "Nombre de pixels de l’arrière-plan non valide.", "Ungültige Pixelanzahl für den Hintergrund.", "Número de píxeles del fondo no válido."],
+  "Zelfstandige .svg van maximaal ⟦1⟧ KiB. Studio schaalt de afbeelding naar het scherm en snijdt zo nodig bij.": ["Standalone .svg up to ⟦1⟧ KiB. Studio scales the image to fit the screen and crops it if needed.", "Fichier .svg autonome de ⟦1⟧ Kio maximum. Studio adapte l’image à l’écran et la recadre si nécessaire.", "Eigenständige .svg-Datei mit maximal ⟦1⟧ KiB. Studio passt das Bild an den Bildschirm an und schneidet es bei Bedarf zu.", "Archivo .svg independiente de hasta ⟦1⟧ KiB. Studio ajusta la imagen a la pantalla y la recorta si es necesario."],
+  "Ruw RGB565-bestand (.rgb565, .raw of .bin), zonder header. Pixels staan per rij vanaf linksboven.": ["Raw RGB565 file (.rgb565, .raw or .bin) without a header. Pixels are arranged row by row from the top left.", "Fichier RGB565 brut (.rgb565, .raw ou .bin) sans en-tête. Les pixels sont disposés ligne par ligne à partir du coin supérieur gauche.", "RGB565-Rohdatei (.rgb565, .raw oder .bin) ohne Header. Die Pixel sind zeilenweise ab der oberen linken Ecke angeordnet.", "Archivo RGB565 sin procesar (.rgb565, .raw o .bin) sin cabecera. Los píxeles se organizan por filas desde la esquina superior izquierda."],
+  "Upload een achtergrond en kies die later in een hoofdscherm of knopscherm.": ["Upload a background to use later on a main screen or button screen.", "Importez un arrière-plan à utiliser ensuite sur un écran principal ou un écran de bouton.", "Lade einen Hintergrund hoch, um ihn später für einen Haupt- oder Tastenbildschirm auszuwählen.", "Sube un fondo para usarlo más tarde en una pantalla principal o de botón."],
+  "Gedeelde onderdelen": ["Shared components", "Éléments partagés", "Gemeinsame Elemente", "Elementos compartidos"],
+  "Homey Flow starten": ["Start a Homey Flow", "Lancer un Flow Homey", "Homey Flow starten", "Iniciar un Flow de Homey"],
+  "Actie verwijderen": ["Remove action", "Supprimer l’action", "Aktion entfernen", "Eliminar acción"],
+  "Kies een bruikbaar paginasjabloon.": ["Choose a usable page template.", "Choisissez un modèle de page utilisable.", "Wähle eine verwendbare Seitenvorlage.", "Elige una plantilla de página válida."],
+  "MQTT-topic": ["MQTT topic", "Sujet MQTT", "MQTT-Topic", "Tema MQTT"],
+  "Deze melding is inmiddels gewijzigd.": ["This incident has changed.", "Cet incident a été modifié.", "Diese Meldung wurde inzwischen geändert.", "Esta incidencia ha cambiado."],
+  "Ongeldige paginasjablonen.": ["Invalid page templates.", "Modèles de page non valides.", "Ungültige Seitenvorlagen.", "Plantillas de página no válidas."],
+  "Open eerst de nieuwste versie van het ontwerp.": ["Open the latest version of the design first.", "Ouvrez d’abord la dernière version de la conception.", "Öffne zuerst die neueste Version des Designs.", "Abre primero la última versión del diseño."],
+  "De opslagcontroller is niet bereikbaar.": ["The storage controller is unreachable.", "Le contrôleur de stockage est inaccessible.", "Der Speichercontroller ist nicht erreichbar.", "No se puede acceder al controlador de almacenamiento."],
+  "Datum": ["Date", "Date", "Datum", "Fecha"],
+  "Plaats het opgeslagen ontwerp op dit paneel.": ["Deploy the saved design to this panel.", "Déployez la conception enregistrée sur ce panneau.", "Übertrage das gespeicherte Design auf dieses Panel.", "Envía el diseño guardado a este panel."],
+  "Geplaatst en gecontroleerd.": ["Deployed and verified.", "Déploiement vérifié.", "Übertragen und überprüft.", "Enviado y verificado."],
+  "Controleer het gekozen paneel.": ["Check the selected panel.", "Vérifiez le panneau sélectionné.", "Prüfe das ausgewählte Panel.", "Comprueba el panel seleccionado."],
+  "Ontwerp plaatsen": ["Deploy design", "Déployer la conception", "Design übertragen", "Enviar diseño"],
+  "De status van het paneel is gewijzigd. Open de plaatsing opnieuw.": ["The panel status has changed. Reopen the deployment dialog.", "L’état du panneau a changé. Rouvrez la fenêtre de déploiement.", "Der Panelstatus hat sich geändert. Öffne den Übertragungsdialog erneut.", "El estado del panel ha cambiado. Vuelve a abrir el diálogo de envío."],
+  "Homey heeft de plaatsing nog niet bevestigd.": ["Homey has not confirmed deployment yet.", "Homey n’a pas encore confirmé le déploiement.", "Homey hat die Übertragung noch nicht bestätigt.", "Homey aún no ha confirmado el envío."],
+  "Update via USB": ["Update via USB", "Mise à jour par USB", "Update über USB", "Actualizar por USB"],
+  "Geen verbinding": ["Disconnected", "Déconnecté", "Keine Verbindung", "Sin conexión"],
+  "Dit paneelontwerp is elders gewijzigd.": ["This panel design was changed elsewhere.", "Cette conception de panneau a été modifiée ailleurs.", "Dieses Paneldesign wurde an anderer Stelle geändert.", "Este diseño de panel se ha modificado en otro lugar."],
+  "Kies een afmeldtermijn tussen 1 en 3650 dagen, of schakel automatisch afmelden uit.": ["Choose a dismissal period of 1 to 3650 days or disable automatic dismissal.", "Choisissez un délai de 1 à 3650 jours ou désactivez le masquage automatique.", "Wähle eine Frist von 1 bis 3650 Tagen oder deaktiviere das automatische Ausblenden.", "Elige un plazo de 1 a 3650 días o desactiva el cierre automático."],
+  "Bericht voor aan / uit": ["On/off message", "Message marche/arrêt", "Nachricht für Ein/Aus", "Mensaje de encendido y apagado"],
+  "Bericht voor meer": ["Increase message", "Message d’augmentation", "Nachricht zum Erhöhen", "Mensaje para aumentar"],
+  "Bericht voor minder": ["Decrease message", "Message de diminution", "Nachricht zum Verringern", "Mensaje para reducir"],
+  "Kies een apparaat.": ["Choose a device.", "Choisissez un appareil.", "Wähle ein Gerät.", "Elige un dispositivo."],
+  "Kies een lamp.": ["Choose a light.", "Choisissez une lampe.", "Wähle eine Lampe.", "Elige una luz."],
+  "Gebruik maximaal 24 UTF-8-bytes voor het label.": ["Use up to 24 UTF-8 bytes for the label.", "Limitez le libellé à 24 octets UTF-8.", "Verwende maximal 24 UTF-8-Byte für die Beschriftung.", "Usa un máximo de 24 bytes UTF-8 para la etiqueta."],
+  "Laat de lichtsensor de helderheid van het paneel aanpassen.": ["Let the light sensor adjust panel brightness.", "Laissez le capteur de lumière régler la luminosité du panneau.", "Lass den Lichtsensor die Helligkeit des Panels anpassen.", "Deja que el sensor de luz ajuste el brillo del panel."],
+  "Het doelscherm bestaat niet meer.": ["The target screen no longer exists.", "L’écran cible n’existe plus.", "Der Zielbildschirm existiert nicht mehr.", "La pantalla de destino ya no existe."],
+  "Dit weersjabloon is niet beschikbaar voor deze bron.": ["This weather template is unavailable for this source.", "Ce modèle météo est indisponible pour cette source.", "Diese Wettervorlage ist für diese Quelle nicht verfügbar.", "Esta plantilla meteorológica no está disponible para esta fuente."],
+  "Selecteer een hoofdscherm.": ["Select a main screen.", "Sélectionnez un écran principal.", "Wähle einen Hauptbildschirm.", "Selecciona una pantalla principal."],
+  "Taal": ["Language", "Langue", "Sprache", "Idioma"],
+  "Kies de taal en datumnotatie voor je panelen.": ["Choose the language and date format used on your panels.", "Choisissez la langue et le format de date de vos panneaux.", "Wähle Sprache und Datumsformat für deine Panels.", "Elige el idioma y el formato de fecha de tus paneles."],
+  "Studio gebruikt een 24-uursklok en de tijdzone van je computer (⟦0⟧).": ["Studio uses a 24-hour clock and your computer’s time zone (⟦0⟧).", "Studio utilise le format 24 heures et le fuseau horaire de votre ordinateur (⟦0⟧).", "Studio verwendet das 24-Stunden-Format und die Zeitzone deines Computers (⟦0⟧).", "Studio utiliza el formato de 24 horas y la zona horaria del ordenador (⟦0⟧)."],
+  "Taal opslaan": ["Save language", "Enregistrer la langue", "Sprache speichern", "Guardar idioma"],
+  "Status-topic": ["Status topic", "Sujet d’état", "Status-Topic", "Tema de estado"],
+  "Knopactie-topic": ["Button action topic", "Sujet d’action du bouton", "Topic für Tastenaktionen", "Tema de acción del botón"],
+  "Niveau-topic (optioneel)": ["Level topic (optional)", "Sujet de niveau (facultatif)", "Topic für den Wert (optional)", "Tema de nivel (opcional)"],
+  "Aanpassen-topic (optioneel)": ["Adjustment topic (optional)", "Sujet de réglage (facultatif)", "Topic zum Anpassen (optional)", "Tema de ajuste (opcional)"],
+  "Apparaten horen bij een apparaatoverzicht.": ["Devices belong in a device overview.", "Les appareils doivent figurer dans une vue d’ensemble des appareils.", "Geräte gehören in eine Geräteübersicht.", "Los dispositivos deben estar en una vista general de dispositivos."],
+  "Een paginasjabloon verwijst naar een ontbrekend scherm of knopmodule.": ["A page template refers to a missing screen or button module.", "Un modèle de page fait référence à un écran ou à un module de boutons manquant.", "Eine Seitenvorlage verweist auf einen fehlenden Bildschirm oder ein fehlendes Tastenmodul.", "Una plantilla de página hace referencia a una pantalla o a un módulo de botones que falta."],
+  "Kies een actieve terugkeerpagina.": ["Choose an active return page.", "Choisissez une page de retour active.", "Wähle eine aktive Rückkehrseite.", "Elige una página de retorno activa."],
+  "Kies een detailsjabloon voor het apparaatoverzicht.": ["Choose a detail template for the device overview.", "Choisissez un modèle de détail pour la vue d’ensemble des appareils.", "Wähle eine Detailvorlage für die Geräteübersicht.", "Elige una plantilla de detalles para la vista de dispositivos."],
+  "Kies een geldig apparaat op een ander apparaatoverzicht.": ["Choose a valid device from another device overview.", "Choisissez un appareil valide dans une autre vue d’ensemble.", "Wähle ein gültiges Gerät aus einer anderen Geräteübersicht.", "Elige un dispositivo válido de otra vista de dispositivos."],
+  "Kies verschillende meldingscategorieën en een paneel met minstens één knopmodule.": ["Choose distinct incident categories and a panel with at least one button module.", "Choisissez des catégories d’incidents distinctes et un panneau avec au moins un module de boutons.", "Wähle unterschiedliche Meldungskategorien und ein Panel mit mindestens einem Tastenmodul.", "Elige categorías de incidencias distintas y un panel con al menos un módulo de botones."],
+  "Meldingscategorieën horen bij Storingsmeldingen.": ["Incident categories belong under Incidents.", "Les catégories d’incidents se trouvent dans Incidents.", "Meldungskategorien gehören zu den Störungsmeldungen.", "Las categorías de incidencias pertenecen a Incidencias."],
+  "Ongeldige Energiebeheer-pagina.": ["Invalid energy management page.", "Page de gestion de l’énergie non valide.", "Ungültige Energiemanagementseite.", "Página de gestión de energía no válida."],
+  "Ongeldige knopindeling voor raambekleding.": ["Invalid button layout for window coverings.", "Disposition des boutons non valide pour les stores.", "Ungültige Tastenbelegung für den Sonnenschutz.", "Distribución de botones no válida para persianas."],
+  "Ongeldige pagina voor Onderdelen wisselen.": ["Invalid page for switching components.", "Page non valide pour le changement de composants.", "Ungültige Seite zum Wechseln der Elemente.", "Página no válida para cambiar elementos."],
+  "Kies een paneelwaarde, weerbron, Home Assistant-entiteit of MQTT-topic als schermbron.": ["Choose a panel value, weather source, Home Assistant entity or MQTT topic as the screen source.", "Choisissez une valeur du panneau, une source météo, une entité Home Assistant ou un sujet MQTT comme source de l’écran.", "Wähle einen Panelwert, eine Wetterquelle, eine Home Assistant-Entität oder ein MQTT-Topic als Bildschirmquelle.", "Elige un valor del panel, una fuente meteorológica, una entidad de Home Assistant o un tema MQTT como fuente de pantalla."],
+  "De configuratie is elders gewijzigd. Bewaar je concept en laad eerst de nieuwste configuratie.": ["The configuration changed elsewhere. Save your draft and load the latest configuration first.", "La configuration a changé ailleurs. Enregistrez votre brouillon et chargez d’abord la dernière configuration.", "Die Konfiguration wurde an anderer Stelle geändert. Speichere deinen Entwurf und lade zuerst die neueste Konfiguration.", "La configuración ha cambiado en otro lugar. Guarda el borrador y carga primero la configuración más reciente."],
   "Vul voor beide standen een geldige tekst in (maximaal 48 bytes per tekst).": ["Enter valid text for both states (up to 48 bytes each).", "Saisissez un texte valide pour chaque état (48 octets maximum par texte).", "Für beide Zustände gültigen Text eingeben (jeweils maximal 48 Byte).", "Escribe un texto válido para cada estado (máximo 48 bytes por texto)."],
   "Icoon naast de tekst": ["Icon beside text", "Icône à côté du texte", "Symbol neben dem Text", "Icono junto al texto"],
   "Alleen iconen": ["Icons only", "Icônes uniquement", "Nur Symbole", "Solo iconos"],
@@ -525,7 +594,7 @@ const StudioMessages = {
   "Storingen": ["Incidents", "Incidents", "Störungen", "Incidencias"],
   "Storingsmeldingen": ["Incidents", "Incidents", "Störungsmeldungen", "Incidencias"],
   "Automatisch afmelden na (dagen)": ["Automatically dismiss after (days)", "Masquer automatiquement après (jours)", "Automatisch ausblenden nach (Tagen)", "Descartar automáticamente después de (días)"],
-  "Laat het veld leeg om automatisch afmelden uit te schakelen.": ["Leave blank to disable automatic dismissal.", "Laissez ce champ vide pour désactiver le masquage automatique."],
+  "Laat het veld leeg om automatisch afmelden uit te schakelen.": ["Leave blank to disable automatic dismissal.", "Laissez ce champ vide pour désactiver le masquage automatique.", "Lass das Feld leer, um das automatische Ausblenden zu deaktivieren.", "Deja el campo en blanco para desactivar el cierre automático."],
   "Rode balk op dit paneel": ["Red banner on this panel", "Bandeau rouge sur ce panneau", "Rote Leiste auf diesem Panel", "Barra roja en este panel"],
   "Rode balk op dit paneel – alle actieve meldingen": ["Red banner on this panel – all active incidents", "Bandeau rouge sur ce panneau – tous les incidents actifs", "Rote Leiste auf diesem Panel – alle aktiven Meldungen", "Barra roja en este panel – todas las incidencias activas"],
   "Rode balk op dit paneel – alleen urgente meldingen": ["Red banner on this panel – urgent incidents only", "Bandeau rouge sur ce panneau – incidents urgents uniquement", "Rote Leiste auf diesem Panel – nur dringende Meldungen", "Barra roja en este panel – solo incidencias urgentes"],
@@ -533,10 +602,10 @@ const StudioMessages = {
   "Voor het uitschakelen van de storingsbalk is paneelfirmware 0.3.387 of nieuwer nodig.": ["Turning off the incident banner requires panel firmware 0.3.387 or later.", "La désactivation du bandeau des incidents nécessite le micrologiciel 0.3.387 ou ultérieur.", "Zum Ausschalten der Störungsleiste ist Panel-Firmware 0.3.387 oder neuer erforderlich.", "Para desactivar la barra de incidencias se necesita el firmware 0.3.387 o posterior."],
   "Kies welke meldingen de rode balk toont.": ["Choose which incidents the red banner shows.", "Choisissez les incidents à afficher dans le bandeau rouge.", "Wähle die Meldungen aus, die in der roten Leiste angezeigt werden.", "Elige qué incidencias muestra la barra roja."],
   "Voor alle actieve meldingen in de rode balk is paneelfirmware 0.3.294 of nieuwer nodig.": ["Showing all active incidents in the red banner requires panel firmware 0.3.294 or later.", "L’affichage de tous les incidents actifs dans le bandeau rouge nécessite le micrologiciel 0.3.294 ou ultérieur.", "Für alle aktiven Meldungen in der roten Leiste ist Panel-Firmware 0.3.294 oder neuer erforderlich.", "Para mostrar todas las incidencias activas en la barra roja se necesita el firmware 0.3.294 o posterior."],
-  "Meldingscategorieën kiezen": ["Choose incident categories", "Choisir les catégories d’incidents"],
-  "MQTT-meldingsbronnen": ["MQTT incident sources", "Sources d’incidents MQTT"],
-  "Urgente meldingen toestaan": ["Allow urgent incidents", "Autoriser les incidents urgents"],
-  "Urgente meldingsbalk": ["Urgent incident bar", "Bandeau d’incidents urgents"],
+  "Meldingscategorieën kiezen": ["Choose incident categories", "Choisir les catégories d’incidents", "Meldungskategorien auswählen", "Elegir categorías de incidencias"],
+  "MQTT-meldingsbronnen": ["MQTT incident sources", "Sources d’incidents MQTT", "MQTT-Meldungsquellen", "Fuentes de incidencias MQTT"],
+  "Urgente meldingen toestaan": ["Allow urgent incidents", "Autoriser les incidents urgents", "Dringende Meldungen zulassen", "Permitir incidencias urgentes"],
+  "Urgente meldingsbalk": ["Urgent incident bar", "Bandeau d’incidents urgents", "Leiste für dringende Meldungen", "Barra de incidencias urgentes"],
   "Alles afmelden": ["Dismiss all", "Tout masquer", "Alle ausblenden", "Descartar todas"],
   "Alles": ["All", "Tout", "Alle", "Todas"],
   "Afmeldingen gelden tot herstel. Een nieuwe storing verschijnt weer.": ["Dismissals last until recovery. New incidents will appear again.", "Les acquittements restent valables jusqu’au rétablissement. Les nouveaux incidents réapparaissent.", "Ausblendungen gelten bis zur Behebung. Neue Störungen erscheinen wieder.", "Las incidencias quedan descartadas hasta que se resuelvan. Las nuevas volverán a aparecer."],
@@ -560,12 +629,12 @@ const StudioMessages = {
   "Permanente afmeldingen konden niet worden bijgewerkt.": ["Could not update permanent dismissals.", "Impossible de mettre à jour les masquages permanents.", "Dauerhafte Ausblendungen konnten nicht aktualisiert werden.", "No se pudieron actualizar los avisos ocultos."],
   "Het paneel gaf een ongeldige lijst met afmeldingen terug.": ["The panel returned an invalid list of dismissals.", "Le panneau a renvoyé une liste de masquages invalide.", "Das Panel hat eine ungültige Liste mit Ausblendungen geliefert.", "El panel devolvió una lista de avisos ocultos no válida."],
   "Afmelden": ["Dismiss", "Masquer", "Ausblenden", "Descartar"],
-  "Bronstatus onbekend": ["Source status unknown", "État de la source inconnu"],
+  "Bronstatus onbekend": ["Source status unknown", "État de la source inconnu", "Quellenstatus unbekannt", "Estado de la fuente desconocido"],
   "Nooit meer": ["Never again", "Ne plus afficher", "Nie wieder", "Nunca más"],
   "Plaats de storingspagina op een paneel met firmware 0.3.364 of nieuwer.": ["Deploy the incident page to a panel with firmware 0.3.364 or newer.", "Installez la page des incidents sur un panneau avec le firmware 0.3.364 ou ultérieur.", "Die Störungsseite auf ein Panel mit Firmware 0.3.364 oder neuer übertragen.", "Instala la página de incidencias en un panel con firmware 0.3.364 o posterior."],
   "Deze bronnen blijvend verbergen op dit paneel? (⟦0⟧)": ["Permanently hide these sources on this panel? (⟦0⟧)", "Masquer définitivement ces sources sur ce panneau ? (⟦0⟧)", "Diese Quellen auf diesem Panel dauerhaft ausblenden? (⟦0⟧)", "¿Ocultar estas fuentes de forma permanente en este panel? (⟦0⟧)"],
   "Maximaal 32 permanente afmeldingen per paneel.": ["Maximum 32 permanent dismissals per panel.", "Maximum de 32 masquages permanents par panneau.", "Maximal 32 dauerhaft ausgeblendete Quellen pro Panel.", "Máximo de 32 descartes permanentes por panel."],
-  "Geen open meldingen": ["No open incidents", "Aucun incident ouvert"],
+  "Geen open meldingen": ["No open incidents", "Aucun incident ouvert", "Keine offenen Meldungen", "No hay incidencias abiertas"],
   "Marktprijs excl. btw": ["Market price excl. VAT", "Prix du marché HT", "Marktpreis exkl. MwSt.", "Precio de mercado sin IVA"],
   "Consumentenprijs incl. btw": ["Consumer price incl. VAT", "Prix consommateur TTC", "Verbraucherpreis inkl. MwSt.", "Precio al consumidor con IVA"],
   "Leveranciersopslag incl. btw (ct/kWh)": ["Supplier surcharge incl. VAT (ct/kWh)", "Supplément fournisseur TTC (c€/kWh)", "Lieferantenzuschlag inkl. MwSt. (ct/kWh)", "Recargo del proveedor con IVA (ct/kWh)"],
@@ -664,7 +733,7 @@ const StudioMessages = {
   "Historie": ["History", "Historique", "Geschichte", "Historia"],
   "Kies een weerbron.": ["Choose a weather source.", "Choisissez une source météo.", "Wählen Sie eine Wetterquelle.", "Elige una fuente de tiempo."],
   "Bron wissen": ["Clear source", "Effacer la source", "Klare Quelle", "Fuente clara"],
-  "Via Home Assistant": ["Via Home Assistant", "Via Home Assistant", "Via Home Assistant", "Via Home Assistant"],
+  "Via Home Assistant": ["Via Home Assistant", "Via Home Assistant", "Via Home Assistant", "A través de Home Assistant"],
   "Weerstation": ["Weather station", "Station météo", "Wetterstation", "Estación meteorológica"],
   "Weerapp": ["Weather app", "Application météo", "Wetter-App", "Aplicación meteorológica"],
   "Weerapp of weerstation": ["Weather app or station", "Application ou station météo", "Wetter-App oder Station", "Aplicación o estación meteorológica"],
@@ -677,7 +746,7 @@ const StudioMessages = {
   "Ongeldig knopschermnummer": ["Invalid button display number", "Numéro d’écran de bouton invalide", "Anzeigenummer der ungültigen Schaltfläche", "Número de pantalla de botón inválido"],
   "Volle kleur": ["Full colour", "Couleurs pleines", "Vollfarbe", "Color completo"],
   "Wit met accent": ["White with accent", "Blanc avec accent", "Weiß mit Akzent", "Blanco con acento"],
-  "Robotmaaier": ["Robot mower", "Robot tondeuse", "Robotermäher", "Robot mower"],
+  "Robotmaaier": ["Robot mower", "Robot tondeuse", "Robotermäher", "Robot cortacésped"],
   "Voor koppelingen op behouden onderdelen is paneelfirmware 0.3.213 of nieuwer nodig.": ["Links on retained parts require panel firmware 0.3.213 or later.", "Les liens sur les éléments conservés nécessitent le micrologiciel 0.3.213 ou ultérieur.", "Links auf zurückgehaltenen Teilen erfordern Panel-Firmware 0.3.213 oder höher.", "Los enlaces sobre piezas retenidas requieren firmware de panel 0.3.213 o posterior."],
   "Blijft staan": ["Stays as is", "Reste en place", "Bleibt, wie es ist", "Permaneces como es"],
   "Vaste pagina · Onderdelen wisselen": ["Fixed page · Swap parts", "Page fixe · Remplacer des éléments", "Feste Seite · Swap-Teile", "Página fija · Piezas de desvío"],
@@ -725,7 +794,7 @@ const StudioMessages = {
   "Rolgordijn dicht": ["Roller shade closed", "Store enrouleur fermé", "Rollo geschlossen", "Tono de rodillo cerrado"],
   "Raambekleding dicht": ["Covering closed", "Habillage de fenêtre fermé", "Abdeckung geschlossen", "Cubierta cerrada"],
   "Half open": ["Half Open", "Mi-ouvert", "halb geöffnet", "Medio Abierto"],
-  "Lamellenhoek": ["Tilt", "Inclinaison", "Neigung", "Tilt"],
+  "Lamellenhoek": ["Tilt", "Inclinaison", "Neigung", "Inclinación"],
   "Minder open": ["Close slightly", "Fermer un peu", "Etwas geschlossen", "Cerrar un poco"],
   "Verder open": ["Open slightly", "Ouvrir un peu", "Leicht offen", "Abrir un poco"],
   "Minder kantelen": ["Decrease tilt", "Réduire l’inclinaison", "Verringern der Neigung", "Disminuir la inclinación"],
@@ -800,7 +869,7 @@ const StudioMessages = {
   "Elektriciteitsnet": ["Power grid", "Réseau électrique", "Stromnetz", "Red eléctrica"],
   "Dubbeldruk voor morgen": ["Double-press for tomorrow", "Double-appui pour demain", "Doppeldruck für morgen", "Pulsa dos veces para mañana"],
   "Druk voor vandaag": ["Press for today", "Appuyer pour aujourd’hui", "Drücken für heute", "Pulsa para hoy"],
-  "Schermachtergrond": ["Screen background", "Fond de l’écran", "Bildschirmhintergrund", "Antecedentes de pantalla"],
+  "Schermachtergrond": ["Screen background", "Fond de l’écran", "Bildschirmhintergrund", "Fondo de pantalla"],
   "Kaartachtergrond": ["Card background", "Fond de la carte", "Kartenhintergrund", "Fondo de la tarjeta"],
   "Kaartachtergrond actief": ["Active card background", "Fond de la carte active", "Aktiver Kartenhintergrund", "Fondo de tarjeta activa"],
   "Kleur actief": ["Active colour", "Couleur active", "Aktive Farbe", "Color activo"],
@@ -866,7 +935,7 @@ const StudioMessages = {
   "Externe of actieve SVG-inhoud is niet toegestaan.": ["External or active SVG content is unsupported.", "Le contenu SVG externe ou actif n’est pas pris en charge.", "Externe oder aktive SVG-Inhalte werden nicht unterstützt.", "El contenido SVG externo o activo no está soportado."],
   "Maximaal 64 eigen iconen.": ["Up to 64 custom icons.", "64 icônes personnalisées au maximum.", "Bis zu 64 benutzerdefinierte Symbole.", "Hasta 64 iconos personalizados."],
   "IP-adres": ["IP address", "Adresse IP", "IP-Adresse", "Dirección IP"],
-  "Verbinden": ["Connect", "Connecter", "Anschluss", "Conectar"],
+  "Verbinden": ["Connect", "Connecter", "Verbinden", "Conectar"],
   "De plaatsingsstatus ontbreekt.": ["Deployment status unavailable.", "État du déploiement indisponible.", "Status der Bereitstellung ist nicht verfügbar.", "No se dispone de la categoría de despliegue."],
   "Configuratie geplaatst": ["Design deployed", "Composition déployée", "Einsatz des Entwurfs", "Diseño desplegado"],
   "Achterverlichting": ["Rear lighting", "Éclairage arrière", "Hintere Beleuchtung", "Iluminación trasera"],
@@ -934,7 +1003,7 @@ const StudioMessages = {
   "Detail": ["Details", "Détail", "Einzelheiten", "Detalles"],
   "Knopfuncties": ["Button functions", "Fonctions des boutons", "Tastenfunktionen", "Funciones de botón"],
   "Links (%)": ["Left (%)", "Gauche (%)", "Links (%)", "Izquierda (%)"],
-  "Boven (%)": ["Top (%)", "Haut (%)", "Oben (%)", "Top (%)"],
+  "Boven (%)": ["Top (%)", "Haut (%)", "Oben (%)", "Arriba (%)"],
   "Breedte (%)": ["Width (%)", "Largeur (%)", "Breite (%)", "Ancho (%)"],
   "Tekstgrootte": ["Text size", "Taille du texte", "Textgröße", "Tamaño del texto"],
   "Volgende kleur": ["Next colour", "Couleur suivante", "Nächste Farbe", "Siguiente color"],
@@ -980,9 +1049,9 @@ const StudioMessages = {
   "Kies een paginasjabloon": ["Choose a page template", "Choisir un modèle de page", "Wählen Sie eine Seitenvorlage", "Elija una plantilla de página"],
   "Pagina uit sjabloon toevoegen": ["Add page from template", "Ajouter une page à partir d’un modèle", "Seite aus Template hinzufügen", "Añadir página desde la plantilla"],
   "Warm perzik": ["Warm peach", "Pêche chaud", "Warmer Pfirsich", "Melocotón caliente"],
-  "Lichtcyaan": ["Light cyan", "Cyan clair", "Leichtes Cyan", "Light cyan"],
+  "Lichtcyaan": ["Light cyan", "Cyan clair", "Leichtes Cyan", "Cian claro"],
   "Diepblauw": ["Deep blue", "Bleu profond", "Tiefblau", "Azul profundo"],
-  "Donker petrol": ["Dark teal", "Bleu pétrole foncé", "Dunkler Teal", "Dark teal"],
+  "Donker petrol": ["Dark teal", "Bleu pétrole foncé", "Dunkler Teal", "Verde azulado oscuro"],
   "Lampgoud": ["Lamp gold", "Or lampe", "Lampengold", "Oro de la lámpara"],
   "Licht blauwgrijs": ["Light blue-grey", "Gris bleuté clair", "Hellblaugrau", "Ligero azul gris"],
   "Warmbruin": ["Warm brown", "Brun chaud", "Warmbraun", "Marrón cálido"],
@@ -1004,7 +1073,7 @@ const StudioMessages = {
   "Terug naar herkomstpagina": ["Back to where you came from", "Retour à la page d’origine", "Zurück zum Ausgangspunkt", "Volver a la página de origen"],
   "Voor Terug naar herkomstpagina is paneelfirmware 0.3.190 of nieuwer nodig.": ["Returning to the screen you came from requires panel firmware 0.3.190 or later.", "Le retour à la page d’origine nécessite le micrologiciel 0.3.190 ou ultérieur.", "Für die Rückkehr zum Ausgangspunkt ist Firmware 0.3.190 oder neuer erforderlich.", "Volver a la página de origen requiere el firmware 0.3.190 o posterior."],
   "Apparaat toevoegen": ["Add device", "Ajouter un appareil", "Addiervorrichtung", "Agregar dispositivo"],
-  "Weergavenaam": ["Display name", "Nom d’affichage", "Anzeigename", "Nombre de la pantalla"],
+  "Weergavenaam": ["Display name", "Nom d’affichage", "Anzeigename", "Nombre para mostrar"],
   "Omhoog verplaatsen": ["Move up", "Déplacer vers le haut", "Steigen Sie nach oben", "Muévanse."],
   "Omlaag verplaatsen": ["Move down", "Déplacer vers le bas", "Nach unten verschieben", "Mover hacia abajo"],
   "Sleep om de volgorde te wijzigen": ["Drag to reorder", "Faites glisser pour réorganiser", "Ziehen, um die Reihenfolge zu ändern", "Arrastra para cambiar el orden"],
@@ -1014,7 +1083,7 @@ const StudioMessages = {
   "Er zijn nog geen achtergronden voor dit schermformaat geüpload.": ["No backgrounds have been uploaded for this screen size yet.", "Aucun arrière-plan n’a encore été importé pour ce format d’écran.", "Für diese Bildschirmgröße wurden noch keine Hintergründe hochgeladen.", "Todavía no se han subido fondos para este tamaño de pantalla."],
   "Naar Achtergrondbeheer": ["Open Backgrounds settings", "Ouvrir les paramètres d’arrière-plan", "Hintergrundverwaltung öffnen", "Abrir la gestión de fondos"],
   "Terug naar je ontwerp": ["Back to your design", "Revenir à votre design", "Zurück zu deinem Design", "Volver a tu diseño"],
-  "Achtergronden": ["Backgrounds", "Arrière-plans", "Hintergründe", "Antecedentes"],
+  "Achtergronden": ["Backgrounds", "Arrière-plans", "Hintergründe", "Fondos"],
   "Voor hoofdschermen en knopschermen": ["For main and button screens", "Pour écrans principaux et écrans de boutons", "für Haupt- und Knopfbildschirme", "Para pantallas principales y botones"],
   "Schermformaat": ["Screen size", "Taille de l’écran", "Bildschirmgröße", "Tamaño de la pantalla"],
   "Afbeeldingsbestand": ["Image file", "Fichier image", "Bilddatei", "Archivo de imagen"],
@@ -1029,13 +1098,13 @@ const StudioMessages = {
   "PNG en JPG importeren is beschikbaar in Studio Desktop.": ["PNG and JPG import is available in Studio Desktop.", "L’importation PNG et JPG est disponible dans Studio Desktop.", "Der Import von PNG und JPG ist in Studio Desktop verfügbar.", "La importación de PNG y JPG está disponible en Studio Desktop."],
   "Kies een leesbaar PNG- of JPG-bestand.": ["Choose a readable PNG or JPG file.", "Choisissez un fichier PNG ou JPG lisible.", "Wähle eine lesbare PNG- oder JPG-Datei.", "Elige un archivo PNG o JPG que se pueda leer."],
   "Achtergrondbestand": ["Background file", "Fichier d’arrière-plan", "Hintergrunddatei", "Archivo de fondo"],
-  "Bytevolgorde voor RGB565": ["RGB565 byte order", "Ordre des octets RGB565", "RGB565 Byte Order", "Orden de byte RGB565"],
+  "Bytevolgorde voor RGB565": ["RGB565 byte order", "Ordre des octets RGB565", "Byte-Reihenfolge für RGB565", "Orden de bytes para RGB565"],
   "SVG uploaden": ["Upload SVG", "Importer un SVG", "SVG hochladen", "Subir SVG"],
-  "RGB565 uploaden": ["Upload RGB565", "Importer un RGB565", "Hochladen RGB565", "Subir RGB565"],
+  "RGB565 uploaden": ["Upload RGB565", "Importer un RGB565", "RGB565 hochladen", "Subir RGB565"],
   "Zelfstandige SVG, maximaal ⟦1⟧ KiB.": ["Self-contained SVG, up to ⟦1⟧ KiB.", "SVG autonome, ⟦1⟧ Kio maximum.", "Eigenständige SVG-Datei, maximal ⟦1⟧ KiB.", "SVG autónomo, máximo ⟦1⟧ KiB."],
   "Zonder header, rij voor rij vanaf linksboven.": ["No header, row by row from the top left.", "Sans en-tête, ligne par ligne depuis le coin supérieur gauche.", "Ohne Header, zeilenweise ab links oben.", "Sin cabecera, fila por fila desde la esquina superior izquierda."],
   "Exact ⟦1⟧ bytes": ["Exactly ⟦1⟧ bytes", "Exactement ⟦1⟧ octets", "Genau ⟦1⟧ Bytes", "Precisamente ⟦1⟧ bytes"],
-  "Nog geen ⟦1⟧-achtergronden.": ["No ⟦1⟧ backgrounds yet.", "Aucun arrière-plan ⟦1⟧ pour le moment.", "Noch keine ⟦1⟧-Hintergründe.", "Todavía no hay antecedentes ⟦1⟧."],
+  "Nog geen ⟦1⟧-achtergronden.": ["No ⟦1⟧ backgrounds yet.", "Aucun arrière-plan ⟦1⟧ pour le moment.", "Noch keine ⟦1⟧-Hintergründe.", "Todavía no hay fondos ⟦1⟧."],
   "Kies een .svg-bestand.": ["Choose an .svg file.", "Choisissez un fichier .svg.", "Wählen Sie eine .svg-Datei.", "Elija un archivo .svg."],
   "Kies een .rgb565-, .raw- of .bin-bestand.": ["Choose a .rgb565, .raw or .bin file.", "Choisissez un fichier .rgb565, .raw ou .bin.", "Wählen Sie eine .rgb565, .raw oder .bin Datei.", "Elija un archivo .rgb565, .raw o .bin."],
   "In gebruik": ["In use", "En cours d’utilisation", "In Gebrauch", "En uso"],
@@ -1074,7 +1143,7 @@ const StudioMessages = {
   "Kies een actieve pagina als hoofdmenu.": ["Choose an enabled page as the main menu.", "Choisissez une page active comme menu principal.", "Wählen Sie eine aktivierte Seite als Hauptmenü.", "Elija una página habilitada como el menú principal."],
   "Naar paneelpagina": ["Go to panel page", "Accéder à une page du panneau", "Zu einer Panel-Seite wechseln", "Ir a una página del panel"],
   "Kies een paneelpagina.": ["Choose a panel page.", "Choisissez une page du panneau.", "Wählen Sie eine Panel-Seite.", "Elija una página de panel."],
-  "Kamerpagina’s toegevoegd. Gebruik Naar paneelpagina om Verwarming vanuit een andere pagina te openen.": ["Room pages added. Use Go to panel page to open Heating from another page.", "Pages de pièces ajoutées. Utilisez Accéder à une page du panneau pour ouvrir Chauffage depuis une autre page.", "Room pages added. Use Go to panel page to open Heating from another page.", "Páginas de la habitación añadidas. Uso Ir a la página del panel para abrir la calefacción desde otra página."],
+  "Kamerpagina’s toegevoegd. Gebruik Naar paneelpagina om Verwarming vanuit een andere pagina te openen.": ["Room pages added. Use Go to panel page to open Heating from another page.", "Pages de pièces ajoutées. Utilisez Accéder à une page du panneau pour ouvrir Chauffage depuis une autre page.", "Raumseiten hinzugefügt. Verwende „Zur Panelseite“, um die Heizung von einer anderen Seite aus zu öffnen.", "Se han añadido las páginas de las habitaciones. Usa «Ir a la página del panel» para abrir Calefacción desde otra página."],
   "De ontwerpbibliotheek is vol.": ["The design library is full.", "La bibliothèque de designs est pleine.", "Die Designbibliothek ist voll.", "La biblioteca de diseño está llena."],
   "Controleer op ondertekende firmware voor de besloten testgroep.": ["Check for signed firmware for the private test group.", "Rechercher un micrologiciel signé pour le groupe de test privé.", "Überprüfen Sie auf signierte Firmware für die private Testgruppe.", "Chequee por firmware firmado para el grupo de prueba privado."],
   "Zoek naar nieuwe firmware": ["Check for new firmware", "Rechercher un nouveau micrologiciel", "Suche nach neuer Firmware", "Comprobar nuevo firmware"],
@@ -1104,12 +1173,12 @@ const StudioMessages = {
   "Druk op een compatibele speler om die te koppelen of los te maken.": ["Press a compatible player to link or unlink it.", "Appuyez sur un lecteur compatible pour le grouper ou le dissocier.", "Drücken Sie einen kompatiblen Player, um ihn zu verlinken oder zu entlinken.", "Presione a un jugador compatible para conectarlo o desenlazarlo."],
   "Speelt": ["Playing", "En cours", "Spielen", "Jugar"],
   "Gepauzeerd": ["Paused", "En pause", "Angehalten", "Pausa"],
-  "Aanzetten": ["Turn on", "Allumer", "Einschalten", "Enciende."],
-  "Uitzetten": ["Turn off", "Éteindre", "Abschalten", "Apágalo."],
+  "Aanzetten": ["Turn on", "Allumer", "Einschalten", "Encender"],
+  "Uitzetten": ["Turn off", "Éteindre", "Abschalten", "Apagar"],
   "Favorieten": ["Favorites", "Favoris", "Favoriten", "Favoritos"],
   "Groep ⟦0⟧": ["Group ⟦0⟧", "Groupe ⟦0⟧", "Gruppe ⟦0⟧", "Grupo ⟦0⟧"],
-  "Koppelen": ["Link", "Grouper", "Link", "Enlace"],
-  "Ontkoppelen": ["Unlink", "Dissocier", "Unlink", "Unlink"],
+  "Koppelen": ["Pair", "Associer", "Koppeln", "Vincular"],
+  "Ontkoppelen": ["Unlink", "Dissocier", "Verknüpfung aufheben", "Desvincular"],
   "Multimediabeheer": ["Multimedia management", "Gestion multimédia", "Multimedia-Verwaltung", "Gestión multimedia"],
   "Kies spelers en tv’s wanneer je dit sjabloon op een paneelpagina gebruikt.": ["Choose players and TVs when using this template on a panel page.", "Choisissez les lecteurs et téléviseurs lorsque vous utilisez ce modèle sur une page du panneau.", "Wählen Sie Player und Fernseher aus, wenn Sie diese Vorlage auf einer Panel-Seite verwenden.", "Elija jugadores y televisores cuando use esta plantilla en una página de panel."],
   "Status ophalen…": ["Reading status…", "Lecture de l’état…", "Lesestatus…", "Estado de lectura…"],
@@ -1130,7 +1199,7 @@ const StudioMessages = {
   "Eigen iconen voor koppelen en ontkoppelen vereisen paneelfirmware 0.3.371 of nieuwer.": ["Custom link and unlink icons require panel firmware 0.3.371 or later.", "Les icônes de liaison et de dissociation personnalisées nécessitent le micrologiciel 0.3.371 ou ultérieur.", "Eigene Symbole zum Verbinden und Trennen erfordern Panel-Firmware 0.3.371 oder neuer.", "Los iconos personalizados para vincular y desvincular requieren el firmware 0.3.371 o posterior."],
   "Kamers koppelen": ["Group rooms", "Grouper les pièces", "Gruppenräume", "Habitaciones de grupo"],
   "Gekoppeld aan": ["Grouped with", "Groupé avec", "Gruppiert mit", "Grupos con"],
-  "Los": ["Ungrouped", "Dissocié", "Nicht gruppiert", "Ungrouped"],
+  "Los": ["Ungrouped", "Dissocié", "Nicht gruppiert", "Sin agrupar"],
   "Vorig favoriet": ["Previous favorite", "Favori précédent", "Früherer Favorit", "Anterior favorito"],
   "Volgende favoriet": ["Next favorite", "Favori suivant", "Nächster Favorit", "Siguiente favorito"],
   "Sonos woonkamer": ["Living room Sonos", "Sonos salon", "Wohnzimmer Sonos", "Sala de estar Sonos"],
@@ -1155,21 +1224,21 @@ const StudioMessages = {
   "Handmatig": ["Manual", "Manuel", "Handbuch", "Manual"],
   "Vandaag zie je de minimum- en maximumtemperatuur en zes weergegevens.": ["Today shows the high and low temperatures plus six weather readings.", "Aujourd’hui affiche les températures minimale et maximale et six données météo.", "Heute zeigt die hohen und niedrigen Temperaturen plus sechs Wetterwerte.", "Hoy muestra las altas y bajas temperaturas más seis lecturas del tiempo."],
   "Vergelijk vanaf vandaag vijf dagen. Elke balk loopt van de minimum- tot de maximumtemperatuur op dezelfde schaal.": ["Compare five days starting today. Each bar spans the low and high temperatures on the same scale.", "Comparez cinq jours à partir d’aujourd’hui. Chaque barre relie les températures minimale et maximale sur une échelle commune.", "Vergleichen Sie fünf Tage ab heute. Jeder Balken überspannt die niedrigen und hohen Temperaturen auf der gleichen Skala.", "Compare cinco días a partir de hoy. Cada bar abarca las bajas y altas temperaturas en la misma escala."],
-  "Voorspelling": ["Forecast", "Prévisions", "Prognose", "Forecast"],
+  "Voorspelling": ["Forecast", "Prévisions", "Prognose", "Previsión"],
   "Buienradar": ["Rain radar", "Radar de pluie", "Regenradar", "Rase de lluvia"],
   "Voorbeeld": ["Example", "Exemple", "Beispiel", "Ejemplo"],
   "De balkjes tonen met voorbeeldgegevens hoe hard het de komende twee uur regent.": ["The bars use sample data to show rain intensity for the next two hours.", "Les barres illustrent l’intensité des pluies pour les deux prochaines heures avec des données d’exemple.", "Die Balken verwenden Probendaten, um die Regenintensität für die nächsten zwei Stunden anzuzeigen.", "Las barras utilizan datos de muestra para mostrar intensidad de lluvia durante las próximas dos horas."],
   "⟦0⟧ schakelt de voorbeeldlampen uit.": ["⟦0⟧ switches off the example lights.", "⟦0⟧ éteint les lampes de l’exemple.", "⟦0⟧ schaltet die Beispielleuchten aus.", "⟦0⟧ apaga las luces de ejemplo."],
   "⟦0⟧ schakelt de voorbeeldlampen aan.": ["⟦0⟧ switches on the example lights.", "⟦0⟧ allume les lampes de l’exemple.", "⟦0⟧ schaltet die Beispielleuchten ein.", "⟦0⟧ enciende las luces de ejemplo."],
   "Wakker": ["Wake up", "Se lever", "Wach auf", "Despierta."],
-  "Afwezig": ["Away", "Absent", "Auswärts", "Away"],
+  "Afwezig": ["Away", "Absent", "Auswärts", "Ausente"],
   "Aanwezig": ["At home", "Présent", "Zu Hause", "En casa"],
   "Volume −": ["Volume −", "Volume −", "Volumen −", "Volumen -"],
   "Volume +": ["Volume +", "Volume +", "Volumen +", "Volumen +"],
 
   "Enkelklik": ["Single click", "Clic simple", "Einfacher Klick", "Solo clic"],
   "Visuele voorbeelden": ["Visual examples", "Exemples visuels", "Interaktive Beispiele", "Ejemplos interactivos"],
-  "Radiator": ["Radiator", "Radiateur", "Radiator", "Radiador"],
+  "Radiator": ["Radiator", "Radiateur", "Heizkörper", "Radiador"],
   "Probeer de knoppen zelf!": ["Try the buttons yourself!", "Essayez les boutons !", "Probieren Sie die Buttons selbst aus!", "Pruebe los botones usted mismo!"],
   "Dit interactieve voorbeeld laat zien hoe je Button+ kunt gebruiken. Je kunt het ontwerp volledig zelf nabouwen met de schermen, knoppen en acties van Button+ Studio.": ["This interactive example shows how you can use Button+. You can recreate the entire design yourself with Button+ Studio’s screens, buttons and actions.", "Cet exemple interactif montre comment utiliser Button+. Vous pouvez recréer vous-même l’ensemble du modèle avec les écrans, les boutons et les actions de Button+ Studio.", "Dieses interaktive Beispiel zeigt, wie Sie Button+ verwenden können. Sie können das gesamte Design selbst mit den Bildschirmen, Schaltflächen und Aktionen von Button+ Studio erstellen.", "Este ejemplo interactivo muestra cómo puede utilizar Button+. Puede recrear todo el diseño con pantallas, botones y acciones de Button+ Studio."],
   "Hoofdmenu": ["Main menu", "Menu principal", "Hauptmenü", "Menú principal"],
@@ -1177,10 +1246,10 @@ const StudioMessages = {
   "Radio": ["Radio", "Radio", "Radio", "Radio"],
   "Lampen": ["Lights", "Lumières", "Lichter", "Luces"],
   "Helderheid": ["Brightness", "Luminosité", "Helligkeit", "Brillante"],
-  "Minder licht": ["Dim lights", "Baisser la lumière", "Dimmlichter", "Dim lights"],
+  "Minder licht": ["Dim lights", "Baisser la lumière", "Dimmlichter", "Atenuar luces"],
   "Meer licht": ["Brighter", "Augmenter la lumière", "heller", "Más brillante"],
   "Koeler": ["Cooler", "Plus frais", "Kühler", "Más guay"],
-  "Warmer": ["Warmer", "Plus chaud", "Wärmer", "Warmer"],
+  "Warmer": ["Warmer", "Plus chaud", "Wärmer", "Más cálido"],
   "Vandaag": ["Today", "Aujourd’hui", "Heute", "Hoy"],
   "Morgen": ["Tomorrow", "Demain", "Morgen", "Mañana"],
 
@@ -1206,7 +1275,7 @@ const StudioMessages = {
   "Overzicht": ["Overview", "Vue d’ensemble", "Übersicht", "Sinopsis"],
   "Huisverbruik": ["Home usage", "Consommation maison", "Heimnutzung", "Uso del hogar"],
   "Laden": ["Charging", "En charge", "Gebühren", "Carga"],
-  "Stand-by": ["Standby", "En veille", "Standby", "Standby"],
+  "Stand-by": ["Standby", "En veille", "Standby", "En espera"],
   "Accukleur laag": ["Low battery colour", "Couleur de batterie basse", "Niedrige Batteriefarbe", "Color de batería bajo"],
   "Accukleur midden": ["Mid battery colour", "Couleur de batterie moyenne", "mittlere Batteriefarbe", "Color de la batería media"],
   "Accukleur hoog": ["High battery colour", "Couleur de batterie haute", "Hohe Batteriefarbe", "Color de batería alto"],
@@ -1215,7 +1284,7 @@ const StudioMessages = {
   "Hoog accupeil (%)": ["High battery level (%)", "Niveau de batterie haut (%)", "Hoher Batteriestand (%)", "Alto nivel de batería (%)"],
   "Kies drie oplopende accupercentages tussen 0 en 100.": ["Choose three ascending battery percentages between 0 and 100.", "Choisissez trois pourcentages de batterie croissants entre 0 et 100.", "Wählen Sie drei aufsteigende Batterieprozentsätze zwischen 0 und 100.", "Elija tres porcentajes de batería ascendente entre 0 y 100."],
   "Ontladen": ["Discharging", "En décharge", "Entladen", "Desplazamiento"],
-  "In rust": ["Idle", "En veille", "Idle", "Idle"],
+  "In rust": ["Idle", "En veille", "Inaktiv", "Inactivo"],
   "Wacht op zon": ["Waiting for solar", "En attente de soleil", "Warten auf Solar", "Esperando por energía solar"],
   "Teruglevering": ["Grid export", "Injection réseau", "Netzausfuhr", "Exportación de rejas"],
   "Energiebeheer": ["Energy Management", "Gestion de l’énergie", "Energiemanagement", "Gestión de energía"],
@@ -1274,9 +1343,9 @@ const StudioMessages = {
   "Staat stil": ["Stopped", "À l’arrêt", "Angehalten", "Deténganse."],
   "Goed": ["Good", "Bon", "Gut", "Bien."],
   "Let op": ["Elevated", "Élevé", "erhöht", "Elevado"],
-  "Ventileren": ["Ventilate", "Aérer", "Belüftung", "Ventilate"],
+  "Ventileren": ["Ventilate", "Aérer", "Belüftung", "Ventilar"],
   "Veel CO₂": ["High CO₂", "CO₂ élevé", "Hohes CO2", "Alto CO2"],
-  "Grens ⟦0⟧ (ppm)": ["Threshold ⟦0⟧ (ppm)", "Seuil ⟦0⟧ (ppm)", "Schwellenwert ⟦0⟧ (ppm)", "Threshold ⟦0⟧ (ppm)"],
+  "Grens ⟦0⟧ (ppm)": ["Threshold ⟦0⟧ (ppm)", "Seuil ⟦0⟧ (ppm)", "Schwellenwert ⟦0⟧ (ppm)", "Umbral ⟦0⟧ (ppm)"],
   "Artiest": ["Artist", "Artiste", "Künstler", "Artista"],
   "Afspeeltijd": ["Elapsed time", "Temps écoulé", "Verstrichene Zeit", "Tiempo transcurrido"],
   "Trackduur": ["Track duration", "Durée du titre", "Gleisdauer", "Duración del seguimiento"],
@@ -1297,7 +1366,7 @@ const StudioMessages = {
   "Accuniveau": ["Battery level", "Niveau de batterie", "Batteriestand", "Nivel de batería"],
   "Overige meetwaarde": ["Other reading", "Autre mesure", "Sonstige Lesungen", "Otras lecturas"],
   "Segmenten": ["Segments", "Segments", "Segmente", "Segmentos"],
-  "Halve boog": ["Semicircle", "Demi-cercle", "Halbkreis", "Semicircle"],
+  "Halve boog": ["Semicircle", "Demi-cercle", "Halbkreis", "Semicírculo"],
   "Oplopende balkjes": ["Rising bars", "Barres ascendantes", "Steigende Balken", "Barritas de ensueño"],
   "Kies twee tot acht kleurpunten van de eerste balk (0%) tot de laatste balk (100%).": ["Choose two to eight colour points from the first bar (0%) to the last bar (100%).", "Choisissez deux à huit points de couleur de la première barre (0 %) à la dernière (100 %).", "Wählen Sie zwei bis acht Farbpunkte vom ersten Balken (0%) bis zum letzten Balken (100%).", "Elija dos a ocho puntos de color de la primera barra (0%) a la última barra (100%)."],
   "Luidsprekergolven": ["Speaker waves", "Ondes du haut-parleur", "Speakerwellen", "Olas de altavoz"],
@@ -1328,7 +1397,7 @@ const StudioMessages = {
   "Kleur ⟦0⟧": ["Colour ⟦0⟧", "Couleur ⟦0⟧", "Farbe ⟦0⟧", "Color ⟦0⟧"],
   "Bronwaarde": ["Source value", "Valeur source", "Quellenwert", "Valor fuente"],
   "Vul per kleur een unieke bronwaarde in.": ["Enter a distinct source value for each colour.", "Saisissez une valeur source distincte pour chaque couleur.", "Geben Sie für jede Farbe einen eindeutigen Quellwert ein.", "Introduzca un valor de fuente distinto para cada color."],
-  "Statusstip": ["Status dot", "Voyant de statut", "Statuspunkt", "Status dot"],
+  "Statusstip": ["Status dot", "Voyant de statut", "Statuspunkt", "Punto de estado"],
   "Voor gekleurde icoonregels is paneelfirmware 0.3.72 of nieuwer nodig.": ["Coloured icon rules require panel firmware 0.3.72 or later.", "Les règles d’icône en couleur nécessitent le micrologiciel 0.3.72 ou ultérieur.", "Farbige Symbolregeln erfordern Panel-Firmware 0.3.72 oder höher.", "Las reglas de iconos de colores requieren firmware de panel 0.3.72 o posterior."],
   "Grens gemiddeld": ["Medium threshold", "Seuil moyen", "Mittlere Schwelle", "Nivel medio"],
   "Grens hoog": ["High threshold", "Seuil élevé", "Hoher Schwellenwert", "Alto umbral"],
@@ -1368,8 +1437,8 @@ const StudioMessages = {
   "Kleurverzadiging": ["Colour saturation", "Saturation des couleurs", "Farbsättigung", "Saturación de color"],
   "Dicht": ["Close", "Fermer", "Schließen", "Cerrar"],
   "Open": ["Open", "Ouvrir", "Öffnen", "Abrir"],
-  "Knopmodule vanuit apparaat": ["Button module from device", "Module de boutons depuis un appareil", "Knopfmodul aus Gerät", "Módulo de botón desde el dispositivo"],
-  "Knopindeling": ["Button assignment", "Affectation des boutons", "Knopfzuweisung", "Asignación de botones"],
+  "Knopmodule vanuit apparaat": ["Button module from device", "Module de boutons depuis un appareil", "Tastenmodul aus Gerät erstellen", "Crear módulo de botones desde un dispositivo"],
+  "Knopindeling": ["Button assignment", "Affectation des boutons", "Tastenbelegung", "Asignación de botones"],
   "Compatibiliteit": ["Compatibility", "Compatibilité", "Kompatibilität", "Compatibilidad"],
   "De Button+ Studio-firmware is uitsluitend geschikt voor Button+ V2 en voor Button+ V1 met de V1 to V2 Base PCB Upgrade.": ["The Button+ Studio firmware is only compatible with Button+ V2 and Button+ V1 fitted with the V1 to V2 Base PCB Upgrade.", "Le micrologiciel Button+ Studio est uniquement compatible avec le Button+ V2 et le Button+ V1 équipé de la carte V1 to V2 Base PCB Upgrade.", "Die Button+ Studio-Firmware ist ausschließlich mit Button+ V2 und Button+ V1 mit der V1 to V2 Base PCB Upgrade-Platine kompatibel.", "El firmware de Button+ Studio solo es compatible con Button+ V2 y con Button+ V1 equipado con la placa V1 to V2 Base PCB Upgrade."],
   "Homey-integratie": ["Homey integration", "Intégration Homey", "Homey Integration", "Integración Homey"],
@@ -1390,11 +1459,11 @@ const StudioMessages = {
   "Opslaan werkt de lijst met externe MQTT-servers bij.": ["Saving updates the list of external MQTT servers.", "L’enregistrement met à jour la liste des serveurs MQTT externes.", "Speichern aktualisiert die Liste der externen MQTT-Server.", "Guardar actualizaciones de la lista de servidores MQTT externos."],
   "Voer de installatiecode in die op het paneel staat.": ["Enter the installation code shown on the panel.", "Saisissez le code d’installation affiché sur le panneau.", "Geben Sie den auf dem Bildschirm angezeigten Installationscode ein.", "Introduzca el código de instalación mostrado en el panel."],
   "De installatiecode is onjuist of verlopen. Druk twee keer kort op CONFIG voor een nieuwe code.": ["The installation code is incorrect or expired. Press CONFIG twice briefly for a new code.", "Le code d’installation est incorrect ou a expiré. Appuyez deux fois brièvement sur CONFIG pour obtenir un nouveau code.", "Der Installationscode ist falsch oder abgelaufen. Drücken Sie CONFIG zweimal kurz für einen neuen Code.", "El código de instalación es incorrecto o expirado. Presione CONFIG dos veces brevemente para un nuevo código."],
-  "Opnieuw verbinden": ["Reconnect", "Reconnecter", "Reconnect", "Reconectar"],
+  "Opnieuw verbinden": ["Reconnect", "Reconnecter", "Erneut verbinden", "Reconectar"],
   "Paneel opnieuw verbinden": ["Reconnect panel", "Reconnecter le panneau", "Anschlussscheibe", "Panel de reconexión"],
-  "Druk twee keer kort op CONFIG op het paneel.": ["Press CONFIG twice briefly on the panel.", "Appuyez deux fois brièvement sur CONFIG sur le panneau.", "Drücken Sie CONFIG zweimal kurz auf dem Panel.", "Presione CONFIG dos veces brevemente en el panel."],
+  "Druk twee keer kort op CONFIG op het paneel.": ["Press CONFIG twice briefly on the panel.", "Appuyez deux fois brièvement sur CONFIG sur le panneau.", "Drücke zweimal kurz auf CONFIG am Panel.", "Presione CONFIG dos veces brevemente en el panel."],
   "Je opgeslagen ontwerp blijft beschikbaar om opnieuw te plaatsen.": ["Your saved design stays available to deploy again.", "Vous pouvez redéployer votre composition enregistrée.", "Ihr gespeichertes Design bleibt verfügbar, um es wieder bereitzustellen.", "Su diseño guardado permanece disponible para desplegar de nuevo."],
-  "Controleer het IP-adres en vul de installatiecode van vijf tekens in.": ["Check the IP address and enter the five-character installation code.", "Vérifiez l’adresse IP et saisissez le code d’installation à cinq caractères.", "Überprüfen Sie die IP-Adresse und geben Sie den fünfstelligen Installationscode ein.", "Revise la dirección IP e introduzca el código de instalación de cinco caracteres."],
+  "Controleer het IP-adres en vul de installatiecode van vijf tekens in.": ["Check the IP address and enter the five-character installation code.", "Vérifiez l’adresse IP et saisissez le code d’installation à cinq caractères.", "Prüfe die IP-Adresse und gib den fünfstelligen Installationscode ein.", "Revise la dirección IP e introduzca el código de instalación de cinco caracteres."],
   "Paneel opnieuw verbinden…": ["Reconnecting panel…", "Reconnexion du panneau…", "Wiederzuschaltungspanel…", "Panel de reconexión…"],
   "Paneel opnieuw verbonden.": ["Panel reconnected.", "Panneau reconnecté.", "Panel wieder verbunden.", "Panel reconectado."],
   "De koppeling is ingesteld. Het paneel staat nog op pauze.": ["Pairing is set up. The panel is still paused.", "Le jumelage est configuré. Le panneau est toujours en pause.", "Das Pairing ist eingerichtet. Das Panel ist immer noch angehalten.", "Se establece la parrilla, el panel todavía se detiene."],
@@ -1444,7 +1513,7 @@ const StudioMessages = {
   "Diagnostiek als tekst bekijken": ["View diagnostics as text", "Afficher le diagnostic en texte", "Diagnose als Text ansehen", "Vea el diagnóstico como texto"],
   "Het rapport bevat technische gebeurtenissen en metingen.": ["The report contains technical events and measurements.", "Le rapport contient des événements et des mesures techniques.", "Der Bericht enthält technische Ereignisse und Messungen.", "El informe contiene eventos técnicos y mediciones."],
   "Het diagnostiekrapport kon niet worden opgehaald. Maak een nieuwe export in Studio.": ["Could not load the diagnostics report. Create a new export in Studio.", "Impossible de charger le rapport. Créez un nouvel export dans Studio.", "Der Diagnosebericht konnte nicht geladen werden. Erstellen Sie einen neuen Export in Studio.", "No podía cargar el informe de diagnóstico. Crear una nueva exportación en Studio."],
-  "Diagnostiek kon niet worden opgeslagen.": ["Diagnostics could not be saved.", "Le diagnostic n’a pas pu être enregistré.", "Die Diagnose konnte nicht gerettet werden.", "Los diagnósticos no pueden ser salvados."],
+  "Diagnostiek kon niet worden opgeslagen.": ["Diagnostics could not be saved.", "Le diagnostic n’a pas pu être enregistré.", "Die Diagnosedaten konnten nicht gespeichert werden.", "No se pudieron guardar los datos de diagnóstico."],
   "Homey-locatie": ["Homey location", "Emplacement Homey", "Homey Standort", "Ubicación Homey"],
   "Rechtstreeks van internet": ["Direct from the internet", "Directement depuis Internet", "Direkt aus dem Internet", "Directo desde internet"],
   "Via Homey — geïnstalleerde apps": ["Via Homey — installed apps", "Via Homey — applications installées", "Über Homey — installierte Apps", "Via Homey — aplicaciones instaladas"],
@@ -1566,39 +1635,39 @@ const StudioMessages = {
     "Utilice un nombre de host o dirección IPv4. Deje vacío para usar la aplicación como fuente de tiempo. Coloque su diseño de nuevo para aplicar cambios en el servidor de tiempo, el lenguaje o el formato de reloj en el reloj de panel independiente. Requiere firmware de panel 0.3.129 o posterior."
   ],
   "Blauw": ["Blue", "Bleu", "Blau", "Azul"],
-  "Turkoois": ["Turquoise", "Turquoise", "Türkis", "Turquoise"],
+  "Turkoois": ["Turquoise", "Turquoise", "Türkis", "Turquesa"],
   "Groen": ["Green", "Vert", "Grüngrün", "Verde"],
   "Geel": ["Yellow", "Jaune", "Gelb", "Amarillo"],
-  "Oranje": ["Orange", "Orange", "Orange", "Orange"],
+  "Oranje": ["Orange", "Orange", "Orange", "Naranja"],
   "Rood": ["Red", "Rouge", "rot", "Rojo"],
   "Roze": ["Pink", "Rose", "Rosarot", "Rosa"],
   "Paars": ["Purple", "Violet", "Purpur", "Púrpura"],
-  "Grijs": ["Gray", "Gris", "Grau", "Gray"],
+  "Grijs": ["Gray", "Gris", "Grau", "Gris"],
   "Wit": ["White", "Blanc", "Weiß", "Blanco"],
   "Helderblauw": ["Clear blue", "Bleu franc", "Klarblau", "Azul claro"],
   "Bladgroen": ["Leaf green", "Vert feuille", "Blattgrün", "Hoja verde"],
   "Tomaatrood": ["Tomato red", "Rouge tomate", "Tomatenrot", "Tomate rojo"],
   "Goudgeel": ["Golden yellow", "Jaune doré", "Goldgelb", "Amarillo dorado"],
   "Amethist": ["Amethyst", "Améthyste", "Amethyst", "Amatista"],
-  "Heldercyaan": ["Clear cyan", "Cyan franc", "Klares Cyan", "Clear cyan"],
-  "Abrikoos": ["Apricot", "Abricot", "Aprikosen", "Apricot"],
-  "Framboos": ["Raspberry", "Framboise", "Himbeeren", "Raspberry"],
+  "Heldercyaan": ["Clear cyan", "Cyan franc", "Klares Cyan", "Cian brillante"],
+  "Abrikoos": ["Apricot", "Abricot", "Aprikosen", "Albaricoque"],
+  "Framboos": ["Raspberry", "Framboise", "Himbeeren", "Frambuesa"],
   "Zilvergrijs": ["Silver gray", "Gris argenté", "Silbergrau", "gris plateado"],
   "Ivoorwit": ["Ivory white", "Blanc ivoire", "Elfenbeinweiß", "Marfil blanco"],
   "Zachte, heldere en felle kleuren per kleurfamilie": ["Soft, clear and vivid colors grouped by family", "Tons doux, francs et vifs par famille de couleurs", "Weiche, klare und lebendige Farben nach Familie gruppiert", "Colores suaves, claros y vivos agrupados por la familia"],
   "Een ontwerp verwijst naar een ontbrekende paletkleur.": ["A design references a missing palette color.", "Une composition utilise une couleur absente de la palette.", "Ein Design verweist auf eine fehlende Palettenfarbe.", "Un diseño hace referencia a un color de paleta perdido."],
   "Veld vergroten of verkleinen": ["Resize field", "Redimensionner le champ", "Größenänderungsfeld", "Redimensione el campo"],
   "Sjablonen": ["Templates", "Modèles", "Vorlagen", "Plantillas"],
-  "Knopacties": ["Button actions", "Actions des boutons", "Knopfaktionen", "Acciones de botón"],
+  "Knopacties": ["Button actions", "Actions des boutons", "Tastenaktionen", "Acciones de los botones"],
   "Afbeeldingen": ["Images", "Images", "Bilder", "Imágenes"],
   "Achtergrond kiezen": ["Choose background", "Choisir un arrière-plan", "Wählen Sie den Hintergrund", "Elija fondo"],
-  "Achtergrond vervangen": ["Replace background", "Remplacer l’arrière-plan", "Hintergrund ersetzen", "Sustitúyanse los antecedentes"],
+  "Achtergrond vervangen": ["Replace background", "Remplacer l’arrière-plan", "Hintergrund ersetzen", "Reemplazar fondo"],
   "Achtergrond verwijderen": ["Remove background", "Supprimer l’arrière-plan", "Hintergrund entfernen", "Eliminar el fondo"],
   "Editorbediening": ["Editor controls", "Commandes de l’éditeur", "Redaktionskontrollen", "Controles de editores"],
   "Meerdere objecten selecteren": ["Select multiple objects","Sélectionner plusieurs objets","Mehrere Objekte auswählen","Seleccionar varios objetos"],
   "Meerdere selecteren": ["Select multiple", "Sélection multiple", "Mehrfach auswählen", "Seleccione múltiples"],
   "⟦0⟧ onderdelen geselecteerd": ["⟦0⟧ items selected", "⟦0⟧ éléments sélectionnés", "⟦0⟧ ausgewählt", "⟦0⟧ artículos seleccionados"],
-  "Formaat aanpassen · ⟦0⟧": ["Resize · ⟦0⟧", "Redimensionner · ⟦0⟧", "Größe ändern · ⟦0⟧", "Resize · ⟦0⟧"],
+  "Formaat aanpassen · ⟦0⟧": ["Resize · ⟦0⟧", "Redimensionner · ⟦0⟧", "Größe ändern · ⟦0⟧", "Cambiar tamaño · ⟦0⟧"],
   "Kies een gegevensbron voor elke waarde.": ["Choose a source for each value.", "Choisissez une source pour chaque valeur.", "Wählen Sie für jeden Wert eine Quelle aus.", "Elige una fuente para cada valor."],
   "Icoon bij de waarde": ["Value icon", "Icône de la valeur", "Wertsymbol", "icono de valor"],
   "Icoon verwijderen": ["Remove icon", "Supprimer l’icône", "Icon entfernen", "Quitar icono"],
@@ -1702,7 +1771,7 @@ const StudioMessages = {
   "Hanglamp met kap": ["Pendant shade", "Suspension à abat-jour", "Abhängender Farbton", "Sombra colgante"],
   "Hanglamp met bol": ["Globe pendant", "Suspension boule", "Globusanhänger", "Colgante de globo"],
   "Drie hanglampen": ["Triple pendant", "Suspension triple", "Dreifach-Anhänger", "Colgante triple"],
-  "Kroonluchter": ["Chandelier", "Lustre", "Kronleuchter", "Chandelier"],
+  "Kroonluchter": ["Chandelier", "Lustre", "Kronleuchter", "Lámpara de araña"],
   "Plafonnière": ["Flush ceiling light", "Plafonnier", "Deckenbeleuchtung", "Lámpara de techo de flujo"],
   "Inbouwspot": ["Recessed spotlight", "Spot encastré", "Eingelassenes Scheinwerferlicht", "Iluminación empobrecida"],
   "Railspots": ["Track lights", "Spots sur rail", "Gleisbefeuerung", "Luces de rastreo"],
@@ -1711,45 +1780,45 @@ const StudioMessages = {
   "Ledstrip": ["LED strip", "Ruban LED", "LED-Streifen", "Banda LED"],
   "Lantaarn": ["Lantern", "Lanterne", "Laternen", "Linterna"],
   "Tuinpaal met lamp": ["Garden bollard light", "Borne lumineuse de jardin", "Gartenpollenlicht", "Jardín Bollard luz"],
-  "Bank": ["Sofa", "Canapé", "Sofa", "Sofa"],
+  "Bank": ["Sofa", "Canapé", "Sofa", "Sofá"],
   "Fauteuil": ["Armchair", "Fauteuil", "Sessel", "Silla de armas"],
   "Stoel": ["Chair", "Chaise", "Stuhl", "Presidente"],
-  "Barkruk": ["Bar stool", "Tabouret de bar", "Barhocker", "Bar stool"],
+  "Barkruk": ["Bar stool", "Tabouret de bar", "Barhocker", "Taburete de bar"],
   "Eettafel": ["Dining table", "Table à manger", "Esstisch", "Mesa de comedor"],
   "Salontafel": ["Coffee table", "Table basse", "Kaffeetisch", "Mesa de café"],
   "Bureau": ["Desk", "Bureau", "Schreibtisch", "Escritorio"],
   "Eenpersoonsbed": ["Single bed", "Lit simple", "Einzelbett", "Cama individual"],
   "Tweepersoonsbed": ["Double bed", "Lit double", "Doppelbettbett", "Cama doble"],
-  "Stapelbed": ["Bunk bed", "Lit superposé", "Etagenbett", "Bunk bed"],
+  "Stapelbed": ["Bunk bed", "Lit superposé", "Etagenbett", "Litera"],
   "Kledingkast": ["Wardrobe", "Armoire", "Kleiderschrank", "Armario"],
   "Boekenkast": ["Bookcase", "Bibliothèque", "Bücherregal", "Librería"],
   "Ladekast": ["Chest of drawers", "Commode", "Kommode", "Quiste de cajones"],
   "Tv-meubel": ["TV stand", "Meuble TV", "Fernsehstand", "Sala de TV"],
-  "Spiegel": ["Mirror", "Miroir", "Spiegel", "Mirror"],
+  "Spiegel": ["Mirror", "Miroir", "Spiegel", "Espejo"],
   "Kapstok": ["Coat rack", "Porte-manteau", "Coat Rack", "Perchero de carne"],
   "Badkamer": ["Bathroom", "Salle de bains", "Badezimmer", "Baño"],
   "Toilet": ["Toilet", "Toilettes", "Toilette", "Inodoro"],
   "Wasruimte": ["Laundry room", "Buanderie", "Wäschereiraum", "Sala de lavandería"],
   "Werkkamer": ["Office", "Bureau à domicile", "Büro", "Oficina"],
-  "Kinderkamer": ["Nursery", "Chambre d’enfant", "Baumschulen", "Nursery"],
+  "Kinderkamer": ["Nursery", "Chambre d’enfant", "Baumschulen", "Habitación infantil"],
   "Verlichting": ["Lighting", "Éclairage", "Beleuchtung", "Iluminación"],
   "Meubels": ["Furniture", "Mobilier", "Möbel", "Mobiliario"],
   "Voorbeeldkamer": ["Example room", "Pièce exemple", "Beispielzimmer", "Habitación de ejemplo"],
   "Kamer ⟦0⟧": ["Room ⟦0⟧", "Pièce ⟦0⟧", "Zimmer ⟦0⟧", "Habitación ⟦0⟧"],
   "Kamers": ["Rooms", "Pièces", "Zimmer", "Habitaciones"],
-  "Klimaat": ["Climate", "Climat", "Klima", "Climate"],
+  "Klimaat": ["Climate", "Climat", "Klima", "Clima"],
   "Deuren en ramen": ["Doors and windows", "Portes et fenêtres", "Türen und Fenster", "Puertas y ventanas"],
   "Stroom": ["Power", "Électricité", "Stromstärke", "Poder"],
   "Weer in kleur": ["Weather in color", "Météo en couleurs", "Wetter in Farbe", "El tiempo en color"],
   "Voor dit gekleurde weericoon is paneelfirmware 0.3.⟦0⟧ of nieuwer nodig.": ["This colored weather icon requires panel firmware 0.3.⟦0⟧ or later.", "Cette icône météo en couleurs nécessite le micrologiciel 0.3.⟦0⟧ ou une version ultérieure.", "Dieses farbige Wettersymbol erfordert Panel-Firmware 0.3.⟦0⟧ oder höher.", "Este icono del tiempo de colores requiere firmware de panel 0.3.⟦0⟧ o posterior."],
   "Voor de nieuwe lamp-, meubel- en kamericonen is paneelfirmware 0.3.⟦0⟧ of nieuwer nodig.": ["The new lighting, furniture and room icons require panel firmware 0.3.⟦0⟧ or later.", "Les nouvelles icônes d’éclairage, de mobilier et de pièces nécessitent le micrologiciel 0.3.⟦0⟧ ou ultérieur.", "Die neuen Beleuchtungs-, Möbel- und Raumsymbole erfordern Panel-Firmware 0.3.⟦0⟧ oder höher.", "Los nuevos iconos de iluminación, mobiliario y sala requieren firmware de panel 0.3.⟦0⟧ o posterior."],
-  "Zonnig": ["Sunny", "Ensoleillé", "Sonnig", "Sunny"],
+  "Zonnig": ["Sunny", "Ensoleillé", "Sonnig", "Soleado"],
   "Heldere nacht": ["Clear night", "Nuit dégagée", "Klare Nacht", "Noche clara"],
   "Overwegend zonnig": ["Mostly sunny", "Majoritairement ensoleillé", "Meistens sonnig", "Casi soleado."],
   "Halfbewolkte nacht": ["Partly cloudy night", "Nuit partiellement nuageuse", "teilweise bewölkte Nacht", "Noche nublada"],
   "Overwegend bewolkt": ["Mostly cloudy", "Majoritairement nuageux", "Hauptsächlich trüb", "Sobre todo nublado"],
-  "Zwaarbewolkt": ["Overcast", "Couvert", "Überschüssig", "Overcast"],
-  "Motregen": ["Drizzle", "Bruine", "Drizzle", "Drizzle"],
+  "Zwaarbewolkt": ["Overcast", "Couvert", "Überschüssig", "Cubierto"],
+  "Motregen": ["Drizzle", "Bruine", "Nieselregen", "Llovizna"],
   "Buien met opklaringen": ["Showers with sunny spells", "Averses et éclaircies", "Duschen mit Sonnenzaubern", "Duchas con hechizos soleados"],
   "IJzel": ["Freezing rain", "Pluie verglaçante", "Einfrieren von Regen", "Lluvia liberadora"],
   "Zware sneeuwval": ["Heavy snowfall", "Fortes chutes de neige", "Schwerer Schneefall", "Gran nieve"],
@@ -1764,23 +1833,23 @@ const StudioMessages = {
   "Zichtafstand": ["Visibility", "Visibilité", "Sichtbarkeit", "Visibilidad"],
   "Neerslagkans": ["Chance of precipitation", "Probabilité de précipitations", "Fällungsgefahr", "La oportunidad de la precipitación"],
   "Neerslaghoeveelheid": ["Precipitation amount", "Quantité de précipitations", "Niederschlagsmenge", "Cantidad de precipitación"],
-  "Zonsopkomst": ["Sunrise", "Lever du soleil", "Sonnenaufgang", "Sunrise"],
-  "Zonsondergang": ["Sunset", "Coucher du soleil", "Sonnenuntergang", "Sunset"],
+  "Zonsopkomst": ["Sunrise", "Lever du soleil", "Sonnenaufgang", "Amanecer"],
+  "Zonsondergang": ["Sunset", "Coucher du soleil", "Sonnenuntergang", "Puesta de sol"],
 "Stel hier je paneel samen met de items uit je bibliotheek.": ["Build your panel here with the items from your library.", "Composez ici votre panneau avec les éléments de votre bibliothèque.", "Erstellen Sie Ihr Panel hier mit den Elementen aus Ihrer Bibliothek.", "Construya su panel aquí con los elementos de su biblioteca."],
 "Hardblauw": ["Vivid blue", "Bleu vif", "Lebhaftblau", "Vivid azul"],
 "Hardgroen": ["Vivid green", "Vert vif", "Lebhaft grün", "Vivid verde"],
 "Hardrood": ["Vivid red", "Rouge vif", "Lebhaft rot", "Vivid rojo"],
 "Hardgeel": ["Vivid yellow", "Jaune vif", "Lebhaftgelb", "Vivid amarillo"],
 "Hardpaars": ["Vivid purple", "Violet vif", "Lebhaft lila", "Vivid morado"],
-"Hardcyaan": ["Vivid cyan", "Cyan vif", "Lebhaftes Cyan", "Vivid cyan"],
+"Hardcyaan": ["Vivid cyan", "Cyan vif", "Lebhaftes Cyan", "Cian intenso"],
 "Hardoranje": ["Vivid orange", "Orange vif", "Lebhafte Orange", "Vivid naranja"],
 "Hardroze": ["Vivid pink", "Rose vif", "Lebhaftrosa", "Vivid rosa"],
 "Heldergrijs": ["Bright gray", "Gris clair", "Hellgrau", "Brillante gris"],
 "Helderwit": ["Bright white", "Blanc pur", "leuchtend weiß", "Blanco brillante"],
 "Eigen kleur": ["Custom color", "Couleur personnalisée", "Kundenspezifische Farbe", "Color personalizado"],
 "Rustige én felle basiskleuren, met ruimte voor je eigen kleuren": ["Soft and vivid base colors, with room for your own colors", "Des couleurs douces et vives, avec de la place pour vos propres couleurs", "Weiche und lebendige Grundfarben, mit Platz für Ihre eigenen Farben", "Colores base suaves y vívidos, con espacio para tus propios colores"],
-"Zonnepanelen aan": ["Solar panels on","Panneaux solaires activés", "Solarpaneele auf", "Paneles solares sobre"],
-"Zonnepanelen uit": ["Solar panels off","Panneaux solaires désactivés", "Sonnenkollektoren ausgeschaltet", "Paneles solares apagados"],
+"Zonnepanelen aan": ["Solar panels on","Panneaux solaires activés", "Solarmodule eingeschaltet", "Paneles solares encendidos"],
+"Zonnepanelen uit": ["Solar panels off","Panneaux solaires désactivés", "Solarmodule ausgeschaltet", "Paneles solares apagados"],
 "Accu leeg": ["Battery empty","Batterie vide", "Batterie leer", "Batería vacía"],
 "Accu 25%": ["Battery 25%","Batterie 25 %", "Batterie 25 %", "Batería 25%"],
 "Accu 50%": ["Battery 50%","Batterie 50 %", "Batterie 50 %", "Batería 50%"],
@@ -1823,18 +1892,18 @@ const StudioMessages = {
 "Lamp uit": ["Light off", "Lampe éteinte", "Licht ausgeschaltet", "Luz apagada"],
 "Lamp aan": ["Light on", "Lampe allumée", "Licht auf", "Luz"],
 "Muziek uit": ["Music off", "Musique arrêtée", "Musik ausgeschaltet", "Música apagada"],
-"Zonwering uit": ["Awning extended", "Store déployé", "Markise verlängert", "Awning extended"],
+"Zonwering uit": ["Awning extended", "Store déployé", "Markise verlängert", "Toldo extendido"],
 "Zonwering half uit": ["Awning half extended", "Store à moitié déployé", "Markettenhälfte verlängert", "Se extendió la mitad."],
-"Zonwering ingetrokken": ["Awning retracted", "Store replié", "Markise eingefahren", "Awning retracted"],
+"Zonwering ingetrokken": ["Awning retracted", "Store replié", "Markise eingefahren", "Toldo recogido"],
 "Alarm actief": ["Alarm ringing", "Alarme déclenchée", "Alarmgeräusche", "Anillo de alarma"],
-"Onweer": ["Thunderstorm", "Orage", "Gewitter", "Thunderstorm"],
+"Onweer": ["Thunderstorm", "Orage", "Gewitter", "Tormenta eléctrica"],
 "Sneeuwbuien": ["Snow showers", "Averses de neige", "Schneeduschen", "Duchas de nieve"],
-"Natte sneeuw": ["Sleet", "Pluie et neige", "Sleet", "Sleet"],
-"Hagel": ["Hail", "Grêle", "Hagel", "Hail"],
-"Mist": ["Fog", "Brouillard", "Nebel", "Fog"],
+"Natte sneeuw": ["Sleet", "Pluie et neige", "Schneeregen", "Aguanieve"],
+"Hagel": ["Hail", "Grêle", "Hagel", "Granizo"],
+"Mist": ["Fog", "Brouillard", "Nebel", "Niebla"],
 "Halfbewolkt": ["Partly cloudy", "Partiellement nuageux", "teilweise trüb", "Parte nublada"],
 "Zware regen": ["Heavy rain", "Forte pluie", "Starkregen", "Lluvia pesada"],
-"Radio aan": ["Radio on", "Radio allumée", "Funkgerät", "Radio on"],
+"Radio aan": ["Radio on", "Radio allumée", "Funkgerät", "Radio encendida"],
 "Radio uit": ["Radio off", "Radio éteinte", "Radio aus", "Radio apagada"],
 "Luidspreker aan": ["Speaker on", "Enceinte allumée", "Referent auf", "Presidente"],
 "Luidspreker uit": ["Speaker off", "Enceinte éteinte", "Speaker Off", "Despacho."],
@@ -1845,8 +1914,8 @@ const StudioMessages = {
 "Kerstverlichting uit": ["Christmas lights off", "Guirlande éteinte", "Weihnachtslichter aus", "Luces de Navidad apagadas"],
 "Robotstofzuiger": ["Robot vacuum", "Robot aspirateur", "Robotervakuum", "Vacuno robot"],
 "Robotstofzuiger uit": ["Robot vacuum off", "Robot aspirateur arrêté", "Roboter-Vakuum abgeschaltet", "Robot vacío"],
-"Grasmaairobot": ["Robot mower", "Robot tondeuse", "Robotermäher", "Robot mower"],
-"Grasmaairobot uit": ["Robot mower off", "Robot tondeuse arrêté", "Robotermäher abgeschaltet", "Robot mower off"],
+"Grasmaairobot": ["Robot mower", "Robot tondeuse", "Robotermäher", "Robot cortacésped"],
+"Grasmaairobot uit": ["Robot mower off", "Robot tondeuse arrêté", "Robotermäher abgeschaltet", "Robot cortacésped apagado"],
 "Plant": ["Plant", "Plante", "Pflanzen", "Planta"],
 "Waterkraan aan": ["Water tap on", "Robinet ouvert", "Wasserhahn auf", "Grifo de agua"],
 "Waterkraan uit": ["Water tap off", "Robinet fermé", "Wasserabscheidung", "Grifo de agua apagado"],
@@ -1859,7 +1928,7 @@ const StudioMessages = {
 "Tuin en water": ["Garden and water", "Jardin et eau", "Garten und Wasser", "Jardín y agua"],
 "Netwerk": ["Network", "Réseau", "Netz", "Red"],
 "Bron": ["Source", "Source", "Quelle", "Fuente"],
-"MQTT-server": ["MQTT server", "Serveur MQTT", "MQTT-Server", "MQTT server"],
+"MQTT-server": ["MQTT server", "Serveur MQTT", "MQTT-Server", "Servidor MQTT"],
 "Waarde ontvangen als": ["Receive value as", "Recevoir la valeur comme", "Empfangen Sie den Wert als", "Recibir valor como"],
 "Getal": ["Number", "Nombre", "Nummer", "Número"],
 "Berichtformaat": ["Message format", "Format du message", "Nachrichtenformat", "Formato de mensaje"],
@@ -1868,19 +1937,19 @@ const StudioMessages = {
 "JSON-veld": ["JSON field", "Champ JSON", "JSON-Feld", "Campo JSON"],
 "Versturen bij": ["Send on", "Envoyer lors de", "Senden Sie auf", "Enviad."],
 "Klikken": ["Click", "Clic", "Klicken", "Haga clic"],
-"Lang indrukken": ["Long press", "Appui long", "Langpresse", "Long press"],
+"Lang indrukken": ["Long press", "Appui long", "Langpresse", "Pulsación larga"],
 "Voert de actie één keer uit na 1 seconde vasthouden.": ["Runs the action once after holding for 1 second.", "Exécute l’action une fois après un maintien d’une seconde.", "Führt die Aktion einmal aus, nachdem es 1 Sekunde lang gehalten wurde.", "Ejecute la acción una vez después de esperar 1 segundo."],
 "Kies een losse langdrukactie bij een knop zonder herhaalstap.": ["Choose a separate long-press action on a button without a repeating step.", "Choisissez une action d’appui long distincte sur un bouton sans pas répété.", "Wählen Sie eine separate Aktion mit langem Drücken auf einer Taste ohne einen sich wiederholenden Schritt.", "Elija una acción de larga presión separada en un botón sin un paso de repetición."],
 "Voor lang indrukken is paneelfirmware 0.3.80 of nieuwer nodig.": ["Long press requires panel firmware 0.3.80 or later.", "L’appui long nécessite le micrologiciel du panneau 0.3.80 ou ultérieur.", "Lange Presse erfordert Panel-Firmware 0,3.80 oder höher.", "La prensa larga requiere firmware de panel 0.3.80 o posterior."],
 "Berichtinhoud": ["Message content", "Contenu du message", "Nachrichteninhalt", "Contenido del mensaje"],
-"Waarde controleren": ["Check value", "Vérifier la valeur", "Prüfwert", "Valor de comprobación"],
-"Bericht testen": ["Test message", "Tester le message", "Prüfmeldung", "Mensaje de prueba"],
+"Waarde controleren": ["Check value", "Vérifier la valeur", "Wert prüfen", "Comprobar valor"],
+"Bericht testen": ["Test message", "Tester le message", "Nachricht testen", "Mensaje de prueba"],
 "MQTT-bericht versturen": ["Send MQTT message", "Envoyer un message MQTT", "MQTT-Nachricht senden", "Enviar mensaje MQTT"],
 "MQTT-bericht verstuurd.": ["MQTT message sent.", "Message MQTT envoyé.", "MQTT-Nachricht gesendet.", "Mensaje de MQTT enviado."],
 "Laatst ontvangen: ⟦0⟧": ["Last received: ⟦0⟧", "Dernière valeur reçue : ⟦0⟧", "Zuletzt erhalten: ⟦0⟧", "Última recepción: ⟦0⟧"],
 "Server niet beschikbaar": ["Server unavailable", "Serveur indisponible", "Server nicht verfügbar", "Servidor no disponible"],
 "Voeg eerst een ingeschakelde server toe bij Configuratie → MQTT.": ["First add an enabled server in Configuration → MQTT.", "Ajoutez d’abord un serveur activé dans Configuration → MQTT.", "Fügen Sie zunächst einen aktivierten Server in Configuration → MQTT hinzu.", "Primero añade un servidor habilitado en Configuración → MQTT."],
-"De knop verstuurt één bericht. Een aan/uit-status wordt niet automatisch teruggelezen.": ["The button sends one message. An on/off state is not read back automatically.", "Le bouton envoie un message. Un état marche/arrêt n’est pas lu automatiquement.", "Der Button sendet eine Nachricht. Ein Ein-/Aus-Zustand wird nicht automatisch zurückgelesen.", "El botón envía un mensaje. Un estado de encendido/apagado no se lee automáticamente."],
+"De knop verstuurt één bericht. Een aan/uit-status wordt niet automatisch teruggelezen.": ["The button sends one message. An on/off state is not read back automatically.", "Le bouton envoie un message. Un état marche/arrêt n’est pas lu automatiquement.", "Der Button sendet eine Nachricht. Ein Ein/Aus wird nicht automatisch zurückgelesen.", "El botón envía un mensaje. Un estado de encendido/apagado no se lee automáticamente."],
 "Testen verstuurt het bericht direct.": ["Testing sends the message immediately.", "Le test envoie le message immédiatement.", "Testen sendet die Nachricht sofort.", "La prueba envía el mensaje inmediatamente."],
 "Controleer het topic om een ontvangen waarde in het voorbeeld te zien.": ["Check the topic to see a received value in the preview.", "Vérifiez le topic pour afficher une valeur reçue dans l’aperçu.", "Überprüfen Sie das Thema, um einen empfangenen Wert in der Vorschau zu sehen.", "Revise el tema para ver un valor recibido en la vista previa."],
 "De waarde volgt de gekozen bron. Bij indrukken gebeurt er niets en blijft de led uit.": ["The value follows the selected source. Pressing does nothing and the LED stays off.", "La valeur suit la source choisie. Un appui ne déclenche aucune action et la LED reste éteinte.", "Der Wert folgt der ausgewählten Quelle. Drücken tut nichts und die LED bleibt ausgeschaltet.", "El valor sigue a la fuente seleccionada. La prensa no hace nada y el LED se mantiene apagado."],
@@ -1950,21 +2019,21 @@ const StudioMessages = {
 "Ongeldige voorbeeldactie.": ["Invalid example action.", "Action d’exemple invalide.", "Ungültige Beispielaktion.", "Acción de ejemplo inválido."],
 "Harder": ["Louder", "Plus fort", "Lautstärke", "Más alto"],
 "Zachter": ["Quieter", "Moins fort", "Leise", "Silencio."],
-"Dimmer": ["Dimmer", "Variateur", "Dimmer", "Dimmer"],
+"Dimmer": ["Dimmer", "Variateur", "Dimmer", "Regulador de luz"],
   "Dimmer klassiek": ["Classic dimmer", "Variateur classique", "Klassischer Dimmer", "Dimmer clásico"],
   "Dimmer min": ["Dimmer down", "Variateur moins", "Absinken", "Dimmer hacia abajo"],
-  "Dimmer plus": ["Dimmer up", "Variateur plus", "Dimmer nach oben", "Dimmer up"],
-"Shutter": ["Shutter", "Volet", "Shutter", "Shutter"],
+  "Dimmer plus": ["Dimmer up", "Variateur plus", "Dimmer nach oben", "Aumentar brillo"],
+"Shutter": ["Shutter", "Volet", "Rollladen", "Persiana"],
 "Poort": ["Gate", "Portail", "Tor", "Puerta"],
-"Lamp rechts": ["Right light", "Lampe droite", "rechtes Licht", "Luz derecha"],
-"Lamp links": ["Left light", "Lampe gauche", "Linkslicht", "Iluminación izquierda"],
+"Lamp rechts": ["Right light", "Lampe droite", "Lampe rechts", "Luz derecha"],
+"Lamp links": ["Left light", "Lampe gauche", "Lampe links", "Luz izquierda"],
 "Voorbeeldactie: kies een apparaat om deze knop te activeren.": ["Example action: choose a device to activate this button.", "Action d’exemple : choisissez un appareil pour activer ce bouton.", "Beispielaktion: Wählen Sie ein Gerät, um diesen Button zu aktivieren.", "Acción de ejemplo: elija un dispositivo para activar este botón."],
 "Voordeur": ["Front door", "Porte d’entrée", "Vordertür", "Puerta frontal"],
 "Woonkamer": ["Living room", "Salon", "Wohnzimmer", "Sala de estar"],
 "Keuken": ["Kitchen", "Cuisine", "Küche", "Cocina"],
 "Slaapkamer": ["Bedroom", "Chambre", "Schlafzimmer", "Dormitorio"],
 "Garage": ["Garage", "Garage", "Garage", "Garaje"],
-"Bijkeuken": ["Utility room", "Buanderie", "Versorgungsraum", "Utility room"],
+"Bijkeuken": ["Utility room", "Buanderie", "Versorgungsraum", "Lavadero"],
 "IP-adres paneel": ["Panel IP address", "Adresse IP du panneau", "Panel IP-Adresse", "Dirección IP del panel"],
 "Homey en dit paneel": ["Homey and this panel", "Homey et ce panneau", "Homey und dieses Panel", "Homey y este panel"],
 "Datum en tijd":["Date and time", "Date et heure", "Datum und Uhrzeit", "Fecha y hora"],"Voor alle panelen":["For all panels", "Pour tous les panneaux", "Für alle Panels", "Para todos los paneles"],"Deze instellingen gelden voor alle panelen en datumwaarden op je schermen.":["These settings apply to all panels and date values on your screens.", "Ces paramètres s’appliquent à tous les panneaux et aux dates affichées sur vos écrans.", "Diese Einstellungen gelten für alle Panels und Datumswerte auf Ihren Bildschirmen.", "Estos ajustes se aplican a todos los paneles y valores de fecha en sus pantallas."],"Tijdzone van Homey":["Homey time zone", "Fuseau horaire de Homey", "Homey Zeitzone", "Zona horaria Homey"],"Opslaan past de datum- en tijdweergave direct aan.":["Saving updates the date and time display immediately.", "L’enregistrement actualise immédiatement l’affichage de la date et de l’heure.", "Das Speichern aktualisiert die Datums- und Uhrzeitanzeige sofort.", "Ahorro de actualizaciones de la fecha y la pantalla de tiempo inmediatamente."],"Datum en tijd opslaan":["Save date and time", "Enregistrer la date et l’heure", "Speichern Sie Datum und Uhrzeit", "Ahorra fecha y hora"],"Datum en tijd (appinstellingen)":["Date and time (app settings)", "Date et heure (paramètres de l’application)", "Datum und Uhrzeit (App-Einstellungen)", "Fecha y hora (configuración de la aplicación)"],
@@ -2098,7 +2167,7 @@ const StudioMessages = {
     "Set ⟦0⟧",
     "Régler ⟦0⟧",
     "Setz ⟦0⟧",
-    "Set ⟦0⟧"
+    "Configurar ⟦0⟧"
   ],
   "⟦0⟧ verhogen": [
     "Increase ⟦0⟧",
@@ -2381,15 +2450,15 @@ const StudioMessages = {
   "Aan/uit": [
     "On/off",
     "Marche/arrêt",
-    "Ein-/Aus-Zustand",
-    "Depósito/desactivado"
+    "Ein/Aus",
+    "Encendido/apagado"
   ],
   "Dubbelklik en tripleklik": ["Double and triple click", "Double et triple clic", "Doppel- und Dreifachklick", "Doble y triple clic"],
   "Dubbelklik": ["Double click", "Double clic", "Doppelklick", "Doble clic"],
   "Tripleklik": ["Triple click", "Triple clic", "Dreifacher Klick", "Clic triple"],
   "Geen directe actie": ["No direct action", "Aucune action directe", "Keine direkte Maßnahme", "Ninguna acción directa"],
-  "Inschakelen": ["Switch on", "Allumer", "Einschalten", "Enciende el interruptor"],
-  "Uitschakelen": ["Switch off", "Éteindre", "Ausschalten", "Apágalo."],
+  "Inschakelen": ["Switch on", "Allumer", "Einschalten", "Encender"],
+  "Uitschakelen": ["Switch off", "Éteindre", "Ausschalten", "Apagar"],
   "Aangepaste typografie is beschikbaar voor tekst.": [
     "Custom typography is available for text.",
     "La typographie personnalisée est réservée au texte.",
@@ -2424,7 +2493,7 @@ const StudioMessages = {
     "Action",
     "Action",
     "Aktion",
-    "Medida"
+    "Acción"
   ],
   "Actie mislukt. ⟦0⟧": [
     "Action failed. ⟦0⟧",
@@ -2466,7 +2535,7 @@ const StudioMessages = {
     "Rounding",
     "Arrondi",
     "Rundung",
-    "Rounding"
+    "Redondeo"
   ],
   "Afspelen": [
     "Play",
@@ -2520,7 +2589,7 @@ const StudioMessages = {
     "Ampere",
     "Ampère",
     "Ampere",
-    "Ampere"
+    "Amperio"
   ],
   "Ander icoon kiezen": [
     "Choose another icon",
@@ -2976,7 +3045,7 @@ const StudioMessages = {
     "Setup sent to",
     "Configuration envoyée à",
     "Setup gesendet an",
-    "Setup sent to"
+    "Configuración enviada a"
   ],
   "Configuratie wordt geladen…": [
     "Loading settings…",
@@ -3174,7 +3243,7 @@ const StudioMessages = {
     "Decibel",
     "Décibel",
     "Dezimalstelle",
-    "Decibel"
+    "Decibelio"
   ],
   "Decimalen": [
     "Decimals",
@@ -3275,8 +3344,8 @@ const StudioMessages = {
   "Dimmen": [
     "Dim",
     "Atténuer",
-    "Dim",
-    "Dim"
+    "Dimmen",
+    "Atenuar"
   ],
   "Dit is de 2 letter taalcode van de taal die je wil gebruiken voor het datum formaat (bijv. en, nl, de, fr, ...)": [
     "Two-letter language code for dates (e.g. en, nl, de, fr).",
@@ -3390,8 +3459,8 @@ const StudioMessages = {
   "Een fysiek paneel koppelen": [
     "Pair a panel",
     "Associer un panneau",
-    "Verbinden eines Panels",
-    "Pare un panel"
+    "Panel koppeln",
+    "Vincular un panel"
   ],
   "Eén kleurenpalet voor je hele huis": [
     "One palette for your home",
@@ -3426,7 +3495,7 @@ const StudioMessages = {
   "Een knopmodule ontbreekt.": [
     "A button module is missing.",
     "Un module de boutons est manquant.",
-    "Ein Knopfmodul fehlt.",
+    "Ein Tastenmodul fehlt.",
     "Falta un módulo de botón."
   ],
   "Een pagina verwijst naar een ontbrekend scherm.": [
@@ -3499,7 +3568,7 @@ const StudioMessages = {
     "Electrical",
     "Électricité",
     "Elektrisch",
-    "Electrical"
+    "Electricidad"
   ],
   "Elk ontwerp en paneel moet een naam hebben.": [
     "Each design and panel needs a name.",
@@ -3897,8 +3966,8 @@ const StudioMessages = {
   "Geluid uit": [
     "Mute",
     "Couper le son",
-    "Mute",
-    "Mute"
+    "Stummschalten",
+    "Silenciar"
   ],
   "Gemaakt op ⟦0⟧": [
     "Created ⟦0⟧",
@@ -3957,8 +4026,8 @@ const StudioMessages = {
   "Gram": [
     "Gram",
     "Gramme",
-    "Gram",
-    "Gram"
+    "Gramm",
+    "Gramo"
   ],
   "Grootte (px)": [
     "Size (px)",
@@ -3999,14 +4068,14 @@ const StudioMessages = {
   "Herstellen": [
     "Restore",
     "Restaurer",
-    "Wiederherstellung",
-    "Restauración"
+    "Wiederherstellen",
+    "Restaurar"
   ],
   "Hertz": [
     "Hertz",
     "Hertz",
     "Hertz",
-    "Hertz"
+    "Hercio"
   ],
   "Het actuele volume is niet beschikbaar. Controleer of de Bluesound-speler bereikbaar is.": [
     "Current volume unavailable. Check that the Bluesound player is reachable.",
@@ -4082,7 +4151,7 @@ const StudioMessages = {
   "Knopacties die dit scherm tonen worden gewist.": ["Button actions that show this screen will be cleared.", "Les actions de bouton qui affichent cet écran seront effacées.", "Tastenaktionen, die diesen Bildschirm anzeigen, werden gelöscht.", "Las acciones de Button que muestran esta pantalla serán limpiadas."],
   "Groep toevoegen": ["Add group", "Ajouter un groupe", "Add-Gruppe", "Agregar grupo"],
   "Groepsnaam": ["Group name", "Nom du groupe", "Name der Gruppe", "Nombre del grupo"],
-  "Naam wijzigen": ["Rename", "Renommer", "Umbenennung", "Rename"],
+  "Naam wijzigen": ["Rename", "Renommer", "Umbenennung", "Cambiar nombre"],
   "Groep": ["Group", "Groupe", "Gruppe", "Grupo"],
   "De hoofdschermen komen in Zonder groep te staan.": ["The main screens move to Ungrouped.", "Les écrans principaux passent dans Sans groupe.", "Die Hauptbildschirme wechseln zu Ungrouped.", "Las pantallas principales se mueven a Ungrouped."],
   "Ongeldige hoofdschermgroepen.": ["Invalid main screen groups.", "Groupes d’écrans principaux non valides.", "Ungültige Hauptbildschirmgruppen.", "Grupos de pantalla principal inválidos."],
@@ -4132,7 +4201,7 @@ const StudioMessages = {
     "Aktuelle Einstellungen werden beibehalten",
     "Ajustes actuales se guardan"
   ],
-  "Net": ["Grid", "Réseau", "Netz", "Grid"],
+  "Net": ["Grid", "Réseau", "Stromnetz", "Red eléctrica"],
   "Huis": [
     "Home",
     "Maison",
@@ -4143,7 +4212,7 @@ const StudioMessages = {
     "Home and security",
     "Maison et sécurité",
     "Haus und Sicherheit",
-    "Home and security"
+    "Hogar y seguridad"
   ],
   "Iconenvenster sluiten": [
     "Close icon picker",
@@ -4197,8 +4266,8 @@ const StudioMessages = {
   "Ingesteld": [
     "Set",
     "Défini",
-    "Setz",
-    "Set"
+    "Eingestellt",
+    "Configurado"
   ],
   "Inhoud": [
     "Content",
@@ -4300,7 +4369,7 @@ const StudioMessages = {
     "Joule",
     "Joule",
     "Joule",
-    "Joule"
+    "Julio"
   ],
   "Jouw huis, jouw bediening": [
     "Your home, your controls",
@@ -4456,7 +4525,7 @@ const StudioMessages = {
     "Kilohm",
     "Kilo-ohm",
     "Kilohm",
-    "Kilohm"
+    "Kiloohmio"
   ],
   "Kilogram": [
     "Kilogram",
@@ -4468,19 +4537,19 @@ const StudioMessages = {
     "Kilohertz",
     "Kilohertz",
     "Kilohertz",
-    "Kilohertz"
+    "Kilohercio"
   ],
   "Kilojoule": [
     "Kilojoule",
     "Kilojoule",
     "Kilojoule",
-    "Kilojoule"
+    "Kilojulio"
   ],
   "Kilometer": [
     "Kilometer",
     "Kilomètre",
     "Kilometerkilometer",
-    "Kilometer"
+    "Kilómetro"
   ],
   "Kilometer per uur": [
     "Kilometers per hour",
@@ -4498,13 +4567,13 @@ const StudioMessages = {
     "Kilowatt",
     "Kilowatt",
     "Kilowatt",
-    "Kilowatt"
+    "Kilovatio"
   ],
   "Kilowattuur": [
     "Kilowatt-hour",
     "Kilowattheure",
     "Kilowattstunde",
-    "Kilowatt-hour"
+    "Kilovatio hora"
   ],
   "Bij een vaste indeling is een icoon maximaal 50 px met label en 72 px zonder label. De knopactie blijft behouden.": [
     "In a fixed layout, icons can be up to 50 px with a label or 72 px without one. The button action stays the same.",
@@ -4858,12 +4927,12 @@ const StudioMessages = {
     "Knots",
     "Nœuds",
     "Knoten",
-    "Knots"
+    "Nudos"
   ],
   "knopmodule": [
     "button module",
     "module de boutons",
-    "Knopfmodul",
+    "Tastenmodul",
     "módulo de botón"
   ],
   "Knopmodule": [
@@ -4881,13 +4950,13 @@ const StudioMessages = {
   "Knopmodule ontwerpen": [
     "Design button module",
     "Créer un module de boutons",
-    "Design-Button-Modul",
-    "Módulo de botón de diseño"
+    "Tastenmodul gestalten",
+    "Diseñar módulo de botones"
   ],
   "knopmodules": [
     "button modules",
     "modules de boutons",
-    "Knopfmodule",
+    "Tastenmodule",
     "módulos de botones"
   ],
   "Knopmodules": [
@@ -4900,14 +4969,14 @@ const StudioMessages = {
   "Knopscherm": [
     "Button display",
     "Écran du bouton",
-    "Anzeige der Taste",
+    "Tastendisplay",
     "Pantalla de botón"
   ],
   "Knopstatus kon niet worden gelezen.": [
     "Button state unavailable.",
     "État du bouton indisponible.",
-    "Knopfzustand nicht verfügbar.",
-    "Button State no está disponible."
+    "Tastenstatus konnte nicht gelesen werden.",
+    "No se pudo leer el estado del botón."
   ],
   "Knoptekst mag maximaal 80 tekens bevatten.": [
     "Button text can contain up to 80 characters.",
@@ -4925,8 +4994,8 @@ const StudioMessages = {
   "Koppel elk paneel één keer aan Button+ Studio.": [
     "Pair each panel with Button+ Studio once.",
     "Associez chaque panneau à Button+ Studio une seule fois.",
-    "Kombinieren Sie jedes Panel einmal mit Button+ Studio.",
-    "Pare cada panel con Button+ Studio una vez."
+    "Kopple jedes Panel einmal mit Button+ Studio.",
+    "Vincula cada panel una sola vez con Button+ Studio."
   ],
   "kort (jan)": [
     "Short (Jan)",
@@ -4938,7 +5007,7 @@ const StudioMessages = {
     "Short (Mon)",
     "Court (lun.)",
     "Kurz (Mon)",
-    "Short (Mon)"
+    "Corto (lun)"
   ],
   "Kort oplichten bij indrukken": [
     "Flash on press",
@@ -5009,8 +5078,8 @@ const StudioMessages = {
   "Lamp": [
     "Bulb",
     "Ampoule",
-    "Birne",
-    "Bulb"
+    "Lampe",
+    "Bombilla"
   ],
   "lang (januari)": [
     "Long (January)",
@@ -5034,7 +5103,7 @@ const StudioMessages = {
     "Lavender",
     "Lavande",
     "Lavendel",
-    "Lavender"
+    "Lavanda"
   ],
   "Leeg laten om te behouden": [
     "Leave blank to keep",
@@ -5110,7 +5179,7 @@ const StudioMessages = {
     "Liter",
     "Litre",
     "Liter",
-    "Liter"
+    "Litro"
   ],
   "Liter per minuut": [
     "Liters per minute",
@@ -5170,13 +5239,13 @@ const StudioMessages = {
     "Megawatt",
     "Mégawatt",
     "Megawatt",
-    "Megawatt"
+    "Megavatio"
   ],
   "Megawattuur": [
     "Megawatt-hour",
     "Mégawattheure",
     "Megawattstunde",
-    "Megawatt-hour"
+    "Megavatio hora"
   ],
   "Menu": [
     "Menu",
@@ -5187,8 +5256,8 @@ const StudioMessages = {
   "Meter": [
     "Meter",
     "Mètre",
-    "Messwert",
-    "Meter"
+    "Meter",
+    "Metro"
   ],
   "Meter per seconde": [
     "Meters per second",
@@ -5206,7 +5275,7 @@ const StudioMessages = {
     "Top center",
     "Haut centre",
     "Oberes Zentrum",
-    "Top center"
+    "Arriba en el centro"
   ],
   "Middenonder": [
     "Bottom center",
@@ -5236,37 +5305,37 @@ const StudioMessages = {
     "Milliampere",
     "Milliampère",
     "Milliampere",
-    "Milliampere"
+    "Miliamperio"
   ],
   "Millibar": [
     "Millibar",
     "Millibar",
     "Millibar",
-    "Millibar"
+    "Milibar"
   ],
   "Milliliter": [
     "Milliliter",
     "Millilitre",
     "Milliliter",
-    "Milliliter"
+    "Mililitro"
   ],
   "Millimeter": [
     "Millimeter",
     "Millimètre",
     "Millimeter",
-    "Millimeter"
+    "Milímetro"
   ],
   "Milliseconden": [
     "Milliseconds",
     "Millisecondes",
     "Millisekunden",
-    "Milliseconds"
+    "Milisegundos"
   ],
   "Millivolt": [
     "Millivolt",
     "Millivolt",
     "Millivolt",
-    "Millivolt"
+    "Milivoltio"
   ],
   "Min": [
     "Minus",
@@ -5361,8 +5430,8 @@ const StudioMessages = {
   "Niet ingesteld": [
     "Unset",
     "Non défini",
-    "Unscharf",
-    "Unset"
+    "Nicht eingestellt",
+    "Sin configurar"
   ],
   "Niet opgeslagen:": [
     "Save failed:",
@@ -5409,7 +5478,7 @@ const StudioMessages = {
   "Nieuwe knopmodule": [
     "New button module",
     "Nouveau module de boutons",
-    "Neues Knopfmodul",
+    "Neues Tastenmodul",
     "Nuevo módulo de botón"
   ],
   "Nieuwe MQTT-server": [
@@ -5433,8 +5502,8 @@ const StudioMessages = {
   "Nog niet aan een paneel gekoppeld": [
     "Unused on panels",
     "Inutilisé sur les panneaux",
-    "Ungenutzt auf Tafeln",
-    "No utilizados en los paneles"
+    "Noch keinem Panel zugeordnet",
+    "Sin vincular a un panel"
   ],
   "Verbindt bij gebruik": ["Connects when used", "Se connecte lors de l’utilisation", "Steckverbinder bei Verwendung", "Se conecta cuando se utiliza"],
   "Nog niet verbonden": [
@@ -5477,7 +5546,7 @@ const StudioMessages = {
     "Ohm",
     "Ohm",
     "Ohm",
-    "Ohm"
+    "Ohmio"
   ],
   "Omhoog": [
     "Up",
@@ -5762,8 +5831,8 @@ const StudioMessages = {
   "Open in Homey": [
     "In Homey, open",
     "Dans Homey, ouvrez",
-    "In Homey, offen",
-    "En Homey, abierto"
+    "Öffne in Homey",
+    "Abre en Homey"
   ],
   "Open slot": [
     "Unlocked",
@@ -5792,7 +5861,7 @@ const StudioMessages = {
   ],
   "Opslaan": ["Save", "Enregistrer", "Speichern", "Guardar"],
   "Plaatsen": ["Deploy", "Déployer", "Übertragen", "Enviar al panel"],
-  "Ontwerp opgeslagen.": ["Design saved.", "Modèle enregistré.", "Design gerettet.", "Diseño guardado."],
+  "Ontwerp opgeslagen.": ["Design saved.", "Modèle enregistré.", "Design gespeichert.", "Diseño guardado."],
   "Ontwerp opgeslagen. Plaatsen mislukt: ⟦0⟧": ["Design saved. Deployment failed: ⟦0⟧", "Modèle enregistré. Échec du déploiement : ⟦0⟧", "Design gespeichert. Einsatz fehlgeschlagen: ⟦0⟧", "Diseño guardado. Fallo del despliegue: ⟦0⟧"],
   "Opslaan en versturen naar": [
     "Save and send to",
@@ -5845,7 +5914,7 @@ const StudioMessages = {
   "Pagina ⟦3⟧ selecteren": [
     "Select page ⟦3⟧",
     "Choisir la page ⟦3⟧",
-    "Seite auswählen ⟦3⟧",
+    "Seite ⟦3⟧ auswählen",
     "Seleccionar página ⟦3⟧"
   ],
   "Pagina of Flow": [
@@ -5923,14 +5992,14 @@ const StudioMessages = {
   "Paneel inrichten": [
     "Arrange panel",
     "Organiser le panneau",
-    "Anordnungstafel",
-    "Panel de Arreglo"
+    "Panel einrichten",
+    "Configurar panel"
   ],
   "Paneel kiezen": [
     "Choose panel",
     "Choisir un panneau",
-    "Auswahlpanel",
-    "Elija el panel"
+    "Panel auswählen",
+    "Elegir panel"
   ],
   "Paneel kon niet betrouwbaar worden geïdentificeerd. Er is niets verstuurd.": [
     "Panel identity could not be verified. Nothing was sent.",
@@ -5953,8 +6022,8 @@ const StudioMessages = {
   "Panelen vernieuwen": [
     "Refresh panels",
     "Actualiser les panneaux",
-    "Erfrischungstafeln",
-    "Paneles de referencia"
+    "Panels aktualisieren",
+    "Actualizar paneles"
   ],
   "Pas de helderheid aan op basis van de ingebouwde lichtsensor.": [
     "Adjust brightness using the light sensor.",
@@ -5984,13 +6053,13 @@ const StudioMessages = {
     "Peach",
     "Pêche",
     "Pfirsich",
-    "Peach"
+    "Melocotón"
   ],
   "Plus": [
     "Plus",
     "Plus",
     "Plus",
-    "Plus"
+    "Más"
   ],
   "Pond": [
     "Pound",
@@ -6139,14 +6208,14 @@ const StudioMessages = {
   "Rolluik volledig open": [
     "Shutter fully open",
     "Volet entièrement ouvert",
-    "Shutter vollständig geöffnet",
-    "Shutter totalmente abierto"
+    "Rollladen vollständig geöffnet",
+    "Persiana totalmente abierta"
   ],
   "Rolluik half open": [
     "Shutter half open",
     "Volet mi-ouvert",
-    "Shutter halb offen",
-    "Cierre medio abierto"
+    "Rollladen halb geöffnet",
+    "Persiana a medio abrir"
   ],
   "Ruimte": [
     "Room",
@@ -6170,7 +6239,7 @@ const StudioMessages = {
     "Toggle",
     "Basculer",
     "Umschalter",
-    "Toggle"
+    "Alternar"
   ],
   "Schakel eerst een pagina in.": [
     "Enable a page first.",
@@ -6315,7 +6384,7 @@ const StudioMessages = {
     "Default",
     "Par défaut",
     "Ausfall",
-    "Default"
+    "Predeterminado"
   ],
   "Standaardkleur van de waarde": [
     "Default value color",
@@ -6326,8 +6395,8 @@ const StudioMessages = {
   "Standaardstand": [
     "Preset",
     "Préréglage",
-    "Preset",
-    "Preset"
+    "Voreinstellung",
+    "Preajuste"
   ],
   "Standaardtekst": [
     "Standard text",
@@ -6403,7 +6472,7 @@ const StudioMessages = {
     "Plug",
     "Prise",
     "Stecker",
-    "Plug"
+    "Enchufe"
   ],
   "Stel de inhoud van het hoofdscherm samen.": [
     "Design your main screens.",
@@ -6531,7 +6600,7 @@ const StudioMessages = {
     "TV",
     "TV"
   ],
-  "Paneeltemperatuur": ["Panel temperature", "Température du panneau", "Scheibentemperatur", "Temperatura del panel"],
+  "Paneeltemperatuur": ["Panel temperature", "Température du panneau", "Paneltemperatur", "Temperatura del panel"],
   "Correctie (°C)": ["Correction (°C)", "Correction (°C)", "Korrektur (°C)", "Corrección (°C)"],
   "Studio telt deze correctie op bij de gemeten paneeltemperatuur.": ["Studio adds this correction to the measured panel temperature.", "Studio ajoute cette correction à la température mesurée par le panneau.", "Studio fügt diese Korrektur der gemessenen Paneltemperatur hinzu.", "Studio añade esta corrección a la temperatura del panel medido."],
   "Gemeten: ⟦0⟧ · Gecorrigeerd: ⟦1⟧": ["Measured: ⟦0⟧ · Corrected: ⟦1⟧", "Mesurée : ⟦0⟧ · Corrigée : ⟦1⟧", "Gemessen: ⟦0⟧ · korrigiert: ⟦1⟧", "Medido: ⟦0⟧ · Corregido: ⟦1⟧"],
@@ -6591,7 +6660,7 @@ const StudioMessages = {
     "Tonne",
     "Tonne",
     "Tonne",
-    "Tonne"
+    "Tonelada"
   ],
   "Tot": [
     "To",
@@ -6686,14 +6755,14 @@ const StudioMessages = {
   "Venster sluiten": [
     "Close window",
     "Fermer la fenêtre",
-    "Schließfenster",
+    "Fenster schließen",
     "Cerrar ventana"
   ],
   "Ventilatie": [
     "Fan",
     "Ventilation",
-    "Fächer",
-    "Fan"
+    "Lüftung",
+    "Ventilación"
   ],
   "Verbinden met Homey…": [
     "Connecting to Homey…",
@@ -6764,7 +6833,7 @@ const StudioMessages = {
   "Versturen naar": [
     "Send to",
     "Envoyer à",
-    "Senden Sie an",
+    "Senden an",
     "Enviar a"
   ],
   "Versturen past alleen dit fysieke paneel aan.": [
@@ -6799,7 +6868,7 @@ const StudioMessages = {
   "Knopmodule verwijderen?": [
     "Remove button module?",
     "Supprimer le module de boutons ?",
-    "Knopfmodul entfernen?",
+    "Tastenmodul entfernen?",
     "¿Retirar el módulo de botón?"
   ],
   "Geen hoofdscherm": [
@@ -6824,7 +6893,7 @@ const StudioMessages = {
     "Bold",
     "Gras",
     "Fett",
-    "Bold"
+    "Negrita"
   ],
   "Vochtigheid": [
     "Humidity",
@@ -6998,7 +7067,7 @@ const StudioMessages = {
     "Watt",
     "Watt",
     "Watt",
-    "Watt"
+    "Vatio"
   ],
   "Watt uitgeschreven": [
     "Watt, spelled out",
@@ -7010,7 +7079,7 @@ const StudioMessages = {
     "Watt-hour",
     "Wattheure",
     "Wattstunde",
-    "Watt-hour"
+    "Vatio hora"
   ],
   "WebSocket-poort": [
     "WebSocket port",
@@ -7094,13 +7163,13 @@ const StudioMessages = {
     "X offset (%)",
     "Décalage X (%)",
     "X Offset (%)",
-    "X offset (%)"
+    "Desplazamiento X (%)"
   ],
   "Y-offset (%)": [
     "Y offset (%)",
     "Décalage Y (%)",
     "Y Offset (%)",
-    "Y offset (%)"
+    "Desplazamiento Y (%)"
   ],
   "Zachtgroen": [
     "Soft green",
@@ -7625,7 +7694,7 @@ const StudioMessages = {
     "Home overview",
     "Vue de la maison",
     "Hausübersicht",
-    "Home overview"
+    "Vista general del hogar"
   ],
   "Welkom thuis": [
     "Welcome home",
@@ -7757,7 +7826,7 @@ const StudioMessages = {
     "Choose pages",
     "Choisir les pages",
     "Seiten auswählen",
-    "Elija páginas"
+    "Elegir páginas"
   ],
   "Pagina wisselen": [
     "Change page",
@@ -7795,9 +7864,9 @@ const StudioMessages = {
     "⟦0⟧ Tastenmodule",
     "Módulos de botones ⟦0⟧"
   ],
-  "Achtergrond": ["Background","Arrière-plan","Hintergrund","Antecedentes"],
+  "Achtergrond": ["Background","Arrière-plan","Hintergrund","Fondo"],
   "Test": ["Test","Tester","Test","Prueba"],
-  "Knopverlichting": ["Button lighting","Éclairage du bouton","Knopfbeleuchtung","Iluminación de botones"],
+  "Knopverlichting": ["Button lighting","Éclairage du bouton","Tastenbeleuchtung","Iluminación de los botones"],
   "Lampje vooraan": ["Front light","Voyant avant","Frontlicht","Luz delantera"],
   "Highlightkleur van het paneel": ["Panel highlight colour","Couleur de mise en évidence du panneau","Panel-Highlight-Farbe","Panel resaltar el color"],
   "De korte highlight duurt 0,6 seconde. Het paneel gebruikt één highlightkleur voor zijn hoofdschermknoppen.": ["The highlight lasts 0.6 seconds. The panel uses one highlight colour for its main-screen buttons.","La mise en évidence dure 0,6 seconde. Le panneau utilise une seule couleur pour ses boutons d’écran principal.","Das Highlight dauert 0,6 Sekunden. Das Panel verwendet eine Highlight-Farbe für seine Hauptbildschirm-Tasten.","El punto culminante dura 0,6 segundos. El panel utiliza un color destacado para sus botones de pantalla principal."],
@@ -7816,7 +7885,7 @@ const StudioMessages = {
   "Tekstuitlijning": ["Text alignment","Alignement du texte","Textausrichtung","Alineación de texto"],
   "Object dupliceren": ["Duplicate object","Dupliquer l’objet","Dupliziertes Objekt","Objeto duplicado"],
   "Object naar achteren": ["Send object backward", "Reculer l’objet", "Objekt nach hinten", "Mover objeto hacia atrás"],
-  "Dupliceren naar": ["Duplicate to","Dupliquer vers","Duplicate to","Duplicar a"],
+  "Dupliceren naar": ["Duplicate to","Dupliquer vers","Duplizieren nach","Duplicar a"],
   "Dit scherm": ["This screen","Cet écran","Dieser Bildschirm","Esta pantalla"],
   "De kopie is een zelfstandig object op het gekozen scherm. Kopieën worden bewaard met Opslaan.": ["The copy is an independent object on the selected screen. Use Save to keep copies.","La copie est un objet indépendant sur l’écran sélectionné. Utilisez Enregistrer pour conserver les copies.","Die Kopie ist ein unabhängiges Objekt auf dem ausgewählten Bildschirm.","La copia es un objeto independiente en la pantalla seleccionada. Use Guardar para guardar copias."],
   "Object gedupliceerd.": ["Object duplicated.","Objet dupliqué.","Objekt dupliziert.","Objeto duplicado."],

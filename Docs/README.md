@@ -38,6 +38,20 @@ Open **Info → Snelstartgids** in Button+ Studio voor Homey, Button+ Studio Des
 - [examples/firmware-client.cjs](examples/firmware-client.cjs): uitvoerbaar integratievoorbeeld. Houd ook de opgenomen voorbeeldcode in de ontwikkelaarsreferentie actueel als dit bestand verandert.
 - [firmware-api-topics.json](firmware-api-topics.json): overzicht van gedocumenteerde MQTT-commando's, gecontroleerd tegen de firmwarebroncode.
 
+## Vertalingen controleren
+
+Gebruik `studioT` voor vaste schermteksten en `studioError` voor bekende foutmeldingen. Geef namen, meetwaarden en andere gebruikersgegevens door als parameters zoals `⟦0⟧`. Houd de HTML-escaping op de plek waar de tekst wordt weergegeven.
+
+Werk voor gedeelde teksten beide bestanden `settings/studio-locales.js` bij in Homey en Desktop. Elke Nederlandse sleutel heeft achtereenvolgens een Engelse, Franse, Duitse en Spaanse tekst. Voer daarna `node scripts/sync-studio-server-locales.cjs` uit. Desktop gebruikt daarnaast `desktop-locales.js` voor eigen teksten. De Home Assistant-zijbalk gebruikt de Desktop-editor en eigen uitbreidingen. Houd voor de native installatie, sensoren en acties ook de vijf JSON-bestanden in `home-assistant-studio/native/custom_components/buttonplus_studio/translations` gelijk van structuur.
+
+Voer vanuit de projecthoofdmap na installatie van de Homey-ontwikkelafhankelijkheden de taaltest uit.
+
+```sh
+node --test homey-app/tests/studio-translations.test.js
+```
+
+Deze test draait ook met `npm test` in Homey. De [lokale commitcontrole](../.githooks/pre-commit) voert hem bij wijzigingen aan editorbronnen en taalbestanden uit op de geselecteerde Git-versies. Activeer in nieuwe checkouts de [projecthooks](../ontwerprichtlijnen/README-beveiliging.md#lokale-commitcontrole) en installeer de ontwikkelafhankelijkheden van Homey. Hij controleert vaste vertaaloproepen, keuzevarianten, herkenbare tekst in HTML, parameters, serverbestanden, koppelteksten en native Home Assistant-velden. Voor dynamische labels zijn er gerichte weergavetests. Controleer nieuwe dynamische schermen ook visueel per ondersteunde taal. De test kan de betekenis van vertalingen niet beoordelen.
+
 ## Synchronisatie en controle
 
 Voer vanuit de projecthoofdmap na wijzigingen aan de ingebouwde handleidingen uit:

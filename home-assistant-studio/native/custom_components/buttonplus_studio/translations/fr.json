@@ -1,4 +1,21 @@
 {
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurer Button+ Studio",
+        "description": "Saisissez l’adresse IPv4 locale permettant aux panneaux physiques de joindre Home Assistant sur les ports TCP 49880 et 49881.",
+        "data": {
+          "address": "Adresse IPv4 de l’hôte Home Assistant"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Saisissez une adresse IPv4 locale accessible."
+    },
+    "abort": {
+      "already_configured": "Button+ Studio est déjà configuré. Ajoutez des panneaux dans l’éditeur de la barre latérale."
+    }
+  },
   "entity": {
     "sensor": {
       "page": {
@@ -160,7 +177,8 @@
           "name": "En-tête"
         },
         "codes": {
-          "name": "Codes PIN"
+          "name": "Codes PIN",
+          "description": "Saisissez un code PIN ou une liste de huit chaînes ou objets au maximum avec les champs code et name. Chaque code comporte trois à six chiffres."
         },
         "seconds": {
           "name": "Secondes"

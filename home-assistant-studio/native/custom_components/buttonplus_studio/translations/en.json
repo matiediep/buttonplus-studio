@@ -166,6 +166,46 @@
     }
   },
   "services": {
+    "open_pin_prompt": {
+      "name": "Open PIN screen",
+      "description": "Show a PIN screen on a directly paired panel. The panel verifies the PIN.",
+      "fields": {
+        "request_id": {
+          "name": "Request ID"
+        },
+        "title": {
+          "name": "Heading"
+        },
+        "codes": {
+          "name": "PINs",
+          "description": "Enter one PIN or a list of up to eight strings or objects with code and name. Each PIN has three to six digits."
+        },
+        "seconds": {
+          "name": "Seconds"
+        },
+        "attempts": {
+          "name": "Wrong attempts before lockout",
+          "description": "Defaults to 5 attempts."
+        },
+        "lockout_minutes": {
+          "name": "Lockout duration (minutes)",
+          "description": "Defaults to 1 minute."
+        },
+        "icon": {
+          "name": "Icon"
+        },
+        "instruction": {
+          "name": "Prompt text"
+        },
+        "attention": {
+          "name": "Attention alert",
+          "description": "Red lights sweep down until the correct PIN is entered, without a time limit or cancellation."
+        },
+        "allow_cancel": {
+          "name": "Allow cancellation"
+        }
+      }
+    },
     "set_sleep": {
       "name": "Change sleep mode",
       "description": "Put the panel to sleep, wake it, or enable automatic sleep.",

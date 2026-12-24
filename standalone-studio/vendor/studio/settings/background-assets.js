@@ -42,7 +42,7 @@
  }
  function fromRgba(bytes,target){
   const [width,height]=sizes[target];
-  if(bytes.length!==width*height*4)throw Error('Invalid background pixel count.');
+  if(bytes.length!==width*height*4)throw Error('Ongeldig aantal pixels voor de achtergrond.');
   const result=new Uint8Array(width*height*2);
   for(let i=0,out=0;i<bytes.length;i+=4){
    const pixel=(bytes[i]&0xf8)<<8|(bytes[i+1]&0xfc)<<3|bytes[i+2]>>>3;

@@ -5,7 +5,7 @@
  const baseRender=render;
  const baseTranslate=studioT;
  studioT=(message,values)=>baseTranslate(message==='Send MQTT message'?'Home Assistant / MQTT':message,values);
- const verbNames={toggle:'On/off',turn_on:'Turn on',turn_off:'Turn off',activate:'Run or press'};
+ const verbNames={toggle:'Aan/uit',turn_on:'Aanzetten',turn_off:'Uitzetten',activate:'Run or press'};
  const haSource=(topic='',type='text')=>MqttModel.encode({broker,topic,type,format:'plain',path:''});
  const haAction=(topic='',payload='toggle')=>MqttModel.encode({broker,topic,payload,event:'click'});
  let entities=[];
@@ -71,10 +71,10 @@
  openDesktopPairing=async function() {
   await nativePanelOnboarding();
   const cards=$('#modal .desktop-onboarding-grid');
-  if(cards?.children[1])cards.children[1].innerHTML='<h3>Try the editor</h3><p>Design and compile on a demo panel first.</p><button type="button" data-action="desktop-demo-open">Add demo panel</button><h3>Studio firmware</h3><p>Use Studio Desktop to install firmware over USB.</p>';
+  if(cards?.children[1])cards.children[1].innerHTML=`<h3>${studioT('Try the editor')}</h3><p>${studioT('Design and compile on a demo panel first.')}</p><button type="button" data-action="desktop-demo-open">${studioT('Add demo panel')}</button><h3>${studioT('Studio firmware')}</h3><p>${studioT('Use Studio Desktop to install firmware over USB.')}</p>`;
  };
  desktopUsbDialog=function() {
-  modal('Studio firmware required','USB installation', '<p>Install Studio firmware using Studio Desktop, then return here to pair over the network.</p>', '<button type="button" data-action="close">Close</button>');
+  modal(studioT('Studio firmware required'),studioT('USB installation'), '<p>' + studioT('Install Studio firmware using Studio Desktop, then return here to pair over the network.') + '</p>', '<button type="button" data-action="close">' + studioT('Sluiten') + '</button>');
  };
  const nativeFirmwareView=firmwareConfigurationView;
  firmwareConfigurationView=function() {
@@ -82,7 +82,7 @@
   template.innerHTML=nativeFirmwareView();
   for(const button of template.content.querySelectorAll('[data-desktop-usb-mode],[data-action="desktop-usb-open"]'))
    (button.closest('.configuration-card')||button).remove();
-  return template.innerHTML+'<p class="configuration-hint">Use Studio Desktop for USB installation and recovery.</p>';
+  return template.innerHTML+'<p class="configuration-hint">' + studioT('Use Studio Desktop for USB installation and recovery.') + '</p>';
  };
 
  function homeAssistantFields(target,encoded,action) {
@@ -90,24 +90,24 @@
   const listed=entities.filter(entity=>!action||entity.actions.length);
   const current=listed.find(entity=>entity.id===config.topic);
   const options=[
-   actionOption('', 'Choose an entity…',config.topic),
-   ...(config.topic&&!current?[actionOption(config.topic,config.topic+' (unavailable)',config.topic)]:[]),
+   actionOption('', studioT('Choose an entity…'),config.topic),
+   ...(config.topic&&!current?[actionOption(config.topic,config.topic+' ('+studioT('unavailable')+')',config.topic)]:[]),
    ...listed.map(entity=>actionOption(entity.id,entity.name+' · '+entity.id,config.topic)),
   ];
   const verbs=current?.actions||[];
   const preview=mqttPreviewValues.get(encoded);
-  const status=connection.connected?(preview?.error||
-    (preview?.at&&preview.value!==null?'Current value: '+preview.value:'')):'Connect or refresh Home Assistant in Studio settings.';
-  return `<label class="field"><span>Home Assistant entity</span><select data-ha-entity="${esc(target)}">${options.join('')}</select></label>
-   ${action&&verbs.length?`<label class="field"><span>Action</span><select data-ha-verb="${esc(target)}">${verbs.map(verb=>actionOption(verb,verbNames[verb],config.payload)).join('')}</select></label>`:''}
-   <div class="mqtt-fields"><button type="button" class="small" data-mqtt-check="${esc(target)}" ${config.topic&&connection.connected?'':'disabled'}>${action?'Test action':'Check value'}</button>
+  const status=connection.connected?(studioError(preview?.error)||
+    (preview?.at&&preview.value!==null?studioT('Current value: ⟦0⟧',{0:preview.value}):'')):studioT('Connect or refresh Home Assistant in Studio settings.');
+  return `<label class="field"><span>${studioT('Home Assistant entity')}</span><select data-ha-entity="${esc(target)}">${options.join('')}</select></label>
+   ${action&&verbs.length?`<label class="field"><span>${studioT('Actie')}</span><select data-ha-verb="${esc(target)}">${verbs.map(verb=>actionOption(verb,studioT(verbNames[verb]||verb),config.payload)).join('')}</select></label>`:''}
+   <div class="mqtt-fields"><button type="button" class="small" data-mqtt-check="${esc(target)}" ${config.topic&&connection.connected?'':'disabled'}>${studioT(action?'Actie testen':'Waarde controleren')}</button>
    <p class="configuration-hint mqtt-result" role="status">${esc(status)}</p></div>`;
  }
 
  mqttFields=function(target,encoded) {
   const action=Boolean(ButtonFaces.actionGesture(target));
   const ha=MqttModel.decode(encoded)?.broker===broker;
-  const provider=action?`<label class="field"><span>Send to</span><select data-ha-provider="${esc(target)}">${actionOption('mqtt','MQTT',ha?'ha':'mqtt')}${actionOption('ha','Home Assistant',ha?'ha':'mqtt')}</select></label>`:'';
+  const provider=action?`<label class="field"><span>${studioT('Versturen naar')}</span><select data-ha-provider="${esc(target)}">${actionOption('mqtt','MQTT',ha?'ha':'mqtt')}${actionOption('ha','Home Assistant',ha?'ha':'mqtt')}</select></label>`:'';
   return provider+(ha?homeAssistantFields(target,encoded,action):regularMqttFields(target,encoded));
  };
 
@@ -126,9 +126,9 @@
    return studioValueSourceEditor(kind,source);
   }
   const current=MqttModel.decode(source)?.broker===broker?'ha':MqttModel.isMqtt(source)?'mqtt':'system';
-  const options=[['system','Panel and other Studio values'],['ha','Home Assistant'],['mqtt','MQTT']];
-  return `<label class="field"><span>Source</span><select data-ha-provider="${esc(target)}">${options.map(([value,label])=>actionOption(value,label,current)).join('')}</select></label>`+
-   (current==='ha'?homeAssistantFields(target,source,false):current==='mqtt'?regularMqttFields(target,source):deviceChoiceField(kind,source,'Source'));
+  const options=[['system',studioT('Panel and other Studio values')],['ha','Home Assistant'],['mqtt','MQTT']];
+  return `<label class="field"><span>${studioT('Bron')}</span><select data-ha-provider="${esc(target)}">${options.map(([value,label])=>actionOption(value,label,current)).join('')}</select></label>`+
+   (current==='ha'?homeAssistantFields(target,source,false):current==='mqtt'?regularMqttFields(target,source):deviceChoiceField(kind,source,studioT('Bron')));
  };
 
  document.addEventListener('change',event=>{
@@ -159,12 +159,12 @@
   try {
    if(open) {
     await refreshConnectionStatus(true);
-    const status=connection.connected?'Connected · '+entities.length+' entities':esc(connection.error||'No connection configured');
+    const status=connection.connected?studioT('Connected · ⟦0⟧ entities',{0:entities.length}):esc(connection.error?studioError(connection.error):studioT('No connection configured'));
     const fields=connection.managed?'':`${homeAssistantAddressField('ha-url','Home Assistant URL from this container',connection.url||'','http://host.docker.internal:8123')}
-    <label class="field"><span>Long-lived access token</span><input id="ha-token" type="password" autocomplete="off"></label><p>Create a token in your Home Assistant profile.</p>`;
-    modal('Home Assistant','Connect your entities', '<p id="ha-connection-summary">'+status+'</p>'+fields,
-     '<button type="button" data-action="close">Close</button><div class="ha-connection-action"><p role="status"></p><button type="button" class="primary" data-ha-save>'+
-     (connection.managed?'Refresh':'Connect')+'</button></div>');
+    <label class="field"><span>${studioT('Long-lived access token')}</span><input id="ha-token" type="password" autocomplete="off"></label><p>${studioT('Create a token in your Home Assistant profile.')}</p>`;
+    modal('Home Assistant',studioT('Connect your entities'), '<p id="ha-connection-summary">'+status+'</p>'+fields,
+     '<button type="button" data-action="close">' + studioT('Sluiten') + '</button><div class="ha-connection-action"><p role="status"></p><button type="button" class="primary" data-ha-save>'+
+     studioT(connection.managed?'Vernieuwen':'Verbinden')+'</button></div>');
     if(!connection.managed)bindHomeAssistantSearch('ha-url');
    } else {
     submit.disabled=true;
@@ -179,7 +179,7 @@
     if(token)token.value='';
     render();
     if(message.isConnected){
-     $('#ha-connection-summary').textContent='Connected · '+entities.length+' entities';
+     $('#ha-connection-summary').textContent=studioT('Connected · ⟦0⟧ entities',{0:entities.length});
      message.textContent=studioT('Connected to Home Assistant');
     }
    }

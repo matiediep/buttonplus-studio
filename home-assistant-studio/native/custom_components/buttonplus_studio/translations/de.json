@@ -1,0 +1,469 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Button+ Studio einrichten",
+        "description": "Gib die lokale IPv4-Adresse ein, über die die Panels Home Assistant auf den TCP-Ports 49880 und 49881 erreichen können.",
+        "data": {
+          "address": "IPv4-Adresse des Home Assistant-Hosts"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Gib eine erreichbare lokale IPv4-Adresse ein."
+    },
+    "abort": {
+      "already_configured": "Button+ Studio ist bereits eingerichtet. Füge weitere Panels im Editor in der Seitenleiste hinzu."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "page": {
+        "name": "Seite"
+      },
+      "temperature": {
+        "name": "Temperatur"
+      },
+      "illuminance": {
+        "name": "Beleuchtungsstärke"
+      },
+      "main_brightness": {
+        "name": "Helligkeit des Hauptbildschirms"
+      },
+      "mini_brightness": {
+        "name": "Helligkeit der Tastenbildschirme"
+      },
+      "main_actual": {
+        "name": "Tatsächliche Helligkeit des Hauptbildschirms"
+      },
+      "mini_actual": {
+        "name": "Tatsächliche Helligkeit der Tastenbildschirme"
+      },
+      "rear_mode": {
+        "name": "Modus der rückseitigen Beleuchtung"
+      }
+    },
+    "binary_sensor": {
+      "asleep": {
+        "name": "Im Ruhezustand"
+      },
+      "automatic_sleep": {
+        "name": "Automatischer Ruhezustand"
+      },
+      "auto_dim": {
+        "name": "Automatisches Dimmen der Bildschirme"
+      }
+    }
+  },
+  "triggers": {
+    "pin_prompt_finished": {
+      "name": "PIN-Eingabe abgeschlossen",
+      "description": "Wird ausgelöst, wenn das gewählte Panel eine PIN-Anfrage abschließt."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "press": "Taste gedrückt",
+      "release": "Taste losgelassen",
+      "click": "Einmal drücken",
+      "double": "Zweimal drücken",
+      "triple": "Dreimal drücken",
+      "longpress": "Lange drücken",
+      "repeat": "Wiederholung bei gedrückter Taste",
+      "page_changed": "Seite gewechselt",
+      "sleep_changed": "Ruhezustand geändert",
+      "button_on": "Taste eingeschaltet",
+      "button_off": "Taste ausgeschaltet"
+    },
+    "extra_fields": {
+      "page": "Seite",
+      "connector": "Anschluss",
+      "side": "Seite",
+      "design_id": "Design-ID",
+      "design_name": "Designname"
+    }
+  },
+  "selector": {
+    "side": {
+      "options": {
+        "left": "Links",
+        "right": "Rechts",
+        "both": "Beide"
+      }
+    },
+    "sleep_mode": {
+      "options": {
+        "sleep_once": "Jetzt einmalig in den Ruhezustand wechseln",
+        "automatic": "Automatischen Ruhezustand nach fünf Minuten aktivieren",
+        "stay_awake": "Aufwecken und wach bleiben",
+        "wake": "Aufwecken"
+      }
+    },
+    "page_command": {
+      "options": {
+        "index": "Seitennummer",
+        "first": "Erste Seite",
+        "next": "Nächste Seite",
+        "previous": "Vorherige Seite"
+      }
+    },
+    "screen_mode": {
+      "options": {
+        "auto": "Automatisch",
+        "fixed": "Fest"
+      }
+    },
+    "rear_mode": {
+      "options": {
+        "button": "Tastenfarben übernehmen",
+        "auto": "Automatisch",
+        "fixed": "Fest"
+      }
+    },
+    "incident_category": {
+      "options": {
+        "custom": "Eigene Meldungen",
+        "unavailable": "Nicht verfügbar",
+        "battery": "Niedriger Batteriestand",
+        "alarm": "Gerätealarm"
+      }
+    },
+    "incident_severity": {
+      "options": {
+        "normal": "Normal",
+        "urgent": "Dringend"
+      }
+    },
+    "notification_color": {
+      "options": {
+        "red": "Rot",
+        "coral": "Koralle",
+        "orange": "Orange",
+        "amber": "Bernstein",
+        "yellow": "Gelb",
+        "lime": "Limettengrün",
+        "green": "Grün",
+        "emerald": "Smaragdgrün",
+        "mint": "Mintgrün",
+        "turquoise": "Türkis",
+        "cyan": "Cyan",
+        "sky_blue": "Himmelblau",
+        "blue": "Blau",
+        "indigo": "Indigo",
+        "violet": "Violett",
+        "purple": "Purpur",
+        "magenta": "Magenta",
+        "pink": "Rosa",
+        "silver": "Silber",
+        "charcoal": "Anthrazit"
+      }
+    },
+    "notification_display": {
+      "options": {
+        "banner": "Banner",
+        "popup": "Vollbild-Popup"
+      }
+    }
+  },
+  "services": {
+    "open_pin_prompt": {
+      "name": "PIN-Bildschirm öffnen",
+      "description": "Zeige einen PIN-Bildschirm auf einem direkt gekoppelten Panel an. Das Panel prüft die PIN.",
+      "fields": {
+        "request_id": {
+          "name": "Anfrage-ID"
+        },
+        "title": {
+          "name": "Überschrift"
+        },
+        "codes": {
+          "name": "PINs",
+          "description": "Gib eine PIN oder eine Liste mit bis zu acht Zeichenfolgen oder Objekten mit den Feldern code und name ein. Jede PIN hat drei bis sechs Ziffern."
+        },
+        "seconds": {
+          "name": "Sekunden"
+        },
+        "attempts": {
+          "name": "Fehlversuche bis zur Sperre",
+          "description": "Standardmäßig 5 Versuche."
+        },
+        "lockout_minutes": {
+          "name": "Sperrdauer (Minuten)",
+          "description": "Standardmäßig 1 Minute."
+        },
+        "icon": {
+          "name": "Symbol"
+        },
+        "instruction": {
+          "name": "Eingabeaufforderung"
+        },
+        "attention": {
+          "name": "Lichtsignal",
+          "description": "Rotes Lauflicht bis zur richtigen PIN, ohne Zeitbegrenzung oder Abbruchmöglichkeit."
+        },
+        "allow_cancel": {
+          "name": "Abbrechen erlauben"
+        }
+      }
+    },
+    "set_sleep": {
+      "name": "Ruhezustand ändern",
+      "description": "Versetze das Panel in den Ruhezustand, wecke es auf oder aktiviere den automatischen Ruhezustand.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Wähle das gekoppelte Button+ Panel."
+        },
+        "mode": {
+          "name": "Ruhemodus"
+        }
+      }
+    },
+    "set_page": {
+      "name": "Seite wechseln",
+      "description": "Öffne eine Seite über ihre Nummer oder wechsle zur ersten, nächsten oder vorherigen Seite.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Wähle das gekoppelte Button+ Panel."
+        },
+        "command": {
+          "name": "Befehl"
+        },
+        "index": {
+          "name": "Seitennummer"
+        }
+      }
+    },
+    "set_button": {
+      "name": "Tastenstatus festlegen",
+      "description": "Ändere die Ein-/Aus-Anzeige einer konfigurierten Umschalttaste auf dem Panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Wähle das gekoppelte Button+ Panel."
+        },
+        "connector": {
+          "name": "Anschluss"
+        },
+        "side": {
+          "name": "Seite"
+        },
+        "on": {
+          "name": "Ein"
+        },
+        "page": {
+          "name": "Seite",
+          "description": "Für alle Seiten mit passender Umschalttaste leer lassen."
+        }
+      }
+    },
+    "set_brightness": {
+      "name": "Helligkeit einstellen",
+      "description": "Ändere mindestens einen Helligkeitswert auf der aktiven Seite.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Wähle das gekoppelte Button+ Panel."
+        },
+        "main": {
+          "name": "Hauptbildschirm"
+        },
+        "mini": {
+          "name": "Tastenbildschirme"
+        },
+        "led": {
+          "name": "LEDs"
+        }
+      }
+    },
+    "set_info": {
+      "name": "Panelinformationen festlegen",
+      "description": "Speichere Text im Attribut „info“ des Seitensensors.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Wähle das gekoppelte Button+ Panel."
+        },
+        "info": {
+          "name": "Informationen"
+        }
+      }
+    },
+    "get_status": {
+      "name": "Panelstatus auslesen",
+      "description": "Gibt die bestätigte Seite, den Ruhezustand, die Schaltzustände und das bekannte aktive Design zurück.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Wähle das gekoppelte Button+ Panel."
+        }
+      }
+    },
+    "set_auto_dim": {
+      "name": "Helligkeitsmodus der Bildschirme festlegen",
+      "description": "Wähle zwischen automatischer Anpassung an das Umgebungslicht und fester Bildschirmhelligkeit.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "mode": {
+          "name": "Modus"
+        }
+      }
+    },
+    "set_rear_lighting": {
+      "name": "Rückseitige RGB-Beleuchtung einstellen",
+      "description": "Übernimm die Tastenfarben, verwende eine feste Helligkeit oder passe die rückseitige Beleuchtung an das Umgebungslicht an.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Nur Panels mit erkannten RGB-LEDs und unterstützter Firmware sind auswählbar."
+        },
+        "mode": {
+          "name": "Modus"
+        },
+        "color": {
+          "name": "Farbe (#RRGGBB)"
+        },
+        "percent": {
+          "name": "Helligkeit oder Höchstwert"
+        }
+      }
+    },
+    "deploy_design": {
+      "name": "Design übertragen",
+      "description": "Übertrage das zuletzt gespeicherte Design auf das gewählte Button+ Panel. Der Studio-Editor kann geschlossen bleiben.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Wähle das gekoppelte Button+ Panel."
+        },
+        "reapply": {
+          "name": "Erneut übertragen",
+          "description": "Lass Homey das gespeicherte Design erneut übertragen, wenn es bereits aktiv ist."
+        }
+      }
+    },
+    "report_incident": {
+      "name": "Störung melden",
+      "description": "Füge auf den Störungsseiten dieses Controllers eine Meldung zu einer Kategorie hinzu oder aktualisiere sie.",
+      "fields": {
+        "device_id": {
+          "name": "Homey-Panel",
+          "description": "Wähle ein von Homey freigegebenes Button+ Panel. Lass das Feld für die Ausführung auf Home Assistant-Panels leer."
+        },
+        "incident_id": {
+          "name": "Meldungs-ID",
+          "description": "Verwende zum Aktualisieren oder Zurückziehen dieselbe ID, z. B. garage-door."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Kurzer Titel für die Störungsseite."
+        },
+        "detail": {
+          "name": "Details",
+          "description": "Optionale Details zur Anzeige auf dem Panel."
+        },
+        "severity": {
+          "name": "Priorität",
+          "description": "Dringende Meldungen erscheinen auch im Banner, wenn es auf dem Panel aktiviert ist."
+        },
+        "icon": {
+          "name": "ID des integrierten Symbols",
+          "description": "Optionale Symbol-ID aus Button+ Studio, z. B. alarm, battery oder warning."
+        },
+        "category": {
+          "name": "Kategorie",
+          "description": "Wähle eine auf der Störungsseite aktivierte Kategorie. Standard ist „Eigene Meldungen“."
+        }
+      }
+    },
+    "withdraw_incident": {
+      "name": "Meldung zurückziehen",
+      "description": "Entferne die Meldung mit derselben ID, mit der du sie erstellt hast.",
+      "fields": {
+        "device_id": {
+          "name": "Homey-Panel",
+          "description": "Wähle ein von Homey freigegebenes Button+ Panel. Lass das Feld für die Ausführung auf Home Assistant-Panels leer."
+        },
+        "incident_id": {
+          "name": "Meldungs-ID",
+          "description": "Verwende zum Aktualisieren oder Zurückziehen dieselbe ID, z. B. garage-door."
+        }
+      }
+    },
+    "upsert_notification": {
+      "name": "Benachrichtigung hinzufügen oder aktualisieren",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "notification_id": {
+          "name": "Benachrichtigungs-ID"
+        },
+        "text": {
+          "name": "Text"
+        },
+        "color": {
+          "name": "Farbe"
+        },
+        "display_mode": {
+          "name": "Anzeigemodus"
+        },
+        "duration_seconds": {
+          "name": "Dauer in Sekunden",
+          "description": "Bei 0 Sekunden läuft die Benachrichtigung nicht ab. Drücke eine der beiden Tasten unter dem Hauptbildschirm, um ein Popup zu schließen. Popups erfordern Firmware 0.3.388."
+        }
+      }
+    },
+    "remove_notification": {
+      "name": "Benachrichtigung entfernen",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "notification_id": {
+          "name": "Benachrichtigungs-ID"
+        }
+      }
+    },
+    "block_notification_color": {
+      "name": "Benachrichtigungsfarbe sperren",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "color": {
+          "name": "Farbe"
+        },
+        "duration_minutes": {
+          "name": "Dauer in Minuten",
+          "description": "Für eine dauerhafte Sperre 0 eingeben."
+        }
+      }
+    },
+    "unblock_notification_color": {
+      "name": "Benachrichtigungsfarbe freigeben",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "color": {
+          "name": "Farbe"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "panel_has_no_rgb": {
+      "message": "Das gewählte Panel hat keine RGB-LEDs."
+    },
+    "panel_rgb_unknown": {
+      "message": "Die RGB-Module dieses Panels konnten nicht identifiziert werden."
+    },
+    "shared_rgb_firmware": {
+      "message": "Die direkte RGB-Steuerung eines von Homey freigegebenen Panels erfordert Firmware 0.3.251 oder neuer."
+    }
+  }
+}
