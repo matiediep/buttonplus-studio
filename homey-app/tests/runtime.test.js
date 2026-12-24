@@ -1178,3 +1178,62 @@ test('background collection requires new growth, cooldown and idle panel input',
  check();
  assert.equal(calls.length,1);
 });
+
+test('idle native trim returns allocator pages independently without collecting JavaScript',async t=>{
+ const Runtime=require('../lib/StudioRuntime');
+ const runtime=Object.assign(Object.create(Runtime.prototype),{
+  app:{studio:{}},queues:new Map(),diagnostics:{record(){},error:assert.fail},
+ });
+ let check,trimmed=0;
+ t.mock.method(global,'setInterval',fn=>{check=fn;return {unref(){}};});
+ runtime.trimIdleNativeMemory=()=>{trimmed++;runtime.lastNativeTrim=performance.now();return {nativeTrim:true};};
+ await runtime.collectEditorGarbage('editor');
+ runtime.collectEditorGarbage=assert.fail;
+ runtime.lastMemoryCleanup=-Infinity;
+ runtime.cleanedBytes=Infinity;
+ check();
+ assert.equal(trimmed,1);
+ runtime.lastNativeTrim=-Infinity;
+ runtime.lastPanelInput=performance.now();
+ check();
+ runtime.lastPanelInput=-Infinity;
+ runtime.queues.set('panel',{});
+ check();
+ runtime.queues.clear();
+ assert.equal(trimmed,1);
+ check();
+ check();
+ assert.equal(trimmed,2);
+ runtime.lastNativeTrim=-Infinity;
+ runtime.nativeTrimUnavailable=true;
+ check();
+ assert.equal(trimmed,2);
+});
+
+test('background collection backs off after a low yield and detects slower growth',async t=>{
+ const Runtime=require('../lib/StudioRuntime');
+ const runtime=Object.assign(Object.create(Runtime.prototype),{
+  app:{studio:{}},queues:new Map(),diagnostics:{record(){},error:assert.fail},nativeTrimUnavailable:true,
+ });
+ let check;
+ t.mock.method(global,'setInterval',fn=>{check=fn;return {unref(){}};});
+ await runtime.collectEditorGarbage('editor');
+ const calls=[];
+ runtime.collectEditorGarbage=reason=>calls.push(reason);
+ runtime.lastMemoryCleanup=performance.now()-45000;
+ runtime.lowYield=true;
+ runtime.cleanedBytes=0;
+ check();
+ assert.deepEqual(calls,[]);
+ runtime.lowYield=false;
+ const {total_physical_size,external_memory}=require('node:v8').getHeapStatistics();
+ runtime.cleanedBytes=total_physical_size+external_memory-3*1024*1024;
+ check();
+ assert.deepEqual(calls,[]);
+ runtime.lastMemoryCleanup=performance.now()-125000;
+ check();
+ runtime.lastMemoryCleanup=performance.now()-45000;
+ runtime.cleanedBytes-=2*1024*1024;
+ check();
+ assert.deepEqual(calls,['background','background']);
+});

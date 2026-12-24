@@ -4,6 +4,23 @@ const {setTimeout:wait}=require('node:timers/promises');
 const BluOS=require('./BluOSVolume');
 const DevicePages=require('../settings/device-pages');
 
+const pendingPlayers=new WeakMap();
+
+/** Share only overlapping reads of the same physical player within one Homey app. */
+function readPlayer(app,device,afterCommand) {
+  const origin=BluOS.playerOrigin(device);
+  let reads=pendingPlayers.get(app);
+  if(!reads)pendingPlayers.set(app,reads=new Map());
+  if(!afterCommand&&reads.has(origin))return reads.get(origin);
+  const pending=BluOS.readMedia(device).finally(()=>{
+    // A command may already have started a newer read for this player.
+    if(reads.get(origin)===pending)reads.delete(origin);
+    if(!reads.size)pendingPlayers.delete(app);
+  });
+  reads.set(origin,pending);
+  return pending;
+}
+
 /** Selects the configured players from the confirmed panel design. */
 function mediaEntries(snapshot,panelId) {
   const panel=snapshot.state?.panels?.find(item=>item.id===panelId);
@@ -212,7 +229,7 @@ class StudioMediaValues {
         const before=new Map(sources.map(source=>[source,this.readValue(source)]));
         const device=await this.app.getHomeyDeviceById(id);
         const isBluOSPlayer=BluOS.isPlayer(device);
-        const direct=isBluOSPlayer?await BluOS.readMedia(device):{};
+        const direct=isBluOSPlayer?await readPlayer(this.app,device,afterCommand):{};
         if(!current())return;
         const readings=[];
         for(const source of sources){

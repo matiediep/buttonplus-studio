@@ -21,7 +21,10 @@ const MEMORY_CLEANUP_INTERVAL=10000;
 const TRANSFER_CLEANUP_INTERVAL=2000;
 const BACKGROUND_INTERVAL=10000;
 const BACKGROUND_COOLDOWN=30000;
-const BACKGROUND_GROWTH=8*1024*1024;
+const NATIVE_TRIM_INTERVAL=60000;
+const BACKGROUND_GROWTH=4*1024*1024;
+const SLOW_GROWTH_INTERVAL=120000;
+const MIN_RELEASE=1024*1024;
 const INPUT_QUIET_PERIOD=1500;
 const INCIDENT_STARTUP_DELAY=60000;
 
@@ -53,7 +56,15 @@ function monitorBackground(runtime) {
   runtime.backgroundCheck=setInterval(()=>{
     if(runtime.closed||runtime.editorCleanupUnavailable||runtime.memoryCollecting||runtime.editorCleanupTimer||
        performance.now()-runtime.lastMemoryCleanup<BACKGROUND_COOLDOWN||!runtime.memoryCleanupIdle())return;
-    if(footprint()-runtime.cleanedBytes>=BACKGROUND_GROWTH)void runtime.collectEditorGarbage('background');
+    const elapsed=performance.now()-runtime.lastMemoryCleanup;
+    const growth=footprint()-runtime.cleanedBytes;
+    const slow=elapsed>=SLOW_GROWTH_INTERVAL;
+    if(growth>=(slow?BACKGROUND_GROWTH/2:BACKGROUND_GROWTH)&&(!runtime.lowYield||slow)){
+      void runtime.collectEditorGarbage('background');
+    }else if(!runtime.nativeTrimUnavailable&&performance.now()-(runtime.lastNativeTrim??runtime.lastMemoryCleanup)>=NATIVE_TRIM_INTERVAL){
+      // Native allocator pages can remain resident even when the JavaScript heap is stable.
+      runtime.trimIdleNativeMemory();
+    }
   },BACKGROUND_INTERVAL);
   runtime.backgroundCheck.unref();
 }
@@ -306,7 +317,7 @@ class StudioRuntime {
     this.editorCleanupTimer=undefined;
     this.memoryCollecting=true;
     this.lastMemoryCleanup=performance.now();
-    const physicalBefore=getHeapStatistics().total_physical_size;
+    const {total_physical_size:physicalBefore,external_memory:externalBefore}=getHeapStatistics();
     let session;
     try {
       traceMemory(this.diagnostics,'collection-start');
@@ -322,6 +333,8 @@ class StudioRuntime {
         this.placementMemoryPending=false;
       }
       monitorBackground(this);
+      // Back off only discretionary collections when little memory was recovered.
+      this.lowYield=reason==='background'&&physicalBefore+externalBefore-this.cleanedBytes<MIN_RELEASE;
       this.diagnostics.record('editor-memory-released',{reason,physicalBefore,physicalAfter,elapsedMs:Math.round(performance.now()-this.lastMemoryCleanup),...released});
     } catch(error) {
       this.editorCleanupUnavailable=true;
@@ -343,6 +356,7 @@ class StudioRuntime {
       const started=performance.now();
       traceMemory(this.diagnostics,'allocator-trim-start');
       const nativeTrim=heapTrim();
+      this.lastNativeTrim=started;
       traceMemory(this.diagnostics,'allocator-trim-finish');
       return {nativeTrim,nativeTrimMs:Math.round(performance.now()-started)};
     } catch (error) {

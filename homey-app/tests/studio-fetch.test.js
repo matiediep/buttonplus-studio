@@ -18,7 +18,9 @@ for (const [edition, request] of [
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     t.after(() => { server.close(); server.closeAllConnections(); });
     const base = 'http://127.0.0.1:' + server.address().port;
-    assert.equal(await (await request(base, {timeout: 3000})).text(), 'hello');
+    const [first, second] = await Promise.all([request(base, {timeout: 3000}), request(base)]);
+    assert.notEqual(first, second);
+    assert.deepEqual(await Promise.all([first.text(), second.text()]), ['hello', 'hello']);
     await assert.rejects(request(base + '/headers', {timeout: 100}), {type: 'request-timeout'});
     const response = await request(base + '/body', {timeout: 500});
     await assert.rejects(response.text(), {type: 'body-timeout'});

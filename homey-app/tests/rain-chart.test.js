@@ -1,5 +1,5 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),vm=require('node:vm'),{createRequire}=require('node:module');
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 for(const base of ['..','../../standalone-studio/vendor/studio']){
  const dir=path.resolve(__dirname,base),R=require(dir+'/settings/rain-chart'),W=require(dir+'/settings/weather-templates');
  const now=Date.parse('2026-11-24T23:55:00Z');
@@ -15,7 +15,7 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   const dry=R.readings(points.map(([at])=>[at,0]),now);assert.equal(dry.chart_series[0],'0');assert.equal(dry.chart_max,1);
   assert(!R.svg(result.chart_series).includes('NaN'));assert(R.svg(null).includes('<path'));
  });
- test(base+' chart template retains place, binds all values and requires firmware 130',async()=>{
+ test(base+' chart template retains place, binds all values and requires firmware 130',async t=>{
   const source={id:'studio-buienradar-gps:52,6',provider:'Buienradar GPS',name:'Diepenveen',radar:true};
   const elements=W.elements(source,'rain-chart','relative',{langCode:'nl'});
   assert(elements[0].text.includes('Diepenveen'));assert(elements[0].text.includes('Buienradar'));
@@ -36,16 +36,16 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   assert(firstTime.y+firstTime.height<total.y,'time labels clear rainfall total');
   const zero=elements.find(e=>e.type==='text'&&e.text==='0'),tick=elements.find(e=>e.source?.endsWith('|chart_time_0'));
   assert(zero.y*2.4+D.elementSize(zero).height+1<=tick.y*2.4,'zero label clears first clock label');
-  const filename=dir+'/lib/native/CompileDesign.js',local=createRequire(filename),views=[];
-  const context={Buffer,module:{exports:{}},__dirname:path.dirname(filename),require:id=>id==='./encode-views'?{...local(id),encodeMain(page,view,...args){views.push(view);return local(id).encodeMain(page,view,...args);}}:local(id)};
-  vm.runInNewContext(fs.readFileSync(filename,'utf8'),context,{filename});
+  // Observe the actual encoder inputs after firmware-specific text handling.
+  const encoder=require(dir+'/lib/native/encode-views');
+  const main=t.mock.method(encoder,'encodeMain');
+  const {compileDesign}=require(dir+'/lib/native/CompileDesign');
   const state={version:1,screens:[{id:'s',name:'Rain',elements}],modules:[],panels:[{id:'p',name:'Panel',count:0,pages:[{id:'pg',name:'Rain',screen:'s',enabled:true,modules:[]}]}]};
   const hw=firmware=>({info:{firmware,connectors:[{id:0,type:2}]}});
-  await assert.rejects(context.module.exports.compileDesign(state,'p',hw('0.3.129')),/0\.3\.130/);
-  const compiled=await context.module.exports.compileDesign(state,'p',hw('0.3.130'));
-  const chart=views.flatMap(v=>v.objects).find(o=>o.type==='rainChart');assert(chart);assert.equal(chart.height,128);
+  await assert.rejects(compileDesign(state,'p',hw('0.3.129')),/0\.3\.130/);
+  const compiled=await compileDesign(state,'p',hw('0.3.130'));
+  const chart=main.mock.calls.flatMap(call=>call.arguments[1].objects).find(o=>o.type==='rainChart');assert(chart);assert.equal(chart.height,128);
   const binding=compiled.values.find(v=>v.id===chart.valueId);assert.equal(binding.source,source.id+'|chart_series');assert(binding.raw);
-  const encoder=require(dir+'/lib/native/encode-views');
   const wire=encoder.encodeMain(1,{objects:[{id:1,type:'rainChart',x:0,y:0,width:288,height:114,size:'auto',color:'#40A9FF',valueId:9}]});
   assert.equal(wire[7],7);assert.equal(wire.at(-1),9);assert.equal(wire.length,22);
  });
