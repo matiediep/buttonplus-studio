@@ -362,5 +362,10 @@
     "nl": "Vanaf paneelfirmware 0.3.387 kun je de rode storingsbalk uitschakelen. De storingslijst blijft beschikbaar.",
     "en": "With panel firmware 0.3.387 or later, you can turn off the red incident banner and keep the incident list.",
     "fr": "À partir du micrologiciel 0.3.387, vous pouvez désactiver le bandeau rouge et conserver la liste des incidents."
+  },
+  "0.1.802": {
+    "nl": "Combineer ruimte, categorie, functie en apparaat in de kiezer. Stel de duur en weergave van meldingen in. Flows krijgen de bronpagina mee. Verbeteringen voor geheugen, paneelverbindingen, BluOS en Sonos.",
+    "en": "Combine room, category, function and device filters. Choose notification duration and display mode. Flows receive the source page. Improved memory use, panel connections, BluOS and Sonos.",
+    "fr": "Combinez les filtres par pièce, catégorie, fonction et appareil. Choisissez la durée et l’affichage des notifications. Les Flows reçoivent la page source. Améliorations de la mémoire, des connexions, de BluOS et de Sonos."
   }
 }

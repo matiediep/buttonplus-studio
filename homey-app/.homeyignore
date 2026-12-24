@@ -8,4 +8,4 @@ vendor/firmware/*.bpf
 vendor/upgrade-firmware/*.bpf
 !vendor/upgrade-firmware/Studio-0.3.240.bpf
 !vendor/upgrade-firmware/Studio-0.3.280.bpf
-!vendor/upgrade-firmware/Studio-0.3.388.bpf
+!vendor/upgrade-firmware/Studio-0.3.394.bpf
