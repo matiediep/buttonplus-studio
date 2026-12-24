@@ -10,6 +10,8 @@ const panelId = /^[a-f0-9]{6}$/;
 const nonce = /^[a-f0-9]{32}$/;
 const key = /^[a-f0-9]{64}$/;
 const path = /^(?:core|probe|firmware)\/[a-z0-9/-]{1,40}$/;
+// Match Home Assistant's post-confirmation window for the HTTP callback and action session.
+const pairingTimeoutMs = 40_000;
 const maxPayload = 8192;
 const envelopeBytes = 28;
 const bulkErrors = {
@@ -327,7 +329,7 @@ class PanelHttp {
         http: true, host: this.address, port: this.port, token: record.key, actionPort: record.actionPort,
       });
       if (!retry) this.rememberRetry(info, record);
-      const deadline = Date.now() + 22000;
+      const deadline = Date.now() + pairingTimeoutMs;
       const sleep = require('node:timers/promises').setTimeout;
       const ready = () => {
         const status = this.status(info.id);

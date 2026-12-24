@@ -305,6 +305,37 @@ test('both controllers count only acknowledged image bytes and exclude renewals'
 });
 
 for (const root of ['..', '../../standalone-studio/vendor/studio']) {
+  test(root + ' waits up to 40 seconds for both connections on pairing and retry', async t => {
+    const {PanelHttp: Transport} = require(root + '/lib/native/PanelHttp');
+    const pairing = require(root + '/lib/native/PanelPairing');
+    const id = 'abcdef', panelAddress = '192.0.2.69';
+    let elapsed = 0, token, callbackAt;
+    t.mock.method(Date, 'now', () => 200000 + elapsed);
+    t.mock.method(pairing, 'pairingIdentity', async () => ({id, state:'ready', firmware:'0.3.391'}));
+    const offer = t.mock.method(pairing, 'provisionPairing', async (address, info, code, config) => {
+      token = config.token;
+    });
+    const tr = new Transport({load:()=>({}), save() {}, receive() {}, address:'192.0.2.68', port:51997});
+    tr.startActions = async () => { tr.actions = {port:51998, connected:()=>elapsed >= 26000}; };
+    tr.linkReport = t.mock.fn(async () => 'unknown');
+    t.mock.method(require('node:timers/promises'), 'setTimeout', async ms => {
+      elapsed += ms;
+      if (elapsed === callbackAt) {
+        const nonce = tr.getChallenge(id).challenge;
+        tr.event(id, encode(token,'event',id,nonce,'probe/availability','online:01234567'));
+      }
+    });
+    await assert.rejects(tr.pair({panelAddress, code:'ABCDE'}), /BP-LINK .* unknown 01/);
+    assert.equal(elapsed, 40000);
+    assert.equal(tr.selected(id), false);
+    callbackAt = elapsed + 39750; // Last polling interval before the retry deadline.
+    await tr.pair({panelAddress, code:'@retry'});
+    assert.equal(elapsed, callbackAt);
+    assert.equal(tr.selected(id), true);
+    assert.equal(offer.mock.callCount(), 1);
+    assert.equal(tr.linkReport.mock.callCount(), 1);
+  });
+
   test(root + ' resumes only confirmed pairings and verifies the direct port report', async t => {
     const {PanelHttp: Transport} = require(root + '/lib/native/PanelHttp');
     const pairing = require(root + '/lib/native/PanelPairing');
