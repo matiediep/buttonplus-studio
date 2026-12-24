@@ -19,6 +19,19 @@ fi
 
 "$hook_dir/scan-secrets" git --staged .
 
+# Shared hooks also run in older worktrees that predate this rule.
+rule=scripts/retired-repository.regex
+if git cat-file -e ":$rule" 2>/dev/null; then
+    pattern=$(git show ":$rule")
+    if git grep --cached -ilE -e "$pattern" --; then
+        echo "Commit geblokkeerd: vervang de oude repository door matiediep/buttonplus-studio." >&2
+        exit 1
+    else
+        status=$?
+        [ "$status" -eq 1 ] || exit "$status"
+    fi
+fi
+
 # Check only staged editor sources, even when a file is partially staged.
 translation_test=homey-app/tests/studio-translations.test.js
 if git cat-file -e ":$translation_test" 2>/dev/null; then

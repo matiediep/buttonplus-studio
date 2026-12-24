@@ -17,5 +17,5 @@ Op Homey Diepenveen leverden 422 vergelijkingen dezelfde Sonos-voorvertoning op.
 ## Installatie
 
 - Voor de basisverbinding is paneelfirmware 0.3.152 of hoger nodig. Voor directe Home Assistant-bediening van een Homey-paneel is minimaal 0.3.251 nodig. Dezelfde ondertekende paneelfirmware blijft aanbevolen.
-- De Apple Silicon-app is met Apple Development ondertekend. De Mac-app is niet genotariseerd en de Windows-pakketten zijn ongetekend. [Installatiehandleiding](https://github.com/matiediep/buttonplus-alternative-firmware-homey-standalone/blob/main/Docs/INSTALLATIE.md)
+- De Apple Silicon-app is met Apple Development ondertekend. De Mac-app is niet genotariseerd en de Windows-pakketten zijn ongetekend. [Installatiehandleiding](https://github.com/matiediep/buttonplus-studio/blob/main/Docs/INSTALLATIE.md)
 - Vergelijk gedownloade bestanden met `SHA256SUMS.txt`.

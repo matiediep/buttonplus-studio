@@ -11,9 +11,7 @@ Follow the [project’s release and dependency checks](MAINTAINING.md#check-depe
 
 ## Historical releases
 
-On 30 November 2026, a complete prerelease was published in the private repository [matiediep/buttonplus-alternative-firmware-homey-standalone](https://github.com/matiediep/buttonplus-alternative-firmware-homey-standalone).
-
-The [complete Studio prerelease](https://github.com/matiediep/buttonplus-alternative-firmware-homey-standalone/releases/tag/studio-2026-11-30-desktop-0.3.246) contains Homey Studio 0.1.519, Studio Desktop 0.3.246 for Mac arm64 and Windows x64, the native Home Assistant integration 0.1.158, and signed panel firmware 0.3.213. All ten downloads were checked against their GitHub SHA-256 digests. The release includes its full source archive, checksums and build notes. The release tag identifies the matching source commit. Earlier releases and tags remain available.
+On 30 November 2026, the former private repository hosted a complete Studio prerelease with Homey Studio 0.1.519, Studio Desktop 0.3.246 for Mac arm64 and Windows x64, the native Home Assistant integration 0.1.158, and signed panel firmware 0.3.213. All ten downloads were checked against their GitHub SHA-256 digests. The release includes its full source archive, checksums and build notes. The release tag identifies the matching source commit.
 
 ## Historical initial download preparation
 
@@ -95,7 +93,6 @@ the resulting links here only after those operations succeed.
 
 ## Historical private repository destination
 
-The owner supplied `matiediep/buttonplus-alternative-firmware-homey-standalone`.
 The authenticated GitHub page confirmed Private visibility and an initial commit
 containing a GPL-3.0 LICENSE. Preserve that initial commit and licence when
 importing the prepared source. The initial archive uses tag

@@ -1,6 +1,6 @@
 # Button+ Studio
 
-Voor Studio Desktop op macOS en Windows, Studio voor Homey, Studio voor Home Assistant en ondertekende ButtonPlus-Studio-paneelfirmware. Deze release volgt op de stabiele versie van 7 december 2026. [Vorige stabiele release](https://github.com/matiediep/buttonplus-alternative-firmware-homey-standalone/releases/tag/studio-2026-12-07-desktop-0.3.347)
+Voor Studio Desktop op macOS en Windows, Studio voor Homey, Studio voor Home Assistant en ondertekende ButtonPlus-Studio-paneelfirmware. Deze release volgt op de stabiele versie van 7 december 2026.
 
 | Onderdeel | Versie |
 | --- | --- |
@@ -33,4 +33,4 @@ Voor Studio Desktop op macOS en Windows, Studio voor Homey, Studio voor Home Ass
 ## Verificatie en installatie
 
 - Voor de basisverbinding is paneelfirmware 0.3.152 of hoger nodig. Voor rechtstreekse Home Assistant-bediening van een Homey-paneel is minimaal 0.3.251 nodig. Gebruik firmware 0.3.306 voor alle functies in deze release.
-- [Installatiehandleiding](https://github.com/matiediep/buttonplus-alternative-firmware-homey-standalone/blob/main/Docs/INSTALLATIE.md)
+- [Installatiehandleiding](https://github.com/matiediep/buttonplus-studio/blob/main/Docs/INSTALLATIE.md)

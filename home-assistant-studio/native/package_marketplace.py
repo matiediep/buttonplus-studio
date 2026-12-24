@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -11,6 +12,23 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[2]
 COMPONENT = Path(__file__).resolve().parent / "custom_components" / "buttonplus_studio"
 FILENAME = "ButtonPlus-Studio-Home-Assistant.zip"
+
+
+def _validate_archive(archive: ZipFile) -> None:
+    """Check links while reading each entry to EOF for ZIP checksum verification."""
+    if "manifest.json" not in archive.namelist():
+        raise ValueError("Marketplace ZIP has no manifest.json")
+    pattern = (ROOT / "scripts/retired-repository.regex").read_bytes().strip()
+    retired = re.compile(pattern, re.IGNORECASE)
+    for entry in archive.infolist():
+        with archive.open(entry) as source:
+            tail = b""
+            while chunk := source.read(1024 * 1024):
+                data = tail + chunk
+                if retired.search(data):
+                    raise ValueError(f"Retired Studio repository in {entry.filename}")
+                # Keep enough bytes for a fixed-width match across chunk boundaries.
+                tail = data[-len(pattern):]
 
 
 def package_marketplace(output_directory: Path) -> Path:
@@ -43,8 +61,7 @@ def package_marketplace(output_directory: Path) -> Path:
                     raise ValueError(f"Expected a regular integration file: {relative}")
                 archive.write(item, relative.as_posix())
         with ZipFile(candidate) as archive:
-            if "manifest.json" not in archive.namelist() or archive.testzip() is not None:
-                raise ValueError("Marketplace ZIP has an invalid structure or checksum")
+            _validate_archive(archive)
         candidate.replace(output)
     return output
 
