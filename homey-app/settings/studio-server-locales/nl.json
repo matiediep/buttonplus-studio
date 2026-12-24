@@ -1,4 +1,11 @@
 {
+  "Emoji": true,
+  "Gezichten en gebaren": true,
+  "Huis en tuin": true,
+  "Weer en natuur": true,
+  "Eten en drinken": true,
+  "Vervoer en reizen": true,
+  "Symbolen en kleuren": true,
   "Automatiseringen": true,
   "Agenda’s": true,
   "Gesprekken": true,

@@ -1133,6 +1133,17 @@ dialog[open], dialog .modalbody {
   pointer-events: none;
 }
 
+.emoji-field {display:flex;align-items:center;gap:6px}
+.emoji-field > label.field {flex:1;min-width:0}
+.emoji-field > button[data-action="open-emoji"] {font-size:20px;padding:5px;margin-top:18px}
+dialog.emoji-picker {width:min(440px,calc(100vw - 24px));max-height:88dvh;padding:0}
+.emoji-picker h2 {margin:0}
+.emoji-picker h3 {margin:16px 0 6px;font-size:14px}
+.emoji-picker h3:first-child {margin-top:0}
+.emoji-picker .modalbody {max-height:calc(88dvh - 80px);overflow:auto}
+.emoji-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:4px}
+.emoji-grid button {font-size:24px;padding:0;min-height:44px;background:transparent;border-color:transparent}
+.emoji-grid button:is(:hover,:focus-visible) {background:#dceedf;border-color:#256752}
 #date-time-template-picker { width:min(800px,calc(100vw - 24px)); max-height:88dvh; padding:0; }
 #date-time-template-picker .modalhead { align-items:flex-start; gap:12px; }
 #date-time-template-picker .modalhead > button { flex:none; }

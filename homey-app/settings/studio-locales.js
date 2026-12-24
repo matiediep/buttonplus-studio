@@ -1,5 +1,12 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Emoji": ["Emoji", "Emoji", "Emoji", "Emoji"],
+  "Gezichten en gebaren": ["Faces and gestures", "Visages et gestes", "Gesichter und Gesten", "Caras y gestos"],
+  "Huis en tuin": ["Home and garden", "Maison et jardin", "Haus und Garten", "Casa y jardín"],
+  "Weer en natuur": ["Weather and nature", "Météo et nature", "Wetter und Natur", "Tiempo y naturaleza"],
+  "Eten en drinken": ["Food and drink", "Cuisine et boissons", "Essen und Trinken", "Comida y bebida"],
+  "Vervoer en reizen": ["Travel and transport", "Voyages et transports", "Reisen und Verkehr", "Viajes y transporte"],
+  "Symbolen en kleuren": ["Symbols and colors", "Symboles et couleurs", "Symbole und Farben", "Símbolos y colores"],
   "Automatiseringen": ["Automations", "Automatisations", "Automatisierungen", "Automatizaciones"],
   "Agenda’s": ["Calendars", "Calendriers", "Kalender", "Calendarios"],
   "Gesprekken": ["Conversations", "Conversations", "Gespräche", "Conversaciones"],

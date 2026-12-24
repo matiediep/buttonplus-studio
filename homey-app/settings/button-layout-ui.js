@@ -157,6 +157,12 @@ document.addEventListener('keydown',event=>{
  }
 },true);
 
+/** Keep the picker outside the label so it cannot capture textarea focus. */
+function emojiFieldButton(){
+ const title=studioT('Emoji');
+ return `<button type="button" data-action="open-emoji" aria-haspopup="dialog" title="${title}" aria-label="${title}">😀</button>`;
+}
+
 function fixedButtonFaceFields(faces,render) {
  if(faces.length===1)return render(faces[0]);
  const cards=faces.map(face=>{
@@ -174,11 +180,11 @@ function fixedButtonLayoutSections(module,side) {
  const modes=ButtonFaces.hasStates(module,side)?['off','on']:['off'];
  const faces=modes.map(mode=>({...ButtonFaces.layoutFace(state,module,side,mode==='on'),mode}));
  const sections=[];
- const labelText=label?`<label class="field"><span>${studioT('Label')}</span>
-  <textarea rows="2" data-top-label="${side}" maxlength="24">${esc(module.topLabels[side])}</textarea></label>`:'';
+ const labelText=label?`<div class="emoji-field"><label class="field"><span>${studioT('Label')}</span>
+  <textarea rows="2" data-top-label="${side}" maxlength="24">${esc(module.topLabels[side])}</textarea></label>${emojiFieldButton()}</div>`:'';
  const faceText=icon?'':fixedButtonFaceFields(faces,face=>
-  `<label class="field"><span>${studioT('Tekst')}</span>
-   <textarea rows="2" data-face-text="${face.mode}" data-side="${side}" maxlength="48">${esc(face.text)}</textarea></label>`);
+  `<div class="emoji-field"><label class="field"><span>${studioT('Tekst')}</span>
+   <textarea rows="2" data-face-text="${face.mode}" data-side="${side}" maxlength="48">${esc(face.text)}</textarea></label>${emojiFieldButton()}</div>`);
  if(labelText||faceText)sections.push(['text','Tekst',labelText+faceText]);
 
  const textStyle=icon?'':textFontFields(selected,ButtonFaces.maxSize(type),'data-layout-field="size"','data-layout-field="fontFamily"')+textFitFields(selected,'layout');
@@ -221,7 +227,7 @@ function freeButtonAddMenu(module, side) {
  const add=(icon,type)=>screenAddButton(icon,freeFieldNames[type],`data-layout-add="${type}"`);
  const background=module.backgroundIds?.[side];
  const menu=screenAddMenu(
-  add('text','text')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
+  add('text','text')+screenAddButton('emoji','Emoji','data-action="open-emoji" data-value="button" aria-haspopup="dialog"')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
   (background?'':screenAddButton('background','Achtergrondafbeelding','data-open-button-background'))
  );
  const toggle=panelSelectionToggle('data-free-multiple',editor.freeSelectByTap);
@@ -303,7 +309,7 @@ function freeButtonEditorCanvas(module,side) {
 /** Keep text placement separate from font and line fitting on either canvas. */
 function textObjectSections(object,field,{target,typography,color}) {
  return [
-  ['settings','Tekst',`<label class="field"><span>${studioT('Tekst')}</span><textarea rows="2" ${field('text')}>${esc(object.text)}</textarea></label>`],
+  ['settings','Tekst',`<div class="emoji-field"><label class="field"><span>${studioT('Tekst')}</span><textarea rows="2" ${field('text')}>${esc(object.text)}</textarea></label>${emojiFieldButton()}</div>`],
   ['text','Tekstopmaak',typography],
   ['alignment','Tekstuitlijning',readingAlignmentField(object,target==='text-icon'?'left':'center',field)+
    (target!=='text-icon'&&!object.textFit&&!object.textIcon?`<small>${studioT('Links of rechts schakelt ook Meerdere regels in.')}</small>`:'')],

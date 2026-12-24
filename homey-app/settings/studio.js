@@ -1493,7 +1493,66 @@ function screenEditorButton(side, ring, keyClass) {
   aria-label="${esc(label)}" aria-pressed="${!!pressed}"${color?` style="--button-led-color:${esc(color)}"`:''}>${ring}</button>`;
 }
 
+// Keep complete sequences together, including the emoji presentation selector.
+const emojiGroups = [
+ ['Gezichten en gebaren','😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 🙃 😉 😍 🥰 😘 😋 😎 🤩 🥳 🤗 🤔 🤫 😴 🥱 😮 😬 😢 😭 😡 🥶 🥵 🤒 👋 👍 👎 👏 🙌 🙏 💪 👀'],
+ ['Huis en tuin','🏠 🏡 🏢 🚪 🔑 🔒 🔓 🛎️ 🔔 🔕 💡 🔌 🔋 🪫 ⚡ 🔥 💧 🚿 🛁 🚽 🛏️ 🛋️ 🪴 🧹 🧺 🗑️ 📺 📻 🎵 🎧 🔊 🔇 📷 📱 💻 🕒 ⏰ 📅 📦 🛒'],
+ ['Weer en natuur','☀️ 🌤️ ⛅ 🌥️ ☁️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ 🌫️ 🌪️ 🌈 🌡️ 💨 ☔ 🌙 ⭐ 🌅 🌇 🌊 🌱 🌳 🌲 🌷 🌻 🍁 🍀 🐶 🐱 🐾 🐦'],
+ ['Eten en drinken','☕ 🍵 🥛 🍺 🍷 🥂 🍹 🧊 🍎 🍓 🍌 🍞 🥐 🍳 🍔 🍕 🍟 🍝 🍽️ 🎂 🍰 🍦 🍫 🍿'],
+ ['Vervoer en reizen','🚗 🚙 🚕 🚌 🚚 🚲 🛴 🏍️ 🚆 🚇 ✈️ 🚀 ⛵ 🛳️ ⛽ 🚦 🅿️ 📍 🧭 🏖️ ⛺ 🏔️ 🎒 🧳'],
+ ['Symbolen en kleuren','❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ ✅ ❌ ⚠️ 🚨 ⛔ 🚫 ❓ ❗ ⬆️ ⬇️ ⬅️ ➡️ 🔄 ▶️ ⏸️ ⏹️ ➕ ➖ 💯 ✨ 🎉 🎁 🎄 🎃'],
+];
+
+/** Share the local picker between standalone objects and editable panel text. */
+function openEmojiPicker(button) {
+ const draft=editor;
+ const field=button.closest('.emoji-field')?.querySelector('textarea');
+ const target=button.dataset.value;
+ if(!draft||(!field&&target!=='screen'&&target!=='button'))return;
+ const dialog=document.createElement('dialog');
+ dialog.className='emoji-picker';
+ dialog.setAttribute('aria-labelledby','emoji-title');
+ dialog.innerHTML=`<div class="modalhead"><h2 id="emoji-title">${studioT('Emoji')}</h2>
+  <button type="button" aria-label="${studioT('Venster sluiten')}">✕</button></div>
+  <div class="modalbody">${emojiGroups.map(([title,items])=>`<h3>${studioT(title)}</h3>
+   <div class="emoji-grid">${items.split(' ').map(item=>`<button type="button" data-emoji="${item}">${item}</button>`).join('')}</div>`).join('')}</div>`;
+ dialog.onclose=()=>dialog.remove();
+ dialog.onclick=event=>{
+  const choice=event.target.closest('button');
+  if(!choice)return;
+  const text=choice.dataset.emoji;
+  dialog.close();
+  if(!text||editor!==draft)return;
+  if(field){
+   if(!field.isConnected||field.disabled||field.readOnly)return;
+   field.focus();
+   if(field.maxLength>=0&&field.value.length-(field.selectionEnd-field.selectionStart)+text.length>field.maxLength){
+    toast(studioT('Tekst is te lang.'));
+    return;
+   }
+   field.setRangeText(text,field.selectionStart,field.selectionEnd,'end');
+   field.dispatchEvent(new Event('input',{bubbles:true}));
+  }else if(target==='button')addFreeField('text',{text,width:28});
+  else addScreenText('text',text,17);
+ };
+ document.body.append(dialog);
+ dialog.showModal();
+}
+
+/** Use the regular text fitting and selection path for both kinds of initial text. */
+async function addScreenText(type,text,width){
+ const draft=editor;
+ const fontFamily='inter';
+ if(document.fonts){
+  const font=DisplayModel.fontFamily({fontFamily});
+  try{await document.fonts.load(`600 16px "${font.family}"`);}catch{}
+ }
+ if(editor===draft)addScreenElement({type,textFit:DisplayModel.defaultTextFit('fixed'),boxHeight:52,text,
+  x:10,y:45,fontSize:1,fontPixels:'auto',fontFamily,width,align:1,showUnit:true,source:'',action:studioT("Geen actie")});
+}
+
 const screenAddGlyphs = {
+ emoji:'<circle cx="12" cy="12" r="9"/><path d="M9 9v1m6-1v1m-7 4q4 5 8 0"/>',
  text:'<path d="M4 5h16M12 5v14m-4 0h8"/>',
  value:'<path d="M9 4 6 20M18 4l-3 16M4 9h17M3 15h17"/>',
  icon:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',
@@ -1551,6 +1610,7 @@ function screenObjectToolbar(screen) {
      ${screenAddButton('date','Datum- en tijdsjablonen','data-action="open-date-time-templates" aria-haspopup="dialog"')}
      ${screenAddButton('weather','Weersjablonen','data-action="open-weather-templates" aria-haspopup="dialog"')}
      ${screenAddButton('text','Tekst','data-action="add-element" data-value="text"')}
+     ${screenAddButton('emoji','Emoji','data-action="open-emoji" data-value="screen" aria-haspopup="dialog"')}
      ${screenAddButton('value','Waarde','data-open-value-layouts aria-haspopup="dialog"')}
      ${screenAddButton('icon','Icoon','data-action="pick-icon" data-value="new"')}
      ${screenAddButton('shape','Rechthoek','data-action="add-rectangle"')}
@@ -2017,17 +2077,10 @@ case'remove-text-icon':{
  editor.item.elements[selected].nativeMedia.options.splice(Number(v),1);
  redrawEditorAt('[data-action="add-icon-value"]');
  break;
-}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'screen-multiselect':if(!editor)return;editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection(editor.inlineScreen?[screenSelection().at(-1)]:[]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;case'add-element':{
- const draft=editor;
- const fontFamily='inter';
- if(document.fonts){
-  const font=DisplayModel.fontFamily({fontFamily});
-  try{await document.fonts.load(`600 16px "${font.family}"`);}catch{}
- }
- if(editor===draft)addScreenElement({type:v,textFit:DisplayModel.defaultTextFit('fixed'),boxHeight:52,text:studioT("Nieuwe tekst"),
-  x:10,y:45,fontSize:1,fontPixels:'auto',fontFamily,width:45,align:1,showUnit:true,source:'',action:studioT("Geen actie")});
- break;
-}case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
+}case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'screen-multiselect':if(!editor)return;editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection(editor.inlineScreen?[screenSelection().at(-1)]:[]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;
+case'open-emoji':openEmojiPicker(b);break;
+case'add-element':await addScreenText(v,studioT("Nieuwe tekst"),45);break;
+case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
 case'remove-background':removeScreenBackground();break;case'new-panel':modal(studioT("Een fysiek paneel koppelen"),studioT("Koppel elk paneel één keer aan Button+ Studio."),("<p>" + studioT("Open in Homey") + " <strong>" + studioT("Apparaten → Toevoegen → Button+ Studio → Button+ panel") + "</strong>. " + studioT("Druk twee keer kort op CONFIG op het paneel.") + " " + studioT("Controleer het IP-adres en vul de installatiecode van vijf tekens in.") + "</p>"),("<button data-action=\"close\">" + studioT("Sluiten") + "</button><button class=\"primary\" data-action=\"refresh\">" + studioT("Panelen vernieuwen") + "</button>"));break;
 case'refresh':$('#modal').close();await boot();break;}});
