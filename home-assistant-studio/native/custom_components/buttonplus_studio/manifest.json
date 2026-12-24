@@ -6,6 +6,7 @@
   "dependencies": [
     "dhcp",
     "http",
+    "network",
     "panel_custom",
     "websocket_api"
   ],

@@ -589,6 +589,7 @@ class PanelTransport:
                             flags = f"{int(ready[0].is_set())}{int(panel in self.peers)}"
                             raise ValueError(f"[BP-LINK {host_ip} {web_port} {PORT} {ACTION_PORT} {report} {flags}]") from None
                     inventory = await self.inventory_locked(panel)
+                    record["controllerAddress"] = host_ip
                     await register(record, inventory)
                     self._discard_retry(panel_ip)
                     await self._sync_retries()

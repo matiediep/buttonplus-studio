@@ -447,5 +447,38 @@
     "shared_rgb_firmware": {
       "message": "Le contrôle RVB direct d’un panneau Homey partagé nécessite le micrologiciel 0.3.251 ou ultérieur."
     }
+  },
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurer Button+ Studio",
+        "description": "Réseau recommandé : {recommended}. Choisissez ✎ pour une adresse fixe ou une redirection de ports.",
+        "data": {
+          "network": "Réseau"
+        }
+      },
+      "reconfigure": {
+        "title": "Configurer Button+ Studio",
+        "description": "Réseau recommandé : {recommended}. Choisissez ✎ pour une adresse fixe ou une redirection de ports.",
+        "data": {
+          "network": "Réseau"
+        }
+      },
+      "manual": {
+        "title": "Adresse manuelle",
+        "description": "Indiquez l’adresse locale permettant aux panneaux de joindre Home Assistant sur les ports TCP 49880 et 49881. Avec Docker et une redirection de ports, utilisez l’adresse de l’hôte. Après modification, un nouveau code CONFIG peut être nécessaire.",
+        "data": {
+          "address": "Adresse IPv4 locale de Home Assistant",
+          "forward": "Ports redirigés vers Home Assistant (Docker/NAT)"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Indiquez une adresse IPv4 locale."
+    },
+    "abort": {
+      "already_configured": "Button+ Studio est déjà configuré.",
+      "reconfigure_successful": "Réseau mis à jour."
+    }
   }
 }
