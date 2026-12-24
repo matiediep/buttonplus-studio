@@ -16,6 +16,7 @@ const {DEFAULT_SERVER,validateServer}=require('../vendor/studio/lib/native/panel
 const SystemValues = require('../vendor/studio/settings/system-values');
 const StudioLanguage = require('../vendor/studio/settings/studio-language');
 const {Panels}=require('./panels.cjs');
+const panelRoute=require('./panel-route.cjs');
 const {interfaces,discoveryNetworks}=require('./local-networks.cjs');
 const HomeyConnection=require('./homey-connection.cjs');
 const {HomeAssistantConnection,websocketAddress}=require('./home-assistant-link.cjs');
@@ -406,8 +407,15 @@ class Runtime {
     if(method==='GET'&&route.startsWith('/studio/firmware/status/'))return this.firmware.status(decodeURIComponent(route.split('/').at(-1)));
 
     if(method==='GET'&&route==='/studio'){await this.weather.catalogue();return this.bootstrap();}
-    if(method==='GET'&&route==='/desktop/networks')
-      return {networks:discoveryNetworks(interfaces(),this.panels?.httpPanels?.address)};
+    if(method==='GET'&&route==='/desktop/networks'){
+      const networks=interfaces();
+      const bound=this.panels?.httpPanels?.address;
+      // Preserve a working listener, otherwise prefer the default route without sending traffic.
+      const preferred=networks.some(item=>item.address===bound)?bound:
+        networks.length>1?await panelRoute('192.0.2.1'):null;
+      networks.sort((a,b)=>Number(b.address===preferred)-Number(a.address===preferred));
+      return {networks};
+    }
     if(method==='POST'&&route==='/desktop/discover')return this.panels.startScan(body.localAddress);
     if(method==='GET'&&route.startsWith('/desktop/discover/'))return this.panels.scanStatus(route.split('/').at(-1));
     if(method==='POST'&&route==='/desktop/inspect')return this.panels.inspectForPair(body.address,{verifyOwnership:true});

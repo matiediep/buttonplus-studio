@@ -91,7 +91,7 @@ function desktopUsbTransitionSummary(){
 async function openDesktopPairing(){
  clearTimeout(desktopScanTimer);desktopScanId='';desktopCandidates=[];
  const result=await api('GET','/desktop/networks');desktopNetworks=result.networks;
- if(!desktopNetworks.some(n=>n.address===desktopNetwork))desktopNetwork=desktopNetworks[0]?.address||'';
+ desktopNetwork=desktopNetworks[0]?.address||'';
  modal(studioT("Add panel"),'',`<div class="desktop-onboarding-grid">
   <section class="box desktop-onboarding-card desktop-onboarding-card--install" aria-labelledby="desktop-install-title">
    <h3 id="desktop-install-title">${studioT("Install a new panel")}</h3>
@@ -105,7 +105,7 @@ async function openDesktopPairing(){
    ${studioT("Still using the original vendor firmware? Choose ⟦0⟧ above to switch.", {0:esc(studioT("Install via USB…"))})}</p>
    ${desktopPairingInstruction()}
    ${desktopNetworks.length>1?`<label class="field"><span>${studioT("Network adapter")}</span><select id="desktop-network">
-    ${desktopNetworks.map(n=>`<option value="${esc(n.address)}" ${n.address===desktopNetwork?'selected':''}>${esc(n.name)} · ${esc(n.address)}</option>`).join('')}
+    ${desktopNetworks.map((n,index)=>`<option value="${esc(n.address)}" ${n.address===desktopNetwork?'selected':''}>${esc(n.name)} · ${esc(n.address)}${index===0?' · '+esc(studioT('Recommended')):''}</option>`).join('')}
    </select></label>`:''}
    <button type="button" class="primary" data-action="desktop-search" ${desktopNetwork?'':'disabled'}>${studioT("Scan again")}</button>
    <p id="desktop-search-progress" role="status">${studioT("Starting scan…")}</p>
@@ -205,7 +205,7 @@ function desktopShowCandidate(index){
  const code=ready?`<label class="field"><span>${esc(studioT('Installatiecode op het paneel'))}</span>
   <input id="desktop-panel-code" minlength="5" maxlength="5" required pattern="[a-zA-Z0-9]{5}" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>`:'';
  const standalone=homey||assistant?'':`<details><summary>${studioT("Use standalone")}</summary>
-  <p>${studioT("This switches the panel to this computer (⟦0⟧:49879). The previous controller will disconnect. Homey sources and actions will stop working.",{0:esc(desktopNetwork)})}</p>
+  <p>${studioT("This switches the panel to this computer (⟦0⟧). The previous controller will disconnect. Homey sources and actions will stop working.",{0:esc(desktopNetwork)})}</p>
   <label class="field"><span>${studioT("Panel name")}</span><input id="desktop-physical-name" maxlength="80" value="${esc(candidate.name)}"></label>
   <label><input id="desktop-takeover-consent" type="checkbox"> ${studioT("Switch to standalone and disconnect the previous controller.")}</label>
   <button class="primary" data-desktop-pair="${index}" disabled>${studioT("Use standalone")}</button></details>`;

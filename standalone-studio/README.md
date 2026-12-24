@@ -18,11 +18,9 @@ The app follows the computer's preferred language at startup. The editor, Quick 
 
 Button+ Studio opens Quick Start automatically at startup when no connected panel is available. The orange Quick Start button in the sidebar opens the guide again. Go to **Panels → Add panel** and choose **Install a new panel** to switch from the original vendor firmware to Button+ Studio firmware once over USB. Use **Pair an existing panel** when Button+ Studio firmware is already installed.
 
-If the saved local IPv4 address is unavailable, Desktop opens with its saved
-designs and shows locally managed panels offline. Reopen Studio once the
-original address is available. If this computer has a new address, connect it
-to the panel's network and use **Reconnect** on the existing panel with its
-five-character pairing code.
+Desktop recommends the current listener or the computer's default IPv4 route when scanning. With several adapters, choose another in **Add panel** to scan that network. USB setup and reconnection use the route to the panel when there is no working listener. All directly paired panels share a listener.
+
+Desktop checks the saved interface at startup and every 15 seconds. If the address disappears, saved designs remain available. Restore the original address or use **Reconnect** on each affected panel with a fresh five-character code. A retry stays bound to its original listener. Desktop cannot change the address stored on an offline panel.
 
 ## Homey and Home Assistant connections
 
