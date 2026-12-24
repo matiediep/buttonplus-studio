@@ -110,7 +110,8 @@ class EnergyPreviewTest(unittest.IsolatedAsyncioTestCase):
     async def test_editor_catalogue_uses_metadata_without_building_panel_status(self):
         """A source-picker read leaves the discarded configuration and starter views untouched."""
         studio = object.__new__(Studio)
-        studio.devices = SimpleNamespace(catalogue=Mock(return_value={"devices": [], "zones": []}))
+        studio.devices = SimpleNamespace(catalogue=Mock(return_value={"devices": [], "zones": []}),
+                                         add_picker_filters=Mock())
         studio.weather = SimpleNamespace(devices=AsyncMock(return_value=[]))
         studio.waste = SimpleNamespace(catalogue=Mock(return_value=[]), preview=AsyncMock(return_value=[]))
         studio.energy_manager = SimpleNamespace(data={})
@@ -120,6 +121,7 @@ class EnergyPreviewTest(unittest.IsolatedAsyncioTestCase):
         response = await studio.dispatch("GET", "/studio/editor/catalogue", {})
 
         self.assertTrue(response["selectiveLive"])
+        studio.devices.add_picker_filters.assert_called_once_with([])
         self.assertEqual(response["incidentSources"], [])
         self.assertEqual(response["devices"], [])
         self.assertIsNone(response["gridPower"])

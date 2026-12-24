@@ -36,6 +36,7 @@ class EditorSources:
         """Return selectable sources with the existing media and weather additions."""
         catalog = self.studio.devices.catalogue()
         devices = catalog["devices"]
+        self.studio.devices.add_picker_filters(devices)
         await self._media_choices(devices)
         grid = self.studio.energy_sources.grid_power_sources(devices, self.studio.energy_sources.entries())
         return {**self.metadata(), **catalog, "gridPower": grid,
@@ -48,7 +49,9 @@ class EditorSources:
         if kind == "charger":
             return {"devices": []}
         if kind in ("switch", "numeric"):
-            return self.studio.devices.action_devices(kind)
+            actions = self.studio.devices.action_devices(kind)
+            self.studio.devices.add_picker_filters(actions["devices"])
+            return actions
         if kind not in ("car", "heat", "cover", "lamp", "list", "media", "artwork"):
             raise ValueError("Invalid device choice")
         devices = self.studio.devices.page_devices(kind)

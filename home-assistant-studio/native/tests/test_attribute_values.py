@@ -51,3 +51,31 @@ class AttributeValuesTest(unittest.TestCase):
         self.assertEqual(readings(), ["restafval", "10-14-2026"])
         state = State(state.entity_id, "unavailable", state.attributes)
         self.assertEqual([catalogue.reading(source)[1]["value"] for source in sources], [None, None])
+
+    def test_editor_filters_are_per_entity_without_leaking_registry_data(self):
+        """Combine device and entity labels once and skip hidden and disabled entities."""
+        from unittest.mock import patch
+        from homeassistant.const import EntityCategory
+
+        state = State("binary_sensor.door", "unavailable", {"device_class": "door", "extra": 1})
+        entry = SimpleNamespace(hidden_by=None, disabled_by=None, device_id="one", area_id="hall",
+                                platform="mqtt", labels={"a", "missing"}, entity_category=EntityCategory.DIAGNOSTIC)
+        parent = SimpleNamespace(id="one", labels={"a", "b"}, name_by_user=None, name="Door")
+        catalogue = object.__new__(DeviceCatalogue)
+        catalogue.hass = SimpleNamespace(states=SimpleNamespace(get=lambda _: state))
+        catalogue.entities = SimpleNamespace(async_get=lambda _: entry)
+        catalogue.devices = SimpleNamespace(async_get=lambda _: parent)
+        device = catalogue.describe(state)
+        self.assertNotIn("entityFilters", device)
+        with patch("custom_components.buttonplus_studio.catalogue.label_registry.async_get") as labels:
+            labels.return_value.async_get_label.side_effect = lambda key: (
+                SimpleNamespace(name=key.upper()) if key != "missing" else None)
+            catalogue.add_picker_filters([device])
+        self.assertEqual(device["entityFilters"], {state.entity_id: {
+            "unavailable": True, "binaryClass": "door", "integration": "mqtt",
+            "labels": ["A", "B"], "category": "diagnostic",
+        }})
+        entry.hidden_by = "user"
+        self.assertIsNone(catalogue.describe(state))
+        entry.hidden_by, entry.disabled_by = None, "user"
+        self.assertIsNone(catalogue.describe(state))
