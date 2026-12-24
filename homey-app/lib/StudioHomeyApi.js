@@ -4,7 +4,30 @@ const {randomUUID}=require('node:crypto');
 const fetch=require('./StudioFetch');
 const segment=encodeURIComponent;
 const deviceUri='homey:device:';
-const createDeviceEvents=homey=>require('homey-api/lib/HomeyAPI/HomeyAPI').createAppAPI({homey});
+
+/** Keep the SDK socket and reconnect logic without constructing unused REST managers. */
+async function createDeviceEvents(homey) {
+  if(homey.platform!=='local'||homey.platformVersion!==2)
+    return require('homey-api/lib/HomeyAPI/HomeyAPI').createAppAPI({homey});
+
+  // Match createAppAPI in the pinned homey-api. Only subscribe and destroy are used here.
+  const HomeyAPIV3=require('homey-api/lib/HomeyAPI/HomeyAPIV3');
+  /** Local v3 device events without the developer upload client. */
+  class LocalEvents extends HomeyAPIV3 {
+    /** Preserve the platform identity of HomeyAPIV3Local. */
+    get platform(){return 'local';}
+    /** Report the local v3 platform generation. */
+    get platformVersion(){return 2;}
+    /** Studio uses the Homey SDK for all manager requests. */
+    getSpecification(){return {managers:{}};}
+  }
+  return new LocalEvents({
+    token:await homey.api.getOwnerApiToken(),
+    baseUrl:await homey.api.getLocalUrl(),
+    strategy:[],
+    properties:{id:await homey.cloud.getHomeyId(),softwareVersion:homey.version},
+  });
+}
 
 function updateMetadata(feed,reading,replace=false) {
   const changes=Object.entries(reading).filter(([key,value])=>key!=='value'&&

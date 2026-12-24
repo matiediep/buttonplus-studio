@@ -237,3 +237,24 @@ test('room capabilities share the live device feed without adding separate snaps
   room.destroy();
   assert.equal(active.size,0);
 });
+
+test('local device events use the v3 subscription transport without upload or REST managers',async()=>{
+  const sdk=new StudioHomeyApi({
+    platform:'local',platformVersion:2,version:'13.7.0',
+    api:{getOwnerApiToken:async()=> 'fixture',getLocalUrl:async()=> 'http://127.0.0.1'},
+    cloud:{getHomeyId:async()=> 'fixture-homey'},
+  });
+  const events=await sdk.openDeviceEvents();
+  try{
+    const V3=require('homey-api/lib/HomeyAPI/HomeyAPIV3');
+    assert.equal(events.subscribe,V3.prototype.subscribe);
+    assert.equal(events.destroy,V3.prototype.destroy);
+    assert.equal(events.id,'fixture-homey');
+    assert.equal(await events.baseUrl,'http://127.0.0.1');
+    assert.equal(events.platform,'local');
+    assert.equal(events.platformVersion,2);
+    assert.equal(events.devices,undefined);
+    assert.equal(events.devkit,undefined);
+    assert.ok(!require.cache[require.resolve('homey-api/lib/HomeyAPI/HomeyAPIV3Local/ManagerDevkit')]);
+  }finally{events.destroy();}
+});
