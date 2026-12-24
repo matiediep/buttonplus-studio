@@ -303,3 +303,51 @@ test('both controllers count only acknowledged image bytes and exclude renewals'
     assert.equal(link.status(id).imageChunks,1);
   }
 });
+
+for (const root of ['..', '../../standalone-studio/vendor/studio']) {
+  test(root + ' resumes only confirmed pairings and verifies the direct port report', async t => {
+    const {PanelHttp: Transport} = require(root + '/lib/native/PanelHttp');
+    const pairing = require(root + '/lib/native/PanelPairing');
+    const language = require(root + '/settings/studio-language');
+    const id = 'abcdef', panelAddress = '192.168.1.69', next = 'ab'.repeat(16);
+    const info = {id, state:'ready', mac:'12:34:56:ab:cd:ef', firmware:'0.3.390'};
+    const identity = t.mock.method(pairing, 'pairingIdentity', async () => info);
+    const provision = t.mock.method(pairing, 'provisionPairing', async () => {});
+    const save = t.mock.fn();
+    const tr = new Transport({load:()=>({}), save, address:'192.168.1.68', port:51997, receive() {}});
+    tr.startActions = async () => { tr.actions = {port:51998, connected:()=>false}; };
+    let clock = 0;
+    t.mock.method(Date, 'now', () => 100000 + (clock += 23000));
+    tr.fetch = async (url, options) => {
+      if (url.endsWith('challenge')) return {ok:true,text:async()=>next};
+      const {key} = tr.pending.get(id);
+      const command = decode(key,'command',id,next,options.body);
+      assert.equal(command.route,'core/link/check');
+      const payload = next + '.023';
+      const mac = require('node:crypto').createHmac('sha256',Buffer.from(key,'hex'))
+        .update('BP-HTTP/2 link ' + id + payload).digest('hex');
+      return {ok:true,text:async()=>payload+'.'+mac};
+    };
+    await assert.rejects(tr.pair({panelAddress,code:'ABCDE'}), /BP-LINK 192.168.1.68 0 51997 51998 023 00/);
+    const {record} = tr.retries.get(panelAddress);
+    assert.equal(save.mock.callCount(),0);
+    assert.equal(tr.pending.size,0);
+    await assert.rejects(tr.pair({panelAddress,code:'@retry',verify:()=>{throw Error('owner');}}), /owner/);
+    tr.startActions = async () => { tr.actions.connected=()=>true; };
+    Date.now.mock.restore();
+    const reconnect = tr.pair({panelAddress,code:'@retry'});
+    await new Promise(resolve => setImmediate(resolve));
+    const nonce = tr.getChallenge(id).challenge;
+    tr.event(id,encode(record.key,'event',id,nonce,'core/page/state',Buffer.from([1,1])));
+    await reconnect;
+    assert.equal(tr.records[id].key,record.key);
+    assert.equal(identity.mock.callCount(),1);
+    assert.equal(provision.mock.callCount(),1);
+    assert.equal(tr.retries.size,0);
+    await assert.rejects(tr.pair({panelAddress,code:'@retry'}),/CONFIG/);
+    const issue=language.pairingIssue('[BP-LINK 192.168.1.68 8123 49880 49881 123 00]','nl');
+    assert.match(issue.message,/8123 — open.*49880 — geweigerd.*49881 — time-out.*Docker/s);
+    assert.equal(issue.retry,'Opnieuw verbinden');
+    assert.equal(language.pairingIssue('invalid','en'),null);
+  });
+}

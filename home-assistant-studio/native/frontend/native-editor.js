@@ -109,6 +109,10 @@ function sharedPanelPlacementControl(context){
    for(const panel of panels){
     const option=new Option(`Button+ ${panel.id} · ${panel.address}`,panel.address);
     option.dataset.mac=panel.mac;
+    if(panel.resume){
+     option.dataset.resume='1';
+     option.textContent+=' · '+StudioLanguage.retryLabel(studioLanguage);
+    }
     choices.add(option);
    }
    group.hidden=!panels.length;
@@ -142,7 +146,10 @@ function sharedPanelPlacementControl(context){
  document.addEventListener('change',event=>{
   if(event.target.id==='native-discovered-panels'&&event.target.value){
    $('#native-panel-ip').value=event.target.value;
-   $('#native-panel-code').focus();
+   const resume=event.target.selectedOptions[0].dataset.resume;
+   $('#native-panel-code').value='';
+   $('[data-native-pair]').textContent=resume?StudioLanguage.retryLabel(studioLanguage):studioT('Koppelen');
+   if(!resume)$('#native-panel-code').focus();
   }
  });
  const physicalPublish=showPanelPublishDialog;
@@ -231,6 +238,7 @@ function sharedPanelPlacementControl(context){
  document.addEventListener('click',async event=>{
   const button=event.target.closest('[data-native-pair]');
   if(!button)return;
+  const retry=button.dataset.resumeLink;
   const label=$('#native-panel-status');
   if(button.disabled)return;
   if(!$('#native-panel-takeover').checked){label.textContent=studioT('Bevestig eerst de controllerwisseling.');return;}
@@ -248,14 +256,14 @@ function sharedPanelPlacementControl(context){
    const expectedMac=selected?.value===address?selected.dataset.mac:undefined;
    const result=await api('POST','/desktop/pair',{
     address,expectedMac,name:$('#native-panel-name').value,
-    code:$('#native-panel-code').value,confirmStandalone:true,
+    code:retry||(expectedMac&&selected.dataset.resume&&!$('#native-panel-code').value)?'@retry':$('#native-panel-code').value,confirmStandalone:true,
    });
    state=result.state;configuration=result.configuration;
    IconLibrary.setCustom(result.customIcons||[]);
    $('#modal').close();
    render();
    toast(studioT('Paneel gekoppeld.'));
-  }catch(error){label.textContent=error.message;}
+  }catch(error){if(!showPairingIssue(error,label,button,$('#native-panel-code')))label.textContent=error.message;}
   finally{
    dialog.removeEventListener('cancel',keepOpen);
    for(const control of controls)control.disabled=false;

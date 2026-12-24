@@ -315,7 +315,11 @@ class DesktopPanelConnection {
   const previous=this.data.panels[expectedId];
   const panel=this.runtime.data.state.panels.find(p=>p.id===expectedId);
   if(reconnect&&(!panel||panel.demo||previous?.kind!=='studio'||!previous.mac))throw new Error("Select a paired Studio panel.");
-  const candidate=await this.inspectForPair(address,{verifyOwnership:!unpairedFromUsb,newPanel:!reconnect&&starter!=='hue'});
+  const retry=code==='@retry';
+  if(retry&&!this.httpPanels)throw new Error('Open CONFIG opnieuw en gebruik een nieuwe installatiecode.');
+  const candidate=retry?{...this.httpPanels.retryIdentity(address),address,kind:'studio'}:
+   await this.inspectForPair(address,{verifyOwnership:!unpairedFromUsb,newPanel:!reconnect&&starter!=='hue'});
+  if(retry)candidate.controller=await this.inspectController(this.runtime,candidate,{verifyOwnership:true});
   if(candidate.kind!=='studio')throw new Error("Vendor firmware detected. Install Studio via USB first.");
   const hue=starter==='hue'&&!reconnect&&!unpairedFromUsb;
   const reuse=hue&&candidate.controller?.kind==='desktop'&&previous?.kind==='studio'&&previous.address===address&&this.httpPanels?.selected(expectedId);

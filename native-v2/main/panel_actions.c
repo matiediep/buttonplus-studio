@@ -117,6 +117,11 @@ static int wait_frame(connection *link, uint8_t *frame, int size, int timeout_ms
     return -1;
 }
 
+static atomic_bool authenticated;
+
+// Report whether the current action session completed the handshake.
+bool panel_actions_connected(void) { return atomic_load(&authenticated); }
+
 static bool authenticate(connection *link) {
     uint8_t challenge[1 + CHALLENGE_BYTES];
     if (wait_frame(link, challenge, sizeof(challenge), IO_TIMEOUT_MS) != sizeof(challenge) ||
@@ -167,6 +172,7 @@ static bool send_action(connection *link, const action_input *input) {
 
 static void exchange(connection *link) {
     if (!authenticate(link)) return;
+    atomic_store(&authenticated, true);
     action_input input;
     uint8_t unsolicited[1 + HASH_BYTES];
     while (atomic_load(&wifi)) {
@@ -195,6 +201,7 @@ static void action_worker(void *arg) {
                 const int fd = esp_transport_get_socket(link.ws);
                 if (fd >= 0) setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof(enabled));
                 exchange(&link);
+                atomic_store(&authenticated, false);
             }
             if (link.ws) esp_transport_destroy(link.ws);
             if (tcp) esp_transport_destroy(tcp);

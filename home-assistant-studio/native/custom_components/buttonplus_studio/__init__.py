@@ -72,6 +72,8 @@ async def async_setup_entry(hass, entry: ConfigEntry[Studio]):
     try:
         try:
             await studio.start()
+            retry_store = Store(hass, 1, f"{DOMAIN}.retry.{entry.entry_id}", private=True, atomic_writes=True)
+            await studio.transport.restore_retries(retry_store, entry.data["address"])
         except OSError as error:
             raise ConfigEntryNotReady("Button+ Studio could not start its controller") from error
         entry.runtime_data = studio
@@ -99,3 +101,8 @@ async def async_unload_entry(hass, entry: ConfigEntry[Studio]):
     finally:
         await entry.runtime_data.close()
     return True
+
+
+async def async_remove_entry(hass, entry):
+    """Remove temporary pairing credentials when the integration is removed."""
+    await Store(hass, 1, f"{DOMAIN}.retry.{entry.entry_id}", private=True).async_remove()

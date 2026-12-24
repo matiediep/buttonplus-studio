@@ -147,7 +147,10 @@ class PanelRegistration:
         adapters = await async_get_adapters(self.studio.hass)
         prefix = next((entry["network_prefix"] for adapter in adapters for entry in adapter["ipv4"]
                        if entry["address"] == address), 24)
-        return {"panels": await self.transport.discover_pairing_panels(address, prefix)}
+        panels = await self.transport.discover_pairing_panels(address, prefix)
+        discovered = {item["id"] for item in panels}
+        panels.extend(item for item in self.transport.resumable_panels(address) if item["id"] not in discovered)
+        return {"panels": panels}
 
     async def pair(self, body):
         """Add a panel after confirmation, identity checks and owner verification."""
@@ -155,7 +158,8 @@ class PanelRegistration:
             raise ValueError("Bevestig dat deze koppeling de huidige paneelcontroller kan vervangen.")
         await self.transport.pair(
             body["address"], self.studio.entry.data["address"], body["code"], body.get("name", ""), self.register_pairing,
-            expected_mac=body.get("expectedMac"), verify=lambda panel: self.studio.controller_links.verify_add_panel_owner(panel, body["address"]),
+            expected_mac=body.get("expectedMac"), verify=(self.studio.controller_links.verify_pairing_owner if body["code"] == "@retry"
+                else lambda panel: self.studio.controller_links.verify_add_panel_owner(panel, body["address"])),
         )
 
     async def add_usb_panel(self, address, mac, code, *, verified_unpaired_usb=False):

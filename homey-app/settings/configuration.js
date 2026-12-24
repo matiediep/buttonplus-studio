@@ -1,3 +1,23 @@
+// Show a retry next to the original action, leaving fresh pairing available.
+function showPairingIssue(error,status,button,field){
+ const issue=StudioLanguage.pairingIssue(error.message,studioLanguage);
+ if(!issue)return false;
+ status.style.whiteSpace='pre-line';
+ status.textContent=issue.message;
+ if(field)field.value='';
+ const retry=document.createElement('button');
+ retry.type='button';
+ retry.textContent=issue.retry;
+ retry.onclick=()=>{
+  if(button.disabled)return;
+  retry.remove();
+  button.dataset.resumeLink='1';
+  button.click();
+  delete button.dataset.resumeLink;
+ };
+ status.append(document.createElement('br'),retry);
+ return true;
+}
 // Refresh identity fields without replacing open designs or unsaved app settings.
 async function refreshPanelMetadata(){
  try {
@@ -55,7 +75,8 @@ async function reconnectSavedPanel(id) {
  const cancelButtons=dialog.querySelectorAll('[data-action="close"]');
  const address=$('#reconnect-panel-ip'),code=$('#reconnect-panel-code'),status=$('#reconnect-panel-status');
  const details={id,action:'pair',address:address.value.trim(),code:code.value.trim()};
- if(!details.address||details.code.length!==5){
+ if(button.dataset.resumeLink)details.code='@retry';
+ if(!details.address||(details.code!=='@retry'&&details.code.length!==5)){
   status.textContent=studioT('Controleer het IP-adres en vul de installatiecode van vijf tekens in.');
   (details.address?code:address).focus();
   return;
@@ -74,7 +95,7 @@ async function reconnectSavedPanel(id) {
   render();
   toast(studioT(result.available?'Paneel opnieuw verbonden.':'De koppeling is ingesteld. Het paneel staat nog op pauze.'));
  }catch(error){
-  status.textContent=studioT(error.message);
+  if(!showPairingIssue(error,status,button,code))status.textContent=studioT(error.message);
  }finally{
   dialog.removeEventListener('cancel',keepOpen);
   for(const cancel of cancelButtons)cancel.disabled=false;
