@@ -1,7 +1,6 @@
 'use strict';
 
 const {createHash}=require('node:crypto');
-const {parseXml}=require('@rgrove/parse-xml');
 const fetch=require('./StudioFetch');
 
 const elements=node=>node.children.filter(child=>child.type==='element');
@@ -12,7 +11,7 @@ async function browse(origin,key,request,timeout=3000) {
     timeout,size:262144,redirect:'error',
   });
   if(!response.ok)throw new Error('BluOS kon de muzieklijst niet openen.');
-  const root=elements(parseXml(await response.text()))[0];
+  const root=elements(require('@rgrove/parse-xml').parseXml(await response.text()))[0];
   if(root?.name!=='browse')throw new Error('BluOS gaf geen muzieklijst terug.');
   return root;
 }

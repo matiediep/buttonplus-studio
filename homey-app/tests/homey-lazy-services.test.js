@@ -26,3 +26,14 @@ test('startup skips optional Homey services and defers translated months until n
  assert.deepEqual(await read(),first);
  assert.equal(count,8);
 });
+
+test('registering artwork does not load image tools or XML readers in either edition',()=>{
+ for(const root of ['../lib','../../standalone-studio/vendor/studio/lib']){
+  const {createRequire}=require('node:module');
+  const load=createRequire(require.resolve(root+'/MediaArtwork'));
+  load('./MediaArtwork');
+  if(root==='../lib')load('./BluOSFavorites');
+  for(const name of ['image-size','./native/SvgRasterizer','@rgrove/parse-xml'])
+   assert.equal(require.cache[load.resolve(name)],undefined);
+ }
+});

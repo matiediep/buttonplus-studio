@@ -1,8 +1,11 @@
 'use strict';
 
+// Reuse the loaded function only. No request, signal or response is shared.
+let fetch;
+
 /** Keep Studio deadlines, cancellation and retry classification with node-fetch 3. */
 module.exports = async function studioFetch(url, {timeout, signal, ...options} = {}) {
-  const {default: fetch} = await import('node-fetch');
+  fetch ??= (await import('node-fetch')).default;
   if (!timeout) return fetch(url, {...options, signal});
   const deadline = AbortSignal.timeout(timeout);
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
