@@ -47,7 +47,17 @@ test('packaging rejects sensitive loose and archived files independently of glob
  await assert.rejects(verify(context),/Missing Desktop archive/);
  fs.writeFileSync(path.join(src,'package.json'),'{}');
  await createPackage(src,archive);
+ await assert.rejects(verify(context),/Missing or unexpected firmware/);
+ for(const name of require('../package.json').build.files.filter(file=>file.endsWith('.bpf'))){
+  fs.mkdirSync(path.dirname(path.join(src,name)),{recursive:true});
+  fs.writeFileSync(path.join(src,name),'fixture');
+ }
+ await createPackage(src,archive);
  await verify(context);
+ const extra=path.join(resources,'obsolete.BPF');
+ fs.writeFileSync(extra,'fixture');
+ await assert.rejects(verify(context),/Maximum of four/);
+ fs.unlinkSync(extra);
  for(const name of ['.env.local','test.P12','secrets.yml','private.key','.npmrc']){
   const file=path.join(resources,name);
   fs.writeFileSync(file,'placeholder');

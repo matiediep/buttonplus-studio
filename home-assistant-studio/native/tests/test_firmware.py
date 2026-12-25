@@ -126,8 +126,8 @@ class FlashUpgradeTest(IsolatedAsyncioTestCase):
 
     async def test_selected_package_prepares_migration_without_a_vendor_backup(self):
         old = self.diagnostics("0.3.239", 0x200000)
-        addon = Path(__file__).resolve().parents[1] / "custom_components" / "buttonplus_studio"
-        firmware = read_package((addon / "upgrade-firmware" / "Studio-0.3.244.bpf").read_bytes())
+        fixtures = Path(__file__).parent / "firmware"
+        firmware = read_package((fixtures / "Studio-0.3.244.bpf").read_bytes())
         transport = SimpleNamespace(
             hardware_report=AsyncMock(return_value={"diagnostics":old}),
             record=lambda _: {"mac": self.mac},
@@ -147,7 +147,7 @@ class FlashUpgradeTest(IsolatedAsyncioTestCase):
 
     async def test_newer_old_layout_requires_bridge_below_selected_package(self):
         old = self.diagnostics("0.3.253", 0x200000)
-        addon = Path(__file__).resolve().parents[1] / "custom_components" / "buttonplus_studio"
+        fixtures = Path(__file__).parent / "firmware"
         transport = SimpleNamespace(
             hardware_report=AsyncMock(return_value={"diagnostics":old}),
             record=lambda _: {"mac": self.mac},
@@ -159,10 +159,10 @@ class FlashUpgradeTest(IsolatedAsyncioTestCase):
         controller = SimpleNamespace(transport=transport, data={},
                                      hass=SimpleNamespace(async_add_executor_job=executor))
         packages = FirmwareReleases(controller, "0.1.1").packages
-        firmware = read_package((addon / "upgrade-firmware" / "Studio-0.3.279.bpf").read_bytes())
+        firmware = read_package((fixtures / "Studio-0.3.279.bpf").read_bytes())
         with self.assertRaisesRegex(ValueError, r"0\.3\.281"):
             await packages.selected_upgrade("aabbcc", firmware)
-        firmware = read_package((addon / "upgrade-firmware" / "Studio-0.3.306.bpf").read_bytes())
+        firmware = read_package((fixtures / "Studio-0.3.306.bpf").read_bytes())
         plan, transition = await packages.selected_upgrade("aabbcc", firmware)
         self.assertFalse(plan["requiresBackup"])
         self.assertEqual(transition[0], 280)

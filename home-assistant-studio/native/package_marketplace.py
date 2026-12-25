@@ -1,6 +1,7 @@
 """Build the release ZIP that Home Assistant Marketplace extracts into the integration folder."""
 
 import argparse
+import ast
 import json
 from pathlib import Path
 import re
@@ -12,6 +13,38 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[2]
 COMPONENT = Path(__file__).resolve().parent / "custom_components" / "buttonplus_studio"
 FILENAME = "ButtonPlus-Studio-Home-Assistant.zip"
+
+
+# Home Assistant Marketplace applies this limit to transfer and expansion separately.
+MAX_DOWNLOAD_SIZE = 100 * 1024 * 1024
+
+
+def _required_firmware() -> set[str]:
+    """Read the four runtime build numbers without loading Home Assistant on the build host."""
+    source = COMPONENT / "firmware_packages.py"
+    builds = {
+        node.targets[0].id: node.value.value
+        for node in ast.parse(source.read_bytes()).body
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+        and isinstance(node.value, ast.Constant) and type(node.value.value) is int
+    }
+    names = {"Studio-0.3.%d.bpf" % builds["BUNDLED_BUILD"]}
+    for key in ("ORIGINAL_TRANSITION_BUILD", "CURRENT_TRANSITION_BUILD", "UPGRADE_BUILD"):
+        names.add(f"upgrade-firmware/Studio-0.3.{builds[key]}.bpf")
+    if len(names) != 4:
+        raise ValueError("Expected distinct transition and target firmware")
+    return names
+
+
+def _check_package(archive: ZipFile, download_size: int, required: set[str]) -> None:
+    """Reject oversized or incomplete releases before replacing the previous ZIP."""
+    expanded = sum(entry.file_size for entry in archive.infolist())
+    if max(download_size, expanded) > MAX_DOWNLOAD_SIZE:
+        raise ValueError(f"Marketplace limit {MAX_DOWNLOAD_SIZE} bytes exceeded: "
+                         f"ZIP {download_size}, expanded {expanded}")
+    files = [name for name in archive.namelist() if name.lower().endswith(".bpf")]
+    if len(files) > 4 or sorted(files) != sorted(required):
+        raise ValueError(f"Missing or unexpected firmware (maximum four): {files}")
 
 
 def _validate_archive(archive: ZipFile) -> None:
@@ -50,6 +83,10 @@ def package_marketplace(output_directory: Path) -> Path:
         if item.is_file() and not any(part.startswith(".") for part in item.relative_to(www).parts)
     )
 
+    required = _required_firmware()
+    files = {item for item in files if item.suffix.lower() != ".bpf"
+             or item.relative_to(COMPONENT).as_posix() in required}
+
     output_directory.mkdir(parents=True, exist_ok=True)
     output = output_directory / FILENAME
     with TemporaryDirectory(dir=output_directory) as temporary:
@@ -61,6 +98,7 @@ def package_marketplace(output_directory: Path) -> Path:
                     raise ValueError(f"Expected a regular integration file: {relative}")
                 archive.write(item, relative.as_posix())
         with ZipFile(candidate) as archive:
+            _check_package(archive, candidate.stat().st_size, required)
             _validate_archive(archive)
         candidate.replace(output)
     return output

@@ -76,7 +76,10 @@
       "package.json",
       "vendor/esptool-native/**/*",
       "vendor/firmware/Studio-0.3.239.bpf",
-      "vendor/upgrade-firmware/**/*"
+      "vendor/upgrade-firmware/partitions-studio.bin",
+      "vendor/upgrade-firmware/Studio-0.3.240.bpf",
+      "vendor/upgrade-firmware/Studio-0.3.280.bpf",
+      "vendor/upgrade-firmware/Studio-0.3.394.bpf"
     ],
     "mac": {
       "category": "public.app-category.utilities",

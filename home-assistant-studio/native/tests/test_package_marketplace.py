@@ -28,3 +28,36 @@ class MarketplaceLinksTest(TestCase):
                              b'alternative-firmware-homey-standalone')
             with self.assertRaisesRegex(ValueError, "manifest.json"):
                 _validate_archive(archive)
+
+
+class MarketplaceLimitsTest(TestCase):
+    """Check both Marketplace size limits and the exact installed firmware list."""
+
+    def test_release_limits(self):
+        """Accept the boundary and reject an excess in either direction independently."""
+        from unittest.mock import patch
+        from package_marketplace import _check_package, _required_firmware
+
+        required = _required_firmware()
+        with ZipFile(BytesIO(), "w") as archive, patch("package_marketplace.MAX_DOWNLOAD_SIZE", 4):
+            for name in required:
+                archive.writestr(name, b"x")
+            _check_package(archive, 4, required)
+            with self.assertRaisesRegex(ValueError, "Marketplace limit"):
+                _check_package(archive, 5, required)
+            archive.writestr("extra", b"x")
+            with self.assertRaisesRegex(ValueError, "Marketplace limit"):
+                _check_package(archive, 4, required)
+
+    def test_firmware_inventory(self):
+        """Reject missing, substituted and additional packages, including nested files."""
+        from package_marketplace import _check_package, _required_firmware
+
+        required = _required_firmware()
+        for files in (sorted(required)[1:], sorted(required)[1:] + ["old.bpf"],
+                      [*required, "nested/extra.BPF"]):
+            with ZipFile(BytesIO(), "w") as archive:
+                for name in files:
+                    archive.writestr(name, b"x")
+                with self.assertRaisesRegex(ValueError, "maximum four"):
+                    _check_package(archive, 1, required)

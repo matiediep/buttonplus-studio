@@ -231,13 +231,14 @@ test('the Firmware tab offers a local file for the selected OTA-capable panel',(
 
 
 
-for(const [installed,transition,target] of [[239,240,244],[253,280,394],[280,280,394],[330,null,394]]){
+const {TARGET}=require('../lib/native/BundledFirmware.json');
+for(const [installed,transition,target] of [[239,240,244],[253,280,TARGET],[280,280,TARGET],[330,null,TARGET]]){
   test(`firmware 0.3.${installed} on the ${transition?2:3} MiB layout updates to 0.3.${target}`, async () => {
     const {readFileSync}=require('node:fs');
     const {join}=require('node:path');
     const {FirmwareUpgrade}=require('../lib/native/FirmwareUpgrade');
     const directory=join(__dirname,'../vendor/upgrade-firmware');
-    const signed=readFileSync(join(directory,`Studio-0.3.${target}.bpf`));
+    const signed=readFileSync(join(target===TARGET?directory:join(__dirname,'firmware'),`Studio-0.3.${target}.bpf`));
     const panel={nativeId:'123abc'};
     const mac='01:02:03:ab:cd:ef';
     let active=installed, slot=1, trial=false, expanded=transition===null, next;
@@ -277,7 +278,7 @@ for(const [installed,transition,target] of [[239,240,244],[253,280,394],[280,280
 
     if(transition){
       if(installed===253){
-        const tooOld=readFileSync(join(directory,'Studio-0.3.279.bpf'));
+        const tooOld=readFileSync(join(__dirname,'firmware/Studio-0.3.279.bpf'));
         assert.match((await install('old-target',tooOld)).error,/0\.3\.281/);
       }
       const unsigned=await install('unsigned-test',packageFile(target));
@@ -287,7 +288,7 @@ for(const [installed,transition,target] of [[239,240,244],[253,280,394],[280,280
     const plan=await upgrade.request({action:'upgrade-plan',panelId:'123abc'});
     assert.equal(plan.requiresBackup,false);
     let finished;
-    if(target===394){
+    if(target===TARGET){
       assert.equal(plan.version,`0.3.${target}`);
       const job=await upgrade.request({action:'upgrade-start',panelId:'123abc'});
       assert.equal(job.started,true);
@@ -345,7 +346,7 @@ test('the firmware job waits for the confirmed audio design refresh',async()=>{
     await placement;
   });
   const operation='audio-placement-after-update';
-  update.stage('panel',operation,readFileSync(join(__dirname,'../vendor/upgrade-firmware/Studio-0.3.340.bpf')));
+  update.stage('panel',operation,readFileSync(join(__dirname,'firmware/Studio-0.3.340.bpf')));
   update.start(operation);
   await placed;
   assert.equal(update.status(operation).status,'running');
