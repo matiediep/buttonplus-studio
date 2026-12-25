@@ -220,6 +220,18 @@ checksum and uses Electron's native macOS installer or the Windows NSIS
 installer. The portable Windows executable can check for updates. Install the
 Windows Setup package to use the in-app installer.
 
+If only manual updates are available, **Download update** opens the official
+release list. Select the version shown in Studio. Mac users on 0.3.506 and
+0.3.511 need to install a corrected DMG once, keeping their existing profile.
+
+Electron Builder skips the embedded feed for Mac `--dir` builds. The existing
+afterPack hook supplies it before signing from the same publish settings and
+cache name. The hook checks the ASAR version, feed, cache and installer eligibility
+for Mac and Windows Setup. Only ad-hoc Mac builds may use check-only mode.
+Run the read-only [final package checks](../Docs/git-workflow.md#desktop-ondertekenen-voor-publicatie)
+on the extracted release packages too. They reject local Mac builds.
+A passing metadata check does not establish signature validity.
+
 For a public update, publish the macOS ARM64 ZIP and `latest-mac.yml`, and the
 Windows x64 Setup EXE and `latest.yml`, in the same correctly tagged Desktop
 release. Keep the DMG for first-time installation. Use a Developer ID

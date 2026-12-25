@@ -22,6 +22,7 @@ const translate=(source,tokens)=>StudioLanguage.text(source,interfaceLanguage,to
 app.setName('Button+ Studio Desktop');
 const renderer=path.join(__dirname,'../vendor/studio/settings/index.html');
 const studioExternalLinks=new Set([
+  'https://github.com/matiediep/buttonplus-studio/releases',
   'https://my.homey.app/',
   'https://my.home-assistant.io/redirect/updates/',
   'https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/',

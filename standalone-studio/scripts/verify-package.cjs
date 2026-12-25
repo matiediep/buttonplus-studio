@@ -2,6 +2,7 @@
 
 const fs=require('node:fs');
 const path=require('node:path');
+const {prepareMacUpdates,verifyUpdates}=require('./verify-updates.cjs');
 const macNetworkIdentity=require('./mac-network-identity.cjs');
 
 // Inspect literal path components, independently of the builder's glob patterns.
@@ -36,6 +37,12 @@ async function verifyPackage(context){
   }finally{uncache(file);}
  }
  if(!checked)throw new Error('Missing Desktop archive: '+expected);
+ const resources=path.dirname(path.join(root,expected));
+ const mac=context.electronPlatformName==='darwin';
+ if(mac)prepareMacUpdates(resources,context.packager);
+ if(mac||context.targets.some(target=>target.name==='nsis')){
+  await verifyUpdates(resources,context.electronPlatformName,mac&&context.packager.platformSpecificBuildOptions.identity==='-');
+ }
  console.log('Verified Desktop package paths including '+expected);
 }
 

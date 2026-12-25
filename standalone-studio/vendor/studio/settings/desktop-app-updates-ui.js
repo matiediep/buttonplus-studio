@@ -106,6 +106,7 @@ if (window.desktopStudio?.appUpdate) {
         <a href="https://homey.app/apps/" target="_blank" rel="noopener noreferrer">${text('Open Homey App Store')}</a>
         <button data-desktop-update-action="open-ha-beta">${text('Open Home Assistant updates')}</button>
       </div>`);
+    const manualDownload = update?.downloadOnly && update.phase === 'available';
     const canInstall = !update?.downloadOnly && ['available', 'ready'].includes(update?.phase);
     return `<div class="configuration-section-heading"><h2>${text('App updates')}</h2></div>
       ${configurationCard('↥', text('Button+ Studio Desktop'), '', `
@@ -117,9 +118,10 @@ if (window.desktopStudio?.appUpdate) {
         ${channelControl}
         ${settings}
         <p role="status">${status}</p>
-        ${update?.downloadOnly && update.phase === 'available'
-          ? `<p>${text('Automatic app updates require a compatible installation.')}</p>` : ''}
-        <div class="row">
+        ${manualDownload
+          ? `<p>${text('Download the available version from GitHub and install it manually.')}</p>` : ''}
+        <div class="row desktop-controller-update-links">
+          ${manualDownload ? `<a href="https://github.com/matiediep/buttonplus-studio/releases" target="_blank" rel="noopener noreferrer">${text('Download update')}</a>` : ''}
           <button data-desktop-update-action="check" ${!update || pending || update.phase === 'unsupported' ? 'disabled' : ''}>${text('Check now')}</button>
           ${canInstall ? `<button class="primary" data-desktop-update-action="install" ${pending ? 'disabled' : ''}>${text('Update now')}</button>` : ''}
         </div>`)}${betaControllers}`;

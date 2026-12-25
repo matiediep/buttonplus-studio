@@ -40,7 +40,7 @@ test('packaging rejects sensitive loose and archived files independently of glob
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'studio-package-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const appOutDir=path.join(root,'out-{one,two}'),resources=path.join(appOutDir,'resources');
- const context={appOutDir,electronPlatformName:'win32'};
+ const context={appOutDir,electronPlatformName:'win32',targets:[]};
  const src=path.join(root,'src'),archive=path.join(resources,'app.asar');
  fs.mkdirSync(resources,{recursive:true});
  fs.mkdirSync(src);

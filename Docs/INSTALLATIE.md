@@ -133,6 +133,8 @@ Open de [openbare releases voor Studio Desktop](https://github.com/matiediep/but
 
 Open in de geïnstalleerde app **Configuratie → App-updates**. Kies **Bèta** als je testversies wilt ontvangen en klik op **Nu controleren**. Zodra een nieuwere versie beschikbaar is, verschijnt **Nieuwe versie** naast het versienummer in de zijbalk. Klik op **Bijwerken** in het updatescherm. Je kunt daar ook kiezen voor **Updates automatisch installeren bij afsluiten**.
 
+Zie je alleen **Nu controleren** terwijl er een nieuwere versie is? Bij Mac-versies 0.3.506 en 0.3.511 ontbreekt de ingebouwde updateconfiguratie. Installeer eenmalig een herstelde Mac-release via de DMG uit de [GitHub-releases](https://github.com/matiediep/buttonplus-studio/releases). Vervang de app in Programma’s en behoud je gebruikersprofiel. Vanaf 0.3.512 opent **Update downloaden** de releases als installatie vanuit Studio niet beschikbaar is. Kies de getoonde versie en het bestand voor jouw platform. Windows Portable blijft handmatig bijwerken.
+
 Download een Windows-bèta met een zelfondertekend certificaat handmatig bij de betreffende release. Windows kan om bevestiging vragen omdat de uitgever niet standaard wordt vertrouwd. De release-opmerkingen vermelden de ondertekenaar en de checksum van het bestand.
 
 Bij **Bèta-updates voor controllers** opent **Open Homey Test** de testpagina van Button+ Studio in je browser. **Open Homey App Store** opent de algemene catalogus. Gebruik **Installeren** op de testpagina om de Homey-app bij te werken.
