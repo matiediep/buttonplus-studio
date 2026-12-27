@@ -85,7 +85,7 @@ const DesktopHomesUI=(()=>{
   modal(heading,description,'<div class="home-list"></div><p id="home-feedback" role="alert"></p>',
    `<button type="button" id="home-back">${studioT(back?'Back':'Close')}</button>`);
   $('#home-back').onclick=back||(()=>$('#modal').close());
-  return $('.home-list');
+  return $('#modal .home-list');
  }
  /** Name a home or installation without exposing the internal identifier. */
  function edit(action,type,id,value='',task,back=manage){
@@ -153,7 +153,7 @@ const DesktopHomesUI=(()=>{
  /** Keep the existing USB selection and route only the installation choice. */
  function usb(type,candidate,grid){
   const back=()=>chooseDesktopUsbController(candidate,type);
-  return route(type,'usb',back,()=>startDesktopUsbChoice(type,candidate,$('.home-list')||grid),grid).catch(error);
+  return route(type,'usb',back,()=>startDesktopUsbChoice(type,candidate,$('#modal .home-list')||grid),grid).catch(error);
  }
  /** Keep additional panels actionable even if their controller has gone offline. */
  function decorate(){
@@ -203,7 +203,13 @@ const DesktopHomesUI=(()=>{
     const matches=data.profiles.filter(p=>p.services.some(s=>s.type===type));
     if(matches.length<2&&(own||active().type==='primary'&&!matches.length))continue;
     const label=shortcut.querySelector('small');
-    if(label)label.textContent=matches.length>1?String(matches.length)+' · '+studioT('Koppelingen'):display(matches[0]||data.profiles[0]);
+    if(label){
+     label.removeAttribute('data-connection-status');
+     if(label.id==='hue-status')label.removeAttribute('id');
+     const other=matches[0]?.services.find(s=>s.type===type);
+     label.textContent=matches.length>1?String(matches.length)+' · '+studioT('Koppelingen'):
+      other?controllerConnectionStatus({connected:other.online}):studioT('Set up');
+    }
     shortcut.removeAttribute('data-action');
     shortcut.onclick=()=>void route(type,'connect',manage,()=>resume({action:'connect',type})).catch(error);
    }

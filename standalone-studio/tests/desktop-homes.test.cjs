@@ -189,3 +189,35 @@ test('only untouched newly added entries can be cancelled',async t=>{
  sessions.current.data.state.panels.push({id:'123456'});
  await assert.rejects(change({action:'cancel-empty'}));
 });
+
+test('background reads do not block switches, writes and firmware updates do',()=>{
+ for(const route of ['/studio/mqtt/preview','/studio/editor/devices','/studio/live/values','/studio/firmware/releases'])
+  assert.equal(HomeSessions.blocksSwitch('POST',route,{action:'state'}),false);
+ for(const route of ['/studio/state','/studio/deploy/start','/desktop/pair','/studio/firmware/releases'])
+  assert.equal(HomeSessions.blocksSwitch('POST',route,{action:'install'}),true);
+});
+
+test('USB installation choices stay inside the dialog even with another list behind it',async()=>{
+ const vm=require('node:vm');
+ const source=require('node:fs').readFileSync(__dirname+'/../vendor/studio/settings/desktop-homes-ui.js','utf8');
+ const background=[],dialog=[],calls=[];
+ const grid={isConnected:true},back={};
+ const elements={'#modal':{open:true},'#modal .home-list':{append:item=>dialog.push(item)},'.home-list':{append:item=>background.push(item)},'#home-back':back};
+ const profiles=['default','second'].map(id=>({id,services:[{type:'homey',name:id,saved:true}]}));
+ const data={selected:'second',home:'default',homes:[{id:'default',name:'House'}],profiles};
+ const context={window:{addEventListener(){},desktopStudio:{request:async()=>data}},
+  studioT:value=>value,studioPoll(){},controllerConnectionStatus:()=>'',modal(){},
+  document:{createElement:()=>({append(strong){this.name=strong.textContent;}})},
+  $:selector=>elements[selector],startDesktopUsbChoice:(type,panel)=>calls.push([type,panel]),
+  toast:assert.fail,studioError:value=>value};
+ const ui=vm.runInNewContext(source+';DesktopHomesUI',context);
+ const panel={name:'Keuken'};
+ await ui.usb('homey',panel,grid);
+ assert.deepEqual(dialog.map(row=>row.name),['default','second','Add installation']);
+ assert.deepEqual(background,[]);
+ dialog[1].onclick();
+ assert.deepEqual(calls,[['homey',panel]]);
+ data.profiles=[profiles[1]];
+ await ui.usb('homey',panel,grid);
+ assert.equal(calls.length,2);
+});

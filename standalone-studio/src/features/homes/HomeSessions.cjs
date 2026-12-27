@@ -21,6 +21,13 @@ class HomeSessions{
  }
  /** The foreground editor targets exactly one authenticated installation. */
  get current(){return this.sessions.get(this.homes.data.selected);}
+ /** A POST used only to fetch preview data must not block switching an offline home. */
+ static blocksSwitch(method,route,body){
+  if(method!=='POST')return false;
+  if(route==='/studio/firmware/releases')return body?.action!=='state';
+  return !['/desktop/ha/refresh','/studio/live/values','/studio/live/artwork','/studio/mqtt/preview',
+   '/studio/editor/devices','/desktop/ha/panel-values','/desktop/ha/panel-artwork'].includes(route);
+ }
  /** Keep switching and shutdown outside firmware, USB and pairing operations. */
  get busy(){
   return this.switching||[...this.sessions.values()].some(r=>r.operationBusy||r.usbBusy||r.firmware.busy||r.hue.pendingAction||r.homeAssistant.revoking);

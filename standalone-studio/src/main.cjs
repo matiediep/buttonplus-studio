@@ -247,7 +247,7 @@ else {
         const result=await dialog.showMessageBox(window,{type:'question',title:translate("Update panel firmware"),message:translate("⟦0⟧ update to ⟦1⟧?", {0: update.name, 1: update.version}),detail:[translate("Panel: ⟦0⟧ · ⟦1⟧", {0:update.address,1:update.mac}),translate("Current version: ⟦0⟧", {0:update.currentVersion}),'',translate("Studio verifies the update. Keep the panel and computer on.")].join('\n'),buttons:[translate("Cancel"),translate("Update")],defaultId:0,cancelId:0,noLink:true});
         if(result.response!==1){runtime.firmware.cancel(body.operationId);throw new Error("Firmware update cancelled.");}
       }
-      const writing=method==='POST'&&!['/desktop/ha/refresh','/studio/live/values','/studio/live/artwork'].includes(route);
+      const writing=HomeSessions.blocksSwitch(method,route,body);
       if(writing)activeWrites++;
       try{return await runtime.dispatch(method,route,body);}
       finally{if(writing)activeWrites--;}
