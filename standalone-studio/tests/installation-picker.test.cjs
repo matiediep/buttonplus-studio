@@ -9,7 +9,7 @@ const source=fs.readFileSync(require.resolve('../vendor/studio/settings/desktop-
 /** Exercise the real chooser with a saved but unreachable installation. */
 function picker(type,found=[]){
  const calls=[],rows=[],grid={isConnected:true},dialog={open:true};
- const element=()=>({isConnected:true,append(...items){this.children=items;this.lastElementChild=items.at(-1);},setAttribute(){},replaceChildren(){}});
+ const element=tag=>({tag,isConnected:true,append(...items){this.children=items;this.lastElementChild=items.at(-1);},setAttribute(key,value){this[key]=value;},replaceChildren(){}});
  const list={...element(),append(...items){rows.push(...items);}};
  const data={selected:'default',home:'default',homes:[{id:'default',name:'Home'}],
   profiles:[{id:'default',type:'primary',services:[{type,name:'Old',saved:true,online:false}]}]};
@@ -23,9 +23,16 @@ function picker(type,found=[]){
 for(const type of ['homey','home-assistant','hue'])test(type+' offers the first saved installation and adding another even when offline',async()=>{
  const p=picker(type);
  await p.open();
- const labels=p.rows.map(row=>row.children?.[0]?.textContent);
- assert.ok(labels.includes('Old'));
- assert.ok(labels.includes('Add installation'));
+ const [header,line]=p.rows;
+ const [info,choose]=line.children;
+ assert.equal(info.tag,'div');
+ assert.equal(info.children[0].textContent,'Old');
+ assert.match(info.lastElementChild.textContent,/Offline$/);
+ assert.equal(choose.tag,'button');
+ assert.equal(choose.textContent,'Kiezen');
+ assert.equal(choose.className,'primary');
+ assert.equal(header.lastElementChild['aria-label'],'Add installation');
+ assert.equal(header.lastElementChild.className,'primary');
  assert.ok(!p.calls.includes(type));
  if(type==='hue')assert.ok(p.calls.includes('/desktop/hue/discover'));
 });
@@ -46,8 +53,11 @@ test('Hue matches the saved Bridge by identity and keeps a replacement at the ol
  assert.deepEqual(rows.map(row=>row.profile),[undefined,'default']);
  assert.doesNotMatch(JSON.stringify(rows),/00112233|wrapped/);
  const p=picker('hue',rows);await p.open();
- assert.equal(p.rows[0].lastElementChild.textContent,'Light · 10.0.0.3');
- assert.equal(p.rows.at(-1).children[0].lastElementChild.textContent,'10.0.0.2');
+ assert.equal(p.rows[1].children[0].lastElementChild.textContent,'Light · 10.0.0.3');
+ assert.equal(p.rows.at(-1).children[0].children[0].lastElementChild.textContent,'10.0.0.2');
+ assert.match(p.rows[1].lastElementChild['aria-label'],/10\.0\.0\.3/);
+ assert.equal(p.rows.at(-1).children[0].lastElementChild.textContent,'Kiezen');
+ assert.equal(p.rows[2].lastElementChild.textContent,'Scan again');
  assert.equal((await hue.run('POST','/desktop/hue/relocate','10.0.0.3')).connected,true);
  assert.equal(data.hueConnection.address,'10.0.0.3');
 });
@@ -95,7 +105,7 @@ for(const type of ['homey','home-assistant'])test(type+' network setup checks th
 test('a saved HA installation does not restrict a new search to its current URL',async()=>{
  const p=picker('home-assistant',[{name:'Upstairs',url:'http://192.168.1.3:8123'}]);
  await p.open();
- await p.rows.find(row=>row.children?.[0]?.textContent==='Find Home Assistant').onclick();
+ await p.rows.find(row=>row.lastElementChild?.textContent==='Find Home Assistant').lastElementChild.onclick();
  assert.deepEqual(p.calls,['/ha/discover']);
- assert.equal(p.rows.at(-1).children[0].lastElementChild.textContent,'http://192.168.1.3:8123');
+ assert.equal(p.rows.at(-1).children[0].children[0].lastElementChild.textContent,'http://192.168.1.3:8123');
 });

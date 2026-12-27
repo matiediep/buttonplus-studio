@@ -207,21 +207,21 @@ test('USB installation choices stay inside the dialog even with another list beh
  const data={selected:'second',home:'default',homes:[{id:'default',name:'House'}],profiles};
  const context={window:{addEventListener(){},desktopStudio:{request:async()=>data}},
   studioT:value=>value,studioPoll(){},controllerConnectionStatus:()=>'',modal(){},
-  document:{createElement:()=>({append(strong){this.name=strong.textContent;}})},
+  document:{createElement:()=>({setAttribute(){},append(first,button){this.name=first.name||first.textContent;this.button=button;}})},
   $:selector=>elements[selector],startDesktopUsbChoice:(type,panel)=>calls.push([type,panel]),
   toast:assert.fail,studioError:value=>value};
  const ui=vm.runInNewContext(source+';DesktopHomesUI',context);
  const panel={name:'Keuken'};
  await ui.usb('homey',panel,grid);
- assert.deepEqual(dialog.map(row=>row.name),['default','second','Add installation']);
+ assert.deepEqual(dialog.map(row=>row.name),['Koppelingen','default','second']);
  assert.deepEqual(background,[]);
- dialog[1].onclick();
+ dialog[2].button.onclick();
  assert.deepEqual(calls,[['homey',panel]]);
  data.profiles=[profiles[1]];
  await ui.usb('homey',panel,grid);
  assert.equal(calls.length,1);
- assert.deepEqual(dialog.slice(-2).map(row=>row.name),['second','Add installation']);
- dialog.at(-2).onclick();
+ assert.deepEqual(dialog.slice(-2).map(row=>row.name),['Koppelingen','second']);
+ dialog.at(-1).button.onclick();
  assert.equal(calls.length,2);
 });
 

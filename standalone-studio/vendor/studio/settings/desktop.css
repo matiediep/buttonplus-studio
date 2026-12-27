@@ -210,7 +210,14 @@
 .home-list{display:grid;gap:9px;min-width:0}
 .home-list h3{margin:14px 0 3px}
 .home-list form{display:grid;gap:16px}
-.home-service{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#modal .installation-header,#modal .installation-choice{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#modal .installation-header{padding-bottom:10px;border-bottom:1px solid var(--line)}
+#modal .installation-header:not(:first-child){margin-top:16px}
+#modal .installation-header h3,#modal .installation-choice>div{flex:1 1 140px;min-width:0;margin:0;overflow-wrap:anywhere}
+#modal .installation-header .primary{display:grid;place-items:center;width:44px;padding:0}
+#modal .installation-choice small{display:block;color:#48685b;margin-top:3px}
+#modal .installation-choice small:empty,#modal .home-list :is([role=status],.home-list):empty{display:none}
+#modal .installation-choice+.installation-choice{border-top:1px solid var(--line);padding-top:9px}
 #modal .home-row,#home-panels .home-row{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:14px;min-height:48px;height:auto;padding:12px 16px;white-space:normal;overflow-wrap:anywhere;border:1px solid #c9d8d1;background:white;color:#193e33;border-radius:12px}
 #modal .home-row:is([aria-current],:hover,:focus-visible),#home-panels .home-row:is(:hover,:focus-visible){background:#eff9f4;border-color:#228464}
 .home-row small{color:#48685b;font-weight:400;text-align:right}

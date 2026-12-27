@@ -2,6 +2,7 @@
 
 /** Keep the normal one-home startup free of extra choices. */
 const DesktopHomesUI=(()=>{
+ const plusIcon='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
  const platforms={homey:'Homey','home-assistant':'Home Assistant',hue:'Philips Hue'};
  let data,loading,switching=false,intent;
  const homeName=()=>data.homes.find(h=>h.id===data.home).name;
@@ -202,35 +203,77 @@ const DesktopHomesUI=(()=>{
    void change({action,type,id,name:input.value.trim(),intent:task});
   };
  }
+ /** Keep installation details selectable as text and put the action in a real Studio button. */
+ function choice(name,detail,run){
+  const label=studioT('Kiezen');
+  const line=document.createElement('div'),info=document.createElement('div');
+  const strong=document.createElement('strong'),small=document.createElement('small');
+  line.className='installation-choice';
+  strong.textContent=name;
+  info.append(strong,small);
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='primary';
+  button.textContent=label;
+  /** Keep the accessible choice in sync after a fresh scan. */
+  function describe(value){
+   small.textContent=value;
+   button.setAttribute('aria-label',[label,name,value].filter(Boolean).join(' · '));
+  }
+  describe(detail);
+  button.onclick=run;
+  line.append(info,button);
+  return {line,button,describe,detail};
+ }
+ /** Align the action with the heading of the list it affects. */
+ function section(body,title,label,run,add=false){
+  const header=document.createElement('div'),heading=document.createElement('h3');
+  header.className='installation-header';
+  heading.textContent=title;
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=label;
+  button.onclick=run;
+  if(add){
+   button.className='primary';
+   button.title=label;
+   button.setAttribute('aria-label',label);
+   button.innerHTML=plusIcon;
+  }
+  header.append(heading,button);
+  body.append(header);
+  return button;
+ }
  /** Show service status independently for each matching connection. */
  function serviceRow(profile,service,run){
   const detail=profile.unavailable?studioT('unavailable'):!service.saved?studioT('Set up'):controllerConnectionStatus({connected:service.online});
-  return row(title(service),[service.name?platforms[service.type]:'',detail].filter(Boolean).join(' · '),run);
+  return choice(title(service),[service.name?platforms[service.type]:'',detail].filter(Boolean).join(' · '),run);
  }
  /** Manage extra installations without adding a setup step to ordinary homes. */
  function manage(){
-  const body=sheet(studioT('Manage home'),homeName(),null);
-  body.append(row(studioT('Rename home'),homeName(),()=>edit('rename-home',null,null,homeName())));
-  const heading=document.createElement('h3');
-  heading.textContent=homeName()+' · '+studioT('Koppelingen');body.append(heading);
+  const body=sheet(studioT('Manage home'),'',null);
+  section(body,homeName(),studioT('Rename home'),()=>edit('rename-home',null,null,homeName()));
+  section(body,studioT('Koppelingen'),studioT('Add installation'),()=>addPlatform('connect',manage),true);
   for(const p of data.profiles)for(const service of p.services){
-   const group=document.createElement('div');group.className='home-service';
-   group.append(serviceRow(p,service,()=>select(p.id,{action:'connect',type:service.type})),
-    row(studioT('Rename'),'',()=>edit('rename',service.type,p.id,title(service))));
-   body.append(group);
+   const {line}=serviceRow(p,service,()=>select(p.id,{action:'connect',type:service.type}));
+   const rename=document.createElement('button');
+   rename.type='button';
+   rename.textContent=studioT('Rename');
+   rename.onclick=()=>edit('rename',service.type,p.id,title(service));
+   line.append(rename);
+   body.append(line);
   }
-  body.append(row(studioT('Add installation'),'+',()=>addPlatform('connect',manage)));
-  if(data.canCancel)body.append(row(studioT('Cancel empty setup'),display(active()),()=>change({action:'cancel-empty'})));
+  if(data.canCancel)section(body,display(active()),studioT('Cancel empty setup'),()=>change({action:'cancel-empty'}));
  }
  /** Choose a platform, reusing an empty first slot or creating an independent one. */
  function addPlatform(action,back){
   const body=sheet(studioT('Add installation'),homeName(),back);
   for(const [type,name] of Object.entries(platforms)){
-   body.append(row(name,'›',()=>{
+   body.append(choice(name,'',()=>{
     const task={type,action},primary=data.profiles[0];
     if(!primary.services.some(s=>s.type===type))return select(primary.id,task);
     edit('add',type,null,'',task,()=>addPlatform(action,back));
-   }));
+   }).line);
   }
  }
  /** Show saved profiles immediately. Discovery can add results even if every saved system is offline. */
@@ -245,23 +288,23 @@ const DesktopHomesUI=(()=>{
   };
   if(type==='desktop'||!matches.length)return use(data.profiles[0]);
   const body=sheet(platforms[type],homeName(),back);
+  const again=()=>route(type,action,back,continueHere,null,panel).catch(error);
+  const add=address=>edit('add',type,null,'',{...task,address},again);
+  section(body,studioT('Koppelingen'),studioT('Add installation'),()=>add(),true);
   const saved=new Map();
   for(const p of matches){
    const service=p.services.find(s=>s.type===type);
-   const button=serviceRow(p,service,()=>use(p));
-   saved.set(p.id,{button,p,detail:button.lastElementChild?.textContent});
-   body.append(button);
+   const {line,...entry}=serviceRow(p,service,()=>use(p));
+   saved.set(p.id,{...entry,p});
+   body.append(line);
   }
-  const again=()=>route(type,action,back,continueHere,null,panel).catch(error);
-  const add=address=>edit('add',type,null,'',{...task,address},again);
-  body.append(row(studioT('Add installation'),'+',()=>add()));
   if(type==='homey')return;
   const hue=type==='hue';
   const results=document.createElement('div'),status=document.createElement('small');
   results.className='home-list';
   status.setAttribute('role','status');
-  const search=row(studioT(hue?'Scan again':'Find Home Assistant'),'›',scan);
-  body.append(search,status,results);
+  const search=section(body,studioT('Local network'),studioT(hue?'Scan again':'Find Home Assistant'),scan);
+  body.append(status,results);
   /** Never associate a saved registration by IP. Only a verified Bridge identity can select an existing profile. */
   async function scan(){
    if(search.disabled)return;
@@ -274,13 +317,13 @@ const DesktopHomesUI=(()=>{
     status.textContent=found.length?'':studioT(hue?'No Hue Bridge found. Check its power and network, then scan again or enter its IP address.':'No Home Assistant found. Enter the address manually.');
     if(hue)for(const entry of saved.values()){
      const match=found.find(item=>item.profile===entry.p.id);
-     const {button,p,detail}=entry;
-     button.lastElementChild.textContent=match?match.name+' · '+match.address:detail;
+     const {button,p,describe,detail}=entry;
+     describe(match?match.name+' · '+match.address:detail);
      button.onclick=()=>use(p,match?.address);
     }
     for(const item of found){
      if(hue&&saved.has(item.profile))continue;
-     const button=row(item.name||platforms[type],item.address||item.url,async()=>{
+     const {line,button}=choice(item.name||platforms[type],item.address||item.url,async()=>{
       button.disabled=true;
       try{
        if(item.requiresConfirmation&&!await api('POST','/ha/discover/verify',{url:item.url}))
@@ -289,7 +332,7 @@ const DesktopHomesUI=(()=>{
       }catch(reason){if(body.isConnected)status.textContent=studioError(reason.message);}
       finally{button.disabled=false;}
      });
-     results.append(button);
+     results.append(line);
     }
    }catch(reason){status.textContent=studioError(reason.message);}
    finally{search.disabled=false;}
@@ -337,7 +380,7 @@ const DesktopHomesUI=(()=>{
    button.onclick=run;
    return button;
   }
-  const add=control('Add home','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>',()=>edit('home'));
+  const add=control('Add home',plusIcon,()=>edit('home'));
   add.className='primary';
   const settings=control('Manage home',pageGear(),()=>void read().then(manage).catch(error));
   group.append(selectHome,add,settings);

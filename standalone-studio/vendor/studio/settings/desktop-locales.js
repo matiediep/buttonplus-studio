@@ -2,6 +2,7 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Local network": {"nl":"Lokaal netwerk","de":"Lokales Netzwerk","es":"Red local","fr":"Réseau local"},
   "Loading home…": {"nl":"Woning laden…","de":"Wohnung wird geladen…","es":"Cargando vivienda…","fr":"Chargement du logement…"},
   "Home": {"nl":"Woning","de":"Wohnung","es":"Vivienda","fr":"Logement"},
   "Manage home": {"nl":"Woning beheren","de":"Wohnung verwalten","es":"Gestionar vivienda","fr":"Gérer le logement"},
