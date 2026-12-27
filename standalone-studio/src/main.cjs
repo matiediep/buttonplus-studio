@@ -194,15 +194,12 @@ else {
         throw new Error('Wait for the current panel operation to finish.');
       changingHome=true;
       try{
-        const intent=body.intent;
-        if(intent&&(!['panel','usb','connect'].includes(intent.action)||
-          !['homey','home-assistant','hue','desktop'].includes(intent.type)||
-          intent.action==='panel'&&(typeof intent.id!=='string'||intent.id.length>120)))throw new Error('Invalid home action.');
+        const intent=require('./features/homes/SetupIntent.cjs').setupIntent(body.intent,homes,body);
         if(!['rename','rename-home'].includes(body.action))await nativeUsb.disconnect();
         const changed=await sessions.change(body);
         if(!changed)return {...homes.overview(sessions.sessions),canCancel:sessions.canCancel};
         runtime=sessions.current;
-        pendingEditor=intent?{action:intent.action,type:intent.type,id:intent.id}:null;
+        pendingEditor=intent;
         homeAssistantUsbSetup=installedHomeAssistantOrigin=pendingUsbSetup=undefined;
         usb=new UsbInstaller(runtime.directory,{vendorRelease:id=>vendorFirmware.get(id)});
         mcp?.close();mcp=designs=undefined;

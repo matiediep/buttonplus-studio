@@ -2,6 +2,7 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Pairing can replace the current panel controller.": {"nl":"Door te koppelen kun je de huidige paneelbeheerder vervangen.","fr":"L’association peut remplacer le contrôleur actuel du panneau.","de":"Die Kopplung kann die aktuelle Steuerung des Panels ersetzen.","es":"El enlace puede sustituir al controlador actual del panel."},
   "Cancel empty setup": {"nl":"Lege installatie annuleren","de":"Leere Einrichtung abbrechen","es":"Cancelar configuración vacía"},
   "Open the current home again.": {"nl": "Open de huidige woning opnieuw.", "de": "Öffne die aktuelle Wohnung erneut.", "es": "Vuelve a abrir la vivienda actual."},
   "This installation is already saved. Select it under My home.": {"nl": "Deze installatie is al opgeslagen. Kies haar in het woningmenu.", "de": "Diese Installation ist bereits gespeichert. Wähle sie im Wohnungsmenü.", "es": "Esta instalación ya está guardada. Elígela en el menú de viviendas."},

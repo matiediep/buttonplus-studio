@@ -292,6 +292,8 @@ class Runtime {
     return this.data.starterHome;
   }
   async dispatchRequest(method,route,body) {
+    if(method==='POST'&&route==='/desktop/pair-controller')
+      return require('./features/panel-connection/PairController.cjs').pairController(this,body);
     if(method==='POST'&&route==='/desktop/pair'&&body.weather)return this.#starterWeather(body.weather);
     if(method==='GET'&&route==='/desktop/firmware/bundled')return {version:bundledFirmware().version};
     if(method==='GET'&&route==='/desktop/firmware/bundled/file')return Uint8Array.from(bundledFirmware().file);

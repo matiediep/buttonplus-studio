@@ -376,6 +376,11 @@ document.addEventListener('click',async event=>{
    }
   }
   desktopRememberPlatform(button);
+  if(desktopPlatformOrigin&&typeof DesktopHomesUI!=='undefined'){
+   event.preventDefault();event.stopImmediatePropagation();
+   clearTimeout(desktopScanTimer);desktopScanId='';
+   return DesktopHomesUI.pair(button);
+  }
  }
  if(button.hasAttribute('data-platform-back')&&desktopReturnToPlatforms()){
   event.preventDefault();event.stopImmediatePropagation();return;
@@ -388,6 +393,8 @@ document.addEventListener('click',async event=>{
   }
   if(action==='desktop-hue-search')return desktopSearchHue();
   if(action==='desktop-hue-retry')return desktopWaitForHue($('#hue-address'));
+  if((action==='desktop-hue-manage'||action==='desktop-hue')&&typeof DesktopHomesUI!=='undefined')
+   return DesktopHomesUI.bridges(action==='desktop-hue-manage');
   return desktopHueDialog(action);
  }
  if(action==='close'||action==='desktop-pair-back')desktopStopHueWait();
@@ -505,8 +512,8 @@ studioPoll(()=>{
  if(desktopHueState?.linked&&!$('#modal').open)void desktopCheckHue().catch(()=>{});
 },60000);
 
-/** Opens Bridge settings and searches only when this computer has no saved registration. */
-async function desktopHueDialog(action){
+/** Check the selected registration or start pairing the Bridge chosen during discovery. */
+async function desktopHueDialog(action,address){
  const forget=action==='desktop-hue-forget';
  const back=action==='desktop-hue-manage'?'close':'desktop-pair-back';
  modal('Philips Hue Bridge','',desktopConnectionNotice('hue-progress',studioT("Checking Hue Bridge…")));
@@ -514,6 +521,11 @@ async function desktopHueDialog(action){
  let status,message='';
  try{
   status=forget?desktopSetHueState(await api('POST','/desktop/hue/disconnect')):await desktopCheckHue();
+  if(!progress.isConnected||!$('#modal').open)return;
+  if(address&&status.linked&&status.address!==address){
+   status=null;
+   status=desktopSetHueState(await api('POST','/desktop/hue/relocate',{address}));
+  }
  }catch(error){message=studioError(error.message);}
  if(!progress.isConnected||!$('#modal').open)return;
  if(!status||status.linked)return desktopHueStatus(status,message,action==='desktop-hue-manage');
@@ -535,6 +547,7 @@ async function desktopHueDialog(action){
   </div>`,
   `${desktopConnectionNotice('hue-message')}<button data-action="${back}" data-platform-back>${studioT("Back")}</button>
    <button class="primary" data-action="desktop-hue-retry" hidden>${studioT("Try again")}</button>`);
+ if(address)$('#hue-address').value=address;
  await desktopSearchHue();
 }
 

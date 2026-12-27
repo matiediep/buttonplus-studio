@@ -80,7 +80,7 @@ function chooseDesktopUsbController(candidate,focus){
 }
 
 /** Continue in the installation selected for this USB panel. */
-async function startDesktopUsbChoice(target,candidate,grid){
+async function startDesktopUsbChoice(target,candidate,grid,address){
   if(target==='desktop'||target==='homey'&&configuration?.homeyConnection?.connected)
    return desktopUsbDialog(candidate,'install',target);
   let assistant;
@@ -94,8 +94,11 @@ async function startDesktopUsbChoice(target,candidate,grid){
   desktopPlatformOrigin={dialog,candidate,usbTarget:target};
   dialog.addEventListener('close',desktopClearPlatformOrigin);
   if(target==='homey')showDesktopHomeyConnection();
-  else if(target==='hue')await desktopHueDialog('desktop-hue');
-  else showHomeAssistantConnection(assistant);
+  else if(target==='hue')await desktopHueDialog('desktop-hue',address);
+  else{
+   showHomeAssistantConnection(assistant);
+   if(address)$('#controller-ha-url').value=address;
+  }
 }
 
 /** Resume only the USB path that opened this connection dialog. */

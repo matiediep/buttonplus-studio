@@ -96,7 +96,7 @@ function showInheritedHomeAssistant({connected}){
  modal(studioT('Home Assistant via Homey'),controllerConnectionStatus({connected}),
   `<p>${esc(studioT('Open je Home Assistant-panelen onder Panelen in Studio Desktop.'))}</p>`,
   (desktopPlatformOrigin?`<button type="button" data-action="close" data-platform-back>${studioT("Back")}</button>`:controllerConnectionButton('close','Sluiten'))+controllerConnectionButton('controller-ha-inherited-refresh','Status controleren')+
-   (!connected?controllerConnectionButton('controller-ha-reconnect','Connect to Home Assistant…',true):''));
+   controllerConnectionButton('controller-ha-reconnect','Connect to Home Assistant…',true));
 }
 /** Keeps the return route on the connection form, including after a refresh. */
 function showHomeAssistantConnection({url='',connected}){
@@ -212,6 +212,7 @@ document.addEventListener('click',async event=>{
    const message=studioT(homeAssistantStatus.connected?"Connected to Home Assistant":"Home Assistant connection failed.");
    if(visible()&&action!=='controller-ha-disconnect'){
     if(homeAssistantStatus.connected&&homeAssistantStatus.url&&typeof resumeDesktopUsb==='function'&&resumeDesktopUsb('home-assistant'))return;
+    if(homeAssistantStatus.connected&&homeAssistantStatus.url&&typeof DesktopHomesUI!=='undefined'&&DesktopHomesUI.confirmPanel('home-assistant'))return;
     if(connecting&&homeAssistantStatus.connected){
      showHomeAssistantConnection(homeAssistantStatus);
      desktopConnectionFeedback($('#controller-ha-result'),message,'success');
@@ -312,6 +313,7 @@ async function connectDesktopHomey(button){
  adoptHomey(result.editor);
  void refreshHomeAssistant();
  if(typeof resumeDesktopUsb==='function'&&resumeDesktopUsb('homey'))return;
+ if(typeof DesktopHomesUI!=='undefined'&&DesktopHomesUI.confirmPanel('homey'))return;
  if(result.downloadOnly)return modal('Homey','',desktopConnectionNotice('homey-result',message,'success'),controllerConnectionButton('close','Sluiten',true));
  return selectHomeySetupPanel(result.panels);
 }

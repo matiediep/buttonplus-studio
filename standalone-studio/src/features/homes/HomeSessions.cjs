@@ -25,7 +25,7 @@ class HomeSessions{
  static blocksSwitch(method,route,body){
   if(method!=='POST')return false;
   if(route==='/studio/firmware/releases')return body?.action!=='state';
-  return !['/desktop/ha/refresh','/studio/live/values','/studio/live/artwork','/studio/mqtt/preview',
+  return !['/ha/discover','/ha/discover/verify','/desktop/ha/refresh','/studio/live/values','/studio/live/artwork','/studio/mqtt/preview',
    '/studio/editor/devices','/desktop/ha/panel-values','/desktop/ha/panel-artwork'].includes(route);
  }
  /** Keep switching and shutdown outside firmware, USB and pairing operations. */
@@ -50,6 +50,8 @@ class HomeSessions{
     remember('hue',registration.id);
    }
    runtime.identifyInstallation=remember;
+   // Only the active home's opaque profile ID can accompany an authenticated discovery result.
+   runtime.bridgeProfile=bridge=>this.homes.locate(id).home.profiles.find(p=>p.identities.hue===bridge)?.id;
    await runtime.start();
    return runtime;
   }catch(error){await runtime.close().catch(()=>{});throw error;}

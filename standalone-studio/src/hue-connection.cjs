@@ -65,7 +65,7 @@ async function discoverBridges(connection){
    if(privateAddress(address))addresses.add(address);
    if(addresses.size===12)break;
   }
-  if(addresses.size||known.length)break;
+  if(addresses.size)break;
  }
  for(const address of known){
   if(addresses.size===12)break;
@@ -81,7 +81,8 @@ async function discoverBridges(connection){
  for(const {value} of checks){
   if(!value||bridges.has(value.id))continue;
   const {id,...display}=value;
-  bridges.set(id,display);
+  const profile=connection.runtime.bridgeProfile?.(id);
+  bridges.set(id,profile?{...display,profile}:display);
  }
  // Retain only verified address hints, never a result or a credential.
  for(const {address} of bridges.values()){
@@ -323,6 +324,21 @@ class HueConnection {
   if(value)data.hueConnection=value;else delete data.hueConnection;
   try{this.runtime.persist();}catch(error){data.hueConnection=previous;throw error;}
  }
+ /** Accept a changed LAN address only after the pinned certificate and authenticated Bridge agree. */
+ async #relocate(stored,address){
+  if(!stored||!privateAddress(address)||this.runtime.operationBusy||this.pendingAction)throw new Error('Hue Bridge unavailable');
+  if(address===stored.address)return this.#status(stored);
+  const registration=JSON.parse(await this.secrets.decrypt(stored.secret));
+  if(registration.address!==stored.address||!/^[a-f0-9]{16}$/.test(registration.id))throw new Error('Hue Bridge unavailable');
+  const {id,result}=await this.request(address,registration);
+  if(id!==registration.id||result.errors?.length||!result.data?.some(item=>item.bridge_id?.toLowerCase()===id))
+   throw new Error('Hue Bridge unavailable');
+  const secret=await this.secrets.encrypt(JSON.stringify({...registration,address}));
+  if(!secret||stored!==this.runtime.data.hueConnection||this.runtime.operationBusy||this.pendingAction)throw new Error('Hue Bridge unavailable');
+  this.save({...stored,address,secret});
+  this.runtime.bridgeOnline=true;
+  return {linked:true,connected:true,address};
+ }
  /** Serializes checks and changes and exposes only display state. */
  async run(method,route,address){
   if(method==='GET'&&route==='/desktop/hue/discover'){
@@ -335,6 +351,7 @@ class HueConnection {
   this.busy=true;
   try{
    const stored=this.runtime.data.hueConnection;
+   if(method==='POST'&&route==='/desktop/hue/relocate')return await this.#relocate(stored,address);
    if(method==='POST'&&route==='/desktop/hue/disconnect'){
     if(this.runtime.operationBusy||this.pendingAction)throw new Error('Hue Bridge busy');
     if(stored)this.save(null);

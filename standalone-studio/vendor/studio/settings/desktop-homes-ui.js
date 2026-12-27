@@ -13,7 +13,7 @@ const DesktopHomesUI=(()=>{
  async function read(){
   loading??=window.desktopStudio.request('GET','/desktop/homes').then(result=>{
    data=result;
-   if(result.intent)intent=result.intent;
+   if(result.intent){intent=result.intent;delete result.intent;}
    return result;
   }).finally(()=>{loading=null;});
   return loading;
@@ -55,13 +55,86 @@ const DesktopHomesUI=(()=>{
    if(!target)throw new Error('Paneel niet gevonden.');
    return openSharedPanel(target,'desktop');
   }
+  if(task.action==='pair'){
+   const {panel}=task;
+   modal(studioT('Read panel'),'',desktopConnectionNotice('desktop-reading',studioT('Checking panel…')));
+   const progress=$('#desktop-reading');
+   let checked;
+   try{checked=await api('POST','/desktop/inspect',{address:panel.address});}
+   catch(reason){if(progress.isConnected)desktopConnectionFeedback(progress,studioError(reason.message),'error');return;}
+   if(!progress.isConnected||!$('#modal').open)return;
+   if(checked.id!==panel.id||checked.mac?.toLowerCase()!==panel.mac.toLowerCase()||checked.kind!=='studio')
+    return desktopConnectionFeedback(progress,studioT('Panel identity changed. Scan again.'),'error');
+   desktopNetwork=panel.network;
+   desktopCandidates=[checked];
+   const dialog=$('#modal');
+   desktopPlatformOrigin={dialog,index:0,candidate:checked,code:panel.code,action:actions[task.type]};
+   dialog.addEventListener('close',desktopClearPlatformOrigin);
+   if(task.type==='hue'&&checked.controller?.kind!=='desktop'&&(!panel.code||checked.pairingReady===false))
+    return desktopReturnToPlatforms();
+  }
   if(task.action==='usb'){
    chooseDesktopUsbController(null);
-   return startDesktopUsbChoice(task.type,null,$('.usb-choices'));
+   return startDesktopUsbChoice(task.type,null,$('.usb-choices'),task.address);
   }
-  if(task.type==='homey')return showDesktopHomeyConnection();
-  if(task.type==='hue')return desktopHueDialog('desktop-hue-manage');
-  if(task.type==='home-assistant')return showHomeAssistantConnection(await api('GET','/desktop/ha/link'));
+  return connect(task);
+ }
+ const actions={homey:'controller-connect','home-assistant':'controller-ha-link',hue:'desktop-hue'};
+ /** Confirm only the inspected network panel after selecting or authorising its controller. */
+ function confirmPanel(type){
+  const origin=desktopPlatformOrigin;
+  if(!origin?.candidate||origin.usbTarget||!origin.dialog.open||origin.action!==actions[type])return false;
+  const {candidate,code}=origin;
+  if(candidate.controller?.kind!=='unknown')return false;
+  const service=active().services.find(s=>s.type===type);
+  const name=service?.name||platforms[type];
+  modal(studioT('Add panel'),name+' · '+candidate.name+' · '+candidate.address,
+   '<p>'+esc(studioT('Pairing can replace the current panel controller.'))+'</p>'+
+   '<label class="field"><span>'+esc(studioT('Installatiecode op het paneel'))+'</span><input id="installation-code" required autocomplete="off" maxlength="5" pattern="[a-zA-Z0-9]{5}"></label>'+
+   '<p id="home-feedback" role="status"></p>',
+   '<button data-action="close" data-platform-back>'+studioT('Back')+'</button><button id="installation-confirm" class="primary">'+studioT('Connect')+'</button>');
+  const field=$('#installation-code'),button=$('#installation-confirm'),output=$('#home-feedback');
+  field.value=code||'';
+  button.onclick=async()=>{
+   if(!field.reportValidity()||desktopPairBusy)return;
+   button.disabled=desktopPairBusy=true;
+   output.textContent=studioT('Pairing and checking panel…');
+   try{
+    const {id,mac,address}=candidate;
+    const result=await api('POST','/desktop/pair-controller',{type,id,address,mac:mac.toLowerCase(),code:field.value,confirm:true});
+    if(!button.isConnected||!origin.dialog.open)return;
+    if(result.confirmationRequired){
+     modal(studioT('Add a panel to Homey'),name,
+      '<p>'+esc(studioT('Open Devices in Homey, choose Add device and select Button+ Studio.'))+'</p>'+
+      '<p>'+studioT('Choose ⟦0⟧ in Homey. Then return here to continue.',{0:esc('Button+ '+id+' · Button+ Studio Desktop')})+'</p>',
+      '<button data-action="close">'+studioT('Close')+'</button>');
+    }else{
+     origin.dialog.close();
+     if(type==='home-assistant')await refreshHomeAssistant();
+     await boot();
+    }
+   }catch(reason){if(output.isConnected)output.textContent=studioError(reason.message);else error(reason);}
+   finally{button.disabled=desktopPairBusy=false;}
+  };
+  return true;
+ }
+ /** Reuse the selected controller without entering a second grant or transferring unrelated panels. */
+ async function connect({type,action,address}){
+  const origin=desktopPlatformOrigin;
+  if(type==='homey'){
+   if(action!=='pair'||!configuration?.homeyConnection)return showDesktopHomeyConnection();
+   if(confirmPanel(type))return;
+   const panels=await api('GET','/desktop/homey/sync-panels');
+   if(origin!==desktopPlatformOrigin||!origin?.dialog.open)return;
+   const matching=panels.filter(p=>p.id.replace(/^btn_/,'')===origin.candidate.id);
+   return selectHomeySetupPanel(matching);
+  }
+  if(type==='hue')return desktopHueDialog(action==='connect'?'desktop-hue-manage':'desktop-hue',address);
+  const status=await api('GET','/desktop/ha/link');
+  if(origin!==desktopPlatformOrigin||origin&&!origin.dialog.open)return;
+  if(action==='pair'&&status.url&&confirmPanel(type))return;
+  showHomeAssistantConnection(status);
+  if(address)$('#controller-ha-url').value=address;
  }
  /** Keep an active editor when possible, otherwise let main replace the complete context. */
  function select(id,task){
@@ -135,25 +208,85 @@ const DesktopHomesUI=(()=>{
    }));
   }
  }
- /** Choose only when there are multiple installations of the requested type. */
- async function route(type,action,back,continueHere,origin){
+ /** Show saved profiles immediately. Discovery can add results even if every saved system is offline. */
+ async function route(type,action,back,continueHere,origin,panel){
   await read();
   if(origin&&(!origin.isConnected||!$('#modal').open))return;
   const matches=data.profiles.filter(p=>p.services.some(s=>s.type===type));
-  const task={type,action};
-  const use=p=>p.id===data.selected?continueHere():select(p.id,task);
-  if(matches.length<2)return use(matches[0]||data.profiles[0]);
+  const task={type,action,...(panel?{panel}:{})};
+  const use=async(p,address)=>{
+   try{return await (p.id===data.selected?continueHere(address):select(p.id,{...task,address}));}
+   catch(reason){error(reason);}
+  };
+  if(type==='desktop'||!matches.length)return use(data.profiles[0]);
   const body=sheet(platforms[type],homeName(),back);
+  const saved=new Map();
   for(const p of matches){
    const service=p.services.find(s=>s.type===type);
-   body.append(serviceRow(p,service,()=>use(p)));
+   const button=serviceRow(p,service,()=>use(p));
+   saved.set(p.id,{button,p,detail:button.lastElementChild?.textContent});
+   body.append(button);
   }
-  body.append(row(studioT('Add installation'),'+',()=>edit('add',type,null,'',task,back)));
+  const again=()=>route(type,action,back,continueHere,null,panel).catch(error);
+  const add=address=>edit('add',type,null,'',{...task,address},again);
+  body.append(row(studioT('Add installation'),'+',()=>add()));
+  if(type==='homey')return;
+  const hue=type==='hue';
+  const results=document.createElement('div'),status=document.createElement('small');
+  results.className='home-list';
+  status.setAttribute('role','status');
+  const search=row(studioT(hue?'Scan again':'Find Home Assistant'),'›',scan);
+  body.append(search,status,results);
+  /** Never associate a saved registration by IP. Only a verified Bridge identity can select an existing profile. */
+  async function scan(){
+   if(search.disabled)return;
+   search.disabled=true;
+   results.replaceChildren();
+   status.textContent=studioT(hue?'Searching for Hue Bridges…':'Searching for Home Assistant…');
+   try{
+    const found=await api(hue?'GET':'POST',hue?'/desktop/hue/discover':'/ha/discover');
+    if(!body.isConnected||!$('#modal').open)return;
+    status.textContent=found.length?'':studioT(hue?'No Hue Bridge found. Check its power and network, then scan again or enter its IP address.':'No Home Assistant found. Enter the address manually.');
+    if(hue)for(const entry of saved.values()){
+     const match=found.find(item=>item.profile===entry.p.id);
+     const {button,p,detail}=entry;
+     button.lastElementChild.textContent=match?match.name+' · '+match.address:detail;
+     button.onclick=()=>use(p,match?.address);
+    }
+    for(const item of found){
+     if(hue&&saved.has(item.profile))continue;
+     const button=row(item.name||platforms[type],item.address||item.url,async()=>{
+      button.disabled=true;
+      try{
+       if(item.requiresConfirmation&&!await api('POST','/ha/discover/verify',{url:item.url}))
+        throw new Error('Could not verify this HTTPS address. Choose another or enter it manually.');
+       if(button.isConnected&&body.isConnected&&$('#modal').open)add(hue?item.address:item.url);
+      }catch(reason){if(body.isConnected)status.textContent=studioError(reason.message);}
+      finally{button.disabled=false;}
+     });
+     results.append(button);
+    }
+   }catch(reason){status.textContent=studioError(reason.message);}
+   finally{search.disabled=false;}
+  }
+  if(hue)await scan();
+ }
+ /** Route a network panel through the same chooser as USB, keeping its code only for this handoff. */
+ function pair(button){
+  const type=Object.keys(actions).find(key=>actions[key]===button.dataset.action);
+  const {candidate,code}=desktopPlatformOrigin;
+  const panel={id:candidate.id,mac:candidate.mac,address:candidate.address,network:desktopNetwork,code};
+  return route(type,'pair',desktopReturnToPlatforms,address=>connect({type,action:'pair',address}),button,panel).catch(error);
  }
  /** Keep the existing USB selection and route only the installation choice. */
  function usb(type,candidate,grid){
   const back=()=>chooseDesktopUsbController(candidate,type);
-  return route(type,'usb',back,()=>startDesktopUsbChoice(type,candidate,$('#modal .home-list')||grid),grid).catch(error);
+  return route(type,'usb',back,address=>startDesktopUsbChoice(type,candidate,$('#modal .home-list')||grid,address),grid).catch(error);
+ }
+ /** Offer new Bridges from the sidebar and the Add panel shortcut as well. */
+ function bridges(managing){
+  const back=managing?manage:()=>openDesktopPairing();
+  return route('hue','connect',back,address=>desktopHueDialog(managing?'desktop-hue-manage':'desktop-hue',address)).catch(error);
  }
  /** Keep additional panels actionable even if their controller has gone offline. */
  function decorate(){
@@ -211,7 +344,7 @@ const DesktopHomesUI=(()=>{
       other?controllerConnectionStatus({connected:other.online}):studioT('Set up');
     }
     shortcut.removeAttribute('data-action');
-    shortcut.onclick=()=>void route(type,'connect',manage,()=>resume({action:'connect',type})).catch(error);
+    shortcut.onclick=()=>void route(type,'connect',manage,address=>resume({action:'connect',type,address})).catch(error);
    }
   }
   if(intent){
@@ -223,5 +356,5 @@ const DesktopHomesUI=(()=>{
  function refresh(){return read().then(decorate).catch(error);}
  studioPoll(()=>{if(view==='panels'&&data?.profiles.length>1)void refresh();},15000);
  window.addEventListener('load',()=>void refresh(),{once:true});
- return {decorate,usb,refresh,addUsb:candidate=>addPlatform('usb',()=>chooseDesktopUsbController(candidate))};
+ return {decorate,usb,pair,bridges,confirmPanel,refresh,addUsb:candidate=>addPlatform('usb',()=>chooseDesktopUsbController(candidate))};
 })();

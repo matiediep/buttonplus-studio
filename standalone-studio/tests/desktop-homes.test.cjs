@@ -219,5 +219,8 @@ test('USB installation choices stay inside the dialog even with another list beh
  assert.deepEqual(calls,[['homey',panel]]);
  data.profiles=[profiles[1]];
  await ui.usb('homey',panel,grid);
+ assert.equal(calls.length,1);
+ assert.deepEqual(dialog.slice(-2).map(row=>row.name),['second','Add installation']);
+ dialog.at(-2).onclick();
  assert.equal(calls.length,2);
 });
