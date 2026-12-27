@@ -52,7 +52,12 @@
 .ha-address-actions input{min-width:0}
 .ha-address-field [role="status"]{margin:6px 0 0}
 .ha-address-field [data-ha-results]:not([hidden]){margin-top:8px}
-/* The shared field and button rules must never reveal an empty Wi-Fi selector. */
+/* Keep the selected SSID and keyboard focus visible as new results arrive. */
+#modal .desktop-wifi-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#modal #desktop-usb-wifi-networks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;max-height:168px;overflow:auto;padding:3px}
+#modal #desktop-usb-wifi-networks button{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;min-height:40px;padding:8px 12px}
+#modal #desktop-usb-wifi-networks button[aria-pressed=true]{border-color:var(--green);background:#edf6f1;color:var(--green)}
+#modal #desktop-usb-wifi-networks button[aria-pressed=true]::after{content:"✓";margin-inline-start:auto}
 #modal :is(#desktop-usb-wifi-choice,#desktop-usb-wifi-rescan,#desktop-usb-location,#desktop-usb-wifi-status)[hidden]{display:none}
 #modal #desktop-usb-location{margin-block:12px}
 #modal #desktop-usb-location p{margin:6px 0 10px}

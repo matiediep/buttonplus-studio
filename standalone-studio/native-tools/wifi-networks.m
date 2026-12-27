@@ -47,22 +47,24 @@ typedef struct {
     char *result;
 } WifiScan;
 
+// Keep names from every band, distinguishing networks seen on 2.4 GHz for automatic selection.
 static void scanNetworks(napi_env env, void *data) {
     WifiScan *scan = data;
     @autoreleasepool {
         NSMutableArray<NSString *> *nearby = [NSMutableArray array];
+        NSMutableArray<NSString *> *other = [NSMutableArray array];
         NSMutableArray<NSString *> *current = [NSMutableArray array];
         for (CWInterface *interface in [[CWWiFiClient sharedWiFiClient] interfaces]) {
             if (!interface.powerOn) continue;
             NSString *connected = interface.ssid;
             if (connected) [current addObject:connected];
             for (CWNetwork *network in [interface scanForNetworksWithSSID:nil error:NULL]) {
-                if (network.wlanChannel.channelBand != kCWChannelBand2GHz) continue;
+                NSMutableArray *names = network.wlanChannel.channelBand == kCWChannelBand2GHz ? nearby : other;
                 NSString *name = network.ssid;
-                if (name.length) [nearby addObject:name];
+                if (name.length) [names addObject:name];
             }
         }
-        NSDictionary *names = @{@"nearby": nearby, @"current": current};
+        NSDictionary *names = @{@"nearby": nearby, @"other": other, @"current": current};
         NSData *json = [NSJSONSerialization dataWithJSONObject:names options:0 error:NULL];
         NSString *text = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
         if (text) scan->result = strdup(text.UTF8String);

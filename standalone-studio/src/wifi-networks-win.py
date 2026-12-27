@@ -1,4 +1,4 @@
-"""Read 2.4 GHz SSIDs from the Windows WLAN API. Return only network names."""
+"""Read visible SSIDs from the Windows WLAN API. Return only network names."""
 
 import ctypes as c
 from ctypes import wintypes as w
@@ -132,7 +132,8 @@ def get_current(api, handle, interface):
         api.WlanFreeMemory(pointer)
 
 
-def get_nearby(api, handle, interface):
+def get_nearby(api, handle, interface, other):
+    """Keep 2.4 GHz candidates separate from names that require an explicit choice."""
     any_bss_type = 3  # dot11_BSS_type_any
     pointer = c.c_void_p()
     status = api.WlanGetNetworkBssList(handle, c.byref(interface), None, any_bss_type, 0,
@@ -146,23 +147,30 @@ def get_nearby(api, handle, interface):
         if AccessPointList.items.offset + header.count * c.sizeof(AccessPoint) > header.size:
             return []
         items = (AccessPoint * header.count).from_address(pointer.value + AccessPointList.items.offset)
-        names = [item.ssid.name() for item in items if 2400000 <= item.frequency < 2500000]
-        return [name for name in names if name]
+        names = []
+        for item in items:
+            name = item.ssid.name()
+            if name:
+                (names if 2400000 <= item.frequency < 2500000 else other).append(name)
+        return names
     finally:
         api.WlanFreeMemory(pointer)
 
 
 def read_networks():
+    """Read the current SSID even when the radio scan times out."""
     api = c.WinDLL("wlanapi.dll", winmode=0x800)  # LOAD_LIBRARY_SEARCH_SYSTEM32
     handle = w.HANDLE()
     version = w.DWORD()
     if api.WlanOpenHandle(2, None, c.byref(version), c.byref(handle)) != 0:
         return {"current": [], "nearby": []}
     try:
-        interfaces = scan_interfaces(api, handle, get_interfaces(api, handle))
+        interfaces = get_interfaces(api, handle)
         current = [get_current(api, handle, interface) for interface in interfaces]
-        nearby = [name for interface in interfaces for name in get_nearby(api, handle, interface)]
-        return {"current": current, "nearby": nearby}
+        other = []
+        scanned = scan_interfaces(api, handle, interfaces)
+        nearby = [name for interface in scanned for name in get_nearby(api, handle, interface, other)]
+        return {"current": current, "nearby": nearby, "other": other}
     except PermissionError:
         return {"current": [], "nearby": [], "locationRequired": True}
     finally:

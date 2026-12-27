@@ -10,7 +10,6 @@ const {promisify}=require('node:util');
 
 const run=promisify(execFile);
 const isSsid=name=>typeof name==='string'&&name.length>0&&Buffer.byteLength(name)<=32&&!/[\0\r\n]/.test(name);
-const sortedNames=names=>[...new Set(names.filter(isSsid))].sort((a,b)=>a.localeCompare(b));
 
 let macWifi;
 function macWifiModule(packaged){
@@ -55,23 +54,29 @@ async function readNetworks(packaged){
  return {};
 }
 
+/** List every SSID, but only suggest a connected network automatically if seen on 2.4 GHz. */
 async function listWifiNetworks(packaged){
  const read=readNetworks(packaged).catch(()=>({}));
- const {nearby=[],current=[],locationRequired=false}=await read;
- const networks=sortedNames(nearby);
- const connected=current.find(name=>networks.includes(name))||'';
- if(connected){networks.splice(networks.indexOf(connected),1);networks.unshift(connected);}
+ const {nearby=[],other=[],current=[],locationRequired=false}=await read;
+ const active=current.filter(isSsid);
+ const connected=active.find(name=>nearby.includes(name))||'';
+ const names=new Set([...nearby,...other].filter(isSsid));
+ const first=new Set(active);
+ for(const name of first)names.delete(name);
+ const networks=[...first,...[...names].sort((a,b)=>a.localeCompare(b))];
  return {networks,connected,locationRequired};
 }
 
+/** Share pending scans and reuse only recent results from startup or the active wizard. */
 function createWifiScanner(packaged){
- let pending,cached;
+ let pending,cached,expires=0;
  return function scanWifiNetworks(refresh=false){
   if(pending)return pending;
-  if(!refresh&&cached?.networks.length&&
+  if(!refresh&&Date.now()<expires&&cached?.networks.length&&
      (process.platform!=='darwin'||macWifiModule(packaged).authorization()==='authorized'))return Promise.resolve(cached);
   pending=listWifiNetworks(packaged).then(result=>{
    cached=result;
+   expires=Date.now()+120000;
    return result;
   }).finally(()=>{pending=null;});
   return pending;

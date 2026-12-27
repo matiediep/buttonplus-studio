@@ -140,9 +140,14 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
    <legend>${studioT("After the firmware starts")}</legend>
    <label class="toggleline"><input type="checkbox" id="desktop-usb-wifi"> ${studioT("Set up Wi-Fi over USB")}</label>
    <div id="desktop-usb-wifi-details" hidden>
-    <label class="field" id="desktop-usb-wifi-choice" hidden><span>${studioT("Nearby Wi-Fi networks")}</span><select id="desktop-usb-wifi-networks"><option value="">${studioT("Choose a Wi-Fi network")}</option></select></label>
-    <button type="button" id="desktop-usb-wifi-rescan">${studioT("Scan again for Wi-Fi networks")}</button>
+    <div class="desktop-wifi-heading"><strong id="desktop-usb-wifi-title">${studioT("Nearby Wi-Fi networks")}</strong>
+     <button type="button" class="quiet" id="desktop-usb-wifi-rescan">${studioT("Scan again for Wi-Fi networks")}</button>
+    </div>
     <p id="desktop-usb-wifi-status" class="configuration-hint" role="status" hidden></p>
+    <div id="desktop-usb-wifi-choice" hidden>
+     <div id="desktop-usb-wifi-networks" role="group" aria-labelledby="desktop-usb-wifi-title"></div>
+     <p class="configuration-hint">${studioT("Choose a network that supports 2.4 GHz. Other networks are also listed.")}</p>
+    </div>
     <label class="field"><span>${studioT("2.4 GHz network name (SSID)")}</span><input id="desktop-usb-wifi-ssid" type="text" autocomplete="off" spellcheck="false"></label>
     <div class="field">
      <label for="desktop-usb-wifi-password"><span>${studioT("Wi-Fi password")}</span></label>
@@ -214,43 +219,76 @@ function stopDesktopWifiRetry(){
  clearTimeout(desktopWifiRetry);
  window.removeEventListener('focus',retryDesktopWifiPermission);
 }
-/** Render only usable choices. Keep the access hint stable during retries and preserve manual input. */
-async function loadDesktopUsbWifiNetworks(refresh=false){
- const warning=$('#desktop-usb-location');
- const retry=$('#desktop-usb-wifi-rescan');
+/** Synchronize the highlighted network with a typed or clicked SSID. */
+function markDesktopWifiName(value){
+ for(const button of $('#desktop-usb-wifi-networks').children)
+  button.setAttribute('aria-pressed',String(button.value===value));
+}
+/** Append only newly seen names so focus, scroll position and earlier results survive each scan. */
+function appendDesktopWifiNames(networks,connected){
+ const list=$('#desktop-usb-wifi-networks'),input=$('#desktop-usb-wifi-ssid');
+ const known=new Set(Array.from(list.children,button=>button.value));
+ if(connected&&!input.value&&!input.dataset.edited){
+  input.value=connected;
+  markDesktopWifiName(connected);
+ }
+ for(const name of networks){
+  if(known.has(name))continue;
+  known.add(name);
+  const button=document.createElement('button');
+  button.type='button';
+  button.value=button.textContent=name;
+  button.dir='auto';
+  button.setAttribute('aria-pressed',String(input.value===name));
+  button.onclick=()=>{
+   input.value=name;
+   input.dataset.edited='true';
+   markDesktopWifiName(name);
+  };
+  list.append(button);
+ }
+ $('#desktop-usb-wifi-choice').hidden=!known.size;
+}
+/** Scan sequentially for two minutes from the visible Wi-Fi step, never during the backup. */
+async function loadDesktopUsbWifiNetworks(refresh=false,until=0){
+ const warning=$('#desktop-usb-location'),retry=$('#desktop-usb-wifi-rescan');
  if(!desktopWifiActive(warning)||retry.disabled||!window.desktopStudio?.usbWifiNetworks)return;
  stopDesktopWifiRetry();
- const select=$('#desktop-usb-wifi-networks'),input=$('#desktop-usb-wifi-ssid');
- const choice=$('#desktop-usb-wifi-choice'),status=$('#desktop-usb-wifi-status');
+ const status=$('#desktop-usb-wifi-status'),choice=$('#desktop-usb-wifi-choice');
+ const finish=()=>{
+  status.hidden=false;
+  status.textContent=studioT(choice.hidden?"No Wi-Fi names available. Enter the network name below.":"Wi-Fi search complete.");
+ };
+ if(until&&Date.now()>=until){finish();return;}
  retry.disabled=true;
- if(warning.hidden){
-  choice.hidden=true;
-  select.replaceChildren(select.options[0]);
+ if(warning.hidden&&!until){
   status.hidden=false;
   status.textContent=studioT("Looking for Wi-Fi networks…");
  }
- try{
-  const {networks,connected,locationRequired}=await window.desktopStudio.usbWifiNetworks(refresh);
-  if(!desktopWifiActive(warning))return;
-  warning.hidden=!locationRequired;
-  retry.hidden=locationRequired;
-  status.hidden=locationRequired||networks.length>0;
-  if(locationRequired){
-   window.addEventListener('focus',retryDesktopWifiPermission);
-   if(navigator.platform.startsWith('Mac'))desktopWifiRetry=setTimeout(retryDesktopWifiPermission,2000);
-  }else if(networks.length){
-   if(!$('#desktop-usb-wifi').checked)return;
-   if(connected&&!input.value&&!input.dataset.edited)input.value=connected;
-   select.append(...networks.map(name=>new Option(name,name)));
-   select.value=networks.includes(input.value)?input.value:'';
-   choice.hidden=false;
-  }else status.textContent=studioT("No Wi-Fi names available. Enter the network name below.");
- }catch{
-  if(!desktopWifiActive(warning))return;
-  warning.hidden=true;
-  retry.hidden=status.hidden=false;
-  status.textContent=studioT("No Wi-Fi names available. Enter the network name below.");
- }finally{retry.disabled=false;}
+ const started=Date.now();
+ let result;
+ try{result=await window.desktopStudio.usbWifiNetworks(refresh);}
+ catch{result={networks:[],locationRequired:!warning.hidden};}
+ finally{retry.disabled=false;}
+ if(!desktopWifiActive(warning))return;
+ const {networks,connected,locationRequired}=result;
+ warning.hidden=!locationRequired;
+ retry.hidden=status.hidden=!!locationRequired;
+ if(locationRequired){
+  $('#desktop-usb-wifi-networks').replaceChildren();
+  choice.hidden=true;
+  window.addEventListener('focus',retryDesktopWifiPermission);
+  if(navigator.platform.startsWith('Mac'))desktopWifiRetry=setTimeout(retryDesktopWifiPermission,2000);
+  return;
+ }
+ if(!$('#desktop-usb-wifi').checked){finish();return;}
+ const deadline=until||started+120000;
+ if(until&&Date.now()>=deadline){finish();return;}
+ appendDesktopWifiNames(networks,connected);
+ const remaining=deadline-Date.now();
+ if(remaining<=0){finish();return;}
+ if(!until)status.textContent=studioT("Searching for two minutes. Select a network or enter its name below.");
+ desktopWifiRetry=setTimeout(()=>loadDesktopUsbWifiNetworks(true,deadline),Math.min(8000,remaining));
 }
 /** Request the platform's location pane without changing any system permission. */
 async function openDesktopWifiSettings(button){
@@ -274,16 +312,11 @@ document.addEventListener('change',event=>{
   if(target.checked)void loadDesktopUsbWifiNetworks();
   else{stopDesktopWifiRetry();setDesktopUsbWifiPasswordVisible(false);}
  }
- if(target.id==='desktop-usb-wifi-networks'&&target.value){
-  const input=$('#desktop-usb-wifi-ssid');
-  input.value=target.value;
-  input.dataset.edited='true';
- }
 });
 document.addEventListener('input',event=>{
  if(event.target.id!=='desktop-usb-wifi-ssid')return;
  event.target.dataset.edited='true';
- $('#desktop-usb-wifi-networks').value='';
+ markDesktopWifiName(event.target.value);
 });
 async function desktopUsbFirmwarePacket(){
  if(desktopUsbMode!=='update'&&$('#desktop-usb-package-source')?.value!=='file')return;
@@ -381,6 +414,7 @@ document.addEventListener('click',async event=>{
      if(!label.isConnected||!$('#modal').open)return;
     }
     if(pair&&!configuration?.homeyConnection)await queueSave({notifyError:false});
+    stopDesktopWifiRetry();
     controls.disabled=true;
    }
    const result=await StudioUsb.install(selection);

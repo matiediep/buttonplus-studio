@@ -335,7 +335,9 @@ Studio Desktop starts scanning for Wi-Fi networks in the background at launch.
 Keep this startup scan so the network list is ready when the USB setup reaches
 Wi-Fi selection. Waiting until the Wi-Fi screen opens can delay the list by
 20–30 seconds.
-The USB wizard reuses the startup scan and offers **Open location settings** if access is missing. Electron opens a fixed privacy pane for the host OS. The wizard retries on focus. On macOS, while it waits for permission, it also checks Core Location every two seconds without starting a radio scan until authorized. Windows runs the WLAN helper on return to avoid repeatedly starting a process. Only nonempty results show a selector. A typed SSID takes precedence over automatic suggestions.
+The USB wizard reuses the startup scan and offers **Open location settings** if access is missing. Electron opens a fixed privacy pane for the host OS. The wizard retries on focus. On macOS, while it waits for permission, it also checks Core Location every two seconds without starting a radio scan until authorized. Windows runs the WLAN helper on return to avoid repeatedly starting a process. The USB Wi-Fi step keeps a clickable list of unique SSIDs, including the current connection and names seen only on other bands. Only a connected network also detected on 2.4 GHz can prefill the field. The panel requires 2.4 GHz. Clicking or typing a name takes precedence over automatic suggestions.
+
+Startup results expire after two minutes. While Wi-Fi setup is visible, the wizard requests a fresh scan eight seconds after each result for up to two minutes. New names are appended without removing previous buttons. Closing the wizard, disabling Wi-Fi setup or starting the upload stops the search. Manual rescan restarts the two-minute window. Names stay in memory and are rendered as text.
 The firmware bundling hook requires a signed BPF in `native-v2/output/`;
 see the publication guide for clean checkout preparation. Build artifacts are
 written to `dist/` and distributed as GitHub Release assets, not committed to Git.
