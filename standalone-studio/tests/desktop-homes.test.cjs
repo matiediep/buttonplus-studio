@@ -235,8 +235,8 @@ test('the home selector uses home IDs, keeps add and remove inside settings and 
  const calls=[],errors=[];
  let controls;
  const crumb={replaceWith(group){controls=group.children;}};
- let icons,confirmation;
- const back={focus(){}},remove={},list={append(){}};
+ let icons,confirmation,createHome;
+ const back={focus(){},before(button){createHome=button;}},remove={},list={append(){}};
  const element=()=>({after(...items){icons=items;},setAttribute(){},removeAttribute(){},append(...children){this.children=children;},add(item){(this.options??=[]).push(item);}});
  const body=element();
  const context={window:{addEventListener(){},desktopStudio:{request:async(method,route,command)=>{
@@ -264,19 +264,21 @@ test('the home selector uses home IDs, keeps add and remove inside settings and 
  assert.deepEqual(errors,['offline']);assert.equal(select.value,'second');assert.equal(body.inert,false);
  settings.onclick();
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(icons[0].title,'Add home');
- assert.equal(icons[0].className,'primary');
- assert.equal(icons[1].title,'Remove home');
- icons[1].onclick();
+ assert.equal(icons.length,1);
+ assert.equal(createHome.className,'primary home-create');
+ assert.deepEqual(createHome.children,['Add a new home']);
+ assert.match(createHome.innerHTML,/<svg/);
+ assert.equal(icons[0].title,'Remove home');
+ icons[0].onclick();
  assert.deepEqual(confirmation,{title:'Remove home',name:'<Other>'});
  back.onclick();
  assert.equal(calls.length,1);
- icons[1].onclick();
+ icons[0].onclick();
  await remove.onclick();
  assert.deepEqual({...calls[1]},{action:'remove-home',id:'second',expected:'extra'});
  data.homes.shift();
  back.onclick();
- assert.equal(icons[1].disabled,true);
+ assert.equal(icons[0].disabled,true);
 });
 
 test('closing a home cancels a pending Homey read without cancelling a write',async()=>{

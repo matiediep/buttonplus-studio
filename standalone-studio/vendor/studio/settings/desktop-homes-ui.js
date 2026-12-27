@@ -272,17 +272,19 @@ const DesktopHomesUI=(()=>{
   cancel.focus();
   $('#home-remove').onclick=()=>change({action:'remove-home',id});
  }
- /** Manage extra installations without adding a setup step to ordinary homes. */
+ /** Keep creation in the footer and actions on the selected home beside its name. */
  function manage(){
   const body=sheet(studioT('Manage home'),'',null);
   const renameHome=section(body,homeName(),studioT('Rename home'),()=>edit('rename-home',null,null,homeName()));
-  const add=control('Add home',plusIcon,()=>edit('home'));
-  add.className='primary';
+  const add=control('Add a new home',plusIcon,()=>edit('home'));
+  add.className='primary home-create';
+  add.append(add.title);
+  $('#home-back').before(add);
   const remove=control('Remove home',studioTrashIcon(),confirmRemoval);
   remove.className='screen-trash';
   remove.disabled=data.homes.length<2;
   if(remove.disabled)remove.title=studioT('Keep at least one home.');
-  renameHome.after(add,remove);
+  renameHome.after(remove);
   section(body,studioT('Koppelingen'),studioT('Add installation'),()=>addPlatform('connect',manage),true);
   for(const p of data.profiles)for(const service of p.services){
    const {line}=serviceRow(p,service,()=>select(p.id,{action:'connect',type:service.type}));

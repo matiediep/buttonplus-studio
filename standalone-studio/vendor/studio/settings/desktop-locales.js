@@ -25,6 +25,7 @@ const DesktopMessages={
   "Installation name": {"nl": "Naam van de installatie", "de": "Name der Installation", "es": "Nombre de la instalación"},
   "Rename": {"nl": "Hernoemen", "de": "Umbenennen", "es": "Cambiar nombre"},
   "Rename home": {"nl": "Woning hernoemen", "de": "Wohnung umbenennen", "es": "Cambiar nombre de la vivienda"},
+  "Add a new home": {"nl":"Nieuwe woning toevoegen","de":"Neue Wohnung hinzufügen","es":"Añadir una nueva vivienda","fr":"Ajouter un nouveau logement"},
   "Add home": {"nl": "Woning toevoegen", "de": "Wohnung hinzufügen", "es": "Añadir vivienda"},
   "Add installation": {"nl": "Installatie toevoegen", "de": "Installation hinzufügen", "es": "Añadir instalación"},
   "Homes and connections": {"nl": "Woningen en koppelingen", "de": "Wohnungen und Verbindungen", "es": "Viviendas y conexiones"},
