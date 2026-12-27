@@ -130,7 +130,7 @@ test('Quick Start keeps the four installation steps and the links for the curren
    assert(order[0]>=0&&order[0]<order[1]&&order[1]<order[2]);
   }
   assert(homey.split('<li>')[4].includes(device));
-  assert(hue.split('<li>')[4].includes(bridgeButton));
+  assert(hue.split('<li>')[2].includes(bridgeButton));
   for(const native of [homey,assistant]){
    assert(native.includes(`href="${releaseUrl}"`));
    assert(!native.includes(repositoryUrl));

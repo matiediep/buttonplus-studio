@@ -24,6 +24,10 @@ Desktop checks the saved interface at startup and every 15 seconds. If the addre
 
 ## Homey and Home Assistant connections
 
+For a new USB installation, choose Homey, Home Assistant, Philips Hue or Standalone. All four options remain available before connecting anything. Homey and Home Assistant offer installation links and connection help. Hue checks the Bridge and guides you through pressing its button. Back returns to the choices. Once connected, continue in the existing USB installer. For Hue, leave pairing enabled and choose **Set up Philips Hue → Place Hue starter design** after the new panel receives its initial Desktop layout. Existing designs are not replaced automatically.
+
+The Desktop renderer keeps the choice only for the open dialog. It checks the selected service on demand, reuses the connection forms and allows only the specific Button+ Studio Marketplace link in Electron. The Hue follow-up checks the USB MAC, panel ID and Desktop ownership before offering the existing placement confirmation. Controller handoffs and USB maintenance skip this chooser.
+
 Desktop uses the same status area for Homey, Home Assistant and Philips Hue. Blue shows instructions or progress, red explains how to retry and green confirms the connection. Select the service in the sidebar to return after closing a dialog. During panel setup, **Back** returns to the selected panel while the dialog remains open.
 
 If Desktop loses contact with Homey, the saved Homey panels remain editable and their cards show **Panel unreachable**. Desktop checks again automatically and reads fresh panel information before restoring availability, even when the design has not changed.

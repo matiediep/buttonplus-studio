@@ -25,6 +25,7 @@ const studioExternalLinks=new Set([
   'https://github.com/matiediep/buttonplus-studio/releases',
   'https://my.homey.app/',
   'https://my.home-assistant.io/redirect/updates/',
+  'https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&repository=buttonplus-studio-home-assistant&category=integration',
   'https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/',
   'https://github.com/matiediep/buttonplus-studio/blob/main/Docs/INSTALLATIE.md#install-on-homey',
   'https://homey.app/apps/',

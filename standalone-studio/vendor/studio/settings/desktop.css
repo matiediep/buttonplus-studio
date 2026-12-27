@@ -190,3 +190,12 @@
 #app .panelgrid>.panelcard{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
 #app .panelgrid>.addcard{grid-row:span 3}
 #app .panelgrid .panelcardfoot{display:flex;flex-direction:column;justify-content:space-between}
+
+/* Each installation path is an equal, full-card button. */
+#modal:has(.usb-choices){width:min(720px,94vw)}
+.usb-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px}
+#modal .usb-choices button{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:12px;padding:20px;text-align:left;white-space:normal;height:auto;border:1px solid #bacdc5;border-radius:14px;background:white;color:#193e33;font-size:17px}
+#modal .usb-choices button:is(:hover,:focus-visible){background:#eff9f4;border-color:#228464;box-shadow:0 0 0 1px #228464}
+.usb-choices :is(img,svg){width:38px;height:38px;object-fit:contain}
+.usb-choices span{font-size:26px;color:#28785e}
+.usb-choices small{grid-column:1/-1;align-self:start;font-size:14px;font-weight:400;line-height:1.45;color:#456359}

@@ -101,9 +101,10 @@ function showInheritedHomeAssistant({connected}){
 function showHomeAssistantConnection({url='',connected}){
  modal(studioT("Link Home Assistant"),url?controllerConnectionStatus({connected}):'',
   `<div class="connection-setup">
-    ${desktopConnectionGuide(connected?'':"First install and set up the Button+ Studio integration in Home Assistant.",
+    ${desktopConnectionGuide(connected?'':"In Home Assistant Marketplace, choose Add → Install → Set up for Button+ Studio.",
      "Return to this window after using your browser. If you close it, select Home Assistant in the Studio sidebar and enter your details again.",
-     `<a href="https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a>`)}
+     `<a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&amp;repository=buttonplus-studio-home-assistant&amp;category=integration" target="_blank" rel="noopener noreferrer">${esc(studioT("Open Marketplace"))}</a> ·
+      <a href="https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a>`)}
     ${homeAssistantAddressField('controller-ha-url','Home Assistant URL',url,'http://127.0.0.1:8123')}
     <div class="ha-token-help">
      ${controllerConnectionButton('controller-ha-token-page','Open Profile → Security in Home Assistant')}
@@ -209,6 +210,7 @@ document.addEventListener('click',async event=>{
    if(typeof refreshSharedPanelIndex==='function')void refreshSharedPanelIndex('desktop',true);
    const message=studioT(homeAssistantStatus.connected?"Connected to Home Assistant":"Home Assistant connection failed.");
    if(visible()&&action!=='controller-ha-disconnect'){
+    if(homeAssistantStatus.connected&&homeAssistantStatus.url&&typeof resumeDesktopUsb==='function'&&resumeDesktopUsb('home-assistant'))return;
     if(connecting&&homeAssistantStatus.connected){
      showHomeAssistantConnection(homeAssistantStatus);
      desktopConnectionFeedback($('#controller-ha-result'),message,'success');
@@ -308,6 +310,7 @@ async function connectDesktopHomey(button){
  input.value='';
  adoptHomey(result.editor);
  void refreshHomeAssistant();
+ if(typeof resumeDesktopUsb==='function'&&resumeDesktopUsb('homey'))return;
  if(result.downloadOnly)return modal('Homey','',desktopConnectionNotice('homey-result',message,'success'),controllerConnectionButton('close','Sluiten',true));
  return selectHomeySetupPanel(result.panels);
 }

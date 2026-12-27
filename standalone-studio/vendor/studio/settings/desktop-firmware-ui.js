@@ -47,36 +47,103 @@ firmwareConfigurationView=function(){
    <button type="button" class="primary" data-desktop-usb-mode="snapshot">${studioT("USB-paneelback-up terugzetten")}</button>
   </div>`)}`;
 };
-let desktopUsbCandidate,desktopUsbLinkedHomeAssistant=false;
-async function chooseDesktopUsbController(candidate){
- const assistant=await api('GET','/desktop/ha/link');
+let desktopUsbLinkedHomeAssistant=false,desktopUsbHue=false;
+
+/** Show every installation path even when a service is missing or offline. */
+function chooseDesktopUsbController(candidate,focus){
+ desktopClearPlatformOrigin();
+ desktopUsbSession=null;
  const choices=[
-  ...(assistant.url&&assistant.connected?[['linked-ha','Home Assistant']]:[]),
-  ...(configuration?.homeyConnection&&configuration.homeyConnection.connected!==false?[['homey','Homey']]:[]),
+  ['homey','Homey','Use your Homey devices and Flows.',controllerConnectionIcon(controllerConnections.homey)],
+  ['home-assistant','Home Assistant','Use your Home Assistant devices and automations.',controllerConnectionIcon(controllerConnections['home-assistant'])],
+  ['hue','Philips Hue','Control lights and rooms directly via your Hue Bridge.','<img src="philips-hue.svg" alt="">'],
+  ['desktop',studioT('Standalone'),'Design on this computer without a hub. Use weather, MQTT or HTTP.',controllerConnectionIcon({icon:'<path d="M3 4h18v13H3zM12 17v4m-5 0h10" stroke="currentColor" fill="none" stroke-width="2"/>'})],
  ];
- if(!choices.length)return desktopUsbDialog(candidate,'install','desktop');
- desktopUsbCandidate=candidate;
- choices.push(['desktop','Button+ Studio Desktop']);
- modal(studioT("Choose a panel controller"),studioT("The chosen controller installs its starter design using its available devices."),
-  `<div class="backup-actions">${choices.map(([id,label],index)=>`<button type="button" class="${index===0?'primary':'quiet'}"
-   data-action="firmware-usb-controller" data-controller="${id}">${label}</button>`).join('')}</div>`,
-  `<button type="button" data-action="close">${studioT("Back")}</button>`);
+ modal(studioT("How do you want to use your Button+?"),studioT("Choose an option. We’ll help you connect it before installing the panel."),
+  `<div class="usb-choices">${choices.map(([id,title,description,icon])=>
+   `<button type="button" data-usb-choice="${id}">${icon}<strong>${esc(title)}</strong>
+    <span aria-hidden="true">›</span><small>${esc(studioT(description))}</small></button>`).join('')}</div>`,
+  `<button type="button" data-action="controller-usb-import">${studioT("Paste USB installation link…")}</button><button type="button" data-action="close">${studioT("Close")}</button>`);
+ const grid=$('.usb-choices');
+ grid.onclick=async event=>{
+  const button=event.target.closest('[data-usb-choice]');
+  if(!button||button.disabled)return;
+  const target=button.dataset.usbChoice;
+  if(target==='desktop'||target==='homey'&&configuration?.homeyConnection?.connected)
+   return desktopUsbDialog(candidate,'install',target);
+  let assistant;
+  if(target==='home-assistant'){
+   button.disabled=true;
+   try{assistant=await api('GET','/desktop/ha/link');}
+   catch(error){toast(studioError(error.message));return;}
+   finally{button.disabled=false;}
+   if(!grid.isConnected||!$('#modal').open)return;
+   if(assistant.url&&assistant.connected)return desktopUsbDialog(candidate,'install',target,true);
+  }
+  const dialog=$('#modal');
+  desktopPlatformOrigin={dialog,candidate,usbTarget:target};
+  dialog.addEventListener('close',desktopClearPlatformOrigin);
+  if(target==='homey')showDesktopHomeyConnection();
+  else if(target==='hue')await desktopHueDialog('desktop-hue');
+  else showHomeAssistantConnection(assistant);
+ };
+ if(focus)grid.querySelector('[data-usb-choice="'+focus+'"]')?.focus();
 }
+
+/** Resume only the USB path that opened this connection dialog. */
+function resumeDesktopUsb(target){
+ const origin=desktopPlatformOrigin;
+ if(origin?.usbTarget!==target||!origin.dialog.open)return false;
+ desktopClearPlatformOrigin();
+ desktopUsbDialog(origin.candidate,'install',target,target==='home-assistant');
+ return true;
+}
+
+/** Offer the existing Hue confirmation only for the panel just paired by USB. */
+function offerUsbHueDesign(pairing,label){
+ const panel=pairing?.configuration?.panels.find(item=>item.id===pairing.panelId);
+ const mac=desktopUsbSession?.mac;
+ if(!panel?.ip||!mac||!pairing.starterPlaced)return;
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='primary';
+ button.textContent=studioT('Set up Philips Hue');
+ button.onclick=async()=>{
+  button.disabled=true;
+  try{
+   const candidate=await api('POST','/desktop/inspect',{address:panel.ip});
+   if(!button.isConnected||!$('#modal').open)return;
+   if(candidate.id!==panel.id||candidate.controller?.kind!=='desktop'||candidate.mac?.toLowerCase()!==mac)
+    throw new Error('Panel identity changed. Scan again.');
+   const dialog=$('#modal'),index=0;
+   desktopCandidates=[candidate];
+   desktopPlatformOrigin={dialog,index,candidate,action:'desktop-hue',fromUsb:true};
+   dialog.addEventListener('close',desktopClearPlatformOrigin);
+   await desktopHueDialog('desktop-hue');
+  }catch(error){if(button.isConnected)label.textContent=studioError(error.message);}
+  finally{button.disabled=false;}
+ };
+ label.parentElement.append(button);
+}
+
+/** Keep direct controller handoffs and maintenance separate from new USB installs. */
 desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=false){
  if(StudioUsb.isBusy()){toast(studioT("Wait for USB to finish."));return;}
  if(mode==='install'&&!target){
-  void chooseDesktopUsbController(candidate).catch(error=>toast(studioError(error.message)));
+  chooseDesktopUsbController(candidate);
   return;
  }
+ desktopUsbHue=target==='hue';
+ if(desktopUsbHue)target='desktop';
  target??='desktop';
  desktopUsbMode=mode;desktopUsbSession=null;desktopUsbTarget=target;
  desktopUsbLinkedHomeAssistant=linkedHomeAssistant;
  const manualUpdate=mode==='update';
  const controller=target==='home-assistant'?'Home Assistant':target==='homey'?'Homey':null;
- const title=studioT(manualUpdate?manualUsbUpdateTitle:controller?"Install a new panel for ⟦0⟧":"Install Button+ Studio via USB", {0:controller});
+ const title=desktopUsbHue?studioT("Install a new panel for ⟦0⟧",{0:'Philips Hue'}):studioT(manualUpdate?manualUsbUpdateTitle:controller?"Install a new panel for ⟦0⟧":"Install Button+ Studio via USB", {0:controller});
  modal(title,candidate?`${candidate.name} · ${candidate.firmware||studioT('unknown')}`:studioT("Connect your Button+ panel with a USB data cable."),
  `${manualUpdate?desktopFirmwareFile('desktop-usb-package'):`${desktopUsbTransitionSummary()}
- ${controller?'':`<p><button type="button" class="quiet" data-action="controller-usb-import">${studioT("Paste USB installation link…")}</button></p>`}
+ ${controller||desktopUsbHue?'':`<p><button type="button" class="quiet" data-action="controller-usb-import">${studioT("Paste USB installation link…")}</button></p>`}
  <p id="desktop-usb-backup-location" hidden></p>
  <div class="backup-actions"><button type="button" class="primary" data-action="firmware-usb-prepare">${studioT("Connect and back up")}</button>
  <button type="button" data-action="firmware-usb-cancel" disabled>${studioT("Cancel read")}</button></div>
@@ -209,12 +276,6 @@ document.addEventListener('click',async event=>{
  }
  const button=event.target.closest('[data-desktop-usb-mode],[data-action]');if(!button)return;
  if(button.dataset.desktopUsbMode){event.stopImmediatePropagation();desktopUsbDialog(null,button.dataset.desktopUsbMode);return;}
- if(button.dataset.action==='firmware-usb-controller'){
-  event.stopImmediatePropagation();
-  const target=button.dataset.controller;
-  desktopUsbDialog(desktopUsbCandidate,'install',target==='linked-ha'?'home-assistant':target,target==='linked-ha');
-  return;
- }
  const action=button.dataset.action;if(!['firmware-usb-prepare','firmware-usb-write','firmware-usb-cancel','firmware-usb-open-ha'].includes(action))return;
  event.stopImmediatePropagation();if(StudioUsb.isBusy()&&action!=='firmware-usb-cancel'){toast(studioT("Wait for USB to finish."));return;}const label=$('#desktop-usb-progress');button.disabled=true;
  const manualUpdate=desktopUsbMode==='update';
@@ -282,7 +343,7 @@ document.addEventListener('click',async event=>{
      catch(error){label.textContent=studioError(error.message);setDesktopUsbFirmwareDisabled(false);return;}
      if(!label.isConnected||!$('#modal').open)return;
     }
-    if(pair&&desktopUsbTarget==='desktop'){
+    if(pair&&desktopUsbTarget==='desktop'&&!desktopUsbHue){
      await chooseDesktopStarterHome(desktopUsbTarget);
      if(!label.isConnected||!$('#modal').open)return;
     }
@@ -314,6 +375,7 @@ document.addEventListener('click',async event=>{
      view='panels';
      render();
     }else await refreshPanelMetadata();
+    if(desktopUsbHue&&label.isConnected)offerUsbHueDesign(result.pairing,label);
    }else{
     if(controls)controls.disabled=false;
     if(desktopUsbSession?.awaitingFirmware)setDesktopUsbFirmwareDisabled(false);

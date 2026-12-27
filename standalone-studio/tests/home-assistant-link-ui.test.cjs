@@ -152,7 +152,7 @@ test('Desktop offers the approved integration guide before requesting a token', 
  const dialog = connectionDialog();
  dialog.open();
  const guide = 'https://github.com/matiediep/buttonplus-studio-home-assistant#install-and-update';
- assert.match(dialog.form.body, /First install and set up the Button\+ Studio integration.*Studio sidebar.*controller-ha-token-page/s);
+ assert.match(dialog.form.body, /Home Assistant Marketplace.*Add → Install → Set up.*marketplace_repository.*Studio sidebar.*controller-ha-token-page/s);
  assert.ok(dialog.form.body.includes(`href="${guide}" target="_blank" rel="noopener noreferrer"`));
  const main = fs.readFileSync(path.join(__dirname, '../src/main.cjs'), 'utf8');
  assert.ok(main.match(/const studioExternalLinks=new Set\(\[([\s\S]*?)\]\)/)[1].includes(`'${guide}'`));

@@ -342,6 +342,11 @@ function desktopRememberPlatform(button){
 function desktopReturnToPlatforms(){
  const origin=desktopPlatformOrigin;
  desktopClearPlatformOrigin();
+ if(origin?.usbTarget&&origin.dialog.open){
+  desktopStopHueWait();
+  chooseDesktopUsbController(origin.candidate,origin.usbTarget);
+  return true;
+ }
  if(!origin?.dialog.open||desktopCandidates[origin.index]!==origin.candidate)return false;
  desktopStopHueWait();
  desktopShowCandidate(origin.index);
@@ -539,12 +544,13 @@ function desktopHuePanel(status){
  if(desktopCandidates[index]!==candidate)return toast(studioError('Panel identity changed. Scan again.'));
  modal('Philips Hue','',
   desktopConnectionNotice('hue-result',studioT("Connected")+' · '+status.address,'success')+`<strong>${esc(candidate.name)}</strong> · ${esc(candidate.address)}<p id="desktop-pair-result" role="status"></p>`,
-  `<button class="primary" data-hue-starter data-desktop-pair="${index}">${studioT("Verder")}</button>`);
+  `<button class="primary" data-hue-starter data-desktop-pair="${index}">${studioT(desktopPlatformOrigin.fromUsb?"Place Hue starter design":"Verder")}</button>`);
 }
 
 /** Shows registration status or a recoverable failure without exposing the credential. */
 function desktopHueStatus(status,message,manage=false){
  if(status?.connected&&!manage){
+  if(desktopPlatformOrigin?.usbTarget==='hue')return resumeDesktopUsb('hue');
   if(desktopPlatformOrigin)return desktopHuePanel(status);
   return modal('Philips Hue Bridge','',
     desktopConnectionNotice('hue-result',studioT("Connected")+' · '+status.address,'success'),

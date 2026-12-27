@@ -11,7 +11,7 @@ globalThis.StudioQuickStart=(()=>{
    usbController:'Ga verder in Button+ Studio Desktop',
    download:['Open de USB-wizard','Installeer en open Button+ Studio Desktop op de computer die via USB is aangesloten.'],
    firmware:['Open de USB-wizard','Ga naar <strong>Panelen → Paneel toevoegen → Installeren via USB…</strong>. De wizard <strong>Button+ Studio installeren via USB</strong> opent.'],
-   controller:'Kies <strong>{controller}</strong> als de wizard daarom vraagt. Staat die optie er niet? Start vanuit de Snelstartgids in {controller}.',
+   controller:'Kies <strong>{controller}</strong>. Volg zo nodig de stappen om verbinding te maken.',
    install:['Installeer Button+ Studio','Klik op <strong>Verbinden en reservekopie maken</strong>. Laat de gebundelde firmware geselecteerd. Vul je 2,4GHz-wifigegevens in voor het netwerk van je controller. Laat koppelen aangevinkt. Klik op <strong>Firmware uploaden naar Button+-paneel</strong>, bevestig en laat USB aangesloten tot de wizard klaar is.'],
    finishTitle:'Open je paneel',
    finish:{
@@ -19,8 +19,9 @@ globalThis.StudioQuickStart=(()=>{
     homey:'Vraagt Desktop om het paneel toe te voegen? Ga in Homey naar <strong>Apparaten → Nieuw apparaat → Button+ Studio</strong> en kies het paneel met <strong>Button+ Studio Desktop</strong> in de naam. Open het paneel zodra het startontwerp actief is.',
     ha:'Laat de Button+ Studio-zijbalk open tot het startontwerp actief is. Open het paneel daar. Voor weergave in Desktop verbind je Home Assistant via <strong>Instellingen → Koppelingen</strong>.'
    },
-   hue:['Koppel Philips Hue','Kies <strong>Panelen → Paneel toevoegen → Verbinden met Philips Hue…</strong>. Kies je Bridge en druk bij de eerste koppeling op de Bridge-knop. Kies <strong>Verder</strong>, selecteer je zojuist geïnstalleerde paneel en kies <strong>Verbinden met Philips Hue… → Verder</strong>. Kies zo nodig je woonplaats of ga verder zonder weer. Open het paneel zodra het Hue-startontwerp actief is.'],
-   desktopTarget:'Kies <strong>Button+ Studio Desktop</strong> als de wizard om een controller vraagt.',
+   hueTarget:'Kies <strong>Philips Hue</strong>. Selecteer je Bridge en druk bij de eerste koppeling op de Bridge-knop.',
+   hue:['Plaats het Hue-startontwerp','Kies na de USB-installatie <strong>Philips Hue instellen → Hue-startontwerp plaatsen</strong>. Kies zo nodig je woonplaats of ga verder zonder weer.'],
+   desktopTarget:'Kies <strong>Zelfstandig</strong>.',
    haInstall:'Installeer Button+ Studio via de Marktplaats (Home Assistant 2026.11 of nieuwer). Kies <strong>Toevoegen → Installeren → Instellen</strong>.',
    haAddFromLink:'Toevoegen via link',
    installer:'Download voor',releases:'Desktop-downloads op GitHub',
@@ -32,7 +33,7 @@ globalThis.StudioQuickStart=(()=>{
    usbController:'Continue in Button+ Studio Desktop',
    download:['Open the USB wizard','Install and open Button+ Studio Desktop on the computer connected by USB.'],
    firmware:['Open the USB wizard','Go to <strong>Panels → Add panel → Install via USB…</strong>. The <strong>Install Button+ Studio via USB</strong> wizard opens.'],
-   controller:'Choose <strong>{controller}</strong> when the wizard asks. If that option is missing, start from Quick Start in {controller}.',
+   controller:'Choose <strong>{controller}</strong>. Follow the connection steps if prompted.',
    install:['Install Button+ Studio','Click <strong>Connect and back up</strong>. Leave the bundled firmware selected. Enter the 2.4 GHz Wi-Fi details for your controller’s network. Keep pairing checked. Click <strong>Upload firmware to Button+ panel</strong>, confirm and leave USB connected until the wizard finishes.'],
    finishTitle:'Open your panel',
    finish:{
@@ -40,8 +41,9 @@ globalThis.StudioQuickStart=(()=>{
     homey:'If Desktop asks you to add the panel, go to <strong>Devices → New device → Button+ Studio</strong> in Homey and select the panel with <strong>Button+ Studio Desktop</strong> in its name. Open the panel when the starter layout is active.',
     ha:'Keep the Button+ Studio sidebar open until the starter layout is active. Open the panel there. To see it in Desktop, connect Home Assistant under <strong>Settings → Connections</strong>.'
    },
-   hue:['Connect Philips Hue','Choose <strong>Panels → Add panel → Connect to Philips Hue…</strong>. Select your Bridge and press its button for the first connection. Click <strong>Continue</strong>, select the panel you just installed and choose <strong>Connect to Philips Hue… → Continue</strong>. Choose your town if prompted or continue without weather. Open the panel once the Hue starter layout is active.'],
-   desktopTarget:'Choose <strong>Button+ Studio Desktop</strong> when the wizard asks for a controller.',
+   hueTarget:'Choose <strong>Philips Hue</strong>. Select your Bridge and press its button the first time you connect.',
+   hue:['Place the Hue starter design','After USB installation, choose <strong>Set up Philips Hue → Place Hue starter design</strong>. Choose your town if prompted or continue without weather.'],
+   desktopTarget:'Choose <strong>Standalone</strong>.',
    haInstall:'Install Button+ Studio from Marketplace (Home Assistant 2026.11 or later). Choose <strong>Add → Install → Set up</strong>.',
    haAddFromLink:'Add from link',
    installer:'Download for',releases:'Desktop downloads on GitHub',
@@ -53,7 +55,7 @@ globalThis.StudioQuickStart=(()=>{
    usbController:'In Button+ Studio Desktop fortfahren',
    download:['USB-Assistenten öffnen','Installiere und öffne Button+ Studio Desktop auf dem per USB verbundenen Computer.'],
    firmware:['USB-Assistenten öffnen','Wähle <strong>Panels → Panel hinzufügen → Über USB installieren…</strong>. Der Assistent <strong>Button+ Studio über USB installieren</strong> öffnet sich.'],
-   controller:'Wähle <strong>{controller}</strong>, wenn der Assistent danach fragt. Fehlt die Option, starte über den Schnellstart in {controller}.',
+   controller:'Wähle <strong>{controller}</strong>. Folge bei Bedarf den Schritten zum Verbinden.',
    install:['Button+ Studio installieren','Klicke auf <strong>Verbinden und sichern</strong>. Lass die mitgelieferte Firmware ausgewählt. Gib die 2,4-GHz-WLAN-Daten für das Netzwerk deiner Steuerung ein. Lass die Kopplung aktiviert. Klicke auf <strong>Firmware auf das Button+-Panel laden</strong>, bestätige und lass USB bis zum Abschluss angeschlossen.'],
    finishTitle:'Panel öffnen',
    finish:{
@@ -61,8 +63,9 @@ globalThis.StudioQuickStart=(()=>{
     homey:'Wenn Desktop dich dazu auffordert, öffne in Homey <strong>Geräte → Neues Gerät → Button+ Studio</strong> und wähle das Panel mit <strong>Button+ Studio Desktop</strong> im Namen. Öffne das Panel, sobald das Startlayout aktiv ist.',
     ha:'Lass die Button+ Studio-Seitenleiste geöffnet, bis das Startlayout aktiv ist. Öffne dort das Panel. Für die Anzeige in Desktop verbinde Home Assistant unter <strong>Einstellungen → Verbindungen</strong>.'
    },
-   hue:['Philips Hue verbinden','Wähle <strong>Panels → Panel hinzufügen → Mit Philips Hue verbinden…</strong>. Wähle deine Bridge und drücke bei der ersten Verbindung ihre Taste. Wähle <strong>Weiter</strong>, das soeben installierte Panel und dann <strong>Mit Philips Hue verbinden… → Weiter</strong>. Wähle bei Bedarf deinen Wohnort oder fahre ohne Wetter fort. Öffne das Panel, sobald das Hue-Startlayout aktiv ist.'],
-   desktopTarget:'Wähle <strong>Button+ Studio Desktop</strong>, wenn der Assistent nach der Steuerung fragt.',
+   hueTarget:'Wähle <strong>Philips Hue</strong>. Wähle deine Bridge und drücke beim ersten Verbinden ihre Taste.',
+   hue:['Hue-Startlayout übertragen','Wähle nach der USB-Installation <strong>Philips Hue einrichten → Hue-Startlayout übertragen</strong>. Wähle bei Bedarf deinen Ort oder fahre ohne Wetter fort.'],
+   desktopTarget:'Wähle <strong>Eigenständig</strong>.',
    haInstall:'Installiere Button+ Studio über den Marketplace (Home Assistant 2026.11 oder neuer). Wähle <strong>Hinzufügen → Installieren → Einrichten</strong>.',
    haAddFromLink:'Über Link hinzufügen',
    installer:'Download für',releases:'Desktop-Downloads auf GitHub',
@@ -74,7 +77,7 @@ globalThis.StudioQuickStart=(()=>{
    usbController:'Continuar en Button+ Studio Desktop',
    download:['Abre el asistente USB','Instala y abre Button+ Studio Desktop en el ordenador conectado por USB.'],
    firmware:['Abre el asistente USB','Ve a <strong>Paneles → Añadir panel → Instalar por USB…</strong>. Se abre el asistente <strong>Instalar Button+ Studio por USB</strong>.'],
-   controller:'Elige <strong>{controller}</strong> cuando lo pida el asistente. Si no aparece la opción, empieza desde Inicio rápido en {controller}.',
+   controller:'Elige <strong>{controller}</strong>. Sigue los pasos para conectar si es necesario.',
    install:['Instala Button+ Studio','Pulsa <strong>Conectar y crear una copia</strong>. Mantén seleccionado el firmware incluido. Introduce los datos del Wi-Fi de 2,4 GHz de la red de tu controlador. Deja activada la vinculación. Pulsa <strong>Cargar firmware en el panel Button+</strong>, confirma y deja el USB conectado hasta que termine el asistente.'],
    finishTitle:'Abre tu panel',
    finish:{
@@ -82,8 +85,9 @@ globalThis.StudioQuickStart=(()=>{
     homey:'Si Desktop pide añadir el panel, ve a <strong>Dispositivos → Nuevo dispositivo → Button+ Studio</strong> en Homey y elige el panel con <strong>Button+ Studio Desktop</strong> en el nombre. Abre el panel cuando se active el diseño inicial.',
     ha:'Deja abierta la barra lateral de Button+ Studio hasta que se active el diseño inicial. Abre el panel allí. Para verlo en Desktop, conecta Home Assistant en <strong>Configuración → Conexiones</strong>.'
    },
-   hue:['Conecta Philips Hue','Elige <strong>Paneles → Añadir panel → Conectar con Philips Hue…</strong>. Selecciona tu Bridge y pulsa su botón la primera vez. Pulsa <strong>Continuar</strong>, selecciona el panel recién instalado y elige <strong>Conectar con Philips Hue… → Continuar</strong>. Si se solicita, elige tu localidad o continúa sin información meteorológica. Abre el panel cuando se active el diseño inicial de Hue.'],
-   desktopTarget:'Elige <strong>Button+ Studio Desktop</strong> cuando el asistente pida un controlador.',
+   hueTarget:'Elige <strong>Philips Hue</strong>. Selecciona tu Bridge y pulsa su botón la primera vez.',
+   hue:['Aplicar diseño inicial de Hue','Tras instalar por USB, elige <strong>Configurar Philips Hue → Aplicar diseño inicial de Hue</strong>. Elige tu localidad si se solicita o continúa sin el tiempo.'],
+   desktopTarget:'Elige <strong>Independiente</strong>.',
    haInstall:'Instala Button+ Studio desde Marketplace (Home Assistant 2026.11 o posterior). Elige <strong>Añadir → Instalar → Configurar</strong>.',
    haAddFromLink:'Añadir mediante enlace',
    installer:'Descargar para',releases:'Descargas de Desktop en GitHub',
@@ -214,7 +218,7 @@ globalThis.StudioQuickStart=(()=>{
    <button type="button" class="primary" data-action="${edition==='homey'?'controller-usb-access':'ha-usb-access'}">${d.usbController}</button>
   </div>`;
   const controller=desktop&&(edition==='homey'||ha)
-   ?d.controller.replaceAll('{controller}',editions[edition]):desktop?d.desktopTarget:'';
+   ?d.controller.replaceAll('{controller}',editions[edition]):hue?d.hueTarget:desktop?d.desktopTarget:'';
   const wizard=desktop?d.firmware:d.download;
   return `<article class="studio-guide quick-start" lang="${lang}" aria-labelledby="quick-start-title">
    <div class="quick-start-heading">
