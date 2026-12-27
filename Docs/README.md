@@ -487,7 +487,7 @@ met eigen schermen, knopmodules, instellingen en onderlinge koppelingen.
 Gedeelde subpagina’s komen één keer mee. Terug verwijst naar de nieuwe
 herkomst. Dezelfde apparaten blijven gekoppeld. De grens van 64 pagina’s
 geldt voor het hele paneel, inclusief uitgeschakelde pagina’s en knopbladen.
-Voor plaatsing boven 15 pagina’s moeten de opslagcontroller en de editor
+Voor plaatsing boven 15 pagina’s moeten de editor en de installatie waar het ontwerp staat
 `pages64` ondersteunen en is firmware 0.3.384 of nieuwer nodig. De grens
 van 1,5 MiB inclusief herstelconfiguratie blijft gelden. Bij onvoldoende ruimte wordt niets toegevoegd.
 

@@ -78,7 +78,7 @@ every 20 seconds on a detail page with a 30-second return interval.
 
 ## 64 pages in 0.3.384
 
-The [page contract](../Docs/Firmware-Developer-Reference.html#pages64) keeps old designs readable. The storage controller checks support before placement. The firmware validates every record and destination before activation. A failed transfer leaves the previous design intact. Controller authentication and ownership are unchanged. No SQL or data migration is involved.
+The [page contract](../Docs/Firmware-Developer-Reference.html#pages64) keeps old designs readable. The installation that stores the design checks support before placement. The firmware validates every record and destination before activation. A failed transfer leaves the previous design intact. Controller authentication and ownership are unchanged. No SQL or data migration is involved.
 
 Placed main views borrow immutable bytes from the active design. Activation clears borrowed references before freeing the previous design. Only mutable legacy layouts own their buffers. This avoids up to 64 × 8192 bytes of local screen copies, plus the shared layer. Button state and visibility use 64-bit masks. Configuration validation expands one page at a time. Temporary brightness storage uses the active count and is released on completion. Allocation failure rejects a save or leaves design defaults on restore.
 

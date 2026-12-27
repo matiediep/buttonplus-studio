@@ -70,7 +70,7 @@ class StudioDesktopBridge {
    return this.studio.panelHardware(panelId).then(hardware=>({panelId,owner,hardware}));
   const stored=()=>AppliedDesigns.draft(this.studio.homey.settings);
   if(method==='POST'){
-   if(expectedOwner?.kind!==owner.kind||expectedOwner?.id!==owner.id)throw new Error('Dit paneel heeft een andere opslagcontroller. Open het ontwerp opnieuw.');
+   if(expectedOwner?.kind!==owner.kind||expectedOwner?.id!==owner.id)throw new Error('Het ontwerp van dit paneel staat op een andere installatie. Open het ontwerp opnieuw.');
    const current=stored();
    const updated=workspace.merge(current,panelId,state,expectedRevision);
    this.studio.save(updated,this.studio.sync.revision(current));

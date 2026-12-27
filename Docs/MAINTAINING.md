@@ -28,7 +28,7 @@ Apply the compatibility check to the controller that places the design. When Des
 
 ### Editor compatibility contract
 
-The storage controller includes optional `designSupport` metadata in authenticated `GET /studio`, `GET /studio/editor` and panel workspace snapshots, including unchanged revision replies. The existing permission and panel scope still apply. Example for the Homey app:
+The installation that stores the design includes optional `designSupport` metadata in authenticated `GET /studio`, `GET /studio/editor` and panel workspace snapshots, including unchanged revision replies. The existing permission and panel scope still apply. Example for the Homey app:
 
 ```json
 {"schema":1,"platform":"homey","installed":"0.1.741","features":["artwork","mqttArtwork","textFit"]}

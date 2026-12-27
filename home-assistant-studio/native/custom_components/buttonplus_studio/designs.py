@@ -86,7 +86,7 @@ class Designs:
                 raise ValueError("Wacht tot de paneelbewerking klaar is.")
             if workspace:
                 if body.get("expectedOwner") != {"kind": "home-assistant", "id": self.studio.entry.entry_id}:
-                    raise ValueError("Dit paneel heeft een andere opslagcontroller. Open het ontwerp opnieuw.")
+                    raise ValueError("Het ontwerp van dit paneel staat op een andere installatie. Open het ontwerp opnieuw.")
                 state = panel_workspace.merge(data["state"], body["panelId"],
                                               body["state"], body.get("expectedRevision"), panel_archive_state)
             else:

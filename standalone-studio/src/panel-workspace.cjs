@@ -95,7 +95,7 @@ class PanelWorkspace {
   return {snapshot};
  }
 
- /** Dispatches each workspace to its storage controller. */
+ /** Dispatches each workspace to the installation that stores its design. */
  async request(method,body,discard=false){
   const {controller,panelId,peerId,expectedOwner,expectedRevision,state,hardwareOnly}=body;
   if(body.action==='remove'&&(method!=='POST'||discard||body.confirm!==true||peerId!==undefined||

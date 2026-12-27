@@ -26,6 +26,12 @@ function reportDesignRevisionConflict(error){
  return true;
 }
 
+/** Names the installation that stores the shared design. */
+function sharedPanelHost(target){
+ if(target.controller==='desktop')return 'Button+ Studio Desktop';
+ return target.controller==='homey'?'Homey':'Home Assistant';
+}
+
 async function latestConflictDesign(context){
  if(!context){
   const desktopHomey=typeof desktopStudio!=='undefined'&&Boolean(configuration?.homeyConnection);
@@ -34,7 +40,7 @@ async function latestConflictDesign(context){
   return {revision:latest.syncRevision,desktopHomey};
  }
  const value=await workspaceRequest(context.environment,'GET',context.target);
- if(value.offline)throw new Error(studioT('De opslagcontroller is niet bereikbaar.'));
+ if(value.offline)throw new Error(studioT('⟦0⟧ is niet bereikbaar.',{0:sharedPanelHost(context.target)}));
  sharedPanelDesign(value.snapshot,context.target);
  return value.snapshot;
 }
@@ -398,7 +404,7 @@ async function openSharedPanel(target,environment){
  render();
  if(localDraft&&!draftMatches){
   reportDesignRevisionConflict(new Error('Dit paneelontwerp is elders gewijzigd.'));
- }else if(offline)toast(studioT('De opslagcontroller is niet bereikbaar. Je werkt met de lokale kopie.'));
+ }else if(offline)toast(studioT('⟦0⟧ is niet bereikbaar. Je werkt met de lokale kopie.',{0:sharedPanelHost(target)}));
 }
 
 async function closeSharedPanel(destination){
@@ -460,7 +466,7 @@ api=async function(method,route,body){
   const action=actions[method+' '+route];
   if(action)return workspaceRequest(context.environment,method,context.target,{...body,action});
   if(method==='GET'&&route==='/studio/live')return catalog;
-  throw new Error(studioT('Deze bewerking is alleen beschikbaar bij de opslagcontroller.'));
+  throw new Error(studioT('Deze actie is niet beschikbaar in de editor van dit paneel.'));
  }
  if(desktopAssistantWorkspace(context)){
   const panelId=snapshot.panelId;
@@ -491,10 +497,10 @@ api=async function(method,route,body){
   }
  }
  if(method==='POST'&&['/studio/live/values','/studio/mqtt/preview'].includes(route))return {devices:[]};
- throw new Error(studioT('Deze bewerking is alleen beschikbaar bij de opslagcontroller.'));
+ throw new Error(studioT('Open Button+ Studio in ⟦0⟧ om dit te doen. Daar is het ontwerp opgeslagen.',{0:sharedPanelHost(context.target)}));
 };
 
-/** Saves the current workspace and asks its storage controller to place that draft. */
+/** Saves the current workspace and asks the installation that stores the design to place that draft. */
 function confirmDesktopWorkspacePlacement(context){
  const panelName=panel().name;
  modal(studioT('Op paneel plaatsen'),panelName,

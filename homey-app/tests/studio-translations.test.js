@@ -147,6 +147,31 @@ for (const [edition, directory] of editions) {
     }
   });
 
+  test(edition + ' directs blocked firmware actions to the installation holding the design', async () => {
+    const context = vm.createContext({document: {documentElement: {}, addEventListener() {}}, api: assert.fail});
+    for (const name of ['studio-locales', 'studio-language', ...(desktop ? ['desktop-locales'] : []), 'studio-i18n', 'panel-workspace-ui']) {
+      vm.runInContext(fs.readFileSync(path.join(directory, name + '.js'), 'utf8'), context);
+    }
+    const hosts = [['homey', 'Homey'], ['home-assistant', 'Home Assistant']];
+    if (desktop) hosts.push(['desktop', null]);
+    for (const [controller, label] of hosts) {
+      context.target = {controller};
+      vm.runInContext('sharedPanelEditor={target,snapshot:{owner:{kind:target.controller}}}', context);
+      const results = new Set();
+      for (const language of ['nl', ...languages]) {
+        context.setStudioLanguage(language);
+        await assert.rejects(context.api('POST', '/studio/firmware/releases', {}), error => {
+          assert.doesNotMatch(error.message, /⟦|undefined/u);
+          if (label) assert.ok(error.message.includes('Button+ Studio') && error.message.includes(label));
+          else assert.doesNotMatch(error.message, /Homey|Home Assistant/u);
+          results.add(error.message);
+          return true;
+        });
+      }
+      assert.equal(results.size, 5);
+    }
+  });
+
   test(edition + ' registers editor strings before language fallback', () => {
     const download = fs.readFileSync(path.join(directory, 'backup-download.html'), 'utf8');
     for (const [, key] of download.matchAll(/data-studio-text="([^"]+)"/gu)) assert.ok(known.has(key), key);

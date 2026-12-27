@@ -25,6 +25,11 @@ function reportDesignRevisionConflict(error){
  return true;
 }
 
+/** Names the installation that stores the shared design. */
+function sharedPanelHost(target){
+ return target.controller==='homey'?'Homey':'Home Assistant';
+}
+
 async function latestConflictDesign(context){
  if(!context){
   const desktopHomey=typeof desktopStudio!=='undefined'&&Boolean(configuration?.homeyConnection);
@@ -33,7 +38,7 @@ async function latestConflictDesign(context){
   return {revision:latest.syncRevision,desktopHomey};
  }
  const value=await workspaceRequest(context.environment,'GET',context.target);
- if(value.offline)throw new Error(studioT('De opslagcontroller is niet bereikbaar.'));
+ if(value.offline)throw new Error(studioT('⟦0⟧ is niet bereikbaar.',{0:sharedPanelHost(context.target)}));
  sharedPanelDesign(value.snapshot,context.target);
  return value.snapshot;
 }
@@ -267,7 +272,7 @@ function sharedPanelCards(){
  const localIds=new Set(state.panels.map(item=>item.id.replace(/^btn_/,'')));
  return (sharedPanelIndex||[]).map((panel,index)=>localIds.has(panel.id.replace(/^btn_/,''))?'':`
   <article class="panelcard"><div class="panelcardhead"><div><h2>${esc(panel.name)}</h2>
-   <div class="panel-firmware-summary">${panel.controller==='homey'?'Homey':'Home Assistant'}</div></div></div>
+   <div class="panel-firmware-summary">${sharedPanelHost(panel)}</div></div></div>
    ${sharedPanelPreview(panel,index,environment)}
    <div class="panelcardfoot"><button type="button" class="primary open-panel" data-open-shared-panel="${index}">${studioT('Paneel bewerken')}</button></div>
   </article>`).join('');
@@ -342,7 +347,7 @@ async function openSharedPanel(target,environment){
  render();
  if(localDraft&&!draftMatches){
   reportDesignRevisionConflict(new Error('Dit paneelontwerp is elders gewijzigd.'));
- }else if(offline)toast(studioT('De opslagcontroller is niet bereikbaar. Je werkt met de lokale kopie.'));
+ }else if(offline)toast(studioT('⟦0⟧ is niet bereikbaar. Je werkt met de lokale kopie.',{0:sharedPanelHost(target)}));
 }
 
 async function closeSharedPanel(destination){
@@ -416,7 +421,7 @@ api=async function(method,route,body){
   }
  }
  if(method==='POST'&&['/studio/live/values','/studio/mqtt/preview'].includes(route))return {devices:[]};
- throw new Error(studioT('Deze bewerking is alleen beschikbaar bij de opslagcontroller.'));
+ throw new Error(studioT('Open Button+ Studio in ⟦0⟧ om dit te doen. Daar is het ontwerp opgeslagen.',{0:sharedPanelHost(context.target)}));
 };
 
 document.addEventListener('click',async event=>{

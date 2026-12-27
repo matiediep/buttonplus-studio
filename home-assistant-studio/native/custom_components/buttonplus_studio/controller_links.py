@@ -447,7 +447,7 @@ class ControllerLinks:
                 raise ValueError("Koppel eerst Homey met Studio.")
             records = self.studio.data.get("directLiveInputs", {})
             if panel in records and records[panel]["peer"] != peer:
-                raise ValueError("Dit paneel heeft een andere opslagcontroller.")
+                raise ValueError("Het ontwerp van dit paneel staat op een andere installatie.")
             if mac := records.get(panel, {}).get("mac"):
                 entry["mac"] = mac
             if len(records) >= 13 and panel not in records:

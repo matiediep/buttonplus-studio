@@ -32,7 +32,7 @@ const DesignSupport=(()=>{
  function describe(platform,installed){
   return {schema:1,platform,installed,features:[...ids]};
  }
- /** Only trust a bounded declaration belonging to the current storage controller. */
+ /** Only trust a bounded declaration belonging to the installation that stores the design. */
  function read(value,platform){
   if(value?.schema!==1||value.platform!==platform||!Object.hasOwn(releases,platform)||
    typeof value.installed!=='string'||!version.test(value.installed)||
