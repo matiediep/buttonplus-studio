@@ -154,7 +154,7 @@ test('ordinary vendor USB restore rewrites verified originals after an interrupt
     chip:{readMac:async()=>identity.mac},
    };
    const result=await writeAndVerify(loader,plan);
-   assert.throws(()=>usb.finish(restore.id,{...result,success:true,snapshotMd5:md5(Buffer.alloc(1))}),/backup could not be verified/);
+   assert.throws(()=>usb.finish(restore.id,{...result,success:true,snapshotMd5:md5(Buffer.alloc(1))}),/restored original firmware could not be verified/);
    usb.finish(restore.id,{...result,success:true});
    assert(flash.equals(original));
    assert.equal(layout(flash),'vendor');
@@ -468,4 +468,43 @@ test('release selection checks version and integrity of the newest package',t=>{
  assert.throws(()=>latestFirmware(directory),/version does not match/);
  fs.writeFileSync(path.join(directory,'Studio-0.3.999999.bpf'),Buffer.of(0));
  assert.throws(()=>latestFirmware(directory));
+});
+
+test('full USB transfers name the operation during each block, boot check and final verification in all five translations',async()=>{
+ const {writeAndVerify}=await import('../src/usb-transfer.mjs');
+ const {SNAPSHOT_REGIONS}=require('../src/usb.cjs');
+ const language=require('../vendor/studio/settings/studio-language.js');
+ const {DesktopMessages}=require('../vendor/studio/settings/desktop-locales.js');
+ language.addMessages(DesktopMessages);
+ const hash='a'.repeat(32);
+ const files=SNAPSHOT_REGIONS.map(([address,size])=>({address,data:Buffer.alloc(size),md5:hash}));
+ const loader={async eraseFactoryFlash(){},async writeFlash({reportProgress}){reportProgress(0,1,2);},
+  async flashMd5sum(){return hash;},chip:{readMac:()=>identity.mac}};
+ const expected={
+  install:['Button+ Studio installeren','Installatie controleren','Installatie controleren…','The installation could not be verified.'],
+  restore:['Originele firmware herstellen','Originele firmware controleren','Herstelde originele firmware controleren…','The restored original firmware could not be verified.'],
+  snapshot:['Paneelback-up terugzetten','Paneelback-up controleren','De volledige paneelback-up controleren…','The restored panel backup could not be verified.']
+ };
+ for(const [mode,[write,check,complete,failed]] of Object.entries(expected)){
+  const plan={mode,snapshotMd5:hash,files,protectedRegions:[]};
+  const messages=[];
+  await writeAndVerify(loader,plan,message=>messages.push(message),(source,tokens)=>{
+   for(const lang of ['nl','en','fr','de','es']){
+    const value=language.text(source,lang,tokens);
+    assert.doesNotMatch(value,/⟦|Button\+ Button\+/);
+    if(lang!=='en')assert.notEqual(value,source,lang+' '+source);
+    if(tokens)assert.ok(value.endsWith(tokens[0]+'/5'));
+   }
+   return language.text(source,'nl',tokens);
+  });
+  assert.deepEqual(messages.slice(1,-4),Array.from({length:5},(_,i)=>[
+   write+' · '+(i+1)+'/5',write+' · '+(i+1)+'/5 · 50%',check+' · '+(i+1)+'/5'
+  ]).flat());
+  assert.deepEqual(messages.slice(-2),['Opstartinstellingen controleren…',complete]);
+  if(mode!=='snapshot')assert.doesNotMatch(messages.join(' '),/back-up/i);
+  const mismatch={...loader,async flashMd5sum(address,size){return size===0x1000000?'wrong':hash;}};
+  await assert.rejects(writeAndVerify(mismatch,plan),{message:failed});
+  await assert.rejects(writeAndVerify({...loader,flashMd5sum:async()=>''},plan),{message:failed+' Reconnect via USB to inspect the panel.'});
+  for(const lang of ['nl','fr','de','es'])assert.notEqual(language.message(failed,lang),failed);
+ }
 });

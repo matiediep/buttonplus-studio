@@ -1,40 +1,53 @@
 // Transport-independent write/verify sequence, shared with the simulated USB tests.
+import imageMessages from './usb-image-messages.cjs';
 import usbReset from './usb-data-reset.cjs';
 import usbInstaller from './usb.cjs';
 import StudioLanguage from '../vendor/studio/settings/studio-language.js';
 
+/** Write and verify the authorized regions in order, selecting the boot slot last. */
 export async function writeAndVerify(loader,plan,progress=()=>{},translate=(source,tokens)=>StudioLanguage.text(source,'en',tokens)){
  const files=[];
- async function writeAndCheck(group,phase,status){
+ const fullImage=plan.mode==='snapshot'||(['restore','install'].includes(plan.mode)&&plan.snapshotMd5);
+ const image=fullImage?imageMessages[plan.mode]:null;
+ /** Keep one block number across the write and read-back of a full image. */
+ async function writeAndCheck(group,phase,block){
   if(!group.length)return;
-  progress(status||translate(phase==='selector'?"Switching boot slot…":"Uploading firmware via USB…"));
+  const selector=phase==='selector';
+  const status=block?translate(image.write,block):translate(selector?"Switching boot slot…":"Uploading firmware via USB…");
+  progress(status);
   await loader.writeFlash({phase,fileArray:group.map(file=>({address:file.address,data:new Uint8Array(file.data)})),flashSize:'keep',flashMode:'keep',flashFreq:'keep',eraseAll:false,compress:true,
-   reportProgress:(index,written,total)=>progress(translate('Writing firmware · file ⟦0⟧/⟦1⟧ · ⟦2⟧%',{0:index+1,1:group.length,2:Math.floor(100*written/total)}))});
+   reportProgress:(index,written,total)=>{
+    const percent=Math.floor(100*written/total);
+    progress(image?status+' · '+percent+'%':translate('Writing firmware · file ⟦0⟧/⟦1⟧ · ⟦2⟧%',{0:index+1,1:group.length,2:percent}));
+   }});
   for(const file of group){
-   progress(translate("Verifying firmware…"));
+   progress(block?translate(image.check,block):translate(selector?"Verifying boot selection…":"Verifying firmware…"));
    const md5=(await loader.flashMd5sum(file.address,file.data.length)).toLowerCase();
-   if(md5!==file.md5)throw new Error("Firmware verification failed. Reconnect via USB to inspect the panel.");
+   if(md5!==file.md5){
+    if(image)throw new Error(translate(image.failed)+' '+translate("Reconnect via USB to inspect the panel."));
+    throw new Error("Firmware verification failed. Reconnect via USB to inspect the panel.");
+   }
    files.push({address:file.address,md5});
   }
  }
 
- if(plan.mode==='snapshot'||['restore','install'].includes(plan.mode)&&plan.snapshotMd5){
+ if(fullImage){
   const {SNAPSHOT_REGIONS}=usbInstaller;
   if(!/^[a-f0-9]{32}$/.test(plan.snapshotMd5)||plan.protectedRegions.length||plan.eraseRegions?.length||
      plan.files.length!==SNAPSHOT_REGIONS.length||plan.files.some((file,index)=>{
       const [address,size]=SNAPSHOT_REGIONS[index];
       return file.address!==address||file.data?.length!==size;
-     }))throw new Error("Invalid full panel backup plan.");
+     }))throw new Error(image.invalid);
   progress(translate("Erasing the entire panel flash…"));
   await loader.eraseFactoryFlash();
   const blocks=plan.files.slice(0,-1);
   for(const [index,block] of blocks.entries()){
-   await writeAndCheck([block],'backup-image',translate("Restoring panel backup · ⟦0⟧/⟦1⟧",{0:index+1,1:blocks.length}));
+   await writeAndCheck([block],'backup-image',{0:index+1,1:blocks.length});
   }
   await writeAndCheck([plan.files.at(-1)],'selector');
-  progress(translate("Verifying the complete panel backup…"));
+  progress(translate(image.complete));
   const snapshotMd5=(await loader.flashMd5sum(0,0x1000000)).toLowerCase();
-  if(snapshotMd5!==plan.snapshotMd5)throw new Error("The restored panel backup could not be verified.");
+  if(snapshotMd5!==plan.snapshotMd5)throw new Error(image.failed);
   return {files,regions:[],snapshotMd5,mac:await loader.chip.readMac(loader)};
  }
  const selectors=new Set([0xa000,0xb000]);

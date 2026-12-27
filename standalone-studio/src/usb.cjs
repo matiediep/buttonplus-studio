@@ -5,6 +5,7 @@ const {createHash,randomBytes}=require('node:crypto');
 const {crc32}=require('node:zlib');
 const {verifyPackage,inspectImage,inspectEspImage}=require('./firmware-package.cjs');
 const {bundledFirmware,legacyUsbFirmware}=require('./bundled-firmware.cjs');
+const imageMessages=require('./usb-image-messages.cjs');
 const {resetPlan}=require('./usb-data-reset.cjs');
 const FLASH=0x1000000,APP0=0x10000,APP1=0x210000,APP2=0x810000,SLOT=0x200000;
 const SELECTORS=[0xa000,0xb000], SECTOR=0x1000;
@@ -374,7 +375,7 @@ class UsbInstaller {
    requireThat(Array.isArray(result.regions)&&job.protectedRegions.every(expected=>result.regions.some(actual=>actual.address===expected.address&&actual.sha256===expected.sha256)),"Vendor firmware and data preservation not verified.");
    requireThat(Array.isArray(result.files)&&job.bins.every(expected=>result.files.some(actual=>actual.address===expected.address&&actual.md5===expected.md5)),"Not all written files were verified.");
    if(job.manifest.factoryMd5)requireThat(result.factoryMd5===job.manifest.factoryMd5,"The complete factory flash could not be verified.");
-   if(job.manifest.snapshotMd5)requireThat(result.snapshotMd5===job.manifest.snapshotMd5,"The restored panel backup could not be verified.");
+   if(job.manifest.snapshotMd5)requireThat(result.snapshotMd5===job.manifest.snapshotMd5,imageMessages[job.manifest.mode].failed);
    if(job.manifest.resetData)requireThat(Array.isArray(result.erased)&&job.eraseRegions.every(expected=>
     result.erased.some(actual=>actual.address===expected.address&&actual.size===expected.size&&actual.md5===expected.md5)),
     "Could not verify that all panel data was erased.");
