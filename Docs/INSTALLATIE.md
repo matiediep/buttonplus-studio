@@ -95,7 +95,7 @@ Vanaf firmware **0.3.216** toont een leeg paneel na de wifi-installatie het Butt
 
 Vanaf firmware **0.3.217** loopt onder het opstartlogo eenmaal een regenbooggolf langs de leds aan de voor- en achterkant. De animatie duurt drie seconden en stopt eerder bij een knopdruk. Daarna gaan de leds van een leeg paneel weer uit.
 
-Studio Desktop zoekt bij het opstarten op de achtergrond naar actieve 2,4GHz-netwerken in de buurt. Als er nog toestemming nodig is, kan macOS of Windows bij het opstarten om locatietoegang vragen. De gevonden netwerken staan bij **Wi-Fi instellen via USB**. Staat die toegang uit, dan kun je de naam zelf invoeren of de toegang aanzetten in de systeeminstellingen en **Opnieuw wifi-netwerken zoeken** kiezen. Met het oogje kun je het wachtwoord tonen en weer verbergen.
+Studio Desktop zoekt bij het opstarten op de achtergrond naar actieve 2,4GHz-netwerken in de buurt. Als er nog toestemming nodig is, kan macOS of Windows bij het opstarten om locatietoegang vragen. Ontbreekt de toestemming, kies dan in de USB-wizard **Locatie-instellingen openen** en geef Button+ Studio Desktop toegang. Op de Mac zoekt Studio automatisch zodra de toestemming is verleend. Op Windows zoekt Studio opnieuw zodra je terugkeert uit de instellingen. De keuzelijst bij **Wi-Fi instellen via USB** verschijnt alleen als er netwerken zijn gevonden. Je kunt de netwerknaam ook zelf invullen. Met het oogje kun je het wachtwoord tonen en weer verbergen.
 
 Zodra een leeg paneel aan standalone Desktop is gekoppeld, plaatst Button+ Studio automatisch het startontwerp met datum, tijd, paneeltemperatuur en, als een locatie bekend is, het weer voor die plaats.
 

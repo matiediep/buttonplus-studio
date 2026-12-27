@@ -213,6 +213,14 @@ else {
     }
     ipcMain.handle('studio:request',async(event,method,route,body)=>{
       trusted(event);if(!['GET','POST'].includes(method)||typeof route!=='string'||!route.startsWith('/'))throw new Error("Invalid Studio request.");
+      // Only a trusted Studio view may open this fixed system pane. Never accept a URL from the form.
+      if(method==='POST'&&route==='/desktop/wifi/open-location-settings'){
+        const target=process.platform==='darwin'
+          ?'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocationServices'
+          :process.platform==='win32'?'ms-settings:privacy-location':null;
+        if(!target)throw new Error('Location settings unavailable.');
+        return shell.openExternal(target);
+      }
       if(route==='/desktop/homes'){
         if(method==='POST')return changeHome(body);
         const result=homes.overview(sessions.sessions);

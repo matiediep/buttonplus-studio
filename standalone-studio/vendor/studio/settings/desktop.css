@@ -52,6 +52,11 @@
 .ha-address-actions input{min-width:0}
 .ha-address-field [role="status"]{margin:6px 0 0}
 .ha-address-field [data-ha-results]:not([hidden]){margin-top:8px}
+/* The shared field and button rules must never reveal an empty Wi-Fi selector. */
+#modal :is(#desktop-usb-wifi-choice,#desktop-usb-wifi-rescan,#desktop-usb-location,#desktop-usb-wifi-status)[hidden]{display:none}
+#modal #desktop-usb-location{margin-block:12px}
+#modal #desktop-usb-location p{margin:6px 0 10px}
+#modal #desktop-usb-location [role=alert]{color:#922424}
 #desktop-usb-setup:not([hidden]) + [data-action="firmware-usb-write"] {
   margin-block-start: 12px;
 }

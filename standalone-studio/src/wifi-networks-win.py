@@ -62,6 +62,7 @@ class WlanNotification(c.Structure):
 
 
 def scan_interfaces(api, handle, interfaces):
+    """Return completed scans and distinguish denied location access from an empty list."""
     if not interfaces:
         return []
     acm_source = 8  # WLAN_NOTIFICATION_SOURCE_ACM
@@ -81,8 +82,11 @@ def scan_interfaces(api, handle, interfaces):
                 completed.add(key)
             events[key].set()
 
-    if api.WlanRegisterNotification(handle, acm_source, 1, on_notification,
-                                    None, None, None) != 0:
+    registration = api.WlanRegisterNotification(handle, acm_source, 1, on_notification,
+                                                None, None, None)
+    if registration == ERROR_ACCESS_DENIED:
+        raise PermissionError
+    if registration != 0:
         return []
     try:
         pending = []

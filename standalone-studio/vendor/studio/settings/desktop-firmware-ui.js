@@ -155,6 +155,12 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
  modal(title,candidate?`${candidate.name} · ${candidate.firmware||studioT('unknown')}`:studioT("Connect your Button+ panel with a USB data cable."),
  `${manualUpdate?desktopFirmwareFile('desktop-usb-package'):`${desktopUsbTransitionSummary()}
  ${controller||desktopUsbHue?'':`<p><button type="button" class="quiet" data-action="controller-usb-import">${studioT("Paste USB installation link…")}</button></p>`}
+ <div id="desktop-usb-location" class="connection-guide" hidden>
+   <strong>${studioT("Location access needed to find Wi-Fi networks")}</strong>
+   <p role="status">${studioT("Allow location access for Button+ Studio Desktop. Studio will search again automatically. You can also enter the network name yourself.")}</p>
+   <button type="button" class="primary" id="desktop-usb-location-open">${studioT("Open location settings")}</button>
+   <p role="alert" hidden></p>
+ </div>
  <p id="desktop-usb-backup-location" hidden></p>
  <div class="backup-actions"><button type="button" class="primary" data-action="firmware-usb-prepare">${studioT("Connect and back up")}</button>
  <button type="button" data-action="firmware-usb-cancel" disabled>${studioT("Cancel read")}</button></div>
@@ -186,7 +192,11 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
  <button type="button" class="primary" data-action="firmware-usb-write" ${manualUpdate?'':'hidden '}disabled>${studioT("Upload firmware to Button+ panel")}</button>`,
  `<p id="desktop-usb-progress" class="desktop-usb-footer-status" role="status">${manualUpdate?'':studioT("Ready to identify the panel and create a backup.")}</p>
  <button type="button" data-action="close">${studioT("Close")}</button>${target==='home-assistant'?`<button type="button" class="primary" data-action="firmware-usb-open-ha" hidden>${studioT("Open Home Assistant")}</button>`:''}`);
-
+ // Show any permission problem before the user connects a panel. Reuse the startup scan.
+ if(!manualUpdate){
+  $('#modal').addEventListener('close',stopDesktopWifiRetry,{once:true});
+  void loadDesktopUsbWifiNetworks();
+ }
 };
 function setDesktopUsbWifiPasswordVisible(visible){
  $('#desktop-usb-wifi-password').type=visible?'text':'password';
@@ -194,6 +204,7 @@ function setDesktopUsbWifiPasswordVisible(visible){
  toggle.setAttribute('aria-pressed',String(visible));
  toggle.title=studioT(visible?"Hide Wi-Fi password":"Show Wi-Fi password");
 }
+/** Move the permission notice into the Wi-Fi step when panel identification finishes. */
 function showDesktopUsbSetup(session){
  const controls=$('#desktop-usb-setup');
  if(!controls)return;
@@ -209,35 +220,77 @@ function showDesktopUsbSetup(session){
  $('#desktop-usb-wifi-details').hidden=!selected;
  $('#desktop-usb-wifi-password').value='';
  setDesktopUsbWifiPasswordVisible(false);
- if(selected)void loadDesktopUsbWifiNetworks();
+ const warning=$('#desktop-usb-location');
+ if(session)$('#desktop-usb-wifi-choice').before(warning);
+ if(!selected)stopDesktopWifiRetry();
+ if(selected&&!controls.hidden)void loadDesktopUsbWifiNetworks();
 }
+let desktopWifiRetry;
+/** Stop watching when this wizard is closed, replaced or no longer accepts Wi-Fi settings. */
+function desktopWifiActive(warning){
+ const controls=$('#desktop-usb-setup');
+ return warning?.isConnected&&$('#modal').open&&controls&&!controls.disabled&&
+  (!controls.contains(warning)||(!controls.hidden&&$('#desktop-usb-wifi').checked));
+}
+/** While denied macOS only reads Core Location status. Windows runs the WLAN helper on return to Studio. */
+function retryDesktopWifiPermission(){
+ const warning=$('#desktop-usb-location');
+ if(desktopWifiActive(warning)&&!warning.hidden)void loadDesktopUsbWifiNetworks(true);
+ else stopDesktopWifiRetry();
+}
+/** Release the pending permission check before another scan or when leaving the wizard. */
+function stopDesktopWifiRetry(){
+ clearTimeout(desktopWifiRetry);
+ window.removeEventListener('focus',retryDesktopWifiPermission);
+}
+/** Render only usable choices. Keep the access hint stable during retries and preserve manual input. */
 async function loadDesktopUsbWifiNetworks(refresh=false){
- const select=$('#desktop-usb-wifi-networks'),input=$('#desktop-usb-wifi-ssid');
+ const warning=$('#desktop-usb-location');
  const retry=$('#desktop-usb-wifi-rescan');
- if(!select||retry.disabled||!window.desktopStudio?.usbWifiNetworks)return;
+ if(!desktopWifiActive(warning)||retry.disabled||!window.desktopStudio?.usbWifiNetworks)return;
+ stopDesktopWifiRetry();
+ const select=$('#desktop-usb-wifi-networks'),input=$('#desktop-usb-wifi-ssid');
  const choice=$('#desktop-usb-wifi-choice'),status=$('#desktop-usb-wifi-status');
  retry.disabled=true;
- choice.hidden=true;
- select.replaceChildren(select.options[0]);
- status.textContent=studioT("Looking for Wi-Fi networks…");
- status.hidden=false;
+ if(warning.hidden){
+  choice.hidden=true;
+  select.replaceChildren(select.options[0]);
+  status.hidden=false;
+  status.textContent=studioT("Looking for Wi-Fi networks…");
+ }
  try{
   const {networks,connected,locationRequired}=await window.desktopStudio.usbWifiNetworks(refresh);
-  if(!select.isConnected)return;
-  if(networks.length){
+  if(!desktopWifiActive(warning))return;
+  warning.hidden=!locationRequired;
+  retry.hidden=locationRequired;
+  status.hidden=locationRequired||networks.length>0;
+  if(locationRequired){
+   window.addEventListener('focus',retryDesktopWifiPermission);
+   if(navigator.platform.startsWith('Mac'))desktopWifiRetry=setTimeout(retryDesktopWifiPermission,2000);
+  }else if(networks.length){
+   if(!$('#desktop-usb-wifi').checked)return;
    if(connected&&!input.value&&!input.dataset.edited)input.value=connected;
    select.append(...networks.map(name=>new Option(name,name)));
    select.value=networks.includes(input.value)?input.value:'';
    choice.hidden=false;
-   status.hidden=true;
-  }else{
-   status.textContent=studioT(locationRequired
-    ?"Allow location access in your system settings to scan for Wi-Fi networks, then scan again."
-    :"No Wi-Fi names available. Enter the network name below.");
-  }
+  }else status.textContent=studioT("No Wi-Fi names available. Enter the network name below.");
  }catch{
+  if(!desktopWifiActive(warning))return;
+  warning.hidden=true;
+  retry.hidden=status.hidden=false;
   status.textContent=studioT("No Wi-Fi names available. Enter the network name below.");
  }finally{retry.disabled=false;}
+}
+/** Request the platform's location pane without changing any system permission. */
+async function openDesktopWifiSettings(button){
+ const error=button.nextElementSibling;
+ error.hidden=true;
+ button.disabled=true;
+ try{await window.desktopStudio.request('POST','/desktop/wifi/open-location-settings');}
+ catch{
+  error.textContent=studioT("Could not open settings. Open Location Services in your system privacy settings.");
+  error.hidden=false;
+ }finally{button.disabled=false;}
 }
 document.addEventListener('change',event=>{
  const {target}=event;
@@ -248,7 +301,7 @@ document.addEventListener('change',event=>{
  if(target.id==='desktop-usb-wifi'){
   $('#desktop-usb-wifi-details').hidden=!target.checked;
   if(target.checked)void loadDesktopUsbWifiNetworks();
-  else setDesktopUsbWifiPasswordVisible(false);
+  else{stopDesktopWifiRetry();setDesktopUsbWifiPasswordVisible(false);}
  }
  if(target.id==='desktop-usb-wifi-networks'&&target.value){
   const input=$('#desktop-usb-wifi-ssid');
@@ -276,6 +329,8 @@ function setDesktopUsbFirmwareDisabled(disabled){
 }
 // Run the USB wizard actions and render progress or failure in its status area.
 document.addEventListener('click',async event=>{
+ const settings=event.target.closest('#desktop-usb-location-open');
+ if(settings)return openDesktopWifiSettings(settings);
  if(event.target.closest('#desktop-usb-wifi-rescan')){
   void loadDesktopUsbWifiNetworks(true);
   return;
