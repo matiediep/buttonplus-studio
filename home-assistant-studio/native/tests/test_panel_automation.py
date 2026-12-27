@@ -361,6 +361,36 @@ class TestPanelAutomation(IsolatedAsyncioTestCase):
         await self.call("set_rear_lighting", mode="fixed")
         self.assertEqual(self.firmware.rear[:5], bytes([1, 0xaa, 0xbb, 0xcc, 40]))
 
+    async def test_unavailable_switch_retains_its_bit_until_entity_recovers(self):
+        """Keep button 12 on while button 3 receives its live value."""
+        self.studio.confirmed_design(PANEL)["switches"].append(
+            {"page": 1, "index": 2, "source": "ha-entity:light.hall|onoff.light.hall"}
+        )
+        self.entity_on = None
+        self.studio.devices.reading = lambda source: ({}, {"value": self.entity_on if source == SOURCE else True})
+        command = self.firmware.command
+        confirmations = []
+
+        async def two_buttons(panel, route, payload, expected, accept):
+            """Expose two buttons in the extended panel snapshot."""
+            if route == "core/switch-sync/get":
+                return bytes([1, 0, 0, 0]) + TOKEN + bytes([1, 1, self.firmware.pending, 2])
+            if route == "core/button/states/get":
+                return bytes([2, 1, 1, 1, 2, int(not self.firmware.pending), 2])
+            if route == "core/switch-sync/set":
+                confirmations.append(payload[10:])
+            return await command(panel, route, payload, expected, accept)
+
+        self.firmware.command = two_buttons
+        self.automation.queue_switch_sync(PANEL)
+        await self.hass.async_block_till_done()
+        self.assertEqual(confirmations, [bytes([1, 2])])
+        self.assertTrue(self.firmware.on)
+        self.entity_on = False
+        self.automation.entity_changed("light.desk", SimpleNamespace(state="unavailable"), SimpleNamespace(state="off"))
+        await self.hass.async_block_till_done()
+        self.assertFalse(self.firmware.on)
+
     async def test_entity_sync_and_override(self):
         self.entity_on = True
         self.automation.queue_switch_sync(PANEL)
