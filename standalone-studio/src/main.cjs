@@ -327,6 +327,7 @@ else {
       const result=await dialog.showMessageBox(window,{type:'warning',title:description,message,detail,buttons:[translate("Cancel"),description],defaultId:0,cancelId:0,noLink:true});
       if(result.response!==1)return {canceled:true};return usb.authorize(id,identity);
     }
+    /** Release obsolete live state when the verified image replaces the panel data. */
     function finishUsb(id,result){
       const outcome=usb.finish(id,result),{manifest}=usb.jobs.get(id);
       if(!result.success)return outcome;
@@ -334,7 +335,7 @@ else {
       const vendor=['restore','vendor'].includes(manifest.mode)||snapshot&&manifest.snapshotKind==='vendor';
       for(const [panelId,record] of Object.entries(runtime.data.hardware.panels)){
         if(record.mac?.toLowerCase()!==manifest.mac)continue;
-        if(vendor||snapshot){
+        if(vendor||snapshot||manifest.newPanel){
           runtime.panels.releaseBindings(panelId);
           if(vendor)record.kind='vendor';
           else if(manifest.snapshotKind==='studio')record.kind='studio';
@@ -343,7 +344,7 @@ else {
         if(vendor)record.firmware=manifest.version;
         else if(manifest.version)record.pendingUsbVersion=manifest.version;
         record.usbBootWarning='';
-        if(vendor||snapshot||manifest.resetData){
+        if(vendor||snapshot||manifest.resetData||manifest.newPanel){
           delete runtime.data.nativeApplied?.[panelId];
           delete runtime.data.applied[panelId];
           runtime.panels.live.set(panelId,{available:false,firmware:record.firmware});

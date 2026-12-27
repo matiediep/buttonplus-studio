@@ -46,13 +46,17 @@ test('existing direct links bypass help while inherited HA still needs a direct 
  const {select,calls}=setup(null,{connected:true,viaHomey:true});
  await select('home-assistant');assert.deepEqual(calls,['home-assistant']);
 });
-test('the first USB installation always includes pairing for the chosen installation',()=>{
+test('Add panel always includes Wi-Fi and pairing even with previous Studio firmware',()=>{
  for(const desktopUsbTarget of ['desktop','hue','homey','home-assistant']){
   const controls={};
   const context={desktopUsbTarget,$:id=>controls[id]??={style:{}},setDesktopUsbWifiPasswordVisible(){}};
   vm.runInNewContext(source.slice(source.indexOf('function showDesktopUsbSetup'),source.indexOf(" const warning=$('#desktop-usb-location')"))+'}',context);
-  context.showDesktopUsbSetup({firstStudioInstall:true});
-  assert.equal(controls['#desktop-usb-pair'].checked,true);
-  assert.equal(controls['#desktop-usb-pair'].disabled,true);
+  for(const firstStudioInstall of [true,false]){
+   context.showDesktopUsbSetup({mode:'install',firstStudioInstall,reinstall:!firstStudioInstall});
+   assert.equal(controls['#desktop-usb-wifi'].checked,true);
+   assert.equal(controls['#desktop-usb-wifi'].disabled,true);
+   assert.equal(controls['#desktop-usb-pair'].checked,true);
+   assert.equal(controls['#desktop-usb-pair'].disabled,true);
+  }
  }
 });

@@ -3,13 +3,13 @@ import {isIPv4} from 'node:net';
 import {checkAbort} from './usb-read.mjs';
 import {writeAndVerify} from './usb-transfer.mjs';
 import StudioLanguage from '../vendor/studio/settings/studio-language.js';
-/** Limit automatic controller setup to first installations. */
-function requestedSetup(selection,prepared){
+/** Use the chosen controller for Add panel, independently of the previous firmware. */
+function requestedSetup(selection,newPanel){
  const wifi=selection?.setup?.wifi;
  const pair=selection?.setup?.pair===true;
  const requestedTarget=selection?.setup?.target;
  const target=pair&&['homey','home-assistant','hue'].includes(requestedTarget)?requestedTarget:'desktop';
- if(target!=='desktop'&&!prepared.firstStudioInstall)
+ if(target!=='desktop'&&!newPanel)
   throw new Error("Automatic controller pairing is available for a first installation. Use CONFIG to pair this panel.");
  if(wifi===undefined)return pair?{pair,target}:null;
  if(typeof wifi?.ssid!=='string'||typeof wifi.password!=='string')
@@ -107,11 +107,12 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
   }
   finally{await finish(op);}
  }
+ /** Validate setup support before writing, then pair only the verified USB panel. */
  async function install(selection){
   if(!connection||!prepared)throw new Error("Create a USB backup first.");if(prepared.backupOnly)throw new Error(prepared.error);
-  const preparedFirstInstall=prepared.firstStudioInstall===true;
+  const newPanel=prepared.mode==='install'||prepared.firstStudioInstall===true;
   let setup;
-  try{setup=['install','update'].includes(prepared.mode)?requestedSetup(selection,prepared):null;}
+  try{setup=['install','update'].includes(prepared.mode)?requestedSetup(selection,newPanel):null;}
   catch(error){return {selectionError:error.message};}
   const op=begin('write');let session=prepared,authorized=false,verified=false;
   try{
@@ -121,6 +122,10 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
     try{session=await step(op,()=>bridge.usbSelectFirmware(session.id,{package:selection?.package,sourceId:selection?.sourceId}));}
     catch(error){return {selectionError:error.message};}
    }
+   const build=Number(/^0\.3\.(\d+)$/.exec(session.version)?.[1]);
+   const supportsUsbSetup=build>=214;
+   if(newPanel&&setup?.pair&&!supportsUsbSetup)
+    return {selectionError:translate("Choose firmware 0.3.214 or later for automatic panel setup.")};
    progress(translate("Checking the USB connection and panel…"));
    const {loader,port}=connection,info=await identity(op);
    if(!session.forced)info.currentMd5=await step(op,()=>loader.flashMd5sum(0,0x1000000),150000);
@@ -139,8 +144,6 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
     progress(status);
     return {success:true,reset,status,...(pairing?{pairing}:{})};
    };
-   const build=Number(/^0\.3\.(\d+)$/.exec(session.version)?.[1]);
-   const supportsUsbSetup=build>=214;
    const checkManualUpdate=session.requirePackage===true&&build>=215;
    if(reset&&setupApplication&&(setup||((session.mode==='install'||session.reinstall)&&supportsUsbSetup)||checkManualUpdate)){
     if(!supportsUsbSetup){
@@ -159,9 +162,9 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
       if(!isIPv4(outcome.address)||!/^[0-9A-HJKMNP-TV-Z]{5}$/.test(outcome.code))
        throw new Error("The panel did not return valid pairing details.");
       const controller={hue:'Philips Hue',homey:'Homey','home-assistant':'Home Assistant',desktop:'Button+ Studio Desktop'}[setup.target];
-      if((preparedFirstInstall||setup.target!=='desktop')&&outcome.unpaired!==true)throw new Error("This panel already has a controller. Use manual pairing or repair.");
+      if((newPanel||setup.target!=='desktop')&&outcome.unpaired!==true)throw new Error("This panel already has a controller. Use manual pairing or repair.");
       progress(translate('Pairing with ⟦0⟧…',{0:controller}));
-      pairing=await bridge.usbPair({address:outcome.address,mac:session.mac,code:outcome.code,unpaired:outcome.unpaired===true},setup.target,preparedFirstInstall);
+      pairing=await bridge.usbPair({address:outcome.address,mac:session.mac,code:outcome.code,unpaired:outcome.unpaired===true},setup.target,newPanel);
       statuses.push(pairing?.confirmationRequired
        ?translate('In Homey, open Devices, add a Button+ Studio device and select the panel marked Studio Desktop.')
        :translate('Paired with ⟦0⟧.',{0:pairing?.homeyConnected?'Homey':controller}));

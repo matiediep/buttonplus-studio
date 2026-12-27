@@ -163,7 +163,7 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
     </div>
    </div>
    <label class="toggleline" id="desktop-usb-pair-option"><input type="checkbox" id="desktop-usb-pair"> ${studioT(controller?"Add this panel to ⟦0⟧":"Pair with this Studio Desktop", {0:controller})}</label>
-   ${controller?`<p class="configuration-hint">${studioT("For manual pairing or repair, press CONFIG twice and continue in ⟦0⟧.", {0:controller})}</p>`:''}
+   ${controller&&mode!=='install'?`<p class="configuration-hint">${studioT("For manual pairing or repair, press CONFIG twice and continue in ⟦0⟧.", {0:controller})}</p>`:''}
  </fieldset>`}
  <button type="button" class="primary" data-action="firmware-usb-write" ${manualUpdate?'':'hidden '}disabled>${studioT("Upload firmware to Button+ panel")}</button>`,
  `<p id="desktop-usb-progress" class="desktop-usb-footer-status" role="status">${manualUpdate?'':studioT(mode==='install'?"Connect your Button+ panel with a USB data cable.":"Ready to identify the panel and create a backup.")}</p>
@@ -186,12 +186,14 @@ function showDesktopUsbSetup(session){
  if(!controls)return;
  controls.hidden=!session||session.backupOnly===true;
  controls.disabled=false;
- const selected=session?.firstStudioInstall===true||session?.setupDefault===true;
+ const newPanel=session?.mode==='install'||session?.firstStudioInstall===true;
+ const selected=newPanel||session?.setupDefault===true;
+ $('#desktop-usb-wifi').disabled=newPanel;
  $('#desktop-usb-wifi').checked=selected;
- const canPair=desktopUsbTarget==='desktop'||session?.firstStudioInstall===true;
+ const canPair=desktopUsbTarget==='desktop'||newPanel;
  $('#desktop-usb-pair-option').hidden=!canPair;
  $('#desktop-usb-pair-option').style.display=canPair?'':'none';
- $('#desktop-usb-pair').disabled=!canPair||session?.firstStudioInstall===true;
+ $('#desktop-usb-pair').disabled=!canPair||newPanel;
  $('#desktop-usb-pair').checked=canPair&&selected;
  $('#desktop-usb-wifi-details').hidden=!selected;
  $('#desktop-usb-wifi-password').value='';
@@ -421,7 +423,10 @@ document.addEventListener('click',async event=>{
    if(result?.selectionError)label.textContent=studioError(result.selectionError);
    else if(result?.status)label.textContent=result.status;
    if(result?.success){
-    if(selection.setup?.pair&&!result.pairing?.starterPlaced)label.classList.add('desktop-usb-error');
+    if(selection.setup?.pair&&!result.pairing?.starterPlaced){
+     label.classList.add('desktop-usb-error');
+     label.textContent=studioT("Panel setup incomplete.")+' '+label.textContent;
+    }
     desktopUsbSession={...desktopUsbSession,finished:true};
     button.hidden=true;
     if(controls){

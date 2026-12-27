@@ -86,7 +86,7 @@ let desktopNetworks=[],desktopNetwork='',desktopCandidates=[],desktopScanId='',d
 const desktopPairingInstruction = () => `<p class="panel-pairing-instruction"><strong>${studioT("Press CONFIG twice briefly on the panel.")}</strong><br>${esc(studioT('Het paneel toont een installatiecode van vijf tekens.'))}</p>`;
 /** Explain when the installer takes a backup. */
 function desktopUsbTransitionSummary(){
- const note=studioT("Studio skips the backup only for a first installation from the original Button+ firmware.");
+ const note=studioT("Adding a panel erases its settings and design and installs the starter design for your selection.")+' '+studioT("Studio skips the backup only for a first installation from the original Button+ firmware.");
  return `<p><strong>${studioT("Install Button+ Studio firmware using a USB data cable.")}</strong><br><small>${esc(note)}</small></p>`;
 }
 async function openDesktopPairing(){

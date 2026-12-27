@@ -220,7 +220,7 @@ class UsbInstaller {
   const id=randomBytes(12).toString('hex');
   const directory=path.join(this.directory,'usb-installs',mac.replaceAll(':','')+'-'+Date.now()+'-'+id);
   const manifest={id,mac,security,mode:'install',layout:'vendor',readMd5,createdAt:new Date().toISOString(),
-   status:'awaiting-firmware',firstInstallWithoutBackup:true,forced:false,resetData:false};
+   status:'awaiting-firmware',newPanel:true,firstInstallWithoutBackup:true,forced:false,resetData:false};
   this.jobs.set(id,{id,directory,manifest,bins:[],protectedRegions:[],eraseRegions:[]});
   return {id,mac,mode:'install',firstStudioInstall:true,setupDefault:true,awaitingFirmware:true};
  }
@@ -240,7 +240,8 @@ class UsbInstaller {
   fs.mkdirSync(directory,{recursive:true,mode:0o700});
   if(flash)fs.writeFileSync(path.join(directory,'flash-full.bin'),flash,{mode:0o600});
   const manifest={id,mode,forced,resetData,mac:payload.mac.toLowerCase(),createdAt:new Date().toISOString(),backupSha256:flash?sha(flash):undefined,readMd5:payload.readMd5,security:payload.security,status:forced?'force-prepared':'backup-saved'};
-  const job={id,directory,manifest,bins:[],protectedRegions:flash?protectedRegions(flash):[],eraseRegions:resetData?resetPlan():[]};
+  if(mode==='install'&&deferFirmware)manifest.newPanel=true;
+  const job={id,directory,manifest,bins:[],protectedRegions:flash&&!manifest.newPanel?protectedRegions(flash):[],eraseRegions:resetData?resetPlan():[]};
   this.record(job);
   try{
    if(flash){
@@ -248,11 +249,15 @@ class UsbInstaller {
     try{manifest.layout=layout(flash);}catch{manifest.layout='unknown';}
    }
    const reinstall=mode==='install'&&['studio','studio-expanded'].includes(manifest.layout);
-   if(reinstall){manifest.mode='update';manifest.reinstall=true;}
+   // The Add panel wizard requests a fresh setup even if this chip already runs Studio.
+   if(reinstall){
+    manifest.reinstall=true;
+    if(!manifest.newPanel)manifest.mode='update';
+   }
    const studioOperation=['install','update'].includes(mode);
    const firstStudioInstall=studioOperation&&manifest.layout==='vendor'&&
     !hasStudioImage(flash)&&!this.previouslyInstalled(manifest.mac);
-   const setupDefault=resetData||firstStudioInstall;
+   const setupDefault=resetData||manifest.newPanel===true||firstStudioInstall;
    if(deferFirmware){
     const requirePackage=mode==='update'&&payload.requirePackage===true;
     if(requirePackage)manifest.requirePackage=true;
@@ -316,19 +321,20 @@ class UsbInstaller {
    }else if(mode==='install'){
     const selected=manifest.firstInstallWithoutBackup?payload.selected:
      payload.package?this.verify(Buffer.from(payload.package)):bundledFirmware();
-    job.bins=flash?validateBackup(flash):bundled;
-    manifest.layout='vendor';
-    if(flash)original={directory,flash,mac:manifest.mac,backupSha256:manifest.backupSha256};
-    const previous=flash&&inspectUpdateSlot(flash);
+    const fromVendor=flash&&manifest.layout==='vendor';
+    if(flash&&!fromVendor)requireThat(manifest.newPanel&&manifest.reinstall,"Unsupported partition layout.");
+    job.bins=fromVendor?validateBackup(flash):bundled;
+    if(fromVendor)original={directory,flash,mac:manifest.mac,backupSha256:manifest.backupSha256};
     let cleanImage;
     if(selected.build>=241){
      const {prepareStudioImage}=require('./usb-layout-migration.cjs');
      const table=fs.readFileSync(path.join(__dirname,'../vendor/upgrade-firmware/partitions-studio.bin'));
-     const image=original?prepareStudioImage(original,original,table,selected.file):
+     const image=original&&!manifest.newPanel?prepareStudioImage(original,original,table,selected.file):
       require('./usb-studio-image.cjs')(table,selected.file);
      manifest.layout='studio-expanded';
      cleanImage=image.flash;
-    }else if(manifest.firstInstallWithoutBackup){
+    }else if(manifest.newPanel){
+     manifest.layout='studio';
      // Older firmware boots from app1. Keep its slot layout but start with an empty chip.
      requireThat(selected.image.length<=SLOT,"Firmware image exceeds the slot size.");
      cleanImage=Buffer.alloc(FLASH,0xff);
@@ -343,6 +349,7 @@ class UsbInstaller {
      job.protectedRegions=[];
     }else{
      job.bins=job.bins.map(f=>f.name==='studio-app1.bin'?file(f.name,f.address,selected.image):f);
+     const previous=inspectUpdateSlot(flash);
      if(previous){manifest.previousStudioUpdateSlot=previous;job.protectedRegions.push({name:'Previous Studio update slot',address:0x810000,size:SLOT,sha256:previous.sha256});}
     }
     manifest.version=selected.version;

@@ -30,7 +30,7 @@ test('USB setup defaults follow the verified panel and whether recovery erases s
  assert.equal(prepare(usb,flash,'install',{deferFirmware:true}).setupDefault,true);
  assert.equal(prepare(usb,studio(),'update',{deferFirmware:true}).setupDefault,false);
  loadFiles().find(file=>file.address===0x210000).bytes.copy(flash,0x210000);
- assert.equal(prepare(usb,flash,'install',{deferFirmware:true}).setupDefault,false);
+ assert.equal(prepare(usb,flash,'install',{deferFirmware:true}).setupDefault,true);
  const recovery={...identity,mode:'update',force:true,package:signed()};
  assert.equal(usb.prepare(recovery).setupDefault,false);
  assert.equal(usb.prepare({...recovery,resetData:true}).setupDefault,true);
@@ -39,7 +39,7 @@ test('USB setup defaults follow the verified panel and whether recovery erases s
  const manifestPath=path.join(saved.directory,'manifest.json');
  const previous=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
  fs.writeFileSync(manifestPath,JSON.stringify({...previous,status:'written-and-verified'}));
- assert.equal(prepare(usb,vendor(),'install',{deferFirmware:true}).setupDefault,false);
+ assert.equal(prepare(usb,vendor(),'install',{deferFirmware:true}).setupDefault,true);
 });
 test('USB update keeps bootloader, partition table and app0 outside the write plan',t=>{
  const usb=new UsbInstaller(dir(t),{verify}),flash=studio();assert.equal(layout(flash),'studio');
@@ -338,7 +338,7 @@ test('reinstall fails verification if the preserved previous Studio slot changes
  await assert.rejects(writeAndVerify(loader,plan,()=>{}),/Previous Studio update slot/);assert.notEqual(usb.jobs.get(session.id).manifest.status,'written-and-verified');
 });
 /** Drive the native install path with a byte-addressable USB panel and the real installer. */
-async function installFixture(t,flash=vendor()){
+async function installFixture(t,flash=vendor(),setupApplication){
  const {createUsbSession}=await import('../src/usb-session.mjs');
  const root=dir(t),usb=new UsbInstaller(root),reads=[],progress=[];
  const loader={
@@ -354,7 +354,7 @@ async function installFixture(t,flash=vendor()){
  const bridge={usbBusy:async()=>{},usbPrepare:p=>usb.prepare(p),
   usbSelectFirmware:(id,selection)=>usb.selectFirmware(id,selection),
   usbAuthorize:(id,info)=>usb.authorize(id,info),usbFinish:(id,result)=>usb.finish(id,result)};
- const session=createUsbSession({bridge,requestPort:async()=>({}),createLoader:()=>loader,
+ const session=createUsbSession({bridge,setupApplication,requestPort:async()=>({}),createLoader:()=>loader,
   createTransport:()=>({resetToApplication:async()=>{},disconnect:async()=>{}}),progress:text=>progress.push(text)});
  const connect=()=>session.connect({mode:'install',deferFirmware:true});
  return {root,usb,session,connect,reads,progress,flash,loader,bridge};
@@ -403,6 +403,41 @@ test('a signed legacy first installation erases supplier regions without a full 
  assert.ok(f.flash.subarray(0x10000,0x210000).every(byte=>byte===0xff));
  assert.ok(f.flash.subarray(0x410000).every(byte=>byte===0xff));
  assert.equal(fs.existsSync(path.join(f.root,'usb-backups')),false);
+});
+
+test('Add panel on an existing Studio installation backs up, clears, pairs and places for each target',async t=>{
+ const flash=studio();
+ for(const target of ['homey','home-assistant','hue','desktop']){
+  flash[0xb08000]=42;
+  const setup={target,pair:true,wifi:{ssid:'network',password:crypto.randomBytes(8).toString('hex')}};
+  const f=await installFixture(t,flash,async(_port,panel,request)=>{
+   assert.deepEqual(request,setup);
+   assert.equal(panel.mode,'install');
+   assert.equal(flash[0xb08000],0xff);
+   return {wifiConnected:true,address:'192.168.10.8',code:'ABCD1',unpaired:true};
+  });
+  const prepared=await f.connect();
+  assert.equal(prepared.firstStudioInstall,false);
+  assert.equal(prepared.setupDefault,true);
+  assert.equal(prepared.reinstall,true);
+  assert.equal(prepared.mode,'install');
+  assert.ok(fs.readFileSync(path.join(prepared.directory,'flash-full.bin')).equals(flash));
+  f.bridge.usbPair=async(details,controller,newPanel)=>{
+   assert.equal(controller,target);
+   assert.equal(newPanel,true);
+   assert.equal(details.mac,identity.mac);
+   return {panelId:'112233',starterPlaced:true};
+  };
+  if(target==='homey'){
+   f.usb.verify=verify;
+   assert.match((await f.session.install({setup,package:signed(213)})).selectionError,/0.3.214/);
+   assert.equal(flash[0xb08000],42);
+  }
+  const result=await f.session.install({setup});
+  assert.equal(result.pairing?.starterPlaced,true,result.status);
+  assert.equal(result.pairing.panelId,'112233');
+  assert.equal(layout(flash),'studio-expanded');
+ }
 });
 
 test('first-install inspection refuses a bad read and blocks a change anywhere in flash',async t=>{

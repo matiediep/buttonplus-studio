@@ -304,11 +304,14 @@ test('USB installation can reinstall an existing Studio panel after its backup',
   assert.equal(backup.reinstall,true);
   assert.equal(backup.firstStudioInstall,false);
   const selected=usb.selectFirmware(backup.id);
-  assert.equal(selected.repairsBoot,damaged);
+  assert.equal(selected.mode,'install');
+  assert.equal(selected.layout,'studio-expanded');
+  assert.equal(backup.setupDefault,true);
   assert.equal(selected.resetData,false);
   assert.equal(usb.jobs.get(backup.id).manifest.status,'backup-saved');
   const plan=usb.authorize(backup.id,{...identity,currentMd5:md5(flash)});
-  assert.deepEqual(plan.files.map(file=>file.address),damaged?[0x210000,0xa000]:[0x810000,0xa000]);
+  assert.ok(plan.snapshotMd5);
+  assert.deepEqual(plan.files.map(file=>file.address),[0xc000,0x400000,0x800000,0xc00000,0,0xa000]);
  }
 });
 test('USB requires a saved complete backup and the same MAC before authorizing bounded writes',t=>{
