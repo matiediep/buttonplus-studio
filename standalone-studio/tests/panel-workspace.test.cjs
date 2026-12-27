@@ -568,7 +568,7 @@ test('both Desktop card types use the same controls, details and confirmed publi
  for(const target of [undefined,shared]){
   const html=env.panelCard(p,target);
   assert.match(html,/Firmware 0.3.343 · configuratie 2.*Paneel is bijgewerkt.*Gekoppeld/);
-  assert.match(html,/Mijn huis · Hoofdscherm \+ 3 knopmodules[\s\S]*1 actieve pagina[\s\S]*panel-card-remove[\s\S]*primary open-panel/);
+  assert.match(html,/Mijn huis · Hoofdscherm \+ 3 knopmodules[\s\S]*1 actieve pagina[\s\S]*primary open-panel[\s\S]*panel-card-remove/);
   assert.doesNotMatch(html,/send-panel/);
   live.needsDeploy=true;
   assert.match(env.panelCard(p,target),/Nog niet op paneel geplaatst.*send-panel.*Op paneel plaatsen/);
@@ -615,8 +615,12 @@ test('direct Assistant, local Hue and Homey cards share the layout and show the 
    assert.ok(html.includes('configuratie 18'));
    assert.equal(html.includes('Op paneel plaatsen'),needsDeploy);
    assert.equal(html.includes('Paneel is bijgewerkt'),!needsDeploy);
-   assert.match(html,/Gekoppeld[\s\S]*panel-card-remove[\s\S]*open-panel/);
+   assert.match(html,/Gekoppeld[\s\S]*open-panel[\s\S]*panel-card-remove/);
    if(controller==='home-assistant'){
+    assert.match(html,/data-remove-workspace/);
+    const peer=env.workspaceCardHTML({snapshot},{...target,peerId:'other'},0,'desktop');
+    assert.match(peer,/data-open-shared-panel/);
+    assert.doesNotMatch(peer,/panel-card-remove|data-remove-workspace|remove-panel/);
     delete status.configurationRevision;
     assert.doesNotMatch(env.workspaceCardHTML({snapshot},target,0,'desktop'),/configuratie \d/);
    }

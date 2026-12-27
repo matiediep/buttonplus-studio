@@ -1763,8 +1763,7 @@ details[name="screen-editor-energy-source"] > .screen-section-fields,[data-energ
 .page-template-preview-screens>:is(.device,.display-housing){width:100%;min-width:0;margin:0}
 .page-template-preview-screens>.device.visual-device{margin-block:0}
 
-.panel-card-actions{display:flex;flex:none;align-items:center;gap:8px}
-#app .panel-card-remove{display:grid;place-items:center;width:42px;height:42px;padding:0}
+#app .panel-card-remove{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 10px}
 #app .panel-card-remove svg{width:19px;height:19px;pointer-events:none}
 #app .panel-card-remove:hover{background:#fff0ef;border-color:#d19390}
 [data-remove-panel-error]:empty{display:none}
@@ -1823,12 +1822,8 @@ details[name="screen-editor-energy-source"] > .screen-section-fields,[data-energ
 #app .panelgrid .panelcardhead{padding:14px 16px;align-items:flex-start}
 #app .panelgrid .panelcardfoot{padding:12px 16px}
 #app .panelgrid .panelcardfoot p{margin-bottom:6px}
-#app .panelgrid .panel-card-actions{flex-basis:100%;flex-direction:row-reverse}
-#app .panel-card-actions{flex-wrap:wrap;flex:1 1 auto;justify-content:space-between}
+#app .panel-card-actions{display:flex;flex:1 1 100%;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 #app .panelcardfoot .row.spread{flex-wrap:wrap;gap:10px}
-#app .panel-more summary{cursor:pointer;color:var(--green);font-size:14px;padding:10px 0}
-#app .panel-more .panel-card-remove{display:flex;gap:6px;width:auto;height:auto;padding:8px}
-#app .panel-more[open]{flex-basis:100%}
 #app .draft-notice{font-size:13px;color:#455c55}
 /* Controller links share the status shown on their configuration cards. */
 .controller-shortcuts{display:grid;gap:4px;margin-top:auto;padding-top:16px}

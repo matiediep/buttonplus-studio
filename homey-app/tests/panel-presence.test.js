@@ -192,3 +192,30 @@ test('a failed Homey device removal leaves the panel layout intact and releases 
  assert.deepEqual(store,before);
  assert.equal(studio.busy,false);
 });
+
+const cardEditors=['../settings','../../standalone-studio/vendor/studio/settings'];
+if(process.env.TEST_STAGED_HA)cardEditors.push('../../home-assistant-studio/native/custom_components/buttonplus_studio/www');
+for(const folder of cardEditors){
+ test(folder+' shows removal directly after editing and waits for confirmation on the named panel',async()=>{
+  const read=name=>fs.readFileSync(path.resolve(__dirname,folder,name+'.js'),'utf8');
+  const studio=read('studio'),config=read('configuration');
+  const p={id:'test',name:'Keuken',pages:[{}],count:0};
+  let dialog;
+  const ui=vm.createContext({state:{panels:[p]},catalog:{homey:true},panelPresence:()=>({available:false}),
+   DevicePages:{navigable:()=>p.pages},panelFirmwareLabel:()=>'',panelPublicationControl:()=>'',
+   overviewPreviewPage:()=>p.pages[0],deviceHTML:()=>'',studioTrashIcon:()=>'*',esc:String,
+   studioT:(key,fields)=>key.replace(/⟦(\d+)⟧/g,(_,n)=>fields[n]),api:assert.fail,
+   modal:(title,name,body,footer)=>{dialog={title,name,body,footer};}});
+  vm.runInContext(studio.slice(studio.indexOf('function panelCard('),studio.indexOf('function panelsView(')),ui);
+  const html=ui.panelCard(p);
+  assert.match(html,/primary open-panel[^]*data-action="remove-panel" data-value="test"[^]*aria-label="Paneel Keuken verwijderen"[^]*Verwijderen<\/button>/);
+  assert.doesNotMatch(html,/<details|confirm-remove-panel/);
+  const start=config.includes('function panelRemovalDialog(')?'function panelRemovalDialog(':'async function configurationAction(';
+  vm.runInContext(config.slice(config.indexOf(start),config.indexOf("case'confirm-remove-panel'"))+'}}',ui);
+  await ui.configurationAction('remove-panel',p.id);
+  assert.equal(dialog.name,p.name);
+  assert.match(dialog.body,/Flows/);
+  assert.match(dialog.footer,/data-action="close" autofocus[^]*data-action="confirm-remove-panel" data-value="test"/);
+  assert.deepEqual(ui.state.panels,[p]);
+ });
+}

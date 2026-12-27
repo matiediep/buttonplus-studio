@@ -898,8 +898,8 @@ function panelCard(p){
   <div class="panelhero" data-overview-panel="${esc(p.id)}">${deviceHTML(p,overviewPreviewPage(p),true,true)}</div>
   <div class="panelcardfoot"><p>${studioT("⟦5⟧ · Hoofdscherm⟦6⟧", {5: esc(p.room), 6: p.count?` ${studioT("+ ⟦0⟧ knopmodules", {0: p.count})}`:''})}</p><div class="row spread"><span class="muted" style="font-size:13px">${count===1?studioT("1 actieve pagina"):studioT("⟦7⟧ actieve pagina’s", {7: count})}</span>
   <div class="panel-card-actions">
-   <details class="panel-more"><summary>${studioT('Meer opties')}</summary><button type="button" class="danger panel-card-remove" data-action="remove-panel" data-value="${esc(p.id)}" aria-label="${esc(studioT('Paneel ⟦0⟧ verwijderen',{0:p.name}))}" title="${esc(studioT('Paneel verwijderen'))}">${studioTrashIcon()}${studioT('Paneel verwijderen')}</button></details>
-   <button type="button" class="primary open-panel" data-action="open-panel" data-value="${esc(p.id)}">${studioT("Paneel bewerken")}</button></div></div></div></article>`;
+   <button type="button" class="primary open-panel" data-action="open-panel" data-value="${esc(p.id)}">${studioT("Paneel bewerken")}</button>
+   <button type="button" class="danger panel-card-remove" data-action="remove-panel" data-value="${esc(p.id)}" aria-label="${esc(studioT('Paneel ⟦0⟧ verwijderen',{0:p.name}))}" title="${esc(studioT('Paneel verwijderen'))}">${studioTrashIcon()}${studioT('Verwijderen')}</button></div></div></div></article>`;
 }
 /** Show editable panels before any optional guidance. */
 function panelsView(){
