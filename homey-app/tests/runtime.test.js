@@ -33,7 +33,7 @@ function panelFixture() {
   const appSettings=new EventEmitter();
   appSettings.get=key=>store[key];
   appSettings.set=(key,value)=>{store[key]=value;appSettings.emit('set',key);};
-  panel.homey={settings:appSettings,clock:{getTimezone:()=> 'Europe/Amsterdam'},clearInterval:()=>{},
+  panel.homey={settings:appSettings,setTimeout,clearTimeout,clock:{getTimezone:()=> 'Europe/Amsterdam'},clearInterval:()=>{},
     app:{studio:{canUpload:()=>store.studioApplied.panel.active,observePanelDesign:(_panel,token)=>token===store.studioApplied.panel.native.token,handleButton:async(_panel,msg)=>{writes.push(msg);return true;}},runtime:{native:{command:async(...args)=>sent.push(args),syncStandbyClock:PanelClient.prototype.syncStandbyClock},flows:{button:async(...args)=>flows.push(args),page:async()=>{},state:async()=>{}},detach:()=>{}}}};
   panel.bindings=new Bindings(panel);return {panel,store,sent,flows,writes,caps,settings};
 }
@@ -1236,4 +1236,41 @@ test('background collection backs off after a low yield and detects slower growt
  runtime.cleanedBytes-=2*1024*1024;
  check();
  assert.deepEqual(calls,['background','background']);
+});
+
+test('failed switch confirmation retries automatically and stops on success or disconnect',async()=>{
+  const {panel,store}=panelFixture();
+  const {studio,runtime:{native}}=panel.homey.app;
+  const applied=store.studioApplied.panel.native;
+  applied.token='78563412';
+  applied.switches=[{page:1,index:2,source:'lamp|onoff'}];
+  panel.firmwareVersion='0.3.394';
+  panel.refresh=async()=>{};
+  const timers=new Map();
+  panel.homey.setTimeout=(fn,ms)=>{timers.set(fn,ms);return fn;};
+  panel.homey.clearTimeout=fn=>timers.delete(fn);
+  let attempts=0;
+  studio.readNativeSwitchStates=async()=>new Map([['lamp|onoff',true]]);
+  native.confirmSwitchSync=async()=>++attempts===2;
+  const state=Buffer.of(1,0,0,0,0x78,0x56,0x34,0x12,1,1,1);
+  await panel.receiveSwitchSync(state);
+  await panel.receiveSwitchSync(state);
+  assert.equal(attempts,1);
+  assert.deepEqual([...timers.values()],[5000]);
+  const [retry]=timers.keys();
+  timers.delete(retry);
+  await retry();
+  await panel.initialRecovery;
+  assert.equal(attempts,2);
+  assert.equal(panel.startupSyncPending,false);
+  assert.equal(timers.size,0);
+  state[0]++;
+  await panel.receiveSwitchSync(state);
+  assert.equal(timers.size,1);
+  panel.observeSwitchSyncAvailability({path:'probe/availability',retained:false});
+  assert.equal(timers.size,0);
+  await panel.receiveSwitchSync(state);
+  assert.equal(timers.size,1);
+  await panel.onUninit();
+  assert.equal(timers.size,0);
 });
