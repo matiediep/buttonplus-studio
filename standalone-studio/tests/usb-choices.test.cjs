@@ -64,3 +64,29 @@ test('Add panel always includes Wi-Fi and pairing even with previous Studio firm
 test('USB installation dialog omits the automatic backup location',()=>{
  assert.doesNotMatch(source,/desktop-usb-backup-location|desktopUsbSession\.directory/);
 });
+
+test('Homey asks once and clears the key before sending it to the Desktop process',async()=>{
+ const guide={dataset:{},isConnected:true},input={value:''},session={mac:'aa:bb:cc:12:34:56'};
+ const key=require('node:crypto').randomUUID();
+ let denied=false;
+ const context={desktopUsbSession:session,$:id=>id==='#usb-homey-access'?guide:input,
+  window:{desktopStudio:{async request(method,route,body){
+   assert.equal(route,'/desktop/homey/usb-access');
+   assert.equal(body.mac,session.mac);
+   if(method==='GET')return {controllerId:'one',authorised:false};
+   assert.equal(body.controllerId,'one');
+   assert.equal(input.value,'');
+   if(denied)throw new Error('denied');
+   assert.equal(body.key,key);
+   return {authorised:true};
+  }}}};
+ vm.runInNewContext(source.slice(source.indexOf('async function desktopUsbHomeyAccess'),source.indexOf('// Run the USB wizard')),context);
+ await context.desktopUsbHomeyAccess(session,false);
+ assert.equal(guide.hidden,false);
+ input.value=key;
+ await context.desktopUsbHomeyAccess(session,true);
+ assert.equal(guide.hidden,true);
+ denied=true;
+ await assert.rejects(context.desktopUsbHomeyAccess(session,true),/denied/);
+ assert.equal(guide.hidden,false);
+});

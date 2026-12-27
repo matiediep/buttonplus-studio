@@ -69,7 +69,7 @@ class Runtime {
     this.designVersions=this.#storage.designVersions;
     this.#storage.initializeDesigns(this.dateTime(),id=>this.placedTemplateIds(id));
     this.weather=new OpenMeteo({defaultPlaces:legacyWeatherPlaces,load:()=>this.data.weatherLocations||[],save:value=>{this.data.weatherLocations=value;this.persist();}});
-    this.homey=new HomeyConnection(this);
+    this.homey=new HomeyConnection(this,secrets);
     this.homeAssistant=new HomeAssistantConnection(this,secrets);
     this.hue=new HueConnection(this,secrets);
     this.firmware=new DesktopFirmware(this);
@@ -332,6 +332,8 @@ class Runtime {
     if(method==='POST'&&route==='/desktop/ha/transfer-panel')
       return require('./home-assistant-handover.cjs').transfer(this,body.panelId,body.mode);
     if(method==='POST'&&route==='/desktop/ha/disconnect')return this.homeAssistant.disconnect();
+    if(route==='/desktop/homey/usb-access'&&['GET','POST'].includes(method))
+      return this.homey.usbAccess.check(body.mac,method==='POST'?body.key:undefined,body.controllerId);
     if(method==='POST'&&route==='/desktop/homey/connect'){
       if(this.operationBusy||this.usbBusy||this.firmware?.busy)throw new Error('Wait for the panel operation to finish.');
       const result=await this.homey.connectForSetup(body.connection);
