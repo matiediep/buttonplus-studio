@@ -11,12 +11,7 @@ const configurationConflict=()=>Object.assign(new Error('De configuratie is elde
 const editorConnectionTimeoutMs=6000;
 const macKey=value=>String(value||'').replace(/[:-]/g,'').toLowerCase();
 class HomeyConnection {
- /** Bind device registration to this installation's protected Homey connection. */
- constructor(runtime,secrets){
-  this.runtime=runtime;this.status={connected:false};
-  const HomeyUsbAccess=require('./features/panel-connection/HomeyUsbAccess.cjs');
-  this.usbAccess=new HomeyUsbAccess(this,secrets);
- }
+ constructor(runtime){this.runtime=runtime;this.status={connected:false};}
  async request(path,body,token,config=this.runtime.data.homeyConnection,signal){
   if(!config)throw new Error("Connect to Homey first.");
   if(config.transport!=='homey'||net.isIP(config.address)!==4||config.url!==this.nativeTransport(config.address).url)
@@ -77,8 +72,7 @@ class HomeyConnection {
   this.runtime.identifyInstallation?.('homey',result.controllerId);
   const previousStatus=this.status;
   try{
-   this.runtime.data.homeyConnection={...target,token:result.token,controllerId:result.controllerId,
-    ...(old?.usbGrant&&old.controllerId===result.controllerId&&old.address===target.address?{usbGrant:old.usbGrant}:{})};
+   this.runtime.data.homeyConnection={...target,token:result.token,controllerId:result.controllerId};
    this.runtime.persist();
    return await this.load(useDraft,true);
   }catch(error){this.status=previousStatus;this.runtime.data.homeyConnection=old;this.runtime.persist();throw error;}
@@ -143,10 +137,7 @@ class HomeyConnection {
  }
  /** Register once, then observe the existing Homey placement job without resending the pairing code. */
  async installPanel({address,mac,code,unpaired},onRefresh) {
-  // The driver prepares the standard Desktop offer. Only the user's session creates the device.
-  const authorised=unpaired===true&&!!this.runtime.data.homeyConnection?.usbGrant;
-  let panel=await this.call('POST','/studio/panel/install-from-usb',{address,mac,code,...(authorised?{}:{unpaired:unpaired===true})});
-  if(authorised&&panel.confirmationRequired)panel=await this.usbAccess.register(mac,address,panel);
+  const panel=await this.call('POST','/studio/panel/install-from-usb',{address,mac,code,unpaired:unpaired===true});
   if(panel.confirmationRequired)return {...panel,homeyConnected:true,editor:null};
   if(!panel.starterPlaced&&!panel.starterError&&unpaired===true&&panel.id){
    const editor=await this.#waitForUsbStarter(panel.id,mac);

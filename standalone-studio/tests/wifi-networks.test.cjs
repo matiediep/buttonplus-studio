@@ -106,7 +106,7 @@ function wifiWizard(platform='MacIntel'){
    async request(...args){calls.push(args);}}},
   setTimeout(fn,delay){timer=()=>{now+=delay;return fn();};return fn;},clearTimeout(){timer=null;},navigator:{platform},
   $:node,studioT:s=>s,esc:s=>s,modal(){},desktopUsbDialog(){},firmwareConfigurationView(){},
-  clearDesktopConnectionSecret(){},desktopUsbTransitionSummary:()=>'',StudioUsb:{isBusy:()=>false}};
+  desktopUsbTransitionSummary:()=>'',StudioUsb:{isBusy:()=>false}};
  vm.runInNewContext(source,context);
  return {get,context,calls,results,listeners,events,tick:()=>timer?.(),pending:()=>!!timer};
 }

@@ -135,12 +135,6 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
  <div class="backup-actions"><button type="button" class="primary" data-action="firmware-usb-prepare">${studioT(mode==='install'?"Connect and check panel":"Connect and back up")}</button>
  <button type="button" data-action="firmware-usb-cancel" disabled>${studioT("Cancel read")}</button></div>
  <div id="desktop-usb-firmware-step" hidden>${desktopFirmwareSource('desktop-usb-package')}</div>
-   ${target==='homey'&&mode==='install'?`<div id="usb-homey-access" class="connection-guide" hidden>
-    <strong>${studioT("Allow Homey to add panels")}</strong>
-    <p>${studioT("In the Homey web app, choose Settings → API Keys → New API Key. Allow device management. Studio saves the key encrypted for this Homey only.")}
-     <a href="https://my.homey.app/" target="_blank" rel="noopener noreferrer">${esc(studioT("Open Homey"))}</a></p>
-    <label class="field"><span>${studioT("Homey API key")}</span><input id="usb-homey-key" data-connection-secret type="password" autocomplete="off" spellcheck="false"></label>
-   </div>`:''}
  <fieldset id="desktop-usb-setup" hidden>
    <legend>${studioT("After the firmware starts")}</legend>
    <label class="toggleline"><input type="checkbox" id="desktop-usb-wifi"> ${studioT("Set up Wi-Fi over USB")}</label>
@@ -175,10 +169,7 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
  <button type="button" data-action="close">${studioT("Close")}</button>${target==='home-assistant'?`<button type="button" class="primary" data-action="firmware-usb-open-ha" hidden>${studioT("Open Home Assistant")}</button>`:''}`);
  // Show any permission problem before the user connects a panel. Reuse the startup scan.
  if(!manualUpdate){
-  $('#modal').addEventListener('close',event=>{
-   stopDesktopWifiRetry();
-   if(target==='homey')clearDesktopConnectionSecret(event);
-  },{once:true});
+  $('#modal').addEventListener('close',stopDesktopWifiRetry,{once:true});
   void loadDesktopUsbWifiNetworks();
  }
 };
@@ -192,7 +183,6 @@ function setDesktopUsbWifiPasswordVisible(visible){
 function showDesktopUsbSetup(session){
  const controls=$('#desktop-usb-setup');
  if(!controls)return;
- if(!session&&$('#usb-homey-access'))$('#usb-homey-access').hidden=true;
  controls.hidden=!session||session.backupOnly===true;
  controls.disabled=false;
  const newPanel=session?.mode==='install'||session?.firstStudioInstall===true;
@@ -342,27 +332,6 @@ function setDesktopUsbFirmwareDisabled(disabled){
  if(source)source.disabled=disabled;
  if(file)file.disabled=disabled;
 }
-/** Check the selected installation before accepting a key or erasing an existing panel. */
-async function desktopUsbHomeyAccess(session,save){
- const guide=$('#usb-homey-access'),input=$('#usb-homey-key');
- if(!guide||!input)throw new Error("Confirm the selected panel and controller again.");
- const payload={mac:session.mac};
- if(save){
-  payload.key=input.value.trim();
-  payload.controllerId=guide.dataset.controller;
-  input.value='';
- }
- try{
-  const result=await window.desktopStudio.request(save?'POST':'GET','/desktop/homey/usb-access',payload);
-  if(!guide.isConnected||session!==desktopUsbSession)throw new Error("Confirm the selected panel and controller again.");
-  if(!save)guide.dataset.controller=result.controllerId;
-  guide.hidden=!!(result.existing||result.authorised);
-  if(save&&!guide.hidden)throw new Error("Use a Homey API key with permission to manage devices.");
- }catch(error){
-  if(guide.isConnected&&save)guide.hidden=false;
-  throw error;
- }
-}
 // Run the USB wizard actions and render progress or failure in its status area.
 document.addEventListener('click',async event=>{
  const settings=event.target.closest('#desktop-usb-location-open');
@@ -404,17 +373,6 @@ document.addEventListener('click',async event=>{
     }
    }
    showDesktopUsbSetup(desktopUsbSession);
-   if(desktopUsbTarget==='homey'&&desktopUsbMode==='install'){
-    try{await desktopUsbHomeyAccess(desktopUsbSession,false);}
-    catch(error){
-     if(!label.isConnected||!$('#modal').open)return;
-     await StudioUsb.disconnect();
-     desktopUsbSession=null;
-     showDesktopUsbSetup(null);
-     throw error;
-    }
-    if(!label.isConnected||!$('#modal').open)return;
-   }
    const firmwareStep=$('#desktop-usb-firmware-step');
    if(firmwareStep)firmwareStep.hidden=false;
    write.hidden=desktopUsbSession.backupOnly===true;
@@ -446,16 +404,6 @@ document.addEventListener('click',async event=>{
     const pair=$('#desktop-usb-pair').checked;
     const wifi=$('#desktop-usb-wifi').checked?{ssid:$('#desktop-usb-wifi-ssid').value,password:$('#desktop-usb-wifi-password').value}:undefined;
     selection.setup={wifi,pair,target:desktopUsbTarget};
-    if(pair&&desktopUsbTarget==='homey'&&desktopUsbMode==='install'){
-     try{await desktopUsbHomeyAccess(desktopUsbSession,true);}
-     catch(error){
-      label.classList.add('desktop-usb-error');
-      label.textContent=studioError(error.message);
-      setDesktopUsbFirmwareDisabled(false);
-      return;
-     }
-     if(!label.isConnected||!$('#modal').open)return;
-    }
     if(pair&&desktopUsbLinkedHomeAssistant){
      label.textContent=studioT("Checking Home Assistant…");
      try{await window.desktopStudio.usbSetupLinkedHomeAssistant();}
