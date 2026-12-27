@@ -69,6 +69,7 @@ class HomeyConnection {
   }
   if(!result?.token||typeof result.token!=='string')throw new Error('Check that Button+ Studio is installed and running on Homey.');
   if(this.runtime.data.homeyConnection!==old)throw configurationConflict();
+  this.runtime.identifyInstallation?.('homey',result.controllerId);
   const previousStatus=this.status;
   try{
    this.runtime.data.homeyConnection={...target,token:result.token,controllerId:result.controllerId};

@@ -2,6 +2,23 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Cancel empty setup": {"nl":"Lege installatie annuleren","de":"Leere Einrichtung abbrechen","es":"Cancelar configuración vacía"},
+  "Open the current home again.": {"nl": "Open de huidige woning opnieuw.", "de": "Öffne die aktuelle Wohnung erneut.", "es": "Vuelve a abrir la vivienda actual."},
+  "This installation is already saved. Select it under My home.": {"nl": "Deze installatie is al opgeslagen. Kies haar in het woningmenu.", "de": "Diese Installation ist bereits gespeichert. Wähle sie im Wohnungsmenü.", "es": "Esta instalación ya está guardada. Elígela en el menú de viviendas."},
+  "This is a different installation. Add it under My home.": {"nl": "Dit is een andere installatie. Voeg deze toe via het woningmenu.", "de": "Dies ist eine andere Installation. Füge sie über das Wohnungsmenü hinzu.", "es": "Es otra instalación. Añádela desde el menú de viviendas."},
+  "Choose the matching installation.": {"nl": "Kies de bijbehorende installatie.", "de": "Wähle die passende Installation.", "es": "Elige la instalación correspondiente."},
+  "Choose a different name.": {"nl": "Kies een andere naam.", "de": "Wähle einen anderen Namen.", "es": "Elige otro nombre."},
+  "Enter a name of up to 60 characters.": {"nl": "Vul een naam van maximaal 60 tekens in.", "de": "Gib einen Namen mit bis zu 60 Zeichen ein.", "es": "Introduce un nombre de hasta 60 caracteres."},
+  "Finish your changes before switching.": {"nl": "Rond je wijzigingen af voordat je wisselt.", "de": "Schließe vor dem Wechsel deine Änderungen ab.", "es": "Termina los cambios antes de cambiar."},
+  "Open installation": {"nl": "Installatie openen", "de": "Installation öffnen", "es": "Abrir instalación"},
+  "Set up": {"nl": "Instellen", "de": "Einrichten", "es": "Configurar"},
+  "Home name": {"nl": "Naam van de woning", "de": "Name der Wohnung", "es": "Nombre de la vivienda"},
+  "Installation name": {"nl": "Naam van de installatie", "de": "Name der Installation", "es": "Nombre de la instalación"},
+  "Rename": {"nl": "Hernoemen", "de": "Umbenennen", "es": "Cambiar nombre"},
+  "Rename home": {"nl": "Woning hernoemen", "de": "Wohnung umbenennen", "es": "Cambiar nombre de la vivienda"},
+  "Add home": {"nl": "Woning toevoegen", "de": "Wohnung hinzufügen", "es": "Añadir vivienda"},
+  "Add installation": {"nl": "Installatie toevoegen", "de": "Installation hinzufügen", "es": "Añadir instalación"},
+  "Homes and connections": {"nl": "Woningen en koppelingen", "de": "Wohnungen und Verbindungen", "es": "Viviendas y conexiones"},
   "How do you want to use your Button+?": {"nl": "Hoe wil je je Button+ gebruiken?", "de": "Wie möchtest du dein Button+ nutzen?", "es": "¿Cómo quieres usar tu Button+?"},
   "Choose an option. We’ll help you connect it before installing the panel.": {"nl": "Kies wat je wilt gebruiken. We helpen je eerst met verbinden en daarna met de installatie.", "de": "Wähle eine Option. Wir helfen dir zuerst beim Verbinden und dann bei der Installation.", "es": "Elige una opción. Te ayudamos a conectar el servicio y luego a instalar el panel."},
   "Use your Homey devices and Flows.": {"nl": "Bedien je Homey-apparaten en start je Flows.", "de": "Steuere deine Homey-Geräte und starte Flows.", "es": "Controla tus dispositivos Homey e inicia Flows."},

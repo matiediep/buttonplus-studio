@@ -63,20 +63,30 @@ function chooseDesktopUsbController(candidate,focus){
   `<div class="usb-choices">${choices.map(([id,title,description,icon])=>
    `<button type="button" data-usb-choice="${id}">${icon}<strong>${esc(title)}</strong>
     <span aria-hidden="true">›</span><small>${esc(studioT(description))}</small></button>`).join('')}</div>`,
-  `<button type="button" data-action="controller-usb-import">${studioT("Paste USB installation link…")}</button><button type="button" data-action="close">${studioT("Close")}</button>`);
+  `<button type="button" id="usb-add-installation">${studioT("Add installation")}</button><button type="button" data-action="controller-usb-import">${studioT("Paste USB installation link…")}</button><button type="button" data-action="close">${studioT("Close")}</button>`);
  const grid=$('.usb-choices');
+ if(typeof DesktopHomesUI!=='undefined')$('#usb-add-installation').onclick=()=>DesktopHomesUI.addUsb(candidate);
  grid.onclick=async event=>{
   const button=event.target.closest('[data-usb-choice]');
   if(!button||button.disabled)return;
   const target=button.dataset.usbChoice;
+  button.disabled=true;
+  try{
+   if(typeof DesktopHomesUI!=='undefined')return await DesktopHomesUI.usb(target,candidate,grid);
+   return await startDesktopUsbChoice(target,candidate,grid);
+  }finally{button.disabled=false;}
+ };
+ if(focus)grid.querySelector('[data-usb-choice="'+focus+'"]')?.focus();
+}
+
+/** Continue in the installation selected for this USB panel. */
+async function startDesktopUsbChoice(target,candidate,grid){
   if(target==='desktop'||target==='homey'&&configuration?.homeyConnection?.connected)
    return desktopUsbDialog(candidate,'install',target);
   let assistant;
   if(target==='home-assistant'){
-   button.disabled=true;
    try{assistant=await api('GET','/desktop/ha/link');}
    catch(error){toast(studioError(error.message));return;}
-   finally{button.disabled=false;}
    if(!grid.isConnected||!$('#modal').open)return;
    if(assistant.url&&assistant.connected)return desktopUsbDialog(candidate,'install',target,true);
   }
@@ -86,8 +96,6 @@ function chooseDesktopUsbController(candidate,focus){
   if(target==='homey')showDesktopHomeyConnection();
   else if(target==='hue')await desktopHueDialog('desktop-hue');
   else showHomeAssistantConnection(assistant);
- };
- if(focus)grid.querySelector('[data-usb-choice="'+focus+'"]')?.focus();
 }
 
 /** Resume only the USB path that opened this connection dialog. */

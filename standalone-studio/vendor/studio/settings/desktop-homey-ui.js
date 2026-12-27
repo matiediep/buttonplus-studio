@@ -40,6 +40,7 @@ render=function(){
  if(isHomeyController())controllerEditor.render();else independentRender();
  const sidebar=document.querySelector('.sidebar');
  if(sidebar&&hasDesktopConnections())desktopHueShortcut(sidebar);
+ if(typeof DesktopHomesUI!=='undefined')DesktopHomesUI.decorate();
 
  if(sidebar&&desktopAppVersion&&!sidebar.querySelector('.desktop-sidebar-version')){
   const version=document.createElement('div');

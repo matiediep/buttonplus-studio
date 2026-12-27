@@ -1,6 +1,7 @@
 'use strict';
 const {lightCatalogue,withRooms,lightingWrites,isHueRoom}=require('./hue-lights.cjs');
 const fs=require('node:fs');
+const {InstallationConflict}=require('./features/homes/DesktopHomes.cjs');
 const https=require('node:https');
 const net=require('node:net');
 const path=require('node:path');
@@ -307,10 +308,11 @@ class HueConnection {
 
  /** Reads the current status for concurrent consumers of the same Bridge check. */
  async #status(stored){
-  if(!stored)return {linked:false};
+  if(!stored){this.runtime.bridgeOnline=false;return {linked:false};}
   const status={linked:true,address:stored.address,connected:false};
   try{status.connected=await this.#checkBridge(stored);}
   catch{/* Preserve the saved registration while offline. */}
+  this.runtime.bridgeOnline=status.connected;
   return status;
  }
 
@@ -351,9 +353,12 @@ class HueConnection {
    if(!/^[a-f0-9]{16}$/.test(id)||typeof key!=='string'||!/^[a-zA-Z0-9_-]{10,128}$/.test(key))throw new Error('Hue Bridge unavailable');
    const secret=await this.secrets.encrypt(JSON.stringify({id,address,key}));
    if(!secret)throw new Error('Hue Bridge unavailable');
+   this.runtime.identifyInstallation?.('hue',id);
    this.save({address,secret});
+   this.runtime.bridgeOnline=true;
    return {linked:true,connected:true,address};
   }catch(error){
+   if(error instanceof InstallationConflict)throw error;
    throw new Error(error.message==='Enter a private IPv4 address.'?error.message:'Hue Bridge unavailable');
   }finally{this.busy=false;}
  }

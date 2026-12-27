@@ -1,0 +1,153 @@
+'use strict';
+
+const {openDesktopProfile}=require('../../profile-credentials.cjs');
+const {Runtime}=require('../../runtime.cjs');
+const {createHash}=require('node:crypto');
+/** Compare a new installation with its initial state without retaining credentials. */
+const initialState=r=>createHash('sha256').update(JSON.stringify(r.data)).digest('hex');
+const Icons=require('../../../vendor/studio/settings/icon-library.js');
+
+/** Run the controllers of one home together. Never share credentials, drafts or panel listeners. */
+class HomeSessions{
+ constructor(homes,secrets,create=async directory=>{
+  const profile=await openDesktopProfile(directory,secrets);
+  return new Runtime(directory,{secrets,profile});
+ }){
+  this.homes=homes;
+  this.create=create;
+  this.secrets=secrets;
+  this.sessions=new Map();
+  this.fresh=new WeakMap();
+ }
+ /** The foreground editor targets exactly one authenticated installation. */
+ get current(){return this.sessions.get(this.homes.data.selected);}
+ /** Keep switching and shutdown outside firmware, USB and pairing operations. */
+ get busy(){
+  return this.switching||[...this.sessions.values()].some(r=>r.operationBusy||r.usbBusy||r.firmware.busy||r.hue.pendingAction||r.homeAssistant.revoking);
+ }
+ /** Load verified metadata before accepting a new controller in this slot. */
+ async open(id,data){
+  const {directory}=this.homes.locate(id,data);
+  const runtime=await this.create(directory);
+  try{
+   const stored=runtime.data;
+   const remember=(type,key)=>{
+    if(runtime.closing)throw new Error('Open the current home again.');
+    this.homes.identify(id,type,key);
+   };
+   if(stored.homeyConnection?.controllerId)remember('homey',stored.homeyConnection.controllerId);
+   if(stored.homeAssistantConnection&&stored.studioPeerLink?.fingerprint)
+    remember('home-assistant',JSON.parse(stored.studioPeerLink.fingerprint)[1]);
+   if(stored.hueConnection?.secret){
+    const registration=JSON.parse(await this.secrets.decrypt(stored.hueConnection.secret));
+    remember('hue',registration.id);
+   }
+   runtime.identifyInstallation=remember;
+   await runtime.start();
+   return runtime;
+  }catch(error){await runtime.close().catch(()=>{});throw error;}
+ }
+ /** Load the selected editor first so another unavailable profile cannot block it. */
+ async start(){
+  const {selected}=this.homes.data;
+  const {home}=this.homes.locate();
+  this.sessions.set(selected,await this.open(selected,this.homes.data));
+  await this.startOthers(home);
+  this.activate();
+ }
+ /** Isolate startup failures to one installation and keep its entry visible. */
+ async startOthers(home){
+  for(const p of home.profiles){
+   if(this.sessions.has(p.id))continue;
+   try{this.sessions.set(p.id,await this.open(p.id,this.homes.data));}
+   catch(error){this.current.log('Installation unavailable: '+error.message);}
+  }
+ }
+ /** The foreground editor polls its own controllers. Poll only the other installations here. */
+ activate(){
+  Icons.setCustom(this.current.data.customIcons||[]);
+  clearInterval(this.timer);
+  if(this.sessions.size<2)return;
+  this.refresh();
+  this.timer=setInterval(()=>this.refresh(),60000);
+  this.timer.unref();
+ }
+ /** Avoid reading the entire design repeatedly when the cached Homey revision is current. */
+ async refreshHomey(r){
+  const signal=AbortSignal.timeout(10000);
+  const known=r.data.homeySnapshot?.syncRevision;
+  if(known&&(await r.homey.call('GET','/studio/status',{},signal)).syncRevision===known)return;
+  await r.homey.load(false,true,signal);
+ }
+ /** Update only saved links and keep their last successful inventory on failure. */
+ refresh(){
+  for(const r of this.sessions.values()){
+   if(r===this.current||r.homeReading||r.closing||r.operationBusy)continue;
+   const tasks=[];
+   if(r.data.homeyConnection)tasks.push(this.refreshHomey(r));
+   if(r.data.homeAssistantConnection)tasks.push(r.homeAssistant.refresh());
+   if(r.data.hueConnection)tasks.push(r.hue.run('GET','/desktop/hue'));
+   r.homeReading=Promise.allSettled(tasks).finally(()=>{r.homeReading=null;});
+  }
+ }
+ /** Allow only an untouched new entry to be cancelled. No files are deleted. */
+ get canCancel(){
+  const r=this.current;
+  if(!r||!this.fresh.has(r))return false;
+  const {home,profile}=this.homes.locate();
+  return (profile.type!=='primary'||home.profiles.length===1)&&!Object.keys(profile.identities).length&&
+   !r.data.homeyConnection&&!r.data.homeAssistantConnection&&!r.data.hueConnection&&!r.data.state.panels.length&&
+   !Object.keys(r.data.hardware?.panels||{}).length&&this.fresh.get(r)===initialState(r);
+ }
+ /** Keep all same-home listeners running and recover the original home if startup fails. */
+ async change(command){
+  if(this.busy)throw new Error('Wait for the current panel operation to finish.');
+  const previous=this.homes.data;
+  if(command.action==='cancel-empty'&&!this.canCancel)throw new Error('Invalid home action.');
+  const next=this.homes.plan(command);
+  const target=this.homes.locate(next.selected,next);
+  const otherHome=target.home.id!==this.homes.locate().home.id;
+  this.switching=true;
+  let opened;
+  try{
+   if(next.selected===previous.selected){
+    this.homes.commit(next);
+    return false;
+   }
+   if(otherHome)await this.close();
+   if(!this.sessions.has(next.selected))opened=await this.open(next.selected,next);
+   // Merge identities verified while the new profile was opening.
+   for(const h of this.homes.data.homes)for(const p of h.profiles){
+    if(command.action==='cancel-empty'&&p.id===previous.selected)continue;
+    this.homes.locate(p.id,next).profile.identities={...p.identities};
+   }
+   this.homes.commit(next);
+   if(command.action==='cancel-empty'&&!otherHome){
+    const removed=this.sessions.get(previous.selected);
+    this.sessions.delete(previous.selected);
+    this.fresh.delete(removed);
+    await removed.close();
+   }
+   if(opened)this.sessions.set(next.selected,opened);
+   if(command.action==='home'||command.action==='add')this.fresh.set(opened,initialState(opened));
+   if(otherHome)await this.startOthers(target.home);
+   this.activate();
+   return true;
+  }catch(error){
+   if(opened&&!this.sessions.has(next.selected))await opened.close();
+   if(otherHome&&!this.current)await this.start();
+   else if(this.current)Icons.setCustom(this.current.data.customIcons||[]);
+   throw error;
+  }finally{this.switching=false;}
+ }
+ /** Drain pending inventory reads before releasing the home and its panel endpoints. */
+ async close(){
+  clearInterval(this.timer);
+  const active=[...this.sessions.values()];
+  await Promise.allSettled(active.flatMap(r=>[r.homeReading,r.homeAssistant.pending,r.homeAssistant.peerPending,r.hue.statusReading]));
+  await Promise.all(active.map(r=>r.close()));
+  this.sessions.clear();
+  this.fresh=new WeakMap();
+ }
+}
+module.exports={HomeSessions};

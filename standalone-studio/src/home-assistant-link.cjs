@@ -17,7 +17,8 @@ function websocketAddress(input) {
  return url;
 }
 
-function exchangeRequests(url,token,first,next,maxPayload=1024*1024,timeoutMs=12000) {
+ /** Authenticate and, for Desktop profiles, verify the HA installation on this socket before sending any panel data. */
+function exchangeRequests(url,token,first,next,maxPayload=1024*1024,timeoutMs=12000,identify) {
  return new Promise((resolve,reject)=>{
   const socket=new WebSocket(websocketAddress(url),{handshakeTimeout:5000,maxPayload});
   let finished=false,id=0,authenticated=false;
@@ -42,14 +43,19 @@ function exchangeRequests(url,token,first,next,maxPayload=1024*1024,timeoutMs=12
      socket.send(JSON.stringify({type:'auth',access_token:token}));
     }else if(message?.type==='auth_ok'&&!authenticated){
      authenticated=true;
-     send(first);
+     send(identify?{method:'GET',route:'/studio/controller/identity',body:{}}:first);
     }else if(message?.type==='auth_invalid')finish(new Error('Home Assistant refused the access token.'));
     else if(authenticated&&message?.type==='result'&&message.id===id){
      // Only an authenticated response to our Studio command can identify a missing handler.
      if(message.success===false&&message.error?.code==='unknown_command')
       return finish(new Error('Home Assistant accepted your token but could not find the Button+ Studio integration. Check that it is installed, enabled and up to date, then try again.'));
      if(!message.success)return finish(new Error(message.error?.message||'Install the current Button+ Studio integration in Home Assistant.'));
-     if(id===1&&next)return send(next(message.result));
+     if(identify&&id===1){
+      if(message.result?.kind!=='home-assistant')throw new Error('Choose the matching installation.');
+      identify('home-assistant',message.result.id);
+      return send(first);
+     }
+     if(id===(identify?2:1)&&next)return send(next(message.result));
      finish(null,message.result);
     }
    }catch(error){finish(error);}
@@ -57,13 +63,13 @@ function exchangeRequests(url,token,first,next,maxPayload=1024*1024,timeoutMs=12
  });
 }
 
-async function exchange(url,token,panels){
+async function exchange(url,token,panels,identify){
  let registeredIds;
  const result=await exchangeRequests(url,token,{method:'GET',route:'/studio/configuration',body:{}},configuration=>{
   if(!Array.isArray(configuration?.panels))throw new Error('Invalid panel list from Home Assistant.');
   registeredIds=configuration.panels.filter(panel=>panel?.demo===false).map(panel=>panel.id);
   return {method:'POST',route:'/ha/controller/link',body:{panels}};
- });
+ },undefined,undefined,identify);
  return {panels:result?.panels,registeredIds};
 }
 
@@ -84,7 +90,7 @@ async function linkHomeAssistant(runtime,{url,token},connect=exchange) {
   return {...summary,savedRevision,activeRevision};
  }))).filter(Boolean);
  const panels=[...homeyPanels,...localPanels];
- const result=await connect(url,token,panels);
+ const result=await connect(url,token,panels,runtime.identifyInstallation);
  const validId=id=>typeof id==='string'&&/^[a-f0-9]{6}$/.test(id);
  if(!Array.isArray(result?.registeredIds)||result.registeredIds.length>100||!result.registeredIds.every(validId)||
     !Array.isArray(result?.panels)||result.panels.length>100||
@@ -126,6 +132,7 @@ class HomeAssistantConnection {
   return {url,connected:this.connected,panels:url?this.runtime.data.linkedHaPanels||[]:[],
    ...(disconnecting?{peerLink:'disconnecting'}:this.connected&&this.peerLink?{peerLink:this.peerLink}:{})};
  }
+ /** Connect the verified installation and remember the encrypted grant. */
  async link(url,token){
   if(this.runtime.transferringPanel)throw new Error('Wait for the panel operation to finish.');
   const address=websocketAddress(url);
@@ -213,7 +220,7 @@ class HomeAssistantConnection {
   const config=this.runtime.data.homeAssistantConnection;
   if(!config)throw new Error('Connect to Home Assistant first.');
   const token=await this.secrets.decrypt(config.token);
-  return exchangeRequests(config.url,token,{method,route,body},undefined,6*1024*1024);
+  return exchangeRequests(config.url,token,{method,route,body},undefined,6*1024*1024,undefined,this.runtime.identifyInstallation);
  }
  workspace(method,body){
   return this.request(method,'/studio/controller/panel-workspace',body);

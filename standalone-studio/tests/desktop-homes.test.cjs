@@ -1,0 +1,191 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {DesktopHomes}=require('../src/features/homes/DesktopHomes.cjs');
+const {HomeSessions}=require('../src/features/homes/HomeSessions.cjs');
+const HomeyConnection=require('../src/homey-connection.cjs');
+
+/** Memory-only settings adapter for crash and restart tests. */
+function fixture(){
+ const files=new Map();
+ const storage={
+  existsSync:file=>files.has(file),readFileSync:file=>files.get(file),writeFileSync:(file,value)=>files.set(file,value),
+  renameSync:(temp,file)=>{files.set(file,files.get(temp));files.delete(temp);},
+ };
+ const restart=()=>new DesktopHomes('/original','Mijn huis',storage);
+ const homes=restart();
+ const apply=command=>homes.commit(homes.plan({expected:homes.data.selected,...command}));
+ return {storage,restart,homes,apply};
+}
+
+test('the original installation stays in place and the chosen home survives restart',()=>{
+ const {homes,apply,restart}=fixture();
+ assert.equal(homes.locate().directory,'/original');
+ apply({action:'rename-home',name:'Diepenveen'});
+ apply({action:'home',name:'Chevigny'});
+ assert.equal(restart().locate().home.name,'Chevigny');
+ assert.match(homes.locate().directory,/^\/original\/installations\/[0-9a-f-]{36}$/);
+ apply({action:'select',id:'default'});
+ assert.equal(homes.locate().home.name,'Diepenveen');
+ assert.equal(homes.locate().directory,'/original');
+});
+
+test('reject unknown addresses as IDs, duplicate names, stale edits and failed writes',()=>{
+ const {homes,apply,storage,restart}=fixture();
+ assert.throws(()=>apply({action:'select',id:'../elsewhere'}));
+ assert.throws(()=>apply({action:'home',name:' mijn Huis '}));
+ assert.throws(()=>apply({action:'add',type:'../homey',name:'bad'}));
+ assert.throws(()=>apply({action:'rename-home',name:'bad',expected:'old'}));
+ storage.renameSync=()=>{throw new Error('disk full');};
+ assert.throws(()=>apply({action:'home',name:'New'}),/disk full/);
+ assert.deepEqual(restart().data,homes.data);
+});
+
+for(const type of ['homey','home-assistant','hue']){
+ test(type+' remembers independent identities, rejects accidental replacement and keeps addresses private',()=>{
+  const {homes,apply,restart}=fixture();
+  homes.identify('default',type,'first');
+  apply({action:'add',type,name:'Boven'});
+  const next=homes.data.selected;
+  assert.throws(()=>homes.identify(next,type,'first'),/already saved/);
+  homes.identify(next,type,'second');
+  assert.throws(()=>homes.identify(next,type,'other'),/different installation/);
+  apply({action:'home',name:'Chevigny'});
+  assert.throws(()=>homes.identify(homes.data.selected,type,'first'),/already saved/);
+  homes.identify(homes.data.selected,type,'third');
+  assert.equal(restart().locate(next).profile.identities[type],'second');
+  assert.doesNotMatch(JSON.stringify(homes.overview(new Map())),/Boven|first|second|third/);
+ });
+}
+
+test('two Homeys with the same LAN address never share a draft or grant',async()=>{
+ const {homes,apply}=fixture();
+ const url='buttonplus-studio://192.168.1.1:443/'+'1'.repeat(48)+'?api=2';
+ const connect=async id=>{
+  const selected=homes.data.selected;
+  const runtime={data:{},persist(){},identifyInstallation:(type,key)=>homes.identify(selected,type,key)};
+  const adapter=new HomeyConnection(runtime);
+  adapter.request=async()=>({token:'grant-'+id,controllerId:id});
+  adapter.load=async()=>({});
+  await adapter.connect(url);
+  return runtime;
+ };
+ const first=await connect('first');
+ first.data.homeyDraft={state:'private'};
+ await assert.rejects(connect('second'),/different installation/);
+ apply({action:'home',name:'Chevigny'});
+ const second=await connect('second');
+ assert.equal(first.data.homeyConnection.address,second.data.homeyConnection.address);
+ assert.equal(first.data.homeyConnection.token,'grant-first');
+ assert.equal(second.data.homeyDraft,undefined);
+});
+
+/** Track active per-home controllers without opening a network listener. */
+function pool(homes){
+ const active=new Set(),reads=[];
+ const create=async directory=>{
+  return {directory,firmware:{},data:{state:{panels:[]},homeyConnection:{token:'private'},
+   homeySnapshot:{state:{panels:[{id:'btn_123456',name:'Keuken'}]}}},
+   homey:{status:{connected:true},load:async()=>reads.push(directory)},
+   homeAssistant:{},hue:{},log(){},
+   async start(){assert(!active.has(directory));active.add(directory);},
+   async close(){active.delete(directory);},
+  };
+ };
+ return {sessions:new HomeSessions(homes,{},create),active,reads};
+}
+test('all installations run together, with one overview scoped to the current home',async t=>{
+ const {homes}=fixture(),{sessions,active,reads}=pool(homes);
+ t.after(()=>sessions.close());
+ await sessions.start();
+ const change=command=>sessions.change({expected:homes.data.selected,...command});
+ const first=sessions.current;
+ for(const type of ['homey','home-assistant','hue'])await change({action:'add',type,name:'Boven'});
+ assert.equal(active.size,4);
+ assert(reads.includes('/original'));
+ const result=homes.overview(sessions.sessions);
+ assert.equal(result.profiles.flatMap(p=>p.panels).length,3);
+ assert.equal(new Set(result.profiles.map(p=>p.id)).size,4);
+ assert.doesNotMatch(JSON.stringify(result),/private|\/original/);
+ await change({action:'select',id:'default'});
+ assert.equal(sessions.current,first);
+ first.operationBusy=true;
+ await assert.rejects(change({action:'home',name:'Chevigny'}),/Wait/);
+ first.operationBusy=false;
+ await change({action:'home',name:'Chevigny'});
+ assert.equal(active.size,1);
+ assert(!active.has('/original'));
+ await change({action:'select',id:'default'});
+ assert.equal(active.size,4);
+});
+test('failed home activation restores the original connections',async t=>{
+ const {homes,storage}=fixture(),{sessions,active}=pool(homes);
+ t.after(()=>sessions.close());
+ await sessions.start();
+ storage.renameSync=()=>{throw new Error('disk full');};
+ await assert.rejects(sessions.change({action:'home',expected:'default',name:'New'}),/disk full/);
+ assert.deepEqual([...active],['/original']);
+ assert.equal(sessions.current.directory,'/original');
+});
+
+test('the first HA request on each socket verifies ownership before sharing data',async t=>{
+ const {WebSocketServer}=require('ws');
+ const {HomeAssistantConnection}=require('../src/home-assistant-link.cjs');
+ const server=new WebSocketServer({host:'127.0.0.1',port:0});
+ await require('node:events').once(server,'listening');
+ t.after(()=>server.close());
+ const calls=[];
+ let identity='first';
+ server.on('connection',ws=>{
+  ws.send(JSON.stringify({type:'auth_required'}));
+  ws.on('message',raw=>{
+   const request=JSON.parse(raw);
+   if(request.type==='auth')return ws.send(JSON.stringify({type:'auth_ok'}));
+   calls.push(request.route);
+   const result=request.route==='/studio/controller/identity'?{kind:'home-assistant',id:identity}:{panels:[]};
+   ws.send(JSON.stringify({type:'result',id:request.id,success:true,result}));
+  });
+ });
+ const {homes}=fixture();
+ const runtime={data:{},persist(){},identifyInstallation:(type,key)=>homes.identify('default',type,key)};
+ const client=new HomeAssistantConnection(runtime,{encrypt:async()=>'protected',decrypt:async()=>'fixture'});
+ await client.link('http://127.0.0.1:'+server.address().port,'fixture');
+ assert.deepEqual(calls,['/studio/controller/identity','/studio/configuration','/ha/controller/link']);
+ identity='second';
+ await assert.rejects(client.refresh(),/different installation/);
+ await assert.rejects(client.request('POST','/studio/panel/remove',{}),/different installation/);
+ assert.deepEqual(calls.slice(3),['/studio/controller/identity','/studio/controller/identity']);
+});
+
+test('Hue registration for another profile never overwrites an existing Bridge',async()=>{
+ const HueConnection=require('../src/hue-connection.cjs');
+ const {homes,apply}=fixture();
+ const id='1234567890abcdef';
+ homes.identify('default','hue',id);
+ apply({action:'add',type:'hue',name:'Boven'});
+ const runtime={data:{},identifyInstallation:(type,key)=>homes.identify(homes.data.selected,type,key)};
+ const hue=new HueConnection(runtime,{encrypt:async()=>'wrapped'},async()=>({id,result:[{success:{username:'a'.repeat(20)}}]}));
+ await assert.rejects(hue.run('POST','/desktop/hue/link','192.168.1.2'),/already saved/);
+ assert.equal(runtime.data.hueConnection,undefined);
+});
+
+test('only untouched newly added entries can be cancelled',async t=>{
+ const {homes}=fixture();
+ const create=async()=>({data:{state:{panels:[]}},homey:{status:{}},homeAssistant:{},hue:{},firmware:{},async start(){},async close(){}});
+ const sessions=new HomeSessions(homes,{},create);
+ await sessions.start();
+ t.after(()=>sessions.close());
+ const change=command=>sessions.change({expected:homes.data.selected,...command});
+ await assert.rejects(change({action:'cancel-empty'}));
+ for(const action of ['home','add']){
+  await change({action,type:'homey',name:'Nieuw'});
+  assert.equal(sessions.canCancel,true);
+  await change({action:'cancel-empty'});
+  assert.equal(homes.data.selected,'default');
+  assert.equal(sessions.sessions.size,1);
+ }
+ await change({action:'add',name:'Tweede',type:'hue'});
+ sessions.current.data.state.panels.push({id:'123456'});
+ await assert.rejects(change({action:'cancel-empty'}));
+});
