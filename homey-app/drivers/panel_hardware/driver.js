@@ -27,6 +27,7 @@ async function pairingResponse(homey,identify) {
 }
 
 class StudioDriver extends Driver {
+  #usbRegistrations=new Set();
   async discoverPairingPanels() {
     const installed=new Set(this.getDevices().flatMap(device=>[device.getData().id,device.nativeId]));
     const remembered=this.desktopDiscoveries??=new Map();
@@ -105,6 +106,26 @@ class StudioDriver extends Driver {
     names.add(name);
     return {name,data:{id:config.info.id,nativeId:config.info.id},settings,store:{temperatureOffset:newPanelTemperatureOffset}};
   }
+  /** Register only a USB-verified new panel through our own Homey pairing session. */
+  async #registerUsbPanel(address,mac,id,code) {
+    const call=require('../../lib/homey-manager-request')(this.homey.api);
+    const base='/manager/drivers/pairsession';
+    const driverUri='homey:app:'+this.homey.manifest.id;
+    const driver=this.homey.platformVersion===1?{driverUri,driverId:this.manifest.id}:{driverId:driverUri+':'+this.manifest.id};
+    const session=await call('post',base,{type:'pair',...driver});
+    if(!session?.id)throw new Error('Homey kon geen koppelsessie starten.');
+    const path=base+'/'+encodeURIComponent(session.id);
+    try{
+      const device=await this.identify(address,code,this.panelNames(),mac,{verifiedUnpairedUsb:true});
+      if(device.data.id!==id||device.settings.mac!==mac)throw new Error('Het IP-adres hoort bij een ander paneel.');
+      await call('post',path+'/device',device);
+      return {id};
+    }finally{
+      await call('delete',path).catch(error=>this.error('USB pairing session',error.message));
+    }
+  }
+
+  /** Reconnect existing devices, register new USB panels, or offer a manual handover. */
   async installFromDesktop({address,mac,code,designToken,design,unpaired}={},handover=false) {
     if(!isIPv4(address)||typeof mac!=='string'||!/^(?:[a-f0-9]{2}:){5}[a-f0-9]{2}$/.test(mac))
       throw new Error('Ongeldige paneelgegevens.');
@@ -164,6 +185,13 @@ class StudioDriver extends Driver {
       const observed=await pairingIdentity(address);
       if(observed.id!==id||observed.mac!==mac||observed.state!=='ready')
         throw new Error('Het paneel is niet klaar voor beveiligde koppeling.');
+    }
+    if(!handover&&unpaired===true){
+      if(previous?.claiming||this.#usbRegistrations.has(id))throw new Error('Homey voegt dit paneel al toe.');
+      offers.delete(id);
+      this.#usbRegistrations.add(id);
+      try{return await this.#registerUsbPanel(address,mac,id,normalized);}
+      finally{this.#usbRegistrations.delete(id);}
     }
     for(const [key,value] of offers)if(value.expires<=Date.now())offers.delete(key);
     if(!offers.has(id)&&offers.size>=13)throw new Error('Er staan te veel panelen klaar om toe te voegen.');

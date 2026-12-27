@@ -2,11 +2,12 @@ import {isIPv4} from 'node:net';
 import {checkAbort} from './usb-read.mjs';
 import {writeAndVerify} from './usb-transfer.mjs';
 import StudioLanguage from '../vendor/studio/settings/studio-language.js';
+/** Limit automatic controller setup to first installations. */
 function requestedSetup(selection,prepared){
  const wifi=selection?.setup?.wifi;
  const pair=selection?.setup?.pair===true;
  const requestedTarget=selection?.setup?.target;
- const target=pair&&['homey','home-assistant'].includes(requestedTarget)?requestedTarget:'desktop';
+ const target=pair&&['homey','home-assistant','hue'].includes(requestedTarget)?requestedTarget:'desktop';
  if(target!=='desktop'&&!prepared.firstStudioInstall)
   throw new Error("Automatic controller pairing is available for a first installation. Use CONFIG to pair this panel.");
  if(wifi===undefined)return pair?{pair,target}:null;
@@ -88,6 +89,7 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
  }
  async function install(selection){
   if(!connection||!prepared)throw new Error("Create a USB backup first.");if(prepared.backupOnly)throw new Error(prepared.error);
+  const preparedFirstInstall=prepared.firstStudioInstall===true;
   let setup;
   try{setup=['install','update'].includes(prepared.mode)?requestedSetup(selection,prepared):null;}
   catch(error){return {selectionError:error.message};}
@@ -129,24 +131,26 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
     try{
      progress(translate(setup?.wifi?"Detecting the panel and setting up Wi-Fi…":"Detecting the panel over USB…"));
      const outcome=await step(op,()=>setupApplication(port,session,setup||{},op.controller.signal),90000);
-     if(outcome.detected||!outcome.error||outcome.wifiConnected)statuses[0]=translate('Installation successful. Panel detected · ⟦0⟧.',{0:version});
+     if(!setup?.pair&&(outcome.detected||!outcome.error||outcome.wifiConnected))statuses[0]=translate('Installation successful. Panel detected · ⟦0⟧.',{0:version});
      if(outcome.wifiConnected&&isIPv4(outcome.address))statuses.push(translate('Wi-Fi connected · ⟦0⟧.',{0:outcome.address}));
      else if(isIPv4(outcome.address))statuses.push(translate('Panel IP address · ⟦0⟧.',{0:outcome.address}));
      if(outcome.error)statuses.push(localizeError(outcome.error));
      else if(setup?.pair){
       if(!isIPv4(outcome.address)||!/^[0-9A-HJKMNP-TV-Z]{5}$/.test(outcome.code))
        throw new Error("The panel did not return valid pairing details.");
-      const controller={homey:'Homey','home-assistant':'Home Assistant',desktop:'Button+ Studio Desktop'}[setup.target];
-      if(setup.target!=='desktop'&&outcome.unpaired!==true)throw new Error("This panel already has a controller. Use manual pairing or repair.");
+      const controller={hue:'Philips Hue',homey:'Homey','home-assistant':'Home Assistant',desktop:'Button+ Studio Desktop'}[setup.target];
+      if((preparedFirstInstall||setup.target!=='desktop')&&outcome.unpaired!==true)throw new Error("This panel already has a controller. Use manual pairing or repair.");
       progress(translate('Pairing with ⟦0⟧…',{0:controller}));
-      pairing=await bridge.usbPair({address:outcome.address,mac:session.mac,code:outcome.code,unpaired:outcome.unpaired===true},setup.target);
+      pairing=await bridge.usbPair({address:outcome.address,mac:session.mac,code:outcome.code,unpaired:outcome.unpaired===true},setup.target,preparedFirstInstall);
       statuses.push(pairing?.confirmationRequired
        ?translate('In Homey, open Devices, add a Button+ Studio device and select the panel marked Studio Desktop.')
        :translate('Paired with ⟦0⟧.',{0:pairing?.homeyConnected?'Homey':controller}));
       if(pairing?.starterPlaced)statuses.push(translate('Starter design installed.'));
-      if(pairing?.starterError)statuses.push(translate('Ontwerp opgeslagen. Plaatsen mislukt: ⟦0⟧',{0:localizeError(pairing.starterError)}));
+      else if(pairing?.starterError)statuses.push(translate('Ontwerp opgeslagen. Plaatsen mislukt: ⟦0⟧',{0:localizeError(pairing.starterError)}));
      }
     }catch(error){statuses.push(translate('Setup could not finish: ⟦0⟧',{0:localizeError(error.message)}));}
+    if(setup?.pair&&!pairing?.starterPlaced&&!pairing?.confirmationRequired&&!pairing?.starterError)
+     statuses.push(translate('Starter design not confirmed. Check the panel in your installation before continuing.'));
     return complete(statuses.join(' '),pairing);
    }
    const resetHint=translate(reset?'Check the running version on the panel. If the screen stays black, press RESET.':

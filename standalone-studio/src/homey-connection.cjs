@@ -114,8 +114,35 @@ class HomeyConnection {
   const route=payload.peerId?'/studio/controller/peer-workspace':'/studio/controller/peer-workspaces';
   return this.request('/request',{method,route,payload},config.token,config,AbortSignal.timeout(15000));
  }
+ /** Confirm the publication against the live Homey device before refreshing the editor. */
+ async #waitForUsbStarter(id,mac){
+  const signal=AbortSignal.timeout(180000);
+  while(!signal.aborted){
+   try{
+    const status=await this.call('GET','/studio/status',{},signal);
+    if(status.panels?.some(panel=>panel.id===id&&panel.active&&panel.verified&&panel.connected)&&
+       status.publication?.some(panel=>panel.id===id&&panel.hasApplied&&!panel.publishing&&!panel.designConflict)){
+     const editor=await this.load(false,true,signal);
+     const panel=editor.state.panels.find(item=>item.id===id);
+     if(!editor.paired?.some(item=>item.id===id&&macKey(item.mac)===macKey(mac)))return null;
+     if(panel?.starterVersion&&!panel.initialDeployPending&&
+        editor.status.publication.some(item=>item.id===id&&item.hasApplied&&!item.designConflict))return editor;
+    }
+   }catch(error){
+    if(signal.aborted||[401,403].includes(error.statusCode))break;
+   }
+   await wait(2000,undefined,{signal}).catch(()=>{});
+  }
+  return null;
+ }
+ /** Register once, then observe the existing Homey placement job without resending the pairing code. */
  async installPanel({address,mac,code,unpaired},onRefresh) {
   const panel=await this.call('POST','/studio/panel/install-from-usb',{address,mac,code,unpaired:unpaired===true});
+  if(panel.confirmationRequired)return {...panel,homeyConnected:true,editor:null};
+  if(!panel.starterPlaced&&!panel.starterError&&unpaired===true&&panel.id){
+   const editor=await this.#waitForUsbStarter(panel.id,mac);
+   return {...panel,homeyConnected:true,editor,starterPlaced:!!editor};
+  }
   onRefresh?.();
   const editor=await this.load(false,true).catch(()=>null);
   return {...panel,homeyConnected:true,editor};

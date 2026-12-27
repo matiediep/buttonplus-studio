@@ -47,7 +47,7 @@ firmwareConfigurationView=function(){
    <button type="button" class="primary" data-desktop-usb-mode="snapshot">${studioT("USB-paneelback-up terugzetten")}</button>
   </div>`)}`;
 };
-let desktopUsbLinkedHomeAssistant=false,desktopUsbHue=false;
+let desktopUsbLinkedHomeAssistant=false;
 
 /** Show every installation path even when a service is missing or offline. */
 function chooseDesktopUsbController(candidate,focus){
@@ -110,33 +110,6 @@ function resumeDesktopUsb(target){
  return true;
 }
 
-/** Offer the existing Hue confirmation only for the panel just paired by USB. */
-function offerUsbHueDesign(pairing,label){
- const panel=pairing?.configuration?.panels.find(item=>item.id===pairing.panelId);
- const mac=desktopUsbSession?.mac;
- if(!panel?.ip||!mac||!pairing.starterPlaced)return;
- const button=document.createElement('button');
- button.type='button';
- button.className='primary';
- button.textContent=studioT('Set up Philips Hue');
- button.onclick=async()=>{
-  button.disabled=true;
-  try{
-   const candidate=await api('POST','/desktop/inspect',{address:panel.ip});
-   if(!button.isConnected||!$('#modal').open)return;
-   if(candidate.id!==panel.id||candidate.controller?.kind!=='desktop'||candidate.mac?.toLowerCase()!==mac)
-    throw new Error('Panel identity changed. Scan again.');
-   const dialog=$('#modal'),index=0;
-   desktopCandidates=[candidate];
-   desktopPlatformOrigin={dialog,index,candidate,action:'desktop-hue',fromUsb:true};
-   dialog.addEventListener('close',desktopClearPlatformOrigin);
-   await desktopHueDialog('desktop-hue');
-  }catch(error){if(button.isConnected)label.textContent=studioError(error.message);}
-  finally{button.disabled=false;}
- };
- label.parentElement.append(button);
-}
-
 /** Keep direct controller handoffs and maintenance separate from new USB installs. */
 desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=false){
  if(StudioUsb.isBusy()){toast(studioT("Wait for USB to finish."));return;}
@@ -144,17 +117,15 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
   chooseDesktopUsbController(candidate);
   return;
  }
- desktopUsbHue=target==='hue';
- if(desktopUsbHue)target='desktop';
  target??='desktop';
  desktopUsbMode=mode;desktopUsbSession=null;desktopUsbTarget=target;
  desktopUsbLinkedHomeAssistant=linkedHomeAssistant;
  const manualUpdate=mode==='update';
- const controller=target==='home-assistant'?'Home Assistant':target==='homey'?'Homey':null;
- const title=desktopUsbHue?studioT("Install a new panel for ⟦0⟧",{0:'Philips Hue'}):studioT(manualUpdate?manualUsbUpdateTitle:controller?"Install a new panel for ⟦0⟧":"Install Button+ Studio via USB", {0:controller});
+ const controller=target==='hue'?'Philips Hue':target==='home-assistant'?'Home Assistant':target==='homey'?'Homey':null;
+ const title=studioT(manualUpdate?manualUsbUpdateTitle:controller?"Install a new panel for ⟦0⟧":"Install Button+ Studio via USB", {0:controller});
  modal(title,candidate?`${candidate.name} · ${candidate.firmware||studioT('unknown')}`:studioT("Connect your Button+ panel with a USB data cable."),
  `${manualUpdate?desktopFirmwareFile('desktop-usb-package'):`${desktopUsbTransitionSummary()}
- ${controller||desktopUsbHue?'':`<p><button type="button" class="quiet" data-action="controller-usb-import">${studioT("Paste USB installation link…")}</button></p>`}
+ ${controller?'':`<p><button type="button" class="quiet" data-action="controller-usb-import">${studioT("Paste USB installation link…")}</button></p>`}
  <div id="desktop-usb-location" class="connection-guide" hidden>
    <strong>${studioT("Location access needed to find Wi-Fi networks")}</strong>
    <p role="status">${studioT("Allow location access for Button+ Studio Desktop. Studio will search again automatically. You can also enter the network name yourself.")}</p>
@@ -210,12 +181,12 @@ function showDesktopUsbSetup(session){
  if(!controls)return;
  controls.hidden=!session||session.backupOnly===true;
  controls.disabled=false;
- const selected=session?.setupDefault===true;
+ const selected=session?.firstStudioInstall===true||session?.setupDefault===true;
  $('#desktop-usb-wifi').checked=selected;
  const canPair=desktopUsbTarget==='desktop'||session?.firstStudioInstall===true;
  $('#desktop-usb-pair-option').hidden=!canPair;
  $('#desktop-usb-pair-option').style.display=canPair?'':'none';
- $('#desktop-usb-pair').disabled=!canPair;
+ $('#desktop-usb-pair').disabled=!canPair||session?.firstStudioInstall===true;
  $('#desktop-usb-pair').checked=canPair&&selected;
  $('#desktop-usb-wifi-details').hidden=!selected;
  $('#desktop-usb-wifi-password').value='';
@@ -409,10 +380,6 @@ document.addEventListener('click',async event=>{
      catch(error){label.textContent=studioError(error.message);setDesktopUsbFirmwareDisabled(false);return;}
      if(!label.isConnected||!$('#modal').open)return;
     }
-    if(pair&&desktopUsbTarget==='desktop'&&!desktopUsbHue){
-     await chooseDesktopStarterHome(desktopUsbTarget);
-     if(!label.isConnected||!$('#modal').open)return;
-    }
     if(pair&&!configuration?.homeyConnection)await queueSave({notifyError:false});
     controls.disabled=true;
    }
@@ -420,6 +387,7 @@ document.addEventListener('click',async event=>{
    if(result?.selectionError)label.textContent=studioError(result.selectionError);
    else if(result?.status)label.textContent=result.status;
    if(result?.success){
+    if(selection.setup?.pair&&!result.pairing?.starterPlaced)label.classList.add('desktop-usb-error');
     desktopUsbSession={...desktopUsbSession,finished:true};
     button.hidden=true;
     if(controls){
@@ -433,7 +401,7 @@ document.addEventListener('click',async event=>{
     }else if(result.pairing?.homeyConnected){
      if(result.pairing.editor){
       view='panels';
-      adoptHomey(result.pairing.editor);
+      adoptHomey(result.pairing.editor,result.pairing.id);
      }
     }else if(result.pairing&&!configuration?.homeyConnection){
      state=result.pairing.state;
@@ -441,7 +409,7 @@ document.addEventListener('click',async event=>{
      view='panels';
      render();
     }else await refreshPanelMetadata();
-    if(desktopUsbHue&&label.isConnected)offerUsbHueDesign(result.pairing,label);
+    if(result.pairing?.panelId&&typeof refreshSharedPanelIndex==='function')void refreshSharedPanelIndex('desktop',true);
    }else{
     if(controls)controls.disabled=false;
     if(desktopUsbSession?.awaitingFirmware)setDesktopUsbFirmwareDisabled(false);

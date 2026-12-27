@@ -364,3 +364,9 @@ Vanaf 0.1.794 delen panelen bij gelijktijdige BluOS-statusvragen binnen dezelfde
 Vanaf 0.1.795 maakt de lokale Homey met platformVersion 2 voor gebeurtenissen een beperkte HomeyAPIV3-client. Studio gebruikt uitsluitend subscribe en destroy. Dezelfde bibliotheek verzorgt de verbinding, authenticatie met het SDK-token, abonnementen en herstel. REST blijft bij de bestaande SDK-adapter. De Devkit voor appuploads en de managerspecificatie worden hier niet geladen. Andere platforms blijven createAppAPI gebruiken. Controleer bij updates van homey-api de constructor tegen createAppAPI, de platformgegevens en de tests voor abonnementen en reconnect.
 
 Vanaf 0.1.796 gebruikt Studio na het eerste HTTP-verzoek de geladen fetch-functie opnieuw. Elk verzoek houdt zijn eigen opties, deadline, antwoord en annuleringssignaal. De XML-lezer en beeldhulpmiddelen worden pas bij verwerking geladen. Er is geen nieuwe cache voor afbeeldingen of antwoorden. Homey en Desktop delen deze werkwijze. De aparte HTTP-client van homey-api blijft aan die bibliotheek gekoppeld.
+
+### Eerste USB-installatie via Desktop 0.3.528
+
+Vanaf Homey 0.1.803 registreert de paneeldriver een nieuw ongekoppeld USB-paneel automatisch via een lokale Homey-koppelsessie. De bestaande geautoriseerde USB-opdracht controleert het paneeladres, de volledige MAC en de vijftekencode. Alleen de eigen driver en het gecontroleerde apparaat gaan naar de Homey Web API. De sessie wordt ook bij fouten gesloten. Het verzoek-ID voorkomt dubbele registratie bij een verloren antwoord. Een bestaande MAC volgt het herstelpad. Handmatige overdracht van een Desktop-ontwerp blijft afzonderlijk.
+
+De bestaande apparaatinitialisatie plaatst het Homey-startontwerp op een leeg paneel. Desktop volgt de plaatsing via de bestaande status en controleert het gekoppelde apparaat en de actieve indeling. Bij een onderbreking blijven firmware en geregistreerd apparaat behouden.

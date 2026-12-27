@@ -46,17 +46,13 @@ test('existing direct links bypass help while inherited HA still needs a direct 
  const {select,calls}=setup(null,{connected:true,viaHomey:true});
  await select('home-assistant');assert.deepEqual(calls,['home-assistant']);
 });
-test('Hue follow-up requires a fresh starter and the same panel and owner',async()=>{
- const {context,calls}=setup();
- const button={isConnected:true},label={parentElement:{append(){calls.push('offer');}}};
- Object.assign(context,{document:{createElement:()=>button},desktopUsbSession:{mac:'aa'}});
- const pairing={panelId:'abc',configuration:{panels:[{id:'abc',ip:'192.168.1.1'}]}};
- context.offerUsbHueDesign(pairing,label);assert.equal(calls.length,0);
- context.offerUsbHueDesign({...pairing,starterPlaced:true},label);
- for(const [id,mac,kind] of [['def','aa','desktop'],['abc','bb','desktop'],['abc','aa','homey'],['abc','aa','desktop']]){
-  context.api=async()=>({id,mac,controller:{kind}});
-  context.studioError=x=>x;
-  await button.onclick();
+test('the first USB installation always includes pairing for the chosen installation',()=>{
+ for(const desktopUsbTarget of ['desktop','hue','homey','home-assistant']){
+  const controls={};
+  const context={desktopUsbTarget,$:id=>controls[id]??={style:{}},setDesktopUsbWifiPasswordVisible(){}};
+  vm.runInNewContext(source.slice(source.indexOf('function showDesktopUsbSetup'),source.indexOf(" const warning=$('#desktop-usb-location')"))+'}',context);
+  context.showDesktopUsbSetup({firstStudioInstall:true});
+  assert.equal(controls['#desktop-usb-pair'].checked,true);
+  assert.equal(controls['#desktop-usb-pair'].disabled,true);
  }
- assert.deepEqual(calls,['offer','hue']);
 });

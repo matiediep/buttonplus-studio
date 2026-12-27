@@ -1,7 +1,7 @@
 'use strict';
 
 const {randomUUID}=require('node:crypto');
-const fetch=require('./StudioFetch');
+const managerRequest=require('./homey-manager-request');
 const segment=encodeURIComponent;
 const deviceUri='homey:device:';
 
@@ -50,38 +50,11 @@ class StudioHomeyApi {
   constructor(homey,onError,openDeviceEvents=createDeviceEvents) {
     this.sdk=homey.api;
     this.onError=onError;
-    let session;
     this.watches=new Map();
     this.capabilityFeeds=new Map();
     this.deviceInventoryReads=0;
     this.openDeviceEvents=()=>openDeviceEvents(homey);
-    const call=async(method,path,body)=>{
-      try {
-        return body===undefined ? await this.sdk[method](path) : await this.sdk[method](path,body);
-      } catch(error) {
-        if(!/^missing session$/i.test(error.message)) {
-          if(!error.statusCode && typeof error.status==='number')error.statusCode=error.status;
-          throw error;
-        }
-        // Manager endpoints can require an authenticated local session even from the SDK.
-        session??=Promise.all([this.sdk.getLocalUrl(),this.sdk.getOwnerApiToken()])
-          .catch(failure=>{session=null;throw failure;});
-        const pending=session;
-        const [url,token]=await pending;
-        const response=await fetch(new URL('/api'+path,url),{
-          method:method.toUpperCase(),signal:AbortSignal.timeout(10000),redirect:'error',
-          headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},
-          ...(body===undefined?{}:{body:JSON.stringify(body)}),
-        });
-        if(response.status===204)return;
-        const result=await response.json();
-        if(!response.ok){
-          if(response.status===401&&session===pending)session=null;
-          throw Object.assign(new Error(result?.message||result?.error||response.statusText),{statusCode:response.status});
-        }
-        return result;
-      }
-    };
+    const call=managerRequest(this.sdk);
     const get=path=>call('get',path);
     const transform=(items,convert)=>Object.fromEntries(Object.entries(items).map(([id,item])=>[id,convert(item,id)]));
     const deviceShape=(device,id)=>({...device,id:device.id||id,

@@ -307,13 +307,14 @@ class DesktopPanelConnection {
   try{return await this.pairStandalone(options,reconnect);}finally{this.runtime.operationBusy=false;}
  }
  /** Registers the panel that the USB installer identified. */
- async pairFromUsb({address,mac,code,unpaired},onStarter){
+ async pairFromUsb({address,mac,code,unpaired,starter},onStarter){
+  if(starter==='hue'&&unpaired!==true)throw new Error("This panel already has a controller. Use manual pairing or repair.");
   validIP(address);
   const expectedId=mac.replaceAll(':','').slice(-6);
   const saved=Object.values(this.data.panels).find(record=>record.mac?.toLowerCase()===mac);
   if(saved&&saved.id!==expectedId)throw new Error("Panel identity changed. Scan again.");
   if(saved?.homeyControllerId)throw new Error("This panel belongs to Homey. Choose Connect to Homey to keep its connection.");
-  const result=await this.pairStandalone({address,expectedId,expectedMac:mac,confirmStandalone:true,code},false,unpaired===true,onStarter);
+  const result=await this.pairStandalone({address,expectedId,expectedMac:mac,confirmStandalone:true,code,starter},false,unpaired===true,onStarter);
   return {...result,panelId:expectedId};
  }
  /** Verifies identity and ownership before updating the registration and design. */
@@ -330,12 +331,12 @@ class DesktopPanelConnection {
   const retry=code==='@retry';
   if(retry&&!this.httpPanels)throw new Error('Open CONFIG opnieuw en gebruik een nieuwe installatiecode.');
   const candidate=retry?{...this.httpPanels.retryIdentity(address),address,kind:'studio'}:
-   await this.inspectForPair(address,{verifyOwnership:!unpairedFromUsb,newPanel:!reconnect&&starter!=='hue'});
+   await this.inspectForPair(address,{verifyOwnership:!unpairedFromUsb,newPanel:!reconnect&&(unpairedFromUsb||starter!=='hue')});
   if(retry)candidate.controller=await this.inspectController(this.runtime,candidate,{verifyOwnership:true});
   if(candidate.kind!=='studio')throw new Error("Vendor firmware detected. Install Studio via USB first.");
-  const hue=starter==='hue'&&!reconnect&&!unpairedFromUsb;
-  const reuse=hue&&candidate.controller?.kind==='desktop'&&previous?.kind==='studio'&&previous.address===address&&this.httpPanels?.selected(expectedId);
-  if(hue&&(!expectedMac||!expectedController||expectedController!==candidate.controller?.kind))
+  const hue=starter==='hue'&&!reconnect;
+  const reuse=hue&&!unpairedFromUsb&&candidate.controller?.kind==='desktop'&&previous?.kind==='studio'&&previous.address===address&&this.httpPanels?.selected(expectedId);
+  if(hue&&!unpairedFromUsb&&(!expectedMac||!expectedController||expectedController!==candidate.controller?.kind))
    throw new Error('Confirm the selected panel and controller again.');
   if(!reuse&&candidate.pairingReady===false)throw new Error("Press CONFIG twice and check pairing mode before connecting.");
   if(candidate.id!==expectedId||(expectedMac&&candidate.mac.toLowerCase()!==expectedMac))throw new Error("Panel identity changed. Scan again.");
@@ -412,7 +413,9 @@ class DesktopPanelConnection {
    temperatureOffset:previous?SystemValues.temperatureOffset(previous.temperatureOffset):SystemValues.newPanelTemperatureOffset,
    name:String(name||previous?.name||candidate.name).slice(0,80)};
   this.data.panels[record.id]=record;
-  if(hue){
+  const blank=inventory.designSize===0&&inventory.designToken==='00000000';
+  // Only an explicit manual replacement may overwrite an existing design.
+  if(hue&&(!unpairedFromUsb||blank&&!panel)){
    // Pairing is durable even if building or sending the new design fails. Keep the prior draft until activation.
    this.runtime.persist();
    if(!barSlots.length)throw new Error('Connect a button module to use Hue lighting.');
@@ -420,10 +423,11 @@ class DesktopPanelConnection {
    const target=design.panels.find(item=>item.id===record.id);
    if(!target.pages.some(page=>page.devices?.length&&DevicePages.resolve(design,page.templateId)?.kind==='lamp'))
     throw new Error('No lights found on this Hue Bridge.');
+   onStarter?.();
    await this.workflows.deploy(record.id,undefined,false,{...inventory,hueReplacement:true},design);
    return {...this.runtime.bootstrap(),starterPlaced:true};
   }
-  const placeStarter=(!panel||unpairedFromUsb)&&inventory.designSize===0&&inventory.designToken==='00000000'&&
+  const placeStarter=!hue&&(!panel||unpairedFromUsb)&&blank&&
    StarterDesign.firmwareBuild(firmware)>=StarterDesign.minimumFirmware;
   if(!panel){
    const state=this.runtime.data.state;

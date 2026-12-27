@@ -354,14 +354,18 @@ else {
       reportUsbProgress(translate('Homey is connecting the panel and checking its design. If the panel is empty, Homey installs the starter design. Keep Studio open.'));
       return runtime.homey.installPanel(details,()=>reportUsbProgress(translate('Refreshing the panel overview…')));
     }
-    async function pairUsbPanel(details,target){
+    /** Route the verified USB identity to the chosen installation. */
+    async function pairUsbPanel(details,target,firstInstall){
       runtime.usbSetupPanel={address:details.address,mac:details.mac};
       if(target==='homey')return pairUsbWithHomey(details);
       if(target!=='home-assistant'){
-        if(runtime.data.homeyConnection)reportUsbProgress(translate('Checking which controller manages this panel…'));
-        const editor=runtime.data.homeyConnection&&await runtime.homey.load(false,true);
-        if(details.unpaired&&editor?.paired?.some(panel=>panel.mac?.toLowerCase()===details.mac))
-          return pairUsbWithHomey(details);
+        if(!firstInstall&&runtime.data.homeyConnection){
+          reportUsbProgress(translate('Checking which controller manages this panel…'));
+          const editor=await runtime.homey.load(false,true);
+          if(details.unpaired&&editor.paired?.some(panel=>panel.mac?.toLowerCase()===details.mac))
+            return pairUsbWithHomey(details);
+        }
+        if(target==='hue')details={...details,starter:'hue'};
         reportUsbProgress(translate('Pairing with ⟦0⟧…',{0:'Button+ Studio Desktop'}));
         return runtime.panels.pairFromUsb(details,()=>reportUsbProgress(translate('Installing the starter design…')));
       }
@@ -404,7 +408,7 @@ else {
       trusted(event);
       const result=await runtime.diagnostics.trace('usb-install',()=>nativeUsb.install(selection));
       const panelId=result?.pairing?.panelId;
-      if(panelId&&selection?.setup?.target==='desktop')
+      if(panelId&&['desktop','hue'].includes(selection?.setup?.target))
         void runtime.panels.restoreBindings(panelId).catch(error=>runtime.log(error.message));
       return result;
     });

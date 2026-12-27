@@ -270,3 +270,29 @@ test('a late Homey reply cannot overwrite a newer connection',async()=>{
  await assert.rejects(linking,{code:'CONFIGURATION_CONFLICT'});
  assert.equal(runtime.data.homeyConnection,replacement);
 });
+
+test('USB offers are shown before refreshing the Homey device list',async()=>{
+ const {homey}=fixture();
+ homey.call=async()=>({id,confirmationRequired:true});
+ homey.load=async()=>assert.fail('premature refresh');
+ const result=await homey.installPanel({address,mac,code:'ABCDE',unpaired:true},()=>assert.fail('premature refresh'));
+ assert.equal(result.confirmationRequired,true);
+ assert.equal(result.homeyConnected,true);
+});
+
+test('new Homey panels wait for the verified starter on the USB MAC without repeating registration',async()=>{
+ for(const expected of [true,false]){
+  const {homey}=fixture();
+  const routes=[];
+  const status={panels:[{id,active:true,verified:true,connected:true}],publication:[{id,hasApplied:true}]};
+  homey.call=async(method,route)=>{
+   routes.push(route);
+   if(method==='POST')return {id};
+   return status;
+  };
+  homey.load=async()=>({status,paired:[{id,mac:expected?mac:'other'}],state:{panels:[{id,starterVersion:1}]}});
+  const result=await homey.installPanel({address,mac,code:'ABCDE',unpaired:true});
+  assert.equal(result.starterPlaced,expected);
+  assert.deepEqual(routes,['/studio/panel/install-from-usb','/studio/status']);
+ }
+});

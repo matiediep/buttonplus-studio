@@ -635,7 +635,7 @@ test('Desktop performs distinct button gestures and suppresses duplicate, busy a
 });
 
 /** Pairs the chosen hardware, compiles the real Hue starter and drives its deployed light button. */
-test('Hue pairing uses the verified panel, actual bar slots and lamp template without replacing Homey data',async t=>{
+for(const usb of [true,false])test((usb?'USB':'Manual')+' Hue pairing uses the verified panel, actual bar slots and lamp template without replacing Homey data',async t=>{
  const network=interfaces()[0];if(!network){t.skip('No LAN interface');return;}
  const runtime=new Runtime(temp(t));
  const panels=runtime.panels=new Panels(runtime);
@@ -667,7 +667,7 @@ test('Hue pairing uses the verified panel, actual bar slots and lamp template wi
  };
  panels.httpPanels={address:network.address,status:()=>({connected:true}),
   pair:async args=>{paired++;args.verify(candidate);return {id};}};
- panels.native.read=async()=>({info,designSize:350,designToken:'01234567'});
+ panels.native.read=async()=>usb?{info,designSize:0,designToken:'00000000'}:{info,designSize:350,designToken:'01234567'};
  panels.native.readConfiguration=async()=>null;
  panels.native.deploy=async(target,wire)=>{assert.equal(target,id);uploaded=wire;return '89abcdef';};
  panels.restoreBindings=async()=>{};
@@ -686,7 +686,9 @@ test('Hue pairing uses the verified panel, actual bar slots and lamp template wi
  await assert.rejects(pair(),/0.3.235/);
  assert.equal(paired,0);
  candidate.firmware=info.firmware;
- const result=await pair();
+ const details={address:network.address,mac,code:options.code,starter:'hue'};
+ if(usb)await assert.rejects(panels.pairFromUsb(details),/already has a controller/);
+ const result=usb?await panels.pairFromUsb({...details,unpaired:true}):await pair();
  assert.equal(paired,1);assert.equal(result.starterPlaced,true);assert.ok(uploaded.length);
  assert.equal(bridgeReads,1);
  let offset=1;

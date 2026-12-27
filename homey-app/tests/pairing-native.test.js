@@ -49,7 +49,7 @@ test('native pairing headings, loading and selection controls resolve in Dutch, 
  }
 });
 
-test('a verified Desktop handover is offered for native Homey pairing without registering a device',async()=>{
+test('Desktop handover waits for selection while verified USB registers the device automatically',async()=>{
  const Module=require('node:module');
  const original=Module._load;
  const address='192.0.2.21',mac='aa:bb:cc:12:34:56',id='123456';
@@ -119,6 +119,35 @@ test('a verified Desktop handover is offered for native Homey pairing without re
   assert.deepEqual(calls,['pair']);
   assert.deepEqual(devices,[]);
   assert.equal(typeof driver.onRepair,'function');
+
+  // A first USB install uses the same verified identity without user interaction.
+  handovers.clear();
+  const sessions=[];
+  driver.manifest={id:'panel_hardware'};
+  driver.homey.manifest={id:'nl.tielemanbeheer.buttonplus.studio'};
+  const base='/manager/drivers/pairsession';
+  driver.homey.api={
+   async post(path,body){
+    sessions.push(path);
+    if(path===base){
+     assert.deepEqual(body,{type:'pair',driverId:'homey:app:nl.tielemanbeheer.buttonplus.studio:panel_hardware'});
+     return {id:'usb'};
+    }
+    assert.equal(body.settings.mac,mac);
+    assert.equal(body.data.id,id);
+    assert(!JSON.stringify(body).includes('ABCDE'));
+   },
+   async delete(path){sessions.push('delete '+path);},
+  };
+  const usb={...request,route:'/studio/panel/install-from-usb',payload:{address,mac,code:'ABCDE',unpaired:true}};
+  await assert.rejects(bridge.request({...usb,payload:{...usb.payload,mac:'00:11:22:12:34:56'}}),/niet klaar/);
+  assert.deepEqual(sessions,[]);
+  assert.deepEqual(await bridge.request(usb),{id});
+  assert.deepEqual(sessions,[base,base+'/usb/device','delete '+base+'/usb']);
+  assert.equal(driver.desktopOffers.has(id),false);
+  driver.homey.app.runtime.pairPanel=async()=>{throw new Error('pairing failed');};
+  await assert.rejects(bridge.request(usb),/pairing failed/);
+  assert.deepEqual(sessions.slice(3),[base,'delete '+base+'/usb']);
  }finally{Module._load=original;}
 });
 

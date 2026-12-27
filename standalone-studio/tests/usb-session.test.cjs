@@ -81,7 +81,7 @@ test('USB setup runs after flash verification and reset, and errors retain flash
    usbPrepare:async()=>({id:'job',mac,mode,version:'0.3.214',forced:true,firstStudioInstall}),
    usbAuthorize:async()=>({files:[{address:0xa000,data:new Uint8Array(0x1000),md5:'md5'}],protectedRegions:[]}),
    usbFinish:async()=>steps.push('verified'),
-   usbPair:async (details,target)=>{assert.equal(target,expectedTarget);assert.deepEqual(details,{address:'192.168.10.8',mac,code:'ABCD1',unpaired:true});steps.push('pair');return {state:{}};},
+   usbPair:async (details,target)=>{assert.equal(target,expectedTarget);assert.deepEqual(details,{address:'192.168.10.8',mac,code:'ABCD1',unpaired:true});steps.push('pair');return target==='homey'?{confirmationRequired:true}:{starterPlaced:true};},
   }
  });
  await session.connect({force:true});
@@ -92,9 +92,9 @@ test('USB setup runs after flash verification and reset, and errors retain flash
  assert.deepEqual(steps,[]);
  const setup={wifi:{ssid,password:'secret123'},pair:true};
  const {status,...result}=await session.install({setup});
- assert.deepEqual(result,{success:true,reset:true,pairing:{state:{}}});
+ assert.deepEqual(result,{success:true,reset:true,pairing:{starterPlaced:true}});
  assert.equal(status,messages.at(-1));
- assert.match(status,/Installation successful\. Panel detected/);
+ assert.match(status,/written and verified.*Starter design installed/);
  assert.deepEqual(steps,['write','verified','reset','close','setup','pair']);
  assert(!messages.some(message=>message.includes('secret123')||message.includes('ABCD1')));
 
@@ -124,8 +124,19 @@ test('USB setup runs after flash verification and reset, and errors retain flash
  await session.connect({force:true});
  assert.equal((await session.install({setup:homeySetup})).success,true);
  assert.deepEqual(steps,['write','verified','reset','close','setup','pair']);
- assert.match(messages.at(-1),/Paired with Homey/);
+ assert.match(messages.at(-1),/In Homey, open Devices/);
+ assert.doesNotMatch(messages.at(-1),/Installation successful|Starter design installed/);
+ for(expectedTarget of ['hue','home-assistant','desktop']){
+  await session.connect({force:true});
+  const result=await session.install({setup:{...setup,target:expectedTarget}});
+  assert.match(result.status,/Starter design installed/);
+ }
 
+ outcome={...outcome,unpaired:false};
+ await session.connect({force:true});
+ const occupied=await session.install({setup});
+ assert.match(occupied.status,/already has a controller/);
+ assert.doesNotMatch(occupied.status,/Installation successful|Starter design installed/);
  steps.length=0;
  mode='vendor';
  await session.connect({force:true});
