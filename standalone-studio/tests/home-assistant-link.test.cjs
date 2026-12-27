@@ -225,14 +225,16 @@ test('discovery falls back to local port 8123 when the advertised address cannot
  ]);
 });
 
-test('discovery only enumerates local scan targets when primary discovery did not confirm an address',async()=>{
- const url='http://127.0.0.1:8123';
+test('a local HA and an advertised HA do not hide another installation on the same network',async()=>{
+ const url='http://127.0.0.1:8123',advertised='http://192.168.10.2:8123',other='http://192.168.10.3:8123';
+ const calls=[];
  const results=await discoverHomeAssistant([url],{
-  browse:async()=>[],
-  getScanNetworks:()=>assert.fail('Primary discovery already found Home Assistant'),
-  checkAddress:async candidate=>candidate===url,
+  browse:async()=>[{name:'Thuis',port:8123,addresses:['192.168.10.2']}],
+  getScanNetworks:()=>[{address:'192.168.10.1',netmask:'255.255.255.248',prefix:'192.168.10'}],
+  checkAddress:async candidate=>{calls.push(candidate);return [url,advertised,other].includes(candidate);},
  });
- assert.deepEqual(results,[{name:'Home Assistant',url}]);
+ assert.deepEqual(results,[{name:'Thuis',url:advertised},{name:'Home Assistant',url},{name:'Home Assistant',url:other}]);
+ assert.equal(calls.filter(candidate=>candidate===advertised).length,1);
 });
 
 test('the fallback caps the local subnet, connection count and port',async()=>{
@@ -286,4 +288,15 @@ test('only an authenticated unknown Studio command points to the integration', a
  await new Promise(resolve=>server.close(resolve));
  await assert.rejects(connection.link(url,'accepted'),/Could not connect to Home Assistant/);
  assert.equal(runtime.data.homeAssistantConnection,undefined);
+});
+
+test('the additional HA search keeps verified HTTPS instead of offering HTTP on the same host',async()=>{
+ const url='https://ha.example.test',calls=[];
+ const results=await discoverHomeAssistant([],{
+  browse:async()=>[{name:'Thuis',port:8123,addresses:['192.168.10.2'],txt:{internal_url:url}}],
+  getScanNetworks:()=>[{address:'192.168.10.1',netmask:'255.255.255.252',prefix:'192.168.10'}],
+  checkAddress:async candidate=>{calls.push(candidate);return true;},
+ });
+ assert.deepEqual(results,[{name:'Thuis',url}]);
+ assert.deepEqual(calls,[url]);
 });

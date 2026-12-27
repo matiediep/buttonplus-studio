@@ -111,7 +111,7 @@ async function scanHomeAssistantLan(networks,accepts,probe){
 async function discoverHomeAssistant(knownUrls,{
  accepts=()=>true,browse=browseHomeAssistant,includeUnverified=false,getScanNetworks,checkAddress=isHomeAssistant,
 }={}){
- const probes=new Map();
+ const probes=new Map(),verifiedHosts=new Set();
  /** Share a probe for the same URL and address restrictions within this search. */
  function probe(url,addresses,timeoutMs){
   const key=addresses?JSON.stringify([url,...addresses]):url;
@@ -130,8 +130,11 @@ async function discoverHomeAssistant(knownUrls,{
   for(const url of announced){
    const hostname=new URL(url).hostname.replace(/^\[|\]$/g,'');
    const direct=net.isIP(hostname);
-   if(addresses.size&&(!direct||addresses.has(hostname))&&await probe(url,direct?undefined:addresses))
+   if(addresses.size&&(!direct||addresses.has(hostname))&&await probe(url,direct?undefined:addresses)){
+    // Do not suggest a plaintext alternative for an installation already verified over TLS.
+    if(service.port===8123)for(const ip of addresses)verifiedHosts.add('http://'+ip+':8123');
     return [{name,url}];
+   }
    if(includeUnverified)results.push({name,url,requiresConfirmation:true});
   }
   if(Number.isInteger(service.port)&&service.port>=1&&service.port<=65535){
@@ -156,8 +159,10 @@ async function discoverHomeAssistant(knownUrls,{
   const previous=results.get(result.url);
   if(!previous||previous.requiresConfirmation&&!result.requiresConfirmation)results.set(result.url,result);
  }
- if(getScanNetworks&&![...results.values()].some(result=>!result.requiresConfirmation)){
-  for(const result of await scanHomeAssistantLan(getScanNetworks(),accepts,probe))results.set(result.url,result);
+ // An explicit search also covers installations without mDNS, even when localhost answered.
+ if(getScanNetworks){
+  const missing=url=>!results.has(url)&&!verifiedHosts.has(url)&&accepts(url);
+  for(const result of await scanHomeAssistantLan(getScanNetworks(),missing,probe))results.set(result.url,result);
  }
  return [...results.values()];
 }
