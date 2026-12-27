@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 'use strict';
-const {app,autoUpdater:electronUpdater,BrowserWindow,ipcMain,dialog,Menu,clipboard,shell,safeStorage}=require('electron');
+const {app,autoUpdater:electronUpdater,BaseWindow,WebContentsView,ipcMain,dialog,Menu,clipboard,shell,safeStorage}=require('electron');
 const path=require('node:path');
 const {manualDesktopUpdates}=require('../package.json');
 const fs=require('node:fs');
 const temporaryFile=require('../vendor/studio/lib/StudioTemporaryFile');
-const {isStudioEditorUrl,isStudioEditorSender}=require('./editor-window.cjs');
+const {isStudioEditorUrl,isStudioEditorSender,waitForEditor}=require('./editor-window.cjs');
 const {DesktopHomes}=require('./features/homes/DesktopHomes.cjs');
 const {HomeSessions}=require('./features/homes/HomeSessions.cjs');
 const {DesktopAppUpdates,canInstallDesktopUpdates}=require('./features/app-updates/DesktopAppUpdates.cjs');
@@ -35,7 +35,7 @@ const studioExternalLinks=new Set([
   'https://github.com/yisibl/resvg-js/tree/v2.6.2',
   'mailto:info@tielemanbeheer.nl',
 ]);
-let sessions,changingHome=false,runtime,window,appUpdates,quitting=false,closing=false,installerReady=false,usbBusy=false,usb,nativeUsb,mcp,adoptingMcp=false;
+let sessions,changingHome=false,loadingEditor=false,runtime,window,editorView,appUpdates,quitting=false,closing=false,installerReady=false,usbBusy=false,usb,nativeUsb,mcp,adoptingMcp=false;
 const {parseHomeAssistantSetup,claimHomeAssistantSetup,claimLinkedHomeAssistantSetup,installHomeAssistantPanel}=require('./home-assistant-usb.cjs');
 let pendingUsbSetup,homeAssistantUsbSetup,installedHomeAssistantOrigin;
 function acceptUsbSetupLink(value){
@@ -57,7 +57,7 @@ function showUsbSetupLink(value){
   window.show();
   window.focus();
   if(process.platform==='darwin')app.focus({steal:true});
-  window.webContents.send('studio:usb-setup-link');
+  editorView.webContents.send('studio:usb-setup-link');
 }
 if(!app.requestSingleInstanceLock())app.quit();
 else {
@@ -99,7 +99,7 @@ else {
       downloadOnly,
       directory, version:app.getVersion(),
       notify:state=>{
-        if(window&&!window.isDestroyed())window.webContents.send('studio:app-update-status',state);
+        if(window&&!window.isDestroyed())editorView.webContents.send('studio:app-update-status',state);
       },
       log:message=>{if(runtime)runtime.log(message);else console.warn(message);}
     });
@@ -125,7 +125,7 @@ else {
     /** Rejects requests that did not come from the bundled editor in this window. */
     function trusted(event) {
       if(changingHome)throw new Error("Wait for the current panel operation to finish.");
-      if(!isStudioEditorSender(event,window?.webContents,renderer))throw new Error("Unknown Studio window.");
+      if(!isStudioEditorSender(event,editorView?.webContents,renderer))throw new Error("Unknown Studio window.");
       if(appUpdates?.status().phase==='installing')throw new Error("Installing an app update.");
     }
     ipcMain.handle('studio:app-update',async(event,action,value)=>{
@@ -190,7 +190,7 @@ else {
     let pendingEditor,activeWrites=0;
     /** Change the editor only after save and USB completion. Old senders lose access on replacement. */
     async function changeHome(body){
-      if(changingHome||activeWrites||sessions.busy||adoptingMcp||usbBusy||nativeUsb.isBusy()||closing||quitting)
+      if(changingHome||loadingEditor||activeWrites||sessions.busy||adoptingMcp||usbBusy||nativeUsb.isBusy()||closing||quitting)
         throw new Error('Wait for the current panel operation to finish.');
       changingHome=true;
       try{
@@ -203,8 +203,7 @@ else {
         homeAssistantUsbSetup=installedHomeAssistantOrigin=pendingUsbSetup=undefined;
         usb=new UsbInstaller(runtime.directory,{vendorRelease:id=>vendorFirmware.get(id)});
         mcp?.close();mcp=designs=undefined;
-        const old=window;
-        const opening=openEditor(old);
+        const opening=openEditor();
         changingHome=false;
         await opening;
       }finally{
@@ -279,7 +278,7 @@ else {
         filters:[{name:translate('Button+ Studio backup'),extensions:['json']}]},'backup');
     });
     function setUsbBusy(value){if(value===true&&runtime.operationBusy)throw new Error("Wait for the network or panel operation to finish.");usbBusy=value===true;runtime.usbBusy=usbBusy;if(!usbBusy)for(const id of Object.keys(runtime.data.hardware.panels))runtime.panels.verifyUsbBoot(id).catch(error=>runtime.log(error.message));}
-    function reportUsbProgress(message){window?.webContents.send('studio:usb-progress',message);}
+    function reportUsbProgress(message){editorView?.webContents.send('studio:usb-progress',message);}
     async function authorizeUsb(id,identity){
       const job=usb.jobs.get(id);if(!job)throw new Error("Create a backup first.");
       if(job.manifest.mode==='snapshot'||job.manifest.mode==='restore'&&job.manifest.snapshotMd5){
@@ -426,7 +425,7 @@ else {
       fs.cpSync(source,destination,{recursive:true,errorOnExist:true,force:false});return {saved:true,directory:destination};
     });
     let designs;
-    const showMcpPreview=(draftId=null)=>window?.webContents.send('studio:mcp-preview',draftId);
+    const showMcpPreview=(draftId=null)=>editorView?.webContents.send('studio:mcp-preview',draftId);
     ipcMain.handle('studio:mcp-draft',(event,id)=>{trusted(event);return designs?.preview(id);});
     ipcMain.handle('studio:mcp-adopt',async(event,draft)=>{
       trusted(event);
@@ -446,44 +445,69 @@ else {
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       ...(process.platform==='darwin'?[{label:app.name,submenu:[{role:'about',label:translate("About Studio")},{type:'separator'},{role:'hide',label:translate("Hide Studio")},{role:'hideOthers',label:translate("Hide Others")},{type:'separator'},{role:'quit',label:translate("Quit Studio")}]}]:[]),
       {label:translate("Edit"),submenu:[{role:'undo',label:translate("Undo")},{role:'redo',label:translate("Redo")},{type:'separator'},{role:'cut',label:translate("Cut")},{role:'copy',label:translate("Copy")},{role:'paste',label:translate("Paste")},{role:'selectAll',label:translate("Select All")}]},
-      {label:translate("View"),submenu:[{role:'reload',label:translate("Reload")},{role:'resetZoom',label:translate("Actual Size")},{role:'zoomIn',label:translate("Zoom In")},{role:'zoomOut',label:translate("Zoom Out")},{role:'togglefullscreen',label:translate("Toggle Full Screen")}]},
+      {label:translate("View"),submenu:[{label:translate('Reload'),accelerator:'CmdOrCtrl+R',click:()=>{if(!changingHome&&!loadingEditor)editorView?.webContents.reload();}},{role:'resetZoom',label:translate("Actual Size")},{role:'zoomIn',label:translate("Zoom In")},{role:'zoomOut',label:translate("Zoom Out")},{role:'togglefullscreen',label:translate("Toggle Full Screen")}]},
       {label:'MCP',submenu:[
         {label:translate("Open latest draft preview"),click:()=>showMcpPreview()},
         {label:translate("Copy local MCP configuration"),click:copyMcpConfiguration},
       ]}
     ]));
-    /** Use a separate storage partition per installation, retaining the original default partition. */
-    async function openEditor(previous){
+    // Keep the native window, its fullscreen state and the application menu across all installations.
+    window=new BaseWindow({width:1440,height:1000,minWidth:1000,minHeight:720,title:app.name,backgroundColor:'#f5f7fa'});
+    /** Fill the window for both editors while changing installations. */
+    function resizeEditors(){
+      const [width,height]=window.getContentSize();
+      for(const view of window.contentView.children)view.setBounds({x:0,y:0,width,height});
+    }
+    window.on('resize',resizeEditors);
+    window.on('closed',()=>{
+      if(editorView&&!editorView.webContents.isDestroyed())editorView.webContents.close();
+    });
+    window.on('close',event=>{
+      // Electron's Mac updater closes the windows before it emits before-quit.
+      if(quitting||installerReady)return;
+      event.preventDefault();
+      void prepareShutdown(appUpdates?.shouldInstallOnQuit() ? 'automatic' : false);
+    });
+    /** Load a fresh, isolated document underneath the previous view, then release the old renderer. */
+    async function openEditor(){
+      const previous=editorView;
       const partition=homes.data.selected==='default'?{}:{partition:'persist:studio-'+homes.data.selected};
-      window=new BrowserWindow({...(previous?.getBounds()||{width:1440,height:1000}),minWidth:1000,minHeight:720,title:app.name,backgroundColor:'#f5f7fa',
-        webPreferences:{...partition,preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true}});
-      window.webContents.setWindowOpenHandler(({url})=>{
+      editorView=new WebContentsView({webPreferences:{...partition,preload:path.join(__dirname,'preload.cjs'),
+        nodeIntegration:false,contextIsolation:true,sandbox:true}});
+      const contents=editorView.webContents;
+      const owner=runtime;
+      contents.on('page-title-updated',(_event,title)=>{
+        if(contents===editorView.webContents&&!window.isDestroyed())window.setTitle(title);
+      });
+      contents.setWindowOpenHandler(({url})=>{
         if(studioExternalLinks.has(url)){
-          void shell.openExternal(url).catch(error=>runtime.log('Studio external link: '+error.message));
+          void shell.openExternal(url).catch(error=>owner.log('Studio external link: '+error.message));
         }
         return {action:'deny'};
       });
-      window.webContents.on('will-navigate',(event,url)=>{if(!isStudioEditorUrl(url,renderer))event.preventDefault();});
-      window.webContents.on('render-process-gone',(_event,{reason,exitCode})=>{
-        runtime.diagnostics.record('renderer-stopped',{reason,exitCode});
+      contents.on('will-navigate',(event,url)=>{if(!isStudioEditorUrl(url,renderer))event.preventDefault();});
+      contents.on('render-process-gone',(_event,{reason,exitCode})=>{
+        owner.diagnostics.record('renderer-stopped',{reason,exitCode});
       });
-      window.webContents.on('console-message',(_event,...args)=>console.log('[renderer]',...args));
-      if(previous){
-        if(previous.isMaximized())window.maximize();
-        previous.destroy();
+      contents.on('console-message',(_event,...args)=>console.log('[renderer]',...args));
+      window.contentView.addChildView(editorView,0);
+      resizeEditors();
+      loadingEditor=true;
+      try{
+        await contents.loadFile(renderer);
+        if(previous)await waitForEditor(contents);
+      }finally{
+        loadingEditor=false;
+        if(previous){
+          if(!window.isDestroyed())window.contentView.removeChildView(previous);
+          if(!previous.webContents.isDestroyed())previous.webContents.close();
+        }
+        if(!contents.isDestroyed())contents.focus();
       }
-      await window.loadFile(renderer);
       try {
         designs=new McpDesigns(runtime,showMcpPreview);
         mcp=await startLocalMcp(runtime.directory,designs);
       } catch (error) { runtime.log('Local MCP: '+error.message);console.error('Local MCP:',error.message); }
-
-      window.on('close',event=>{
-        // Electron's Mac updater closes the windows before it emits before-quit.
-        if(quitting||installerReady)return;
-        event.preventDefault();
-        void prepareShutdown(appUpdates?.shouldInstallOnQuit() ? 'automatic' : false);
-      });
     }
     await openEditor();
     appUpdates.start();
@@ -493,7 +517,7 @@ else {
   async function prepareShutdown(installUpdate){
     if(closing || quitting || appUpdates?.status().phase==='installing')return;
     if(adoptingMcp)return;
-    const panelBusy=()=>changingHome||usbBusy||sessions?.busy;
+    const panelBusy=()=>changingHome||loadingEditor||usbBusy||sessions?.busy;
     if(panelBusy()){
       dialog.showErrorBox(translate("Firmware operation in progress"),translate("Wait for USB or network update to finish."));
       return;
@@ -501,7 +525,7 @@ else {
     closing=true;
     try {
       if(window&&!window.isDestroyed()){
-        const ready=await window.webContents.executeJavaScript(`(async()=>{
+        const ready=await editorView.webContents.executeJavaScript(`(async()=>{
           if(typeof queueSave!=="function")return true;
           if(${Boolean(installUpdate)} && (configurationSaving||publishingPanelId||studioRequests||configurationEdits.size||rearLightingDrafts.size))return false;
           if(designRevision!==lastSavedRevision)await queueSave();
@@ -537,7 +561,7 @@ else {
       void prepareShutdown(appUpdates?.shouldInstallOnQuit() ? 'automatic' : false);
       return;
     }
-    if(!quitting && (adoptingMcp||changingHome||usbBusy||sessions?.busy)){
+    if(!quitting && (adoptingMcp||changingHome||loadingEditor||usbBusy||sessions?.busy)){
       event.preventDefault();
       appUpdates.failed(new Error('Panel operation in progress'));
       return;

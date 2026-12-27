@@ -2,6 +2,9 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Home": {"nl":"Woning","de":"Wohnung","es":"Vivienda","fr":"Logement"},
+  "Manage home": {"nl":"Woning beheren","de":"Wohnung verwalten","es":"Gestionar vivienda","fr":"Gérer le logement"},
+  "Loading installation…": {"nl":"Installatie laden…","de":"Installation wird geladen…","es":"Cargando instalación…","fr":"Chargement de l’installation…"},
   "Pairing can replace the current panel controller.": {"nl":"Door te koppelen kun je de huidige paneelbeheerder vervangen.","fr":"L’association peut remplacer le contrôleur actuel du panneau.","de":"Die Kopplung kann die aktuelle Steuerung des Panels ersetzen.","es":"El enlace puede sustituir al controlador actual del panel."},
   "Cancel empty setup": {"nl":"Lege installatie annuleren","de":"Leere Einrichtung abbrechen","es":"Cancelar configuración vacía"},
   "Open the current home again.": {"nl": "Open de huidige woning opnieuw.", "de": "Öffne die aktuelle Wohnung erneut.", "es": "Vuelve a abrir la vivienda actual."},

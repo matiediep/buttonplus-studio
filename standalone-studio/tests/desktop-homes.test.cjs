@@ -224,3 +224,36 @@ test('USB installation choices stay inside the dialog even with another list beh
  dialog.at(-2).onclick();
  assert.equal(calls.length,2);
 });
+
+test('the home selector uses home IDs, keeps the green add action separate and restores selection on failure',async()=>{
+ const vm=require('node:vm');
+ const source=require('node:fs').readFileSync(__dirname+'/../vendor/studio/settings/desktop-homes-ui.js','utf8');
+ const data={selected:'extra',home:'second',homes:[{id:'default',name:'A & B'},{id:'second',name:'<Other>'}],
+  profiles:[{id:'second',services:[]},{id:'extra',services:[]}]};
+ const calls=[],errors=[];
+ let controls;
+ const crumb={replaceWith(group){controls=group.children;}};
+ const element=()=>({setAttribute(){},removeAttribute(){},append(...children){this.children=children;},add(item){(this.options??=[]).push(item);}});
+ const body=element();
+ const context={window:{addEventListener(){},desktopStudio:{request:async(method,route,command)=>{
+  if(method==='GET')return data;
+  calls.push(command);throw Error('offline');
+ }}},document:{body,createElement:element,querySelector:()=>null,querySelectorAll:()=>[]},
+ Option:class{constructor(label,id){this.label=label;this.value=id;}},pageGear:()=>'<svg/>',
+ studioPoll(){},homeyReady:true,studioAutoQuickStart:false,view:'panels',studioT:t=>t,studioError:t=>t,toast:t=>errors.push(t),
+ $:selector=>selector.includes('.home-link')?crumb:selector==='#modal'?{}:selector==='#home-picker'?controls[0]:null,
+ StudioUsb:{isBusy:()=>false},configurationSaving:false,publishingPanelId:null,configurationEdits:new Set(),
+ rearLightingDrafts:new Set(),hasPaletteEdits:()=>false,editor:null,designConflictChoice:null,desktopPairBusy:false,
+ designRevision:0,lastSavedRevision:0,savePromise:Promise.resolve()};
+ const ui=vm.runInNewContext(source+';DesktopHomesUI',context);
+ await ui.refresh();
+ const [select,add,settings]=controls;
+ assert.equal(select.value,'second');
+ assert.deepEqual(select.options.map(item=>item.label),['A & B','<Other>']);
+ assert.equal(add.className,'primary');assert.equal(add.title,'Add home');assert.equal(settings.title,'Manage home');
+ select.onchange();assert.equal(calls.length,0);
+ select.value='default';select.onchange();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual({...calls[0]},{expected:'extra',action:'select',id:'default'});
+ assert.deepEqual(errors,['offline']);assert.equal(select.value,'second');assert.equal(body.inert,false);
+});

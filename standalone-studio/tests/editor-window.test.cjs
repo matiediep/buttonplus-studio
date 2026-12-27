@@ -32,14 +32,14 @@ test('only the main editor frame of the current window can invoke Studio IPC',()
 
 test('renderer termination records the reason without calling a second diagnostic writer',()=>{
  const source=require('node:fs').readFileSync(require.resolve('../src/main.cjs'),'utf8');
- const start=source.indexOf("window.webContents.on('render-process-gone'");
- const end=source.indexOf("window.webContents.on('console-message'",start);
+ const start=source.indexOf("contents.on('render-process-gone'");
+ const end=source.indexOf("contents.on('console-message'",start);
  assert.ok(start>=0&&end>start);
  const events=new (require('node:events').EventEmitter)();
  const StudioDiagnostics=require('../vendor/studio/lib/StudioDiagnostics');
  const entries=[];
  const diagnostics=new StudioDiagnostics({log:{append:entry=>entries.push(entry)}});
- require('node:vm').runInNewContext(source.slice(start,end),{window:{webContents:events},runtime:{diagnostics}});
+ require('node:vm').runInNewContext(source.slice(start,end),{contents:events,owner:{diagnostics}});
  const stop=()=>events.emit('render-process-gone',{}, {reason:'crashed',exitCode:5});
  stop();
  assert.equal(entries.length,0);
@@ -48,4 +48,32 @@ test('renderer termination records the reason without calling a second diagnosti
  assert.equal(entries.length,1);
  const {event,reason,exitCode}=entries[0];
  assert.deepEqual({event,reason,exitCode},{event:'renderer-stopped',reason:'crashed',exitCode:5});
+});
+
+test('the previous view waits for the editor or its error screen, then releases the observer',async()=>{
+ const {waitForEditor}=require('../src/editor-window.cjs');
+ let loading=true,callback,stopped=0,cleared=0,deadline;
+ const contents={executeJavaScript:script=>require('node:vm').runInNewContext(script,{
+  document:{getElementById:id=>id==='app'||loading},
+  MutationObserver:class{
+   constructor(fn){callback=fn;}
+   observe(){}
+   disconnect(){stopped++;}
+  },
+  setTimeout(fn){deadline=fn;return 5;},clearTimeout:id=>{assert.equal(id,5);cleared++;},
+ })};
+ const pending=waitForEditor(contents);
+ callback();
+ assert.equal(stopped,0);
+ loading=false;
+ callback();
+ await pending;
+ assert.equal(stopped,1);
+ await waitForEditor(contents);
+ assert.equal(stopped,1);
+ loading=true;
+ const slow=waitForEditor(contents);
+ deadline();await slow;
+ assert.equal(stopped,2);
+ assert.equal(cleared,2);
 });

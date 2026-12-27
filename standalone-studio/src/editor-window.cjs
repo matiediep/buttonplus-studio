@@ -16,4 +16,20 @@ function isStudioEditorSender(event,contents,editorPath){
   isStudioEditorUrl(frame.url,editorPath));
 }
 
-module.exports={isStudioEditorUrl,isStudioEditorSender};
+/**
+ * Keep the previous screen until the new editor renders content or its retry
+ * message. A stalled controller must never leave the old screen blocking input.
+ */
+function waitForEditor(contents){
+ return contents.executeJavaScript(`new Promise(resolve=>{
+  if(!document.getElementById('studio-loading'))return resolve();
+  const observer=new MutationObserver(()=>{
+   if(!document.getElementById('studio-loading'))finish();
+  });
+  const timer=setTimeout(finish,16000);
+  function finish(){clearTimeout(timer);observer.disconnect();resolve();}
+  observer.observe(document.getElementById('app'),{childList:true});
+ })`);
+}
+
+module.exports={isStudioEditorUrl,isStudioEditorSender,waitForEditor};

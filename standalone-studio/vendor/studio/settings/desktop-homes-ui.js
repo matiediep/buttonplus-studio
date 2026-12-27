@@ -18,7 +18,7 @@ const DesktopHomesUI=(()=>{
   }).finally(()=>{loading=null;});
   return loading;
  }
- /** One switch command per window, after the current editor has saved. */
+ /** Save before switching and keep the current controls visible until the next editor is ready. */
  async function change(command){
   if(switching)return;
   switching=true;
@@ -31,9 +31,18 @@ const DesktopHomesUI=(()=>{
    else await savePromise;
    if(designRevision!==lastSavedRevision)throw new Error('Finish your changes before switching.');
    if(dialog.open)dialog.inert=true;
+   document.body.inert=true;
+   document.body.setAttribute('aria-busy','true');
+   const feedback=document.createElement('div');
+   feedback.className='home-progress';
+   feedback.setAttribute('role','status');
+   feedback.textContent=studioT('Loading installation…');
+   (dialog.open?dialog:document.body).append(feedback);
    const result=await window.desktopStudio.request('POST','/desktop/homes',{...command,expected:data.selected});
    if(result){
     data=result;
+    const current=$('#home-picker');
+    if(current)current.selectedOptions[0].textContent=homeName();
     decorate();
     manage();
    }
@@ -41,7 +50,15 @@ const DesktopHomesUI=(()=>{
    const output=$('#home-feedback');
    if(output)output.textContent=studioError(reason.message);
    else error(reason);
-  }finally{dialog.inert=false;switching=false;}
+  }finally{
+   document.querySelector('.home-progress')?.remove();
+   document.body.removeAttribute('aria-busy');
+   document.body.inert=false;
+   dialog.inert=false;
+   switching=false;
+   const picker=$('#home-picker');
+   if(picker)picker.value=data.home;
+  }
  }
  /** Execute a foreground action after the target profile's own editor has loaded. */
  async function resume(task){
@@ -161,9 +178,9 @@ const DesktopHomesUI=(()=>{
   return $('#modal .home-list');
  }
  /** Name a home or installation without exposing the internal identifier. */
- function edit(action,type,id,value='',task,back=manage){
+ function edit(action,type,id,value='',task,back=action==='home'?null:manage){
   const add=action==='add',house=action==='home'||action==='rename-home';
-  const body=sheet(studioT(house?'Home name':'Installation name'),house?'':platforms[type],back);
+  const body=sheet(studioT(action==='home'?'Add home':house?'Rename home':'Installation name'),house?'':platforms[type],back);
   body.innerHTML=`<form><label class="field"><span>${studioT(house?'Home name':'Installation name')}</span>
     <input required maxlength="60" autocomplete="off"></label>
     <button class="primary" type="submit">${studioT(add?'Continue':'Opslaan')}</button></form>`;
@@ -182,10 +199,8 @@ const DesktopHomesUI=(()=>{
  }
  /** Manage extra installations without adding a setup step to ordinary homes. */
  function manage(){
-  const body=sheet(studioT('Homes and connections'),'',null);
-  for(const h of data.homes)body.append(row(h.name,h.id===data.home?'✓':'›',()=>select(h.id),h.id===data.home));
-  body.append(row(studioT('Add home'),'+',()=>edit('home')),
-   row(studioT('Rename home'),homeName(),()=>edit('rename-home',null,null,homeName())));
+  const body=sheet(studioT('Manage home'),homeName(),null);
+  body.append(row(studioT('Rename home'),homeName(),()=>edit('rename-home',null,null,homeName())));
   const heading=document.createElement('h3');
   heading.textContent=homeName()+' · '+studioT('Koppelingen');body.append(heading);
   for(const p of data.profiles)for(const service of p.services){
@@ -288,18 +303,43 @@ const DesktopHomesUI=(()=>{
   const back=managing?manage:()=>openDesktopPairing();
   return route('hue','connect',back,address=>desktopHueDialog(managing?'desktop-hue-manage':'desktop-hue',address)).catch(error);
  }
+ /** Keep the native dropdown mounted during polling and use the same add and settings controls as the editor. */
+ function homePicker(){
+  const crumb=$('.topbar .home-link[data-value="panels"]');
+  if(!crumb)return;
+  const group=document.createElement('div');
+  group.className='home-picker';
+  const selectHome=document.createElement('select');
+  selectHome.id='home-picker';
+  selectHome.setAttribute('aria-label',studioT('Home'));
+  for(const home of data.homes)selectHome.add(new Option(home.name,home.id));
+  selectHome.value=data.home;
+  selectHome.onchange=()=>{
+   if(!switching&&selectHome.value!==data.home)void change({action:'select',id:selectHome.value});
+  };
+  /** Give both icon buttons the translated accessible name and tooltip. */
+  function control(label,icon,run){
+   const button=document.createElement('button');
+   button.type='button';
+   button.title=studioT(label);
+   button.setAttribute('aria-label',button.title);
+   button.innerHTML=icon;
+   button.onclick=run;
+   return button;
+  }
+  const add=control('Add home','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>',()=>edit('home'));
+  add.className='primary';
+  const settings=control('Manage home',pageGear(),()=>void read().then(manage).catch(error));
+  group.append(selectHome,add,settings);
+  crumb.replaceWith(group);
+ }
  /** Keep additional panels actionable even if their controller has gone offline. */
  function decorate(){
   if(!data||!homeyReady)return;
   if(studioAutoQuickStart&&view==='info'&&data.profiles.some(p=>p.panels.length)){
    view='panels';studioAutoQuickStart=false;render();return;
   }
-  const crumb=$('.topbar .home-link[data-value="panels"]');
-  if(crumb&&view!=='config'){
-   crumb.textContent=homeName()+' ▾';
-   crumb.onclick=event=>{event.stopPropagation();void read().then(manage).catch(error);};
-   crumb.removeAttribute('data-action');
-  }
+  if(view!=='config')homePicker();
   const heading=$('.panels-heading h1');
   if(heading&&data.profiles.length>1){
    heading.textContent=studioT('Je panelen')+' · '+display(active());
