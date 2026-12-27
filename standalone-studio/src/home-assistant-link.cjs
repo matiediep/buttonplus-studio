@@ -73,10 +73,12 @@ async function exchange(url,token,panels,identify){
  return {panels:result?.panels,registeredIds};
 }
 
+/** Share verified inventories only while the home owning this request is active. */
 async function linkHomeAssistant(runtime,{url,token},connect=exchange) {
  if(typeof token!=='string'||!token||token.length>2048)throw new Error('Enter a Home Assistant access token.');
  const homey=runtime.data.homeyConnection;
  const homeyPanels=homey?await runtime.homey.call('GET','/studio/controller/panels',{},AbortSignal.timeout(3000)).catch(()=>[]):[];
+ if(runtime.homeReads?.signal.aborted)throw new Error('Open the current home again.');
  const homeyPanelIds=new Set(homeyPanels.map(panel=>panel.id.replace(/^btn_/,'')));
  const localPanels=(await Promise.all(Object.entries(runtime.data.nativeApplied||{}).map(async([id,placed])=>{
   const record=runtime.data.hardware.panels[id];
@@ -89,6 +91,7 @@ async function linkHomeAssistant(runtime,{url,token},connect=exchange) {
   const {savedRevision,activeRevision}=runtime.publication().find(item=>item.id===id)||{};
   return {...summary,savedRevision,activeRevision};
  }))).filter(Boolean);
+ if(runtime.homeReads?.signal.aborted)throw new Error('Open the current home again.');
  const panels=[...homeyPanels,...localPanels];
  const result=await connect(url,token,panels,runtime.identifyInstallation);
  const validId=id=>typeof id==='string'&&/^[a-f0-9]{6}$/.test(id);
@@ -247,7 +250,9 @@ class HomeAssistantConnection {
   return result.response;
  }
 
+ /** Start peer verification only while both controller sessions are active. */
  async connectPeers(){
+  if(this.runtime.homeReads?.signal.aborted)return;
   const homey=this.runtime.data.homeyConnection,assistant=this.runtime.data.homeAssistantConnection;
   if(!homey||!assistant||!this.connected||this.revoking||this.runtime.data.studioPeerLink?.revocation)return;
   if(this.peerPending)return this.peerPending;

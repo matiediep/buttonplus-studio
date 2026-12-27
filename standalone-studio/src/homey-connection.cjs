@@ -77,7 +77,10 @@ class HomeyConnection {
    return await this.load(useDraft,true);
   }catch(error){this.status=previousStatus;this.runtime.data.homeyConnection=old;this.runtime.persist();throw error;}
  }
+ /** Cancel outstanding Homey reads when their home closes, retaining individual deadlines. */
  async call(method,route,payload={},signal){
+  const closing=this.runtime.homeReads?.signal;
+  if(method==='GET'&&closing)signal=signal?AbortSignal.any([signal,closing]):closing;
   const config=this.runtime.data.homeyConnection;if(!config?.token)throw new Error("Authorise this computer in Homey.");
   const body={method,route,payload,requestId:randomUUID()};
   try {

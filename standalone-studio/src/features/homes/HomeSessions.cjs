@@ -37,6 +37,7 @@ class HomeSessions{
   const {directory}=this.homes.locate(id,data);
   const runtime=await this.create(directory);
   try{
+   runtime.homeReads=new AbortController();
    const stored=runtime.data;
    const remember=(type,key)=>{
     if(runtime.closing)throw new Error('Open the current home again.');
@@ -153,6 +154,8 @@ class HomeSessions{
  async close(){
   clearInterval(this.timer);
   const active=[...this.sessions.values()];
+  // Unreachable Homeys must not hold up the next home. Let all writes finish.
+  for(const runtime of active)runtime.homeReads.abort();
   await Promise.allSettled(active.flatMap(r=>[r.homeReading,r.homeAssistant.pending,r.homeAssistant.peerPending,r.hue.statusReading]));
   await Promise.all(active.map(r=>r.close()));
   this.sessions.clear();

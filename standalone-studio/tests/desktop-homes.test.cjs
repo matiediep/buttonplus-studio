@@ -257,3 +257,33 @@ test('the home selector uses home IDs, keeps the green add action separate and r
  assert.deepEqual({...calls[0]},{expected:'extra',action:'select',id:'default'});
  assert.deepEqual(errors,['offline']);assert.equal(select.value,'second');assert.equal(body.inert,false);
 });
+
+test('closing a home cancels a pending Homey read without cancelling a write',async()=>{
+ const {homes}=fixture(),{sessions}=pool(homes);
+ await sessions.start();
+ const runtime=sessions.current;
+ const homey=new HomeyConnection(runtime);
+ const deadline=AbortSignal.timeout(10000);
+ let writing;
+ homey.request=async(_,body,token,config,signal)=>{
+  if(body.method==='POST'){writing=signal;return {};}
+  return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
+ };
+ await homey.call('POST','/studio/state',{},deadline);
+ runtime.homeReading=homey.call('GET','/studio/status',{},deadline);
+ await sessions.close();
+ await assert.rejects(runtime.homeReading,/Homey reageert niet/);
+ assert.equal(writing.aborted,false);
+});
+
+test('switching to an empty home keeps Panels open without restarting Quick Start',async()=>{
+ const source=require('node:fs').readFileSync(__dirname+'/../vendor/studio/settings/desktop-homes-ui.js','utf8');
+ const context={window:{addEventListener(){},desktopStudio:{request:async()=>({intent:{action:'overview'},profiles:[{panels:[]}]})}},
+  studioPoll(){},homeyReady:true,studioAutoQuickStart:true,studioInitialViewPending:true,view:'info',
+  $:()=>null,document:{querySelectorAll:()=>[]},render(){},queueMicrotask,toast:assert.fail,studioError:value=>value};
+ const ui=require('node:vm').runInNewContext(source+';DesktopHomesUI',context);
+ await ui.refresh();
+ assert.equal(context.view,'panels');
+ assert.equal(context.studioAutoQuickStart,false);
+ assert.equal(context.studioInitialViewPending,false);
+});

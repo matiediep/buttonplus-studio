@@ -13,7 +13,12 @@ const DesktopHomesUI=(()=>{
  async function read(){
   loading??=window.desktopStudio.request('GET','/desktop/homes').then(result=>{
    data=result;
-   if(result.intent){intent=result.intent;delete result.intent;}
+   if(result.intent){
+    // Switching is navigation, even when the new home has no panels yet.
+    studioInitialViewPending=false;
+    intent=result.intent;
+    delete result.intent;
+   }
    return result;
   }).finally(()=>{loading=null;});
   return loading;
@@ -36,7 +41,8 @@ const DesktopHomesUI=(()=>{
    const feedback=document.createElement('div');
    feedback.className='home-progress';
    feedback.setAttribute('role','status');
-   feedback.textContent=studioT('Loading installation…');
+   const house=command.action==='home'||command.action==='select'&&data.homes.some(h=>h.id===command.id);
+   feedback.textContent=studioT(house?'Loading home…':'Loading installation…');
    (dialog.open?dialog:document.body).append(feedback);
    const result=await window.desktopStudio.request('POST','/desktop/homes',{...command,expected:data.selected});
    if(result){
@@ -62,6 +68,10 @@ const DesktopHomesUI=(()=>{
  }
  /** Execute a foreground action after the target profile's own editor has loaded. */
  async function resume(task){
+  if(task.action==='overview'){
+   if(studioAutoQuickStart){studioAutoQuickStart=false;view='panels';render();}
+   return;
+  }
   if(task.action==='panel'){
    view='panels';render();
    if(state.panels.some(p=>p.id===task.id)&&

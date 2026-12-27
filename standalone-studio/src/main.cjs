@@ -199,7 +199,7 @@ else {
         const changed=await sessions.change(body);
         if(!changed)return {...homes.overview(sessions.sessions),canCancel:sessions.canCancel};
         runtime=sessions.current;
-        pendingEditor=intent;
+        pendingEditor=intent||{action:'overview'};
         homeAssistantUsbSetup=installedHomeAssistantOrigin=pendingUsbSetup=undefined;
         usb=new UsbInstaller(runtime.directory,{vendorRelease:id=>vendorFirmware.get(id)});
         mcp?.close();mcp=designs=undefined;
@@ -477,7 +477,7 @@ else {
       const contents=editorView.webContents;
       const owner=runtime;
       contents.on('page-title-updated',(_event,title)=>{
-        if(contents===editorView.webContents&&!window.isDestroyed())window.setTitle(title);
+        if(contents===editorView.webContents&&!window.isDestroyed()&&title!==app.name)window.setTitle(title);
       });
       contents.setWindowOpenHandler(({url})=>{
         if(studioExternalLinks.has(url)){
