@@ -22,12 +22,12 @@ function home(id,name){
 /** Reject corrupt indexes instead of opening a different home with empty settings. */
 function validate(data){
  const ids=new Set();
- if(data?.version!==1||!Array.isArray(data.homes)||!data.homes.length||data.homes[0].id!=='default')throw new Error('Invalid Studio homes.');
+ if(data?.version!==1||!Array.isArray(data.homes)||!data.homes.length)throw new Error('Invalid Studio homes.');
  for(const h of data.homes){
   label(h.name);
   if(!Array.isArray(h.profiles)||h.profiles[0]?.id!==h.id)throw new Error('Invalid Studio home.');
   for(const [i,p] of h.profiles.entries()){
-   if(!validId(p.id)||ids.has(p.id)||!(i?platforms.includes(p.type):p.type==='primary'))throw new Error('Invalid installation.');
+   if(!validId(p.id)||(p.id==='default'&&(i!==0||h!==data.homes[0]))||ids.has(p.id)||!(i?platforms.includes(p.type):p.type==='primary'))throw new Error('Invalid installation.');
    ids.add(p.id);
    for(const [key,value] of Object.entries(p.names)){if(!platforms.includes(key))throw new Error('Invalid installation.');label(value);}
    for(const [key,value] of Object.entries(p.identities)){
@@ -69,17 +69,16 @@ class DesktopHomes{
   if(expected!==this.data.selected)throw new Error('Open the current home again.');
   const next=structuredClone(this.data);
   const current=this.locate(expected,next).home;
-  if(action==='cancel-empty'){
+  if(action==='remove-home'){
+   if(id!==current.id||next.homes.length<2)throw new Error('Invalid home action.');
+   // Only the index changes. The original directory also owns global Studio files.
+   next.homes=next.homes.filter(h=>h!==current);
+   next.selected=next.homes[0].id;
+  }else if(action==='cancel-empty'){
    const profile=this.locate(expected,next).profile;
-   if(expected==='default'||Object.keys(profile.identities).length)throw new Error('Invalid home action.');
-   if(profile.type==='primary'){
-    if(current.profiles.length!==1)throw new Error('Invalid home action.');
-    next.homes=next.homes.filter(h=>h!==current);
-    next.selected='default';
-   }else{
-    current.profiles=current.profiles.filter(p=>p!==profile);
-    next.selected=current.id;
-   }
+   if(profile.type==='primary'||Object.keys(profile.identities).length)throw new Error('Invalid home action.');
+   current.profiles=current.profiles.filter(p=>p!==profile);
+   next.selected=current.id;
   }else if(action==='select')next.selected=this.locate(id,next).profile.id;
   else if(action==='home'||action==='rename-home'){
    const title=label(name);

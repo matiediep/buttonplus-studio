@@ -2,6 +2,9 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Remove home": {"nl":"Woning verwijderen","de":"Wohnung entfernen","es":"Eliminar vivienda","fr":"Supprimer le logement"},
+  "Keep at least one home.": {"nl":"Er moet minstens één woning blijven.","de":"Mindestens eine Wohnung muss bleiben.","es":"Debe quedar al menos una vivienda.","fr":"Il faut conserver au moins un logement."},
+  "This home and all its installations will disappear from Studio. You cannot undo this in Studio. Local files are kept. Panels and connected systems are unchanged.": {"nl":"Deze woning en alle bijbehorende installaties verdwijnen uit Studio. Je kunt dit in Studio niet ongedaan maken. Lokale bestanden blijven bewaard. Panelen en gekoppelde systemen blijven ongewijzigd.","de":"Diese Wohnung und alle zugehörigen Installationen verschwinden aus Studio. Dies kann in Studio nicht rückgängig gemacht werden. Lokale Dateien bleiben erhalten. Panels und verbundene Systeme bleiben unverändert.","es":"Esta vivienda y sus instalaciones desaparecerán de Studio. No se puede deshacer en Studio. Se conservarán los archivos locales. Los paneles y sistemas conectados no cambiarán.","fr":"Ce logement et ses installations disparaîtront de Studio. Cette action est irréversible dans Studio. Les fichiers locaux seront conservés. Les panneaux et les systèmes connectés resteront inchangés."},
   "Local network": {"nl":"Lokaal netwerk","de":"Lokales Netzwerk","es":"Red local","fr":"Réseau local"},
   "Loading home…": {"nl":"Woning laden…","de":"Wohnung wird geladen…","es":"Cargando vivienda…","fr":"Chargement du logement…"},
   "Home": {"nl":"Woning","de":"Wohnung","es":"Vivienda","fr":"Logement"},

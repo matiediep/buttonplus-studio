@@ -104,8 +104,8 @@ class HomeSessions{
  get canCancel(){
   const r=this.current;
   if(!r||!this.fresh.has(r))return false;
-  const {home,profile}=this.homes.locate();
-  return (profile.type!=='primary'||home.profiles.length===1)&&!Object.keys(profile.identities).length&&
+  const {profile}=this.homes.locate();
+  return profile.type!=='primary'&&!Object.keys(profile.identities).length&&
    !r.data.homeyConnection&&!r.data.homeAssistantConnection&&!r.data.hueConnection&&!r.data.state.panels.length&&
    !Object.keys(r.data.hardware?.panels||{}).length&&this.fresh.get(r)===initialState(r);
  }
@@ -127,9 +127,11 @@ class HomeSessions{
    if(otherHome)await this.close();
    if(!this.sessions.has(next.selected))opened=await this.open(next.selected,next);
    // Merge identities verified while the new profile was opening.
-   for(const h of this.homes.data.homes)for(const p of h.profiles){
-    if(command.action==='cancel-empty'&&p.id===previous.selected)continue;
-    this.homes.locate(p.id,next).profile.identities={...p.identities};
+   if(this.homes.data!==previous){
+    const identities=new Map(this.homes.data.homes.flatMap(h=>h.profiles.map(p=>[p.id,p.identities])));
+    for(const h of next.homes)for(const p of h.profiles){
+     if(identities.has(p.id))p.identities={...identities.get(p.id)};
+    }
    }
    this.homes.commit(next);
    if(command.action==='cancel-empty'&&!otherHome){
@@ -139,7 +141,7 @@ class HomeSessions{
     await removed.close();
    }
    if(opened)this.sessions.set(next.selected,opened);
-   if(command.action==='home'||command.action==='add')this.fresh.set(opened,initialState(opened));
+   if(command.action==='add')this.fresh.set(opened,initialState(opened));
    if(otherHome)await this.startOthers(target.home);
    this.activate();
    return true;

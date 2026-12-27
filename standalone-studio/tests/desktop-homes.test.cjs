@@ -178,13 +178,15 @@ test('only untouched newly added entries can be cancelled',async t=>{
  t.after(()=>sessions.close());
  const change=command=>sessions.change({expected:homes.data.selected,...command});
  await assert.rejects(change({action:'cancel-empty'}));
- for(const action of ['home','add']){
-  await change({action,type:'homey',name:'Nieuw'});
-  assert.equal(sessions.canCancel,true);
-  await change({action:'cancel-empty'});
-  assert.equal(homes.data.selected,'default');
-  assert.equal(sessions.sessions.size,1);
- }
+ await change({action:'home',name:'Nieuw'});
+ assert.equal(sessions.canCancel,false);
+ await assert.rejects(change({action:'cancel-empty'}));
+ await change({action:'remove-home',id:homes.data.selected});
+ await change({action:'add',type:'homey',name:'Nieuw'});
+ assert.equal(sessions.canCancel,true);
+ await change({action:'cancel-empty'});
+ assert.equal(homes.data.selected,'default');
+ assert.equal(sessions.sessions.size,1);
  await change({action:'add',name:'Tweede',type:'hue'});
  sessions.current.data.state.panels.push({id:'123456'});
  await assert.rejects(change({action:'cancel-empty'}));
@@ -225,7 +227,7 @@ test('USB installation choices stay inside the dialog even with another list beh
  assert.equal(calls.length,2);
 });
 
-test('the home selector uses home IDs, keeps the green add action separate and restores selection on failure',async()=>{
+test('the home selector uses home IDs, keeps add and remove inside settings and restores selection on failure',async()=>{
  const vm=require('node:vm');
  const source=require('node:fs').readFileSync(__dirname+'/../vendor/studio/settings/desktop-homes-ui.js','utf8');
  const data={selected:'extra',home:'second',homes:[{id:'default',name:'A & B'},{id:'second',name:'<Other>'}],
@@ -233,7 +235,9 @@ test('the home selector uses home IDs, keeps the green add action separate and r
  const calls=[],errors=[];
  let controls;
  const crumb={replaceWith(group){controls=group.children;}};
- const element=()=>({setAttribute(){},removeAttribute(){},append(...children){this.children=children;},add(item){(this.options??=[]).push(item);}});
+ let icons,confirmation;
+ const back={focus(){}},remove={},list={append(){}};
+ const element=()=>({after(...items){icons=items;},setAttribute(){},removeAttribute(){},append(...children){this.children=children;},add(item){(this.options??=[]).push(item);}});
  const body=element();
  const context={window:{addEventListener(){},desktopStudio:{request:async(method,route,command)=>{
   if(method==='GET')return data;
@@ -241,21 +245,38 @@ test('the home selector uses home IDs, keeps the green add action separate and r
  }}},document:{body,createElement:element,querySelector:()=>null,querySelectorAll:()=>[]},
  Option:class{constructor(label,id){this.label=label;this.value=id;}},pageGear:()=>'<svg/>',
  studioPoll(){},homeyReady:true,studioAutoQuickStart:false,view:'panels',studioT:t=>t,studioError:t=>t,toast:t=>errors.push(t),
- $:selector=>selector.includes('.home-link')?crumb:selector==='#modal'?{}:selector==='#home-picker'?controls[0]:null,
+ studioTrashIcon:()=>'<svg/>',esc:s=>s,modal(title,name){confirmation={title,name};},
+ $:selector=>({'#home-back':back,'#home-remove':remove,'#modal .home-list':list}[selector])||(selector.includes('.home-link')?crumb:selector==='#modal'?{}:selector==='#home-picker'?controls[0]:null),
  StudioUsb:{isBusy:()=>false},configurationSaving:false,publishingPanelId:null,configurationEdits:new Set(),
  rearLightingDrafts:new Set(),hasPaletteEdits:()=>false,editor:null,designConflictChoice:null,desktopPairBusy:false,
  designRevision:0,lastSavedRevision:0,savePromise:Promise.resolve()};
  const ui=vm.runInNewContext(source+';DesktopHomesUI',context);
  await ui.refresh();
- const [select,add,settings]=controls;
+ assert.equal(controls.length,2);
+ const [select,settings]=controls;
  assert.equal(select.value,'second');
  assert.deepEqual(select.options.map(item=>item.label),['A & B','<Other>']);
- assert.equal(add.className,'primary');assert.equal(add.title,'Add home');assert.equal(settings.title,'Manage home');
+ assert.equal(settings.title,'Manage home');
  select.onchange();assert.equal(calls.length,0);
  select.value='default';select.onchange();
  await new Promise(resolve=>setImmediate(resolve));
  assert.deepEqual({...calls[0]},{expected:'extra',action:'select',id:'default'});
  assert.deepEqual(errors,['offline']);assert.equal(select.value,'second');assert.equal(body.inert,false);
+ settings.onclick();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(icons[0].title,'Add home');
+ assert.equal(icons[0].className,'primary');
+ assert.equal(icons[1].title,'Remove home');
+ icons[1].onclick();
+ assert.deepEqual(confirmation,{title:'Remove home',name:'<Other>'});
+ back.onclick();
+ assert.equal(calls.length,1);
+ icons[1].onclick();
+ await remove.onclick();
+ assert.deepEqual({...calls[1]},{action:'remove-home',id:'second',expected:'extra'});
+ data.homes.shift();
+ back.onclick();
+ assert.equal(icons[1].disabled,true);
 });
 
 test('closing a home cancels a pending Homey read without cancelling a write',async()=>{
@@ -286,4 +307,42 @@ test('switching to an empty home keeps Panels open without restarting Quick Star
  assert.equal(context.view,'panels');
  assert.equal(context.studioAutoQuickStart,false);
  assert.equal(context.studioInitialViewPending,false);
+});
+
+test('removing the original home from an extra installation stops all its sessions and keeps the remaining home after restart',async t=>{
+ const {homes,restart}=fixture(),{sessions,active}=pool(homes);
+ t.after(()=>sessions.close());
+ await sessions.start();
+ const change=command=>sessions.change({expected:homes.data.selected,...command});
+ await assert.rejects(change({action:'remove-home',id:'default'}));
+ await change({action:'home',name:'Second'});
+ const second=homes.data.selected;
+ await change({action:'select',id:'default'});
+ await change({action:'add',name:'Extra',type:'hue'});
+ homes.identify(homes.data.selected,'hue','bridge');
+ await assert.rejects(change({action:'remove-home',id:second}));
+ await assert.rejects(change({action:'remove-home',id:'default',expected:'default'}));
+ sessions.current.operationBusy=true;
+ await assert.rejects(change({action:'remove-home',id:'default'}));
+ sessions.current.operationBusy=false;
+ await change({action:'remove-home',id:'default'});
+ assert.deepEqual([...active],['/original/installations/'+second]);
+ assert.equal(restart().locate().home.name,'Second');
+ assert.throws(()=>restart().locate('default'));
+ assert.equal(restart().data.homes.length,1);
+ await assert.rejects(change({action:'remove-home',id:second}));
+ homes.identify(second,'hue','bridge');
+});
+
+test('failed removal restores the selected home and its connections',async t=>{
+ const {homes,storage,restart}=fixture(),{sessions,active}=pool(homes);
+ t.after(()=>sessions.close());
+ await sessions.start();
+ await sessions.change({action:'home',name:'Second',expected:'default'});
+ const id=homes.data.selected;
+ storage.renameSync=()=>{throw Error('disk full');};
+ await assert.rejects(sessions.change({action:'remove-home',id,expected:id}),/disk full/);
+ assert.equal(restart().data.homes.length,2);
+ assert.equal(sessions.current.directory,restart().locate().directory);
+ assert.deepEqual([...active],[sessions.current.directory]);
 });

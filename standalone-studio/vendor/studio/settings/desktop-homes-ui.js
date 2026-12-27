@@ -42,7 +42,7 @@ const DesktopHomesUI=(()=>{
    const feedback=document.createElement('div');
    feedback.className='home-progress';
    feedback.setAttribute('role','status');
-   const house=command.action==='home'||command.action==='select'&&data.homes.some(h=>h.id===command.id);
+   const house=command.action==='home'||command.action==='remove-home'||command.action==='select'&&data.homes.some(h=>h.id===command.id);
    feedback.textContent=studioT(house?'Loading home…':'Loading installation…');
    (dialog.open?dialog:document.body).append(feedback);
    const result=await window.desktopStudio.request('POST','/desktop/homes',{...command,expected:data.selected});
@@ -189,7 +189,7 @@ const DesktopHomesUI=(()=>{
   return $('#modal .home-list');
  }
  /** Name a home or installation without exposing the internal identifier. */
- function edit(action,type,id,value='',task,back=action==='home'?null:manage){
+ function edit(action,type,id,value='',task,back=manage){
   const add=action==='add',house=action==='home'||action==='rename-home';
   const body=sheet(studioT(action==='home'?'Add home':house?'Rename home':'Installation name'),house?'':platforms[type],back);
   body.innerHTML=`<form><label class="field"><span>${studioT(house?'Home name':'Installation name')}</span>
@@ -249,10 +249,40 @@ const DesktopHomesUI=(()=>{
   const detail=profile.unavailable?studioT('unavailable'):!service.saved?studioT('Set up'):controllerConnectionStatus({connected:service.online});
   return choice(title(service),[service.name?platforms[service.type]:'',detail].filter(Boolean).join(' · '),run);
  }
+ /** Give icon buttons the translated accessible name and tooltip. */
+ function control(label,icon,run){
+  const button=document.createElement('button');
+  button.type='button';
+  button.title=studioT(label);
+  button.setAttribute('aria-label',button.title);
+  button.innerHTML=icon;
+  button.onclick=run;
+  return button;
+ }
+ /** Confirm the named home before submitting the selected profile and its owning home. */
+ function confirmRemoval(){
+  const id=data.home;
+  modal(studioT('Remove home'),homeName(),
+   `<p>${esc(studioT('This home and all its installations will disappear from Studio. You cannot undo this in Studio. Local files are kept. Panels and connected systems are unchanged.'))}</p>
+    <p id="home-feedback" role="alert"></p>`,
+   `<button type="button" id="home-back">${studioT('Cancel')}</button>
+    <button type="button" class="danger" id="home-remove">${studioT('Remove home')}</button>`);
+  const cancel=$('#home-back');
+  cancel.onclick=manage;
+  cancel.focus();
+  $('#home-remove').onclick=()=>change({action:'remove-home',id});
+ }
  /** Manage extra installations without adding a setup step to ordinary homes. */
  function manage(){
   const body=sheet(studioT('Manage home'),'',null);
-  section(body,homeName(),studioT('Rename home'),()=>edit('rename-home',null,null,homeName()));
+  const renameHome=section(body,homeName(),studioT('Rename home'),()=>edit('rename-home',null,null,homeName()));
+  const add=control('Add home',plusIcon,()=>edit('home'));
+  add.className='primary';
+  const remove=control('Remove home',studioTrashIcon(),confirmRemoval);
+  remove.className='screen-trash';
+  remove.disabled=data.homes.length<2;
+  if(remove.disabled)remove.title=studioT('Keep at least one home.');
+  renameHome.after(add,remove);
   section(body,studioT('Koppelingen'),studioT('Add installation'),()=>addPlatform('connect',manage),true);
   for(const p of data.profiles)for(const service of p.services){
    const {line}=serviceRow(p,service,()=>select(p.id,{action:'connect',type:service.type}));
@@ -356,7 +386,7 @@ const DesktopHomesUI=(()=>{
   const back=managing?manage:()=>openDesktopPairing();
   return route('hue','connect',back,address=>desktopHueDialog(managing?'desktop-hue-manage':'desktop-hue',address)).catch(error);
  }
- /** Keep the native dropdown mounted during polling and use the same add and settings controls as the editor. */
+ /** Keep the native dropdown mounted during polling with the settings button beside it. */
  function homePicker(){
   const crumb=$('.topbar .home-link[data-value="panels"]');
   if(!crumb)return;
@@ -370,20 +400,8 @@ const DesktopHomesUI=(()=>{
   selectHome.onchange=()=>{
    if(!switching&&selectHome.value!==data.home)void change({action:'select',id:selectHome.value});
   };
-  /** Give both icon buttons the translated accessible name and tooltip. */
-  function control(label,icon,run){
-   const button=document.createElement('button');
-   button.type='button';
-   button.title=studioT(label);
-   button.setAttribute('aria-label',button.title);
-   button.innerHTML=icon;
-   button.onclick=run;
-   return button;
-  }
-  const add=control('Add home',plusIcon,()=>edit('home'));
-  add.className='primary';
   const settings=control('Manage home',pageGear(),()=>void read().then(manage).catch(error));
-  group.append(selectHome,add,settings);
+  group.append(selectHome,settings);
   crumb.replaceWith(group);
  }
  /** Keep additional panels actionable even if their controller has gone offline. */

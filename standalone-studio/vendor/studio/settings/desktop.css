@@ -214,7 +214,7 @@
 #modal .installation-header{padding-bottom:10px;border-bottom:1px solid var(--line)}
 #modal .installation-header:not(:first-child){margin-top:16px}
 #modal .installation-header h3,#modal .installation-choice>div{flex:1 1 140px;min-width:0;margin:0;overflow-wrap:anywhere}
-#modal .installation-header .primary{display:grid;place-items:center;width:44px;padding:0}
+#modal .installation-header :is(.primary,.screen-trash){display:grid;place-items:center;width:44px;min-height:44px;padding:0}
 #modal .installation-choice small{display:block;color:#48685b;margin-top:3px}
 #modal .installation-choice small:empty,#modal .home-list :is([role=status],.home-list):empty{display:none}
 #modal .installation-choice+.installation-choice{border-top:1px solid var(--line);padding-top:9px}
