@@ -270,7 +270,7 @@ function showDesktopHomeyConnection(){
    </div>
    <div class="connection-guide">
     <strong>${esc(studioT("Stap ⟦0⟧",{0:2}))}</strong>
-    <p>${studioT("Maak in Studio voor Homey een code via Configuratie → Koppelingen → Homey → ⟦0⟧.", {0:"<strong>"+esc(studioT("Verbindingscode maken"))+"</strong>"})}
+    <p>${studioT("Ga in Homey naar Instellingen en open de app Button+ Studio. Kies vervolgens Configuratie → Koppelingen → Homey → ⟦0⟧.", {0:"<strong>"+esc(studioT("Verbindingscode maken"))+"</strong>"})}
      <a href="https://my.homey.app/" target="_blank" rel="noopener noreferrer">${esc(studioT("Open Homey"))}</a></p>
     <p>${esc(studioT("Return here with your code. If you close this window, choose Homey in the Studio sidebar."))}</p>
    </div>

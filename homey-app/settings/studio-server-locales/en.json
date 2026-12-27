@@ -754,7 +754,7 @@
   "Button+ Studio Desktop verbinden": "Connect Button+ Studio Desktop",
   "Verbindingscode · vijf minuten geldig": "Connection code · valid for five minutes",
   "Plak de code in Studio Desktop via Configuratie → Koppelingen → Homey.": "In Studio Desktop, paste the code under Configuration → Connections → Homey.",
-  "Maak in Studio voor Homey een code via Configuratie → Koppelingen → Homey → ⟦0⟧.": "In Studio for Homey, open Configuration → Connections → Homey → ⟦0⟧.",
+  "Ga in Homey naar Instellingen en open de app Button+ Studio. Kies vervolgens Configuratie → Koppelingen → Homey → ⟦0⟧.": "In Homey, go to Settings and open the Button+ Studio app. Then select Configuration → Connections → Homey → ⟦0⟧.",
   "Maak een verbindingscode om deze Homey te openen in Button+ Studio Desktop. De code is vijf minuten geldig.": "Create a connection code to open this Homey in Button+ Studio Desktop. The code is valid for five minutes.",
   "Open in Studio Desktop Configuratie → Koppelingen → Home Assistant en gebruik het adres en een langlevend toegangstoken.": "In Studio Desktop, open Configuration → Connections → Home Assistant and use your address and a long-lived access token.",
   "Maak een code in Button+ Studio voor Homey en voer die in bij Configuratie → Koppelingen → Homey in Studio Desktop.": "Create a code in Button+ Studio for Homey and enter it under Configuration → Connections → Homey in Studio Desktop.",
