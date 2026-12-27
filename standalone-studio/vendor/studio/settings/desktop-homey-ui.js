@@ -262,12 +262,18 @@ function adoptHomey(data,selectedId){
 function showDesktopHomeyConnection(){
  modal(studioT("Connect to Homey"),'',
   `<div class="connection-setup">
-   ${desktopConnectionGuide("Install Button+ Studio on Homey first.",
-    "Return here with your code. If you close this window, choose Homey in the Studio sidebar.",
-    `<a href="https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/" target="_blank" rel="noopener noreferrer">Homey App Store</a> ·
-     <a href="https://github.com/matiediep/buttonplus-studio/blob/main/Docs/INSTALLATIE.md#install-on-homey" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a>`)}
-   <p>${studioT("Maak in Studio voor Homey een code via Configuratie → Koppelingen → Homey → ⟦0⟧.", {0:"<strong>"+esc(studioT("Verbindingscode maken"))+"</strong>"})}
-    <a href="https://my.homey.app/" target="_blank" rel="noopener noreferrer">${esc(studioT("Open Homey"))}</a></p>
+   <div class="connection-guide">
+    <strong>${esc(studioT("Stap ⟦0⟧",{0:1}))}</strong>
+    <p>${esc(studioT("Install Button+ Studio on Homey first."))}
+     <a href="https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/" target="_blank" rel="noopener noreferrer">Homey App Store</a> ·
+     <a href="https://github.com/matiediep/buttonplus-studio/blob/main/Docs/INSTALLATIE.md#install-on-homey" target="_blank" rel="noopener noreferrer">${esc(studioT("Installation instructions"))}</a></p>
+   </div>
+   <div class="connection-guide">
+    <strong>${esc(studioT("Stap ⟦0⟧",{0:2}))}</strong>
+    <p>${studioT("Maak in Studio voor Homey een code via Configuratie → Koppelingen → Homey → ⟦0⟧.", {0:"<strong>"+esc(studioT("Verbindingscode maken"))+"</strong>"})}
+     <a href="https://my.homey.app/" target="_blank" rel="noopener noreferrer">${esc(studioT("Open Homey"))}</a></p>
+    <p>${esc(studioT("Return here with your code. If you close this window, choose Homey in the Studio sidebar."))}</p>
+   </div>
    <label class="field"><span>${studioT("Connection code")}</span><input id="controller-code" data-connection-secret type="password" autocomplete="off" placeholder="buttonplus-studio://…"></label>
    <small>${esc(studioT("The code is valid for five minutes and can only be used once."))}</small>
   </div>`,

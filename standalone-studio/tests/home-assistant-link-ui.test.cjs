@@ -251,3 +251,14 @@ test('live device refreshes keep one sidebar version and preserve its update sho
  assert.equal(children.length, 1);
  assert.equal(children[0].children[0].textContent, 'V0.3.452');
 });
+
+test('Homey separates installation and code creation into two numbered guides before the secret field', () => {
+ const {context,form}=connectionDialog();
+ context.studioT=(text,values)=>values?text.replace('⟦0⟧',values[0]):text;
+ context.showDesktopHomeyConnection();
+ const guides=Array.from(form.body.matchAll(/<div class="connection-guide">([\s\S]*?)<\/div>/g));
+ assert.equal(guides.length,2);
+ assert.match(guides[0][1],/Stap 1.*Install Button\+ Studio on Homey first.*Homey App Store/s);
+ assert.match(guides[1][1],/Stap 2.*Verbindingscode maken.*Open Homey.*Return here with your code/s);
+ assert.ok(form.body.indexOf('id="controller-code"')>guides[1].index+guides[1][0].length);
+});
