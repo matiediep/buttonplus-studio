@@ -267,14 +267,6 @@ class UsbInstaller {
    if(mode==='restore'&&error.code==='ORIGINAL_BACKUP_REQUIRED'){this.jobs.set(id,job);return {id,directory,mac:manifest.mac,mode,layout:manifest.layout,backupOnly:true,error:error.message,backupSha256:manifest.backupSha256};}
    throw new Error(error.message+(flash?' The current flash is saved in '+directory:''));}
  }
- /** Hash only the regions that a legacy, non-erasing firmware install must preserve. */
- async #legacyFirstInstall(job,selection,selected){
-  for(const region of vendorRegions){
-   const bytes=await selection.readRegion(region.address,region.size);
-   job.protectedRegions.push({...region,sha256:sha(bytes)});
-  }
-  return this.plan(job,null,{selected});
- }
  /** Bind the signed firmware to the original inspection, including after a cancelled confirmation. */
  selectFirmware(id,selection={}){
   const current=this.jobs.get(id);
@@ -284,7 +276,6 @@ class UsbInstaller {
   if(backup.manifest.firstInstallWithoutBackup){
    const selected=selection.package?this.verify(Buffer.from(selection.package)):bundledFirmware();
    const job={...backup,backup,manifest:{...backup.manifest,status:'inspected'},protectedRegions:[]};
-   if(selected.build<241)return this.#legacyFirstInstall(job,selection,selected);
    return this.plan(job,null,{selected});
   }
   const flash=fs.readFileSync(path.join(backup.directory,'flash-full.bin'));
@@ -329,14 +320,26 @@ class UsbInstaller {
     manifest.layout='vendor';
     if(flash)original={directory,flash,mac:manifest.mac,backupSha256:manifest.backupSha256};
     const previous=flash&&inspectUpdateSlot(flash);
+    let cleanImage;
     if(selected.build>=241){
      const {prepareStudioImage}=require('./usb-layout-migration.cjs');
      const table=fs.readFileSync(path.join(__dirname,'../vendor/upgrade-firmware/partitions-studio.bin'));
      const image=original?prepareStudioImage(original,original,table,selected.file):
       require('./usb-studio-image.cjs')(table,selected.file);
      manifest.layout='studio-expanded';
-     manifest.snapshotMd5=md5(image.flash);
-     job.bins=SNAPSHOT_REGIONS.map(([address,size])=>file('flash-full.bin',address,image.flash.subarray(address,address+size)));
+     cleanImage=image.flash;
+    }else if(manifest.firstInstallWithoutBackup){
+     // Older firmware boots from app1. Keep its slot layout but start with an empty chip.
+     requireThat(selected.image.length<=SLOT,"Firmware image exceeds the slot size.");
+     cleanImage=Buffer.alloc(FLASH,0xff);
+     for(const entry of bundled){
+      const bytes=entry.address===APP1?selected.image:entry.bytes;
+      bytes.copy(cleanImage,entry.address);
+     }
+    }
+    if(cleanImage){
+     manifest.snapshotMd5=md5(cleanImage);
+     job.bins=SNAPSHOT_REGIONS.map(([address,size])=>file('flash-full.bin',address,cleanImage.subarray(address,address+size)));
      job.protectedRegions=[];
     }else{
      job.bins=job.bins.map(f=>f.name==='studio-app1.bin'?file(f.name,f.address,selected.image):f);

@@ -387,17 +387,21 @@ test('first vendor installation reads only four sectors, writes both slots and r
  await f.session.disconnect();
 });
 
-test('a signed legacy first installation preserves supplier regions without a full backup',async t=>{
+test('a signed legacy first installation erases supplier regions without a full backup',async t=>{
  const f=await installFixture(t);
+ f.flash[0x410000]=1;
+ f.flash[0x414000]=2;
  f.usb.verify=verify;
  await f.connect();
  const authorize=f.bridge.usbAuthorize;
  let plan;
  f.bridge.usbAuthorize=(...args)=>{plan=authorize(...args);return plan;};
  assert.equal((await f.session.install({package:signed(238)})).success,true);
- assert.deepEqual(f.reads.slice(4,7),[0x200000,0x4000,0x200000]);
- assert.equal(plan.protectedRegions.length,3);
- assert.ok(!f.reads.includes(f.flash.length));
+ assert.deepEqual(f.reads,[4096,4096,4096,4096]);
+ assert.deepEqual(plan.protectedRegions,[]);
+ assert.equal(f.flash[0x210000],0xe9);
+ assert.ok(f.flash.subarray(0x10000,0x210000).every(byte=>byte===0xff));
+ assert.ok(f.flash.subarray(0x410000).every(byte=>byte===0xff));
  assert.equal(fs.existsSync(path.join(f.root,'usb-backups')),false);
 });
 

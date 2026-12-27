@@ -118,8 +118,7 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
    await bridge.usbBusy(true);
    progress(translate("Preparing firmware upload…"));
    if(session.awaitingFirmware){
-    try{session=await step(op,()=>bridge.usbSelectFirmware(session.id,{package:selection?.package,sourceId:selection?.sourceId,
-     readRegion:(address,size)=>readRegion(op,address,size)}),300000);}
+    try{session=await step(op,()=>bridge.usbSelectFirmware(session.id,{package:selection?.package,sourceId:selection?.sourceId}));}
     catch(error){return {selectionError:error.message};}
    }
    progress(translate("Checking the USB connection and panel…"));
