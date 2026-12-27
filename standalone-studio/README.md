@@ -226,8 +226,8 @@ cannot safely restart.
 Turn on **Install updates automatically when Studio closes** to download in
 the background after a check and install a prepared update on normal exit.
 The option starts off. If the download is still running when you close Studio,
-it can be retried on the next launch. Studio shows **Your version updated.**
-once when a newer installed version first opens. Designs and controller
+it can be retried on the next launch. Studio opens silently after an upgrade.
+Designs and controller
 connections continue using their existing local profile.
 
 **Regular** offers stable releases. **Beta** also considers prereleases and

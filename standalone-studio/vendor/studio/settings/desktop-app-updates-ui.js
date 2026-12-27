@@ -28,7 +28,6 @@ function refreshControllerUpdates() {
 if (window.desktopStudio?.appUpdate) {
   let appUpdateStatus;
   let appUpdateActionPending = false;
-  let announcedUpdate = false;
   const renderStudio = render;
   const renderManagement = managementConfigurationView;
 
@@ -38,7 +37,7 @@ if (window.desktopStudio?.appUpdate) {
     renderUpdateShortcut();
   };
 
-  /** Shows the available update next to the version and announces a confirmed upgrade once. */
+  /** Shows an available update next to the installed version. */
   function renderUpdateShortcut() {
     const footer = document.querySelector('.desktop-sidebar-version');
     if (!footer) return;
@@ -52,10 +51,6 @@ if (window.desktopStudio?.appUpdate) {
     }
     if (!appUpdateStatus?.available) shortcut?.remove();
     else shortcut.textContent = studioT('New version');
-    if (appUpdateStatus?.updated && !announcedUpdate) {
-      announcedUpdate = true;
-      toast(studioT('Your version updated.'));
-    }
   }
 
   /** Opens the Desktop app update tab from the current workspace. */

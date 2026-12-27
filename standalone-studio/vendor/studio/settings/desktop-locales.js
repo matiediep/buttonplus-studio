@@ -101,7 +101,6 @@ const DesktopMessages={
   "Checking Hue Bridge…": {"nl": "Hue Bridge controleren…", "de": "Hue Bridge prüfen…", "es": "Comprobando Hue Bridge…"},
   "Connect to Philips Hue…": {"nl": "Verbinden met Philips Hue…", "de": "Mit Philips Hue verbinden…", "es": "Conectar con Philips Hue…"},
   "New version": {"nl": "Nieuwe versie", "de": "Neue Version", "es": "Nueva versión", "fr": "Nouvelle version"},
-  "Your version updated.": {"nl": "Je versie is bijgewerkt.", "de": "Deine Version wurde aktualisiert.", "es": "Se actualizó tu versión.", "fr": "Votre version a été mise à jour."},
   "Available version": {"nl": "Beschikbare versie", "de": "Verfügbare Version", "es": "Versión disponible", "fr": "Version disponible"},
   "Install updates automatically when Studio closes": {"nl": "Updates automatisch installeren bij afsluiten", "de": "Updates beim Beenden automatisch installieren", "es": "Instalar actualizaciones automáticamente al cerrar", "fr": "Installer automatiquement les mises à jour à la fermeture"},
   "Finish or save your pending changes before installing the update.": {"nl": "Rond lopende bewerkingen af of sla je wijzigingen op voordat je de update installeert.", "de": "Schließe laufende Vorgänge ab oder speichere deine Änderungen, bevor du das Update installierst.", "es": "Termina las operaciones en curso o guarda los cambios antes de instalar la actualización.", "fr": "Termine les opérations en cours ou enregistre tes modifications avant d’installer la mise à jour."},

@@ -73,3 +73,23 @@ test('Desktop offers manual downloads only for a newer version in a check-only i
   onStatus({phase: 'current', downloadOnly: true});
   assert.doesNotMatch(context.managementConfigurationView(), /Download update/);
 });
+
+test('Desktop stays silent after an upgrade and still offers the next available version', () => {
+  let onStatus, shortcut;
+  const messages = [];
+  const footer = {querySelector: () => shortcut, append: button => { shortcut = button; }};
+  const context = {
+    window: {desktopStudio: {onAppUpdateStatus: fn => { onStatus = fn; }, appUpdate: async () => null}},
+    document: {querySelector: () => footer, getElementById: () => null, addEventListener() {},
+      createElement: () => ({dataset: {}, remove() { shortcut = undefined; }})},
+    studioPoll() {}, render() {}, managementConfigurationView() {}, studioT: key => key,
+    toast: message => messages.push(message),
+  };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../vendor/studio/settings/desktop-app-updates-ui.js'), 'utf8'), context);
+  onStatus({updated: true, phase: 'current'});
+  context.render();
+  assert.equal(shortcut, undefined);
+  onStatus({updated: true, available: '0.3.532'});
+  assert.equal(shortcut.textContent, 'New version');
+  assert.deepEqual(messages, []);
+});
