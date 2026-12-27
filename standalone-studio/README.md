@@ -54,6 +54,8 @@ uses the public Homey App Store and Home Assistant release repository. Regular
 offers stable builds and Beta includes test releases. Install a controller app
 update in Homey or in the Home Assistant update settings.
 
+For on/off buttons on panels linked through Desktop, the direct Homey or Home Assistant controller synchronizes the buttons even when Desktop is closed. An unavailable source keeps its own panel indication until the controller can read it again. Other buttons remain usable. The shared panel client reads narrow and wide button masks through the existing authenticated connection.
+
 ## Application profile
 
 - **Use and runtime.** The macOS and Windows Electron app supports interactive editing, panel management and USB setup. Prioritise a responsive editor and reliable USB and placement workflows. The Homey idle-memory target applies to the Homey runtime.

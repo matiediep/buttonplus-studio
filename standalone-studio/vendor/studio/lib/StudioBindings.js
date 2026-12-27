@@ -139,8 +139,10 @@ class StudioBindings {
   refreshSystemValues(force=false) { return this.enqueue(this.generation,force,true); }
   refreshStartupValues(state) { return this.enqueue(this.generation,false,false,state); }
   invalidateNativeValues() { this.nativeSent.clear(); }
+  /** Records only verified device readings, excluding retained panel bits. */
   confirmSwitches(switches,actual,before) {
     for (const {page,index,source} of switches) {
+      if(!actual.has(source))continue;
       const value=actual.get(source);
       const cap=this.values.get(source);
       if (cap && cap===before.get(source)) this.setValue(source,{...cap,value});
@@ -243,6 +245,7 @@ class StudioBindings {
       if (!current()) return;
       const connector = Math.floor(entry.index/2), side = entry.index%2 ? 'right' : 'left';
       const key = `${side}_${connector}_${entry.page}`;
+      if(panel.missingSwitches?.has(entry.source) && !panel.stateOverrides.has(key))continue;
       const on = panel.stateOverrides.has(key) ? panel.stateOverrides.get(key) : this.values.get(entry.source)?.value;
       if (typeof on !== 'boolean') continue;
       const previous = panel.buttonValues.get(key);

@@ -501,6 +501,27 @@ class PanelClient {
     return this.command(id,'auto-dim/set',Buffer.of(Number(enabled)),'auto-dim/ack');
   }
 
+  /** Reads the volatile toggle mask and active bits per page, indexed from page one. */
+  readButtonStates(id) {
+    return this.serial(id,async()=>{
+      const data=await this.retryRequest(id,'core/button/states/get',Buffer.of(0),'core/button/states',
+        bytes=>bytes.length>=2 && bytes.length<=2+MAX_PAGES*5);
+      const [width,count]=data;
+      const stride=1+2*width;
+      if((width!==1 && width!==2) || !count || count>MAX_PAGES || data.length!==2+count*stride)
+        throw new Error('Invalid panel button state snapshot.');
+      const pages=new Map();
+      for(let page=1,offset=2;page<=count;page++,offset+=stride){
+        const mask=data.readUIntLE(offset+1,width);
+        const on=data.readUIntLE(offset+1+width,width);
+        if(data[offset]!==page || mask>0x3ff || (on&~mask))
+          throw new Error('Invalid panel button state mask.');
+        pages.set(page,{mask,on});
+      }
+      return pages;
+    });
+  }
+
   readSwitchSync(id) {
     return this.serial(id,()=>this.retryRequest(id,'core/switch-sync/get',Buffer.of(0),
       'core/switch-sync/state',bytes=>bytes.length===11||bytes.length===12));

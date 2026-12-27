@@ -131,3 +131,23 @@ test('an emulator MQTT action opens its broker on demand and a source reads a re
  runtime.configureMqtt();
  assert.equal(runtime.mqtt.clients.size,0);
 });
+
+for(const base of ['../lib','../../standalone-studio/vendor/studio/lib']){
+ test(base+' reads narrow and wide button states and rejects inconsistent snapshots',async()=>{
+  const Client=require(base+'/native/PanelClient');
+  let response;
+  const client=new Client({publishBinary:async(topic,payload)=>{
+   assert.equal(topic,'buttonplus/a63fe4/core/button/states/get');
+   assert.deepEqual(payload,Buffer.of(0));
+   client.receive('buttonplus/a63fe4/core/button/states',response,false);
+  }});
+  response=Buffer.of(1,2,1,3,2,2,4,0);
+  assert.deepEqual(await client.readButtonStates('a63fe4'),new Map([[1,{mask:3,on:2}],[2,{mask:4,on:0}]]));
+  response=Buffer.of(2,1,1,1,2,0,2);
+  assert.deepEqual((await client.readButtonStates('a63fe4')).get(1),{mask:513,on:512});
+  for(response of [Buffer.of(1,0),Buffer.of(1,1,1,1),Buffer.of(1,1,2,1,1),
+    Buffer.of(1,1,1,1,2),Buffer.of(2,1,1,0,4,0,0),Buffer.of(3,1)]){
+   await assert.rejects(client.readButtonStates('a63fe4'),/Invalid panel button state/);
+  }
+ });
+}

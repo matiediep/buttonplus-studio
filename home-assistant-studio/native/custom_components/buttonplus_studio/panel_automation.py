@@ -649,38 +649,47 @@ class PanelAutomation:
             self.pending_sync.discard(panel)
 
     async def sync_switches_locked(self, panel, bindings):
+        """Keep unresolved buttons unchanged while confirming the other switches."""
         state = await self.command(
             panel, "core/switch-sync/get", b"\0", "core/switch-sync/state",
             lambda data: len(data) in (11, 12) and any(data[:4]) and 1 <= data[8] <= 64 and data[10] <= 1,
         )
-        if state[4:8].hex() != self.studio.confirmed_design(panel)["token"]:
+        design = self.studio.confirmed_design(panel)
+        if not design or state[4:8].hex() != design["token"]:
             return
-        # The panel can wait for its visible toggle masks after boot or design placement.
-        states = await self.read_buttons(panel)
+        page = state[8]
+        mask = state[9] | (state[11] << 8 if len(state) == 12 else 0)
         desired = {}
         for row in bindings:
             key = row["page"], row["index"] + 1
-            if key not in states:
-                continue
             override = self.overrides.get(panel, {}).get(key)
             _, capability = self.studio.devices.reading(row["source"])
             value = (capability or {}).get("value")
-            desired[key] = override if override is not None else value if isinstance(value, bool) else states[key]
+            desired[key] = override if override is not None else value if isinstance(value, bool) else None
+
+        # A complete visible handshake needs no separate panel read. Other pages
+        # and ordinary live updates need a comparison before individual writes.
+        states = {}
+        if not state[10] or any(key[0] != page or value is None for key, value in desired.items()):
+            states = await self.read_buttons(panel)
+            if self.studio.confirmed_design(panel) is not design:
+                return
+            desired = {key: states[key] if value is None else value
+                       for key, value in desired.items() if key in states}
         if state[10]:
-            page = state[8]
-            mask = state[9] | (state[11] << 8 if len(state) == 12 else 0)
             visible = {key: on for key, on in desired.items() if key[0] == page}
-            if mask == sum(1 << (button - 3) for _, button in visible):
-                on = sum(1 << (button - 3) for (_, button), value in visible.items() if value)
-                request = state[:10] + on.to_bytes(len(state) - 10, "little")
-                ack = await self.command(
-                    panel, "core/switch-sync/set", request, "core/switch-sync/ack",
-                    lambda data: len(data) == len(request) + 1 and data[:-1] == request,
-                )
-                if ack[-1]:
-                    raise ValueError("The panel rejected startup switch synchronization.")
-                self.update_buttons(panel, visible)
-                states.update(visible)
+            if mask != sum(1 << (button - 3) for _, button in visible):
+                return
+            on = sum(1 << (button - 3) for (_, button), value in visible.items() if value)
+            request = state[:10] + on.to_bytes(len(state) - 10, "little")
+            ack = await self.command(
+                panel, "core/switch-sync/set", request, "core/switch-sync/ack",
+                lambda data: len(data) == len(request) + 1 and data[:-1] == request,
+            )
+            if ack[-1]:
+                raise ValueError("The panel rejected startup switch synchronization.")
+            self.update_buttons(panel, visible)
+            states.update(visible)
         for (page, button), on in desired.items():
             if states[page, button] != on:
                 await self.write_button(panel, page, button, on)

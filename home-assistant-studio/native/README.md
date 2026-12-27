@@ -231,6 +231,10 @@ Open in **Library** een hoofdschermontwerp en kies **Toevoegen → Apparaten**. 
 
 Bekijk het sjabloon met actuele Home Assistant-waarden, voeg de objecten toe en bewaar het ontwerp. Kies het ontwerp op een actieve pagina van het gekoppelde paneel en klik op **Place on panel → Deploy**. Na bevestiging van de actieve ontwerpversie stuurt Home Assistant de waarden voor metingen, grafieken, meters en statusiconen naar het paneel. Ook een gewijzigde referentiewaarde, zoals trackduur, werkt door in het betreffende sjabloon. Eerder opgeslagen directe Home Assistant-waarden blijven leesbaar. Knopacties gebruiken hun eigen entiteitskeuze.
 
+### Aan/uit-standen bij opnieuw verbinden
+
+Home Assistant bevestigt alle bekende standen op de zichtbare pagina tegelijk. Bij een ontbrekende of onbekende waarde houdt alleen die knop de stand die het paneel toont. Zodra de entiteit weer een geldige stand meldt, werkt Home Assistant de knop automatisch bij. Bij een volledige bevestiging met alleen zichtbare knoppen is geen extra uitlezing nodig. Voor ontbrekende standen en de vergelijking met andere pagina’s gebruikt de integratie de bestaande beveiligde uitlezing van de knopstanden.
+
 ### Rechtstreekse bediening van gedeelde Homey-panelen
 
 Voor panelen die aan Homey gekoppeld blijven, gebruikt Home Assistant de bestaande Studio-koppeling om ze als apparaten toe te voegen. Dit vereist Homey Studio 0.1.609, Home Assistant Studio 0.1.205 en paneelfirmware 0.3.251 of nieuwere versies die de gebruikte ontwerpfuncties ondersteunen. Er is geen tweede koppeling met de vijftekencode nodig. Via de lokale netwerkverbinding stelt Home Assistant de slaapstand, pagina, knopstand, schermhelderheid en ledverlichting in. Stel schermen in op vast of automatisch op basis van de ingebouwde lichtsensor. De achterverlichting heeft eigen standen. Gebruik de luxentiteit voor een automatisering met eigen drempels.

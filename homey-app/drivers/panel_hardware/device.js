@@ -262,12 +262,76 @@ class StudioPanel extends Device {
   supportsSwitchSync() {
     return Number(/^0\.3\.(\d+)$/.exec(this.firmwareVersion||this.getSetting('firmware')||'')?.[1])>=84;
   }
+  /** Cancels retries belonging to a previous connection or design. */
+  #cancelSwitchRetry() {
+    if(this.switchRetry!=null)this.homey.clearTimeout(this.switchRetry);
+    this.switchRetry=null;
+  }
+  /** Checks the connection and placed design again after asynchronous reads. */
+  #currentSwitchSession(state) {
+    return !this.stopped && !this.disabled &&
+      this.switchSyncState?.subarray(0,8).equals(state.subarray(0,8)) &&
+      AppliedDesigns.runtime(this.homey.settings)[this.buttonId]?.native?.token===state.subarray(4,8).toString('hex');
+  }
+  /** Reads only unresolved sources and sends recovered values through the normal live queue. */
+  async #recoverSwitches(state) {
+    const missing=this.missingSwitches, bindings=this.bindings;
+    if(!missing?.size)return;
+    const generation=bindings.generation;
+    const current=()=>this.missingSwitches===missing && generation===bindings.generation &&
+      this.#currentSwitchSession(state) && !this.homey.app.studio.uploading?.has(this.buttonId) &&
+      this.nativeDesignReady && bindings.compiled;
+    try {
+      if(!current())return;
+      const before=new Map([...missing].map(source=>[source,bindings.values.get(source)]));
+      const actual=await this.homey.app.studio.readNativeSwitchStates([...missing].map(source=>({source})));
+      if(!current())return;
+      const sources=new Set();
+      for(const [source,value] of actual){
+        const cap=bindings.values.get(source);
+        if(cap!==before.get(source))continue;
+        bindings.setValue(source,{...cap,value});
+        missing.delete(source);
+        sources.add(source);
+      }
+      if(sources.size){
+        // Keep failures eligible until the panel acknowledges the recovered value.
+        this.recoveringSwitches=sources;
+        try { await bindings.enqueue(generation,false,false,undefined,{sources,ordered:true}); }
+        finally { if(this.recoveringSwitches===sources)this.recoveringSwitches=null; }
+      }
+    } finally {
+      if(this.missingSwitches===missing && this.#currentSwitchSession(state)){
+        if(missing.size)this.#scheduleSwitchRetry();
+        else this.missingSwitches=null;
+      }
+    }
+  }
+  /** Retries an incomplete handshake or its missing sources without permanent polling. */
+  #scheduleSwitchRetry() {
+    if(this.switchRetry!=null || this.stopped || this.disabled)return;
+    this.switchRetry=this.homey.setTimeout(async()=>{
+      this.switchRetry=null;
+      try {
+        const state=this.switchSyncState;
+        if(state && !state[10])await this.#recoverSwitches(state);
+        else await this.syncVisibleSwitches();
+      }
+      catch(error){ this.error(error); }
+    },5000);
+  }
+  /** Accepts a fresh panel session, page or confirmation. */
   async receiveSwitchSync(data) {
     if ((data.length!==11 && data.length!==12) || !data.readUInt32LE(0) || data[10]>1) return;
     const prior=this.switchSyncState;
     if (prior?.equals(data)) return;
+    const newSession=!prior || !prior.subarray(0,8).equals(data.subarray(0,8));
+    if(newSession || data[10]){
+      this.#cancelSwitchRetry();
+      this.missingSwitches=null;
+    }
     this.switchSyncState=Buffer.from(data);
-    if (!prior || !prior.subarray(0,8).equals(data.subarray(0,8))) {
+    if (newSession) {
       this.initialDisplayReplay=this.bindings.refreshStartupValues(this.switchSyncState).catch(error=>this.error(error));
     }
     if (data[10]) {
@@ -275,7 +339,7 @@ class StudioPanel extends Device {
       const syncing = this.syncVisibleSwitches();
       await syncing;
     } else if (!this.switchSyncRunning &&
-        (this.startupSyncPending || !prior || !prior.subarray(0,8).equals(data.subarray(0,8)))) {
+        (this.startupSyncPending || newSession)) {
       this.finishSwitchSync(data);
     }
   }
@@ -283,11 +347,13 @@ class StudioPanel extends Device {
     const studio=this.homey.app.studio;
     if (studio.uploading?.has(this.buttonId)) return;
     this.nativeDesignReady=studio.observePanelDesign(this,state.subarray(4,8).toString('hex'));
+    this.#cancelSwitchRetry();
     this.switchSyncState=Buffer.from(state);
     this.switchSyncState[10]=0;
     if(this.nativeDesignReady)
       void studio.sendIncidentPages?.(this).catch(error=>this.error(error));
     this.startupSyncPending=false;
+    if(this.missingSwitches?.size)this.#scheduleSwitchRetry();
     if(this.nativeDesignReady)void this.bindings.refreshMediaGroups?.();
     const boot=this.switchSyncState;
     const current=()=>this.switchSyncState===boot&&!this.stopped;
@@ -298,6 +364,7 @@ class StudioPanel extends Device {
       }
     }).then(()=>{if(current())return this.refresh();}).catch(error=>this.error(error));
   }
+  /** Confirms the visible switches for the active session and design. */
   async syncVisibleSwitches() {
     const state=this.switchSyncState, studio=this.homey.app.studio;
     if (this.stopped || this.disabled || this.switchSyncRunning ||
@@ -321,18 +388,35 @@ class StudioPanel extends Device {
     const mask=switches.reduce((bits,entry)=>bits|(1<<(entry.index-2)),0);
     if (mask!==(state[9]|(state[11]||0)<<8)) return;
     this.switchSyncRunning=true;
-    const before=new Map(this.bindings.values);
+    const current=()=>this.switchSyncState===state && this.#currentSwitchSession(state) &&
+      !studio.uploading?.has(this.buttonId);
+    const before=new Map(switches.map(({source})=>[source,this.bindings.values.get(source)]));
     try {
       const actual=await studio.readNativeSwitchStates(switches);
-      if (switches.some(entry=>!actual.has(entry.source)) || this.switchSyncState!==state || this.stopped) return;
-      const on=switches.reduce((bits,entry)=>actual.get(entry.source)?bits|(1<<(entry.index-2)):bits,0);
-      const ok=await this.homey.app.runtime.native.confirmSwitchSync(this.nativeId,state,on);
-      if (ok && this.switchSyncState?.subarray(0,8).equals(state.subarray(0,8)) && !this.stopped) {
+      if(!current())return;
+      const missing=new Set(switches.map(entry=>entry.source).filter(source=>!actual.has(source)));
+      let retained=0;
+      const client=this.homey.app.runtime.native;
+      if(missing.size){
+        const pages=await client.readButtonStates(this.nativeId);
+        const page=pages.get(state[8]);
+        if(page?.mask!==mask || !current())return;
+        retained=page.on;
+      }
+      let on=0;
+      for(const {index,source} of switches){
+        const bit=1<<(index-2);
+        if(actual.get(source) ?? (retained&bit))on|=bit;
+      }
+      const ok=await client.confirmSwitchSync(this.nativeId,state,on);
+      if (ok && this.#currentSwitchSession(state)) {
+        this.missingSwitches=missing.size ? missing : null;
         this.bindings.confirmSwitches(switches,actual,before);
         if (this.switchSyncState===state || !this.switchSyncState[10]) this.finishSwitchSync(this.switchSyncState);
       }
     } finally {
       this.switchSyncRunning=false;
+      if(this.switchSyncState===state && state[10])this.#scheduleSwitchRetry();
       if (this.switchSyncState && !this.switchSyncState[10] && this.startupSyncPending && !this.stopped)
         this.finishSwitchSync(this.switchSyncState);
       else if (this.switchSyncState && this.switchSyncState!==state && this.switchSyncState[10])
@@ -341,6 +425,8 @@ class StudioPanel extends Device {
   }
   observeSwitchSyncAvailability({path,retained}) {
     if (path!=='probe/availability' || retained || !this.supportsSwitchSync()) return;
+    this.#cancelSwitchRetry();
+    this.missingSwitches=null;
     this.switchSyncState=undefined;
     this.startupSyncPending=true;
     this.nativeDesignReady=false;
@@ -561,7 +647,13 @@ class StudioPanel extends Device {
     if(changedKeys.includes('address'))await this.repair(newSettings.address);
     for(const field of Configuration.schema)this[field.id]=newSettings[field.id]??field.value;
     this.disabled=newSettings.disabled===true;
-    if(this.disabled){await this.bindings.stop();await this.setUnavailable(translate(this.homey,'Het paneel is uitgeschakeld.'));}
+    if(this.disabled){
+      this.#cancelSwitchRetry();
+      this.switchSyncState=undefined;
+      this.missingSwitches=null;
+      await this.bindings.stop();
+      await this.setUnavailable(translate(this.homey,'Het paneel is uitgeschakeld.'));
+    }
     else if(changedKeys.includes('disabled'))await this.refresh();
     });
   }
@@ -611,7 +703,7 @@ class StudioPanel extends Device {
   }
   async onUninit() {
     if(this.stopped)return;
-    this.stopped=true;this.homey.clearInterval(this.poll);
+    this.stopped=true;this.#cancelSwitchRetry();this.homey.clearInterval(this.poll);
     if(this.switchSyncPollingListener){
       this.homey.settings.removeListener('set',this.switchSyncPollingListener);
       this.homey.settings.removeListener('unset',this.switchSyncPollingListener);

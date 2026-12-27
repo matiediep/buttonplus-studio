@@ -33,7 +33,7 @@ function panelFixture() {
   const appSettings=new EventEmitter();
   appSettings.get=key=>store[key];
   appSettings.set=(key,value)=>{store[key]=value;appSettings.emit('set',key);};
-  panel.homey={settings:appSettings,clock:{getTimezone:()=> 'Europe/Amsterdam'},clearInterval:()=>{},
+  panel.homey={settings:appSettings,setTimeout,clearTimeout,clock:{getTimezone:()=> 'Europe/Amsterdam'},clearInterval:()=>{},
     app:{studio:{canUpload:()=>store.studioApplied.panel.active,observePanelDesign:(_panel,token)=>token===store.studioApplied.panel.native.token,handleButton:async(_panel,msg)=>{writes.push(msg);return true;}},runtime:{native:{command:async(...args)=>sent.push(args),syncStandbyClock:PanelClient.prototype.syncStandbyClock},flows:{button:async(...args)=>flows.push(args),page:async()=>{},state:async()=>{}},detach:()=>{}}}};
   panel.bindings=new Bindings(panel);return {panel,store,sent,flows,writes,caps,settings};
 }
@@ -1236,4 +1236,148 @@ test('background collection backs off after a low yield and detects slower growt
  runtime.cleanedBytes-=2*1024*1024;
  check();
  assert.deepEqual(calls,['background','background']);
+});
+
+test('failed switch confirmation retries automatically and stops on success or disconnect',async()=>{
+  const {panel,store}=panelFixture();
+  const {studio,runtime:{native}}=panel.homey.app;
+  const applied=store.studioApplied.panel.native;
+  applied.token='78563412';
+  applied.switches=[{page:1,index:2,source:'lamp|onoff'}];
+  panel.firmwareVersion='0.3.394';
+  panel.refresh=async()=>{};
+  const timers=new Map();
+  panel.homey.setTimeout=(fn,ms)=>{timers.set(fn,ms);return fn;};
+  panel.homey.clearTimeout=fn=>timers.delete(fn);
+  let attempts=0;
+  studio.readNativeSwitchStates=async()=>new Map([['lamp|onoff',true]]);
+  native.confirmSwitchSync=async()=>++attempts===2;
+  const state=Buffer.of(1,0,0,0,0x78,0x56,0x34,0x12,1,1,1);
+  await panel.receiveSwitchSync(state);
+  await panel.receiveSwitchSync(state);
+  assert.equal(attempts,1);
+  assert.deepEqual([...timers.values()],[5000]);
+  const [retry]=timers.keys();
+  timers.delete(retry);
+  await retry();
+  await panel.initialRecovery;
+  assert.equal(attempts,2);
+  assert.equal(panel.startupSyncPending,false);
+  assert.equal(timers.size,0);
+  state[0]++;
+  await panel.receiveSwitchSync(state);
+  assert.equal(timers.size,1);
+  panel.observeSwitchSyncAvailability({path:'probe/availability',retained:false});
+  assert.equal(timers.size,0);
+  await panel.receiveSwitchSync(state);
+  assert.equal(timers.size,1);
+  await panel.onUninit();
+  assert.equal(timers.size,0);
+});
+
+test('one unavailable switch preserves its panel bit and recovers without optional polling',async()=>{
+  const {panel,store}=panelFixture();
+  const {studio,runtime}=panel.homey.app;
+  const applied=store.studioApplied.panel.native;
+  applied.token='78563412';
+  applied.switches=[{page:1,index:2,source:'lamp|onoff'},{page:1,index:3,source:'hall|onoff'}];
+  panel.bindings.compiled={};
+  panel.bindings.setValue('hall|onoff',{value:false});
+  panel.refresh=async()=>{};
+  const timers=new Map(),traffic=[],reads=[];
+  panel.homey.setTimeout=(fn,ms)=>{timers.set(fn,ms);return fn;};
+  panel.homey.clearTimeout=fn=>timers.delete(fn);
+  let available=false;
+  studio.app={getHomeyDeviceById:async id=>{
+    reads.push(id);
+    return {available:id==='lamp'||available,capabilitiesObj:{onoff:{value:id==='lamp'}}};
+  }};
+  studio.readNativeSwitchStates=require('../lib/Studio').prototype.readNativeSwitchStates;
+  const client=runtime.native=new PanelClient({});
+  let failOnce=true;
+  const errors=[];
+  panel.error=error=>errors.push(error.message);
+  client.retryRequest=async(id,path,data,reply,accept)=>{
+    traffic.push([path,...data]);
+    if(path==='core/button/set' && failOnce){
+      failOnce=false;
+      throw new Error('Interrupted write');
+    }
+    const response=path==='core/button/states/get'?Buffer.of(1,1,1,3,2):
+      path==='core/switch-sync/set'?Buffer.concat([data,Buffer.of(0)]):Buffer.of(data[0],data[1],0);
+    assert.ok(accept(response));
+    return response;
+  };
+  const state=Buffer.of(1,0,0,0,0x78,0x56,0x34,0x12,1,3,1);
+  await panel.receiveSwitchSync(state);
+  await panel.initialRecovery;
+  assert.equal(panel.startupSyncPending,false);
+  assert.deepEqual(traffic,[['core/button/states/get',0],['core/switch-sync/set',...state.subarray(0,10),3]]);
+  await panel.bindings.render();
+  assert.equal(traffic.length,2,'a stale Homey value must not overwrite the retained bit');
+  assert.equal(timers.size,1);
+  available=true;
+  const [retry]=timers.keys();
+  timers.delete(retry);
+  await retry();
+  await panel.bindings.queue;
+  assert.deepEqual(reads,['lamp','hall','hall']);
+  assert.deepEqual(errors,['Interrupted write']);
+  assert.equal(timers.size,1);
+  const [resend]=timers.keys();
+  timers.delete(resend);
+  await resend();
+  assert.deepEqual(traffic.slice(2),[['core/button/set',1,4,0],['core/button/set',1,4,0]]);
+  assert.equal(timers.size,0);
+});
+
+test('a late panel snapshot from an old session cannot confirm the new session',async()=>{
+  const {panel,store}=panelFixture();
+  const {studio,runtime:{native}}=panel.homey.app;
+  const applied=store.studioApplied.panel.native;
+  applied.token='78563412';
+  applied.switches=[{page:1,index:11,source:'office|onoff'}];
+  panel.firmwareVersion='0.3.394';
+  panel.refresh=async()=>{};
+  const confirmations=[];
+  const delayed=Promise.withResolvers();
+  const reading=Promise.withResolvers();
+  studio.readNativeSwitchStates=async()=>new Map();
+  native.readButtonStates=()=>{reading.resolve();return delayed.promise;};
+  native.confirmSwitchSync=async(_id,state,on)=>{confirmations.push([state[0],on]);return true;};
+  const state=Buffer.of(1,0,0,0,0x78,0x56,0x34,0x12,1,0,1,2);
+  const old=panel.receiveSwitchSync(state);
+  await reading.promise;
+  panel.observeSwitchSyncAvailability({path:'probe/availability',retained:false});
+  delayed.resolve(new Map([[1,{mask:512,on:0}]]));
+  await old;
+  assert.deepEqual(confirmations,[]);
+  state[0]++;
+  native.readButtonStates=async()=>new Map([[1,{mask:512,on:512}]]);
+  await panel.receiveSwitchSync(state);
+  await panel.initialRecovery;
+  assert.deepEqual(confirmations,[[2,512]]);
+  await panel.onUninit();
+});
+
+test('a failed first switch lookup keeps the Homey subscription for later changes',async()=>{
+  const {panel,store}=panelFixture();
+  store.studioApplied.panel.native.switches=[{page:1,index:2,source:'lamp|onoff'}];
+  const writes=[];
+  let update;
+  panel.nativeDesignReady=true;
+  panel.homey.app.getHomeyDeviceById=async()=>{throw new Error('Offline');};
+  panel.homey.app.api={devices:{observeDeviceCapability:(id,key,reading,callback)=>{
+    update=callback;
+    return {reading,destroy(){}};
+  }}};
+  panel.homey.app.runtime.native.button=async(...args)=>writes.push(args.slice(1));
+  await panel.bindings.start();
+  assert.deepEqual(writes,[]);
+  update(true,{value:true});
+  await panel.bindings.queue;
+  update(false,{value:false});
+  await panel.bindings.queue;
+  assert.deepEqual(writes,[[1,2,true],[1,2,false]]);
+  await panel.bindings.stop();
 });

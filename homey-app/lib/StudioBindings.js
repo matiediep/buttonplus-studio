@@ -205,7 +205,14 @@ class StudioBindings {
         if(generation!==this.generation)instance.destroy();else this.instances.push(instance);
         return;
       }
-      const device=await readDeviceOnce(this.panel.homey.app,deviceReads,id);
+      const observe=this.panel.homey.app.api?.devices?.observeDeviceCapability;
+      const watchSwitch=observe && switchOverrides.has(source) && capabilityId!=='sonos_group_mute';
+      let device;
+      try { device=await readDeviceOnce(this.panel.homey.app,deviceReads,id); }
+      catch(error){
+        // Keep listening by device ID even if the first Homey lookup failed.
+        if(!watchSwitch)throw error;
+      }
       if(capabilityId==='sonos_group_mute'){
         if(generation!==this.generation)return;
         this.instances.push(panel.homey.app.studio.mediaGroups.observeMute(device,reading=>{
@@ -216,11 +223,11 @@ class StudioBindings {
         }));
         return;
       }
-        const capability=device.capabilitiesObj?.[capabilityId];
-        if(!capability && !requiredSources.has(source))return;
+      const capability=device?.capabilitiesObj?.[capabilityId] ?? (watchSwitch ? {value:null} : null);
+      if(!capability && !requiredSources.has(source))return;
       if(!capability)throw new Error('Een gekoppelde apparaatfunctie is niet beschikbaar.');
         if(generation!==this.generation)return;
-      const refreshMedia=this.media?.capabilityRefresh(source,device);
+      const refreshMedia=device && this.media?.capabilityRefresh(source,device);
       let legacyCapability;
       const update=(value,reading)=>{
           if(generation!==this.generation)return;
@@ -232,7 +239,6 @@ class StudioBindings {
           for(const key of switchOverrides.get(source)||[])this.panel.stateOverrides?.delete(key);
           this.enqueueSource(generation,source,switchOverrides.has(source));
         };
-      const observe=this.panel.homey.app.api?.devices?.observeDeviceCapability;
       const instance=observe ? observe(id,capabilityId,capability,update) : device.makeCapabilityInstance(capabilityId,update);
         this.instances.push(instance);
       if(!instance.reading)legacyCapability=capability;
@@ -613,8 +619,10 @@ class StudioBindings {
   claimInitialValueWindow(token) {
     return this.initialValues.claimInitialValueWindow(token);
   }
+  /** Records only verified device readings, excluding retained panel bits. */
   confirmSwitches(switches,actual,before) {
     for (const {page,index,source} of switches) {
+      if(!actual.has(source))continue;
       const value=actual.get(source);
       const cap=this.values.get(source);
       if (cap && cap===before.get(source) && !Object.is(cap.value,value)) this.setValue(source,{...cap,value});
@@ -844,12 +852,19 @@ class StudioBindings {
       if (!current()) return;
       const connector = Math.floor(entry.index/2), side = entry.index%2 ? 'right' : 'left';
       const key = `${side}_${connector}_${entry.page}`;
+      if(panel.missingSwitches?.has(entry.source) && !panel.stateOverrides.has(key))continue;
       const on = panel.stateOverrides.has(key) ? panel.stateOverrides.get(key) : this.values.get(entry.source)?.value;
       if (typeof on !== 'boolean') continue;
       const previous = panel.buttonValues.get(key);
       if (this.nativeSent.get(key) !== on) {
         try { await client.button(panel.nativeId,entry.page,entry.index,on); }
-        catch (error) { if (current()) panel.error(error);continue; }
+        catch (error) {
+          if(current()){
+            if(panel.recoveringSwitches?.has(entry.source))panel.missingSwitches?.add(entry.source);
+            panel.error(error);
+          }
+          continue;
+        }
         if (!current()) return;
         this.nativeSent.set(key,on);
       }
