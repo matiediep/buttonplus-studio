@@ -568,7 +568,7 @@ test('both Desktop card types use the same controls, details and confirmed publi
  for(const target of [undefined,shared]){
   const html=env.panelCard(p,target);
   assert.match(html,/Firmware 0.3.343 · configuratie 2.*Paneel is bijgewerkt.*Gekoppeld/);
-  assert.match(html,/Mijn huis · Hoofdscherm \+ 3 knopmodules[\s\S]*1 actieve pagina[\s\S]*panel-card-remove[\s\S]*primary open-panel/);
+  assert.match(html,/Mijn huis · Hoofdscherm \+ 3 knopmodules[\s\S]*1 actieve pagina[\s\S]*primary open-panel[\s\S]*panel-card-remove/);
   assert.doesNotMatch(html,/send-panel/);
   live.needsDeploy=true;
   assert.match(env.panelCard(p,target),/Nog niet op paneel geplaatst.*send-panel.*Op paneel plaatsen/);
@@ -577,6 +577,8 @@ test('both Desktop card types use the same controls, details and confirmed publi
   live.available=true;
   live.needsDeploy=false;
  }
+ env.desktopAssistantWorkspace=()=>false;
+ assert.doesNotMatch(env.panelCard(p,{target:{controller:'homey'},index:2}),/panel-card-remove|panel-more/);
  assert.doesNotMatch(env.panelCard(p,shared),/data-action="remove-panel"/);
 });
 
@@ -615,11 +617,25 @@ test('direct Assistant, local Hue and Homey cards share the layout and show the 
    assert.ok(html.includes('configuratie 18'));
    assert.equal(html.includes('Op paneel plaatsen'),needsDeploy);
    assert.equal(html.includes('Paneel is bijgewerkt'),!needsDeploy);
-   assert.match(html,/Gekoppeld[\s\S]*panel-card-remove[\s\S]*open-panel/);
+   assert.match(html,/Gekoppeld[\s\S]*open-panel[\s\S]*panel-card-remove/);
    if(controller==='home-assistant'){
     delete status.configurationRevision;
     assert.doesNotMatch(env.workspaceCardHTML({snapshot},target,0,'desktop'),/configuratie \d/);
    }
   }
+ }
+});
+
+test('panel cards put the accessible icon-only removal action immediately after Edit',()=>{
+ for(const root of ['../vendor/studio/settings','../../homey-app/settings']){
+  const source=readFileSync(require.resolve(root+'/studio.js'),'utf8');
+  const panel={id:'123456',name:'Keuken',pages:[]};
+  const env={state:{},panelPresence:()=>({}),studioT:(key,fields)=>key.replace(/⟦(\d+)⟧/g,(_,n)=>fields[n]),
+   esc:String,panelFirmwareLabel:()=>'',panelPublicationControl:()=>'',overviewPreviewPage:()=>null,
+   deviceHTML:()=>'',studioTrashIcon:()=>'<svg></svg>',DevicePages:{navigable:()=>[]}};
+  runInNewContext(source.slice(source.indexOf('function panelCard('),source.indexOf('function panelsView(')),env);
+  const html=env.panelCard(panel);
+  assert.match(html,/Paneel bewerken<\/button>\s*<button [^>]*data-action="remove-panel" data-value="123456" aria-label="Paneel Keuken verwijderen" title="Paneel verwijderen"><svg><\/svg><\/button>/);
+  assert.doesNotMatch(html,/panel-more|Meer opties/);
  }
 });
