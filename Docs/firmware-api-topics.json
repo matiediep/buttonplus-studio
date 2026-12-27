@@ -36,6 +36,7 @@
   "core/sleep/clock",
   "core/sleep/get",
   "core/sleep/set",
+  "core/restart/set",
   "core/design/archive/get",
   "core/pairing/open",
   "core/live/value",

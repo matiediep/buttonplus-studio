@@ -1,4 +1,10 @@
 {
+  "Paneel herstarten": "Reiniciar panel",
+  "Paneel ⟦0⟧ herstarten": "Reiniciar panel ⟦0⟧",
+  "Het paneel is kort offline. Je instellingen en ontwerp blijven behouden.": "El panel se desconectará brevemente. Se conservarán los ajustes y el diseño.",
+  "Het paneel heeft de herstart bevestigd.": "El panel ha aceptado la solicitud de reinicio.",
+  "Herstarten vereist paneelfirmware 0.3.395 of nieuwer.": "El reinicio requiere firmware 0.3.395 o posterior.",
+  "Het paneel is bezig en kan nu niet herstarten.": "El panel está ocupado y no se puede reiniciar ahora.",
   "Automatiseringen": "Automatizaciones",
   "Agenda’s": "Calendarios",
   "Gesprekken": "Conversaciones",

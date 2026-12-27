@@ -117,6 +117,18 @@ bool firmware_update_trial(void) {
     return state == FW_TRIAL || state == FW_READY;
 }
 
+/* Reserve the stable slot until reboot so no upload can start after acceptance. */
+bool firmware_update_schedule_restart(void) {
+    if (!update_lock || xSemaphoreTake(update_lock, 0) != pdTRUE) return false;
+    const bool allowed = state == FW_STABLE && healthy && !staged && panel_http_ready();
+    if (allowed) {
+        state = FW_RESTARTING;
+        restart_at = esp_timer_get_time() + 2000000;
+    }
+    xSemaphoreGive(update_lock);
+    return allowed;
+}
+
 void firmware_update_tick(bool ready) {
     const int64_t now = esp_timer_get_time();
     if (!update_lock || xSemaphoreTake(update_lock, 0) != pdTRUE) return;
@@ -389,6 +401,8 @@ size_t firmware_update_request(const uint8_t *data, size_t size, uint8_t reply[2
 
 #else
 const char *firmware_update_stage_bulk(uint8_t **body, size_t size) { (void)body; (void)size; return "firmware_not_ready"; }
+/* Builds without the update supervisor have no deferred restart. */
+bool firmware_update_schedule_restart(void) { return false; }
 bool firmware_update_trial(void) { return false; }
 void firmware_update_init(const esp_partition_t *running) { (void)running; }
 void firmware_update_tick(bool ready) { (void)ready; }

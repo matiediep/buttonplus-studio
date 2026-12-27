@@ -6,6 +6,8 @@ import re
 import secrets
 
 from aiohttp import ClientError
+
+from .firmware_packages import build
 from . import sonos_group_mute
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -449,6 +451,22 @@ class PanelAutomation:
             "buttons": [{"page": page, "on": on, **button_address(button)}
                         for (page, button), on in states.items()],
         }
+
+    async def restart_panel(self, panel):
+        """Request one reboot with the panel lock held and verify the acknowledgement."""
+        if not self.controllable(panel):
+            raise ValueError("Kies een gekoppeld of gedeeld paneel met bedieningsrechten.")
+        if self.shared(panel):
+            supported = self.studio.shared_control.supports_control_firmware(panel, 395)
+        else:
+            supported = build(self.transport.record(panel).get("firmware")) >= 395
+        if not supported:
+            raise ValueError("Herstarten vereist paneelfirmware 0.3.395 of nieuwer.")
+        nonce = secrets.token_bytes(4)
+        ack = await self.command(panel, "core/restart/set", nonce, "core/restart/ack",
+                                 lambda data: len(data) == 5 and data.startswith(nonce))
+        if ack[4]:
+            raise ValueError("Het paneel is bezig en kan nu niet herstarten.")
 
     async def set_sleep(self, panel, mode):
         request = secrets.token_bytes(4) + bytes([SLEEP_COMMANDS[mode]])

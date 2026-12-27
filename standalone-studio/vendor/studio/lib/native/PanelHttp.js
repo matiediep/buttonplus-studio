@@ -49,7 +49,7 @@ const messages = new Set([
   'core/design/progress', 'core/design/ack', 'core/design/state',
   'core/button/input', 'core/brightness/led/ack', 'firmware/reply',
   'core/switch-sync/state', 'core/switch-sync/ack', 'core/rear-light/state',
-  'core/rear-light/ack', 'core/sleep/state', 'core/sleep/ack',
+  'core/rear-light/ack', 'core/sleep/state', 'core/sleep/ack', 'core/restart/ack',
   'core/temperature/state', 'core/design/archive/state', 'core/pairing/code',
   'core/wifi/networks', 'core/wifi/status', 'core/network/address', 'core/incidents/dismiss', 'core/incidents/state', 'core/incidents/permanent/state', 'core/pin/ack', 'core/pin/result',
 ]);
@@ -69,7 +69,7 @@ const commands = new Set([
   'core/design/get', 'core/page/get', 'core/brightness/led/set',
   'firmware/request', 'core/switch-sync/get', 'core/switch-sync/set',
   'core/rear-light/get', 'core/rear-light/set', 'core/sleep/clock',
-  'core/sleep/get', 'core/sleep/set', 'core/design/archive/get', 'core/pairing/open',
+  'core/sleep/get', 'core/sleep/set', 'core/restart/set', 'core/design/archive/get', 'core/pairing/open',
   'core/wifi/scan', 'core/wifi/set', 'core/wifi/confirm', 'core/incidents/set', 'core/incidents/permanent', 'core/pin/open',
   'core/ethernet/set', 'core/ethernet/confirm',
 ]);

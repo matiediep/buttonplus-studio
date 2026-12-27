@@ -72,6 +72,7 @@ class PanelWorkspace {
   if(method==='GET'&&action==='catalogue')return LocalPreview.catalogue(runtime);
   if(method==='POST'&&action==='values')return LocalPreview.values(runtime,sources);
   if(method==='POST'&&!sameOwner(owner,expectedOwner))throw new Error('Open het paneel opnieuw.');
+  if(method==='POST'&&action==='restart')return runtime.panels.restartPanel(panelId);
   if(method==='POST'&&['place','remove'].includes(action)){
    if(Design.read(runtime.data.state,panelId,owner).revision!==expectedRevision)
     throw new Error('Dit paneelontwerp is elders gewijzigd. Open de nieuwste versie.');
@@ -115,6 +116,11 @@ class PanelWorkspace {
   this.pending.add(key);
   try{
    const cached=entries[key];
+   if(body.action==='restart'){
+    if(method!=='POST'||peerId||controller!=='home-assistant'||!sameOwner(cached?.snapshot?.owner,expectedOwner)||
+       cached.snapshot.panelId!==panelId)throw new Error('Controleer het gekozen paneel.');
+    return runtime.homeAssistant.request('POST','/studio/diagnostics',{action:'panel-restart',panelId,ownerId:expectedOwner.id});
+   }
    if(body.action==='remove'){
     const config=runtime.data.homeAssistantConnection;
     if(!config||!sameOwner(cached?.snapshot?.owner,expectedOwner)||cached.snapshot.revision!==expectedRevision||

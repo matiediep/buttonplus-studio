@@ -179,6 +179,7 @@ class StudioFlows {
         display_mode:value(args.display_mode) || 'banner',duration_seconds:args.duration_seconds ?? 0});
       return true;
     }
+    if(id==='panel_restart')return Controls.restartPanel(panel);
     const sleepModes={panel_sleep_once:'once',panel_sleep_auto:'auto',panel_sleep_wake:'wake',panel_sleep_awake:'awake'};
     if(sleepModes[id]){await panel.controlSleep(sleepModes[id]);return true;}
     if(id.startsWith('upload_gonfigurations')) {const failure=await panel.uploadConfigurations();if(failure)throw new Error(failure);return true;}

@@ -51,6 +51,8 @@ test('developer reference covers every panel command and its HTTP and WebSocket 
  const dedicated=['panel_http_design.c','panel_http_probe.c','panel_http_incidents.c','panel_pin.c']
   .flatMap(file=>[...fs.readFileSync(path.join(root,'native-v2/main',file),'utf8')
    .matchAll(/strcmp\((?:path|route), "([^"]+)"\)/g)].map(match=>match[1]));
+ const controls=fs.readFileSync(path.join(root,'native-v2/main/panel_control.h'),'utf8');
+ dedicated.push(controls.match(/#define PANEL_RESTART_COMMAND "([^"]+)"/)[1]);
  assert.deepEqual(documented.sort(),[...suffixes.slice(0,suffixes.indexOf('probe/config/result')),...dedicated].sort());
  const html=fs.readFileSync(path.join(root,'Docs/Firmware-Developer-Reference.html'),'utf8');
  for(const suffix of documented)assert(html.includes(suffix),'Missing '+suffix);

@@ -274,7 +274,10 @@ function sharedPanelCards(){
   <article class="panelcard"><div class="panelcardhead"><div><h2>${esc(panel.name)}</h2>
    <div class="panel-firmware-summary">${sharedPanelHost(panel)}</div></div></div>
    ${sharedPanelPreview(panel,index,environment)}
-   <div class="panelcardfoot"><button type="button" class="primary open-panel" data-open-shared-panel="${index}">${studioT('Paneel bewerken')}</button></div>
+   <div class="panelcardfoot"><div class="panel-card-actions">
+    <button type="button" class="primary open-panel" data-open-shared-panel="${index}">${studioT('Paneel bewerken')}</button>
+    ${environment==='home-assistant'&&panel.directControl===true?panelRestartButton(panel):''}
+   </div></div>
   </article>`).join('');
 }
 

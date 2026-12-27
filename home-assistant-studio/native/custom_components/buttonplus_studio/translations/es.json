@@ -33,6 +33,11 @@
     }
   },
   "entity": {
+    "button": {
+      "restart": {
+        "name": "Reiniciar panel"
+      }
+    },
     "sensor": {
       "page": {
         "name": "Página"
@@ -182,6 +187,16 @@
     }
   },
   "services": {
+    "restart_panel": {
+      "name": "Reiniciar panel",
+      "description": "Reinicia el panel sin perder los ajustes ni el diseño. Requiere firmware 0.3.395 o posterior.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Selecciona el panel Button+ vinculado."
+        }
+      }
+    },
     "open_pin_prompt": {
       "name": "Abrir pantalla de PIN",
       "description": "Muestra una pantalla de PIN en un panel vinculado directamente. El panel verifica el PIN.",

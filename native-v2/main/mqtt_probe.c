@@ -1,4 +1,5 @@
 #include "panel_notifications.h"
+#include "panel_control.h"
 #include "mqtt_probe.h"
 #include "panel_http.h"
 #include "panel_http_design.h"
@@ -87,6 +88,7 @@ static const char *const paths[TOPIC_COUNT] = {
     };
 // Recognizes owner command paths, including the placement and diagnosis adapters.
 bool mqtt_probe_accepts_http_path(const char *path) {
+    if (!strcmp(path, PANEL_RESTART_COMMAND)) return true;
     if (panel_http_design_accepts(path) || panel_http_probe_accepts(path)) return true;
     for (int kind = 0; kind < REQUEST_TOPICS; ++kind) {
         if (!strcmp(paths[kind], path)) return true;
@@ -729,6 +731,12 @@ static void process_transport(void) {
         return;
     }
     if (!firmware_trial && panel_pin_receive(path,(const uint8_t *)packet->data,size,esp_timer_get_time()/1000)) return;
+    if (!strcmp(path, PANEL_RESTART_COMMAND)) {
+        uint8_t response[PANEL_CONTROL_RESULT_MAX];
+        const size_t count = panel_control_apply(path, (const uint8_t *)packet->data, size, response);
+        if (count) panel_http_send(PANEL_RESTART_REPLY, response, count);
+        return;
+    }
     if (!strcmp(path, PANEL_NOTIFICATION_COMMAND)) {
         if (size >= 5 && size <= PANEL_NOTIFICATION_REQUEST_MAX) {
             uint8_t response[5];

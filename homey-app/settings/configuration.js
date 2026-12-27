@@ -1538,6 +1538,30 @@ case'reconnect-panel':showPanelReconnectDialog(value);return true;
 case'confirm-reconnect-panel':await reconnectSavedPanel(value);return true;
 case'send-panel':await preparePanelDeployment(value);return true;
 case'check-panels':await refreshPanelMetadata();render();return true;
+case'restart-panel':{
+ const p=state.panels.find(item=>item.id===value)||sharedPanelIndex?.find(item=>item.id===value&&item.directControl);
+ if(!p||p.demo)return true;
+ modal(studioT('Paneel herstarten'),p.name,
+  `<p>${studioT('Het paneel is kort offline. Je instellingen en ontwerp blijven behouden.')}</p><p role="alert" data-restart-error></p>`,
+  `<button type="button" data-action="close" autofocus>${studioT('Annuleren')}</button>
+   <button type="button" class="primary" data-action="confirm-restart-panel" data-value="${esc(value)}">${studioT('Paneel herstarten')}</button>`);
+ return true;
+}
+case'confirm-restart-panel':{
+ const dialog=$('#modal'),button=dialog.querySelector('[data-action="confirm-restart-panel"]');
+ if(!button||button.disabled||button.dataset.value!==value)return true;
+ button.disabled=true;
+ const status=dialog.querySelector('[data-restart-error]');
+ status.textContent='';
+ try{
+  const panelId=workspaceEnvironment()==='home-assistant'?value.replace(/^btn_/,''):value;
+  const accepted=await localStudioRequest('POST','/studio/diagnostics',{action:'panel-restart',panelId});
+  if(accepted!==true)throw new Error(studioT('Herstarten vereist paneelfirmware 0.3.395 of nieuwer.'));
+  if(button.isConnected&&dialog.open)dialog.close();
+  toast(studioT('Het paneel heeft de herstart bevestigd.'));
+ }catch(error){status.textContent=error.message;button.disabled=false;}
+ return true;
+}
 case'remove-panel':
 case'remove-missing-panel':{
  const p=state.panels.find(p=>p.id===value);if(!p)return true;

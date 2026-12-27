@@ -33,6 +33,11 @@
     }
   },
   "entity": {
+    "button": {
+      "restart": {
+        "name": "Restart panel"
+      }
+    },
     "sensor": {
       "page": {
         "name": "Page"
@@ -182,6 +187,16 @@
     }
   },
   "services": {
+    "restart_panel": {
+      "name": "Restart panel",
+      "description": "Restart the panel without losing settings or design. Requires firmware 0.3.395 or later.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Select the paired Button+ panel."
+        }
+      }
+    },
     "open_pin_prompt": {
       "name": "Open PIN screen",
       "description": "Show a PIN screen on a directly paired panel. The panel verifies the PIN.",

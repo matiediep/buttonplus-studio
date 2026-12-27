@@ -79,7 +79,7 @@
       "vendor/upgrade-firmware/partitions-studio.bin",
       "vendor/upgrade-firmware/Studio-0.3.240.bpf",
       "vendor/upgrade-firmware/Studio-0.3.280.bpf",
-      "vendor/upgrade-firmware/Studio-0.3.394.bpf"
+      "vendor/upgrade-firmware/Studio-0.3.395.bpf"
     ],
     "mac": {
       "category": "public.app-category.utilities",

@@ -17,6 +17,11 @@
     }
   },
   "entity": {
+    "button": {
+      "restart": {
+        "name": "Redémarrer le panneau"
+      }
+    },
     "sensor": {
       "page": {
         "name": "Page"
@@ -166,6 +171,16 @@
     }
   },
   "services": {
+    "restart_panel": {
+      "name": "Redémarrer le panneau",
+      "description": "Redémarre le panneau en conservant les réglages et la configuration. Firmware 0.3.395 ou ultérieur requis.",
+      "fields": {
+        "device_id": {
+          "name": "Panneau",
+          "description": "Choisissez le panneau Button+ associé."
+        }
+      }
+    },
     "open_pin_prompt": {
       "name": "Ouvrir l’écran PIN",
       "description": "Affiche un écran PIN sur un panneau associé directement. Le panneau vérifie le code PIN.",

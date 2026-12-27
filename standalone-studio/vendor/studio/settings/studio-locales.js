@@ -1,5 +1,11 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Paneel herstarten": ["Restart panel", "Redémarrer le panneau", "Panel neu starten", "Reiniciar panel"],
+  "Paneel ⟦0⟧ herstarten": ["Restart panel ⟦0⟧", "Redémarrer le panneau ⟦0⟧", "Panel ⟦0⟧ neu starten", "Reiniciar panel ⟦0⟧"],
+  "Het paneel is kort offline. Je instellingen en ontwerp blijven behouden.": ["The panel will briefly go offline. Your settings and design will be preserved.", "Le panneau sera brièvement hors ligne. Vos réglages et votre configuration seront conservés.", "Das Panel ist kurz offline. Einstellungen und Design bleiben erhalten.", "El panel se desconectará brevemente. Se conservarán los ajustes y el diseño."],
+  "Het paneel heeft de herstart bevestigd.": ["The panel accepted the restart request.", "Le panneau a accepté la demande de redémarrage.", "Das Panel hat den Neustart bestätigt.", "El panel ha aceptado la solicitud de reinicio."],
+  "Herstarten vereist paneelfirmware 0.3.395 of nieuwer.": ["Restart requires panel firmware 0.3.395 or later.", "Le redémarrage nécessite le firmware 0.3.395 ou ultérieur.", "Der Neustart erfordert Panel-Firmware ab 0.3.395.", "El reinicio requiere firmware 0.3.395 o posterior."],
+  "Het paneel is bezig en kan nu niet herstarten.": ["The panel is busy and cannot restart now.", "Le panneau est occupé et ne peut pas redémarrer maintenant.", "Das Panel ist beschäftigt und kann jetzt nicht neu starten.", "El panel está ocupado y no se puede reiniciar ahora."],
   "Automatiseringen": ["Automations", "Automatisations", "Automatisierungen", "Automatizaciones"],
   "Agenda’s": ["Calendars", "Calendriers", "Kalender", "Calendarios"],
   "Gesprekken": ["Conversations", "Conversations", "Gespräche", "Conversaciones"],
