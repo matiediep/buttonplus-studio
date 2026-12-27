@@ -60,3 +60,7 @@ test('Add panel always includes Wi-Fi and pairing even with previous Studio firm
   }
  }
 });
+
+test('USB installation dialog omits the automatic backup location',()=>{
+ assert.doesNotMatch(source,/desktop-usb-backup-location|desktopUsbSession\.directory/);
+});

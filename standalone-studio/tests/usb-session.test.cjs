@@ -1,12 +1,24 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
+/** Simulate a USB read and capture the messages displayed in the wizard. */
 async function fixture(options={}){
  const {createUsbSession}=await import('../src/usb-session.mjs');let calls=[],updates=[],reads=0,start;const started=new Promise(resolve=>start=resolve);
  const transport={setDTR:async value=>calls.push(['dtr',value]),setRTS:async value=>calls.push(['rts',value]),disconnect:async()=>{calls.push(['disconnect']);if(options.stuckCleanup)return new Promise(()=>{});if(options.delayCleanup){await new Promise(r=>setTimeout(r,3));calls.push(['closed']);}}};
  const loader={chip:{CHIP_NAME:'ESP32-S3',readMac:async()=> 'b8:1f:3f:a6:3f:e4'},getSecurityInfo:async()=>({chipId:9,flashCryptCnt:0,parsedFlags:{}}),detectFlashSize:async()=> '16MB',detectChip:async()=>{},runStub:async()=>{},changeBaud:async()=>{},readFlash:async(_address,size,onPacket)=>{reads++;start();if(options.stall)return new Promise(()=>{});if(options.fail&&reads===1)throw new Error('read failed');if(options.reportPackets)for(let n=4096;n<=size;n+=4096)onPacket?.(null,n);return new Uint8Array(size);},flashMd5sum:async()=>{if(options.checksumDelay)await new Promise(r=>setTimeout(r,options.checksumDelay));return 'md5';}};
- const session=createUsbSession({progress:message=>updates.push(message),requestPort:async()=>{calls.push(['request']);return {};},createTransport:()=>transport,createLoader:()=>loader,bridge:{usbBusy:async value=>calls.push(['busy',value]),usbPrepare:async()=>({id:'session',mode:'restore',mac:'b8:1f:3f:a6:3f:e4'})},stepTimeout:options.timeout||500,cleanupTimeout:10});
+ const session=createUsbSession({progress:message=>updates.push(message),requestPort:async()=>{calls.push(['request']);return {};},createTransport:()=>transport,createLoader:()=>loader,bridge:{usbBusy:async value=>calls.push(['busy',value]),usbPrepare:async()=>({id:'session',mode:'restore',mac:'b8:1f:3f:a6:3f:e4',...options.prepared})},stepTimeout:options.timeout||500,cleanupTimeout:10});
  return {session,started,calls,updates,get reads(){return reads;}};
 }
+test('USB status keeps the backup location private for installation and recovery',async()=>{
+ const directory='/Users/test/usb-backups/private';
+ for(const prepared of [{awaitingFirmware:true},{},{backupOnly:true,error:'Select the original backup.'}]){
+  const f=await fixture({prepared:{...prepared,directory}});
+  assert.equal((await f.session.connect()).directory,directory);
+  assert.ok(f.updates.every(message=>!message.includes(directory)));
+  if(prepared.backupOnly)assert.equal(f.updates.at(-1),prepared.error);
+  await f.session.disconnect();
+ }
+});
+
 test('a stalled backup can be cancelled, resets the panel and releases both busy flags',async()=>{
  const f=await fixture({stall:true}),pending=f.session.connect();const error=assert.rejects(pending,/cancelled/);await f.started;assert.equal(f.session.canCancel(),true);await f.session.cancel();await error;
  assert.equal(f.session.isBusy(),false);assert.deepEqual(f.calls.filter(c=>c[0]==='busy'),[['busy',true],['busy',false]]);assert(f.calls.some(c=>c[0]==='rts'&&c[1]===true));assert(f.calls.some(c=>c[0]==='disconnect'));
