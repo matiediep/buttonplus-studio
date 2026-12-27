@@ -1750,6 +1750,22 @@ function wasteSourceFields(item,choices,host,placed){
  return controls+'<div data-template-waste-preview></div>';
 }
 
+/** Keep the draft cancellable when the current installation has no compatible source. */
+function showMissingPowerWizard(host,homey){
+ const message=homey
+  ?studioT('Geen geschikte PowerWizard gevonden. Controleer op Homey of PowerWizard een laadplanning en laadbediening biedt.')
+  :studioT('Voor deze pagina heb je PowerWizard op Homey nodig. Open het ontwerp via Homey.');
+ host.innerHTML=`<p role="status">${esc(message)}</p><div class="row">
+  ${homey?`<button type="button" class="primary" data-retry-source>${studioT('Opnieuw proberen')}</button>`:''}
+  <button type="button" data-cancel-source>${studioT('Annuleren')}</button></div>`;
+ const retry=host.querySelector('[data-retry-source]');
+ if(retry)retry.onclick=()=>{
+  retry.disabled=true;
+  host.setAttribute('aria-busy','true');
+  return mountModuleSource(host);
+ };
+}
+
 /** Mount only the selected source fields inline, keeping the library validators and copy-on-edit rule. */
 function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choiceCatalog=catalog},host){
  const draft=host?.selection?.draft;
@@ -1762,6 +1778,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
 
  const cars=item.kind==='car'?(choiceCatalog.devices||[]).map(d=>({id:d.id,name:d.name,selection:DevicePages.car.describe(d)})).filter(d=>d.selection):[];
  const chargers=!host||item.kind==='charger'?DevicePages.chargerDevices(choiceCatalog):[];
+ if(draft&&item.kind==='charger'&&!chargers.length)return showMissingPowerWizard(host,choiceCatalog.homey===true);
  const wasteChoices=!host||item.kind==='waste'?WasteTemplates.choices(choiceCatalog):[];
  const kinds=Object.entries(pageTemplateTitles)
   .filter(([key])=>existing||wastePage||belongsToPageRoute(key,readyMade))
@@ -2009,7 +2026,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
   }
   if(template.kind==='charger'){
    const device=chargerSelect.value;
-   if(!(chargerSelect.disabled&&device===item.device)&&!DevicePages.chargerDevices(choiceCatalog).some(item=>item.id===device)){showError('Kies een beschikbare PowerWizard.');return;}
+   if(!(chargerSelect.disabled&&device===item.device)&&!chargers.some(item=>item.id===device)){showError('Kies een beschikbare PowerWizard.');return;}
    template.device=device;
   }
   if(template.kind==='incidents'){
@@ -4509,21 +4526,23 @@ async function mountModuleSource(host){
   const savedList=!draft&&pg.devices?.length&&!moduleSourceKinds.includes(template.kind)&&template.kind!=='incidents';
   // Existing weather sources include their field definitions. Only the picker needs all devices.
   const savedWeather=template.kind==='weather'&&(template.forecast||template.localStation||template.radar);
-  const choiceCatalog=savedList||savedWeather||template.kind==='incidents'?catalog:await editorDeviceChoices(template.kind);
+  const chargerWithoutHomey=draft&&template.kind==='charger'&&catalog.homey===false;
+  const choiceCatalog=savedList||savedWeather||chargerWithoutHomey||template.kind==='incidents'?catalog:await editorDeviceChoices(template.kind);
   if(!choiceCatalog){
-   if(current())finishModuleSource(host);
+   if(!current())return;
+   const retry=host.querySelector('[data-retry-source]');
+   if(retry)retry.disabled=false;
+   else finishModuleSource(host);
    return;
   }
   if(!current())return;
-  if(draft&&template.kind==='charger'&&!DevicePages.chargerDevices(choiceCatalog).length)
-   throw Error('Kies een beschikbare PowerWizard.');
   if(moduleSourceKinds.includes(template.kind)){
    mountTemplateForm(template.id,{choiceCatalog,wastePage:!draft&&template.kind==='waste'?pg:null},host);
   }else openPlacePageTemplate({templateId:template.id,existing:draft?.page||pg,choiceCatalog});
-  const form=host.querySelector('form');
-  if(!form)return;
   const cancel=host.querySelector('[data-cancel-source]');
   if(cancel)cancel.onclick=()=>finishModuleSource(host);
+  const form=host.querySelector('form');
+  if(!form)return;
   if(!host.sourceChanged){
    const snapshot=()=>JSON.stringify([...new FormData(form)]);
    const original=snapshot();

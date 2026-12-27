@@ -1715,6 +1715,40 @@ for(const edition of editions){
   }
   assert.equal(draft.gridSource,undefined);
  });
+ test(edition+' keeps a new charger draft open when no PowerWizard matches and supports retry and cancel',async()=>{
+  for(const homey of [true,false]){
+   const {ui,p,pg}=fixture();
+   ui.catalog={homey,devices:[]};
+   let requests=0;
+   ui.editorDeviceChoices=async kind=>{
+    assert.equal(kind,'charger');
+    requests++;
+    return requests===2?null:ui.catalog;
+   };
+   await ui.panelDesignAction({},'add');
+   ui.startModulePage({dataset:{value:'charger'},isConnected:true},p,pg);
+   const cancel={},retry={};
+   const host={isConnected:true,removeAttribute(){},setAttribute(){},
+    remove(){this.isConnected=false;},querySelector:key=>key==='[data-cancel-source]'?cancel:
+     key==='[data-retry-source]'&&homey?retry:null};
+   await ui.mountModuleSource(host);
+   assert.match(host.innerHTML,/PowerWizard/);
+   assert.doesNotMatch(host.innerHTML,/Kies een beschikbare|<select|type="submit"/);
+   assert.equal(host.innerHTML.includes('data-retry-source'),homey);
+   assert.equal(requests,Number(homey));
+   if(homey){
+    await retry.onclick();
+    assert.equal(requests,2);
+    assert.equal(retry.disabled,false);
+    await retry.onclick();
+    assert.equal(requests,3);
+   }
+   cancel.onclick();
+   assert.equal(vm.runInContext('panelDesign.mode',ui),'add');
+   assert.equal(p.pages.length,2);
+   assert.equal(ui.state.pageTemplates.length,0);
+  }
+ });
  test(edition+' adds a validated module and its page together, retaining the previous page on failure',async()=>{
   const {ui,p,pg}=fixture();
   ui.newStudioUuid=require('node:crypto').randomUUID;

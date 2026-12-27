@@ -484,6 +484,26 @@ for(const edition of editions){
 }
 
 for(const edition of editions){
+ test(edition+' refreshes PowerWizard choices after an empty catalogue without overwriting other devices',async()=>{
+  const sync=readFileSync(resolve(__dirname,edition,'controller-sync-ui.js'),'utf8');
+  const requests=[];
+  const ui=vm.createContext({state:{},catalog:{homey:true,deviceChoices:true,selectiveLive:true,complete:true,devices:[]},
+   studioVisible:()=>true,toast:assert.fail,studioT:String,
+   api:async(method,path,body)=>{
+    requests.push([method,path,body?.kind]);
+    return {devices:requests.length===1?[]:[{id:'wizard'}]};
+   }});
+  vm.runInContext(sync.slice(sync.indexOf('let catalogueLoad;'),sync.indexOf('function previewSources')),ui);
+  assert.equal((await ui.editorDeviceChoices('charger')).devices.length,0);
+  const retry=ui.editorDeviceChoices('charger');
+  assert.equal(retry,ui.editorDeviceChoices('charger'));
+  assert.equal((await retry).devices[0].id,'wizard');
+  assert.equal(ui.catalog.devices.length,0);
+  assert.deepEqual(requests,Array(2).fill(['POST','/studio/editor/devices','charger']));
+  ui.catalog.deviceChoices=false;
+  assert.equal((await ui.editorDeviceChoices('charger')).devices[0].id,'wizard');
+  assert.deepEqual(requests[2],['GET','/studio/editor/catalogue',undefined]);
+ });
  test(edition+' isolates partial choices, shares pending reads and keeps legacy and complete catalogues working',async()=>{
   const sync=readFileSync(resolve(__dirname,edition,'controller-sync-ui.js'),'utf8');
   const pending=[],messages=[];

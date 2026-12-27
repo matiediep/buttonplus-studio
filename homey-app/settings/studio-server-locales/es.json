@@ -854,6 +854,8 @@
   "Alleen zon": "Sólo solar",
   "Continu vandaag": "Hoy día contínuo",
   "Vasthouden": "Espera.",
+  "Geen geschikte PowerWizard gevonden. Controleer op Homey of PowerWizard een laadplanning en laadbediening biedt.": "No se ha encontrado ningún PowerWizard compatible. Comprueba en Homey que PowerWizard ofrece un plan de carga y controles de carga.",
+  "Voor deze pagina heb je PowerWizard op Homey nodig. Open het ontwerp via Homey.": "Esta página requiere PowerWizard en Homey. Abre el diseño desde Homey.",
   "Kies een beschikbare PowerWizard.": "Seleccione un PowerWizard disponible.",
   "Kies een beschikbare laadactie.": "Seleccione una acción de carga disponible.",
   "Ongeldige laadpaalpagina.": "Página de cargador de EV inválido.",

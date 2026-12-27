@@ -861,6 +861,8 @@
   "Alleen zon": "Solar only",
   "Continu vandaag": "Continuous today",
   "Vasthouden": "Hold",
+  "Geen geschikte PowerWizard gevonden. Controleer op Homey of PowerWizard een laadplanning en laadbediening biedt.": "No compatible PowerWizard found. Check that PowerWizard provides a charging schedule and charging controls on Homey.",
+  "Voor deze pagina heb je PowerWizard op Homey nodig. Open het ontwerp via Homey.": "This page requires PowerWizard on Homey. Open the design via Homey.",
   "Kies een beschikbare PowerWizard.": "Select an available PowerWizard.",
   "Kies een beschikbare laadactie.": "Select an available charging action.",
   "Ongeldige laadpaalpagina.": "Invalid EV charger page.",

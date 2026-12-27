@@ -854,6 +854,8 @@
   "Alleen zon": "Solaire uniquement",
   "Continu vandaag": "En continu aujourd’hui",
   "Vasthouden": "Maintenir",
+  "Geen geschikte PowerWizard gevonden. Controleer op Homey of PowerWizard een laadplanning en laadbediening biedt.": "Aucun appareil PowerWizard compatible trouvé. Vérifiez que PowerWizard propose un planning et des commandes de recharge sur Homey.",
+  "Voor deze pagina heb je PowerWizard op Homey nodig. Open het ontwerp via Homey.": "Cette page nécessite PowerWizard sur Homey. Ouvrez la composition via Homey.",
   "Kies een beschikbare PowerWizard.": "Choisissez un appareil PowerWizard disponible.",
   "Kies een beschikbare laadactie.": "Choisissez une commande de recharge disponible.",
   "Ongeldige laadpaalpagina.": "Page de recharge non valide.",

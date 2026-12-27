@@ -854,6 +854,8 @@
   "Alleen zon": "Nur Solar",
   "Continu vandaag": "Kontinuierlich heute",
   "Vasthouden": "Halt",
+  "Geen geschikte PowerWizard gevonden. Controleer op Homey of PowerWizard een laadplanning en laadbediening biedt.": "Kein passender PowerWizard gefunden. Prüfe auf Homey, ob PowerWizard einen Ladeplan und eine Ladesteuerung bietet.",
+  "Voor deze pagina heb je PowerWizard op Homey nodig. Open het ontwerp via Homey.": "Diese Seite benötigt PowerWizard auf Homey. Öffne das Design über Homey.",
   "Kies een beschikbare PowerWizard.": "Wählen Sie eine verfügbare PowerWizard.",
   "Kies een beschikbare laadactie.": "Wählen Sie eine verfügbare Ladeaktion aus.",
   "Ongeldige laadpaalpagina.": "Invalid EV Ladegerät Seite.",

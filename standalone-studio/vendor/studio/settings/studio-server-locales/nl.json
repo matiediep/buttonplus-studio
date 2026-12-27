@@ -861,6 +861,8 @@
   "Alleen zon": true,
   "Continu vandaag": true,
   "Vasthouden": true,
+  "Geen geschikte PowerWizard gevonden. Controleer op Homey of PowerWizard een laadplanning en laadbediening biedt.": true,
+  "Voor deze pagina heb je PowerWizard op Homey nodig. Open het ontwerp via Homey.": true,
   "Kies een beschikbare PowerWizard.": true,
   "Kies een beschikbare laadactie.": true,
   "Ongeldige laadpaalpagina.": true,
