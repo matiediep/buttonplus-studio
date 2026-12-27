@@ -2,9 +2,9 @@
 
 const {createHash}=require('node:crypto');
 const {layout,UsbInstaller}=require('./usb.cjs');
-const {verifyPackage}=require('./firmware-package.cjs');
+const createStudioImage=require('./usb-studio-image.cjs');
 
-const FLASH=0x1000000, SECTOR=0x1000, TABLE=0x8000, SELECTOR=0xa000;
+const SECTOR=0x1000, SELECTOR=0xa000;
 const SLOT_A=0x10000, SLOT_B=0x310000, SLOT_BYTES=0x300000;
 const SETTINGS=0x614000, DESIGN=0x810000, OLD_DESIGN=0xa10000, OLD_DESIGN_END=0xe10000;
 
@@ -63,23 +63,16 @@ function copyDesignStorage(source, target, active){
  }
 }
 
+/** Migrate only the storage belonging to a previously installed Studio image. */
 function prepareStudioImage(snapshot, original, table, packageFile){
  requireThat(original.mac===snapshot.mac,'Both backups must belong to the same panel.');
  let active;
  try{active=layout(snapshot.flash);}catch{active='unknown';}
- const firmware=verifyPackage(packageFile);
- requireThat(firmware.build>=239,'Choose firmware with Studio-only layout support.');
- const flash=Buffer.alloc(FLASH,0xff);
- // Reuse the verified Studio bootloader from our installation bundle, even when the source ran vendor firmware.
- const {loadFiles}=require('./usb.cjs');
- loadFiles().find(file=>file.address===0).bytes.copy(flash);
- expandedTable(table).copy(flash,TABLE);
- firmware.image.copy(flash,SLOT_A);
- firmware.image.copy(flash,SLOT_B);
+ const {flash,version}=createStudioImage(table,packageFile);
  if(active!=='vendor')snapshot.flash.copy(flash,SETTINGS,SETTINGS,DESIGN);
  copyDesignStorage(snapshot.flash,flash,active);
  // An erased selector makes the bootloader select and validate the first available OTA image.
- return {flash,mac:snapshot.mac,version:firmware.version,kind:'studio'};
+ return {flash,mac:snapshot.mac,version,kind:'studio'};
 }
 
 function readMigrationSources(workspace, snapshot, original){

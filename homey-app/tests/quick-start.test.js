@@ -112,10 +112,10 @@ test('Quick Start keeps the four installation steps and the links for the curren
  const repositoryUrl='https://github.com/matiediep/buttonplus-studio-home-assistant';
  const marketplaceUrl='https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&amp;repository=buttonplus-studio-home-assistant&amp;category=integration';
  const labels={
-  nl:['Verbinden en reservekopie maken','gebundelde firmware','Firmware uploaden naar Button+-paneel','Nieuw apparaat','Bridge-knop','Toevoegen via link'],
-  en:['Connect and back up','bundled firmware','Upload firmware to Button+ panel','New device','press its button','Add from link'],
-  de:['Verbinden und sichern','mitgelieferte Firmware','Firmware auf das Button+-Panel laden','Neues Gerät','ihre Taste','Über Link hinzufügen'],
-  es:['Conectar y crear una copia','firmware incluido','Cargar firmware en el panel Button+','Nuevo dispositivo','pulsa su botón','Añadir mediante enlace'],
+  nl:['Verbinden en paneel controleren','gebundelde firmware','Firmware uploaden naar Button+-paneel','Nieuw apparaat','Bridge-knop','Toevoegen via link'],
+  en:['Connect and check panel','bundled firmware','Upload firmware to Button+ panel','New device','press its button','Add from link'],
+  de:['Verbinden und Panel prüfen','mitgelieferte Firmware','Firmware auf das Button+-Panel laden','Neues Gerät','ihre Taste','Über Link hinzufügen'],
+  es:['Conectar y comprobar el panel','firmware incluido','Cargar firmware en el panel Button+','Nuevo dispositivo','pulsa su botón','Añadir mediante enlace'],
  };
  for(const [language,[backup,bundled,upload,device,bridgeButton,addFromLink]] of Object.entries(labels)){
   const desktop=guide.view('desktop',language);

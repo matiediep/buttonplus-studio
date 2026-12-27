@@ -337,6 +337,98 @@ test('reinstall fails verification if the preserved previous Studio slot changes
  const session=prepare(usb,flash,'install',{package:signed(239)}),plan=authorize(usb,session,flash);const loader={writeFlash:async options=>{for(const f of options.fileArray)Buffer.from(f.data).copy(flash,f.address);flash[0xa00000]=1;},flashMd5sum:async(a,n)=>md5(flash.subarray(a,a+n)),readFlash:async(a,n)=>new Uint8Array(flash.subarray(a,a+n)),chip:{readMac:async()=>identity.mac}};
  await assert.rejects(writeAndVerify(loader,plan,()=>{}),/Previous Studio update slot/);assert.notEqual(usb.jobs.get(session.id).manifest.status,'written-and-verified');
 });
+/** Drive the native install path with a byte-addressable USB panel and the real installer. */
+async function installFixture(t,flash=vendor()){
+ const {createUsbSession}=await import('../src/usb-session.mjs');
+ const root=dir(t),usb=new UsbInstaller(root),reads=[],progress=[];
+ const loader={
+  chip:{CHIP_NAME:identity.chip,readMac:async()=>identity.mac},
+  getSecurityInfo:async()=>identity.security,detectFlashSize:async()=>identity.flashSize,
+  detectChip:async()=>{},runStub:async()=>{},changeBaud:async()=>{},
+  readFlash:async(address,size)=>{reads.push(size);return flash.subarray(address,address+size);},
+  readFullFlash:async size=>{reads.push(size);return flash;},
+  flashMd5sum:async(address,size)=>md5(flash.subarray(address,address+size)),
+  eraseFactoryFlash:async()=>flash.fill(0xff),
+  writeFlash:async({fileArray})=>{for(const f of fileArray)Buffer.from(f.data).copy(flash,f.address);},
+ };
+ const bridge={usbBusy:async()=>{},usbPrepare:p=>usb.prepare(p),
+  usbSelectFirmware:(id,selection)=>usb.selectFirmware(id,selection),
+  usbAuthorize:(id,info)=>usb.authorize(id,info),usbFinish:(id,result)=>usb.finish(id,result)};
+ const session=createUsbSession({bridge,requestPort:async()=>({}),createLoader:()=>loader,
+  createTransport:()=>({resetToApplication:async()=>{},disconnect:async()=>{}}),progress:text=>progress.push(text)});
+ const connect=()=>session.connect({mode:'install',deferFirmware:true});
+ return {root,usb,session,connect,reads,progress,flash,loader,bridge};
+}
+
+test('first vendor installation reads only four sectors, writes both slots and retains no flash backup',async t=>{
+ const f=await installFixture(t);
+ const prepared=await f.connect();
+ assert.equal(prepared.firstStudioInstall,true);
+ assert.equal(prepared.setupDefault,true);
+ assert.equal(prepared.backupSha256,undefined);
+ assert.deepEqual(f.reads,[4096,4096,4096,4096]);
+ assert.match(f.progress.at(-1),/without a backup/);
+ const originalAuthorize=f.bridge.usbAuthorize;
+ f.bridge.usbAuthorize=()=>({canceled:true});
+ assert.equal((await f.session.install({})).canceled,true);
+ assert.equal(layout(f.flash),'vendor');
+ f.bridge.usbAuthorize=originalAuthorize;
+ assert.equal((await f.session.install({})).success,true);
+ assert.equal(layout(f.flash),'studio-expanded');
+ assert.ok(f.usb.previouslyInstalled(identity.mac));
+ assert.deepEqual(fs.readdirSync(f.root,{recursive:true}).filter(name=>name.endsWith('.bin')),[]);
+ assert.equal(fs.existsSync(path.join(f.root,'usb-backups')),false);
+ for(const address of [0x10000,0x310000]){
+  const image=bundledFirmware().image;
+  assert.ok(f.flash.subarray(address,address+image.length).equals(image));
+ }
+ vendor().copy(f.flash);
+ assert.ok((await f.connect()).backupSha256);
+ await f.session.disconnect();
+});
+
+test('a signed legacy first installation preserves supplier regions without a full backup',async t=>{
+ const f=await installFixture(t);
+ f.usb.verify=verify;
+ await f.connect();
+ const authorize=f.bridge.usbAuthorize;
+ let plan;
+ f.bridge.usbAuthorize=(...args)=>{plan=authorize(...args);return plan;};
+ assert.equal((await f.session.install({package:signed(238)})).success,true);
+ assert.deepEqual(f.reads.slice(4,7),[0x200000,0x4000,0x200000]);
+ assert.equal(plan.protectedRegions.length,3);
+ assert.ok(!f.reads.includes(f.flash.length));
+ assert.equal(fs.existsSync(path.join(f.root,'usb-backups')),false);
+});
+
+test('first-install inspection refuses a bad read and blocks a change anywhere in flash',async t=>{
+ const f=await installFixture(t);
+ const checksum=f.loader.flashMd5sum;
+ f.loader.flashMd5sum=async()=> '0'.repeat(32);
+ await assert.rejects(f.connect(),/Read checksum/);
+ f.loader.flashMd5sum=checksum;
+ await f.connect();
+ f.flash[0x710000]=0;
+ await assert.rejects(f.session.install({}),/Panel flash changed/);
+ assert.equal(layout(f.flash),'vendor');
+});
+
+test('Studio, restored vendor layouts and unknown slots retain a verified full backup',async t=>{
+ for(const kind of ['studio','previous','unknown','table']){
+  const flash=kind==='studio'?studio():vendor();
+  if(kind==='previous')loadFiles().find(file=>file.address===0x210000).bytes.copy(flash,0x210000);
+  if(kind==='unknown')flash[0x810000]=1;
+  if(kind==='table')flash[0x8000]=0;
+  const f=await installFixture(t,flash);
+  const prepared=await f.connect();
+  assert.equal(f.reads.at(-1),flash.length);
+  assert.ok(fs.readFileSync(path.join(prepared.directory,'flash-full.bin')).equals(flash));
+  if(kind==='studio')assert.equal(prepared.reinstall,true);
+  if(kind==='unknown')assert.match((await f.session.install({})).selectionError,/unrecognized/);
+  await f.session.disconnect();
+ }
+});
+
 test('USB install writes both expanded slots and its saved vendor backup restores the complete flash',async t=>{
  const {writeAndVerify}=await import('../src/usb-transfer.mjs');
  const original=vendor(),flash=Buffer.from(original),usb=new UsbInstaller(dir(t)),bundled=bundledFirmware();

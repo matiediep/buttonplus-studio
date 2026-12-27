@@ -1,3 +1,4 @@
+import usbInstaller from './usb.cjs';
 import {isIPv4} from 'node:net';
 import {checkAbort} from './usb-read.mjs';
 import {writeAndVerify} from './usb-transfer.mjs';
@@ -43,6 +44,15 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
  }
  async function finish(op){if(active===op){try{await bridge.usbBusy(false);}finally{active=null;op.finish();}}else op.finish();}
  async function identity(op){const {loader}=connection;return {mac:await step(op,()=>loader.chip.readMac(loader)),security:await step(op,()=>loader.getSecurityInfo()),flashSize:await step(op,()=>loader.detectFlashSize()),chip:loader.chip.CHIP_NAME};}
+ /** Check each partial read against the device before using it for an installation decision. */
+ async function readRegion(op,address,size){
+  const loader=connection.loader;
+  const bytes=Buffer.from(await step(op,()=>loader.readFlash(address,size),120000));
+  const checksum=await step(op,()=>loader.flashMd5sum(address,size),150000);
+  if(bytes.length!==size||usbInstaller.md5(bytes)!==checksum.toLowerCase())throw new Error("Read checksum mismatch. Read the panel again.");
+  return bytes;
+ }
+ /** Inspect a first installation before falling back to the full backup for other operations. */
  async function connect(options={}){
   const op=begin('backup');
   try{
@@ -57,6 +67,16 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
     prepared=await step(op,()=>bridge.usbPrepare({...options,...info,flash:undefined,readMd5:undefined}));
     progress(translate('Panel ⟦0⟧ identified. Ready to write Studio ⟦1⟧ without a new backup.',{0:prepared.mac,1:prepared.version}));
     return prepared;
+   }
+   if(options.mode==='install'&&options.deferFirmware===true){
+    progress(translate('Checking the USB connection and panel…'));
+    prepared=await step(op,()=>bridge.usbPrepare({...options,...info,flash:undefined,readMd5:undefined,
+     readRegion:(address,size)=>readRegion(op,address,size),
+     checksum:(address,size)=>step(op,()=>loader.flashMd5sum(address,size),150000)}),300000);
+    if(prepared){
+     progress(translate('First installation without a backup. Choose the firmware to install.'));
+     return prepared;
+    }
    }
    const flash=new Uint8Array(0x1000000);let lastPercent=-1;
    const report=(offset,n)=>{const percent=Math.floor((offset+n)/flash.length*100);if(percent!==lastPercent){lastPercent=percent;progress(translate('USB backup · ⟦0⟧% · panel screen paused · safe to cancel',{0:percent}));}};
@@ -98,7 +118,8 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
    await bridge.usbBusy(true);
    progress(translate("Preparing firmware upload…"));
    if(session.awaitingFirmware){
-    try{session=await step(op,()=>bridge.usbSelectFirmware(session.id,{package:selection?.package,sourceId:selection?.sourceId}));}
+    try{session=await step(op,()=>bridge.usbSelectFirmware(session.id,{package:selection?.package,sourceId:selection?.sourceId,
+     readRegion:(address,size)=>readRegion(op,address,size)}),300000);}
     catch(error){return {selectionError:error.message};}
    }
    progress(translate("Checking the USB connection and panel…"));

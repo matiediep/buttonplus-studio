@@ -12,7 +12,7 @@ globalThis.StudioQuickStart=(()=>{
    download:['Open de USB-wizard','Installeer en open Button+ Studio Desktop op de computer die via USB is aangesloten.'],
    firmware:['Open de USB-wizard','Ga naar <strong>Panelen → Paneel toevoegen → Installeren via USB…</strong>. De wizard <strong>Button+ Studio installeren via USB</strong> opent.'],
    controller:'Kies <strong>{controller}</strong>. Volg zo nodig de stappen om verbinding te maken.',
-   install:['Installeer Button+ Studio','Klik op <strong>Verbinden en reservekopie maken</strong>. Laat de gebundelde firmware geselecteerd. Vul je 2,4GHz-wifigegevens in voor het netwerk van je controller. Laat koppelen aangevinkt. Klik op <strong>Firmware uploaden naar Button+-paneel</strong>, bevestig en laat USB aangesloten tot de wizard klaar is.'],
+   install:['Installeer Button+ Studio','Klik op <strong>Verbinden en paneel controleren</strong>. Laat de gebundelde firmware geselecteerd. Vul je 2,4GHz-wifigegevens in voor het netwerk van je controller. Laat koppelen aangevinkt. Klik op <strong>Firmware uploaden naar Button+-paneel</strong>, bevestig en laat USB aangesloten tot de wizard klaar is.'],
    finishTitle:'Open je paneel',
    finish:{
     desktop:'Kies zo nodig je woonplaats of ga verder zonder weer. Wacht tot het startontwerp actief is en open je paneel onder <strong>Panelen</strong>.',
@@ -34,7 +34,7 @@ globalThis.StudioQuickStart=(()=>{
    download:['Open the USB wizard','Install and open Button+ Studio Desktop on the computer connected by USB.'],
    firmware:['Open the USB wizard','Go to <strong>Panels → Add panel → Install via USB…</strong>. The <strong>Install Button+ Studio via USB</strong> wizard opens.'],
    controller:'Choose <strong>{controller}</strong>. Follow the connection steps if prompted.',
-   install:['Install Button+ Studio','Click <strong>Connect and back up</strong>. Leave the bundled firmware selected. Enter the 2.4 GHz Wi-Fi details for your controller’s network. Keep pairing checked. Click <strong>Upload firmware to Button+ panel</strong>, confirm and leave USB connected until the wizard finishes.'],
+   install:['Install Button+ Studio','Click <strong>Connect and check panel</strong>. Leave the bundled firmware selected. Enter the 2.4 GHz Wi-Fi details for your controller’s network. Keep pairing checked. Click <strong>Upload firmware to Button+ panel</strong>, confirm and leave USB connected until the wizard finishes.'],
    finishTitle:'Open your panel',
    finish:{
     desktop:'Choose your town if prompted or continue without weather. Wait for the starter layout to become active, then open your panel under <strong>Panels</strong>.',
@@ -56,7 +56,7 @@ globalThis.StudioQuickStart=(()=>{
    download:['USB-Assistenten öffnen','Installiere und öffne Button+ Studio Desktop auf dem per USB verbundenen Computer.'],
    firmware:['USB-Assistenten öffnen','Wähle <strong>Panels → Panel hinzufügen → Über USB installieren…</strong>. Der Assistent <strong>Button+ Studio über USB installieren</strong> öffnet sich.'],
    controller:'Wähle <strong>{controller}</strong>. Folge bei Bedarf den Schritten zum Verbinden.',
-   install:['Button+ Studio installieren','Klicke auf <strong>Verbinden und sichern</strong>. Lass die mitgelieferte Firmware ausgewählt. Gib die 2,4-GHz-WLAN-Daten für das Netzwerk deiner Steuerung ein. Lass die Kopplung aktiviert. Klicke auf <strong>Firmware auf das Button+-Panel laden</strong>, bestätige und lass USB bis zum Abschluss angeschlossen.'],
+   install:['Button+ Studio installieren','Klicke auf <strong>Verbinden und Panel prüfen</strong>. Lass die mitgelieferte Firmware ausgewählt. Gib die 2,4-GHz-WLAN-Daten für das Netzwerk deiner Steuerung ein. Lass die Kopplung aktiviert. Klicke auf <strong>Firmware auf das Button+-Panel laden</strong>, bestätige und lass USB bis zum Abschluss angeschlossen.'],
    finishTitle:'Panel öffnen',
    finish:{
     desktop:'Wähle bei Bedarf deinen Wohnort oder fahre ohne Wetter fort. Warte, bis das Startlayout aktiv ist, und öffne dein Panel unter <strong>Panels</strong>.',
@@ -78,7 +78,7 @@ globalThis.StudioQuickStart=(()=>{
    download:['Abre el asistente USB','Instala y abre Button+ Studio Desktop en el ordenador conectado por USB.'],
    firmware:['Abre el asistente USB','Ve a <strong>Paneles → Añadir panel → Instalar por USB…</strong>. Se abre el asistente <strong>Instalar Button+ Studio por USB</strong>.'],
    controller:'Elige <strong>{controller}</strong>. Sigue los pasos para conectar si es necesario.',
-   install:['Instala Button+ Studio','Pulsa <strong>Conectar y crear una copia</strong>. Mantén seleccionado el firmware incluido. Introduce los datos del Wi-Fi de 2,4 GHz de la red de tu controlador. Deja activada la vinculación. Pulsa <strong>Cargar firmware en el panel Button+</strong>, confirma y deja el USB conectado hasta que termine el asistente.'],
+   install:['Instala Button+ Studio','Pulsa <strong>Conectar y comprobar el panel</strong>. Mantén seleccionado el firmware incluido. Introduce los datos del Wi-Fi de 2,4 GHz de la red de tu controlador. Deja activada la vinculación. Pulsa <strong>Cargar firmware en el panel Button+</strong>, confirma y deja el USB conectado hasta que termine el asistente.'],
    finishTitle:'Abre tu panel',
    finish:{
     desktop:'Si se solicita, elige tu localidad o continúa sin información meteorológica. Cuando se active el diseño inicial, abre el panel en <strong>Paneles</strong>.',

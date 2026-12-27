@@ -25,9 +25,14 @@ function loadFiles(){
  return files.map(([name,address])=>{const bytes=fs.readFileSync(path.join(bundle,'bins',name));const maximum={'bootloader.bin':0x8000,'partitions.bin':0x1000,'studio-app1.bin':SLOT,'otadata-app1.bin':0x2000}[name];requireThat(bytes.length>0&&bytes.length<=maximum,"Firmware exceeds the allowed write region.");requireThat(sha(bytes)===hashes.get(name),"USB firmware package is corrupt.");return file(name,address,bytes);});
 }
 function file(name,address,bytes){return {name,address,bytes:Buffer.from(bytes),sha256:sha(bytes),md5:md5(bytes)};}
+/** Validate the table in a complete snapshot. */
 function layout(flash){
  requireThat(flash.length===FLASH,"A full 16 MiB backup is required.");
- const expected=loadFiles().find(f=>f.name==='partitions.bin').bytes,table=flash.subarray(0x8000,0x9000);
+ return partitionLayout(flash.subarray(0x8000,0x9000));
+}
+/** Apply the same partition checks to a short USB read and a full backup. */
+function partitionLayout(table){
+ const expected=loadFiles().find(f=>f.name==='partitions.bin').bytes;
  try {
   require('./usb-layout-migration.cjs').expandedTable(table);
   return 'studio-expanded';
@@ -62,7 +67,11 @@ function validateBackup(flash){
  requireThat(flash[0]===0xe9&&flash[APP0]===0xe9,"Original bootloader or app missing.");
  inspectUpdateSlot(flash);return loadFiles();
 }
-function protectedRegions(flash){return [{name:"Vendor app app0",address:APP0,size:SLOT},{name:"Vendor settings",address:0x410000,size:0x4000},{name:"Vendor data",address:0x414000,size:SLOT}].map(region=>({...region,sha256:sha(flash.subarray(region.address,region.address+region.size))}));}
+const vendorRegions=[{name:"Vendor app app0",address:APP0,size:SLOT},{name:"Vendor settings",address:0x410000,size:0x4000},{name:"Vendor data",address:0x414000,size:SLOT}];
+/** Record the supplier regions protected by older Studio firmware. */
+function protectedRegions(flash){
+ return vendorRegions.map(region=>({...region,sha256:sha(flash.subarray(region.address,region.address+region.size))}));
+}
 function readBootSelection(flash,expanded=false){
  const count=expanded?2:3;
  const candidates=SELECTORS.flatMap(address=>{
@@ -175,20 +184,47 @@ class UsbInstaller {
   for(const directory of candidates){try{return this.readOriginal(directory,mac);}catch{}}
   throw Object.assign(new Error("Select this panel’s original vendor backup. A Studio backup cannot replace it."),{code:'ORIGINAL_BACKUP_REQUIRED'});
  }
+ /** Count verified installations with or without a backup, including later factory restores. */
  previouslyInstalled(mac){
-  const backups=path.join(this.directory,'usb-backups');
   const prefix=mac.replaceAll(':','')+'-';
   let latest;
-  for(const name of fs.readdirSync(backups).filter(name=>name.startsWith(prefix))){
-   try{
-    const previous=JSON.parse(fs.readFileSync(path.join(backups,name,'manifest.json'),'utf8'));
-    const changesInstallation=['install','update'].includes(previous.mode)||previous.mode==='vendor'&&previous.factoryMd5||previous.mode==='snapshot';
-    if(previous.mac===mac&&changesInstallation&&previous.status==='written-and-verified'&&
-       (!latest||previous.finishedAt>=latest.finishedAt))latest=previous;
-   }catch{}
+  for(const folder of ['usb-backups','usb-installs']){
+   const backups=path.join(this.directory,folder);
+   if(!fs.existsSync(backups))continue;
+   for(const name of fs.readdirSync(backups).filter(name=>name.startsWith(prefix))){
+    try{
+     const previous=JSON.parse(fs.readFileSync(path.join(backups,name,'manifest.json'),'utf8'));
+     const changesInstallation=['install','update'].includes(previous.mode)||previous.mode==='vendor'&&previous.factoryMd5||previous.mode==='snapshot';
+     if(previous.mac===mac&&changesInstallation&&previous.status==='written-and-verified'&&
+        (!latest||previous.finishedAt>=latest.finishedAt))latest=previous;
+    }catch{}
+   }
   }
   return Boolean(latest&&latest.mode!=='vendor'&&(latest.mode!=='snapshot'||latest.snapshotKind==='studio'));
  }
+ /** A short, verified read is sufficient only for a first install on an original V2 layout. */
+ async #inspectFirstInstall({mac,security,readRegion,checksum}){
+  mac=mac.toLowerCase();
+  if(this.previouslyInstalled(mac))return null;
+  const table=await readRegion(0x8000,SECTOR);
+  try{if(partitionLayout(table)!=='vendor')return null;}catch{return null;}
+  for(const address of [0,APP0,APP1]){
+   const header=await readRegion(address,SECTOR);
+   if(address!==APP1&&header[0]!==0xe9)return null;
+   if(header.subarray(80,112).toString().split('\0')[0]==='buttonplus-native')return null;
+  }
+  // An old Studio slot or unrecognized data requires the normal backup and inspection path.
+  if(await checksum(APP2,SLOT)!==md5(Buffer.alloc(SLOT,0xff)))return null;
+  const readMd5=await checksum(0,FLASH);
+  requireThat(/^[a-f0-9]{32}$/.test(readMd5),"Read checksum mismatch. Read the panel again.");
+  const id=randomBytes(12).toString('hex');
+  const directory=path.join(this.directory,'usb-installs',mac.replaceAll(':','')+'-'+Date.now()+'-'+id);
+  const manifest={id,mac,security,mode:'install',layout:'vendor',readMd5,createdAt:new Date().toISOString(),
+   status:'awaiting-firmware',firstInstallWithoutBackup:true,forced:false,resetData:false};
+  this.jobs.set(id,{id,directory,manifest,bins:[],protectedRegions:[],eraseRegions:[]});
+  return {id,mac,mode:'install',firstStudioInstall:true,setupDefault:true,awaitingFirmware:true};
+ }
+ /** Prepare a verified installation or retain the existing backup and recovery path. */
  prepare(payload){
   checkSecurity(payload);const mode=payload.mode||'install';requireThat(['install','update','restore','vendor','snapshot'].includes(mode),"Invalid USB operation.");
   const forced=payload.force===true;
@@ -198,6 +234,7 @@ class UsbInstaller {
   const resetData=payload.resetData===true;
   requireThat(!resetData||forced,"Erasing panel data requires forced USB recovery.");
   if(payload.expectedMac)requireThat(payload.mac.toLowerCase()===payload.expectedMac.toLowerCase(),"The connected USB panel is not the selected panel.");
+  if(mode==='install'&&deferFirmware&&typeof payload.readRegion==='function')return this.#inspectFirstInstall(payload);
   const flash=forced?null:Buffer.from(payload.flash);requireThat(forced||flash.length===FLASH,"Flash read is incomplete.");
   const id=randomBytes(12).toString('hex'),directory=path.join(this.directory,'usb-backups',payload.mac.replace(/:/g,'').toLowerCase()+'-'+Date.now()+'-'+id);
   fs.mkdirSync(directory,{recursive:true,mode:0o700});
@@ -230,16 +267,32 @@ class UsbInstaller {
    if(mode==='restore'&&error.code==='ORIGINAL_BACKUP_REQUIRED'){this.jobs.set(id,job);return {id,directory,mac:manifest.mac,mode,layout:manifest.layout,backupOnly:true,error:error.message,backupSha256:manifest.backupSha256};}
    throw new Error(error.message+(flash?' The current flash is saved in '+directory:''));}
  }
+ /** Hash only the regions that a legacy, non-erasing firmware install must preserve. */
+ async #legacyFirstInstall(job,selection,selected){
+  for(const region of vendorRegions){
+   const bytes=await selection.readRegion(region.address,region.size);
+   job.protectedRegions.push({...region,sha256:sha(bytes)});
+  }
+  return this.plan(job,null,{selected});
+ }
+ /** Bind the signed firmware to the original inspection, including after a cancelled confirmation. */
  selectFirmware(id,selection={}){
   const current=this.jobs.get(id);
-  const backup=current?.manifest.status==='backup-saved'?current.backup:current;
+  const backup=['backup-saved','inspected'].includes(current?.manifest.status)?current.backup:current;
   requireThat(backup?.manifest.status==='awaiting-firmware',"Create a fresh USB backup first.");
   requireThat(!backup.manifest.requirePackage||selection.package?.length,"Choose a signed .bpf package first.");
+  if(backup.manifest.firstInstallWithoutBackup){
+   const selected=selection.package?this.verify(Buffer.from(selection.package)):bundledFirmware();
+   const job={...backup,backup,manifest:{...backup.manifest,status:'inspected'},protectedRegions:[]};
+   if(selected.build<241)return this.#legacyFirstInstall(job,selection,selected);
+   return this.plan(job,null,{selected});
+  }
   const flash=fs.readFileSync(path.join(backup.directory,'flash-full.bin'));
   requireThat(sha(flash)===backup.manifest.backupSha256,"Backup changed.");
   const job={...backup,backup,manifest:{...backup.manifest,status:'backup-saved'},protectedRegions:[...backup.protectedRegions]};
   return this.plan(job,flash,{package:selection.package,sourceId:selection.sourceId??backup.sourceId});
  }
+ /** Build the write plan only from verified firmware and an inspected or backed-up device. */
  plan(job,flash,payload){
    const {id,directory,manifest}=job;
    const {forced,resetData,mode}=manifest;
@@ -270,13 +323,17 @@ class UsbInstaller {
     job.bins=SNAPSHOT_REGIONS.map(([address,size])=>file('flash-full.bin',address,source.flash.subarray(address,address+size)));
     job.protectedRegions=[];
    }else if(mode==='install'){
-    const selected=payload.package?this.verify(Buffer.from(payload.package)):bundledFirmware();
-    job.bins=validateBackup(flash);manifest.layout='vendor';original={directory,flash,mac:manifest.mac,backupSha256:manifest.backupSha256};
-    const previous=inspectUpdateSlot(flash);
+    const selected=manifest.firstInstallWithoutBackup?payload.selected:
+     payload.package?this.verify(Buffer.from(payload.package)):bundledFirmware();
+    job.bins=flash?validateBackup(flash):bundled;
+    manifest.layout='vendor';
+    if(flash)original={directory,flash,mac:manifest.mac,backupSha256:manifest.backupSha256};
+    const previous=flash&&inspectUpdateSlot(flash);
     if(selected.build>=241){
      const {prepareStudioImage}=require('./usb-layout-migration.cjs');
      const table=fs.readFileSync(path.join(__dirname,'../vendor/upgrade-firmware/partitions-studio.bin'));
-     const image=prepareStudioImage(original,original,table,selected.file);
+     const image=original?prepareStudioImage(original,original,table,selected.file):
+      require('./usb-studio-image.cjs')(table,selected.file);
      manifest.layout='studio-expanded';
      manifest.snapshotMd5=md5(image.flash);
      job.bins=SNAPSHOT_REGIONS.map(([address,size])=>file('flash-full.bin',address,image.flash.subarray(address,address+size)));
@@ -353,12 +410,13 @@ class UsbInstaller {
   const restore=path.join(original.directory,'herstel');fs.mkdirSync(restore,{recursive:true,mode:0o700});const selector=loadFiles().find(f=>f.name==='otadata-app1.bin').bytes,flash=original.flash;
   for(const [name,bytes]of [['originele-bootloader.bin',flash.subarray(0,0x8000)],['originele-partitions.bin',flash.subarray(0x8000,0x9000)],['originele-otadata.bin',flash.subarray(0xa000,0xc000)],['start-originele-app0.bin',Buffer.concat([selector.subarray(0,0x1000),Buffer.alloc(0x1000,0xff)])]])fs.writeFileSync(path.join(restore,name),bytes,{mode:0o600});
  }
+ /** Recheck the panel, its full flash checksum and any backup before authorizing writes. */
  authorize(id,identity){
   const job=this.jobs.get(id);requireThat(job,"Create a fresh USB backup first.");checkSecurity(identity);
   requireThat(identity.mac.toLowerCase()===job.manifest.mac,"Different panel connected. Create a new backup.");
-  requireThat(job.manifest.status===(job.manifest.forced?'force-prepared':'backup-saved'),"Session already used. Read the panel again.");
+  requireThat(job.manifest.status===(job.manifest.forced?'force-prepared':job.manifest.firstInstallWithoutBackup?'inspected':'backup-saved'),"Session already used. Read the panel again.");
   if(!job.manifest.forced){
-   requireThat(sha(fs.readFileSync(path.join(job.directory,'flash-full.bin')))===job.manifest.backupSha256,"Backup changed.");
+   if(!job.manifest.firstInstallWithoutBackup)requireThat(sha(fs.readFileSync(path.join(job.directory,'flash-full.bin')))===job.manifest.backupSha256,"Backup changed.");
    requireThat(identity.currentMd5?.toLowerCase()===job.manifest.readMd5.toLowerCase(),"Panel flash changed. Read the panel again.");
   }
   if(job.original)this.readOriginal(job.original.directory,job.manifest.mac);
@@ -382,6 +440,9 @@ class UsbInstaller {
   }
   job.manifest.status=result.success?'written-and-verified':'failed';job.manifest.error=result.error;job.manifest.finishedAt=new Date().toISOString();this.record(job);return {directory:job.directory};
  }
- record(job){fs.writeFileSync(path.join(job.directory,'manifest.json'),JSON.stringify(job.manifest,null,2),{mode:0o600});}
+ /** Keep the installation receipt separate from selectable USB backups. */
+ record(job){
+  if(job.manifest.firstInstallWithoutBackup)fs.mkdirSync(job.directory,{recursive:true,mode:0o700});
+  fs.writeFileSync(path.join(job.directory,'manifest.json'),JSON.stringify(job.manifest,null,2),{mode:0o600});}
 }
 module.exports={SNAPSHOT_REGIONS,UsbInstaller,checkSecurity,validateBackup,inspectUpdateSlot,loadFiles,sha,md5,layout};

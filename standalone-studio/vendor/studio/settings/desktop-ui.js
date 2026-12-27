@@ -84,8 +84,9 @@ studioPoll(async()=>{
 // Physical panel onboarding: read-only discovery, explicit broker transfer, then USB migration.
 let desktopNetworks=[],desktopNetwork='',desktopCandidates=[],desktopScanId='',desktopScanTimer,desktopPairBusy=false;
 const desktopPairingInstruction = () => `<p class="panel-pairing-instruction"><strong>${studioT("Press CONFIG twice briefly on the panel.")}</strong><br>${esc(studioT('Het paneel toont een installatiecode van vijf tekens.'))}</p>`;
+/** Explain when the installer takes a backup. */
 function desktopUsbTransitionSummary(){
- const note=studioT("Studio makes a full backup of the panel before installation.");
+ const note=studioT("Studio skips the backup only for a first installation from the original Button+ firmware.");
  return `<p><strong>${studioT("Install Button+ Studio firmware using a USB data cable.")}</strong><br><small>${esc(note)}</small></p>`;
 }
 async function openDesktopPairing(){

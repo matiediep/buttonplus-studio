@@ -133,7 +133,7 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
    <p role="alert" hidden></p>
  </div>
  <p id="desktop-usb-backup-location" hidden></p>
- <div class="backup-actions"><button type="button" class="primary" data-action="firmware-usb-prepare">${studioT("Connect and back up")}</button>
+ <div class="backup-actions"><button type="button" class="primary" data-action="firmware-usb-prepare">${studioT(mode==='install'?"Connect and check panel":"Connect and back up")}</button>
  <button type="button" data-action="firmware-usb-cancel" disabled>${studioT("Cancel read")}</button></div>
  <div id="desktop-usb-firmware-step" hidden>${desktopFirmwareSource('desktop-usb-package')}</div>
  <fieldset id="desktop-usb-setup" hidden>
@@ -166,7 +166,7 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
    ${controller?`<p class="configuration-hint">${studioT("For manual pairing or repair, press CONFIG twice and continue in ⟦0⟧.", {0:controller})}</p>`:''}
  </fieldset>`}
  <button type="button" class="primary" data-action="firmware-usb-write" ${manualUpdate?'':'hidden '}disabled>${studioT("Upload firmware to Button+ panel")}</button>`,
- `<p id="desktop-usb-progress" class="desktop-usb-footer-status" role="status">${manualUpdate?'':studioT("Ready to identify the panel and create a backup.")}</p>
+ `<p id="desktop-usb-progress" class="desktop-usb-footer-status" role="status">${manualUpdate?'':studioT(mode==='install'?"Connect your Button+ panel with a USB data cable.":"Ready to identify the panel and create a backup.")}</p>
  <button type="button" data-action="close">${studioT("Close")}</button>${target==='home-assistant'?`<button type="button" class="primary" data-action="firmware-usb-open-ha" hidden>${studioT("Open Home Assistant")}</button>`:''}`);
  // Show any permission problem before the user connects a panel. Reuse the startup scan.
  if(!manualUpdate){
@@ -378,8 +378,8 @@ document.addEventListener('click',async event=>{
    write.hidden=desktopUsbSession.backupOnly===true;
    write.disabled=desktopUsbSession.backupOnly===true;
    const location=$('#desktop-usb-backup-location');
-   location.textContent=studioT("Backup saved to ⟦0⟧", {0:desktopUsbSession.directory});
-   location.hidden=false;
+   location.hidden=!desktopUsbSession.backupSha256;
+   if(!location.hidden)location.textContent=studioT("Backup saved to ⟦0⟧", {0:desktopUsbSession.directory});
    setDesktopUsbFirmwareDisabled(false);
    $('#desktop-usb-package-source')?.focus();
   }

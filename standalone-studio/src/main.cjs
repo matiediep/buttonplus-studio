@@ -287,6 +287,7 @@ else {
     });
     function setUsbBusy(value){if(value===true&&runtime.operationBusy)throw new Error("Wait for the network or panel operation to finish.");usbBusy=value===true;runtime.usbBusy=usbBusy;if(!usbBusy)for(const id of Object.keys(runtime.data.hardware.panels))runtime.panels.verifyUsbBoot(id).catch(error=>runtime.log(error.message));}
     function reportUsbProgress(message){editorView?.webContents.send('studio:usb-progress',message);}
+    /** Explain the actual write plan and recovery options before authorizing a USB write. */
     async function authorizeUsb(id,identity){
       const job=usb.jobs.get(id);if(!job)throw new Error("Create a backup first.");
       if(job.manifest.mode==='snapshot'||job.manifest.mode==='restore'&&job.manifest.snapshotMd5){
@@ -317,7 +318,9 @@ else {
       const detail=[
         translate("Target: ⟦0⟧",{0:job.manifest.version}),
         ...(job.manifest.downgrade?[translate("Downgrade selected. Check design compatibility before continuing.")]:[]),
-        changes,protection,'',translate("Keep USB connected until verification finishes."),
+        changes,protection,
+        ...(job.manifest.firstInstallWithoutBackup?[translate("No backup will be made. You can reinstall official Button+ firmware with factory settings, but cannot restore your previous settings.")]:[]),
+        '',translate("Keep USB connected until verification finishes."),
       ].join('\n');
       reportUsbProgress(translate("Waiting for confirmation to upload via USB…"));
       const message=job.manifest.reinstall?translate("Button+ Studio firmware is already installed. Reinstall it on this panel?"):translate("⟦0⟧ on ⟦1⟧?",{0:description,1:job.manifest.mac});
