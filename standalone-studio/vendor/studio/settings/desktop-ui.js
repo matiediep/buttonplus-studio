@@ -456,6 +456,9 @@ firmwareConfigurationView=function(){return `<div class="configuration-section-h
 
 const desktopAvailabilityView=panelAvailabilityView;
 panelAvailabilityView=function(){
+ // A lost controller connection affects all its panels. Pairing again cannot repair it.
+ if(configuration?.homeyConnection?.connected===false&&state.panels.length)
+  return `<div class="panel-availability"><section class="panel-not-found" role="alert"><div><strong>${studioT('Homey reageert niet.')}</strong><p>${studioT("Your panels and designs are saved. Studio will check the connection again automatically.")}</p></div></section></div>`;
  if(configuration?.homeyConnection)return desktopAvailabilityView();
  const absent=state.panels.filter(p=>!p.demo&&(panelPresence(p.id).missing||panelPresence(p.id).available===false));
  return absent.length?`<div class="panel-availability">${absent.map(p=>`<section class="panel-not-found"><strong>${esc(p.name)} · ${studioT(panelPresence(p.id).missing?"Not paired locally":"Panel offline")}</strong><p>${studioT("Check the network. For a Homey panel, choose Connect to Homey.")}</p>${panelPresence(p.id).missing?`<button class="danger" data-action="remove-missing-panel" data-value="${esc(p.id)}">${studioT("Remove locally")}</button>`:panelReconnectButton(p.id)}</section>`).join('')}</div>`:'';

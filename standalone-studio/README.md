@@ -26,6 +26,8 @@ Desktop checks the saved interface at startup and every 15 seconds. If the addre
 
 Desktop uses the same status area for Homey, Home Assistant and Philips Hue. Blue shows instructions or progress, red explains how to retry and green confirms the connection. Select the service in the sidebar to return after closing a dialog. During panel setup, **Back** returns to the selected panel while the dialog remains open.
 
+If Desktop loses contact with Homey, the saved Homey panels remain editable and their cards show **Panel unreachable**. Desktop checks again automatically and reads fresh panel information before restoring availability, even when the design has not changed.
+
 For Homey, [install Button+ Studio](../Docs/INSTALLATIE.md#install-on-homey) and open **Configuration → Connections → Homey → Create connection code** in the Homey edition. Paste the entire code into Desktop. It works once and expires after five minutes. Closing the window clears the field. If Homey already received the code, check the sidebar before creating another one. A late reply does not reopen panel setup. Choose **Homey → Set up a panel in Homey** to continue if needed.
 
 For Philips Hue, use the same local network as your Bridge. Select it or enter its private IPv4 address. Press the physical button when the blue rings appear. After about 20 seconds, Desktop reminds you to check the selected Bridge if it still reports that it is waiting. Closing stops further attempts. A registration in flight can finish and update the sidebar. If a saved Bridge is offline, check the address and network and retry before considering **Forget Bridge**.

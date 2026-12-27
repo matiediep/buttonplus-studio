@@ -412,6 +412,14 @@ document.addEventListener('click',async event=>{
 
  }catch(error){toast(studioError(error.message));}
 },true);
+const homeyPanelPresence=panelPresence;
+/** A cached Homey design remains editable, but cannot confirm a live panel. */
+panelPresence=function(id){
+ const panel=homeyPanelPresence(id);
+ return configuration?.homeyConnection?.connected===false
+  ?{...panel,missing:false,available:false,publishing:false}:panel;
+};
+
 let controllerPolling=false;
 studioPoll(async()=>{
  if(!homeyReady||!isHomeyController()||!studioVisible()||studioOpening||controllerPolling||homeySetupBusy)return;controllerPolling=true;
@@ -421,6 +429,12 @@ studioPoll(async()=>{
   if(await refreshControllerValues()===false)return;
   const remote=await api('GET','/studio/status');
   if(!studioVisible()||configuration?.homeyConnection!==current||homeySetupBusy)return;
+  // The design revision need not change while Homey is out of reach.
+  if(!previous.connected){
+   const latest=await api('GET','/studio/configuration');
+   if(!studioVisible()||configuration?.homeyConnection!==current||homeySetupBusy)return;
+   configuration.panels=latest.panels;
+  }
   current.connected=true;
   homeySetupConflict=remote.syncRevision!==controllerRevision;
   if(homeySetupConflict&&!editor&&!$('#modal').open&&designRevision===lastSavedRevision){
@@ -433,7 +447,10 @@ studioPoll(async()=>{
   controllerPolling=false;
   if(configuration?.homeyConnection===current){
    updateControllerConnection('homey',previous);
-   if(previous.connected!==current.connected&&view==='configuration'&&configurationSection==='manage')render();
+   if(previous.connected!==current.connected){
+    if(view==='panels'||view==='configuration'&&configurationSection==='manage')render();
+    else if(view==='config')updatePublicationControls();
+   }
   }
  }
 },5000);

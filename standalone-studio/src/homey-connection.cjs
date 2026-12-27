@@ -90,7 +90,13 @@ class HomeyConnection {
      await wait(1000);
     }
    }
-  }catch(error){this.status={connected:false,error:error.message};throw error;}
+  }catch(error){
+   // Translate transport deadlines after retries, before Electron serializes the error.
+   if(error.name==='AbortError'||['request-timeout','body-timeout'].includes(error.type))
+    error=new Error('Homey reageert niet.',{cause:error});
+   this.status={connected:false,error:error.message};
+   throw error;
+  }
  }
  /** Read the Studio version with the existing Desktop grant, independent of editor health. */
  readAppVersion(){

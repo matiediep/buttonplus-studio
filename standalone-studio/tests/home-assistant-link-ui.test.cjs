@@ -27,7 +27,7 @@ function connectionDialog({pendingEdits = false, save, linkError, homeyLink, not
  const actions = [];
  const context = vm.createContext({
   controllerConnections: {homey: {}, 'home-assistant': {}},
-  controllerEditor: {}, configuration: {}, buttonActionModes: [], editor: {},
+  controllerEditor: {}, panelPresence() {}, configuration: {}, buttonActionModes: [], editor: {},
   document: {addEventListener: (event, handler) => handlers.push(handler)},
   $: selector => elements[selector],
   designRevision: pendingEdits ? 1 : 0, lastSavedRevision: 0,

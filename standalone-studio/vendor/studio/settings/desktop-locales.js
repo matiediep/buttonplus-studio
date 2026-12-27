@@ -2,6 +2,7 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Your panels and designs are saved. Studio will check the connection again automatically.": {"nl":"Je panelen en ontwerpen blijven bewaard. Studio controleert de verbinding automatisch opnieuw.","fr":"Vos panneaux et vos créations restent enregistrés. Studio vérifiera à nouveau la connexion automatiquement.","de":"Deine Panels und Entwürfe bleiben gespeichert. Studio prüft die Verbindung automatisch erneut.","es":"Tus paneles y diseños se conservan. Studio volverá a comprobar la conexión automáticamente."},
   "Try the editor": {"nl": "Probeer de editor", "fr": "Essayer l’éditeur", "de": "Editor ausprobieren", "es": "Probar el editor"},
   "Design and compile on a demo panel first.": {"nl": "Maak en compileer eerst een ontwerp op een demopaneel.", "fr": "Commencez par créer et compiler une conception sur un panneau de démonstration.", "de": "Erstelle und kompiliere zuerst ein Design auf einem Demo-Panel.", "es": "Primero crea y compila un diseño en un panel de demostración."},
   "Studio firmware": {"nl": "Studio-firmware", "fr": "Micrologiciel Studio", "de": "Studio-Firmware", "es": "Firmware de Studio"},
