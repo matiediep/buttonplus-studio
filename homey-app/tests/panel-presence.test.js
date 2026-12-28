@@ -217,7 +217,7 @@ for(const desktop of [false,true])test('Homey trash shows instructions and a saf
  await context.configurationAction('remove-panel','p');
  assert.deepEqual(dialog.slice(0,2),['Paneel verwijderen in Homey','Kitchen']);
  assert.match(dialog[2],/Apparaat verwijderen/);
- assert.match(dialog[3],/href="https:\/\/my\.homey\.app\/"/);
+ assert.match(dialog[3],/<a class="primary" href="https:\/\/my\.homey\.app\/"/);
  assert.doesNotMatch(dialog[3],/confirm-remove-panel|data-detach-homey/);
  vm.runInContext('configuration.panels[0].missing=true',context);
  await context.configurationAction('remove-missing-panel','p');

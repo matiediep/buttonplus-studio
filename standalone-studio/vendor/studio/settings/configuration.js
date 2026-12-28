@@ -1518,7 +1518,7 @@ case'remove-missing-panel':{
    `<p data-homey-removal="${esc(p.id)}">${studioT('Open in Homey de juiste woning en ga naar Apparaten. Open de instellingen van dit paneel en kies Apparaat verwijderen.')}</p>
     <p>${studioT('Studio verwijdert daarna automatisch het paneel en de opgeslagen indeling. Dit is definitief. Flows die het paneel gebruiken kunnen stoppen met werken.')}</p>`,
    `<button type="button" data-action="close" autofocus>${studioT('Sluiten')}</button>
-    <a href="https://my.homey.app/" target="_blank" rel="noopener noreferrer" data-action="close">${studioT('Homey openen')}</a>`);
+    <a class="primary" href="https://my.homey.app/" target="_blank" rel="noopener noreferrer" data-action="close">${studioT('Homey openen')}</a>`);
   return true;
  }
  panelRemovalDialog(p,'');
