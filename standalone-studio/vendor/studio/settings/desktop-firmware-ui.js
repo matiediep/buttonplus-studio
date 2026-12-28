@@ -104,7 +104,7 @@ async function startDesktopUsbChoice(target,candidate,grid,address){
   else if(target==='hue')await desktopHueDialog('desktop-hue',address);
   else{
    showHomeAssistantConnection(assistant);
-   if(address)$('#controller-ha-url').value=address;
+   if(address)markHomeAssistantFound($('#controller-ha-url'),address);
   }
 }
 

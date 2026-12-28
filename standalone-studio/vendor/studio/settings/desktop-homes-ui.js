@@ -163,7 +163,7 @@ const DesktopHomesUI=(()=>{
   if(origin!==desktopPlatformOrigin||origin&&!origin.dialog.open)return;
   if(action==='pair'&&status.url&&confirmPanel(type))return;
   showHomeAssistantConnection(status);
-  if(address)$('#controller-ha-url').value=address;
+  if(address)markHomeAssistantFound($('#controller-ha-url'),address);
  }
  /** Keep an active editor when possible, otherwise let main replace the complete context. */
  function select(id,task){
