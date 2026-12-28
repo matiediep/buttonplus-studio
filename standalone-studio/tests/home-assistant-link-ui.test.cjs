@@ -27,7 +27,7 @@ function connectionDialog({pendingEdits = false, save, linkError, homeyLink, not
  const actions = [];
  const context = vm.createContext({
   controllerConnections: {homey: {}, 'home-assistant': {}},
-  controllerEditor: {}, panelPresence() {}, configuration: {}, buttonActionModes: [], editor: {},
+  controllerEditor: {studioT: message => message}, panelPresence() {}, configuration: {}, buttonActionModes: [], editor: {},
   document: {addEventListener: (event, handler) => handlers.push(handler)},
   $: selector => elements[selector],
   designRevision: pendingEdits ? 1 : 0, lastSavedRevision: 0,
@@ -261,4 +261,22 @@ test('Homey separates installation and code creation into two numbered guides be
  assert.match(guides[0][1],/Stap 1.*Install Button\+ Studio on Homey first.*Homey App Store/s);
  assert.match(guides[1][1],/Stap 2.*Instellingen.*Button\+ Studio.*Configuratie → Koppelingen → Homey → <strong>Verbindingscode maken<\/strong>.*Open Homey.*Return here with your code/s);
  assert.ok(form.body.indexOf('id="controller-code"')>guides[1].index+guides[1][0].length);
+});
+
+test('Homey disconnect is available only in the linked Desktop dialog and switches to local panels',async()=>{
+ const dialog=connectionDialog();
+ const {context,elements,form,actions,button}=dialog;
+ context.showDesktopHomeyConnection();
+ assert.doesNotMatch(form.foot,/controller-homey-disconnect/);
+ context.configuration.homeyConnection={connected:false};
+ context.showDesktopHomeyConnection();
+ assert.match(form.foot,/controller-homey-disconnect/);
+ Object.assign(context,{editor:null,StudioUsb:{isBusy:()=>false},configurationSaving:false,publishingPanelId:null,
+  configurationEdits:new Set(),rearLightingDrafts:new Set(),hasPaletteEdits:()=>false,designConflictChoice:false,
+  savePromise:Promise.resolve(),DesktopHomesUI:{refresh(){}},sharedPanelIndex:[],view:'info',adoptHomey:()=>actions.push('local')});
+ button.isConnected=true;
+ elements['#modal'].close=()=>{elements['#modal'].open=false;};
+ await dialog.click('controller-homey-disconnect');
+ assert.deepEqual(actions,['POST /desktop/homey/disconnect','local']);
+ assert.equal(context.view,'panels');
 });

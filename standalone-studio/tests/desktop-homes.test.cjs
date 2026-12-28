@@ -426,3 +426,25 @@ for(const type of ['homey','home-assistant','hue'])test(type+' redirects verifie
  for(const extra of [{panel:{}},{address:'10.0.0.4'},{type:'desktop'},{action:'pair'}])
   assert.throws(()=>setupIntent({...task,...extra},homes,command),/Invalid home/);
 });
+
+test('opening a home completes an interrupted HA disconnect while Homey stays offline',async()=>{
+ const {homes,restart}=fixture();
+ const {HomeAssistantConnection}=require('../src/home-assistant-link.cjs');
+ const secrets={encrypt:value=>Buffer.from(value).toString('base64'),decrypt:value=>Buffer.from(value,'base64').toString()};
+ const data={homeyConnection:{controllerId:'hub'},homeAssistantConnection:{token:'old'},
+  studioPeerLink:{fingerprint:JSON.stringify(['hub','ha']),encrypted:secrets.encrypt(JSON.stringify({grant:'a'.repeat(32)})),
+   revocation:{homey:false,assistant:true}}};
+ let attempts=0;
+ const r={data,homey:{async call(){attempts++;throw new Error('offline');}},persist(){},async start(){},async close(){}};
+ r.homeAssistant=new HomeAssistantConnection(r,secrets);
+ const sessions=new HomeSessions(homes,secrets,async()=>r);
+ await sessions.start();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(attempts,1);
+ assert.equal(data.homeAssistantConnection,undefined);
+ assert.equal(data.studioPeerLink,undefined);
+ assert.equal(data.pendingPeerRevocations[0].homey,true);
+ assert.equal(data.pendingPeerRevocations[0].assistant,false);
+ assert.deepEqual(restart().locate().profile.identities,{homey:'hub'});
+ assert.equal(r.homeAssistant.status().connected,false);
+});

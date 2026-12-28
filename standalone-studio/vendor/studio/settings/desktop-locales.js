@@ -2,6 +2,8 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Disconnecting…": {"nl":"Bezig met ontkoppelen…","de":"Verbindung wird getrennt…","es":"Desconectando…","fr":"Déconnexion en cours…"},
+  "Disconnect Homey": {"nl":"Homey ontkoppelen","de":"Homey trennen","es":"Desconectar Homey","fr":"Déconnecter Homey"},
   "Other homes": {"nl":"Andere woningen","de":"Andere Wohnungen","es":"Otras viviendas","fr":"Autres logements"},
   "⟦0⟧ is already linked": {"nl":"⟦0⟧ is al gekoppeld","de":"⟦0⟧ ist bereits verbunden","es":"⟦0⟧ ya está vinculado","fr":"⟦0⟧ est déjà associé"},
   "This installation belongs to “⟦0⟧”. Continue there?": {"nl":"Deze installatie hoort bij ‘⟦0⟧’. Wil je daar verdergaan?","de":"Diese Installation gehört zu „⟦0⟧“. Dort fortfahren?","es":"Esta instalación pertenece a «⟦0⟧». ¿Quieres continuar allí?","fr":"Cette installation appartient à « ⟦0⟧ ». Continuer ici ?"},

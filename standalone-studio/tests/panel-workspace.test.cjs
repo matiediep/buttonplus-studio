@@ -254,7 +254,7 @@ test('Desktop discards only the current draft after confirming the latest owner 
 });
 
 test('Desktop exchanges different scoped keys in both directions and retries the same grant',async()=>{
- const homey={address:'192.168.1.80'};
+ const homey={address:'192.168.1.80',controllerId:'homey-a'};
  const assistant={url:'http://127.0.0.1:8123'};
  let left,right,fail=true,assistantOffline=false,saved;
  const attempts={homey:0,'home-assistant':0};
@@ -291,24 +291,27 @@ test('Desktop exchanges different scoped keys in both directions and retries the
  assert.notEqual(left.inboundKey,left.outboundKey);
  assert.equal(left.url,'http://192.168.1.81:49880');
  assistantOffline=true;
- await assert.rejects(revokeStudioPeers(runtime),/wacht op bevestiging/);
- assert.deepEqual(saved.studioPeerLink.revocation,{homey:true,assistant:false});
- assert.ok(saved.homeAssistantConnection);
-
- // A restart reloads the pending disconnect. Refresh retries only the unconfirmed side.
- runtime.data=saved;
+ // Simulate an interrupted disconnect from the previous Desktop version.
+ runtime.data.studioPeerLink.revocation={homey:true,assistant:false};
  const {HomeAssistantConnection}=require('../src/home-assistant-link.cjs');
  runtime.homeAssistant=new HomeAssistantConnection(runtime,runtime.homeAssistant.secrets);
  runtime.homeAssistant.request=makeRequest('home-assistant');
  runtime.homeAssistant.connected=true;
- assert.equal(runtime.homeAssistant.status().peerLink,'disconnecting');
- await runtime.homeAssistant.connectPeers();
- assert.deepEqual(attempts,{homey:1,'home-assistant':1});
- assistantOffline=false;
  assert.equal((await runtime.homeAssistant.refresh()).connected,false);
- assert.deepEqual(attempts,{homey:1,'home-assistant':2});
  assert.equal(saved.studioPeerLink,undefined);
  assert.equal(saved.homeAssistantConnection,undefined);
+ assert.deepEqual(saved.homeyConnection,homey);
+ assert.equal(saved.pendingPeerRevocations[0].homey,false);
+ assert.equal(saved.pendingPeerRevocations[0].assistant,true);
+ assert.ok(!JSON.stringify(saved).includes(left.outboundGrant));
+ // A restart reloads only the grant reference. A new login can retry the missing acknowledgment.
+ runtime.data=structuredClone(saved);
+ runtime.data.homeAssistantConnection=assistant;
+ assistantOffline=false;
+ await revokeStudioPeers(runtime,'assistant');
+ assert.deepEqual(attempts,{homey:0,'home-assistant':1});
+ assert.equal(saved.pendingPeerRevocations,undefined);
+ assert.equal(runtime.data.homeAssistantConnection,assistant);
 });
 
 test('a fresh laptop reuses Homey’s existing Home Assistant link without receiving a peer or HA token',async()=>{
@@ -637,5 +640,54 @@ test('panel cards put the accessible icon-only removal action immediately after 
   const html=env.panelCard(panel);
   assert.match(html,/Paneel bewerken<\/button>\s*<button [^>]*data-action="remove-panel" data-value="123456" aria-label="Paneel Keuken verwijderen" title="Paneel verwijderen"><svg><\/svg><\/button>/);
   assert.doesNotMatch(html,/panel-more|Meer opties/);
+ }
+});
+
+for(const side of ['homey','assistant'])test('disconnect '+side+' immediately and retry only the old grant on the offline peer',async t=>{
+ const {HomeAssistantConnection}=require('../src/home-assistant-link.cjs');
+ const secrets={encrypt:value=>Buffer.from(value).toString('base64'),decrypt:value=>Buffer.from(value,'base64').toString()};
+ const grant='a'.repeat(32),other=side==='homey'?'assistant':'homey';
+ const data={homeyConnection:{controllerId:'hub',token:'homey-token'},homeAssistantConnection:{token:'assistant-token'},
+  studioPeerLink:{fingerprint:JSON.stringify(['hub','ha']),encrypted:secrets.encrypt(JSON.stringify({grant,toHa:'first',toHomey:'second'}))}};
+ let stored,release,forgotten;
+ const waiting=new Promise(resolve=>{release=resolve;});
+ const runtime={data,persist(){stored=structuredClone(data);},bootstrap:()=>({}),forgetInstallation:type=>{forgotten=type;}};
+ runtime.homey=new HomeyConnection(runtime);
+ runtime.homeAssistant=new HomeAssistantConnection(runtime,secrets);
+ const requests=[];
+ for(const [key,client,method] of [['homey',HomeyConnection,'call'],['assistant',HomeAssistantConnection,'request']]){
+  t.mock.method(client.prototype,method,async function(verb,route,body){
+   requests.push({key,verb,route,body});
+   if(key===other)await waiting;
+   return {revoked:true};
+  });
+ }
+ await (side==='homey'?runtime.homey:runtime.homeAssistant).disconnect();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(forgotten,side==='homey'?'homey':'home-assistant');
+ assert.equal(stored.studioPeerLink,undefined);
+ assert.ok(!JSON.stringify(stored).includes(side+'-token'));
+ assert.ok(JSON.stringify(stored).includes(other+'-token'));
+ assert.equal(stored.pendingPeerRevocations[0][side],false);
+ assert.equal(stored.pendingPeerRevocations[0][other],true);
+ assert.equal(requests.length,2);
+ const fresh={fingerprint:JSON.stringify(['hub','ha']),encrypted:secrets.encrypt(JSON.stringify({grant:'b'.repeat(32)}))};
+ data.studioPeerLink=fresh;
+ runtime.persist();
+ const restart={...runtime,data:structuredClone(stored),persist(){}};
+ release();
+ await revokeStudioPeers(restart,other);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(requests.length,3);
+ assert.equal(requests.at(-1).key,other);
+ for(const {key,verb,route,body} of requests){
+  assert.equal(verb,'POST');
+  assert.equal(route,'/studio/controller/peer/revoke');
+  assert.equal(body.expectedGrant,grant);
+  assert.equal(body.expectedController,key==='homey'?'hub':'ha');
+ }
+ for(const profile of [restart.data,stored]){
+  assert.equal(profile.pendingPeerRevocations,undefined);
+  assert.deepEqual(profile.studioPeerLink,fresh);
  }
 });

@@ -63,9 +63,20 @@ class HomeSessions{
     remember('hue',registration.id);
    }
    runtime.identifyInstallation=remember;
+   // Do not let a different Homey adopt a pending offline draft.
+   runtime.forgetInstallation=type=>{
+    if(type==='homey'&&runtime.data.homeyDraft)return;
+    const next=structuredClone(this.homes.data);
+    const {profile}=this.homes.locate(id,next);
+    delete profile.identities[type];
+    if(type==='homey')delete profile.homeyId;
+    this.homes.commit(next);
+   };
    // Only the active home's opaque profile ID can accompany an authenticated discovery result.
    runtime.bridgeProfile=bridge=>this.homes.locate(id).home.profiles.find(p=>p.identities.hue===bridge)?.id;
    await runtime.start();
+   // Earlier versions kept the HA token while waiting for the other controller.
+   if(stored.studioPeerLink?.revocation)await runtime.homeAssistant.disconnect();
    return runtime;
   }catch(error){await runtime.close().catch(()=>{});throw error;}
  }
@@ -145,6 +156,7 @@ class HomeSessions{
      const verified=profiles.get(p.id);
      if(verified)p.identities={...verified.identities};
      if(verified?.homeyId)p.homeyId=verified.homeyId;
+     else if(verified)delete p.homeyId;
     }
    }
    this.homes.commit(next);

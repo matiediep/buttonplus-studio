@@ -152,9 +152,11 @@ test('Desktop shows Homey setup, mirrors placed Homey pages to HA and recognises
  await assert.rejects(reopened.link(url,'rejected-token'),/refused the access token/);
  haOffline=false;
  assert.equal((await reopened.refresh()).connected,true);
- assert.equal(reopened.disconnect().url,undefined);
+ runtime.homeAssistant=reopened;
+ assert.equal((await reopened.disconnect()).url,undefined);
  assert.equal(runtime.data.homeyConnection,homeyConnection);
- assert.equal((await inspectController(runtime,{id:offlinePanelId})).kind,'home-assistant');
+ assert.equal(runtime.data.homeAssistantConnection,undefined);
+ assert.equal((await inspectController(runtime,{id:offlinePanelId})).kind,'unknown');
 });
 
 test('Home Assistant link uses a local address or TLS and refuses URL credentials',()=>{
