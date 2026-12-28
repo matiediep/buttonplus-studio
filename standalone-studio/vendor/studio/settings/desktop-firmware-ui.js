@@ -163,6 +163,7 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
     </div>
    </div>
    <label class="toggleline" id="desktop-usb-pair-option"><input type="checkbox" id="desktop-usb-pair"> ${studioT(controller?"Add this panel to ⟦0⟧":"Pair with this Studio Desktop", {0:controller})}</label>
+   ${target==='homey'&&mode==='install'?`<p class="configuration-hint">${studioT("After upload, add the new panel as a device in Homey under Devices → New device → Button+ Studio → Button+ panel.")}</p>`:''}
    ${controller&&mode!=='install'?`<p class="configuration-hint">${studioT("For manual pairing or repair, press CONFIG twice and continue in ⟦0⟧.", {0:controller})}</p>`:''}
  </fieldset>`}
  <button type="button" class="primary" data-action="firmware-usb-write" ${manualUpdate?'':'hidden '}disabled>${studioT("Upload firmware to Button+ panel")}</button>`,
@@ -423,7 +424,8 @@ document.addEventListener('click',async event=>{
    if(result?.selectionError)label.textContent=studioError(result.selectionError);
    else if(result?.status)label.textContent=result.status;
    if(result?.success){
-    if(selection.setup?.pair&&!result.pairing?.starterPlaced){
+    // A Homey offer is ready for selection. Homey places the starter after pairing.
+    if(selection.setup?.pair&&!result.pairing?.confirmationRequired&&!result.pairing?.starterPlaced){
      label.classList.add('desktop-usb-error');
      label.textContent=studioT("Panel setup incomplete.")+' '+label.textContent;
     }

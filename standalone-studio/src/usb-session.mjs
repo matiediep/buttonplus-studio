@@ -166,7 +166,7 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
       progress(translate('Pairing with ⟦0⟧…',{0:controller}));
       pairing=await bridge.usbPair({address:outcome.address,mac:session.mac,code:outcome.code,unpaired:outcome.unpaired===true},setup.target,newPanel);
       statuses.push(pairing?.confirmationRequired
-       ?translate('In Homey, open Devices, add a Button+ Studio device and select the panel marked Studio Desktop.')
+       ?translate('Add a device in Homey via Devices → New device → Button+ Studio → Button+ panel. Select Button+ ⟦0⟧ · Button+ Studio Desktop within 110 seconds. Homey installs the starter design automatically.',{0:pairing.id})
        :translate('Paired with ⟦0⟧.',{0:pairing?.homeyConnected?'Homey':controller}));
       if(pairing?.starterPlaced)statuses.push(translate('Starter design installed.'));
       else if(pairing?.starterError)statuses.push(translate('Ontwerp opgeslagen. Plaatsen mislukt: ⟦0⟧',{0:localizeError(pairing.starterError)}));

@@ -367,6 +367,6 @@ Vanaf 0.1.796 gebruikt Studio na het eerste HTTP-verzoek de geladen fetch-functi
 
 ### Eerste USB-installatie via Desktop 0.3.528
 
-Vanaf Homey 0.1.803 registreert de paneeldriver een nieuw ongekoppeld USB-paneel automatisch via een lokale Homey-koppelsessie. De bestaande geautoriseerde USB-opdracht controleert het paneeladres, de volledige MAC en de vijftekencode. Alleen de eigen driver en het gecontroleerde apparaat gaan naar de Homey Web API. De sessie wordt ook bij fouten gesloten. Het verzoek-ID voorkomt dubbele registratie bij een verloren antwoord. Een bestaande MAC volgt het herstelpad. Handmatige overdracht van een Desktop-ontwerp blijft afzonderlijk.
+De geautoriseerde USB-opdracht controleert het paneeladres, de volledige MAC en de tijdelijke koppelcode. De driver biedt een nieuw paneel 110 seconden aan in de Homey-apparaatkiezer. Na selectie maakt de koppelpagina met Homey.createDevice het apparaat aan. De bestaande starterwachtrij plaatst de standaardconfiguratie op het lege paneel. Desktop gebruikt alleen de bestaande Studio-koppeling. Een bekende MAC volgt het herstelpad. Overdracht van een Desktop-ontwerp blijft afzonderlijk.
 
 De bestaande apparaatinitialisatie plaatst het Homey-startontwerp op een leeg paneel. Desktop volgt de plaatsing via de bestaande status en controleert het gekoppelde apparaat en de actieve indeling. Bij een onderbreking blijven firmware en geregistreerd apparaat behouden.

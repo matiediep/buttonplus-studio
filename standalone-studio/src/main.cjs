@@ -354,8 +354,9 @@ else {
       return outcome;
     }
     const {createNativeUsbSession,listNativeUsbPorts}=await import('./usb-native.mjs');
+    /** Send the verified panel to Homey for selection or recovery. */
     function pairUsbWithHomey(details){
-      reportUsbProgress(translate('Homey is connecting the panel and checking its design. If the panel is empty, Homey installs the starter design. Keep Studio open.'));
+      reportUsbProgress(translate('Checking the panel in Homey…'));
       return runtime.homey.installPanel(details,()=>reportUsbProgress(translate('Refreshing the panel overview…')));
     }
     /** Route the verified USB identity to the chosen installation. */

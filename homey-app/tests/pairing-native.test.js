@@ -49,7 +49,7 @@ test('native pairing headings, loading and selection controls resolve in Dutch, 
  }
 });
 
-test('Desktop handover waits for selection while verified USB registers the device automatically',async()=>{
+for(const usb of [true,false])test((usb?'Verified USB':'Desktop handover')+' pairs only after selection in Homey',async()=>{
  const Module=require('node:module');
  const original=Module._load;
  const address='192.0.2.21',mac='aa:bb:cc:12:34:56',id='123456';
@@ -79,7 +79,8 @@ test('Desktop handover waits for selection while verified USB registers the devi
      desktopHandover:panelId=>handovers.get(panelId),
      rememberDesktopHandover:(panelId,record)=>handovers.set(panelId,record),
     },
-    runtime:{async pairPanel(panelAddress,code,verify){
+    runtime:{async pairPanel(panelAddress,code,verify,options){
+     assert.equal(options.verifiedUsbMac,usb?mac:undefined);
      assert.equal(panelAddress,address);
      assert.equal(code,'ABCDE');
      calls.push('pair');
@@ -94,8 +95,8 @@ test('Desktop handover waits for selection while verified USB registers the devi
   delete driver.homey.app.runtime.localAddress;
   const bridge=new Bridge({homey:driver.homey,app:driver.homey.app},{address:'192.0.2.1'});
   const design={mode:'starter',fingerprint:'a'.repeat(64),saved:{panels:[{id}]}};
-  const request={token:'approved-desktop',method:'POST',route:'/studio/panel/handover',
-   payload:{address,mac,code:'ABCDE',designToken:'12345678',design}};
+  const request={token:'approved-desktop',method:'POST',route:usb?'/studio/panel/install-from-usb':'/studio/panel/handover',
+   payload:usb?{address,mac,code:'ABCDE',unpaired:true}:{address,mac,code:'ABCDE',designToken:'12345678',design}};
   await assert.rejects(bridge.request({...request,token:'unknown'}),/opnieuw toegang/);
   await assert.rejects(bridge.request({...request,payload:{...request.payload,mac:'00:11:22:12:34:56'}}),/niet klaar/);
   assert.deepEqual(await bridge.request(request),{id,confirmationRequired:true});
@@ -108,46 +109,29 @@ test('Desktop handover waits for selection while verified USB registers the devi
   assert.deepEqual(offer,{name:'Button+ 123456 · Button+ Studio Desktop',data:{id:'desktop-123456'}});
   await assert.rejects(async()=>handlers.get('desktop_connection')(offer.data),/koppellijst/);
   await handlers.get('list_devices_selection')([offer]);
+  // Run the actual pairing view after selection, without entering a code or address.
+  const html=fs.readFileSync(path.join(root,'drivers/panel_hardware/pair/my_connect.html'),'utf8');
+  const created=[],form={hidden:true,addEventListener(){}};
+  let done=false;
+  const Homey={__:key=>key,setTitle(){},done(){done=true;},
+   emit:async(name,data)=>handlers.get(name)(data),createDevice:async device=>created.push(device)};
+  vm.runInNewContext(html.match(/<script>([\s\S]*)<\/script>/)[1],{
+   Homey,document:{getElementById:()=>form},setTimeout:setImmediate,
+  });
+  for(let i=0;i<5&&!done;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(done,true);
+  assert.equal(form.hidden,true);
+  assert.equal(created.length,1);
+  const [device]=created;
   await handlers.get('desktop_connection')(offer.data);
-  await new Promise(resolve=>setImmediate(resolve));
-  const {pending,device,error}=await handlers.get('desktop_connection_status')(offer.data);
-  assert.equal(error,undefined);
-  assert.equal(pending,false);
+  assert.equal((await handlers.get('desktop_connection_status')(offer.data)).device,device);
   assert.equal(device.data.id,id);
   assert.equal(device.settings.mac,mac);
-  assert.deepEqual(handovers.get(id),{mac,designToken:'12345678',design,newDevice:true});
+  assert.equal(JSON.stringify(device).includes('ABCDE'),false);
+  assert.deepEqual(handovers.get(id),usb?undefined:{mac,designToken:'12345678',design,newDevice:true});
   assert.deepEqual(calls,['pair']);
   assert.deepEqual(devices,[]);
   assert.equal(typeof driver.onRepair,'function');
-
-  // A first USB install uses the same verified identity without user interaction.
-  handovers.clear();
-  const sessions=[];
-  driver.manifest={id:'panel_hardware'};
-  driver.homey.manifest={id:'nl.tielemanbeheer.buttonplus.studio'};
-  const base='/manager/drivers/pairsession';
-  driver.homey.api={
-   async post(path,body){
-    sessions.push(path);
-    if(path===base){
-     assert.deepEqual(body,{type:'pair',driverId:'homey:app:nl.tielemanbeheer.buttonplus.studio:panel_hardware'});
-     return {id:'usb'};
-    }
-    assert.equal(body.settings.mac,mac);
-    assert.equal(body.data.id,id);
-    assert(!JSON.stringify(body).includes('ABCDE'));
-   },
-   async delete(path){sessions.push('delete '+path);},
-  };
-  const usb={...request,route:'/studio/panel/install-from-usb',payload:{address,mac,code:'ABCDE',unpaired:true}};
-  await assert.rejects(bridge.request({...usb,payload:{...usb.payload,mac:'00:11:22:12:34:56'}}),/niet klaar/);
-  assert.deepEqual(sessions,[]);
-  assert.deepEqual(await bridge.request(usb),{id});
-  assert.deepEqual(sessions,[base,base+'/usb/device','delete '+base+'/usb']);
-  assert.equal(driver.desktopOffers.has(id),false);
-  driver.homey.app.runtime.pairPanel=async()=>{throw new Error('pairing failed');};
-  await assert.rejects(bridge.request(usb),/pairing failed/);
-  assert.deepEqual(sessions.slice(3),[base,'delete '+base+'/usb']);
  }finally{Module._load=original;}
 });
 

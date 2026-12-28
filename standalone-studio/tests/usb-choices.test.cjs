@@ -60,3 +60,23 @@ test('Add panel always includes Wi-Fi and pairing even with previous Studio firm
   }
  }
 });
+
+test('the Homey selection step is a normal USB result while failed setup remains visible',async()=>{
+ for(const confirmationRequired of [true,false]){
+  const classes=new Set(),label={isConnected:true,classList:{remove:key=>classes.delete(key),add:key=>classes.add(key)}};
+  const button={dataset:{action:'firmware-usb-write'}},controls={
+   '#desktop-usb-progress':label,'#desktop-usb-setup':{},'#desktop-usb-pair':{checked:true},
+   '#desktop-usb-wifi':{checked:false},'#desktop-usb-wifi-password':{},
+  };
+  let click;
+  const context={document:{addEventListener:(_,handler)=>{click=handler;}},$:id=>controls[id],
+   desktopUsbMode:'install',desktopUsbTarget:'homey',desktopUsbSession:{},desktopUsbLinkedHomeAssistant:false,
+   configuration:{homeyConnection:{}},setDesktopUsbFirmwareDisabled(){},stopDesktopWifiRetry(){},
+   studioT:text=>text,studioError:text=>text,setDesktopUsbWifiPasswordVisible(){},
+   StudioUsb:{isBusy:()=>false,install:async()=>({success:true,status:'USB status',pairing:{confirmationRequired,homeyConnected:true}})}};
+  vm.runInNewContext(source.slice(source.indexOf('// Run the USB wizard actions')),context);
+  await click({target:{closest:selector=>selector.includes('data-desktop-usb-mode')?button:null},stopImmediatePropagation(){}});
+  assert.equal(classes.has('desktop-usb-error'),!confirmationRequired);
+  assert.equal(label.textContent,confirmationRequired?'USB status':'Panel setup incomplete. USB status');
+ }
+});
