@@ -78,7 +78,8 @@ test('local removal clears physical subscriptions and credentials, preserves lib
  assert.equal(result.state.panels.some(p=>p.id===id),false);assert.equal(destroyed,1);assert.equal(closed,1);
  assert.equal(JSON.stringify([r.data.state.screens,r.data.state.modules]),library);
  for(const records of [r.data.hardware.panels,r.data.applied,r.data.nativeApplied])assert.equal(records[id],undefined);
- const saved=new Runtime(r.directory);assert.equal(saved.data.beforePanelRemoval.panelId,id);
+ const saved=new Runtime(r.directory);assert.equal(saved.data.beforePanelRemoval,undefined);
+ assert.ok(!saved.data.state.panels.some(item=>item.id===id));
  await assert.rejects(r.dispatch('POST','/studio/panel/remove',{panelId:id}),/no longer exists/);
 });
 test('missing panels can be saved before removal and local removal also works for demo panels',async t=>{
