@@ -539,7 +539,7 @@ function confirmDesktopWorkspacePlacement(context){
 function confirmWorkspaceRemoval(target,snapshot){
  const panel=sharedPanelDesign(snapshot,target);
  const note=target.controller==='home-assistant'?studioT('Studio verwijdert ook het apparaat uit Home Assistant.'):'';
- panelRemovalDialog(panel,false,note,true);
+ panelRemovalDialog(panel,note,true);
  const dialog=$('#modal'),confirm=dialog.querySelector('[data-confirm-workspace-remove]');
  const status=dialog.querySelector('[data-remove-panel-error]');
  confirm.onclick=async()=>{

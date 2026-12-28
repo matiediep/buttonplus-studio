@@ -73,7 +73,7 @@ module.exports = {
     async studioIconRemove({homey,body}) { return homey.app.studio.icons.remove(body?.id); },
     async studioIconSync({homey,body}) { return homey.app.studio.icons.sync(body?.panelId); },
     async studioConfiguration({ homey }) { return homey.app.studio.configuration(); },
-    async studioRemovePanel({homey,body}) { return homey.app.studio.removePanel(body?.panelId,body?.expectedRevision,body?.detachHomey); },
+    async studioRemovePanel({homey,body}) { return homey.app.studio.removePanel(body?.panelId,body?.expectedRevision); },
     async studioSaveConfiguration({ homey, body }) { return homey.app.studio.saveConfiguration(body); },
     async studioBootstrap({ homey }) { return homey.app.studio.bootstrap(); },
     async studioSave({ homey, body }) { return homey.app.studio.save(body.state,body.expectedRevision); },

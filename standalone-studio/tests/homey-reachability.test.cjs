@@ -88,3 +88,22 @@ test('Desktop picks up a new Homey panel automatically after closing the USB wiz
  assert.equal(ui.panelId,'new');
  assert.equal(ui.configuration.panels[0].id,'new');
 });
+
+test('a Homey deletion syncs despite its own instructions, without losing other open edits',async()=>{
+ const ui=overview(),removal={dataset:{homeyRemoval:'a'}};
+ const dialog={open:true,querySelector:()=>removal,contains:element=>element===removal,close(){this.open=false;}};
+ Object.assign(ui,{editor:null,designRevision:1,lastSavedRevision:0,$:()=>dialog,panelId:'a',IconLibrary:{setCustom(){}}});
+ const script=fs.readFileSync(require.resolve('../vendor/studio/settings/desktop-homey-ui.js'),'utf8');
+ vm.runInContext(script.match(/function adoptHomey\([^]*?\n\}/)[0],ui);
+ ui.api=async(_,route)=>route==='/studio/status'?{syncRevision:2}:
+  {syncRevision:2,state:{panels:[]},configuration:{homeyConnection:{connected:true},panels:[]}};
+ await ui.poll();
+ assert.equal(dialog.open,true);
+ assert.equal(ui.renders,0);
+ ui.lastSavedRevision=1;
+ await ui.poll();
+ assert.equal(dialog.open,false);
+ assert.equal(ui.renders,1);
+ assert.equal(ui.panelId,'');
+ assert.equal(ui.configuration.panels.length,0);
+});

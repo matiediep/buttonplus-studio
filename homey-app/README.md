@@ -23,6 +23,10 @@ Studio controleert ook iconen in ongekoppelde bibliotheekonderdelen. Bij een onb
 
 De bestaande Desktop-koppeling geeft na een geldige code de vaste Homey-ID mee als `homeyId`. Ook een geautoriseerde GET van `/studio` of `/studio/editor` bevat dit veld in de antwoordomslag zodat bestaande koppelingen zonder extra verzoek worden bijgewerkt. De publieke begroeting bevat deze ID niet. De installatiegebonden `controllerId` blijft de eigenaar van paneel- en controllerrechten. Na herinstallatie maakt de gebruiker een nieuwe verbindingslink voor de bestaande woning. Hiervoor zijn geen extra rechten nodig.
 
+## Een Homey-paneel verwijderen
+
+Verwijder het apparaat in Homey. De prullenbak in Studio verwijst naar Homey. Alleen het verwijderbericht van de Homey-driver start de automatische opruiming, ook als het paneel offline is. Het stoppen van de app of wegvallen van de verbinding verwijdert niets. Studio verwijdert de paneelindeling en bijbehorende plaatsingsgegevens definitief zonder herstelkopie. Andere panelen en gedeelde bibliotheken blijven bestaan. De gewijzigde ontwerprevisie bereikt Desktop via de bestaande synchronisatie.
+
 ## Homey platform and permissions
 
 Button+ Studio is an independently developed app for Homey Pro. Homey is an Athom B.V. product. Button+ Studio uses the platform's Apps SDK and Web API. The Homey runtime and the CLI's `homey-api` client are provided separately by Athom.

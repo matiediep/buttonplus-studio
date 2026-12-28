@@ -449,9 +449,15 @@ studioPoll(async()=>{
   }
   current.connected=true;
   homeySetupConflict=remote.syncRevision!==controllerRevision;
-  if(homeySetupConflict&&!editor&&!$('#modal').open&&designRevision===lastSavedRevision){
+  if(homeySetupConflict&&!editor&&designRevision===lastSavedRevision){
+   const dialog=$('#modal');
+   const removal=dialog.open&&dialog.querySelector?.('[data-homey-removal]');
+   if(dialog.open&&!removal)return;
    const data=await api('GET','/desktop/homey/reload');
-   if(studioVisible()&&configuration?.homeyConnection===current)adoptHomey(data);
+   if(!studioVisible()||configuration?.homeyConnection!==current||editor||homeySetupBusy||
+     designRevision!==lastSavedRevision||dialog.open&&(!removal||!dialog.contains(removal)))return;
+   if(removal&&!data.state.panels.some(panel=>panel.id===removal.dataset.homeyRemoval))dialog.close();
+   adoptHomey(data);
   }
  }catch{
   if(configuration?.homeyConnection===current)current.connected=false;

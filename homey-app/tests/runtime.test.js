@@ -1381,3 +1381,14 @@ test('a failed first switch lookup keeps the Homey subscription for later change
   assert.deepEqual(writes,[[1,2,true],[1,2,false]]);
   await panel.bindings.stop();
 });
+
+test('only the Homey device deletion event triggers layout cleanup, even after shutdown',async()=>{
+ const {panel}=panelFixture();
+ const removed=[];
+ Object.assign(panel.homey.app.studio,{rememberDesktopHandover(){},panelDeleted:id=>removed.push(id)});
+ await panel.onUninit();
+ assert.deepEqual(removed,[]);
+ await panel.onDeleted();
+ assert.equal(panel.deleted,true);
+ assert.deepEqual(removed,['panel']);
+});

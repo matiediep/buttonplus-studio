@@ -712,11 +712,18 @@ class StudioPanel extends Device {
     
     await this.bindings.stop();this.homey.app.runtime.detach(this);
   }
+  /** Remove the layout only after Homey confirms device deletion, never on a disconnect. */
   async onDeleted() {
     this.deleted=true;
-    this.homey.app.studio?.rememberDesktopHandover?.(this.buttonId);
-    await this.homey.app.runtime.httpPanels?.remove(this.nativeId);
-    await this.onUninit();
+    const id=this.buttonId||this.getData().id;
+    const {studio,runtime}=this.homey.app;
+    try {
+      studio.rememberDesktopHandover(id);
+      studio.panelDeleted(id);
+    } finally {
+      try { await runtime.httpPanels?.remove(this.nativeId); }
+      finally { await this.onUninit(); }
+    }
   }
 }
 module.exports=StudioPanel;

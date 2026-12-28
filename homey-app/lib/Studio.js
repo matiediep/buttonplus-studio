@@ -399,50 +399,53 @@ class Studio {
     if(this.devices().some(d=>d.getData().id===id))throw new Error('Dit paneel is nog gekoppeld aan Homey. Verwijder eerst het apparaat in Homey.');
     return this.discardPanelConfiguration(id);
   }
-  async removePanel(id,expectedRevision,detachHomey=false) {
+  /** Prevent a stale editor from deleting a paired device, even with an older detach request. */
+  async removePanel(id,expectedRevision) {
     this.sync.check(expectedRevision);
-    if(this.busy||this.pairingPanels?.has(id)||this.uploading.has(id)||
-      ['uploading','running'].includes(this.firmwareService?.job?.status))throw new Error('Wacht tot de paneelbewerking klaar is.');
-    const paired=this.devices().find(device=>device.getData().id===id);
-    if(!paired||detachHomey!==true)return this.removeMissingPanel(id);
-    if(!AppliedDesigns.draft(this.homey.settings)?.panels.some(panel=>panel.id===id))
-      throw new Error('Deze paneelconfiguratie bestaat niet meer.');
-    this.busy=true;
-    try {
-      const driverId=`homey:app:${this.homey.manifest.id}:panel_hardware`;
-      const devices=await this.app.api.devices.getDevices();
-      const matches=Object.values(devices).filter(device=>device.driverId===driverId&&device.data?.id===id);
-      if(matches.length!==1||!matches[0].id)throw new Error('Studio kan het bijbehorende Homey-apparaat niet eenduidig bepalen.');
-      await this.app.api.devices.deleteDevice({id:matches[0].id});
-      paired.deleted=true;
-    } finally {
-      this.busy=false;
-    }
-    return this.discardPanelConfiguration(id);
+    if(this.#panelRemovalBusy(id))throw new Error('Wacht tot de paneelbewerking klaar is.');
+    return this.removeMissingPanel(id);
   }
-  discardPanelConfiguration(id) {
-    const current=AppliedDesigns.draft(this.homey.settings);
-    if(!current?.panels.some(p=>p.id===id))throw new Error('Deze paneelconfiguratie bestaat niet meer.');
-    const state=clone(current);
+  /** Let placement, firmware and pairing finish before changing their stored panel state. */
+  #panelRemovalBusy(id) {
+    return this.busy||this.pairingPanels?.has(id)||this.uploading.has(id)||
+      ['uploading','running'].includes(this.firmwareService?.job?.status);
+  }
+  /** Only the driver deletion event authorises automatic cleanup. A replacement device wins. */
+  panelDeleted(id) {
+    if(!id||this.devices().some(device=>device.getData().id===id))return;
+    if(this.#panelRemovalBusy(id)){
+      this.homey.setTimeout(()=>this.panelDeleted(id),1000);
+      return;
+    }
+    this.discardPanelConfiguration(id,true);
+  }
+  /** Drop the panel and its placement records without creating a recovery copy. */
+  discardPanelConfiguration(id,deleted=false) {
     const settings=this.homey.settings;
-    const keys=['studioApplied','studioSlots','studioPanelIdentities','studioNativePrevious','studioPendingPlacement'];
-    const backupSettings=Object.fromEntries(keys.map(key=>[key,clone(settings.get(key)||{})]));
-    backupSettings.studioApplied=AppliedDesigns.get(settings);
-    for(const panelId of Object.keys(backupSettings.studioPendingPlacement))
-      backupSettings.studioPendingPlacement[panelId]=AppliedDesigns.pending(settings,panelId);
-    for(const panelId of Object.keys(backupSettings.studioNativePrevious))
-      backupSettings.studioNativePrevious[panelId]=AppliedDesigns.previous(settings,panelId);
-    require('./StudioImageStore').write(settings,'studioBeforePanelRemoval',{at:new Date().toISOString(),panelId:id,state:current,settings:backupSettings});
-    state.panels=state.panels.filter(p=>p.id!==id);
-    this.sync.writeDraft(state);
+    const current=AppliedDesigns.draft(settings);
+    const exists=current?.panels?.some(panel=>panel.id===id);
+    if(!exists&&!deleted)throw new Error('Deze paneelconfiguratie bestaat niet meer.');
+    const keys=[AppliedDesigns.key,'studioSlots','studioPanelIdentities','studioNativePrevious','studioPendingPlacement','studioStarterMigration195'];
+    const state=exists?{...current,panels:current.panels.filter(panel=>panel.id!==id)}:current;
+    if(exists)this.sync.writeDraft(state);
     for(const key of keys){
-      const values=key===AppliedDesigns.key?AppliedDesigns.get(settings):clone(settings.get(key)||{});
-      if(!Object.hasOwn(values,id))continue;
+      const stored=settings.get(key);
+      if(!stored||!Object.hasOwn(stored,id))continue;
+      const values={...stored};
       delete values[id];
       if(key===AppliedDesigns.key){AppliedDesigns.save(this.homey.settings,values);this.sync.invalidate();}
       else this.homey.settings.set(key,values);
     }
+    const images=require('./StudioImageStore');
+    const handovers=images.read(settings,'studioDesktopHandoverDrafts');
+    if(handovers&&Object.hasOwn(handovers,id)){
+      const remaining={...handovers};
+      delete remaining[id];
+      images.write(settings,'studioDesktopHandoverDrafts',remaining);
+    }
+    this.designConflicts.delete(id);
     AppliedDesigns.collect(settings);
+    if(deleted)return;
     return {state,configuration:this.configuration(),status:this.status(),syncRevision:this.sync.revision(state)};
   }
   saveConfiguration(body) {
