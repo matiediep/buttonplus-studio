@@ -23,7 +23,7 @@ async function linkStudioPeers(runtime,homey,assistant){
  const fingerprint=JSON.stringify([left.id,right.id,homey.address,url]);
  let link=runtime.data.studioPeerLink;
  if(link?.revocation)return false;
- const current=()=>homey===runtime.data.homeyConnection&&assistant===runtime.data.homeAssistantConnection;
+ const current=()=>!runtime.homeAssistant.revoking&&homey===runtime.data.homeyConnection&&assistant===runtime.data.homeAssistantConnection;
  if(!current())return false;
  if(link?.fingerprint!==fingerprint){
   const pair={toHa:randomBytes(32).toString('hex'),toHomey:randomBytes(32).toString('hex'),grant:randomBytes(16).toString('hex')};
@@ -49,32 +49,100 @@ async function linkStudioPeers(runtime,homey,assistant){
  return current();
 }
 
-async function revokeStudioPeers(runtime){
- const link=runtime.data.studioPeerLink;
- if(!link)return;
- const [homeyId,assistantId]=JSON.parse(link.fingerprint);
- if(!link.revocation){
-  link.revocation={homey:false,assistant:false};
-  runtime.persist();
- }
- const route=establish+'/revoke';
- const {grant:expectedGrant}=JSON.parse(await runtime.homeAssistant.secrets.decrypt(link.encrypted));
- const requests={
-  homey:()=>runtime.homey.call('POST',route,{id:assistantId,expectedController:homeyId,expectedGrant},AbortSignal.timeout(12000)),
-  assistant:()=>runtime.homeAssistant.request('POST',route,{id:homeyId,expectedController:assistantId,expectedGrant}),
- };
- await Promise.allSettled(Object.entries(requests).map(async ([side,request])=>{
-  if(link.revocation[side])return;
-  const reply=await request();
-  if(reply?.revoked!==true)return;
-  link.revocation[side]=true;
-  runtime.persist();
- }));
- if(!link.revocation.homey||!link.revocation.assistant)
-  throw new Error('Loskoppelen wacht op bevestiging van Homey en Home Assistant.');
- if(runtime.data.studioPeerLink===link){
-  delete runtime.data.studioPeerLink;
+// A pending withdrawal contains controller IDs and the old grant ID, never either access key.
+const attempts=new WeakMap();
+
+/** Retry only the original grant, once per side at a time, using an available authenticated session. */
+async function revokeStudioPeers(runtime,side,session=runtime,entries=runtime.data.pendingPeerRevocations){
+ const {data}=session;
+ if(runtime.closing||!entries?.length||!['homey','assistant'].includes(side))return;
+ const homey=side==='homey';
+ const connection=homey?data.homeyConnection:data.homeAssistantConnection;
+ if(!connection)return;
+ for(const entry of entries){
+  if(!entry[side]||homey&&connection.controllerId!==entry.homeyId)continue;
+  const next=attempts.get(entry)||{};
+  if(next[side]>Date.now())continue;
+  attempts.set(entry,next);
+  next[side]=Date.now()+60000;
+  try{
+   const expectedGrant=await runtime.homeAssistant.secrets.decrypt(entry.grant);
+   if(!/^[a-f0-9]{32}$/.test(expectedGrant)||runtime.closing||
+      connection!==(homey?data.homeyConnection:data.homeAssistantConnection))continue;
+   const body={id:homey?entry.assistantId:entry.homeyId,
+    expectedController:homey?entry.homeyId:entry.assistantId,expectedGrant};
+   const reply=homey?await session.homey.call('POST',establish+'/revoke',body,AbortSignal.timeout(12000)):
+    await session.homeAssistant.request('POST',establish+'/revoke',body);
+   if(!runtime.closing&&reply?.revoked===true)confirm(runtime,entry,side);
+  }catch{/* Retry after a successful controller refresh. */}
  }
 }
 
-module.exports={linkStudioPeers,revokeStudioPeers,peerUrl};
+/** Ignore late replies from a closed profile and keep newer grants untouched. */
+function confirm(runtime,entry,side){
+ const {data}=runtime;
+ if(runtime.closing||!data.pendingPeerRevocations?.includes(entry))return;
+ entry[side]=false;
+ if(!entry.homey&&!entry.assistant){
+  data.pendingPeerRevocations=data.pendingPeerRevocations.filter(item=>item!==entry);
+  if(!data.pendingPeerRevocations.length)delete data.pendingPeerRevocations;
+ }
+ runtime.persist();
+}
+
+/** Commit local sign-out and its retry record together before contacting either controller. */
+async function disconnectController(runtime,side){
+ const {data,homeAssistant:ha}=runtime;
+ const homey=side==='homey';
+ if(runtime.transferringPanel||runtime.operationBusy||runtime.usbBusy||runtime.firmware?.busy||ha.revoking)
+  throw new Error('Wait for the panel operation to finish.');
+ ha.revoking=true;
+ try{
+  const link=data.studioPeerLink;
+  const previous={homeyConnection:data.homeyConnection,homeAssistantConnection:data.homeAssistantConnection};
+  let entry;
+  if(link){
+   const [homeyId,assistantId]=JSON.parse(link.fingerprint);
+   const {grant}=JSON.parse(await ha.secrets.decrypt(link.encrypted));
+   if(!/^[a-f0-9]{32}$/.test(grant))throw new Error('Invalid Studio link.');
+   entry={homeyId,assistantId,grant:await ha.secrets.encrypt(grant),
+    homey:!link.revocation?.homey,assistant:!link.revocation?.assistant};
+   if(!entry.grant)throw new Error('Secure storage is unavailable.');
+  }
+  if(runtime.closing||link!==data.studioPeerLink||previous.homeyConnection!==data.homeyConnection||
+     previous.homeAssistantConnection!==data.homeAssistantConnection)throw new Error('Open the current home again.');
+  const fields=homey?['homeyConnection']:['homeAssistantConnection','linkedHaPanels','linkedHaPanelIds'];
+  fields.push('studioPeerLink');
+  const rollback=Object.fromEntries(fields.map(key=>[key,data[key]]));
+  const pending=data.pendingPeerRevocations;
+  for(const key of fields)delete data[key];
+  if(entry&&(entry.homey||entry.assistant))data.pendingPeerRevocations=[...(data.pendingPeerRevocations||[]),entry];
+  try{runtime.persist();}
+  catch(error){
+   if(pending)data.pendingPeerRevocations=pending;else delete data.pendingPeerRevocations;
+   Object.assign(data,rollback);
+   throw error;
+  }
+  ha.inherited=null;
+  ha.peerLink=null;
+  ha.verifiedPeers=null;
+  runtime.linkedHaHomey=null;
+  if(homey)runtime.homey.status={connected:false};
+  else ha.connected=false;
+  // One bounded attempt may use the session being closed. Never persist its credentials for retry.
+  if(entry&&(entry.homey||entry.assistant)){
+   const session={data:previous};
+   session.homey=homey?new (require('./homey-connection.cjs'))(session):runtime.homey;
+   session.homeAssistant=homey?ha:new (require('./home-assistant-link.cjs').HomeAssistantConnection)(session,ha.secrets);
+   // Finish any peer installation already sent before withdrawing that exact grant.
+   const cleanup=async()=>{
+    await ha.peerPending;
+    await Promise.all(['homey','assistant'].map(key=>revokeStudioPeers(runtime,key,key===side?session:runtime,[entry])));
+   };
+   void cleanup().catch(()=>{/* Pending work survives restart. */});
+  }
+  runtime.forgetInstallation?.(homey?'homey':'home-assistant');
+ }finally{ha.revoking=false;}
+}
+
+module.exports={linkStudioPeers,revokeStudioPeers,disconnectController,peerUrl};

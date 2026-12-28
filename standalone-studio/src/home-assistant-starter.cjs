@@ -11,42 +11,58 @@ const StudioLanguage=require('../vendor/studio/settings/studio-language');
 const Icons=require('../vendor/studio/settings/icon-library');
 const {starterSources,starterDesign,preparePlacement}=require('../vendor/studio/settings/home-assistant-starter');
 
+/** Place a new or USB recovery starter through the existing linked Home Assistant. */
 async function installHomeAssistantStarter(connection,origin,panelId){
  const call=(method,route,body)=>{
   if(connection.status().url!==origin)throw new Error('The Home Assistant connection changed during panel setup.');
   return connection.request(method,route,body);
  };
  const deadline=Date.now()+180000;
- let operationId;
+ let operationId,recovering=false;
+ // A simultaneous sidebar placement clears the recovery flag without replacing the draft revision.
+ const recoveryConfirmed=studio=>studio.configuration.panels.some(item=>item.id===panelId&&item.hasApplied&&!item.foreignDesign)&&
+  !studio.starterPanels.some(item=>item.id===panelId);
  while(Date.now()<deadline){
   if(operationId){
    const job=await call('GET','/studio/deploy/status/'+operationId);
    if(job.status==='succeeded')return;
-   if(job.status==='failed')throw new Error(job.error);
+   if(job.status==='failed'){
+    if(recovering&&recoveryConfirmed(await call('GET','/studio/editor')))return;
+    throw new Error(job.error);
+   }
   }else{
    const studio=await call('GET','/studio/editor');
    const target=studio.starterPanels.find(panel=>panel.id===panelId);
    const panel=studio.state.panels.find(panel=>panel.id===panelId);
    const hardware=studio.configuration.panels.find(panel=>panel.id===panelId);
    if(hardware?.foreignDesign)throw new Error('This panel already has a design from another installation.');
-   if(panel?.starterVersion===StarterDesign.version&&!panel.initialDeployPending&&hardware?.activeRevision!=null)return;
-   if(target&&!target.waitingFirmware&&!target.usbRecovery){
-    const inventory=await call('POST','/ha/hardware',{id:panelId});
+   if(recovering&&recoveryConfirmed(studio))return;
+   const recovery=target?.usbRecovery===true;
+   recovering ||= recovery;
+   if(!recovery&&panel?.starterVersion===StarterDesign.version&&!panel.initialDeployPending&&hardware?.activeRevision!=null)return;
+   if(target&&!target.waitingFirmware){
+    const inventory=await call('POST','/ha/hardware',{id:panelId,...(recovery?{resetDefault:true}:{})});
+    if(recovery&&(inventory.designToken!=='00000000'||inventory.designSize!==0||inventory.canDeploy===false)){
+     if(recoveryConfirmed(await call('GET','/studio/editor')))return;
+     throw new Error('The panel is not empty or cannot accept a starter design.');
+    }
     if(inventory.canPlaceStarter){
+     const validate=state=>Icons.withCustom(studio.customIcons||[],()=>validateState(state));
      try{
-      if(!target.pending){
+      if(!recovery&&!target.pending){
        const sources=await starterSources(call,studio,{StarterDesign,StudioLanguage});
        const state=starterDesign(StarterDesign,studio.state,target,inventory.info,sources);
        state.panels.find(panel=>panel.id===panelId).starterBase=inventory.designToken;
        await call('POST','/studio/state',{
-        state:Icons.withCustom(studio.customIcons||[],()=>validateState(state)),
+        state:validate(state),
         expectedRevision:studio.syncRevision,
        });
        continue;
       }
       const id=randomBytes(16).toString('hex');
-      const body=await preparePlacement(call,studio,inventory,{panelId,operationId:id,starter:true},studio.syncRevision,{
-       StarterDesign,DevicePages,DisplayModel,MqttModel,compileDesign:require('../vendor/studio/lib/native/CompileDesignInWorker').compileDesign,
+      const body=await preparePlacement(call,studio,inventory,{panelId,operationId:id,...(recovery?{resetDefault:true,usbRecovery:true}:{starter:true})},studio.syncRevision,{
+       StarterDesign,StudioLanguage,validateState:validate,
+       DevicePages,DisplayModel,MqttModel,compileDesign:require('../vendor/studio/lib/native/CompileDesignInWorker').compileDesign,
        b64:wire=>Buffer.from(wire).toString('base64'),
       });
       await call('POST','/studio/deploy/start',body);

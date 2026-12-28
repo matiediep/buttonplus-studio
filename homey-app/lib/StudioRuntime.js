@@ -157,6 +157,8 @@ class StudioRuntime {
     this.panelConnection.initializeClient();
     const address=String(await homey.cloud.getLocalAddress()).split(':')[0];
     if(!require('node:net').isIP(address))throw new Error('Homey heeft geen lokaal IP-adres.');
+    // The hub survives an app reinstall. Panel and peer grants still belong to this installation.
+    this.homeyId=await homey.cloud.getHomeyId();
     this.localAddress=address;this.controllerId=homey.settings.get('studioControllerId')||randomUUID();homey.settings.set('studioControllerId',this.controllerId);
     this.configureMqtt();
     app.studio.syncIncidentSources();

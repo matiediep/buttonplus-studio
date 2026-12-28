@@ -32,7 +32,7 @@ function credentialContext({homeyConnection, brokers, previous}) {
   const {transport, address, url, controllerId} = homeyConnection ?? {};
   const destinations = items => items?.map(({brokerid, url, port}) => [brokerid, url, port]);
   return Buffer.from(JSON.stringify([
-    version, [transport, address, url, controllerId], destinations(brokers), destinations(previous?.brokers),
+    version, [transport, address, url, controllerId, ...(homeyConnection?.homeyId?[homeyConnection.homeyId]:[])], destinations(brokers), destinations(previous?.brokers),
   ]));
 }
 

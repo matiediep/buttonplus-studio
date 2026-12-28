@@ -26,7 +26,8 @@ class StudioDesktopBridge {
   const clients=[...this.clients.slice(-9),{token,name:String(name||'Studio Desktop').slice(0,80)}];
   this.studio.homey.settings.set('studioDesktopClients',clients);
   this.clients=clients;this.code=null;
-  return {token,controllerId:this.studio.app.runtime.controllerId};
+  const {controllerId,homeyId}=this.studio.app.runtime;
+  return {token,controllerId,homeyId};
  }
  panelStatus(panelId,state){
   const stored=state===undefined;

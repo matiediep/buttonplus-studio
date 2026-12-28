@@ -17,7 +17,20 @@
   const slots=info.connectors.filter(connector=>connector.type===1).map(connector=>connector.id);
   return StarterDesign.create(state,{...panel,slots,firmware:info.firmware,...sources});
  }
- async function preparePlacement(call,studio,inventory,body,placementRevision,{StarterDesign,DevicePages,DisplayModel,MqttModel,compileDesign,b64}){
+ /** Build reset designs only in the placement snapshot so USB recovery keeps the saved draft. */
+ async function preparePlacement(call,studio,inventory,body,placementRevision,{StarterDesign,StudioLanguage,validateState,DevicePages,DisplayModel,MqttModel,compileDesign,b64}){
+   if(body.resetDefault){
+    const target=studio.state.panels.find(item=>item.id===body.panelId&&!item.demo);
+    if(!target||inventory.info.id!==target.id)throw new Error('Paneel kon niet betrouwbaar worden geïdentificeerd.');
+    const retained=StarterDesign.withoutUnused(studio.state,target.id);
+    studio.state=validateState(starterDesign(StarterDesign,studio.state,target,inventory.info,{...await starterSources(call,studio,{StarterDesign,StudioLanguage}),rebuild:true}));
+    const panel=studio.state.panels.find(item=>item.id===target.id);
+    delete panel.initialDeployPending;
+    body={...body,resetFirmware:inventory.info.firmware,resetDesign:{panel,
+     ...Object.fromEntries(['screens','modules','pageTemplates'].map(key=>[
+      key,(studio.state[key]||[]).slice((retained[key]||[]).length),
+     ]))}};
+   }
    const build=StarterDesign.firmwareBuild(inventory.info?.firmware);
    const panel=studio.state.panels.find(item=>item.id===body.panelId);
    for(const page of panel?.pages||[])if(DevicePages.resolve(studio.state,page.templateId)?.kind==='cover'){

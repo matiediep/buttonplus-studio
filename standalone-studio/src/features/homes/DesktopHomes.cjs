@@ -4,7 +4,14 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
  /** Safe errors for the connection dialogs, without remote response content. */
-class InstallationConflict extends Error{}
+class InstallationConflict extends Error{
+ /** Return only a local profile reference after a verified identity match. */
+ constructor(message,match){
+  super(message);
+  if(match)this.match=match;
+ }
+}
+const validHomeyId=value=>typeof value==='string'&&/^[a-f0-9]{24}$/i.test(value);
 const platforms=['homey','home-assistant','hue'];
 const validId=id=>typeof id==='string'&&(id==='default'||/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id));
 
@@ -28,6 +35,7 @@ function validate(data){
   if(!Array.isArray(h.profiles)||h.profiles[0]?.id!==h.id)throw new Error('Invalid Studio home.');
   for(const [i,p] of h.profiles.entries()){
    if(!validId(p.id)||(p.id==='default'&&(i!==0||h!==data.homes[0]))||ids.has(p.id)||!(i?platforms.includes(p.type):p.type==='primary'))throw new Error('Invalid installation.');
+   if(p.homeyId!==undefined&&(!validHomeyId(p.homeyId)||!p.identities.homey))throw new Error('Invalid Homey identity.');
    ids.add(p.id);
    for(const [key,value] of Object.entries(p.names)){if(!platforms.includes(key))throw new Error('Invalid installation.');label(value);}
    for(const [key,value] of Object.entries(p.identities)){
@@ -101,22 +109,54 @@ class DesktopHomes{
   }else throw new Error('Invalid home action.');
   return validate(next);
  }
+ /** Resolve a duplicate across homes without handing any controller credentials to the editor. */
+ #rejectDuplicate(profileId,type,identity,homeyId){
+  for(const home of this.data.homes){
+   const match=home.profiles.find(p=>p.id!==profileId&&(
+    homeyId&&p.homeyId?p.homeyId===homeyId:p.identities[type]===identity));
+   if(homeyId&&home.profiles.some(p=>p.id!==profileId&&p.homeyId&&p.homeyId!==homeyId&&p.identities[type]===identity))
+    throw new InstallationConflict('Choose the matching installation.');
+   if(match)throw new InstallationConflict('This installation is already saved. Select it under My home.',
+    {home:home.id,id:match.id,type});
+  }
+ }
  /** Pin controller identity before importing designs or sharing peer data, independently of IP. */
  identify(profileId,type,identity){
   const {profile}=this.locate(profileId);
   if(!platforms.includes(type)||profile.type!=='primary'&&profile.type!==type||
     typeof identity!=='string'||!identity||identity.length>200)throw new InstallationConflict('Choose the matching installation.');
   if(profile.identities[type]===identity)return;
+  this.#rejectDuplicate(profileId,type,identity);
   if(profile.identities[type])throw new InstallationConflict('This is a different installation. Add it under My home.');
-  if(this.data.homes.some(h=>h.profiles.some(p=>p.identities[type]===identity)))throw new InstallationConflict('This installation is already saved. Select it under My home.');
   const next=structuredClone(this.data);
   this.locate(profileId,next).profile.identities[type]=identity;
   this.commit(next);
  }
+ /** Keep the original app ID as a recovery anchor for profiles written before the first hub pin. */
+ identifyHomey(profileId,controllerId,homeyId,confirmed=false){
+  const {profile}=this.locate(profileId);
+  const original=profile.identities.homey;
+  if(!['primary','homey'].includes(profile.type)||!validHomeyId(homeyId)||
+    typeof controllerId!=='string'||!controllerId||controllerId.length>200)
+   throw new InstallationConflict('Choose the matching installation.');
+  if(profile.homeyId===homeyId)return true;
+  this.#rejectDuplicate(profileId,'homey',controllerId,homeyId);
+  if(profile.homeyId)
+   throw new InstallationConflict('This is a different installation. Add it under My home.');
+  if(original&&original!==controllerId&&!confirmed)return false;
+  const next=structuredClone(this.data);
+  const target=this.locate(profileId,next).profile;
+  target.identities.homey=original||controllerId;
+  target.homeyId=homeyId;
+  this.commit(next);
+  return true;
+ }
  /** Return only names, opaque IDs and the active home's panel summaries to the editor. */
  overview(runtimes){
   const {home}=this.locate();
-  return {selected:this.data.selected,home:home.id,homes:this.data.homes.map(({id,name})=>({id,name})),
+  return {selected:this.data.selected,home:home.id,homes:this.data.homes.map(({id,name,profiles})=>({
+    id,name,installations:profiles.flatMap(p=>platforms.filter(type=>p.identities[type]).map(type=>({type,id:p.id}))),
+   })),
    profiles:home.profiles.map(({id,type,names,identities})=>{
     const runtime=runtimes.get(id);
     const data=runtime?.data||{};

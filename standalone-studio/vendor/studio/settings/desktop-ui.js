@@ -683,6 +683,10 @@ function desktopWaitForHue(input){
    desktopHueRequest=api('POST','/desktop/hue/link',{address}).then(result=>result.linked?desktopSetHueState(result):result).finally(()=>{desktopHueRequest=null;});
    const result=await desktopHueRequest;
    if(!active())return;
+   if(result.savedInstallation){
+    desktopStopHueWait();
+    return DesktopHomesUI.offerSaved(result.savedInstallation);
+   }
    if(result.linked){
     desktopStopHueWait();
     return desktopHueStatus(result);

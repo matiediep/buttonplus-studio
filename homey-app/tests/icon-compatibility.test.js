@@ -37,7 +37,7 @@ test('Homey starts without the icon catalogue and loads it on the first SVG requ
     const card=()=>({registerRunListener(){},registerArgumentAutocompleteListener(){}});
     const homey=Object.assign(new EventEmitter(),{
       settings,
-      cloud:{getLocalAddress:async()=> '192.0.2.1:80'},
+      cloud:{getHomeyId:async()=> 'a'.repeat(24),getLocalAddress:async()=> '192.0.2.1:80'},
       flow:{getActionCard:card,getConditionCard:card,getTriggerCard:card,getDeviceTriggerCard:card},
     });
     const app={homey,error:assert.fail};
@@ -45,6 +45,7 @@ test('Homey starts without the icon catalogue and loads it on the first SVG requ
     async function run(){
       try{
         await runtime.start();
+        assert.equal(runtime.homeyId,'a'.repeat(24));
         const icons=require('./settings/icon-library');
         assert.equal(icons.buttonIcon({icons:['bulb']},0,false),'bulb');
         const assets=['icon-catalogue','bundled-icons','weather-icons']

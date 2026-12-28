@@ -6,7 +6,7 @@ const {manualDesktopUpdates}=require('../package.json');
 const fs=require('node:fs');
 const temporaryFile=require('../vendor/studio/lib/StudioTemporaryFile');
 const {isStudioEditorUrl,isStudioEditorSender,waitForEditor}=require('./editor-window.cjs');
-const {DesktopHomes}=require('./features/homes/DesktopHomes.cjs');
+const {DesktopHomes,InstallationConflict}=require('./features/homes/DesktopHomes.cjs');
 const {HomeSessions}=require('./features/homes/HomeSessions.cjs');
 const {DesktopAppUpdates,canInstallDesktopUpdates}=require('./features/app-updates/DesktopAppUpdates.cjs');
 const {ControllerAppUpdates}=require('./features/app-updates/ControllerAppUpdates.cjs');
@@ -111,6 +111,14 @@ else {
     }
     const homes=new DesktopHomes(directory,translate('Mijn huis'));
     sessions=new HomeSessions(homes,secrets);
+    // Older profiles cannot prove that the Homey app was reinstalled on the same hub.
+    sessions.confirmLegacyHomey=async(home,name,address)=>{
+      const result=await dialog.showMessageBox(window,{type:'question',title:'Button+ Studio',
+        message:translate('Is this the same Homey for ⟦0⟧?',{0:name?home+' · '+name:home}),
+        detail:translate('The old link has no Homey ID. Only reconnect if you reinstalled Button+ Studio on this Homey (⟦0⟧).',{0:address}),
+        buttons:[translate('Cancel'),translate('Reconnect Homey')],defaultId:0,cancelId:0,noLink:true});
+      return result.response===1;
+    };
     await sessions.start();
     runtime=sessions.current;
     await appUpdates.loadPreference();
@@ -253,7 +261,23 @@ else {
       }
       const writing=HomeSessions.blocksSwitch(method,route,body);
       if(writing)activeWrites++;
-      try{return await runtime.dispatch(method,route,body);}
+      try{
+        const result=await runtime.dispatch(method,route,body);
+        if(method==='POST'&&route==='/desktop/ha/disconnect'){
+          homeAssistantUsbSetup=installedHomeAssistantOrigin=undefined;
+          if(pendingUsbSetup?.controller==='home-assistant')pendingUsbSetup=undefined;
+        }
+        if(method==='POST'&&route==='/desktop/homey/disconnect'&&pendingUsbSetup?.controller==='homey')
+          pendingUsbSetup=undefined;
+        return result;
+      }
+      catch(error){
+        // Only a user-initiated link can offer a switch. Background refreshes fail closed.
+        if(method==='POST'&&error instanceof InstallationConflict&&error.match&&
+           ['/desktop/ha/link','/desktop/homey/connect','/desktop/hue/link'].includes(route))
+          return {savedInstallation:error.match};
+        throw error;
+      }
       finally{if(writing)activeWrites--;}
     });
     ipcMain.handle('studio:save-diagnostics',async event=>{
@@ -354,8 +378,9 @@ else {
       return outcome;
     }
     const {createNativeUsbSession,listNativeUsbPorts}=await import('./usb-native.mjs');
+    /** Send the verified panel to Homey for selection or recovery. */
     function pairUsbWithHomey(details){
-      reportUsbProgress(translate('Homey is connecting the panel and checking its design. If the panel is empty, Homey installs the starter design. Keep Studio open.'));
+      reportUsbProgress(translate('Checking the panel in Homey…'));
       return runtime.homey.installPanel(details,()=>reportUsbProgress(translate('Refreshing the panel overview…')));
     }
     /** Route the verified USB identity to the chosen installation. */

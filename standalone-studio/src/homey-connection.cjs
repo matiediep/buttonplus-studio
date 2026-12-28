@@ -1,6 +1,7 @@
 'use strict';
 const fetch=require('../vendor/studio/lib/StudioFetch');
 const net=require('node:net');
+const {disconnectController,revokeStudioPeers}=require('./studio-peer-link.cjs');
 const https=require('node:https');
 const {randomUUID}=require('node:crypto');
 const {isDeepStrictEqual}=require('node:util');
@@ -30,6 +31,10 @@ class HomeyConnection {
    const message=typeof result?.error==='string'?result.error:result?.error?.message??result?.message;
    throw Object.assign(new Error(typeof message==='string'?message:"Homey is offline."),
     {code:result?.code,statusCode:result?.statusCode||response.status});
+  }
+  if(result?.ok&&result.homeyId&&path==='/request'&&config===this.runtime.data.homeyConnection&&
+     body?.method==='GET'&&['/studio','/studio/editor'].includes(body.route)&&this.runtime.identifyHomey){
+   if(!this.runtime.identifyHomey(config.controllerId,result.homeyId))throw configurationConflict();
   }
   return result?.ok===true?result.result:result;
  }
@@ -69,10 +74,17 @@ class HomeyConnection {
   }
   if(!result?.token||typeof result.token!=='string')throw new Error('Check that Button+ Studio is installed and running on Homey.');
   if(this.runtime.data.homeyConnection!==old)throw configurationConflict();
-  this.runtime.identifyInstallation?.('homey',result.controllerId);
+  const {controllerId,homeyId}=result;
+  if(homeyId!==undefined&&this.runtime.identifyHomey){
+   if(!this.runtime.identifyHomey(controllerId,homeyId)){
+    if(!await this.runtime.confirmLegacyHomey?.(target.address))throw new Error('Connection cancelled.');
+    if(this.runtime.data.homeyConnection!==old)throw configurationConflict();
+    this.runtime.identifyHomey(controllerId,homeyId,true);
+   }
+  }else this.runtime.identifyInstallation?.('homey',controllerId);
   const previousStatus=this.status;
   try{
-   this.runtime.data.homeyConnection={...target,token:result.token,controllerId:result.controllerId};
+   this.runtime.data.homeyConnection={...target,token:result.token,controllerId,...(homeyId&&{homeyId})};
    this.runtime.persist();
    return await this.load(useDraft,true);
   }catch(error){this.status=previousStatus;this.runtime.data.homeyConnection=old;this.runtime.persist();throw error;}
@@ -87,7 +99,11 @@ class HomeyConnection {
    for(let attempt=0;;attempt++){
     try {
      const result=await this.request('/request',body,config.token,config,signal);
-     this.status={connected:true};return result;
+     if(this.runtime.data.homeyConnection===config){
+      this.status={connected:true};
+      if(method==='GET'&&this.runtime.data.pendingPeerRevocations)void revokeStudioPeers(this.runtime,'homey');
+     }
+     return result;
     }catch(error){
      const lostReply=error.statusCode>=500||['request-timeout','body-timeout','system'].includes(error.type);
      if(method!=='POST'||route!=='/studio/panel/install-from-usb'||!lostReply||attempt>=7||signal?.aborted)throw error;
@@ -98,7 +114,7 @@ class HomeyConnection {
    // Translate transport deadlines after retries, before Electron serializes the error.
    if(error.name==='AbortError'||['request-timeout','body-timeout'].includes(error.type))
     error=new Error('Homey reageert niet.',{cause:error});
-   this.status={connected:false,error:error.message};
+   if(this.runtime.data.homeyConnection===config)this.status={connected:false,error:error.message};
    throw error;
   }
  }
@@ -349,9 +365,10 @@ class HomeyConnection {
   }
   return this.call(method,route,body);
  }
- disconnect(){
-  if(this.runtime.operationBusy)throw new Error('Wait for the panel operation to finish.');
-  delete this.runtime.data.homeyConnection;this.status={connected:false};this.runtime.persist();return this.runtime.bootstrap();
+ /** Leave the Homey editor and continue with the local profile. */
+ async disconnect(){
+  await disconnectController(this.runtime,'homey');
+  return this.runtime.bootstrap();
  }
 }
 module.exports=HomeyConnection;
