@@ -70,7 +70,7 @@ controllerConnections['home-assistant'].details=()=>{
    connecting:'Studio koppelt Homey en Home Assistant…',
    connected:'Homey en Home Assistant kunnen elkaars Studio-panelen openen.',
    unavailable:'Studio kon Homey en Home Assistant nog niet rechtstreeks koppelen.',
-   disconnecting:'Loskoppelen wacht op bevestiging van Homey en Home Assistant.',
+   disconnecting:'Disconnecting…',
   }[homeAssistantStatus?.peerLink]:"Start here or return after installing the Button+ Studio integration. Have your Home Assistant address and access token ready.",
   actions:controllerConnectionButton('controller-ha-link',url?"Home Assistant connection…":"Connect to Home Assistant…",!url)+
    (url?controllerConnectionButton('controller-ha-open','Open in Home Assistant'):''),
@@ -189,6 +189,7 @@ document.addEventListener('click',async event=>{
   try{
    if(action==='controller-ha-disconnect'){
     await api('POST','/desktop/ha/disconnect');
+    if(typeof DesktopHomesUI!=='undefined')void DesktopHomesUI.refresh();
     if(output.isConnected)$('#modal').close();
    }else{
     const credentials=connecting?{url:normalizeHomeAssistantAddress(address.value),token:token.value.trim()}:null;
@@ -284,6 +285,7 @@ function showDesktopHomeyConnection(){
    <small>${esc(studioT("The code is valid for five minutes and can only be used once."))}</small>
   </div>`,
   `${desktopConnectionNotice('homey-result')}
+   ${isHomeyController()?controllerConnectionButton('controller-homey-disconnect','Disconnect Homey'):''}
    <button data-action="close" data-platform-back>${studioT("Back")}</button>
    ${controllerConnectionButton('controller-connect-confirm','Connect',true)}`);
  $('#modal').addEventListener('close',clearDesktopConnectionSecret,{once:true});
@@ -392,7 +394,7 @@ async function selectHomeySetupPanel(panels){
 document.addEventListener('click',async event=>{
  const button=event.target.closest('[data-action]');
  const action=button?.dataset.action;
- if(!['controller-connect','controller-connect-confirm','controller-usb-confirm','controller-usb-import','controller-usb-import-confirm','controller-sync','controller-sync-confirm'].includes(action))return;
+ if(!['controller-connect','controller-homey-disconnect','controller-connect-confirm','controller-usb-confirm','controller-usb-import','controller-usb-import-confirm','controller-sync','controller-sync-confirm'].includes(action))return;
  event.preventDefault();event.stopImmediatePropagation();
  if(homeySetupBusy)return;
  try{
@@ -424,6 +426,25 @@ document.addEventListener('click',async event=>{
   }
   if(action==='controller-connect')return showDesktopHomeyConnection();
   if(action==='controller-connect-confirm')return await connectDesktopHomey(button);
+  if(action==='controller-homey-disconnect'){
+   if(editor||StudioUsb.isBusy()||configurationSaving||publishingPanelId||configurationEdits.size||
+      rearLightingDrafts.size||hasPaletteEdits()||designConflictChoice)throw new Error('Finish your changes before switching.');
+   homeySetupBusy=true;
+   button.disabled=true;
+   try{
+    if(designRevision!==lastSavedRevision)await queueSave({notifyError:false});
+    else await savePromise;
+    if(!button.isConnected||!$('#modal').open)return;
+    const local=await api('POST','/desktop/homey/disconnect');
+    $('#modal').close();
+    sharedPanelIndex=null;
+    homeAssistantStatus=null;
+    view='panels';
+    adoptHomey(local);
+    void DesktopHomesUI.refresh();
+   }finally{button.disabled=false;homeySetupBusy=false;}
+   return;
+  }
   if(action==='controller-sync'){
    button.disabled=true;
    try{const panels=await api('GET','/desktop/homey/sync-panels');$('#modal').close();await selectHomeySetupPanel(panels);}

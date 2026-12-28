@@ -1,7 +1,7 @@
 'use strict';
 
 const WebSocket=require('ws');
-const {linkStudioPeers,revokeStudioPeers}=require('./studio-peer-link.cjs');
+const {linkStudioPeers,revokeStudioPeers,disconnectController}=require('./studio-peer-link.cjs');
 const panelSummary=require('../vendor/studio/lib/StudioPanelSummary');
 const normalizeHomeAssistantAddress=require('../vendor/studio/settings/home-assistant-address');
 
@@ -144,27 +144,18 @@ class HomeAssistantConnection {
    if(typeof token!=='string'||!token||token.length>2048)throw new Error('Enter a Home Assistant access token.');
    const encrypted=await this.secrets?.encrypt(token);
    if(!encrypted)throw new Error('Secure storage for the Home Assistant access token is unavailable.');
-   const revocation=this.runtime.data.studioPeerLink;
-   if(revocation?.revocation){
-    const [,id]=JSON.parse(revocation.fingerprint);
-    const identity=await exchangeRequests(address.origin,token,{method:'GET',route:'/studio/controller/identity',body:{}});
-    if(identity?.kind!=='home-assistant'||identity.id!==id)
-     throw new Error('Open dezelfde Home Assistant-installatie om de koppeling in te trekken.');
-    this.runtime.data.homeAssistantConnection={url:address.origin,token:encrypted};
-    this.runtime.persist();
-    return this.finishDisconnect();
-   }
    const result=await linkHomeAssistant(this.runtime,{url:address.origin,token});
    this.runtime.data.homeAssistantConnection={url:address.origin,token:encrypted};
    this.runtime.persist();
    this.connected=true;
+   void revokeStudioPeers(this.runtime,'assistant');
    void this.connectPeers();
    return result;
   });
  }
  async refreshInherited(force=false){
   const {homeyConnection:homey,homeAssistantConnection:direct}=this.runtime.data;
-  if(direct||!homey)return this.status();
+  if(direct||!homey||this.runtime.data.pendingPeerRevocations?.some(item=>item.homey&&item.homeyId===homey.controllerId))return this.status();
   if(this.inheritedPending?.homey===homey)return this.inheritedPending.request;
   if(!force&&this.inherited?.homey===homey&&Date.now()-this.inherited.checkedAt<60000)
    return this.status();
@@ -211,6 +202,7 @@ class HomeAssistantConnection {
     const token=await this.secrets.decrypt(config.token);
     await linkHomeAssistant(this.runtime,{url:config.url,token});
     this.connected=true;
+    void revokeStudioPeers(this.runtime,'assistant');
     void this.connectPeers();
     return this.status();
    }catch(error){
@@ -277,25 +269,13 @@ class HomeAssistantConnection {
   try{return await this.pending;}
   finally{this.pending=null;}
  }
+ /** Detach the local account even when the peer is unreachable. */
  async disconnect(){
-  if(this.runtime.transferringPanel)throw new Error('Wait for the panel operation to finish.');
-  return this.run(()=>this.finishDisconnect());
- }
- async finishDisconnect(){
-  this.revoking=true;
-  try{
-   if(this.peerPending)await this.peerPending;
-   await revokeStudioPeers(this.runtime);
-   delete this.runtime.data.homeAssistantConnection;
-   delete this.runtime.data.linkedHaPanels;
-   delete this.runtime.data.linkedHaPanelIds;
-   this.runtime.linkedHaHomey=null;
-   this.runtime.persist();
+  return this.run(async()=>{
+   await disconnectController(this.runtime,'assistant');
    this.connected=false;
-   this.peerLink=null;
-   this.verifiedPeers=null;
-  }finally{this.revoking=false;}
-  return this.status();
+   return this.status();
+  });
  }
 }
 

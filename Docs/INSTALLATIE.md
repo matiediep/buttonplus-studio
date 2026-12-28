@@ -140,3 +140,9 @@ Zie je alleen **Nu controleren** terwijl er een nieuwere versie is? Bij Mac-vers
 Download een Windows-bèta met een zelfondertekend certificaat handmatig bij de betreffende release. Windows kan om bevestiging vragen omdat de uitgever niet standaard wordt vertrouwd. De release-opmerkingen vermelden de ondertekenaar en de checksum van het bestand.
 
 Bij **Bèta-updates voor controllers** opent **Open Homey Test** de testpagina van Button+ Studio in je browser. **Open Homey App Store** opent de algemene catalogus. Gebruik **Installeren** op de testpagina om de Homey-app bij te werken.
+
+### Homey of Home Assistant ontkoppelen in Desktop
+
+Open in de zijbalk onder **Koppelingen** de gekoppelde dienst. Kies **Homey ontkoppelen** of **Home Assistant ontkoppelen**. Je kunt meteen opnieuw koppelen. De panelen en ontwerpen op de controller blijven bestaan.
+
+Desktop verwijdert de gekozen aanmeldgegevens van deze computer. Als de andere controller onbereikbaar is, probeert Desktop de oude onderlinge koppeling bij een volgende verbinding alsnog in te trekken. Houd daarvoor de betreffende woning actief. Was de ontkoppelde controller zelf offline, dan kan Desktop die kant pas afhandelen zodra je daar opnieuw mee verbonden bent.

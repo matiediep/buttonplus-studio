@@ -261,7 +261,16 @@ else {
       }
       const writing=HomeSessions.blocksSwitch(method,route,body);
       if(writing)activeWrites++;
-      try{return await runtime.dispatch(method,route,body);}
+      try{
+        const result=await runtime.dispatch(method,route,body);
+        if(method==='POST'&&route==='/desktop/ha/disconnect'){
+          homeAssistantUsbSetup=installedHomeAssistantOrigin=undefined;
+          if(pendingUsbSetup?.controller==='home-assistant')pendingUsbSetup=undefined;
+        }
+        if(method==='POST'&&route==='/desktop/homey/disconnect'&&pendingUsbSetup?.controller==='homey')
+          pendingUsbSetup=undefined;
+        return result;
+      }
       catch(error){
         // Only a user-initiated link can offer a switch. Background refreshes fail closed.
         if(method==='POST'&&error instanceof InstallationConflict&&error.match&&
