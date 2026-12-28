@@ -234,12 +234,10 @@ class DesktopPanelConnection {
   candidate.controller=await this.inspectController(this.runtime,candidate,options);
   return candidate;
  }
- /** Removes a local registration and preserves the existing recovery snapshot. */
+ /** Removes a local registration without copying the design or writing to the panel. */
  remove(id){
   if(this.runtime.operationBusy||this.runtime.usbBusy||this.runtime.firmware?.busy)throw new Error("Wait for the panel operation to finish.");
   const panel=this.runtime.data.state.panels.find(p=>p.id===id);if(!panel)throw new Error("Panel configuration no longer exists.");
-  // Retain a local recovery snapshot. No MQTT or HTTP command is sent to hardware.
-  this.runtime.data.beforePanelRemoval={at:new Date().toISOString(),panelId:id,state:structuredClone(this.runtime.data.state),record:structuredClone(this.data.panels[id]||null)};
   this.workflows.releaseBindings(id);
   this.runtime.data.state.panels=this.runtime.data.state.panels.filter(p=>p.id!==id);
   for(const records of [this.data.panels,this.runtime.data.applied,this.runtime.data.nativeApplied||{},this.runtime.data.nativePrevious||{}])delete records[id];

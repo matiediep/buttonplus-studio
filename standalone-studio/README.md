@@ -867,7 +867,7 @@ The Desktop pairing request accepts a separate `weather` operation with a contro
 
 Panel notifications are stored separately from designs. A previous controller's expiring waste reminder can remain visible until local midnight.
 
-Every Desktop card uses the same header, firmware and configuration labels, placement status, room, module and page counts, and action order. A changed design offers placement through its own controller. The trash button asks for confirmation. Removing a local registration keeps the device and library assets intact. Removing a directly managed Home Assistant panel also removes its Home Assistant device. An indirect peer connection does not grant removal rights.
+Every Desktop card uses the same header, firmware and configuration labels, placement status, room, module and page counts, and action order. A changed design offers placement through its own controller. The trash button asks for confirmation. Removing a local registration deletes the panel layout without creating a recovery copy. The device and library assets stay intact. Removing a directly managed Home Assistant panel also removes its Home Assistant device. An indirect peer connection does not grant removal rights.
 
 POST /desktop/panel-workspace accepts action `remove` with explicit confirmation, panel ID, storage owner and expected design revision. Direct Home Assistant removal additionally checks the installation revision and uses its existing removal endpoint. Desktop never falls back to another controller. The overview reuses the saved projection and refreshes the card when its status changes.
 
