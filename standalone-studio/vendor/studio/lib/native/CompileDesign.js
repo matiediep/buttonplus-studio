@@ -843,12 +843,14 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const button = connector.id*2+side+1;
       const measurement = Faces.measurement(module,side);
       const layout = module?.buttonLayouts?.[side];
-      const templateShortcut=!DevicePages.listFor(state,page)&&shortcut(page,button);
-      const light=templateShortcut?.lighting;
+      // A device list owns its display, but its free shortcut still uses the page's front light.
+      const shortcutFace=shortcut(page,button);
+      const templateShortcut=!DevicePages.listFor(state,page)&&shortcutFace;
+      const light=shortcutFace?.lighting;
       const lighting=light||ColorPalette.button(module,side);
       // A measurement only opts into fixed lighting when edited in the new editor.
       const colorFor = (location,on) => {
-        const color=light ? ColorPalette.resolve(state,light.off) :
+        const color=light&&(location==='Front'||!page.navigation?.[button]?.templateButton) ? ColorPalette.resolve(state,light.off) :
           row[name+location+'LED'+(on?'On':'Off')+'Color'] || '#000000';
         if(location!=='Front')return color;
         const fixed=lighting.status&&!light&&!on?ColorPalette.resolve(state,lighting.off):color;

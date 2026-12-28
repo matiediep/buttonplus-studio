@@ -30,7 +30,8 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
   vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
   const palette=readFileSync(file('palette-ui'),'utf8');
-  vm.runInContext(palette.slice(palette.indexOf('function palettePickerField('),palette.indexOf('function paletteSelect(')),ui);
+  ui.ColorPalette=require(file('color-palette'));
+  vm.runInContext(palette,ui);
   ui.newStudioUuid=require('node:crypto').randomUUID;
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf("document.addEventListener('toggle',event=>",studio.indexOf('function revealEditorSection('))),ui);
@@ -920,12 +921,6 @@ for(const edition of editions){
   assert.equal(p.pages.length,2);
   assert.equal(ui.moduleBy(p.pages[0].modules[1]).left,'Previous');
  });
- /** Load the real palette fields for either entry into the generated More key. */
- function sheetPalette(ui){
-  ui.ColorPalette=require(file('color-palette'));
-  const palette=readFileSync(file('palette-ui'),'utf8');
-  vm.runInContext(palette.slice(0,palette.indexOf('let palettePickerTarget')),ui);
- }
  /** Navigate only via the single-press test on the selected More key. */
  async function testNextSheet(ui,p){
   await ui.panelDesignAction({},'select',String(2*p.count));
@@ -933,7 +928,6 @@ for(const edition of editions){
  }
  test(edition+' shares the More status light across sheets and keeps the edited section open',async()=>{
   const {ui,p,pg}=fixture();
-  sheetPalette(ui);
   ui.pageId=pg.id;
   ui.page=()=>p.pages.find(page=>page.id===ui.pageId);
   ui.selectPage=id=>{ui.pageId=id;};
@@ -965,7 +959,6 @@ for(const edition of editions){
  });
  test(edition+' edits the shared sheet icon and palette colours only on the parent',async()=>{
   const {ui,p,pg}=fixture();
-  sheetPalette(ui);
   ui.pageId=pg.id;
   ui.page=()=>p.pages.find(page=>page.id===ui.pageId);
   ui.selectPage=id=>{ui.pageId=id;};
@@ -1167,7 +1160,6 @@ for(const edition of editions){
    assert.equal(moved.design[moved.side?'right':'left'],'Light');
    assert.equal(moved.design.tripleActions[moved.side],'next');
    assert.equal(ui.page().navigation[moved.button].gesture,'double');
-   sheetPalette(ui);
    const overview=ui.panelInspector(p,ui.page(),true);
    assert.equal(overview.match(/screen-editor-page-keys/g).length,slots.length*2+2);
    assert.ok(overview.includes(`<summary>Knoppenbalk ${slots.length} · Linkerknop</summary>`));
@@ -2311,7 +2303,8 @@ for(const edition of editions){
   assert.doesNotMatch(html,/Objectenlijst|data-default-tab/);
   assert.match(html,/data-compose-title[^]*data-default-section="style"[^]*Indeling paginaknop[^]*Layout[^]*Tekst/);
   assert.equal(html.match(/Indeling paginaknop/g).length,1);
-  assert.doesNotMatch(html,/compose-gestures|Statuslampje/);
+  assert.doesNotMatch(html,/compose-gestures/);
+  assert.match(html,/<summary>Statuslampje<[^]*data-front-light-mode[^]*Kleur per waarde[^]*data-status-level/);
   assert.equal(ui.inlineDesignChanged(),false);
   ui.editor.item.left='Naar huis';
   section.open=false;
@@ -2564,6 +2557,33 @@ for(const edition of editions){
   ui.inspectDesignKey(2);
   await ui.panelDesignAction({},'unlink');
   assert.equal(pg.modules[0],'m');
+ });
+ test(edition+' copies default lighting once for either side, leaving neighbours and actions alone',()=>{
+  for(const side of [0,1]){
+   const {ui,p,pg}=fixture(),target=p.pages[1];
+   const bar=ui.state.modules[0];
+   const prior={off:'bright-blue'};
+   Object.assign(bar,{left:'',right:'',actions:['none','none'],ledColors:[prior,prior],doubleActions:['back','back']});
+   const draft=target.defaultButton=ui.defaultButtonDraft(target);
+   const light={off:'bright-red',pulse:true,pulseColor:'soft-blue',status:{brightness:40,source:'washer|state',
+    matches:[{value:'Run',colorId:'bright-green',brightness:25},{value:'Done'}]}};
+   draft.ledColors=[light,null];
+   const button=DevicePages.navigationKeys(p)[2+side];
+   const link=()=>ui.linkPanelButton({page:pg.id,button},target.id);
+   assert.ok(link());
+   const copy=ui.moduleBy(pg.modules[0]);
+   assert.deepEqual(copy.ledColors[side],light);
+   assert.deepEqual(copy.ledColors[1-side],prior);
+   assert.equal(copy.doubleActions[side],'back');
+   copy.ledColors[side].status.matches[0].brightness=90;
+   assert.equal(light.status.matches[0].brightness,25);
+   assert.ok(link());
+   assert.equal(ui.moduleBy(pg.modules[0]).ledColors[side].status.matches[0].brightness,90);
+   p.pages.push({id:'dark',name:'Dark',enabled:true,modules:[]});
+   assert.ok(ui.linkPanelButton({page:pg.id,button},'dark'));
+   assert.equal(ui.moduleBy(pg.modules[0]).ledColors[side],null);
+   assert.deepEqual(ui.moduleBy(pg.modules[0]).ledColors[1-side],prior);
+  }
  });
  test(edition+' copies a default only to the chosen face and leaves a shared bar intact',()=>{
   const {ui,p,pg}=fixture(),{state}=ui;

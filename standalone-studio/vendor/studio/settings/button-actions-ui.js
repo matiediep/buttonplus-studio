@@ -349,6 +349,8 @@ document.addEventListener('input',event=>{
 
 function checkButtonActionInputs(module) {
  for (const [side, action] of module.actions.entries()) {
+  const status=module.ledColors?.[side]?.status;
+  if(status&&!ColorPalette.validStatus(state,status))return studioT('Controleer de bron, waarden en helderheid van het statuslampje.');
   const measure = ButtonFaces.measurement(module, side);
   if (measure) {
    const error = ButtonFaces.checkMeasurement(measure) || checkStudioColorScale(measure.colorScale);

@@ -107,8 +107,13 @@ function stagePanelButton(p,from,slot,side,original,to,template){
  if(append)item.id=newStudioUuid();
  // A legacy bar can display a single label on both keys until the first individual layout.
  if(original&&!original.buttonLayouts?.some(Boolean))item.topLabels=DisplayModel.topLabels(original);
- if(to)copyButtonFields(defaultButtonDraft(to,template),0,item,side,true);
- else resetModuleSide(item,side);
+ if(to){
+  const draft=defaultButtonDraft(to,template);
+  // A replacement without a light must not keep the previous destination's rules.
+  if(!draft.ledColors&&original?.ledColors?.[side]&&DevicePages.navigationEntry(from,DevicePages.navigationKeys(p)[2+slot*2+side])?.localButton)
+   draft.ledColors=[null,null];
+  copyButtonFields(draft,0,item,side,true);
+ }else resetModuleSide(item,side);
  return ()=>{
   if(append)state.modules=[...state.modules,item];
   else state.modules=state.modules.map(module=>module===original?item:module);
@@ -537,7 +542,8 @@ function placedButtonEditor(p,pg,template){
 function defaultButtonPreview(){
  const item=editor.item;
  const canvas=freeButtonEditorCanvas(item,0);
- const preview=canvas?`<div class="mini-button"><span class="button-led-preview" aria-hidden="true"></span>${canvas}</div>`:miniScreenHTML(item,0);
+ const color=canvas&&item.ledColors?.[0]?moduleLedColor(item,0):'#000000';
+ const preview=canvas?`<div class="mini-button"><span class="button-led-preview${color==='#000000'?'':' is-lit'}" style="--button-led-color:${esc(color)}" aria-hidden="true"></span>${canvas}</div>`:miniScreenHTML(item,0);
  return `<div class="default-button-preview">${preview}</div>`;
 }
 
@@ -1798,12 +1804,12 @@ function inspectButton(p,pg,part){
 
 /** Refresh the panel illustration without replacing the input being edited. */
 function refreshPanelKeyPreview(){
- if(editor?.inlinePageButton){
-  const preview=$('[data-page-button-preview]');
+ if(editor?.inlinePageButton||editor?.drawTemplateButton){
+  const preview=$(editor.drawTemplateButton?'#modal [data-compose-canvas]':'[data-page-button-preview]');
   if(preview)preview.innerHTML=defaultButtonPreview();
   return;
  }
- const box=$(editor?.drawTemplateButton?'#modal [data-compose-canvas]':'[data-compose-canvas]');
+ const box=$('[data-compose-canvas]');
  if(box&&editor?.inlineKey)box.innerHTML=panelCanvas(panel(),page());
 }
 

@@ -81,7 +81,8 @@ function refreshStatus(target,redraw=true){
    button?.style.setProperty('--button-led-color',statusPreview(light,ColorPalette.resolve(state,light.frontColorId)));
   }
  }else if(!redraw&&valid&&target==='status-module'){
-  refreshButtonLayoutPreview();
+  if(editor.defaultButton)refreshPanelKeyPreview();
+  else refreshButtonLayoutPreview();
  }else if(redraw)redrawEditorAt('[data-status-target="'+target+'"] [data-front-light-mode]');
 }
 
@@ -413,6 +414,7 @@ function updateStatusLight(input){
   return;
  }
  editor.ledPreview=key;
+ if(editor.defaultButton)return refreshPanelKeyPreview();
  if(editor.inlineKey){
   const led=document.querySelector('[data-compose-canvas] [data-action="compose-select"][aria-pressed="true"] .button-led-preview');
   if(!led)return;
