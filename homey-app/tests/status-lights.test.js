@@ -74,7 +74,7 @@ for(const root of settings)test(root+' edits two boolean rules and previews brig
  delete item.ledColors[0].status;
  const cap={type:'boolean',value:true};
  const ui={
-  state:{},editor:{item,kind:'modules'},ColorPalette:palette,DisplayModel:require(root+'/display-model'),
+  state:{},editor:{item,kind:'modules'},ColorPalette:palette,ValueColorScale:require(root+'/value-color-scale'),DisplayModel:require(root+'/display-model'),
   ButtonFaces:require(root+'/button-faces'),buttonActionDraft:()=>item,buttonActionSide:()=>0,
   document:{querySelector:()=>null,addEventListener(){}},redrawEditorAt(){},refreshButtonLayoutPreview(){},
   valueSourceEditor:()=>'<button>Source</button>',capabilityFor:()=>cap,esc:String,studioT:key=>key,
@@ -110,4 +110,38 @@ for(const root of settings)test(root+' edits two boolean rules and previews brig
  change('front-light-mode','fixed');
  assert.equal(light.status.source,undefined);
  assert.equal(light.pulse,true);
+});
+
+for(const root of settings)test(root+' uses ordered comparisons for both dynamic faces and LEDs',()=>{
+ const scale=require(root+'/value-color-scale'),palette=require(root+'/color-palette');
+ const rules=[{op:'eq',value:'0'},{op:'lt',value:'0'},{op:'between',value:'0',to:'10,5'},{op:'ge',value:'10.5'}];
+ const style={mode:'comparisons',numeric:true,rules,show:'text'};
+ assert(!scale.checkStyle(style));
+ for(const [x,index] of [[-1,1],[0,0],['0,01',2],[10.49,2],[10.5,3],[20,3],[null,-1],['bad',-1]]){
+  assert.equal(scale.matchRule(style,x),index);
+  assert.equal(Math.max(-1,scale.firstMatch(rules,x,true)),index);
+ }
+ for(const [op,hits] of Object.entries({eq:[1],ne:[0,2],lt:[0],le:[0,1],gt:[2],ge:[1,2],between:[1]})){
+  const rule={op,value:'1',...(op==='between'?{to:'2'}:{})};
+  for(const x of [0,1,2])assert.equal(scale.firstMatch([rule],x,true)===0,hits.includes(x));
+ }
+ assert.equal(scale.firstMatch([{op:'ne',value:'Off'}],'—',false),-2);
+ const status={source:'a|b',numeric:true,matches:rules};
+ assert(palette.validStatus({},status));
+ for(const rule of [{op:'bogus',value:'0'},{op:'between',value:'1',to:'1'},{value:'1kW'},{value:'1e309'}])
+  assert(!palette.validStatus({},{...status,matches:[rule]}));
+});
+
+for(const base of ['..','../../standalone-studio/vendor/studio'])test(base+' gates comparison records and reuses a single raw reading',async()=>{
+ const state=design(),{compileDesign}=require(base+'/lib/native/CompileDesign');
+ const status=state.modules[0].ledColors[0].status;
+ Object.assign(status,{numeric:true,matches:[{op:'between',value:'-2,5',to:'10',colorId:'bright-red',brightness:20}],fallback:{colorId:'bright-blue'}});
+ const compile=firmware=>compileDesign(state,'panel',{info:{firmware,connectors:[{id:0,type:2},{id:1,type:1}]}});
+ await assert.rejects(compile('0.3.396'),/0\.3\.397/);
+ const {wire,values}=await compile('0.3.397'),block=section(wire,30).subarray(24);
+ assert.equal(values.filter(v=>v.source===status.source).length,1);
+ assert.deepEqual([...block.subarray(1,6)],[193,0,0,255,6]);
+ assert.equal(block.readDoubleLE(6),-2.5);
+ assert.equal(block.readDoubleLE(14),10);
+ assert.deepEqual([...block.subarray(22,25)],[51,0,0]);
 });

@@ -1,5 +1,6 @@
 'use strict';
 const {features:designFeatures}=require('../../settings/design-support');
+const Conditions=require('../../settings/value-color-scale');
 const ColorPalette = require('../../settings/color-palette');
 
 const createSvgRasterizer = require('./SvgRasterizer');
@@ -605,10 +606,12 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   async function dynamicReading(element,reading,format,page){
     const {source,dynamicStyle:style}=element;
     const {mode,show,rules}=style;
+    const comparison=mode==='comparisons'?{numeric:style.numeric}:{};
+    const condition=({value,op,to})=>mode==='comparisons'?{value,op,to}:{value};
     const withIcon=show!=='text'&&(show==='icon'||element.valueIcon||rules.some(r=>r.icon));
     const withColor=show!=='icon'&&rules.some(r=>r.colorId||r.color);
     const selectorId=withIcon||withColor?binding(source,{item:{hideUnit:true},
-      dynamic:{mode,selector:true,rules:rules.map(({value})=>({value}))}},show==='icon'?element.valueId:undefined):undefined;
+      dynamic:{mode,...comparison,selector:true,rules:rules.map(condition)}},show==='icon'?element.valueId:undefined):undefined;
     const {x,y,width,height,color}=reading;
     const objects=[];
     const tint=rule=>ColorPalette.fieldColor(state,rule,'color',color);
@@ -635,7 +638,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       objects.push({...box,type:'mediaMap',valueId:selectorId,size:'auto',color,...await mediaChoices(media,box,page)});
     }
     if(show!=='icon'){
-      const dynamic={mode,...(!selectorId?{remember:true}:{}),rules:rules.map(({value,text})=>({value,text}))};
+      const dynamic={mode,...comparison,...(!selectorId?{remember:true}:{}),rules:rules.map(r=>({...condition(r),text:r.text}))};
       reading.valueId=binding(source,{...format,dynamic},element.valueId);
       reading.colorScale=withColor?{valueId:selectorId,matches:rules.map((r,i)=>({value:String(i),color:tint(r)}))}:undefined;
       objects.push(reading);
@@ -1129,12 +1132,26 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       let position=offsets.length;
       for(const [button,status] of [...statusRules].sort(([a],[b])=>a-b)){
         offsets.writeUInt16LE(position,2*(button-1));
-        fields.push(Buffer.of(binding(status.source,{raw:true}),status.matches.length));
-        position+=2;
+        const ordered=status.numeric||status.fallback||status.matches.some(r=>r.op&&r.op!=='eq');
+        if(ordered&&firmwareBuild<designFeatures.statusComparisons.firmware)
+          throw new Error('Vergelijkingen vereisen paneelfirmware 0.3.397 of nieuwer.');
+        const color=r=>rgb(ColorPalette.dim(ColorPalette.resolve(state,r?.colorId),r?.brightness));
+        const append=bytes=>{fields.push(bytes);position+=bytes.length;};
+        append(Buffer.of(binding(status.source,{raw:true}),status.matches.length|(ordered?128:0)|(status.numeric?64:0)));
+        if(ordered)append(color(status.fallback));
         for(const entry of status.matches){
-          const key=Buffer.from(entry.value.normalize('NFC'));
-          fields.push(Buffer.of(key.length),key,rgb(ColorPalette.dim(ColorPalette.resolve(state,entry.colorId),entry.brightness)));
-          position+=key.length+4;
+          if(ordered)append(Buffer.of(Conditions.comparisons.indexOf(entry.op??'eq')));
+          if(status.numeric){
+            const numbers=Buffer.alloc(entry.op==='between'?16:8);
+            numbers.writeDoubleLE(Conditions.decimal(entry.value));
+            if(numbers.length===16)numbers.writeDoubleLE(Conditions.decimal(entry.to),8);
+            append(numbers);
+          }else{
+            const key=Buffer.from(entry.value.normalize('NFC'));
+            append(Buffer.of(key.length));
+            append(key);
+          }
+          append(color(entry));
         }
       }
       records.push(record(30,number,0,Buffer.concat(fields)));

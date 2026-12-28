@@ -91,11 +91,13 @@ function frontLightFields(target,light,fixed){
  const status=light.status||{},rules=status.matches;
  const level=(item,key='brightness')=>`<label class="field"><span>${studioT('Helderheid')} (%)</span>
   <input type="number" min="0" max="100" step="1" required data-status-level="${key}" value="${esc(String(item[key]??100))}"></label>`;
+ const appearance=item=>`<div class="module-field-pair">${paletteSelect(studioT('Kleur'),'data-status-color',item.colorId)}${item.colorId?level(item):''}</div>`;
  const mode=rules?'values':'fixed';
  const capability=rules&&status.source&&capabilityFor(status);
  const choices=capability?.type==='boolean'?[{id:'true',title:studioT('Aan')},{id:'false',title:studioT('Uit')}]:
   capability?.type==='enum'?capability.values:null;
  // Use the source's stable IDs while showing its translated options.
+ const numeric=status.numeric||!capability?.type||capability.type==='number'||status.source?.startsWith('mqtt|');
  const valueField=value=>choices?.length&&(!value||choices.some(choice=>String(choice.id)===value))?
   `<select data-status-value required>${actionOption('',studioT('Kies een waarde'),value)}${choices.map(choice=>actionOption(String(choice.id),choice.title||choice.id,value)).join('')}</select>`:
   `<input data-status-value required maxlength="48" value="${esc(value)}">`;
@@ -103,14 +105,22 @@ function frontLightFields(target,light,fixed){
   <label class="field"><span>${studioT('Statuslampje')}</span><select data-front-light-mode>
   ${actionOption('fixed',studioT('Vaste kleur'),mode)}${actionOption('values',studioT('Kleur per waarde'),mode)}</select></label>
   ${rules?valueSourceEditor(target,status.source)+
-   '<p class="muted">'+studioT('Gebruik de exacte waarde. Zonder overeenkomst blijft het lampje uit.')+'</p>'+
+   '<p class="muted">'+studioT('De eerste passende regel geldt. Bij een ontbrekende waarde blijft het lampje uit.')+'</p>'+
    rules.map((rule,i)=>`<fieldset class="value-color-scale" data-status-index="${i}">
     <legend>${studioT('Waarde')} ${i+1}</legend>
-    <label class="field"><span>${studioT('Waarde')}</span>${valueField(rule.value)}</label>
-    <div class="module-field-pair">${paletteSelect(studioT('Kleur'),'data-status-color',rule.colorId)}${level(rule)}</div>
+    <label class="field"><span>${studioT('Vergelijking')}</span><select data-status-op>
+     ${ValueColorScale.comparisons.slice(0,numeric?7:2).map((op,j)=>actionOption(op,studioT(ValueColorScale.comparisonLabels[j]),rule.op||'eq')).join('')}</select></label>
+    <div class="${rule.op==='between'?'module-field-pair':''}">
+     <label class="field"><span>${studioT('Waarde')}</span>${valueField(rule.value)}</label>
+     ${rule.op==='between'?`<label class="field"><span>${studioT('Tot (exclusief)')}</span><input data-status-to required maxlength="48" value="${esc(rule.to||'')}"></label>`:''}
+    </div>
+    ${appearance(rule)}
+    <button type="button" class="small" data-status-up aria-label="${studioT('Omhoog')}" ${i?'':'disabled'}>↑</button>
+    <button type="button" class="small" data-status-down aria-label="${studioT('Omlaag')}" ${i+1<rules.length?'':'disabled'}>↓</button>
     <button type="button" class="small" data-status-remove ${rules.length===1?'disabled':''}>${studioT('Verwijderen')}</button>
    </fieldset>`).join('')+
-   `<button type="button" class="small" data-status-add ${rules.length>=16?'disabled':''}>+ ${studioT('Waarde toevoegen')}</button>`
+   `<button type="button" class="small" data-status-add ${rules.length>=16?'disabled':''}>+ ${studioT('Waarde toevoegen')}</button>
+    <fieldset class="value-color-scale" data-status-index="-1"><legend>${studioT('Bij geen overeenkomst')}</legend>${appearance(status.fallback||{})}</fieldset>`
    :fixed.map(([field,key])=>`<div class="module-field-pair">${field}${level(status,key)}</div>`).join('')}
   <p data-front-light-error role="alert" ${ColorPalette.validStatus(state,status)?'hidden':''}>${studioT('Controleer de bron, waarden en helderheid van het statuslampje.')}</p>
  </div>`;
@@ -122,7 +132,7 @@ function editStatusField(input){
  if(!target)return;
  const status=statusDraft(target);
  const index=Number(input.closest('[data-status-index]')?.dataset.statusIndex);
- const rule=status.matches?.[index];
+ const rule=index===-1?(status.fallback??={}):status.matches?.[index];
  let redraw=false;
  if(target==='status-module')editor.ledPreview='auto';
  if(input.hasAttribute('data-front-light-mode')){
@@ -130,30 +140,46 @@ function editStatusField(input){
    const measure=target==='status-module'&&ButtonFaces.measurement(editor.item,buttonActionSide());
    status.source=measure?.source||'';
    status.matches=[{value:''}];
-  }else{delete status.source;delete status.matches;}
+  }else{delete status.source;delete status.matches;delete status.numeric;delete status.fallback;}
   redraw=true;
  }else if(input.hasAttribute('data-status-add')&&status.matches.length<16){
   status.matches.push({value:''});redraw=true;
  }else if(input.hasAttribute('data-status-remove')&&rule&&status.matches.length>1){
   status.matches.splice(index,1);redraw=true;
- }else if(input.hasAttribute('data-status-value'))rule.value=input.value;
+ }else if(input.hasAttribute('data-status-up')||input.hasAttribute('data-status-down')){
+  const next=index+(input.hasAttribute('data-status-up')?-1:1);
+  if(!status.matches[next])return;
+  status.matches.splice(next,0,...status.matches.splice(index,1));redraw=true;
+ }else if(input.hasAttribute('data-status-op')){
+  if(input.value==='eq')delete rule.op;else rule.op=input.value;
+  if(rule.op==='between')rule.to??='';else delete rule.to;
+  redraw=true;
+ }else if(input.hasAttribute('data-status-to'))rule.to=input.value;
+ else if(input.hasAttribute('data-status-value'))rule.value=input.value;
  else if(input.hasAttribute('data-status-color')){
-  if(input.value)rule.colorId=input.value;else delete rule.colorId;
+  if(input.value)rule.colorId=input.value;
+  else if(index===-1)delete status.fallback;
+  else delete rule.colorId;
+  redraw=true;
  }else if(input.dataset.statusLevel){
   (rule||status)[input.dataset.statusLevel]=input.value===''?null:input.valueAsNumber;
  }else return;
+ if(status.matches){
+  if(status.matches.some(r=>r.op&&r.op!=='ne')||capabilityFor(status)?.type==='number'&&(status.fallback||status.matches.some(r=>r.op)))status.numeric=true;
+  else delete status.numeric;
+ }
  refreshStatus(target,redraw);
  if(input.hasAttribute('data-status-add'))document.querySelector('[data-status-target="'+target+'"] [data-status-index="'+(status.matches.length-1)+'"] [data-status-value]')?.focus();
 }
 
 document.addEventListener('change',event=>{
- if(event.target.matches?.('[data-front-light-mode],[data-status-color]'))editStatusField(event.target);
+ if(event.target.matches?.('[data-front-light-mode],[data-status-color],[data-status-op]'))editStatusField(event.target);
 });
 document.addEventListener('input',event=>{
- if(event.target.matches?.('[data-status-value],[data-status-level]'))editStatusField(event.target);
+ if(event.target.matches?.('[data-status-value],[data-status-level],[data-status-to]'))editStatusField(event.target);
 });
 document.addEventListener('click',event=>{
- const button=event.target.closest('[data-status-add],[data-status-remove]');
+ const button=event.target.closest('[data-status-add],[data-status-remove],[data-status-up],[data-status-down]');
  if(button)editStatusField(button);
 });
 
@@ -162,7 +188,8 @@ function statusPreview(light,fixed,on=false){
  const status=light?.status;
  if(!status?.matches)return ColorPalette.dim(fixed,on?status?.onBrightness:status?.brightness);
  const key=DisplayModel.iconValueKey(capabilityFor(status)?.value);
- const rule=key&&status.matches.find(entry=>entry.value.normalize('NFC')===key);
+ const index=ValueColorScale.firstMatch(status.matches,key,status.numeric);
+ const rule=index===-1?status.fallback:status.matches[index];
  return ColorPalette.dim(ColorPalette.resolve(state,rule?.colorId),rule?.brightness);
 }
 

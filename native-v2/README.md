@@ -1,9 +1,13 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.396**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.396. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.397**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.396. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Ordered status rules in 0.3.397
+
+Studio stores operators in the existing matches list as `op` (eq, ne, lt, le, gt, ge, between), with `value` and an exclusive `to` for intervals. The numeric flag enables decimal comparisons. An optional fallback sets the colour only for unmatched valid values. The controller validates the design and sends a compact record over the existing authenticated placement route. No additional live requests or permissions are required. The panel checks offsets, lengths, finite bounds and order before activation. It reads the immutable table in place and caches the latest decimal conversion. Reconnect uses the existing raw value replay. Run `node native-v2/tests/check-studio-design.cjs --status-ranges` for decoder and output checks. Physical colour and brightness require visual confirmation.
 
 ## Front status lights in 0.3.396
 

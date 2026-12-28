@@ -7,7 +7,6 @@
 #include "main_views.h"
 #include "panel_design.h"
 #include "shared_values.h"
-#include "status_lights.h"
 #include "startup_lights.h"
 #include "esp_log.h"
 

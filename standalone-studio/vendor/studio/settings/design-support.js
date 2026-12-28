@@ -4,6 +4,7 @@ const DesignSupport=(()=>{
  const features={
   dynamicStyle:{label:'Dynamische opmaak',firmware:72,verified:{}},
   statusLight:{label:'Statuslampje',verified:{}},
+  statusComparisons:{label:'Vergelijkingen',firmware:397,verified:{}},
   statusValues:{label:'Kleur per waarde',firmware:396,verified:{}},
   pages64:{label:'16–64 pagina’s',firmware:384},
   artwork:{label:'Media-afbeelding',firmware:351},
@@ -74,7 +75,10 @@ const DesignSupport=(()=>{
    if(item?.textFit||item?.labelFit)add('textFit',name,index);
   };
   const light=(item,name)=>{
-   if(item?.status)add(item.status.matches?'statusValues':'statusLight',name);
+   if(item?.status){
+    const {matches,numeric,fallback}=item.status;
+    add(!matches?'statusLight':numeric||fallback||matches.some(r=>r.op&&r.op!=='eq')?'statusComparisons':'statusValues',name);
+   }
   };
   const screen=s=>{
    list(s?.mainButtons?.lights).forEach(item=>light(item,s?.name));

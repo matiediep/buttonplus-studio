@@ -210,7 +210,7 @@ function* designFields(state) {
  function* objectFields(object, keys) {
   if (!object || typeof object!=='object') return;
   for (const key of keys) yield [object,key];
-  if (Array.isArray(object.status?.matches)) for (const rule of object.status.matches)
+  if (Array.isArray(object.status?.matches)) for (const rule of [...object.status.matches,object.status.fallback])
    if (rule && typeof rule==='object') yield [rule,'color'];
   const media=object.nativeMedia ?? object.media;
   if (Array.isArray(media?.options)) {
@@ -284,7 +284,12 @@ function validStatus(state,status){
  if(status===undefined)return true;
  const percent=n=>n===undefined||Number.isInteger(n)&&n>=0&&n<=100;
  if(!status||typeof status!=='object'||Array.isArray(status)||!percent(status.brightness)||!percent(status.onBrightness))return false;
- if(status.matches===undefined)return status.source===undefined;
+ if(status.matches===undefined)return status.source===undefined&&status.numeric===undefined&&status.fallback===undefined;
+ if(status.numeric!==undefined&&typeof status.numeric!=='boolean')return false;
+ const scale=typeof module==='object'&&module.exports?require('./value-color-scale'):ValueColorScale;
+ const fb=status.fallback;
+ if(fb!==undefined&&(!fb||typeof fb!=='object'||Array.isArray(fb)||!percent(fb.brightness)||
+    (fb.colorId!==undefined&&!resolve(state,fb.colorId))))return false;
  if(typeof status.source!=='string'||!/^[^|]+\|[^|]+$/.test(status.source)||!Array.isArray(status.matches)||
     !status.matches.length||status.matches.length>16)return false;
  if(status.source.startsWith('mqtt|')){
@@ -296,8 +301,11 @@ function validStatus(state,status){
   if(typeof rule?.value!=='string'||!percent(rule.brightness)||rule.colorId!==undefined&&!resolve(state,rule.colorId))return false;
   const key=rule.value.normalize('NFC');
   if(!key.trim()||key==='—'||/[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(key)||
-     encodeURIComponent(key).replace(/%[0-9A-F]{2}/g,'x').length>48||seen.has(key))return false;
-  seen.add(key);
+     encodeURIComponent(key).replace(/%[0-9A-F]{2}/g,'x').length>48)return false;
+  if(rule.op==='between'&&(typeof rule.to!=='string'||rule.to.length>48))return false;
+  const condition=scale.conditionKey(rule,status.numeric);
+  if(!condition||seen.has(condition))return false;
+  seen.add(condition);
  }
  return true;
 }

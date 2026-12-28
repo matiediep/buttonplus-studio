@@ -34,6 +34,31 @@ async function run() {
             assert(!response.done, `Firmware stopped while processing ${op}`);
             return Buffer.from(response.value,'hex');
         }
+        // Exercise both editors against the real firmware decoder and emitted light frame.
+        if(process.argv.includes('--status-ranges')){
+            const status={source:'sensor|power',numeric:true,matches:[
+                {value:'0',colorId:'bright-blue'},
+                {op:'between',value:'-2,5',to:'10',colorId:'bright-red',brightness:20},
+                {op:'ge',value:'10',colorId:'bright-green',brightness:80}],
+                fallback:{colorId:'bright-blue',brightness:40}};
+            const data={version:1,screens:[{id:'s',name:'Screen',elements:[]}],
+                modules:[{id:'m',name:'Button',left:'Test',right:'',actions:['none','none'],ledColors:[{status},null]}],
+                panels:[{id:'a',name:'Panel',count:1,pages:[{id:'p',name:'Home',enabled:true,screen:'s',modules:['m']}]}]};
+            const hw={info:{firmware:'0.3.397',connectors:[{id:0,type:2},{id:1,type:1}]}};
+            const {wire,values}=await compileDesign(data,'a',hw);
+            const desktop=require('../../standalone-studio/vendor/studio/lib/native/CompileDesign');
+            assert.deepEqual((await desktop.compileDesign(data,'a',hw)).wire,wire);
+            const token=Buffer.of(1,2,3,4),id=values.find(v=>v.source===status.source).id;
+            assert.deepEqual(await call('S',Buffer.concat([token,wire])),Buffer.of(0));
+            assert.equal((await call('C',token))[4],0);
+            for(const [v,...rgb] of [['-3',0,0,102],['-2.5',51,0,0],['0',0,0,255],['9,99',51,0,0],['10',0,204,0],['—',0,0,0],['10 W',0,0,0]]){
+                const bytes=Buffer.from(v);
+                assert.deepEqual(await call('V',Buffer.concat([Buffer.of(id,bytes.length),bytes])),Buffer.of(id,0));
+                assert.deepEqual([...(await call('%')).subarray(15,18)],rgb);
+            }
+            console.log('Status ranges: Studio → firmware LED frames passed');
+            return;
+        }
         const cfg = {version:1,palette:ColorPalette.defaults(),
             screens:[{id:'s',name:'Klimaat',elements:[
                 {type:'value',source:'sensor|measure_temperature',x:10,y:10,unit:'°C',width:40,textAlign:'right'},

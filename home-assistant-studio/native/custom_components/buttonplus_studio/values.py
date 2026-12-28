@@ -401,12 +401,38 @@ def dynamic_key(value):
     return icon_key(value).strip() if type(value) in (str, float, int) else ""
 
 
+def comparison_number(value):
+    """Use the Studio decimal syntax and reject non-finite readings."""
+    key = str(value).replace(",", ".")
+    if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", key):
+        return math.nan
+    return float(key)
+
+
+def comparison_index(rules, key, numeric):
+    """Select the first matching condition before formatting the original value."""
+    value = comparison_number(key) if numeric else key
+    if key == "—" or (numeric and not math.isfinite(value)):
+        return -1
+    for i, rule in enumerate(rules):
+        op = rule.get("op", "eq")
+        a = comparison_number(rule["value"]) if numeric else rule["value"]
+        if ((op == "eq" and value == a) or (op == "ne" and value != a)
+                or (op == "lt" and value < a) or (op == "le" and value <= a)
+                or (op == "gt" and value > a) or (op == "ge" and value >= a)
+                or (op == "between" and a <= value < comparison_number(rule["to"]))):
+            return i
+    return -1
+
+
 def dynamic_value(spec, value):
     """Return a selector, a replacement label, or None for ordinary formatting."""
     key = dynamic_key(value)
     rules = spec.get("rules", [])
     index = -1
-    if key and spec.get("mode") == "ranges":
+    if key and spec.get("mode") == "comparisons":
+        index = comparison_index(rules, key, spec.get("numeric"))
+    elif key and spec.get("mode") == "ranges":
         try:
             n = float(key.replace(",", "."))
         except ValueError:

@@ -27,3 +27,11 @@ class DynamicStyleTest(IsolatedAsyncioTestCase):
         self.assertEqual(await live.recent(row), {"values": []})
         row["dynamic"] = {"mode": "exact", "rules": [{"value": "off", "text": "Dicht"}]}
         self.assertEqual(binding_value(row, {"value": False}, None, []), "Dicht")
+
+    def test_ordered_comparisons(self):
+        """Use the first matching interval, with an exclusive upper limit."""
+        row = {"dynamic": {"mode": "comparisons", "numeric": True, "selector": True,
+               "rules": [{"op": "eq", "value": "0"}, {"op": "between", "value": "-1", "to": "2,5"},
+                         {"op": "ge", "value": "2.5"}]}}
+        for value, expected in [(None, "-1"), ("bad", "-1"), (0, "0"), (-1, "1"), ("2,49", "1"), (2.5, "2")]:
+            self.assertEqual(binding_value(row, {"value": value}, None, []), expected)
