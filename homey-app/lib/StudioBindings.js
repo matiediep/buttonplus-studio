@@ -27,6 +27,39 @@ const isPagePrice=(source,template)=>template?.kind==='energy'&&DevicePages.isPr
   (DevicePages.priceTemplateId(source)??template.id)===template.id;
 
 
+// Homey delivers Logic changes on the manager, even for uncached variable reads.
+const logicStreams=new WeakMap();
+
+/** Share one pair of listeners across all panels on this Homey. */
+function watchVariable(logic,id,receive) {
+  let stream=logicStreams.get(logic);
+  if(!stream){
+    const listeners=new Map();
+    const update=variable=>{
+      for(const notify of listeners.get(variable.id)||[])notify(variable);
+    };
+    const remove=({id})=>update({id,value:undefined});
+    logic.on('variable.update',update);
+    logic.on('variable.delete',remove);
+    stream={listeners,update,remove,ready:Promise.resolve().then(()=>logic.connect())};
+    logicStreams.set(logic,stream);
+  }
+  const {listeners,ready}=stream;
+  if(!listeners.has(id))listeners.set(id,new Set());
+  const group=listeners.get(id);
+  group.add(receive);
+  return {ready,async destroy(){
+    if(!group.delete(receive)||group.size)return;
+    listeners.delete(id);
+    if(listeners.size)return;
+    logicStreams.delete(logic);
+    logic.removeListener('variable.update',stream.update);
+    logic.removeListener('variable.delete',stream.remove);
+    await ready.catch(()=>{});
+    if(!logicStreams.has(logic))await logic.disconnect();
+  }};
+}
+
 /** Tracks panel sources and invalidates callbacks from previous designs. */
 class StudioBindings {
   constructor(panel) {
@@ -438,43 +471,28 @@ class StudioBindings {
     this.instances.push(binding);
     await binding.ready;
   }
+  /** Subscribe before reading so a late snapshot cannot overwrite a newer event. */
   async bindVariable(source,id,generation,ordered=false) {
     const logic=this.panel.homey.app.api.logic;
-    const read=() => logic.getVariable({id,$cache:false,$updateCache:false});
-    const variable=await read();
-    if(generation!==this.generation)return;
     let changed=false;
-    const receive=(value,live=false)=>{
+    const receive=({type,value},live=false)=>{
       if(generation!==this.generation)return;
-      this.setValue(source,{id,type:variable.type,units:'',value});
+      this.setValue(source,{id,type,units:'',value});
       if(live)this.enqueueSource(generation,source,ordered);
     };
-    const update=()=>{
+    const subscription=watchVariable(logic,id,variable=>{
       changed=true;
-      receive(variable.value,true);
-    };
-    const remove=()=>{
-      changed=true;
-      receive(undefined,true);
-    };
-    const subscription={destroy:async()=>{
-      variable.removeListener('update',update);
-      variable.removeListener('delete',remove);
-      await variable.disconnect();
-    }};
-    variable.on('update',update);
-    variable.on('delete',remove);
+      receive(variable,true);
+    });
     this.instances.push(subscription);
-    receive(variable.value);
     try {
-      await variable.connect();
+      await subscription.ready;
       if(generation!==this.generation||changed)return;
-      // Close the gap between the initial read and the event subscription.
-      const current=await read();
-      if(!changed)receive(current.value);
+      const current=await logic.getVariable({id,$cache:false,$updateCache:false});
+      if(!changed)receive(current);
     } catch(error) {
       const index=this.instances.indexOf(subscription);
-      if(index!==-1) {
+      if(index!==-1){
         this.instances.splice(index,1);
         await subscription.destroy();
       }

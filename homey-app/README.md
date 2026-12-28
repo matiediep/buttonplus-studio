@@ -2,6 +2,10 @@
 
 De Homey-app voor Button+ Studio-paneelfirmware, met paneelontwerper, apparaten en Flows. Zie de [projectstartpagina](../README.md) voor Desktop, firmware en downloads. Publicatie naar GitHub staat beschreven in de [publicatiehandleiding](../Docs/GITHUB-PUBLICATION.md).
 
+## Live waarden uit Homey Logic
+
+De Homey-app deelt één abonnement op `variable.update` en `variable.delete` tussen alle gekoppelde panelen met Logic-bronnen. Een losse variabele die buiten de cache wordt opgehaald, geeft die wijzigingen niet door. Studio leest de actuele waarde na het abonneren en geeft een tussentijdse gebeurtenis voorrang. Na het verwijderen van de laatste koppeling stopt het abonnement. Schermen, knoppen en statuslampjes gebruiken zo dezelfde gegevens zonder periodieke opvragingen. Dit vereist geen nieuw firmwareformaat.
+
 ## Applicatieprofiel
 
 - **Gebruik en omgeving.** De app draait doorlopend op Homey. De editor beheert ontwerpen en plaatsingen. De controller verwerkt Homey-events en paneelacties ook als de editor gesloten is.
