@@ -61,8 +61,12 @@ test('Add panel always includes Wi-Fi and pairing even with previous Studio firm
  }
 });
 
-test('the Homey selection step is a normal USB result while failed setup remains visible',async()=>{
- for(const confirmationRequired of [true,false]){
+test('controller handoffs show the next USB step while failed setup remains visible',async()=>{
+ for(const [pairing,failed] of [
+  [{confirmationRequired:true,homeyConnected:true},false],[{homeyConnected:true},true],
+  [{homeAssistant:true},false],[{homeAssistant:true,starterPlaced:true},false],
+  [{homeAssistant:true,starterPlaced:false,starterError:'Offline'},true],
+ ]){
   const classes=new Set(),label={isConnected:true,classList:{remove:key=>classes.delete(key),add:key=>classes.add(key)}};
   const button={dataset:{action:'firmware-usb-write'}},controls={
    '#desktop-usb-progress':label,'#desktop-usb-setup':{},'#desktop-usb-pair':{checked:true},
@@ -73,10 +77,34 @@ test('the Homey selection step is a normal USB result while failed setup remains
    desktopUsbMode:'install',desktopUsbTarget:'homey',desktopUsbSession:{},desktopUsbLinkedHomeAssistant:false,
    configuration:{homeyConnection:{}},setDesktopUsbFirmwareDisabled(){},stopDesktopWifiRetry(){},
    studioT:text=>text,studioError:text=>text,setDesktopUsbWifiPasswordVisible(){},
-   StudioUsb:{isBusy:()=>false,install:async()=>({success:true,status:'USB status',pairing:{confirmationRequired,homeyConnected:true}})}};
+   StudioUsb:{isBusy:()=>false,install:async()=>({success:true,status:'USB status',pairing})}};
   vm.runInNewContext(source.slice(source.indexOf('// Run the USB wizard actions')),context);
   await click({target:{closest:selector=>selector.includes('data-desktop-usb-mode')?button:null},stopImmediatePropagation(){}});
-  assert.equal(classes.has('desktop-usb-error'),!confirmationRequired);
-  assert.equal(label.textContent,confirmationRequired?'USB status':'Panel setup incomplete. USB status');
+  assert.equal(classes.has('desktop-usb-error'),failed);
+  assert.equal(label.textContent,failed?'Panel setup incomplete. USB status':'USB status');
  }
+});
+test('USB installation dialog omits the automatic backup location',()=>{
+ assert.doesNotMatch(source,/desktop-usb-backup-location|desktopUsbSession\.directory/);
+});
+
+test('the installed USB renderer keeps a single progress bar until verification',async()=>{
+ let report;
+ const label={set textContent(text){this.firstChild={textContent:text};this.meter=null;},
+  querySelector(){return this.meter;},append(el){this.meter=el;}};
+ const bridge={onUsbProgress:fn=>{report=fn;},usbStatus:async()=>({}),usbInstall:async()=>{
+  report('Stap 2 van 5 — Button+ Studio-firmware uploaden · 0%');
+  const meter=label.meter;
+  assert.equal(meter.value,0);
+  report('Stap 2 van 5 — Button+ Studio-firmware uploaden · 67%');
+  assert.equal(meter,label.meter);
+  assert.equal(meter.value,67);
+  assert.match(label.firstChild.textContent,/67%$/);
+  report('Stap 3 van 5 — Firmware controleren');
+  assert.equal(label.meter,null);
+ }};
+ const context={window:{desktopStudio:bridge},document:{querySelector:()=>label,createElement:()=>({setAttribute(){}})}};
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../vendor/studio/settings/usb-bundle.js','utf8'),context);
+ await Promise.resolve();
+ await context.StudioUsb.install({});
 });

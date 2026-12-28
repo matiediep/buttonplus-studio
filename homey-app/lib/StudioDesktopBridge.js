@@ -210,7 +210,7 @@ class StudioDesktopBridge {
     },
     'GET /studio/revision':()=>({syncRevision:this.studio.sync.revision()}),
     'GET /studio/configuration':()=>this.studio.configuration(),
-    'POST /studio/panel/remove':()=>this.studio.removePanel(payload.panelId,payload.expectedRevision,payload.detachHomey),
+    'POST /studio/panel/remove':()=>this.studio.removePanel(payload.panelId,payload.expectedRevision),
     'POST /studio/state':()=>this.studio.save(payload.state,payload.expectedRevision),
     'POST /studio/deploy/start':()=>{this.studio.sync.check(payload.expectedRevision);return this.studio.startDeployment(payload.panelId,payload.operationId,payload.resetDefault===true);},
     'POST /studio/preview/action':()=>this.studio.testButtonAction(payload.action),

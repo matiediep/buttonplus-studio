@@ -270,7 +270,7 @@ class UsbInstaller {
    return {...plan,setupDefault:setupDefault||plan.mode==='install'&&plan.layout==='studio-expanded',firstStudioInstall};
   }catch(error){manifest.status='backup-only';manifest.error=error.message;this.record(job);
    if(mode==='restore'&&error.code==='ORIGINAL_BACKUP_REQUIRED'){this.jobs.set(id,job);return {id,directory,mac:manifest.mac,mode,layout:manifest.layout,backupOnly:true,error:error.message,backupSha256:manifest.backupSha256};}
-   throw new Error(error.message+(flash?' The current flash is saved in '+directory:''));}
+   throw error;}
  }
  /** Bind the signed firmware to the original inspection, including after a cancelled confirmation. */
  selectFirmware(id,selection={}){

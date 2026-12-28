@@ -78,13 +78,16 @@ test('all editions render the detected language and keep the Desktop guide editi
    assert.equal(guide.usbDialog(language,controller).title,usbTitles[language]);
    assert(guide.usbDialog(language,controller).hint);
   }
+  const standalone=guide.view('desktop',language);
+  assert(standalone.includes(title+' · Standalone (MQTT)</h2>'));
+  assert(standalone.includes('<select data-quick-start-edition><option value="desktop" selected>Standalone (MQTT)</option>'));
   assert.match(guide.view('desktop',language,'ha'),/Home Assistant<\/h2>/);
   assert.match(guide.view('desktop',language,'hue'),/Philips Hue<\/h2>/);
  }
  assert.match(guide.view('ha','fr-CA'),/lang="en"/);
 });
 
-test('Desktop starts the USB installation in step two with the labels used in the app',()=>{
+test('Desktop shows the USB wizard after connecting the panel with the labels used in the app',()=>{
  const labels={
   nl:['Panelen → Paneel toevoegen','Installeren via USB…','Button+ Studio installeren via USB'],
   en:['Panels → Add panel','Install via USB…','Install Button+ Studio via USB'],
@@ -94,20 +97,30 @@ test('Desktop starts the USB installation in step two with the labels used in th
  for(const [language,path] of Object.entries(labels)){
   for(const edition of ['desktop','homey','ha','hue']){
    const html=guide.view('desktop',language,edition);
-   const secondStep=html.split('<li>')[2];
-   assert(secondStep.includes('<strong>'+path.slice(0,2).join(' → ')+'</strong>'));
-   assert(secondStep.includes('<strong>'+path[2]+'</strong>'));
+   const wizardStep=html.split('<li>')[edition==='desktop'?2:3];
+   assert.match(wizardStep,/<h3>[^<]*Button\+ Studio Desktop[^<]*<\/h3>/);
+   assert(wizardStep.includes('<strong>'+path.slice(0,2).join(' → ')+'</strong>'));
+   assert(wizardStep.includes('<strong>'+path[2]+'</strong>'));
    assert.doesNotMatch(html,/class="quick-start-download"/);
   }
   for(const [edition,action] of [['homey','controller-usb-access'],['ha','ha-usb-access']]){
    const html=guide.view(edition,language);
-   assert.match(html,/class="quick-start-download"/);
+   const steps=html.split('<li>').slice(1);
+   assert.equal(steps.length,5);
+   assert.match(steps[0],/USB-C/);
+   assert.match(steps[1],/<h3>[^<]*Button\+ Studio Desktop[^<]*<\/h3>/);
+   assert.match(steps[1],/class="quick-start-download"/);
+   assert(!steps[1].includes(action));
+   assert(steps[2].includes(action));
+   assert(steps[2].includes(guide.usbDialog(language,edition).title));
+   assert(!steps[2].includes('class="quick-start-download"'));
+   if(edition==='homey')assert(steps[2].includes(path.slice(0,2).join(' → ')));
    assert(html.includes('data-action="'+action+'"'));
   }
  }
 });
 
-test('Quick Start keeps the four installation steps and the links for the current host',()=>{
+test('Quick Start keeps the USB prerequisites and placement steps specific to each controller',()=>{
  const releaseUrl='https://github.com/matiediep/buttonplus-studio/releases';
  const repositoryUrl='https://github.com/matiediep/buttonplus-studio-home-assistant';
  const marketplaceUrl='https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&amp;repository=buttonplus-studio-home-assistant&amp;category=integration';
@@ -125,18 +138,49 @@ test('Quick Start keeps the four installation steps and the links for the curren
   const hue=guide.view('desktop',language,'hue');
   for(const html of [desktop,homey,assistant,assistantFromDesktop,hue]){
    const steps=html.split('<li>').slice(1);
-   assert.equal(steps.length,4);
-   const order=[backup,bundled,upload].map(label=>steps[2].indexOf(label));
+   assert.equal(steps.length,html===desktop?4:5);
+   const order=[backup,bundled,upload].map(label=>steps.at(-2).indexOf(label));
    assert(order[0]>=0&&order[0]<order[1]&&order[1]<order[2]);
   }
-  for(const html of [homey,guide.view('desktop',language,'homey')]){
-   const step=html.split('<li>')[4];
+  const fromDesktop=guide.view('desktop',language,'homey');
+  for(const html of [desktop,homey,fromDesktop,assistant,assistantFromDesktop,hue]){
+   const heading=html.split('<li>').at(-2).match(/<h3>([^<]+)<\/h3>/)[1];
+   assert(heading.includes('Button+ Studio'));
+   assert.match(heading,/firmware/i);
+   if(language==='nl')assert.equal(heading,'Installeer de Button+ Studio-firmware op het paneel');
+  }
+  const steps=fromDesktop.split('<li>').slice(1);
+  assert.equal(steps.length,5);
+  assert(steps[0].includes('https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/'));
+  assert(steps[1].includes('USB-C'));
+  assert(steps[2].includes('Homey'));
+  assert(steps[3].includes(upload));
+  for(const html of [desktop,homey,assistant,assistantFromDesktop,hue])assert(!html.includes('Homey App Store'));
+  for(const html of [homey,fromDesktop]){
+   const step=html.split('<li>').at(-1);
+   if(language==='nl'){
+    assert(step.includes('Sluit de USB-wizard.'));
+    assert(step.includes('automatisch onder <strong>Panelen</strong>'));
+   }
    assert(step.includes(device));
    assert.match(step,/<h3>[^<]*Homey[^<]*<\/h3>/);
    assert.match(step,/110.*Button\+ Studio Desktop|Button\+ Studio Desktop.*110/);
   }
   for(const html of [desktop,assistant,assistantFromDesktop,hue])assert(!html.includes(device));
-  assert(hue.split('<li>')[2].includes(bridgeButton));
+  const hueSteps=hue.split('<li>').slice(1),haSteps=assistantFromDesktop.split('<li>').slice(1);
+  assert(hueSteps[0].includes('Hue Bridge'));
+  assert(hueSteps[2].includes(bridgeButton));
+  assert(haSteps[0].includes(marketplaceUrl));
+  assert.match(haSteps[2],/token/i);
+  assert.doesNotMatch(assistant,/token/i);
+  assert(assistant.split('<li>')[2].includes('Home Assistant'));
+  if(language==='nl'){
+   assert.match(hueSteps[4],/plaatst het automatisch/);
+   assert.doesNotMatch(hue,/Hue-startontwerp plaatsen/);
+   assert.match(haSteps[2],/Profiel → Beveiliging/);
+   assert.match(haSteps[4],/Home Assistant openen/);
+   assert.match(assistant,/zijbalk open/);
+  }
   for(const native of [homey,assistant]){
    assert(native.includes(`href="${releaseUrl}"`));
    assert(!native.includes(repositoryUrl));

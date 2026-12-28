@@ -9,19 +9,37 @@ export async function writeAndVerify(loader,plan,progress=()=>{},translate=(sour
  const files=[];
  const fullImage=plan.mode==='snapshot'||(['restore','install'].includes(plan.mode)&&plan.snapshotMd5);
  const image=fullImage?imageMessages[plan.mode]:null;
- /** Keep one block number across the write and read-back of a full image. */
+ const installing=fullImage&&plan.mode==='install';
+ let completed=0,lastPercent=-1;
+ /** Weight each region by flash size, ignore retries and reserve 100% for the completed selector. */
+ function uploadProgress(bytes){
+  const percent=Math.floor(100*bytes/0x1000000);
+  if(percent<=lastPercent)return;
+  lastPercent=percent;
+  progress(translate(image.write,{0:percent}));
+ }
+ /** Verify each region before writing the next, without exposing internal blocks during installation. */
  async function writeAndCheck(group,phase,block){
   if(!group.length)return;
   const selector=phase==='selector';
-  const status=block?translate(image.write,block):translate(selector?"Switching boot slot…":"Uploading firmware via USB…");
-  progress(status);
+  const status=installing?null:block?translate(image.write,block):translate(selector?"Switching boot slot…":"Uploading firmware via USB…");
+  if(installing)uploadProgress(completed);
+  else progress(status);
   await loader.writeFlash({phase,fileArray:group.map(file=>({address:file.address,data:new Uint8Array(file.data)})),flashSize:'keep',flashMode:'keep',flashFreq:'keep',eraseAll:false,compress:true,
    reportProgress:(index,written,total)=>{
+    if(installing){
+     if(total>0&&written>0&&written<total)uploadProgress(completed+group[0].data.length*written/total);
+     return;
+    }
     const percent=Math.floor(100*written/total);
     progress(image?status+' · '+percent+'%':translate('Writing firmware · file ⟦0⟧/⟦1⟧ · ⟦2⟧%',{0:index+1,1:group.length,2:percent}));
    }});
   for(const file of group){
-   progress(block?translate(image.check,block):translate(selector?"Verifying boot selection…":"Verifying firmware…"));
+   if(installing){
+    completed+=file.data.length;
+    uploadProgress(completed);
+    if(selector)progress(translate(image.complete));
+   }else progress(block?translate(image.check,block):translate(selector?"Verifying boot selection…":"Verifying firmware…"));
    const md5=(await loader.flashMd5sum(file.address,file.data.length)).toLowerCase();
    if(md5!==file.md5){
     if(image)throw new Error(translate(image.failed)+' '+translate("Reconnect via USB to inspect the panel."));
@@ -38,14 +56,14 @@ export async function writeAndVerify(loader,plan,progress=()=>{},translate=(sour
       const [address,size]=SNAPSHOT_REGIONS[index];
       return file.address!==address||file.data?.length!==size;
      }))throw new Error(image.invalid);
-  progress(translate("Erasing the entire panel flash…"));
+  progress(translate(installing?image.prepare:"Erasing the entire panel flash…"));
   await loader.eraseFactoryFlash();
   const blocks=plan.files.slice(0,-1);
   for(const [index,block] of blocks.entries()){
    await writeAndCheck([block],'backup-image',{0:index+1,1:blocks.length});
   }
   await writeAndCheck([plan.files.at(-1)],'selector');
-  progress(translate(image.complete));
+  if(!installing)progress(translate(image.complete));
   const snapshotMd5=(await loader.flashMd5sum(0,0x1000000)).toLowerCase();
   if(snapshotMd5!==plan.snapshotMd5)throw new Error(image.failed);
   return {files,regions:[],snapshotMd5,mac:await loader.chip.readMac(loader)};

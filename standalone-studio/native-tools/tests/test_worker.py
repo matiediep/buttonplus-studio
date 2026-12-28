@@ -238,4 +238,19 @@ class WorkerSafety(unittest.TestCase):
    return 'wifi-failed','-'
   result=self.ns['configure_application'](None,exchange,{'wifi':{'ssid':'Studio','password':'secret123'},'pair':True})
   self.assertEqual(result,{'detected':True,'error':'The panel could not join Wi-Fi. Check the network name and password.'})
+
+class UploadEvents(unittest.TestCase):
+ def test_write_progress_uses_the_installed_sdk(self):
+  """Check the same logger and progress API that write_flash calls."""
+  old=sys.stdin;sys.stdin=io.StringIO('')
+  try:module=runpy.run_path(str(Path(__file__).parents[1]/'esptool-worker.py'))
+  finally:sys.stdin=old;sys.stdout=module['protocol']
+  events=[]
+  module['operate'].__globals__['emit']=events.append
+  with module['log'].progress(total=1000,unit='B') as task:
+   task.update(advance=501,description='Writing')
+   task.update(advance=1)
+   task.update(advance=498)
+  self.assertEqual(events,[{'event':'progress','received':501,'total':1000},{'event':'progress','received':1000,'total':1000}])
+
 if __name__=='__main__':unittest.main()

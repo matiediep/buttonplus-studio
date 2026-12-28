@@ -1,4 +1,5 @@
 import usbInstaller from './usb.cjs';
+import imageMessages from './usb-image-messages.cjs';
 import {isIPv4} from 'node:net';
 import {checkAbort} from './usb-read.mjs';
 import {writeAndVerify} from './usb-transfer.mjs';
@@ -92,11 +93,11 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
     return prepared;
    }
    if(prepared.backupOnly){
-    progress(translate('Backup verified and saved to ⟦0⟧. ⟦1⟧',{0:prepared.directory,1:localizeError(prepared.error)}));
+    progress(localizeError(prepared.error));
    }else{
     const firmware=prepared.mode==='vendor'?translate('Official Button+ ⟦0⟧',{0:prepared.version}):
      prepared.mode==='snapshot'?translate('USB panel backup'):prepared.mode==='restore'?translate('Restore vendor firmware'):`Studio ${prepared.version}`;
-    progress(translate('Backup verified for ⟦0⟧. ⟦1⟧ is ready. Backup: ⟦2⟧',{0:prepared.mac,1:firmware,2:prepared.directory}));
+    progress(translate('Backup verified for ⟦0⟧. ⟦1⟧ is ready.',{0:prepared.mac,1:firmware}));
    }
    return prepared;
   }catch(error){
@@ -132,8 +133,9 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
    const plan=await step(op,()=>bridge.usbAuthorize(session.id,info),120000);
    if(plan.canceled)return {...plan,status:translate("Firmware upload canceled.")};
    authorized=true;
+   const installation=plan.mode==='install'&&plan.snapshotMd5?imageMessages.install:null;
    const result=await step(op,()=>writeAndVerify(loader,plan,progress,translate),600000);await step(op,()=>bridge.usbFinish(session.id,{success:true,...result}));verified=true;
-   progress(translate("Restarting the panel…"));
+   progress(translate(installation?.restart??"Restarting the panel…"));
    const verifiedRecovery=['vendor','restore','snapshot'].includes(session.mode)||
     session.mode==='install'&&session.layout==='studio-expanded';
    const reset=await cleanup(true,verifiedRecovery);
@@ -152,7 +154,8 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
     const statuses=[verifiedMessage];
     let pairing;
     try{
-     progress(translate(setup?.wifi?"Detecting the panel and setting up Wi-Fi…":"Detecting the panel over USB…"));
+     const detection=setup?.wifi?"Detecting the panel and setting up Wi-Fi…":"Detecting the panel over USB…";
+     progress(translate(installation?(setup?.wifi?installation.wifi:installation.detect):detection));
      const outcome=await step(op,()=>setupApplication(port,session,setup||{},op.controller.signal),90000);
      if(!setup?.pair&&(outcome.detected||!outcome.error||outcome.wifiConnected))statuses[0]=translate('Installation successful. Panel detected · ⟦0⟧.',{0:version});
      if(outcome.wifiConnected&&isIPv4(outcome.address))statuses.push(translate('Wi-Fi connected · ⟦0⟧.',{0:outcome.address}));
@@ -163,7 +166,7 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
        throw new Error("The panel did not return valid pairing details.");
       const controller={hue:'Philips Hue',homey:'Homey','home-assistant':'Home Assistant',desktop:'Button+ Studio Desktop'}[setup.target];
       if((newPanel||setup.target!=='desktop')&&outcome.unpaired!==true)throw new Error("This panel already has a controller. Use manual pairing or repair.");
-      progress(translate('Pairing with ⟦0⟧…',{0:controller}));
+      progress(installation?translate(installation.targets[setup.target]):translate('Pairing with ⟦0⟧…',{0:controller}));
       pairing=await bridge.usbPair({address:outcome.address,mac:session.mac,code:outcome.code,unpaired:outcome.unpaired===true},setup.target,newPanel);
       statuses.push(pairing?.confirmationRequired
        ?translate('Add a device in Homey via Devices → New device → Button+ Studio → Button+ panel. Select Button+ ⟦0⟧ · Button+ Studio Desktop within 110 seconds. Homey installs the starter design automatically.',{0:pairing.id})
@@ -173,7 +176,9 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
      }
     }catch(error){statuses.push(translate('Setup could not finish: ⟦0⟧',{0:localizeError(error.message)}));}
     if(setup?.pair&&!pairing?.starterPlaced&&!pairing?.confirmationRequired&&!pairing?.starterError)
-     statuses.push(translate('Starter design not confirmed. Check the panel in your installation before continuing.'));
+     statuses.push(pairing?.homeAssistant&&pairing.starterPlaced===undefined
+      ?translate('Click Open Home Assistant and leave Button+ Studio open in the sidebar while it installs the starter design.')
+      :translate('Starter design not confirmed. Check the panel in your installation before continuing.'));
     return complete(statuses.join(' '),pairing);
    }
    const resetHint=translate(reset?'Check the running version on the panel. If the screen stays black, press RESET.':

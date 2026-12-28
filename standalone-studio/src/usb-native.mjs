@@ -71,7 +71,10 @@ export class EspToolLoader{
  async writeFlash(options){
   if(options.eraseAll!==false)throw new Error("Full USB erase is not allowed.");
   const files=options.fileArray.map(item=>{const file=path.join(this.directory,'write-'+this.fileId+++'.bin');writeFileSync(file,item.data,{mode:0o600});return {address:item.address,file};});
-  await this.call('write',{files,phase:options.phase});
+  // A full image is sent one region at a time. Never reuse the previous backup read callback.
+  this.worker.onProgress=(written,total)=>options.reportProgress?.(0,written,total);
+  try{await this.call('write',{files,phase:options.phase});}
+  finally{this.worker.onProgress=()=>{};}
  }
  async close(verifiedRecovery=false){if(this.closed)return;this.closed=true;try{await this.worker.close(verifiedRecovery);}finally{rmSync(this.directory,{recursive:true,force:true});}}
 }

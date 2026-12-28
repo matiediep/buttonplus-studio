@@ -50,7 +50,11 @@ After reinstalling Button+ Studio on a Homey, open its existing home in Desktop 
 
 For network setup, a switch to another editor in the same home passes the panel identity and any five-character code once in memory. Desktop reads the panel again, requests explicit confirmation and checks the MAC and ownership before forwarding a new pairing to the selected controller. Complete a pending Homey offer under **Devices → Add device → Button+ Studio**. The controller owns its panel registration. No automatic transfer or firmware update occurs.
 
+For a Homey panel, the trash icon opens instructions and a link to Homey. Removing the device in Homey permanently deletes its layout on Homey Studio 0.1.807 or later without a recovery copy. The existing five-second check picks up the changed revision in the active Desktop overview. Open edits are protected. Offline devices remain visible. If an older Homey version already lost the device, use the existing missing-panel action to remove its saved layout.
+
 ## Homey and Home Assistant connections
+
+The USB wizard keeps the automatic backup directory out of the installation dialog and progress messages.
 
 Starting with Desktop 0.3.532, **Connect and check panel** skips the 16 MiB USB backup for a verified first install from vendor firmware. The installer checks the partition table, boot and application headers, reserved update slot, panel identity and installation history. For all supported first-install packages it erases the entire flash before writing Studio, including for older packages using app1. During inspection it reads four 4 KiB sectors and checks the full flash digest on the panel again before authorizing the write. A receipt in `usb-installs` tracks installation history without storing a flash image. A later factory restore installs official vendor firmware with factory settings. Exact restoration requires a pre-existing backup. Reinstallations and normal updates still use full backups.
 

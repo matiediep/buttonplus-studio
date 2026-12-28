@@ -139,7 +139,6 @@ desktopUsbDialog=function(candidate,mode='install',target,linkedHomeAssistant=fa
    <button type="button" class="primary" id="desktop-usb-location-open">${studioT("Open location settings")}</button>
    <p role="alert" hidden></p>
  </div>
- <p id="desktop-usb-backup-location" hidden></p>
  <div class="backup-actions"><button type="button" class="primary" data-action="firmware-usb-prepare">${studioT(mode==='install'?"Connect and check panel":"Connect and back up")}</button>
  <button type="button" data-action="firmware-usb-cancel" disabled>${studioT("Cancel read")}</button></div>
  <div id="desktop-usb-firmware-step" hidden>${desktopFirmwareSource('desktop-usb-package')}</div>
@@ -371,7 +370,6 @@ document.addEventListener('click',async event=>{
    const write=$('[data-action="firmware-usb-write"]');
    write.disabled=true;
    write.hidden=true;
-   $('#desktop-usb-backup-location').hidden=true;
    setDesktopUsbFirmwareDisabled(true);
    desktopUsbSession=null;
    showDesktopUsbSetup(null);
@@ -387,9 +385,6 @@ document.addEventListener('click',async event=>{
    if(firmwareStep)firmwareStep.hidden=false;
    write.hidden=desktopUsbSession.backupOnly===true;
    write.disabled=desktopUsbSession.backupOnly===true;
-   const location=$('#desktop-usb-backup-location');
-   location.hidden=!desktopUsbSession.backupSha256;
-   if(!location.hidden)location.textContent=studioT("Backup saved to ⟦0⟧", {0:desktopUsbSession.directory});
    setDesktopUsbFirmwareDisabled(false);
    $('#desktop-usb-package-source')?.focus();
   }
@@ -431,8 +426,10 @@ document.addEventListener('click',async event=>{
    if(result?.selectionError)label.textContent=studioError(result.selectionError);
    else if(result?.status)label.textContent=result.status;
    if(result?.success){
-    // A Homey offer is ready for selection. Homey places the starter after pairing.
-    if(selection.setup?.pair&&!result.pairing?.confirmationRequired&&!result.pairing?.starterPlaced){
+    // A controller handoff can require a next step after a successful USB operation.
+    const pairing=result.pairing;
+    const sidebarPlacement=pairing?.homeAssistant&&pairing.starterPlaced===undefined&&!pairing.starterError;
+    if(selection.setup?.pair&&!pairing?.confirmationRequired&&!sidebarPlacement&&!pairing?.starterPlaced){
      label.classList.add('desktop-usb-error');
      label.textContent=studioT("Panel setup incomplete.")+' '+label.textContent;
     }

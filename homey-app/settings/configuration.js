@@ -1565,13 +1565,19 @@ case'confirm-restart-panel':{
 case'remove-panel':
 case'remove-missing-panel':{
  const p=state.panels.find(p=>p.id===value);if(!p)return true;
- const detachHomey=action==='remove-panel'&&catalog.homey===true&&!panelPresence(p.id).missing;
- const note=detachHomey?studioT('Studio verwijdert ook het apparaat uit Homey. Flows die dit apparaat gebruiken kunnen daardoor niet meer werken.'):'';
+ if(catalog.homey===true&&!panelPresence(p.id).missing){
+  modal(studioT('Paneel verwijderen in Homey'),p.name,
+   `<p data-homey-removal="${esc(p.id)}">${studioT('Open in Homey de juiste woning en ga naar Apparaten. Open de instellingen van dit paneel en kies Apparaat verwijderen.')}</p>
+    <p>${studioT('Studio verwijdert daarna automatisch het paneel en de opgeslagen indeling. Dit is definitief. Flows die het paneel gebruiken kunnen stoppen met werken.')}</p>`,
+   `<button type="button" data-action="close" autofocus>${studioT('Sluiten')}</button>
+    <a class="primary" href="https://my.homey.app/" target="_blank" rel="noopener noreferrer" data-action="close">${studioT('Homey openen')}</a>`);
+  return true;
+ }
  modal(studioT('Paneel verwijderen?'),p.name,
-  `<p>${studioT('De opgeslagen indeling van dit paneel wordt verwijderd.')}</p>${note?`<p>${note}</p>`:''}
+  `<p>${studioT('De opgeslagen indeling van dit paneel wordt verwijderd.')}</p>
    <p role="alert" data-remove-panel-error></p>`,
   `<button type="button" data-action="close" autofocus>${studioT('Annuleren')}</button>
-   <button type="button" class="danger" data-action="confirm-remove-panel" data-value="${esc(value)}" data-detach-homey="${detachHomey}">${studioT('Paneel verwijderen')}</button>`);
+   <button type="button" class="danger" data-action="confirm-remove-panel" data-value="${esc(value)}">${studioT('Paneel verwijderen')}</button>`);
  return true;
 }
 case'confirm-remove-panel':{
@@ -1582,7 +1588,7 @@ case'confirm-remove-panel':{
  status.textContent='';
  try {
   await queueSave();
-  const result=await api('POST','/studio/panel/remove',{panelId:value,detachHomey:button.dataset.detachHomey==='true'});
+  const result=await api('POST','/studio/panel/remove',{panelId:value});
   adoptStudioState(result);configuration=result.configuration;
   panelPreviewPages.delete(value);
   if(!state.panels.some(p=>p.id===panelId)){panelId=state.panels[0]?.id||'';pageId=panel()?.pages[0]?.id||'';previewIndex=0;}

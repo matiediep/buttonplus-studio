@@ -136,7 +136,7 @@ test('rear lighting separates older firmware from a temporarily missing status',
  assert.doesNotMatch(render('0.3.89',true),/Beschikbaar vanaf/);
  assert.match(render('0.3.89',false),/Maak verbinding/);
 });
-test('removing a detached panel preserves shared designs and other panels, and retains a recovery snapshot',()=>{
+test('removing a detached panel preserves shared designs and other panels, without making a recovery snapshot',()=>{
  const {studio,store}=fixture(),before=structuredClone(store);
  const backup=studio.backup.export();assert(backup.data.state.panels.some(p=>p.id==='gone'));
  const result=studio.removeMissingPanel('gone');
@@ -145,7 +145,7 @@ test('removing a detached panel preserves shared designs and other panels, and r
  for(const key of ['studioApplied','studioSlots','studioNativePrevious','studioPanelIdentities']){
   assert.equal(store[key].gone,undefined);assert.deepEqual(key==='studioApplied'?storedApplied(store,'live'):store[key].live,before[key].live);
  }
- assert.deepEqual(store.studioBeforePanelRemoval.state,before.studioState);
+ assert.equal(store.studioBeforePanelRemoval,undefined);
  assert.equal(result.configuration.panels.some(p=>p.id==='gone'),false);
  assert.throws(()=>studio.removeMissingPanel('gone'),/bestaat niet meer/);
 });
@@ -157,38 +157,74 @@ test('the configuration shows a red missing-panel notice and offers deletion onl
  const offline=render(false);assert.match(offline,/Paneel niet bereikbaar/);assert.doesNotMatch(offline,/data-action="remove-missing-panel"/);
 });
 
-test('confirmed removal deletes only the matched Studio device and removes its saved layout',async()=>{
- const {studio,app,store}=fixture();
- const driverId='homey:app:nl.tielemanbeheer.buttonplus.studio:panel_hardware';
- app.homey.manifest={id:'nl.tielemanbeheer.buttonplus.studio'};
- const calls=[];
- app.api={devices:{
-  getDevices:async()=>[
-   {driverId:'homey:app:other:panel_hardware',data:{id:'live'},id:'unrelated'},
-   {driverId,data:{id:'gone'},id:'other-studio-device'},
-   {driverId,data:{id:'live'},id:'homey-registry-device'},
-  ],
-  deleteDevice:async({id})=>calls.push(id),
- }};
- await assert.rejects(studio.removePanel('live',studio.sync.revision()),/nog gekoppeld/);
- assert.deepEqual(calls,[]);
- const result=await studio.removePanel('live',studio.sync.revision(),true);
- assert.deepEqual(calls,['homey-registry-device']);
- assert.deepEqual(result.state.panels.map(panel=>panel.id),['gone']);
- assert.equal(result.configuration.panels.some(panel=>panel.id==='live'),false);
- assert.equal(result.syncRevision,studio.sync.revision());
- assert.equal(store.studioBeforePanelRemoval.panelId,'live');
+test('a stale Desktop cannot delete a paired Homey device or its design',async()=>{
+ const {studio,store,app}=fixture();
+ const before=structuredClone(store);
+ app.homey.app={studio};
+ const {studioRemovePanel}=require('../api');
+ await assert.rejects(studioRemovePanel({homey:app.homey,body:{panelId:'live',expectedRevision:studio.sync.revision(),detachHomey:true}}),/nog gekoppeld/);
+ assert.deepEqual(store,before);
 });
 
-test('a failed Homey device removal leaves the panel layout intact and releases the busy flag',async()=>{
- const {studio,app,store}=fixture();
- app.homey.manifest={id:'nl.tielemanbeheer.buttonplus.studio'};
- app.api={devices:{
-  getDevices:async()=>[{driverId:'homey:app:nl.tielemanbeheer.buttonplus.studio:panel_hardware',data:{id:'live'},id:'homey-registry-device'}],
-  deleteDevice:async()=>{throw new Error('Permission denied');},
- }};
- const before=structuredClone(store);
- await assert.rejects(studio.removePanel('live',studio.sync.revision(),true),/Permission denied/);
- assert.deepEqual(store,before);
- assert.equal(studio.busy,false);
+test('Homey deletion changes the revision, removes only the target and creates no recovery copy',()=>{
+ const {studio,store,devices}=fixture();
+ const revision=studio.sync.revision();
+ store.studioDesktopHandoverDrafts={live:{name:'First'},gone:{name:'Other'}};
+ store.studioStarterMigration195={live:{completed:true},gone:{completed:true}};
+ studio.panelDeleted('live');
+ assert.equal(studio.sync.revision(),revision);
+ devices[0].deleted=true;
+ studio.panelDeleted('live');
+ assert.notEqual(studio.sync.revision(),revision);
+ assert.throws(()=>studio.sync.check(revision),/elders gewijzigd/);
+ assert.deepEqual(storedDraft(store).panels.map(panel=>panel.id),['gone']);
+ assert.equal(storedApplied(store,'live'),undefined);
+ assert.ok(storedApplied(store,'gone'));
+ assert.deepEqual(require('../lib/StudioImageStore').read(studio.homey.settings,'studioDesktopHandoverDrafts'),{gone:{name:'Other'}});
+ assert.deepEqual(store.studioStarterMigration195,{gone:{completed:true}});
+ assert.equal(store.studioBeforePanelRemoval,undefined);
+ const after=studio.sync.revision();
+ studio.panelDeleted('live');
+ assert.equal(studio.sync.revision(),after);
+});
+
+test('a pending Homey deletion waits for placement and never deletes a replacement',()=>{
+ const {studio,store,app,devices}=fixture();
+ let resume;
+ app.homey.setTimeout=callback=>{resume=callback;};
+ devices[0].deleted=true;
+ studio.busy=true;
+ studio.panelDeleted('live');
+ studio.busy=false;
+ devices[0].deleted=false;
+ resume();
+ assert.equal(storedDraft(store).panels.length,2);
+ devices[0].deleted=true;
+ studio.busy=true;
+ studio.panelDeleted('live');
+ studio.busy=false;
+ resume();
+ assert.equal(storedDraft(store).panels.length,1);
+});
+
+for(const desktop of [false,true])test('Homey trash shows instructions and a safe link without sending a delete request in '+(desktop?'Desktop':'Homey'),async()=>{
+ let dialog;
+ const context={document:{addEventListener(){}},studioT:s=>s,esc:String,modal:(...args)=>{dialog=args;},
+  catalog:{homey:true},state:{panels:[{id:'p',name:'Kitchen'}]},api:()=>assert.fail('unexpected API request')};
+ vm.createContext(context);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,desktop?'../../standalone-studio/vendor/studio/settings/configuration.js':'../settings/configuration.js'),'utf8'),context);
+ vm.runInContext('configuration={panels:[{id:"p",missing:false,available:false}],homeyConnection:{connected:true}}',context);
+ await context.configurationAction('remove-panel','p');
+ assert.deepEqual(dialog.slice(0,2),['Paneel verwijderen in Homey','Kitchen']);
+ assert.match(dialog[2],/Apparaat verwijderen/);
+ assert.match(dialog[3],/<a class="primary" href="https:\/\/my\.homey\.app\/"/);
+ assert.doesNotMatch(dialog[3],/confirm-remove-panel|data-detach-homey/);
+ vm.runInContext('configuration.panels[0].missing=true',context);
+ await context.configurationAction('remove-missing-panel','p');
+ assert.match(dialog[3],/confirm-remove-panel/);
+ if(desktop){
+  vm.runInContext('configuration={panels:[{id:"p",missing:false}]}',context);
+  await context.configurationAction('remove-panel','p');
+  assert.match(dialog[3],/confirm-remove-panel/);
+ }
 });

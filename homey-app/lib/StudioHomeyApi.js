@@ -109,7 +109,6 @@ class StudioHomeyApi {
       return {value,destroy};
     };
     this.devices={
-      deleteDevice:({id})=>call('delete',devices+'/'+segment(id)),
       getDevices:async()=>transform(await inventory(),deviceShape),
       projectDevices,
       observeRoomCapability:(id,capabilityId,value,listener)=>observeValue(id,capabilityId,{value},listener,{reconcile:false,room:true}),

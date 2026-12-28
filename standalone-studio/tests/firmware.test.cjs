@@ -601,7 +601,7 @@ test('release selection checks version and integrity of the newest package',t=>{
  assert.throws(()=>latestFirmware(directory));
 });
 
-test('full USB transfers name the operation during each block, boot check and final verification in all five translations',async()=>{
+test('USB restores name the operation during each block, boot check and final verification in all five translations',async()=>{
  const {writeAndVerify}=await import('../src/usb-transfer.mjs');
  const {SNAPSHOT_REGIONS}=require('../src/usb.cjs');
  const language=require('../vendor/studio/settings/studio-language.js');
@@ -612,7 +612,7 @@ test('full USB transfers name the operation during each block, boot check and fi
  const loader={async eraseFactoryFlash(){},async writeFlash({reportProgress}){reportProgress(0,1,2);},
   async flashMd5sum(){return hash;},chip:{readMac:()=>identity.mac}};
  const expected={
-  install:['Button+ Studio installeren','Installatie controleren','Installatie controleren…','The installation could not be verified.'],
+
   restore:['Originele firmware herstellen','Originele firmware controleren','Herstelde originele firmware controleren…','The restored original firmware could not be verified.'],
   snapshot:['Paneelback-up terugzetten','Paneelback-up controleren','De volledige paneelback-up controleren…','The restored panel backup could not be verified.']
  };
@@ -638,4 +638,34 @@ test('full USB transfers name the operation during each block, boot check and fi
   await assert.rejects(writeAndVerify({...loader,flashMd5sum:async()=>''},plan),{message:failed+' Reconnect via USB to inspect the panel.'});
   for(const lang of ['nl','fr','de','es'])assert.notEqual(language.message(failed,lang),failed);
  }
+});
+
+test('one USB upload advances across retries, region checks and the boot selector before final verification',async()=>{
+ const {writeAndVerify}=await import('../src/usb-transfer.mjs');
+ const {SNAPSHOT_REGIONS}=require('../src/usb.cjs');
+ const language=require('../vendor/studio/settings/studio-language.js');
+ language.addMessages(require('../vendor/studio/settings/desktop-locales.js').DesktopMessages);
+ const {install}=require('../src/usb-image-messages.cjs');
+ for(const key of [install.prepare,install.write,install.complete,install.restart,install.wifi,install.detect,...Object.values(install.targets)]){
+  for(const lang of ['nl','fr','de','es']){
+   const value=language.text(key,lang,{0:42});
+   assert.doesNotMatch(value,/⟦|^Step /);
+  }
+ }
+ const hash='a'.repeat(32),messages=[],checks=[];
+ const files=SNAPSHOT_REGIONS.map(([address,size])=>({address,data:Buffer.alloc(size),md5:hash}));
+ const plan={mode:'install',snapshotMd5:hash,files,protectedRegions:[]};
+ const loader={async eraseFactoryFlash(){},async writeFlash({reportProgress}){
+  for(const n of [0,20,20,10,50,100])reportProgress(0,n,100);
+ },async flashMd5sum(address,size){checks.push([address,size]);return hash;},chip:{readMac:()=>identity.mac}};
+ await writeAndVerify(loader,plan,message=>messages.push(message),(source,tokens)=>language.text(source,'nl',tokens));
+ assert.deepEqual(checks,[...SNAPSHOT_REGIONS,[0,0x1000000]]);
+ assert.equal(messages.shift(),'Stap 1 van 5 — Paneelgeheugen voorbereiden');
+ assert.equal(messages.pop(),'Stap 3 van 5 — Firmware controleren');
+ const values=messages.map(message=>Number(/^Stap 2 van 5 — Button\+ Studio-firmware uploaden · (\d+)%$/.exec(message)[1]));
+ assert.equal(values[0],0);
+ assert.equal(values.at(-1),100);
+ assert.ok(values.length>6&&values.every((n,i)=>!i||n>values[i-1]));
+ await assert.rejects(writeAndVerify({...loader,flashMd5sum:async()=>''},plan),/installation could not be verified/);
+ await assert.rejects(writeAndVerify({...loader,flashMd5sum:async(a,s)=>s===0x1000000?'':hash},plan),/installation could not be verified/);
 });
