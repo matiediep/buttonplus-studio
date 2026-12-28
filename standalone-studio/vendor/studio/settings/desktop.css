@@ -17,6 +17,7 @@
 #modal:has(.desktop-onboarding-grid, .desktop-usb-footer-status, .connection-setup) > .modalbody{min-height:0;max-height:none}
 #modal .modalfoot:has(.desktop-usb-footer-status){align-items:center;flex-wrap:wrap}
 #modal .desktop-usb-footer-status{flex:1 1 16rem;min-width:0;margin:0}
+#modal #desktop-usb-progress progress{display:block;width:100%;height:8px;margin-top:6px;accent-color:var(--accent,#e77822)}
 #modal #desktop-usb-progress.desktop-usb-error{color:#9b2727;background:#fff2f2}
 #modal .connection-setup{display:grid;gap:14px;line-height:1.4}
 #modal .connection-setup [role="status"]:empty{margin:0}

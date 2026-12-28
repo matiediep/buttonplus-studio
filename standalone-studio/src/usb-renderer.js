@@ -4,7 +4,19 @@ const usbBridge=window.desktopStudio;
 usbBridge.onUsbProgress(message=>{
  if(!usbBusy)return;
  const element=document.querySelector('#modal[open] #desktop-usb-progress');
- if(element)element.textContent=message;
+ if(!element)return;
+ // The native status always ends with the numeric upload percentage in all interface languages.
+ const percent=!usbCanCancel&&/ · (\d{1,3})%$/.exec(message);
+ if(!percent){element.textContent=message;return;}
+ let meter=element.querySelector('progress');
+ if(!meter){
+  element.textContent=message;
+  meter=document.createElement('progress');
+  meter.max=100;
+  meter.setAttribute('aria-hidden','true');
+  element.append(meter);
+ }else element.firstChild.textContent=message;
+ meter.value=Number(percent[1]);
 });
 async function usbOperation(method,options,cancelable){
  if(usbBusy)throw new Error("Wait for USB to finish.");usbBusy=true;usbCanCancel=cancelable;

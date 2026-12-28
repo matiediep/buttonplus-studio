@@ -5,6 +5,7 @@ from pathlib import Path
 protocol=sys.stdout
 sys.stdout=sys.stderr
 import esptool
+from esptool.logger import EsptoolLogger, log
 from esptool.cmds import erase_flash,erase_region,write_flash
 from esptool.util import FatalError
 from serial import Serial, SerialException
@@ -20,6 +21,18 @@ BACKUP_REGIONS={0xc000:0x3f4000,0x400000:0x400000,0x800000:0x400000,0xc00000:0x4
 RESET_REGIONS={(0x410000,0x204000),(0x614000,0xa000),(0x620000,0x1f0000),(0xa10000,0x400000)}
 def emit(value):
  protocol.write(json.dumps(value)+'\n');protocol.flush()
+class UploadProgress(EsptoolLogger):
+ """Forward only numerical write progress to Desktop, never SDK diagnostics."""
+ def progress_bar(self,cur_iter,total_iters,**kwargs):
+  """Report at most one event per percent of the current compressed region."""
+  if total_iters<=0:return
+  percent=cur_iter*100//total_iters
+  if percent!=self.last:
+   self.last=percent
+   emit({'event':'progress','received':cur_iter,'total':total_iters})
+upload_progress=UploadProgress()
+upload_progress.last=-1
+log.set_logger(upload_progress)
 def identity():
  info=esp.get_security_info();flags=info['flags']
  mac=':'.join(f'{b:02x}' for b in esp.read_mac())
@@ -272,7 +285,8 @@ def operate(req):
    seen.add(addr);buffers.append((addr,data))
   # Studio reads back each image before making the separate selector request.
   for item in buffers:
-   write_flash(esp,[item],flash_size='keep',flash_mode='keep',flash_freq='keep',erase_all=False,compress=True,no_progress=True)
+   upload_progress.last=-1
+   write_flash(esp,[item],flash_size='keep',flash_mode='keep',flash_freq='keep',erase_all=False,compress=True,no_progress=phase!='backup-image')
   return {}
  raise ValueError('Unknown operation')
 for line in sys.stdin:

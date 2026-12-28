@@ -363,14 +363,14 @@ else {
     }
     const {createNativeUsbSession,listNativeUsbPorts}=await import('./usb-native.mjs');
     /** Send the verified panel to Homey for selection or recovery. */
-    function pairUsbWithHomey(details){
-      reportUsbProgress(translate('Checking the panel in Homey…'));
-      return runtime.homey.installPanel(details,()=>reportUsbProgress(translate('Refreshing the panel overview…')));
+    function pairUsbWithHomey(details,firstInstall=false){
+      if(!firstInstall)reportUsbProgress(translate('Checking the panel in Homey…'));
+      return runtime.homey.installPanel(details,()=>!firstInstall&&reportUsbProgress(translate('Refreshing the panel overview…')));
     }
     /** Route the verified USB identity to the chosen installation. */
     async function pairUsbPanel(details,target,firstInstall){
       runtime.usbSetupPanel={address:details.address,mac:details.mac};
-      if(target==='homey')return pairUsbWithHomey(details);
+      if(target==='homey')return pairUsbWithHomey(details,firstInstall);
       if(target!=='home-assistant'){
         if(!firstInstall&&runtime.data.homeyConnection){
           reportUsbProgress(translate('Checking which controller manages this panel…'));
@@ -379,8 +379,8 @@ else {
             return pairUsbWithHomey(details);
         }
         if(target==='hue')details={...details,starter:'hue'};
-        reportUsbProgress(translate('Pairing with ⟦0⟧…',{0:'Button+ Studio Desktop'}));
-        return runtime.panels.pairFromUsb(details,()=>reportUsbProgress(translate('Installing the starter design…')));
+        if(!firstInstall)reportUsbProgress(translate('Pairing with ⟦0⟧…',{0:'Button+ Studio Desktop'}));
+        return runtime.panels.pairFromUsb(details,()=>!firstInstall&&reportUsbProgress(translate('Installing the starter design…')));
       }
       if(!homeAssistantUsbSetup)throw new Error("Continue from the Home Assistant Quick Start guide first.");
       const setup=homeAssistantUsbSetup;
@@ -388,7 +388,7 @@ else {
       installedHomeAssistantOrigin=setup.origin;
       if(homeAssistantUsbSetup===setup)homeAssistantUsbSetup=null;
       if(setup.linked){
-        reportUsbProgress(translate('Installing the starter design…'));
+        if(!firstInstall)reportUsbProgress(translate('Installing the starter design…'));
         try{
           const {installHomeAssistantStarter}=require('./home-assistant-starter.cjs');
           await installHomeAssistantStarter(runtime.homeAssistant,setup.origin,result.id);

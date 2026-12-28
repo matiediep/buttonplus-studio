@@ -73,7 +73,8 @@ test('USB setup runs after flash verification and reset, and errors retain flash
   getSecurityInfo:async()=>({chipId:9,flashCryptCnt:0,parsedFlags:{}}),
   detectFlashSize:async()=> '16MB',
   detectChip:async()=>{},runStub:async()=>{},changeBaud:async()=>{},
-  flashMd5sum:async()=> 'md5',
+  flashMd5sum:async(_address,size)=>size===0x1000000?'a'.repeat(32):'md5',
+  eraseFactoryFlash:async()=>{},
   writeFlash:async()=>steps.push('write'),
  };
  let outcome={wifiConnected:true,address:'192.168.10.8',code:'ABCD1',unpaired:true};
@@ -90,8 +91,9 @@ test('USB setup runs after flash verification and reset, and errors retain flash
   },
   bridge:{
    usbBusy:async()=>{},
-   usbPrepare:async()=>({id:'job',mac,mode,version:'0.3.214',forced:true,firstStudioInstall}),
-   usbAuthorize:async()=>({files:[{address:0xa000,data:new Uint8Array(0x1000),md5:'md5'}],protectedRegions:[]}),
+   usbPrepare:async()=>({id:'job',mac,mode,layout:'studio-expanded',version:'0.3.214',forced:true,firstStudioInstall}),
+   usbAuthorize:async()=>mode==='install'?{mode,snapshotMd5:'a'.repeat(32),protectedRegions:[],
+    files:require('../src/usb.cjs').SNAPSHOT_REGIONS.map(([address,size])=>({address,data:new Uint8Array(size),md5:'md5'}))}:({files:[{address:0xa000,data:new Uint8Array(0x1000),md5:'md5'}],protectedRegions:[]}),
    usbFinish:async()=>steps.push('verified'),
    usbPair:async (details,target)=>{assert.equal(target,expectedTarget);assert.deepEqual(details,{address:'192.168.10.8',mac,code:'ABCD1',unpaired:true});steps.push('pair');if(viaSidebar)return {homeAssistant:true,id:'a63fe4'};return target==='homey'?{confirmationRequired:true,id:'a63fe4'}:{starterPlaced:true};},
   }
@@ -130,17 +132,21 @@ test('USB setup runs after flash verification and reset, and errors retain flash
  await session.disconnect();
 
  steps.length=0;
- firstStudioInstall=true;
+ firstStudioInstall=true;mode='install';messages.length=0;
  expectedTarget='homey';
  outcome={wifiConnected:true,address:'192.168.10.8',code:'ABCD1',unpaired:true};
  await session.connect({force:true});
  assert.equal((await session.install({setup:homeySetup})).success,true);
- assert.deepEqual(steps,['write','verified','reset','close','setup','pair']);
+ assert.deepEqual(steps,[...Array(6).fill('write'),'verified','recovery reset','close','setup','pair']);
+ assert.deepEqual([...new Set(messages.filter(m=>m.startsWith('Step ')).map(m=>m.slice(0,6)))],['Step 1','Step 2','Step 3','Step 4','Step 5']);
+ assert.match(messages.at(-3),/Step 5 of 5 — Setting up Wi-Fi/);
+ assert.match(messages.at(-2),/Step 5 of 5 — Preparing the panel for Homey/);
  assert.match(messages.at(-1),/Add a device in Homey via Devices → New device → Button\+ Studio.*Button\+ a63fe4 · Button\+ Studio Desktop.*110 seconds/);
  assert.doesNotMatch(messages.at(-1),/Installation successful|Starter design installed/);
  for(expectedTarget of ['hue','home-assistant','desktop']){
   await session.connect({force:true});
   const result=await session.install({setup:{...setup,target:expectedTarget}});
+  assert.equal(messages.at(-2),'Step 5 of 5 — '+{hue:'Pairing the panel with Philips Hue','home-assistant':'Pairing the panel with Home Assistant',desktop:'Installing the starter design'}[expectedTarget]);
   assert.match(result.status,/Starter design installed/);
  }
 
