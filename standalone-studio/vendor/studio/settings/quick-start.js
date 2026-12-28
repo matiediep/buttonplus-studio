@@ -4,7 +4,7 @@ globalThis.StudioQuickStart=(()=>{
  const homeyStore='https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/';
  const haRepository='https://github.com/matiediep/buttonplus-studio-home-assistant';
  const haInstall='https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&amp;repository=buttonplus-studio-home-assistant&amp;category=integration';
- const editions={homey:'Homey',desktop:'Button+ Studio Desktop',ha:'Home Assistant',hue:'Philips Hue'};
+ const editions={homey:'Homey',desktop:'Standalone (MQTT)',ha:'Home Assistant',hue:'Philips Hue'};
  const copy={
   nl:{
    title:'Snelstartgids',guideFor:'Gids voor',

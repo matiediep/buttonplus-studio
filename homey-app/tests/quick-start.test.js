@@ -78,6 +78,9 @@ test('all editions render the detected language and keep the Desktop guide editi
    assert.equal(guide.usbDialog(language,controller).title,usbTitles[language]);
    assert(guide.usbDialog(language,controller).hint);
   }
+  const standalone=guide.view('desktop',language);
+  assert(standalone.includes(title+' · Standalone (MQTT)</h2>'));
+  assert(standalone.includes('<select data-quick-start-edition><option value="desktop" selected>Standalone (MQTT)</option>'));
   assert.match(guide.view('desktop',language,'ha'),/Home Assistant<\/h2>/);
   assert.match(guide.view('desktop',language,'hue'),/Philips Hue<\/h2>/);
  }

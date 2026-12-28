@@ -113,7 +113,7 @@ Bij een offline Homey blijft de opgeslagen paneelkaart zichtbaar. Open **Configu
 
 Voor een losse Studio-configuratie ga je naar **Configuratie → Beheer → Reservekopie**. Download of importeer de configuratie daar als JSON. Voor back-ups met versiegegevens leest Studio vóór import de actuele paneelfirmware uit. Het doelpaneel moet dezelfde of nieuwere ondersteunde firmware draaien. De import zet het ontwerp klaar als concept. **Plaatsen** controleert de firmware en de gebruikte functies opnieuw. Bij oudere bestanden zonder versienummer vindt de functiecontrole plaats bij het plaatsen.
 
-Open **Info → Snelstartgids** in Button+ Studio Desktop, Button+ Studio voor Homey of de Home Assistant-zijbalk voor de stappen voor USB, wifi en koppelen.
+Open **Info → Snelstartgids** in Button+ Studio Desktop, Button+ Studio voor Homey of de Home Assistant-zijbalk voor de stappen voor USB, wifi en koppelen. Gebruik je het paneel zonder hub? Kies in de Desktop-snelstartgids **Standalone (MQTT)** en in de USB-wizard **Zelfstandig**. MQTT is optioneel. Je kunt ook HTTP gebruiken.
 
 Koppel je een leeg paneel met firmware **0.3.195 of hoger** aan zelfstandige Button+ Studio Desktop, dan plaatst Button+ Studio een startindeling met datum, tijd en paneeltemperatuur. Ontbreekt een thuislocatie, dan vraagt Studio eenmalig om je woonplaats. Kies de juiste plaats uit de zoekresultaten. **Weather** gebruikt die keuze voor Open-Meteo en de twee-uursbuiengrafiek van Buienradar GPS. Button+ Studio Desktop haalt die gegevens via internet op. De locatie kun je in de weerpaginasjabloon wijzigen.
 
