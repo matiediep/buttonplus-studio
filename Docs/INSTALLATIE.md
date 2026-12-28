@@ -131,6 +131,10 @@ Een aantoonbaar ongewijzigde Desktop-startindeling maakt plaats voor een Home As
 
 In de **Snelstartgids** van Homey en Home Assistant vind je bij stap 2 de directe download voor Mac (Apple Silicon) of Windows (x64). Op een telefoon of bij een onbekend platform zie je beide opties. De gids kiest de nieuwste stabiele versie voor jouw platform. Ontbreekt die, dan krijg je de nieuwste beschikbare bèta met het versienummer en de aanduiding **beta**. Kan Studio de versies niet ophalen, dan blijft de link naar de releasepagina beschikbaar.
 
+Installeer Button+ Studio Desktop op de computer die via USB met het paneel is verbonden. Ga op die computer terug naar de snelstartgids in Homey of Home Assistant. Klik in stap 3 op **Ga verder in Button+ Studio Desktop** en daarna op **Open Button+ Studio Desktop**. Controleer het adres in de Desktop-app en kies **Doorgaan**. De USB-wizard opent automatisch.
+
+Je kunt de USB-wizard ook rechtstreeks in de geïnstalleerde Desktop-app openen via **Panelen → Paneel toevoegen → Installeren via USB…**. Kies daar je installatie.
+
 Open de [openbare releases voor Studio Desktop](https://github.com/matiediep/buttonplus-studio/releases) en kies de release die je wilt installeren. Een versie met **Pre-release** is een bèta. Controleer het downloadbestand met `SHA256SUMS.txt` bij die release.
 
 - **Mac met Apple Silicon**. Open de DMG en sleep Button+ Studio Desktop naar **Programma’s**. Start daar de app. De release-opmerkingen vermelden de ondertekening en notarisatie.

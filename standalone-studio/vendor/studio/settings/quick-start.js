@@ -10,8 +10,10 @@ globalThis.StudioQuickStart=(()=>{
    title:'Snelstartgids',guideFor:'Gids voor',
    connect:['Sluit Button+ aan','Verbind je <strong>Button+ V2</strong> via een USB-C-datakabel met je computer.'],
    usbController:'Ga verder in Button+ Studio Desktop',
-   download:['Open de USB-wizard','Installeer en open Button+ Studio Desktop op de computer die via USB is aangesloten.'],
-   firmware:['Open de USB-wizard','Ga naar <strong>Panelen → Paneel toevoegen → Installeren via USB…</strong>. De wizard <strong>Button+ Studio installeren via USB</strong> opent.'],
+   download:['Installeer Button+ Studio Desktop','Download de app op de Mac of Windows-computer waarop je het paneel hebt aangesloten. Installeer de app en ga op die computer terug naar deze snelstartgids in {controller}. Staat de app er al op? Ga dan naar stap 3.'],
+   handoff:'Klik hieronder op <strong>{continue}</strong>. Klik in het volgende venster op <strong>{open}</strong>. Controleer in de Desktop-app het adres van {controller} en klik op <strong>Doorgaan</strong>. De USB-wizard opent automatisch.',
+   direct:'Start je liever rechtstreeks in de Desktop-app?',
+   firmware:['Open de USB-wizard in Button+ Studio Desktop','Open de geïnstalleerde app op je computer. Ga naar <strong>Panelen → Paneel toevoegen → Installeren via USB…</strong>. De wizard <strong>Button+ Studio installeren via USB</strong> opent.'],
    controller:'Kies <strong>{controller}</strong>. Volg zo nodig de stappen om verbinding te maken.',
    install:['Installeer Button+ Studio','Klik op <strong>Verbinden en paneel controleren</strong>. Laat de gebundelde firmware geselecteerd. Vul je 2,4GHz-wifigegevens in voor het netwerk van je controller. Laat koppelen aangevinkt. Klik op <strong>Firmware uploaden naar Button+-paneel</strong>, bevestig en laat USB aangesloten tot de wizard klaar is.'],
    homeyInstall:['Installeer Button+ Studio op Homey','Open de {store}, kies <strong>Installeren</strong> en selecteer je Homey. Staat de app er al op? Ga dan verder met stap 2.'],
@@ -30,7 +32,6 @@ globalThis.StudioQuickStart=(()=>{
    haTitle:'Installeer Button+ Studio in Home Assistant',
    haTarget:'Kies <strong>Home Assistant</strong> en selecteer je installatie. Nog niet verbonden? Kies <strong>Zoek Home Assistant</strong> of vul het adres in. Maak in je beheerdersprofiel via <strong>Profiel → Beveiliging</strong> een toegangstoken met lange levensduur. Plak het in Desktop en klik op <strong>Verbinden</strong>.',
    haFinish:'Wacht tot Desktop meldt dat het startontwerp is geplaatst. Klik op <strong>Home Assistant openen</strong>. Je vindt het paneel in de zijbalk onder <strong>Button+ Studio → Panelen</strong>.',
-   haConfirm:'Controleer in Desktop het adres van Home Assistant en klik op <strong>Doorgaan</strong>.',
    haInstall:'Installeer Button+ Studio via de Marktplaats (Home Assistant 2026.11 of nieuwer). Kies <strong>Toevoegen → Installeren → Instellen</strong>.',
    haAddFromLink:'Toevoegen via link',
    installer:'Download voor',releases:'Desktop-downloads op GitHub',
@@ -40,8 +41,10 @@ globalThis.StudioQuickStart=(()=>{
    title:'Quick Start',guideFor:'Guide for',
    connect:['Plug in your Button+','Connect your <strong>Button+ V2</strong> to your computer with a USB-C data cable.'],
    usbController:'Continue in Button+ Studio Desktop',
-   download:['Open the USB wizard','Install and open Button+ Studio Desktop on the computer connected by USB.'],
-   firmware:['Open the USB wizard','Go to <strong>Panels → Add panel → Install via USB…</strong>. The <strong>Install Button+ Studio via USB</strong> wizard opens.'],
+   download:['Install Button+ Studio Desktop','Download and install the app on the Mac or Windows computer connected to the panel. On that computer, return to this Quick Start guide in {controller}. Already installed? Go to step 3.'],
+   handoff:'Click <strong>{continue}</strong> below. In the next window, click <strong>{open}</strong>. Check that Desktop shows the correct {controller} and click <strong>Continue</strong>. The USB wizard opens automatically.',
+   direct:'Prefer to start directly in the Desktop app?',
+   firmware:['Open the USB wizard in Button+ Studio Desktop','Open the installed app on your computer. Go to <strong>Panels → Add panel → Install via USB…</strong>. The <strong>Install Button+ Studio via USB</strong> wizard opens.'],
    controller:'Choose <strong>{controller}</strong>. Follow the connection steps if prompted.',
    install:['Install Button+ Studio','Click <strong>Connect and check panel</strong>. Leave the bundled firmware selected. Enter the 2.4 GHz Wi-Fi details for your controller’s network. Keep pairing checked. Click <strong>Upload firmware to Button+ panel</strong>, confirm and leave USB connected until the wizard finishes.'],
    homeyInstall:['Install Button+ Studio on Homey','Open the {store}, choose <strong>Install</strong> and select your Homey. If the app is already installed, continue with step 2.'],
@@ -60,7 +63,6 @@ globalThis.StudioQuickStart=(()=>{
    haTitle:'Install Button+ Studio in Home Assistant',
    haTarget:'Choose <strong>Home Assistant</strong> and select your installation. Not connected yet? Choose <strong>Find Home Assistant</strong> or enter its address. In your administrator profile, open <strong>Profile → Security</strong> and create a long-lived access token. Paste it into Desktop and click <strong>Connect</strong>.',
    haFinish:'Wait for Desktop to confirm the starter design. Click <strong>Open Home Assistant</strong> and find the panel under <strong>Button+ Studio → Panels</strong> in the sidebar.',
-   haConfirm:'Check the Home Assistant address in Desktop and click <strong>Continue</strong>.',
    haInstall:'Install Button+ Studio from Marketplace (Home Assistant 2026.11 or later). Choose <strong>Add → Install → Set up</strong>.',
    haAddFromLink:'Add from link',
    installer:'Download for',releases:'Desktop downloads on GitHub',
@@ -70,8 +72,10 @@ globalThis.StudioQuickStart=(()=>{
    title:'Schnellstart',guideFor:'Anleitung für',
    connect:['Button+ anschließen','Verbinde dein <strong>Button+ V2</strong> per USB-C-Datenkabel mit dem Computer.'],
    usbController:'In Button+ Studio Desktop fortfahren',
-   download:['USB-Assistenten öffnen','Installiere und öffne Button+ Studio Desktop auf dem per USB verbundenen Computer.'],
-   firmware:['USB-Assistenten öffnen','Wähle <strong>Panels → Panel hinzufügen → Über USB installieren…</strong>. Der Assistent <strong>Button+ Studio über USB installieren</strong> öffnet sich.'],
+   download:['Button+ Studio Desktop installieren','Lade die App auf den Mac oder Windows-PC herunter, an dem das Panel angeschlossen ist. Installiere sie und kehre auf diesem Computer zum Schnellstart in {controller} zurück. Schon installiert? Weiter mit Schritt 3.'],
+   handoff:'Klicke unten auf <strong>{continue}</strong> und im nächsten Fenster auf <strong>{open}</strong>. Prüfe in Desktop die angezeigte Installation von {controller} und klicke auf <strong>Weiter</strong>. Der USB-Assistent öffnet sich automatisch.',
+   direct:'Direkt in der Desktop-App starten?',
+   firmware:['USB-Assistenten in Button+ Studio Desktop öffnen','Öffne die installierte App auf deinem Computer. Wähle <strong>Panels → Panel hinzufügen → Über USB installieren…</strong>. Der Assistent <strong>Button+ Studio über USB installieren</strong> öffnet sich.'],
    controller:'Wähle <strong>{controller}</strong>. Folge bei Bedarf den Schritten zum Verbinden.',
    install:['Button+ Studio installieren','Klicke auf <strong>Verbinden und Panel prüfen</strong>. Lass die mitgelieferte Firmware ausgewählt. Gib die 2,4-GHz-WLAN-Daten für das Netzwerk deiner Steuerung ein. Lass die Kopplung aktiviert. Klicke auf <strong>Firmware auf das Button+-Panel laden</strong>, bestätige und lass USB bis zum Abschluss angeschlossen.'],
    homeyInstall:['Button+ Studio auf Homey installieren','Öffne den {store}, wähle <strong>Installieren</strong> und dann deinen Homey. Ist die App bereits installiert, fahre mit Schritt 2 fort.'],
@@ -90,7 +94,6 @@ globalThis.StudioQuickStart=(()=>{
    haTitle:'Button+ Studio in Home Assistant installieren',
    haTarget:'Wähle <strong>Home Assistant</strong> und deine Installation. Noch nicht verbunden? Wähle <strong>Home Assistant suchen</strong> oder gib die Adresse ein. Erstelle im Administratorprofil unter <strong>Profil → Sicherheit</strong> ein langlebiges Zugriffstoken. Füge es in Desktop ein und klicke auf <strong>Verbinden</strong>.',
    haFinish:'Warte, bis Desktop das Startlayout bestätigt. Klicke auf <strong>Home Assistant öffnen</strong>. In der Seitenleiste findest du das Panel unter <strong>Button+ Studio → Panels</strong>.',
-   haConfirm:'Prüfe die Home Assistant-Adresse in Desktop und klicke auf <strong>Weiter</strong>.',
    haInstall:'Installiere Button+ Studio über den Marketplace (Home Assistant 2026.11 oder neuer). Wähle <strong>Hinzufügen → Installieren → Einrichten</strong>.',
    haAddFromLink:'Über Link hinzufügen',
    installer:'Download für',releases:'Desktop-Downloads auf GitHub',
@@ -100,8 +103,10 @@ globalThis.StudioQuickStart=(()=>{
    title:'Inicio rápido',guideFor:'Guía para',
    connect:['Conecta tu Button+','Conecta tu <strong>Button+ V2</strong> al ordenador con un cable de datos USB-C.'],
    usbController:'Continuar en Button+ Studio Desktop',
-   download:['Abre el asistente USB','Instala y abre Button+ Studio Desktop en el ordenador conectado por USB.'],
-   firmware:['Abre el asistente USB','Ve a <strong>Paneles → Añadir panel → Instalar por USB…</strong>. Se abre el asistente <strong>Instalar Button+ Studio por USB</strong>.'],
+   download:['Instala Button+ Studio Desktop','Descarga e instala la aplicación en el Mac o PC con Windows al que has conectado el panel. En ese ordenador, vuelve a esta guía de inicio rápido en {controller}. Si ya está instalada, continúa con el paso 3.'],
+   handoff:'Pulsa <strong>{continue}</strong> y, en la ventana siguiente, <strong>{open}</strong>. Comprueba en Desktop que la instalación de {controller} sea la correcta y pulsa <strong>Continuar</strong>. El asistente USB se abrirá automáticamente.',
+   direct:'¿Prefieres empezar directamente en la aplicación de escritorio?',
+   firmware:['Abre el asistente USB en Button+ Studio Desktop','Abre la aplicación instalada en tu ordenador. Ve a <strong>Paneles → Añadir panel → Instalar por USB…</strong>. Se abre el asistente <strong>Instalar Button+ Studio por USB</strong>.'],
    controller:'Elige <strong>{controller}</strong>. Sigue los pasos para conectar si es necesario.',
    install:['Instala Button+ Studio','Pulsa <strong>Conectar y comprobar el panel</strong>. Mantén seleccionado el firmware incluido. Introduce los datos del Wi-Fi de 2,4 GHz de la red de tu controlador. Deja activada la vinculación. Pulsa <strong>Cargar firmware en el panel Button+</strong>, confirma y deja el USB conectado hasta que termine el asistente.'],
    homeyInstall:['Instala Button+ Studio en Homey','Abre la {store}, pulsa <strong>Instalar</strong> y selecciona tu Homey. Si ya tienes la aplicación, continúa con el paso 2.'],
@@ -120,7 +125,6 @@ globalThis.StudioQuickStart=(()=>{
    haTitle:'Instala Button+ Studio en Home Assistant',
    haTarget:'Elige <strong>Home Assistant</strong> y selecciona tu instalación. Si aún no está conectada, pulsa <strong>Buscar Home Assistant</strong> o introduce la dirección. En el perfil de administrador, ve a <strong>Perfil → Seguridad</strong> y crea un token de acceso de larga duración. Pégalo en Desktop y pulsa <strong>Conectar</strong>.',
    haFinish:'Espera a que Desktop confirme el diseño inicial. Pulsa <strong>Abrir Home Assistant</strong>. Encontrarás el panel en <strong>Button+ Studio → Paneles</strong> en la barra lateral.',
-   haConfirm:'Comprueba la dirección de Home Assistant en Desktop y pulsa <strong>Continuar</strong>.',
    haInstall:'Instala Button+ Studio desde Marketplace (Home Assistant 2026.11 o posterior). Elige <strong>Añadir → Instalar → Configurar</strong>.',
    haAddFromLink:'Añadir mediante enlace',
    installer:'Descargar para',releases:'Descargas de Desktop en GitHub',
@@ -246,13 +250,17 @@ globalThis.StudioQuickStart=(()=>{
   const homey=edition==='homey', ha=edition==='ha', hue=edition==='hue';
   const step=([heading,body],extra='',visual='')=>
    `<li><div class="quick-start-copy"><h3>${heading}</h3><p>${body}</p>${extra}</div>${visual}</li>`;
-  const controllerUsb=desktop?'':`<div class="quick-start-downloads">
-   ${downloadLinks(d)}
-   <button type="button" class="primary" data-action="${edition==='homey'?'controller-usb-access':'ha-usb-access'}">${d.usbController}</button>
-  </div>`;
   const controller=homey?d.controller.replaceAll('{controller}',editions.homey):ha?d.haTarget:hue?d.hueTarget:d.desktopTarget;
   const finish=ha&&desktop?d.haFinish:d.finish[edition];
-  const wizard=desktop?d.firmware:d.download;
+  // The download belongs to the computer. The controller link starts the installed app.
+  const installDesktop=desktop?'':step([d.download[0],d.download[1].replace('{controller}',editions[edition])],
+   `<div class="quick-start-downloads">${downloadLinks(d)}</div>`);
+  const wizard=desktop?step(d.firmware,`<p>${controller}</p>`):step([d.firmware[0],
+   d.handoff.replace('{continue}',d.usbController).replace('{open}',usbCopy[lang].open).replace('{controller}',editions[edition])],
+   `<div class="quick-start-downloads">
+    <button type="button" class="primary" data-action="${homey?'controller-usb-access':'ha-usb-access'}">${d.usbController}</button>
+   </div>`+(homey?`<details><summary>${d.direct}</summary><p>${d.firmware[1]} ${controller}</p></details>`:''));
+
   return `<article class="studio-guide quick-start" lang="${lang}" aria-labelledby="quick-start-title">
    <div class="quick-start-heading">
     <h2 id="quick-start-title" tabindex="-1">${d.title} · ${editions[edition]}</h2>
@@ -267,7 +275,8 @@ globalThis.StudioQuickStart=(()=>{
      `<details><summary>${d.haAddFromLink}</summary><p><a href="${haRepository}" ${external}>${haRepository}</a></p></details>`):''}
     ${hue?step(d.huePrepare):''}
     ${step(d.connect,'','<div class="quick-start-art quick-start-usb" aria-hidden="true"><span class="quick-start-computer"></span><span class="quick-start-cable">USB-C</span><span class="quick-start-device">Button+</span></div>')}
-    ${step(wizard,desktop?`<p>${controller}</p>`:controllerUsb+(ha?`<p>${d.haConfirm}</p>`:''))}
+    ${installDesktop}
+    ${wizard}
     ${step(edition!=='desktop'?[d.panelFirmware,d.install[1]]:d.install)}
     ${step(hue?d.hue:[homey?d.homeyTitle:d.finishTitle,finish])}
    </ol>

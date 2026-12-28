@@ -98,13 +98,23 @@ test('Desktop shows the USB wizard after connecting the panel with the labels us
   for(const edition of ['desktop','homey','ha','hue']){
    const html=guide.view('desktop',language,edition);
    const wizardStep=html.split('<li>')[edition==='desktop'?2:3];
+   assert.match(wizardStep,/<h3>[^<]*Button\+ Studio Desktop[^<]*<\/h3>/);
    assert(wizardStep.includes('<strong>'+path.slice(0,2).join(' → ')+'</strong>'));
    assert(wizardStep.includes('<strong>'+path[2]+'</strong>'));
    assert.doesNotMatch(html,/class="quick-start-download"/);
   }
   for(const [edition,action] of [['homey','controller-usb-access'],['ha','ha-usb-access']]){
    const html=guide.view(edition,language);
-   assert.match(html,/class="quick-start-download"/);
+   const steps=html.split('<li>').slice(1);
+   assert.equal(steps.length,5);
+   assert.match(steps[0],/USB-C/);
+   assert.match(steps[1],/<h3>[^<]*Button\+ Studio Desktop[^<]*<\/h3>/);
+   assert.match(steps[1],/class="quick-start-download"/);
+   assert(!steps[1].includes(action));
+   assert(steps[2].includes(action));
+   assert(steps[2].includes(guide.usbDialog(language,edition).title));
+   assert(!steps[2].includes('class="quick-start-download"'));
+   if(edition==='homey')assert(steps[2].includes(path.slice(0,2).join(' → ')));
    assert(html.includes('data-action="'+action+'"'));
   }
  }
@@ -128,7 +138,7 @@ test('Quick Start keeps the USB prerequisites and placement steps specific to ea
   const hue=guide.view('desktop',language,'hue');
   for(const html of [desktop,homey,assistant,assistantFromDesktop,hue]){
    const steps=html.split('<li>').slice(1);
-   assert.equal(steps.length,html===assistantFromDesktop||html===hue?5:4);
+   assert.equal(steps.length,html===desktop?4:5);
    const order=[backup,bundled,upload].map(label=>steps.at(-2).indexOf(label));
    assert(order[0]>=0&&order[0]<order[1]&&order[1]<order[2]);
   }
