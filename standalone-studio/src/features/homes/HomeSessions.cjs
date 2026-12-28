@@ -43,7 +43,19 @@ class HomeSessions{
     if(runtime.closing)throw new Error('Open the current home again.');
     this.homes.identify(id,type,key);
    };
-   if(stored.homeyConnection?.controllerId)remember('homey',stored.homeyConnection.controllerId);
+   // Only a new, authorised link can request confirmation for an unrecognised legacy install.
+   runtime.identifyHomey=(controllerId,homeyId,confirmed=false)=>{
+    if(runtime.closing)throw new Error('Open the current home again.');
+    return this.homes.identifyHomey(id,controllerId,homeyId,confirmed);
+   };
+   runtime.confirmLegacyHomey=address=>{
+    const {home,profile}=this.homes.locate(id);
+    return this.homes.data.selected===id&&this.confirmLegacyHomey?.(home.name,profile.names.homey,address);
+   };
+   const saved=stored.homeyConnection;
+   if(saved?.homeyId){
+    if(!runtime.identifyHomey(saved.controllerId,saved.homeyId))throw new Error('Choose the matching installation.');
+   }else if(saved?.controllerId)remember('homey',saved.controllerId);
    if(stored.homeAssistantConnection&&stored.studioPeerLink?.fingerprint)
     remember('home-assistant',JSON.parse(stored.studioPeerLink.fingerprint)[1]);
    if(stored.hueConnection?.secret){
@@ -128,9 +140,11 @@ class HomeSessions{
    if(!this.sessions.has(next.selected))opened=await this.open(next.selected,next);
    // Merge identities verified while the new profile was opening.
    if(this.homes.data!==previous){
-    const identities=new Map(this.homes.data.homes.flatMap(h=>h.profiles.map(p=>[p.id,p.identities])));
+    const profiles=new Map(this.homes.data.homes.flatMap(h=>h.profiles.map(p=>[p.id,p])));
     for(const h of next.homes)for(const p of h.profiles){
-     if(identities.has(p.id))p.identities={...identities.get(p.id)};
+     const verified=profiles.get(p.id);
+     if(verified)p.identities={...verified.identities};
+     if(verified?.homeyId)p.homeyId=verified.homeyId;
     }
    }
    this.homes.commit(next);

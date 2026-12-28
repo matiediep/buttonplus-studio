@@ -348,3 +348,57 @@ test('failed removal restores the selected home and its connections',async t=>{
  assert.equal(sessions.current.directory,restart().locate().directory);
  assert.deepEqual([...active],[sessions.current.directory]);
 });
+
+test('a physical Homey survives reinstall, address change and restart without sharing another home',async()=>{
+ const {homes,apply,restart}=fixture();
+ const hub='a'.repeat(24),other='b'.repeat(24);
+ const id=homes.data.selected;
+ assert.equal(homes.identifyHomey(id,'before',hub),true);
+ assert.equal(restart().identifyHomey(id,'after',hub),true);
+ assert.throws(()=>homes.identifyHomey(id,'before',other,true),/different installation/);
+ assert.throws(()=>homes.identifyHomey(id,'before','bad'),/matching installation/);
+ apply({action:'home',name:'Second'});
+ assert.throws(()=>homes.identifyHomey(homes.data.selected,'after',hub),/already saved/);
+ assert.equal(homes.identifyHomey(homes.data.selected,'second',other),true);
+});
+
+test('legacy Homey asks once only after the installation changed and keeps the original on cancel',async()=>{
+ const {homes,restart}=fixture();
+ const id=homes.data.selected,hub='a'.repeat(24);
+ homes.identify(id,'homey','original');
+ const old={controllerId:'original',address:'192.0.2.1'};
+ const draft={state:'private'};
+ const runtime={data:{homeyConnection:old,homeyDraft:draft},persist(){},async start(){},async close(){}};
+ const sessions=new HomeSessions(homes,{},async()=>runtime);
+ await sessions.open(id);
+ const client=new HomeyConnection(runtime);
+ const link=address=>'buttonplus-studio://'+address+':443/'+'1'.repeat(48)+'?api=2';
+ let controllerId='reinstalled',answer=false,questions=0;
+ sessions.confirmLegacyHomey=()=>{questions++;return answer;};
+ client.request=async()=>({token:'grant',controllerId,homeyId:hub});
+ client.load=async()=>({});
+ await assert.rejects(client.connect(link(old.address)),/cancelled/);
+ assert.equal(runtime.data.homeyConnection,old);
+ assert.equal(restart().locate().profile.homeyId,undefined);
+ answer=true;
+ await client.connect(link(old.address));
+ assert.equal(restart().locate().profile.homeyId,hub);
+ controllerId='third';
+ await client.connect(link('192.0.2.2'));
+ assert.equal(questions,2);
+ assert.equal(runtime.data.homeyConnection.controllerId,'third');
+ assert.equal(runtime.data.homeyConnection.address,'192.0.2.2');
+ assert.equal(runtime.data.homeyDraft,draft);
+ await new HomeSessions(restart(),{},async()=>runtime).open(id);
+ client.request=async()=>({token:'invalid',controllerId:'third',homeyId:'b'.repeat(24)});
+ await assert.rejects(client.connect(link('192.0.2.2')),/different installation/);
+ assert.equal(runtime.data.homeyConnection.token,'grant');
+ assert.equal(questions,2);
+});
+
+test('a still recognised installation can pin its Homey without another question',()=>{
+ const {homes,restart}=fixture();
+ homes.identify('default','homey','original');
+ assert.equal(homes.identifyHomey('default','original','c'.repeat(24)),true);
+ assert.equal(restart().identifyHomey('default','reinstalled','c'.repeat(24)),true);
+});

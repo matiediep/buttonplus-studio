@@ -111,6 +111,14 @@ else {
     }
     const homes=new DesktopHomes(directory,translate('Mijn huis'));
     sessions=new HomeSessions(homes,secrets);
+    // Older profiles cannot prove that the Homey app was reinstalled on the same hub.
+    sessions.confirmLegacyHomey=async(home,name,address)=>{
+      const result=await dialog.showMessageBox(window,{type:'question',title:'Button+ Studio',
+        message:translate('Is this the same Homey for ⟦0⟧?',{0:name?home+' · '+name:home}),
+        detail:translate('The old link has no Homey ID. Only reconnect if you reinstalled Button+ Studio on this Homey (⟦0⟧).',{0:address}),
+        buttons:[translate('Cancel'),translate('Reconnect Homey')],defaultId:0,cancelId:0,noLink:true});
+      return result.response===1;
+    };
     await sessions.start();
     runtime=sessions.current;
     await appUpdates.loadPreference();
