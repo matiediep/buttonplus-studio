@@ -84,7 +84,7 @@ test('all editions render the detected language and keep the Desktop guide editi
  assert.match(guide.view('ha','fr-CA'),/lang="en"/);
 });
 
-test('Desktop starts the USB installation in step two with the labels used in the app',()=>{
+test('Desktop shows the USB wizard after connecting the panel with the labels used in the app',()=>{
  const labels={
   nl:['Panelen → Paneel toevoegen','Installeren via USB…','Button+ Studio installeren via USB'],
   en:['Panels → Add panel','Install via USB…','Install Button+ Studio via USB'],
@@ -94,9 +94,9 @@ test('Desktop starts the USB installation in step two with the labels used in th
  for(const [language,path] of Object.entries(labels)){
   for(const edition of ['desktop','homey','ha','hue']){
    const html=guide.view('desktop',language,edition);
-   const secondStep=html.split('<li>')[2];
-   assert(secondStep.includes('<strong>'+path.slice(0,2).join(' → ')+'</strong>'));
-   assert(secondStep.includes('<strong>'+path[2]+'</strong>'));
+   const wizardStep=html.split('<li>')[edition==='homey'?3:2];
+   assert(wizardStep.includes('<strong>'+path.slice(0,2).join(' → ')+'</strong>'));
+   assert(wizardStep.includes('<strong>'+path[2]+'</strong>'));
    assert.doesNotMatch(html,/class="quick-start-download"/);
   }
   for(const [edition,action] of [['homey','controller-usb-access'],['ha','ha-usb-access']]){
@@ -107,7 +107,7 @@ test('Desktop starts the USB installation in step two with the labels used in th
  }
 });
 
-test('Quick Start keeps the four installation steps and the links for the current host',()=>{
+test('Quick Start adds Homey installation only in Desktop and keeps the panel steps in order',()=>{
  const releaseUrl='https://github.com/matiediep/buttonplus-studio/releases';
  const repositoryUrl='https://github.com/matiediep/buttonplus-studio-home-assistant';
  const marketplaceUrl='https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&amp;repository=buttonplus-studio-home-assistant&amp;category=integration';
@@ -129,8 +129,21 @@ test('Quick Start keeps the four installation steps and the links for the curren
    const order=[backup,bundled,upload].map(label=>steps[2].indexOf(label));
    assert(order[0]>=0&&order[0]<order[1]&&order[1]<order[2]);
   }
-  for(const html of [homey,guide.view('desktop',language,'homey')]){
-   const step=html.split('<li>')[4];
+  const fromDesktop=guide.view('desktop',language,'homey');
+  const steps=fromDesktop.split('<li>').slice(1);
+  assert.equal(steps.length,5);
+  assert(steps[0].includes('https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/'));
+  assert(steps[1].includes('USB-C'));
+  assert(steps[2].includes('Homey'));
+  assert(steps[3].includes(upload));
+  for(const html of [desktop,homey,assistant,assistantFromDesktop,hue])assert(!html.includes('Homey App Store'));
+  for(const html of [homey,fromDesktop]){
+   const step=html.split('<li>').at(-1);
+   if(language==='nl'){
+    assert(html.includes('Installeer de firmware op het paneel'));
+    assert(step.includes('Sluit de USB-wizard.'));
+    assert(step.includes('automatisch onder <strong>Panelen</strong>'));
+   }
    assert(step.includes(device));
    assert.match(step,/<h3>[^<]*Homey[^<]*<\/h3>/);
    assert.match(step,/110.*Button\+ Studio Desktop|Button\+ Studio Desktop.*110/);

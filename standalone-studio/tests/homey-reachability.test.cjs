@@ -66,3 +66,25 @@ test('a late response cannot change a newly opened workspace',async()=>{
  assert.equal(ui.panelPresence('local').available,true);
  assert.equal(ui.renders,0);
 });
+
+test('Desktop picks up a new Homey panel automatically after closing the USB wizard',async()=>{
+ const ui=overview();
+ const modal={open:true},calls=[];
+ Object.assign(ui,{editor:null,designRevision:0,lastSavedRevision:0,$:()=>modal,panelId:'',IconLibrary:{setCustom(){}}});
+ const script=fs.readFileSync(require.resolve('../vendor/studio/settings/desktop-homey-ui.js'),'utf8');
+ vm.runInContext(script.match(/function adoptHomey\([^]*?\n\}/)[0],ui);
+ ui.api=async(_,route)=>{
+  calls.push(route);
+  if(route==='/studio/status')return {syncRevision:2};
+  return {syncRevision:2,state:{panels:[{id:'new',pages:[{id:'home'}]}]},
+   configuration:{homeyConnection:{connected:true},panels:[{id:'new'}]}};
+ };
+ await ui.poll();
+ assert.equal(ui.renders,0);
+ modal.open=false;
+ await ui.poll();
+ assert.deepEqual(calls,['/studio/status','/studio/status','/desktop/homey/reload']);
+ assert.equal(ui.renders,1);
+ assert.equal(ui.panelId,'new');
+ assert.equal(ui.configuration.panels[0].id,'new');
+});
