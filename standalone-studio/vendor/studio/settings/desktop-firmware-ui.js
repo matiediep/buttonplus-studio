@@ -419,8 +419,10 @@ document.addEventListener('click',async event=>{
    if(result?.selectionError)label.textContent=studioError(result.selectionError);
    else if(result?.status)label.textContent=result.status;
    if(result?.success){
-    // A Homey offer is ready for selection. Homey places the starter after pairing.
-    if(selection.setup?.pair&&!result.pairing?.confirmationRequired&&!result.pairing?.starterPlaced){
+    // A controller handoff can require a next step after a successful USB operation.
+    const pairing=result.pairing;
+    const sidebarPlacement=pairing?.homeAssistant&&pairing.starterPlaced===undefined&&!pairing.starterError;
+    if(selection.setup?.pair&&!pairing?.confirmationRequired&&!sidebarPlacement&&!pairing?.starterPlaced){
      label.classList.add('desktop-usb-error');
      label.textContent=studioT("Panel setup incomplete.")+' '+label.textContent;
     }

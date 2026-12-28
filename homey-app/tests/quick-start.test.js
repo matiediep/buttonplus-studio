@@ -97,7 +97,7 @@ test('Desktop shows the USB wizard after connecting the panel with the labels us
  for(const [language,path] of Object.entries(labels)){
   for(const edition of ['desktop','homey','ha','hue']){
    const html=guide.view('desktop',language,edition);
-   const wizardStep=html.split('<li>')[edition==='homey'?3:2];
+   const wizardStep=html.split('<li>')[edition==='desktop'?2:3];
    assert(wizardStep.includes('<strong>'+path.slice(0,2).join(' → ')+'</strong>'));
    assert(wizardStep.includes('<strong>'+path[2]+'</strong>'));
    assert.doesNotMatch(html,/class="quick-start-download"/);
@@ -110,7 +110,7 @@ test('Desktop shows the USB wizard after connecting the panel with the labels us
  }
 });
 
-test('Quick Start adds Homey installation only in Desktop and keeps the panel steps in order',()=>{
+test('Quick Start keeps the USB prerequisites and placement steps specific to each controller',()=>{
  const releaseUrl='https://github.com/matiediep/buttonplus-studio/releases';
  const repositoryUrl='https://github.com/matiediep/buttonplus-studio-home-assistant';
  const marketplaceUrl='https://my.home-assistant.io/redirect/marketplace_repository/?owner=matiediep&amp;repository=buttonplus-studio-home-assistant&amp;category=integration';
@@ -128,8 +128,8 @@ test('Quick Start adds Homey installation only in Desktop and keeps the panel st
   const hue=guide.view('desktop',language,'hue');
   for(const html of [desktop,homey,assistant,assistantFromDesktop,hue]){
    const steps=html.split('<li>').slice(1);
-   assert.equal(steps.length,4);
-   const order=[backup,bundled,upload].map(label=>steps[2].indexOf(label));
+   assert.equal(steps.length,html===assistantFromDesktop||html===hue?5:4);
+   const order=[backup,bundled,upload].map(label=>steps.at(-2).indexOf(label));
    assert(order[0]>=0&&order[0]<order[1]&&order[1]<order[2]);
   }
   const fromDesktop=guide.view('desktop',language,'homey');
@@ -152,7 +152,20 @@ test('Quick Start adds Homey installation only in Desktop and keeps the panel st
    assert.match(step,/110.*Button\+ Studio Desktop|Button\+ Studio Desktop.*110/);
   }
   for(const html of [desktop,assistant,assistantFromDesktop,hue])assert(!html.includes(device));
-  assert(hue.split('<li>')[2].includes(bridgeButton));
+  const hueSteps=hue.split('<li>').slice(1),haSteps=assistantFromDesktop.split('<li>').slice(1);
+  assert(hueSteps[0].includes('Hue Bridge'));
+  assert(hueSteps[2].includes(bridgeButton));
+  assert(haSteps[0].includes(marketplaceUrl));
+  assert.match(haSteps[2],/token/i);
+  assert.doesNotMatch(assistant,/token/i);
+  assert(assistant.split('<li>')[2].includes('Home Assistant'));
+  if(language==='nl'){
+   assert.match(hueSteps[4],/plaatst het automatisch/);
+   assert.doesNotMatch(hue,/Hue-startontwerp plaatsen/);
+   assert.match(haSteps[2],/Profiel → Beveiliging/);
+   assert.match(haSteps[4],/Home Assistant openen/);
+   assert.match(assistant,/zijbalk open/);
+  }
   for(const native of [homey,assistant]){
    assert(native.includes(`href="${releaseUrl}"`));
    assert(!native.includes(repositoryUrl));

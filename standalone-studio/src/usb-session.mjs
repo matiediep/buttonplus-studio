@@ -173,7 +173,9 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
      }
     }catch(error){statuses.push(translate('Setup could not finish: ⟦0⟧',{0:localizeError(error.message)}));}
     if(setup?.pair&&!pairing?.starterPlaced&&!pairing?.confirmationRequired&&!pairing?.starterError)
-     statuses.push(translate('Starter design not confirmed. Check the panel in your installation before continuing.'));
+     statuses.push(pairing?.homeAssistant&&pairing.starterPlaced===undefined
+      ?translate('Click Open Home Assistant and leave Button+ Studio open in the sidebar while it installs the starter design.')
+      :translate('Starter design not confirmed. Check the panel in your installation before continuing.'));
     return complete(statuses.join(' '),pairing);
    }
    const resetHint=translate(reset?'Check the running version on the panel. If the screen stays black, press RESET.':

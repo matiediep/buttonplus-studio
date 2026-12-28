@@ -79,7 +79,7 @@ test('USB setup runs after flash verification and reset, and errors retain flash
  let outcome={wifiConnected:true,address:'192.168.10.8',code:'ABCD1',unpaired:true};
  const ssid=' é'+'🙂'.repeat(7)+' ';
  assert.equal(Buffer.byteLength(ssid),32);
- let firstStudioInstall=false,expectedTarget='desktop',mode='update';
+ let viaSidebar=false,firstStudioInstall=false,expectedTarget='desktop',mode='update';
  const session=createUsbSession({
   progress:message=>messages.push(message),requestPort:async()=>port,createTransport:()=>transport,createLoader:()=>loader,
   setupApplication:async(actualPort,panel,setup)=>{
@@ -93,7 +93,7 @@ test('USB setup runs after flash verification and reset, and errors retain flash
    usbPrepare:async()=>({id:'job',mac,mode,version:'0.3.214',forced:true,firstStudioInstall}),
    usbAuthorize:async()=>({files:[{address:0xa000,data:new Uint8Array(0x1000),md5:'md5'}],protectedRegions:[]}),
    usbFinish:async()=>steps.push('verified'),
-   usbPair:async (details,target)=>{assert.equal(target,expectedTarget);assert.deepEqual(details,{address:'192.168.10.8',mac,code:'ABCD1',unpaired:true});steps.push('pair');return target==='homey'?{confirmationRequired:true,id:'a63fe4'}:{starterPlaced:true};},
+   usbPair:async (details,target)=>{assert.equal(target,expectedTarget);assert.deepEqual(details,{address:'192.168.10.8',mac,code:'ABCD1',unpaired:true});steps.push('pair');if(viaSidebar)return {homeAssistant:true,id:'a63fe4'};return target==='homey'?{confirmationRequired:true,id:'a63fe4'}:{starterPlaced:true};},
   }
  });
  await session.connect({force:true});
@@ -144,6 +144,13 @@ test('USB setup runs after flash verification and reset, and errors retain flash
   assert.match(result.status,/Starter design installed/);
  }
 
+ expectedTarget='home-assistant';
+ viaSidebar=true;
+ await session.connect({force:true});
+ const sidebar=await session.install({setup:{...setup,target:expectedTarget}});
+ assert.match(sidebar.status,/Open Home Assistant.*sidebar/);
+ assert.doesNotMatch(sidebar.status,/Starter design (installed|not confirmed)/);
+ viaSidebar=false;
  outcome={...outcome,unpaired:false};
  await session.connect({force:true});
  const occupied=await session.install({setup});
