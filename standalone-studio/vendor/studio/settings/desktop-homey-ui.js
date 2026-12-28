@@ -204,7 +204,13 @@ document.addEventListener('click',async event=>{
     }
     // A user who left during the design save has not sent any credentials yet.
     if(!visible())return;
-    if(credentials)await api('POST','/desktop/ha/link',credentials);
+    if(credentials){
+     const result=await api('POST','/desktop/ha/link',credentials);
+     if(result?.savedInstallation){
+      if(visible())DesktopHomesUI.offerSaved(result.savedInstallation);
+      return;
+     }
+    }
     else await api('POST','/desktop/ha/refresh');
    }
    homeAssistantStatus=await api('GET','/desktop/ha/link');
@@ -308,6 +314,10 @@ async function connectDesktopHomey(button){
   else toast(studioError(error.message));
   return;
  }finally{button.disabled=input.disabled=false;}
+ if(result?.savedInstallation){
+  if(active())DesktopHomesUI.offerSaved(result.savedInstallation);
+  return;
+ }
  if(typeof sharedPanelIndex!=='undefined')sharedPanelIndex=null;
  const message=studioT('Connected to Homey');
  if(!active()){

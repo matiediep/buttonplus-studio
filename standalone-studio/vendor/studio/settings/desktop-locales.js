@@ -2,6 +2,10 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Other homes": {"nl":"Andere woningen","de":"Andere Wohnungen","es":"Otras viviendas","fr":"Autres logements"},
+  "⟦0⟧ is already linked": {"nl":"⟦0⟧ is al gekoppeld","de":"⟦0⟧ ist bereits verbunden","es":"⟦0⟧ ya está vinculado","fr":"⟦0⟧ est déjà associé"},
+  "This installation belongs to “⟦0⟧”. Continue there?": {"nl":"Deze installatie hoort bij ‘⟦0⟧’. Wil je daar verdergaan?","de":"Diese Installation gehört zu „⟦0⟧“. Dort fortfahren?","es":"Esta instalación pertenece a «⟦0⟧». ¿Quieres continuar allí?","fr":"Cette installation appartient à « ⟦0⟧ ». Continuer ici ?"},
+  "Continue in ⟦0⟧": {"nl":"Doorgaan in ⟦0⟧","de":"Weiter in ⟦0⟧","es":"Continuar en ⟦0⟧","fr":"Continuer dans ⟦0⟧"},
   "Click Open Home Assistant and leave Button+ Studio open in the sidebar while it installs the starter design.": {"nl":"Klik op Home Assistant openen. Laat Button+ Studio in de zijbalk open terwijl het startontwerp wordt geplaatst.","de":"Klicke auf Home Assistant öffnen. Lass Button+ Studio in der Seitenleiste geöffnet, bis das Startlayout installiert ist.","es":"Pulsa Abrir Home Assistant. Deja abierto Button+ Studio en la barra lateral hasta que se instale el diseño inicial."},
   "Choose firmware 0.3.214 or later for automatic panel setup.": {"nl":"Kies firmware 0.3.214 of hoger om het paneel automatisch in te richten.","fr":"Choisissez le micrologiciel 0.3.214 ou une version ultérieure pour configurer automatiquement le panneau.","de":"Wähle für die automatische Einrichtung des Panels Firmware 0.3.214 oder neuer.","es":"Elige el firmware 0.3.214 o posterior para configurar el panel automáticamente."},
   "Panel setup incomplete.": {"nl":"Paneel nog niet ingericht.","de":"Einrichtung des Panels unvollständig.","es":"La configuración del panel está incompleta.","fr":"Configuration du panneau incomplète."},

@@ -2,7 +2,7 @@
 const {isIPv4}=require('node:net');
 const {websocketAddress}=require('../../home-assistant-link.cjs');
 
-/** Only pass a one-shot setup selection between editors in the same home. Never persist the panel code. */
+/** Cross-home USB setup carries only the chosen platform. Panel codes stay inside one home. */
 function setupIntent(intent,homes,command){
  if(!intent)return null;
  const {action,type,id,panel,address}=intent;
@@ -13,7 +13,13 @@ function setupIntent(intent,homes,command){
   if(typeof id!=='string'||id.length>120)throw invalid();
   return {...next,id};
  }
- if(command.action!=='add'&&!(command.action==='select'&&homes.locate(command.id).home===homes.locate().home))throw invalid();
+ if(command.action==='select'&&homes.locate(command.id).home!==homes.locate().home){
+  const {profile}=homes.locate(command.id);
+  if(action!=='usb'||type==='desktop'||address||panel||!profile.identities?.[type])throw invalid();
+  if(intent.choose===true)next.choose=true;
+  return next;
+ }
+ if(command.action!=='add'&&command.action!=='select')throw invalid();
  const target=command.action==='add'?command.type:homes.locate(command.id).profile.type;
  if(target!=='primary'&&target!==type)throw invalid();
  if(action==='pair'){

@@ -103,6 +103,7 @@ const DesktopHomesUI=(()=>{
   }
   if(task.action==='usb'){
    chooseDesktopUsbController(null);
+   if(task.choose)return usb(task.type,null,$('.usb-choices'));
    return startDesktopUsbChoice(task.type,null,$('.usb-choices'),task.address);
   }
   return connect(task);
@@ -308,6 +309,21 @@ const DesktopHomesUI=(()=>{
    }).line);
   }
  }
+ /** Confirm a known destination without copying an address, token or panel code across homes. */
+ function offerSaved(match,back){
+  const {type,id,home,choose}=match;
+  const destination=data?.homes.find(item=>item.id===home);
+  if(!destination||!platforms[type])return error(new Error('Open the current home again.'));
+  const usb=Boolean(back)||desktopPlatformOrigin?.usbTarget===type;
+  const label=data.home===home?data.profiles.find(p=>p.id===id)?.services.find(s=>s.type===type)?.name:null;
+  const name=label?destination.name+' · '+label:destination.name;
+  modal(studioT('⟦0⟧ is already linked',{0:platforms[type]}),'',
+   '<p>'+esc(studioT('This installation belongs to “⟦0⟧”. Continue there?',{0:name}))+'</p><p id="home-feedback" role="alert"></p>',
+   '<button type="button" id="saved-cancel" autofocus>'+studioT('Cancel')+'</button>'+
+   '<button type="button" class="primary" id="saved-continue">'+esc(studioT('Continue in ⟦0⟧',{0:name}))+'</button>');
+  $('#saved-cancel').onclick=back||(()=>{if(!desktopReturnToPlatforms())$('#modal').close();});
+  $('#saved-continue').onclick=()=>select(id,usb?{type,action:'usb',...(choose?{choose:true}:{})}:undefined);
+ }
  /** Show saved profiles immediately. Discovery can add results even if every saved system is offline. */
  async function route(type,action,back,continueHere,origin,panel){
   await read();
@@ -318,11 +334,13 @@ const DesktopHomesUI=(()=>{
    try{return await (p.id===data.selected?continueHere(address):select(p.id,{...task,address}));}
    catch(reason){error(reason);}
   };
-  if(type==='desktop'||!matches.length)return use(data.profiles[0]);
+  const others=action==='usb'?data.homes.filter(h=>h.id!==data.home&&h.installations?.some(i=>i.type===type)):[];
+  if(type==='desktop'||!matches.length&&!others.length)return use(data.profiles[0]);
   const body=sheet(platforms[type],homeName(),back);
   const again=()=>route(type,action,back,continueHere,null,panel).catch(error);
   const add=address=>edit('add',type,null,'',{...task,address},again);
-  section(body,studioT('Koppelingen'),studioT('Add installation'),()=>add(),true);
+  if(matches.length)section(body,studioT('Koppelingen'),studioT('Add installation'),()=>add(),true);
+  else body.append(choice(studioT('Add installation'),homeName(),()=>use(data.profiles[0])).line);
   const saved=new Map();
   for(const p of matches){
    const service=p.services.find(s=>s.type===type);
@@ -330,7 +348,16 @@ const DesktopHomesUI=(()=>{
    saved.set(p.id,{...entry,p});
    body.append(line);
   }
-  if(type==='homey')return;
+  if(others.length){
+   const heading=document.createElement('h3');
+   heading.textContent=studioT('Other homes');
+   body.append(heading);
+   for(const home of others){
+    const options=home.installations.filter(i=>i.type===type);
+    body.append(choice(home.name,platforms[type],()=>offerSaved({...options[0],home:home.id,choose:options.length>1},again)).line);
+   }
+  }
+  if(!matches.length||type==='homey')return;
   const hue=type==='hue';
   const results=document.createElement('div'),status=document.createElement('small');
   results.className='home-list';
@@ -469,5 +496,5 @@ const DesktopHomesUI=(()=>{
  function refresh(){return read().then(decorate).catch(error);}
  studioPoll(()=>{if(view==='panels'&&data?.profiles.length>1)void refresh();},15000);
  window.addEventListener('load',()=>void refresh(),{once:true});
- return {decorate,usb,pair,bridges,confirmPanel,refresh,addUsb:candidate=>addPlatform('usb',()=>chooseDesktopUsbController(candidate))};
+ return {decorate,usb,pair,bridges,offerSaved,confirmPanel,refresh,addUsb:candidate=>addPlatform('usb',()=>chooseDesktopUsbController(candidate))};
 })();
