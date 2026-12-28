@@ -6,7 +6,7 @@ const {manualDesktopUpdates}=require('../package.json');
 const fs=require('node:fs');
 const temporaryFile=require('../vendor/studio/lib/StudioTemporaryFile');
 const {isStudioEditorUrl,isStudioEditorSender,waitForEditor}=require('./editor-window.cjs');
-const {DesktopHomes}=require('./features/homes/DesktopHomes.cjs');
+const {DesktopHomes,InstallationConflict}=require('./features/homes/DesktopHomes.cjs');
 const {HomeSessions}=require('./features/homes/HomeSessions.cjs');
 const {DesktopAppUpdates,canInstallDesktopUpdates}=require('./features/app-updates/DesktopAppUpdates.cjs');
 const {ControllerAppUpdates}=require('./features/app-updates/ControllerAppUpdates.cjs');
@@ -262,6 +262,13 @@ else {
       const writing=HomeSessions.blocksSwitch(method,route,body);
       if(writing)activeWrites++;
       try{return await runtime.dispatch(method,route,body);}
+      catch(error){
+        // Only a user-initiated link can offer a switch. Background refreshes fail closed.
+        if(method==='POST'&&error instanceof InstallationConflict&&error.match&&
+           ['/desktop/ha/link','/desktop/homey/connect','/desktop/hue/link'].includes(route))
+          return {savedInstallation:error.match};
+        throw error;
+      }
       finally{if(writing)activeWrites--;}
     });
     ipcMain.handle('studio:save-diagnostics',async event=>{

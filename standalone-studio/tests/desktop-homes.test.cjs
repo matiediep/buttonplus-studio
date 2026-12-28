@@ -402,3 +402,27 @@ test('a still recognised installation can pin its Homey without another question
  assert.equal(homes.identifyHomey('default','original','c'.repeat(24)),true);
  assert.equal(restart().identifyHomey('default','reinstalled','c'.repeat(24)),true);
 });
+
+for(const type of ['homey','home-assistant','hue'])test(type+' redirects verified duplicates without moving credentials or changing homes',()=>{
+ const {homes,apply}=fixture();
+ const {setupIntent}=require('../src/features/homes/SetupIntent.cjs');
+ const identify=(id,key)=>type==='homey'?homes.identifyHomey(id,key,key.repeat(24)):homes.identify(id,type,key.repeat(24));
+ identify('default','a');
+ apply({action:'home',name:'Chevigny'});
+ const current=homes.data.selected;
+ identify(current,'b');
+ const before=structuredClone(homes.data);
+ assert.throws(()=>identify(current,'a'),error=>{
+  assert.deepEqual(error.match,{id:'default',type,home:'default'});
+  return true;
+ });
+ assert.deepEqual(homes.data,before);
+ const summary=homes.overview(new Map()).homes[0];
+ assert.deepEqual(summary.installations,[{id:'default',type}]);
+ assert.ok(!JSON.stringify(summary).includes('a'.repeat(24)));
+ const command={action:'select',id:'default'};
+ const task={type,action:'usb'};
+ assert.deepEqual(setupIntent({...task,token:'never pass'},homes,command),task);
+ for(const extra of [{panel:{}},{address:'10.0.0.4'},{type:'desktop'},{action:'pair'}])
+  assert.throws(()=>setupIntent({...task,...extra},homes,command),/Invalid home/);
+});

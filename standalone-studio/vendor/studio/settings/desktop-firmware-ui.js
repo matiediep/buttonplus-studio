@@ -85,7 +85,14 @@ async function startDesktopUsbChoice(target,candidate,grid,address){
    return desktopUsbDialog(candidate,'install',target);
   let assistant;
   if(target==='home-assistant'){
-   try{assistant=await api('GET','/desktop/ha/link');}
+   try{
+    assistant=await api('GET','/desktop/ha/link');
+    // A just-opened home may still be verifying its saved connection.
+    if(assistant.url&&!assistant.connected&&assistant.peerLink!=='disconnecting'){
+     await api('POST','/desktop/ha/refresh').catch(()=>{});
+     assistant=await api('GET','/desktop/ha/link');
+    }
+   }
    catch(error){toast(studioError(error.message));return;}
    if(!grid.isConnected||!$('#modal').open)return;
    if(assistant.url&&assistant.connected)return desktopUsbDialog(candidate,'install',target,true);

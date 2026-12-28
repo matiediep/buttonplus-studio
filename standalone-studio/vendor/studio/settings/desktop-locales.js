@@ -2,6 +2,10 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Other homes": {"nl":"Andere woningen","de":"Andere Wohnungen","es":"Otras viviendas","fr":"Autres logements"},
+  "⟦0⟧ is already linked": {"nl":"⟦0⟧ is al gekoppeld","de":"⟦0⟧ ist bereits verbunden","es":"⟦0⟧ ya está vinculado","fr":"⟦0⟧ est déjà associé"},
+  "This installation belongs to “⟦0⟧”. Continue there?": {"nl":"Deze installatie hoort bij ‘⟦0⟧’. Wil je daar verdergaan?","de":"Diese Installation gehört zu „⟦0⟧“. Dort fortfahren?","es":"Esta instalación pertenece a «⟦0⟧». ¿Quieres continuar allí?","fr":"Cette installation appartient à « ⟦0⟧ ». Continuer ici ?"},
+  "Continue in ⟦0⟧": {"nl":"Doorgaan in ⟦0⟧","de":"Weiter in ⟦0⟧","es":"Continuar en ⟦0⟧","fr":"Continuer dans ⟦0⟧"},
   "Choose firmware 0.3.214 or later for automatic panel setup.": {"nl":"Kies firmware 0.3.214 of hoger om het paneel automatisch in te richten.","fr":"Choisissez le micrologiciel 0.3.214 ou une version ultérieure pour configurer automatiquement le panneau.","de":"Wähle für die automatische Einrichtung des Panels Firmware 0.3.214 oder neuer.","es":"Elige el firmware 0.3.214 o posterior para configurar el panel automáticamente."},
   "Panel setup incomplete.": {"nl":"Paneel nog niet ingericht.","de":"Einrichtung des Panels unvollständig.","es":"La configuración del panel está incompleta.","fr":"Configuration du panneau incomplète."},
   "Adding a panel erases its settings and design and installs the starter design for your selection.": {"nl":"Bij het toevoegen wist Studio de instellingen en het ontwerp op het paneel en plaatst het startontwerp voor je keuze.","de":"Beim Hinzufügen löscht Studio die Einstellungen und das Design auf dem Panel und installiert das passende Startdesign.","es":"Al añadir el panel, Studio borra sus ajustes y su diseño e instala el diseño inicial de la opción elegida.","fr":"Lors de l’ajout, Studio efface les paramètres et le projet du panneau et installe le projet initial correspondant à votre choix."},
