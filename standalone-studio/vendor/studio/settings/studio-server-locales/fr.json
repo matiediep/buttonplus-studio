@@ -1,4 +1,8 @@
 {
+  "Waarde toevoegen": "Ajouter une valeur",
+  "Gebruik de exacte waarde. Zonder overeenkomst blijft het lampje uit.": "Saisissez la valeur exacte. Sans correspondance, le voyant reste éteint.",
+  "Controleer de bron, waarden en helderheid van het statuslampje.": "Vérifiez la source, les valeurs et la luminosité du voyant.",
+  "Kleur per waarde voor het statuslampje vereist paneelfirmware 0.3.396 of nieuwer.": "La couleur du voyant par valeur nécessite le firmware 0.3.396 ou ultérieur.",
   "Paneel herstarten": "Redémarrer le panneau",
   "Paneel ⟦0⟧ herstarten": "Redémarrer le panneau ⟦0⟧",
   "Het paneel is kort offline. Je instellingen en ontwerp blijven behouden.": "Le panneau sera brièvement hors ligne. Vos réglages et votre configuration seront conservés.",

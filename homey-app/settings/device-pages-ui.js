@@ -4298,6 +4298,7 @@ function templateShortcutBars(p,pg,options,interactive,lamp,style,devices=pg?.de
   const target=p.pages.find(page=>page.id===face.page);
   const action=DevicePages.switchConnection(state,pg,target)?'switch|':'page|';
   options[button]=[action+face.page,face.label,face.icon,face.color,null,undefined,face.labelColor];
+  if(face.lighting)options[button].lighting=face.lighting;
  }
  return devicePagePreviewBars(p,options,interactive,lamp,style,devices);
 }
@@ -4316,8 +4317,9 @@ function devicePagePreviewBars(p,options,interactive=false,lamp=false,style,devi
   const [action,label,icon,tone,fitLabel,selectedTab,entryLabelColor]=entry,color=tone||(action==='back'?'#FFC38D':'#9DE8C9');
   const labelColor=entryLabelColor||style?.buttonText||style?.customText||(lamp?DevicePages.lampOverviewStyle.text:color);
   const selected=style?.selectedLed?.(button)??selectedTab;
-  const lit=entryLabelColor?false:selected??(style?.leds!==false&&!lamp);
-  const ledColor=selected===undefined?color:style?.selectedLedColor||WeatherTemplates.pageLedColor;
+  const ledColor=entry.lighting?statusPreview(entry.lighting,ColorPalette.resolve(state,entry.lighting.off)):
+   selected===undefined?color:style?.selectedLedColor||WeatherTemplates.pageLedColor;
+  const lit=entry.lighting?ledColor!=='#000000':entryLabelColor?false:selected??(style?.leds!==false&&!lamp);
   const body=`<span class="button-led-preview${lit?' is-lit':''}" style="--button-led-color:${ledColor}" aria-hidden="true"></span>
    <span class="mini-screen"${background}>${fitLabel==='price-glyph'?`<span class="energy-price-glyph" style="color:${esc(labelColor)}">€</span>`:devicePageButtonFace(label,icon,color,labelColor,fitLabel,action==='next',side===1,faces.get(entry))}</span>`;
   return interactive&&action?`<button type="button" class="${cls}${(fitLabel==='incident'||fitLabel==='incident-dismiss')?' hy-nostyle':''}" data-action="${style?.simulate||/^(?:page|switch)\|/.test(action)||action==='back'&&style?.historyBack?'simulate-button':'device-page-preview'}" data-value="${esc(action)}" ${action.startsWith('switch|')?'data-preview-switch-return="true"':''} aria-label="${esc(label)}"${selected!==undefined&&fitLabel!=='media-control'&&(!style?.selectedLed||action.startsWith('energy:'))?` aria-pressed="${selected}"`:''}>${body}</button>`:

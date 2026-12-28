@@ -163,7 +163,7 @@ function variableChoices() {
 
 // Choose a source for an existing field or button.
 function openDevicePicker(kind, opener) {
- if (!editor) return;
+ if (!editor&&kind!=='status-sheet') return;
  const side = buttonActionSide();
  let title = studioT("Kies een waarde");
  let current, accepts, applyChoice, actionKind, showAdjustmentMethod = false;
@@ -179,6 +179,11 @@ function openDevicePicker(kind, opener) {
   accepts = capability => NumericActions.isType(action) ? NumericActions.supports(capability, action) :
    supportsSwitchAction(capability,action);
   applyChoice = choice => setButtonDeviceTarget(side, choice.value, choice.capability, gesture);
+ } else if (kind.startsWith('status-')) {
+  const draft=statusDraft(kind);
+  current=draft.source;
+  accepts=DisplayModel.isReadableValue;
+  applyChoice=choice=>{if(statusDraft(kind)===draft){draft.source=choice.value;refreshStatus(kind);}};
  } else if (kind === 'module-value' || kind.startsWith('free-value-')) {
   const measurement = mqttValueObject(kind === 'module-value' ? 'module' : kind);
   current = measurement.source;
@@ -209,7 +214,7 @@ function openDevicePicker(kind, opener) {
  const sourceKind = !reading ? 'devices' :
   current?.startsWith(SystemValues.id+'|') ? 'panel' :
   current?.startsWith(variableId+'|') ? 'variables' : choices.length ? 'devices' : 'panel';
- showDevicePicker({kind, current, applyChoice, opener, editor, choices, variables, panelValues, sourceKind, showAdjustmentMethod,
+ showDevicePicker({kind, redrawOnChoose:!kind.startsWith('status-'), current, applyChoice, opener, editor, choices, variables, panelValues, sourceKind, showAdjustmentMethod,
   title, reading, loading, actionKind, actionData:ready, actionFilter:remoteAction?accepts:null});
  if(loading)void loadActionChoices(devicePickerSession);
 }

@@ -18,6 +18,17 @@ for(const edition of editions){
   vm.runInContext(readFileSync(resolve(root,'palette-ui.js'),'utf8'),ui);
   return {state,ui,dialog};
  }
+ test(edition+' keeps Off reachable after choosing a colour for every light',()=>{
+  const {ui,dialog}=fixture();
+  for(const field of ['data-status-color','data-sheet-light="offColorId"','data-led-field="off"','data-main-light="frontColorId"']){
+   const html=ui.paletteSelect('Kleur',field,'soft-blue');
+   assert.match(html,/data-palette-fallback="#000000"/);
+   const target={dataset:{paletteFallback:'#000000'},hasAttribute:name=>html.includes(name),value:'soft-blue',
+    options:[{value:'',textContent:'Geen licht · uit'},{value:'soft-blue',textContent:'Blauw'}]};
+   ui.openPalettePicker({getAttribute:()=>'',closest:()=>({querySelector:()=>target})});
+   assert.match(dialog.innerHTML,/data-palette-value=""[^]*Geen licht · uit/);
+  }
+ });
  test(edition+' offers a palette shortcut until the hundred-colour limit',()=>{
   const {ui,state,dialog}=fixture();
   const button={getAttribute:()=>'',closest:()=>({querySelector:()=>({options:[]})})};

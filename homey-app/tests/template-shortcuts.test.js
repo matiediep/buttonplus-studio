@@ -45,6 +45,26 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   return {state,local,fixed,weather,lamp,heat,panel};
  }
 
+ test(root+' resolves the page status light only on active generated shortcuts',async()=>{
+  const {state,local,panel,weather,lamp}=fixture();
+  const weatherButton=Pages.navigationKeys(panel).find(button=>Pages.shortcutSlot(state,panel,weather,button));
+  weather.navigation={[weatherButton]:shortcut};
+  const status={source:'washer|state',matches:[{value:'Run',colorId:'bright-red',brightness:35}]};
+  local.defaultButton={id:'default',name:'Page',left:'Weather',right:'',actions:['none','none'],
+   buttonLayouts:[{type:1,size:'auto'},null],ledColors:[{status},null]};
+  for(const [page,button] of [[weather,weatherButton],[lamp,9]])
+   assert.equal(Pages.shortcutOptions(state,panel,page,button).lighting.status,status);
+  const compiled=await compileDesign(state,panel.id,{info:{...hardware.info,firmware:'0.3.396'}});
+  const records=readRecords(compiled.wire);
+  for(const [page,button] of [[2,weatherButton],[3,9]]){
+   const table=records.get('30:'+page);
+   assert.equal(table.readUInt16LE(2*(button-1)),24);
+   assert.equal(table[30],89);
+  }
+  assert.equal(compiled.values.filter(item=>item.source===status.source).length,1);
+  lamp.devices=Array.from({length:10},(_,i)=>light(i+1));
+  assert.equal(Pages.shortcutOptions(state,panel,lamp,9),undefined);
+ });
  test(root+' updates all linked lighting pages by ID and keeps each page’s devices',async()=>{
   const {state,panel,lamp}=fixture();
   const linked=Pages.resolve(state,lamp.templateId);

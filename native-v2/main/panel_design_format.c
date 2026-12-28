@@ -1,4 +1,5 @@
 #include "media_art.h"
+#include "status_lights.h"
 #include "panel_design_format.h"
 #include "panel_weather.h"
 
@@ -40,6 +41,7 @@ record *panel_design_index_record(design_index *design, uint8_t kind, uint8_t pa
         if (kind == DESIGN_HUE) return &design->services->hue;
         if (kind == DESIGN_WEATHER) return &design->services->weather;
     }
+    if (kind == DESIGN_STATUS_LIGHTS && page && !id) return &design->status_lights[page-1];
     if (kind == DESIGN_HIGHLIGHTS && page && id == 0) return &design->highlights[page-1];
     if (kind == DESIGN_ALTERNATE_MAIN && !page && id && id <= DESIGN_ALTERNATE_MAX)
         return &design->alternate[id - 1];
@@ -251,6 +253,10 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
         panel_page decoded;
         if (page && page <= core->count) panel_config_read_page(&decoded, core, page - 1);
         record main = next->main[page], buttons = page ? next->buttons[page-1] : (record){0}, highlights = page ? next->highlights[page-1] : (record){0};
+        if (page && next->status_lights[page-1].data) {
+            const record lights = next->status_lights[page-1];
+            if (page > core->count || !status_lights_valid(lights.data, lights.size)) goto finished;
+        }
         if (highlights.data) {
             if (!page || page > core->count || (highlights.size != 24 && highlights.size != (PANEL_BUTTON_COUNT - 2) * 4)) goto finished;
             for (unsigned i = 0; i < highlights.size / 4; ++i) {

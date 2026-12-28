@@ -61,10 +61,8 @@ function mainKeyLighting(buttons,side,rgbAvailable){
  const highlight=buttons.highlightColorId ?? ColorPalette.defaultId(state,'warm-white');
  const color=ColorPalette.resolve(state,highlight) || '#FFFFFF';
  return `
-   <div class="module-field-pair">
-    ${paletteSelect(studioT('Lampje vooraan'),'data-main-light="frontColorId" data-palette-fallback="#000000"',light.frontColorId)}
-    ${paletteSelect(studioT('Wandverlichting'),'data-main-light="rearColorId" data-palette-fallback="#000000"',light.rearColorId)}
-   </div>
+   ${frontLightFields('status-main',light,[[paletteSelect(studioT('Lampje vooraan'),'data-main-light="frontColorId"',light.frontColorId),'brightness']])}
+   ${paletteSelect(studioT('Wandverlichting'),'data-main-light="rearColorId"',light.rearColorId)}
    <label class="toggleline"><input type="checkbox" data-main-light="glow" ${light.glow?'checked':''}>
     ${studioT('Kort oplichten bij indrukken')}</label>
    ${light.glow?palettePickerField(studioT('Highlightkleur van het paneel'),'data-main-light="highlightColorId"',highlight,
@@ -351,6 +349,8 @@ document.addEventListener('input',event=>{
 
 function checkButtonActionInputs(module) {
  for (const [side, action] of module.actions.entries()) {
+  const status=module.ledColors?.[side]?.status;
+  if(status&&!ColorPalette.validStatus(state,status))return studioT('Controleer de bron, waarden en helderheid van het statuslampje.');
   const measure = ButtonFaces.measurement(module, side);
   if (measure) {
    const error = ButtonFaces.checkMeasurement(measure) || checkStudioColorScale(measure.colorScale);

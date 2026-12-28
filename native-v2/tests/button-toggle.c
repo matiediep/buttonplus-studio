@@ -168,6 +168,8 @@ static void check_state(unsigned page,unsigned button,bool expected) {
 extern uint8_t test_start_page;
 extern const uint8_t *test_device_list;
 extern size_t test_device_list_size;
+#include "status_lights.h"
+extern const uint8_t *test_status_lights;
 extern const uint8_t *test_screen_actions;
 extern const uint8_t *test_incidents;
 extern size_t test_screen_actions_size;
@@ -939,6 +941,29 @@ int main(int argc,char **argv) {
     assert(shared_value_clear(value_led_id));
     test_screen_actions_size=DESIGN_SCREEN_LED_BYTES;
     test_screen_actions=NULL;
+    // A front light is independent of the screen and disappears on a missing value.
+    uint8_t table[]={ [2]=24, [24]=170,2, 1,'1',128,0,0, 3,'R','u','n',0,70,0 };
+    assert(status_lights_valid(table,sizeof table));
+    for (size_t n=0;n<sizeof table;++n) assert(!status_lights_valid(table,n));
+    table[2]=25;
+    assert(!status_lights_valid(table,sizeof table));
+    table[2]=24;
+    test_status_lights=table;
+    set_overview_status(170,"1");
+    panel_core_tick(52400,emit);
+    assert(last_leds.buttons[1].front.red==128);
+    set_overview_status(170,"Run");
+    panel_core_tick(52500,emit);
+    assert(last_leds.buttons[1].front.green==70 && !last_leds.buttons[1].front.red);
+    set_overview_status(170,"run");
+    panel_core_tick(52600,emit);
+    assert(!last_leds.buttons[1].front.green);
+    set_overview_status(170,"1");
+    panel_core_tick(52700,emit);
+    assert(shared_value_clear(170));
+    panel_core_tick(52800,emit);
+    assert(!last_leds.buttons[1].front.red);
+    test_status_lights=NULL;
 #endif
     puts("Firmware: five layouts, LEDs, local toggle, click sequences, hidden page, navigation, storage, assets and invalid inputs passed");
     return 0;

@@ -1,4 +1,8 @@
 {
+  "Waarde toevoegen": "Wert hinzufügen",
+  "Gebruik de exacte waarde. Zonder overeenkomst blijft het lampje uit.": "Exakten Wert eingeben. Ohne Treffer bleibt die LED aus.",
+  "Controleer de bron, waarden en helderheid van het statuslampje.": "Quelle, Werte und Helligkeit der Status-LED prüfen.",
+  "Kleur per waarde voor het statuslampje vereist paneelfirmware 0.3.396 of nieuwer.": "Statusfarben nach Wert erfordern Panel-Firmware 0.3.396 oder neuer.",
   "Paneel herstarten": "Panel neu starten",
   "Paneel ⟦0⟧ herstarten": "Panel ⟦0⟧ neu starten",
   "Het paneel is kort offline. Je instellingen en ontwerp blijven behouden.": "Das Panel ist kurz offline. Einstellungen und Design bleiben erhalten.",

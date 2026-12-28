@@ -22,6 +22,8 @@ body{margin:0;background:#f5f7fa;font:15px/1.65 system-ui,sans-serif;color:#2434
 <article class="studio-guide developer-guide" lang="en">
 <div class="configuration-section-heading">
 <h2>Firmware developer reference</h2>
+<h3>Front status lights by value (0.3.396)</h3>
+<p>Optional design record 30 uses a page number and ID zero. Twelve little-endian uint16 offsets start at byte zero. Zero means no override. In button order, each nonzero offset points to a contiguous block with a raw shared value ID (1–255), a count (1–16) and that many entries. Each entry holds one byte of length, 1–48 UTF-8 bytes and three RGB bytes. Studio normalizes keys to NFC and scales RGB by the rule percentage before placement. Missing values and exact-match failures turn the front light off. The page brightness and temporary press highlight still apply. Fixed brightness uses existing RGB fields. Compiler and host tests cover this format. Physical verification is pending.</p>
 <p>Write your own interfaces and integrations for Button+ Studio firmware.</p>
 </div>
 <p class="guide-note">English only · Firmware reference for Button+ Studio 0.3.158 · Local HTTP and WebSocket · All examples use fictional addresses and credentials.</p>

@@ -797,6 +797,17 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       return {type:5,objects:[caption,{type:'icon',icon,color,...boxes.icon}]};
     };
     const highlights=Buffer.alloc((buttonCount-2)*4);
+    const statusRules=new Map();
+    // Keep source bindings independent of the action and the displayed measurement.
+    function frontColor(button,light,color,on=false){
+      const status=light?.status;
+      if(!status)return color;
+      if(!ColorPalette.validStatus(state,status))throw new Error('Controleer de bron, waarden en helderheid van het statuslampje.');
+      if(!status.matches)return ColorPalette.dim(color,on?status.onBrightness:status.brightness);
+      if(!(firmwareBuild>=designFeatures.statusValues.firmware))throw new Error('Kleur per waarde voor het statuslampje vereist paneelfirmware 0.3.396 of nieuwer.');
+      statusRules.set(button,status);
+      return '#000000';
+    }
     const oldPageSize = hardware.nativeCore?.[0]===2 ? 88 : 60;
     const previous = hardware.nativeCore?.subarray(5+oldPageSize*index,5+oldPageSize*(index+1));
     const brightness = panel.brightness ?? previous?.[2] ?? 90;
@@ -812,7 +823,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
           core[key+6] = action === 'previous' ? 1 : action === 'next' ? 2 : 0;
         const light = mainButtons?.lights?.[side];
         if (connector.type !== 2 || !light) continue;
-        rgb(ColorPalette.resolve(state,light.frontColorId)||'#000000').copy(core,key);
+        rgb(frontColor(connector.id*2+side+1,light,ColorPalette.resolve(state,light.frontColorId))).copy(core,key);
         rgb(ColorPalette.resolve(state,light.rearColorId)||'#000000').copy(core,key+3);
         if (light.glow) {
           const id = mainButtons.highlightColorId ?? ColorPalette.defaultId(state,'warm-white');
@@ -832,10 +843,19 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       const button = connector.id*2+side+1;
       const measurement = Faces.measurement(module,side);
       const layout = module?.buttonLayouts?.[side];
-      const templateShortcut=!DevicePages.listFor(state,page)&&shortcut(page,button);
-      const light=templateShortcut?.lighting;
-      const colorFor = (location,on) => light ? ColorPalette.resolve(state,light.off) :
-        row[name+location+'LED'+(on?'On':'Off')+'Color'] || '#000000';
+      // A device list owns its display, but its free shortcut still uses the page's front light.
+      const shortcutFace=shortcut(page,button);
+      const templateShortcut=!DevicePages.listFor(state,page)&&shortcutFace;
+      const light=shortcutFace?.lighting;
+      const lighting=light||ColorPalette.button(module,side);
+      // A measurement only opts into fixed lighting when edited in the new editor.
+      const colorFor = (location,on) => {
+        const color=light&&(location==='Front'||!page.navigation?.[button]?.templateButton) ? ColorPalette.resolve(state,light.off) :
+          row[name+location+'LED'+(on?'On':'Off')+'Color'] || '#000000';
+        if(location!=='Front')return color;
+        const fixed=lighting.status&&!light&&!on?ColorPalette.resolve(state,lighting.off):color;
+        return frontColor(button,lighting,fixed,on);
+      };
       const label = templateShortcut?.label ?? row[name+'TopText'];
       const keepLayout = !templateShortcut || templateShortcut.keepLayout;
       const renderObject = async object => {
@@ -950,7 +970,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         }
         return {type:5,objects:layers};
       };
-      const pulse=light||ColorPalette.button(module,side);
+      const pulse=lighting;
       if(pulse.pulse&&pulse.pulseScreen&&firmwareBuild<119)
         throw new Error('Voor tekst en iconen laten mee oplichten is paneelfirmware 0.3.119 of nieuwer nodig.');
       if(pulse.pulse&&firmwareBuild>=119){
@@ -1054,6 +1074,21 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     }
     DevicePages.matchButtonLabels(captions);
     buttonPages.push(views);
+    if(statusRules.size){
+      const offsets=Buffer.alloc(DevicePages.MAX_BUTTONS*2),fields=[offsets];
+      let position=offsets.length;
+      for(const [button,status] of [...statusRules].sort(([a],[b])=>a-b)){
+        offsets.writeUInt16LE(position,2*(button-1));
+        fields.push(Buffer.of(binding(status.source,{raw:true}),status.matches.length));
+        position+=2;
+        for(const entry of status.matches){
+          const key=Buffer.from(entry.value.normalize('NFC'));
+          fields.push(Buffer.of(key.length),key,rgb(ColorPalette.dim(ColorPalette.resolve(state,entry.colorId),entry.brightness)));
+          position+=key.length+4;
+        }
+      }
+      records.push(record(30,number,0,Buffer.concat(fields)));
+    }
     if(highlights.some(value=>value))records.push(record(9,number,0,highlights));
   }
   const initialStates = switches.length && readSwitchStates ? await readSwitchStates(switches) : new Map();

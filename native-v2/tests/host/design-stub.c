@@ -21,11 +21,16 @@ static const uint8_t links[16]={2,7};
 const uint8_t *test_incidents;
 uint8_t panel_design_page_parts(uint8_t page) { (void)page; return 0; }
 
+const uint8_t *test_status_lights;
 const uint8_t *test_screen_actions;
 size_t test_screen_actions_size = DESIGN_SCREEN_LED_BYTES;
 
 const uint8_t *panel_design_record(uint8_t kind, uint8_t page, uint8_t id, size_t *size) {
     (void)id;
+    if (test_status_lights && kind==DESIGN_STATUS_LIGHTS && page==2) {
+        *size=38;
+        return test_status_lights;
+    }
     if (test_screen_actions && kind==DESIGN_SCREEN_ACTIONS && page==2) {
         *size=test_screen_actions_size;
         return test_screen_actions;

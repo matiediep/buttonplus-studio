@@ -2,6 +2,8 @@
 const DesignSupport=(()=>{
  const lightFields=['offColorId','pulse','pulseColorId','pulseScreen'];
  const features={
+  statusLight:{label:'Statuslampje',verified:{}},
+  statusValues:{label:'Kleur per waarde',firmware:396,verified:{}},
   pages64:{label:'16–64 pagina’s',firmware:384},
   artwork:{label:'Media-afbeelding',firmware:351},
   mqttArtwork:{label:'MQTT-afbeelding',firmware:355},
@@ -69,8 +71,15 @@ const DesignSupport=(()=>{
    if(item?.verticalAlign && item.verticalAlign!=='middle')add('verticalAlign',name,index);
    if(item?.textFit||item?.labelFit)add('textFit',name,index);
   };
-  const screen=s=>list(panel?display.elements(state,s):s?.elements).forEach((item,i)=>inspect(item,s?.name,i+1));
+  const light=(item,name)=>{
+   if(item?.status)add(item.status.matches?'statusValues':'statusLight',name);
+  };
+  const screen=s=>{
+   list(s?.mainButtons?.lights).forEach(item=>light(item,s?.name));
+   list(panel?display.elements(state,s):s?.elements).forEach((item,i)=>inspect(item,s?.name,i+1));
+  };
   const buttons=(m,side)=>{
+   light(m?.ledColors?.[side],m?.name);
    const layout=m?.buttonLayouts?.[side],measure=m?.measurements?.[side];
    if(!panel||!measure){
     inspect(layout,m?.name,side+1);
@@ -80,6 +89,7 @@ const DesignSupport=(()=>{
   };
   if(!panel){
    list(state?.screens).forEach(screen);
+   for(const template of list(state?.pageTemplates))list(template?.defaultButton?.ledColors).forEach(item=>light(item,template.name));
    screen({elements:state?.globalElements});
    for(const m of list(state?.modules)){buttons(m,0);buttons(m,1);}
   }
@@ -92,6 +102,8 @@ const DesignSupport=(()=>{
   for(const p of panels)for(const page of list(p?.pages)){
    if(panel&&!page?.enabled)continue;
    const sheet=page?.buttonSheetAppearance;
+   if(!panel||list(p.pages).some(child=>child.buttonSheetOf===page.id&&child.enabled))light(sheet,page.name);
+   if(!panel)list(page?.defaultButton?.ledColors).forEach(item=>light(item,page.name));
    // Even false is a field an older controller must validate. No new wire format is needed.
    if(!panel&&sheet&&lightFields.some(key=>Object.hasOwn(sheet,key)))add('sheetLight',page.name);
    if(page?.navigation)for(const button of Object.keys(page.navigation)){

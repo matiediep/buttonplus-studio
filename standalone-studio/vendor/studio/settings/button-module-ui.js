@@ -16,10 +16,16 @@ function copyButtonFields(from,source,to,target,appearanceOnly=false){
  const names=['left','right'];
  to[names[target]]=from[names[source]]||'';
  for(const [field,empty] of Object.entries(moduleSideDefaults)){
-  if(appearanceOnly&&!['topLabels','textsOn','icons','iconsOn','iconColors','iconColorsOn','faceColors','faceColorsOn','facePulseColors','buttonLayouts','measurements','backgroundIds'].includes(field))continue;
+  // Explicit page lighting is part of the appearance. Generated device icons have no light.
+  if(appearanceOnly){
+   if(field==='ledColors'){
+    if(from.ledColors?.[source]===undefined)continue;
+   }else if(!['topLabels','textsOn','icons','iconsOn','iconColors','iconColorsOn','faceColors','faceColorsOn',
+    'facePulseColors','buttonLayouts','measurements','backgroundIds'].includes(field))continue;
+  }
   if(field!=='topLabels'&&!from[field]&&!to[field])continue;
   if(field==='topLabels')to.topLabels??=DisplayModel.topLabels(to);
-  to[field]??=[structuredClone(empty),structuredClone(empty)];
+  to[field]??=field==='ledColors'?[null,null]:[structuredClone(empty),structuredClone(empty)];
   const value=field==='topLabels'&&!from.topLabels?DisplayModel.topLabels(from)[source]:from[field]?.[source];
   to[field][target]=structuredClone(value===undefined?empty:value);
  }
@@ -206,9 +212,7 @@ function moduleEditor(module) {
  const side = buttonActionSide();
  const measurement = ButtonFaces.measurement(module, side);
  const group=editor.moduleGroup??'actions';
- const lighting=()=>measurement
-  ? `<p class="muted">${studioT("Bij een waarde blijft het statuslampje uit.")}</p>`
-  : buttonStatusEditor(module,side);
+ const lighting=()=>buttonStatusEditor(module,side);
  if(editor.inlineKey&&group==='lighting')return lighting();
  const free=activeFreeButtonLayout(module,side);
  const layoutTitle=editor.placement?.defaultButton||editor.drawTemplateButton?'Indeling paginaknop':'Schermindeling';
@@ -216,6 +220,7 @@ function moduleEditor(module) {
   free?[]:fixedButtonLayoutSections(module,side);
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
  const sections=[['display',layoutTitle,buttonLayoutChoice(module,side)],...valueSettings,...layoutSettings];
+ if(editor.defaultButton)sections.push(['lighting','Statuslampje',lighting()]);
  const display=screenEditorSections(`module-${side}`,sections)+(free?freeButtonFields(free,side):'');
  if(editor.inlineKey)return display;
  const actions=assignedButtonSections(module,side);

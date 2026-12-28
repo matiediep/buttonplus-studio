@@ -1,3 +1,4 @@
+const sheetMqttDrafts=new WeakMap();
 const mqttPreviewValues = new Map();
 
 function mqttDefault(action=false) {
@@ -15,6 +16,7 @@ function mqttEditorValue(target) {
 }
 
 function mqttValueObject(target) {
+ if(target.startsWith('status-'))return statusDraft(target);
  if (target==='screen') return editor.item.elements[selected];
  if (target.startsWith('free-value-')) return freeMeasurement(Number(target.slice('free-value-'.length)));
  return ButtonFaces.measurement(editor.item,editor.moduleSide??0);
@@ -25,7 +27,7 @@ function setMqttEditorValue(target,value) {
  if(gesture)ButtonFaces.setAction(buttonActionDraft(true),buttonActionSide(),value,gesture);
  else {
   const field=mqttValueObject(target);
-  if(!field.source&&value)field.textFit??=DisplayModel.defaultTextFit(MqttModel.decode(value)?.type);
+  if(!target.startsWith('status-')&&!field.source&&value)field.textFit??=DisplayModel.defaultTextFit(MqttModel.decode(value)?.type);
   field.source=value;
  }
  return true;
@@ -72,20 +74,22 @@ function mqttFields(target,encoded) {
 }
 document.addEventListener('change',event=>{
  const input=event.target;
- if(!editor)return;
  const target=input.dataset.mqttSourceKind;
+ if(!editor&&target!=='status-sheet'&&input.dataset.mqttTarget!=='status-sheet')return;
  if(target){
   const draftKey=mqttValueObject(target);
-  editor.mqttDrafts ??= new WeakMap();
-  if (!editor.mqttDrafts.has(draftKey)) editor.mqttDrafts.set(draftKey,{});
-  const draft=editor.mqttDrafts.get(draftKey);
+  const drafts=target==='status-sheet'?sheetMqttDrafts:(editor.mqttDrafts??=new WeakMap());
+  if(!drafts.has(draftKey))drafts.set(draftKey,{});
+  const draft=drafts.get(draftKey);
   const previous=mqttEditorValue(target);
   draft[MqttModel.isMqtt(previous)?'mqtt':'homey']=previous;
   if(!setMqttEditorValue(target,input.value==='mqtt'?draft.mqtt||MqttModel.encode(mqttDefault()):draft.homey||''))return;
+  if(target.startsWith('status-'))return refreshStatus(target);
   if(target==='screen')editor.item.elements[selected].valueFormat='raw';
   redrawEditorAt(`[data-mqtt-source-kind="${target}"]`);
  }else if(input.dataset.mqttField){
   updateMqttInput(input);
+  if(input.dataset.mqttTarget.startsWith('status-'))return refreshStatus(input.dataset.mqttTarget,input.tagName==='SELECT');
   if(input.tagName==='SELECT')redrawEditorAt(`[data-mqtt-target="${input.dataset.mqttTarget}"][data-mqtt-field="${input.dataset.mqttField}"]`);
  }
 });
@@ -100,6 +104,7 @@ function updateMqttInput(input) {
  if(check)check.disabled=!!MqttModel.check(config,action)||!configuration.brokers.some(b=>b.enabled&&b.brokerid===config.broker);
  const status=input.closest('.mqtt-fields')?.querySelector('.mqtt-result');
  if(status)status.textContent=studioT(action?'Testen verstuurt het bericht direct.':'Controleer het topic om een ontvangen waarde in het voorbeeld te zien.');
+ if(target.startsWith('status-'))return;
  if(target==='screen'){
   const preview=$(`[data-element="${selected}"]`);if(preview)preview.outerHTML=elementHTML(editor.item.elements[selected],selected);
  }else{
@@ -107,18 +112,19 @@ function updateMqttInput(input) {
  }
 }
 document.addEventListener('input',event=>{
- if(editor&&event.target.dataset.mqttField)updateMqttInput(event.target);
+ if((editor||event.target.dataset.mqttTarget==='status-sheet')&&event.target.dataset.mqttField)updateMqttInput(event.target);
 });
 document.addEventListener('click',async event=>{
  const homeyButton=event.target.closest('[data-mqtt-use-homey]');
- if(homeyButton&&editor){
+ if(homeyButton&&(editor||homeyButton.dataset.mqttUseHomey==='status-sheet')){
   setMqttEditorValue(homeyButton.dataset.mqttUseHomey,'');
   const target=homeyButton.dataset.mqttUseHomey;
+  if(target.startsWith('status-'))return refreshStatus(target);
   redrawEditorAt(`[data-device-picker="${target==='screen'?'screen-value':target==='module'?'module-value':target}"]`);
   return;
  }
  const button=event.target.closest('[data-mqtt-check]');
- if(!button||button.disabled||!editor)return;
+ if(!button||button.disabled||!editor&&button.dataset.mqttCheck!=='status-sheet')return;
  const target=button.dataset.mqttCheck,encoded=mqttEditorValue(target),draft=editor;
  const action=Boolean(ButtonFaces.actionGesture(target));
  button.disabled=true;
@@ -130,6 +136,7 @@ document.addEventListener('click',async event=>{
   if(action){status.textContent=studioT('MQTT-bericht verstuurd.');return;}
   mqttPreviewValues.set(encoded,result);
   if(!result.at&&!result.error)result.error=result.connected?'Nog geen bericht ontvangen. Controleer het topic of verstuur een nieuwe waarde.':'MQTT is niet verbonden.';
+  if(target.startsWith('status-'))return refreshStatus(target);
   redrawEditorAt(`[data-mqtt-check="${target}"]`);
  }catch(error){if(button.isConnected)status.textContent=error.message;}
  finally{if(button.isConnected)button.disabled=false;}
