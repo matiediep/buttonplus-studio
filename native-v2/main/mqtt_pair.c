@@ -1,4 +1,8 @@
 #include "mqtt_pair.h"
+#include "pair_discovery.h"
+#include "esp_netif.h"
+#include "lwip/sockets.h"
+#include <unistd.h>
 #include "panel_http.h"
 #include "panel_notifications.h"
 #include "pairing_spake.h"
@@ -112,7 +116,66 @@ static esp_err_t station_only(httpd_handle_t handle, int fd) {
     return wifi_setup_station_client(fd);
 }
 
+static int discovery_fd = -1;
+static int64_t next_discovery;
+static esp_netif_t *discovery_netif;
+
+// Release the temporary LAN socket on dismissal, disconnect or interface change.
+static void stop_discovery(void) {
+    if (discovery_fd >= 0) close(discovery_fd);
+    discovery_fd = -1;
+    discovery_netif = NULL;
+    next_discovery = 0;
+}
+
+// Bind only to the active station or Ethernet interface, never the setup hotspot.
+static bool start_discovery(esp_netif_t *netif) {
+    struct ifreq iface = {0};
+    if (!netif || !esp_netif_is_netif_up(netif) ||
+        esp_netif_get_netif_impl_name(netif, iface.ifr_name) != ESP_OK) return false;
+    const int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (fd < 0) return false;
+    const struct sockaddr_in local = {.sin_family = AF_INET, .sin_port = htons(PAIR_PORT)};
+    if (setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, &iface, sizeof(iface)) ||
+        bind(fd, (const struct sockaddr *)&local, sizeof(local))) {
+        close(fd);
+        return false;
+    }
+    discovery_netif = netif;
+    discovery_fd = fd;
+    return true;
+}
+
+// Poll without blocking buttons. A missing socket never prevents ordinary HTTP pairing.
+static void poll_discovery(int64_t now) {
+    if (!atomic_load(&accept_request) || now >= expires_at) {
+        stop_discovery();
+        return;
+    }
+    if (now < next_discovery) return;
+    esp_netif_t *netif = esp_netif_get_default_netif();
+    if (netif != discovery_netif) stop_discovery();
+    if (discovery_fd < 0 && !start_discovery(netif)) {
+        next_discovery = now + 500000;
+        return;
+    }
+    next_discovery = now + 20000;
+    uint8_t packet[PAIR_DISCOVERY_SIZE + 1];
+    struct sockaddr_in peer;
+    socklen_t size = sizeof(peer);
+    int length = recvfrom(discovery_fd, packet, sizeof(packet), MSG_DONTWAIT,
+                          (struct sockaddr *)&peer, &size);
+    if (length != PAIR_DISCOVERY_SIZE || ntohs(peer.sin_port) < 1024) return;
+    esp_netif_ip_info_t ip;
+    if (esp_netif_get_ip_info(netif, &ip) != ESP_OK || !ip.ip.addr ||
+        !pair_discovery_reply(packet, length, ntohl(peer.sin_addr.s_addr),
+                              ntohl(ip.ip.addr), ntohl(ip.netmask.addr))) return;
+    sendto(discovery_fd, packet, length, MSG_DONTWAIT, (const struct sockaddr *)&peer, size);
+    next_discovery = now + 100000;
+}
+
 static void close_pairing(void) {
+    stop_discovery();
     atomic_store(&accept_request, false);
     if (server && httpd_stop(server) != ESP_OK) return;
     server = NULL;
@@ -191,6 +254,7 @@ void mqtt_pair_tick(bool wifi_connected, bool requested) {
         next_open_attempt = now + PAIR_WINDOW_US + 5000000;
     }
     if (!server) return;
+    poll_discovery(now);
 
     char plain[MAX_BODY];
     if (xQueueReceive(inbox, plain, 0) == pdPASS) {

@@ -1,9 +1,13 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.394**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.394. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.395**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.395. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Pairing discovery in 0.3.395
+
+While the five-character code is active, the pairing supervisor answers a short [UDP discovery query](../Docs/Firmware-Developer-Reference.html#pair-discovery) on the active LAN. It polls one datagram per interval without adding a task. The socket closes on exit and follows adapter changes. HTTP pairing remains available if the socket cannot open. On the host run `bash native-v2/tests/check-pair-discovery.sh`. Physical Wi-Fi and Ethernet checks are pending.
 
 ## Main screen redraw in 0.3.394
 

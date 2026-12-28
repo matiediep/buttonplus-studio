@@ -21,6 +21,7 @@ from .media_groups import group_event
 from .value_delivery import RejectedValues, deliver_values, legacy_record, value_batches as value_batches
 from .panel_clock import has_panel_clock
 
+from .panel_discovery import discover_addresses
 from .pairing import checked_panel, encrypt_offer, local_ipv4
 
 LOGGER = logging.getLogger(__name__)
@@ -391,10 +392,9 @@ class PanelTransport:
             return checked_panel(json.loads(await read_limited(response, 1024)), MINIMUM_BUILD)
 
     async def discover_pairing_panels(self, host, prefix=24):
+        """Check subnet replies and retain direct detection for nearby older firmware."""
         host = local_ipv4(host)
-        # Match the bounded scan used by Homey and Desktop, while honoring smaller subnets.
-        network = IPv4Network(f"{host}/{max(24, prefix)}", strict=False)
-        candidates = [str(address) for address in network.hosts() if str(address) != host]
+        network = IPv4Network(f"{host}/{prefix}", strict=False)
         if self.discovery_lock.locked():
             raise ValueError("Er wordt al gezocht naar Button+-panelen.")
 
@@ -409,6 +409,12 @@ class PanelTransport:
 
         panels = {}
         async with self.discovery_lock:
+            replies = await discover_addresses(host, network)
+            # Never enumerate a large LAN. Only the compatibility pass visits silent hosts.
+            nearby = network if network.prefixlen >= 24 else IPv4Network(f"{host}/24", strict=False)
+            candidates = list(replies)
+            candidates.extend(ip for address in nearby.hosts()
+                              if (ip := str(address)) != host and ip not in replies)
             for index in range(0, len(candidates), 48):
                 for panel in await asyncio.gather(*(probe(address) for address in candidates[index:index + 48])):
                     if panel:

@@ -2,12 +2,12 @@
 const AppliedDesigns=require('../../lib/StudioAppliedDesigns');
 const {Driver}=require('homey');
 const {isIPv4}=require('node:net');
+const {panelSubnet,discoverPanelAddresses}=require('../../lib/native/PanelDiscovery');
 const {networkInterfaces}=require('node:os');
 const {pairCode,pairingIdentity}=require('../../lib/native/PanelPairing');
 const {newPanelTemperatureOffset}=require('../../settings/system-values');
 const {localized,translate}=require('../../lib/StudioLanguage');
 const macKey=value=>String(value||'').replace(/[:-]/g,'').toLowerCase();
-const ipNumber=address=>address.split('.').reduce((value,octet)=>(value<<8)|Number(octet),0);
 
 /** Render transport observations in the Homey session language. */
 function pairingIssue(homey,error){
@@ -28,6 +28,7 @@ async function pairingResponse(homey,identify) {
 
 class StudioDriver extends Driver {
   #usbRegistrations=new Set();
+  /** Verify subnet replies, Desktop handovers and nearby HTTP-only panels before listing. */
   async discoverPairingPanels() {
     const installed=new Set(this.getDevices().flatMap(device=>[device.getData().id,device.nativeId]));
     const remembered=this.desktopDiscoveries??=new Map();
@@ -36,12 +37,16 @@ class StudioDriver extends Driver {
     const localAddress=this.homey.app?.runtime?.localAddress;
     if(isIPv4(localAddress)){
       const localInterface=Object.values(networkInterfaces()).flat().find(item=>item.address===localAddress);
-      const mask=ipNumber(localInterface?.netmask||'255.255.255.0');
-      const network=ipNumber(localAddress)&mask;
+      const subnet=panelSubnet(localInterface||{address:localAddress,netmask:'255.255.255.0'});
+      if(localInterface){
+        for(const address of await discoverPanelAddresses(localAddress,subnet))
+          if(!candidates.has(address))candidates.set(address,null);
+      }
+      // Keep direct checks for nearby panels with firmware predating UDP discovery.
       const prefix=localAddress.split('.').slice(0,3).join('.');
       for(let suffix=1;suffix<255;suffix++){
         const address=prefix+'.'+suffix;
-        if(address!==localAddress&&(ipNumber(address)&mask)===network&&!candidates.has(address))
+        if(subnet?.contains(address)&&!candidates.has(address))
           candidates.set(address,null);
       }
     }

@@ -780,3 +780,36 @@ test('Desktop distinguishes a ready panel from stale history and an authenticate
  assert.equal(fresh.pairingReady,true);
  assert.equal(fresh.firmware,setup.firmware);
 });
+
+test('Desktop verifies broadcast replies across the selected /22 before nearby probes',async t=>{
+ const host='192.168.2.105',address='192.168.1.69';
+ t.mock.method(os,'networkInterfaces',()=>({en0:[{family:'IPv4',address:host,netmask:'255.255.252.0'}]}));
+ const socket=new (require('node:events').EventEmitter)();
+ socket.bind=(_port,_ip,ready)=>ready();
+ socket.setBroadcast=()=>{};
+ socket.close=()=>{};
+ socket.send=(data,port,destination)=>{
+  socket.destination=destination;
+  const reply=Buffer.concat([Buffer.from('BP+HERE1'),data.subarray(8)]);
+  for(const ip of [address,'192.168.4.3','192.168.1.7'])socket.emit('message',reply,{address:ip,port});
+ };
+ t.mock.method(require('node:dgram'),'createSocket',()=>socket);
+ t.mock.method(require('bonjour-service').Bonjour.prototype,'find',()=>({stop(){}}));
+ const runtime=new Runtime(temp(t));
+ const calls=[];
+ const panels=runtime.panels=new Panels(runtime,{requestJson:async url=>{
+  calls.push(url);
+  return url==='http://'+address+':8081/studio/pair'?{id:'112233',mac:identity.mac,...setup}:null;
+ }});
+ t.after(()=>panels.close());
+ const job=await runtime.dispatch('POST','/desktop/discover',{localAddress:host});
+ await panels.connection.scans.get(job.id).promise;
+ const result=await runtime.dispatch('GET','/desktop/discover/'+job.id);
+ assert.equal(socket.destination,'192.168.3.255');
+ assert.equal(result.network,'192.168.0.0/22');
+ assert.equal(result.checked,result.total);
+ assert.deepEqual(result.results.map(panel=>panel.address),[address]);
+ assert.equal(calls.filter(url=>url.includes(address+':8081')).length,1);
+ assert.ok(!calls.some(url=>url.includes('192.168.4.3')||url.includes(address+'/config')));
+ assert.deepEqual(runtime.data.hardware.panels,{});
+});

@@ -18,6 +18,8 @@ The app follows the computer's preferred language at startup. The editor, Quick 
 
 Button+ Studio opens Quick Start automatically at startup when no connected panel is available. The orange Quick Start button in the sidebar opens the guide again. Go to **Panels → Add panel** and choose **Install a new panel** to switch from the original vendor firmware to Button+ Studio firmware once over USB. Use **Pair an existing panel** when Button+ Studio firmware is already installed.
 
+With firmware 0.3.395, Desktop uses UDP 8081 to find panels in pairing mode on the entire selected subnet. The progress counter counts individual address checks. Enter the panel address manually if broadcasts are blocked or older firmware is outside the nearby search range.
+
 Desktop recommends the current listener or the computer's default IPv4 route when scanning. With several adapters, choose another in **Add panel** to scan that network. USB setup and reconnection use the route to the panel when there is no working listener. All directly paired panels share a listener.
 
 When Desktop cannot verify which installation manages a panel, check the named connection before trying again. A check through Homey can also depend on Home Assistant. The panel retains its existing connection until ownership is verified and pairing succeeds.

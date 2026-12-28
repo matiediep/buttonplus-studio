@@ -191,6 +191,52 @@ class TestAddressRecovery(IsolatedAsyncioTestCase):
         self.assertEqual(result, {"panels": [{"id": "7c3184", "mac": ready["mac"],
                                               "address": "192.168.10.2", "firmware": "0.3.241"}]})
 
+    async def test_wide_pairing_network(self):
+        """Detect a panel across octets, reject unrelated replies and verify each address once."""
+        studio = self.studio
+        host, panel = "192.168.2.105", "192.168.1.69"
+        studio.entry = SimpleNamespace(data={"address": host})
+        adapter = {"ipv4": [{"address": host, "network_prefix": 22}]}
+        sent, seen = [], []
+        socket = Mock()
+
+        async def open_socket(factory, *, local_addr, allow_broadcast):
+            """Reply to both datagrams without using a real adapter."""
+            self.assertEqual(local_addr, (host, 0))
+            self.assertTrue(allow_broadcast)
+            protocol = factory()
+
+            def send(query, target):
+                """Simulate stale, off-subnet, duplicate and unverified devices."""
+                sent.append((query[:8], len(query), target))
+                reply = b"BP+HERE1" + query[8:]
+                for ip in [panel, "192.168.1.0", "192.168.1.255", "192.168.4.1", "192.168.3.255", host]:
+                    protocol.datagram_received(reply, (ip, 8081))
+                protocol.datagram_received(query, ("192.168.1.3", 8081))
+                protocol.datagram_received(reply, ("192.168.1.4", 8082))
+                protocol.datagram_received(reply[:-1], ("192.168.1.5", 8081))
+
+            socket.sendto.side_effect = send
+            return socket, protocol
+
+        async def identity(ip, timeout):
+            """Only the intended panel passes the existing identity check."""
+            seen.append(ip)
+            if ip != panel:
+                raise ValueError
+            return {"id": "7064d4", "mac": "aa:bb:cc:70:64:d4", "firmware": "0.3.395"}
+
+        with patch("custom_components.buttonplus_studio.panel_registration.async_get_adapters",
+                   AsyncMock(return_value=[adapter])), patch.object(asyncio.get_running_loop(),
+                   "create_datagram_endpoint", open_socket), patch.object(studio.transport, "pairing_identity", identity):
+            result = await studio._dispatch("GET", "/ha/discover-panels", {})
+        self.assertEqual(sent, [(b"BP+FIND1", 16, ("192.168.3.255", 8081))] * 2)
+        socket.close.assert_called_once()
+        self.assertEqual([item["address"] for item in result["panels"]], [panel])
+        self.assertEqual(sorted(ip for ip in seen if not ip.startswith("192.168.2.")),
+                         ["192.168.1.0", "192.168.1.255", panel])
+        self.assertNotIn(host, seen)
+
     def heartbeat(self, address, key=KEY, nonce=None):
         transport = self.studio.transport
         return SimpleNamespace(

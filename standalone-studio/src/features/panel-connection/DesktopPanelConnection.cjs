@@ -7,6 +7,7 @@ const {Bonjour}=require('bonjour-service');
 const {vendorFromMdns}=require('../../discovery.cjs');
 const panelRoute=require('../../panel-route.cjs');
 const {interfaces,discoveryNetworks,localScanHosts}=require('../../local-networks.cjs');
+const {panelSubnet,discoverPanelAddresses}=require('../../../vendor/studio/lib/native/PanelDiscovery');
 const StarterDesign=require('../../../vendor/studio/settings/starter-design');
 const ColorPalette=require('../../../vendor/studio/settings/color-palette');
 const DevicePages=require('../../../vendor/studio/settings/device-pages');
@@ -198,17 +199,23 @@ class DesktopPanelConnection {
    this.httpPanels.announce(id);
   }finally{this.addressChanges.delete(id);}
  }
+ /** Check the Studio identity without probing the vendor API for UDP responders. */
+ async #studioCandidate(address,timeout){
+  const info=await this.requestJson(`http://${address}:8081/studio/pair`,timeout);
+  if(/^[a-f0-9]{6}$/.test(info?.id)&&/^(?:[a-f0-9]{2}:){5}[a-f0-9]{2}$/i.test(info?.mac)&&/^[a-f0-9]{32}$/.test(info?.challenge)&&/^04[a-f0-9]{128}$/.test(info?.spake2)){
+   const {id,mac,state,firmware}=info;
+   return {address,kind:'studio',id,mac,state,firmware,name:`Button+ ${id}`,description:'Studio · secure pairing',discovery:'http',pairingReady:state==='ready',verified:true,paired:!!this.data.panels[id]};
+  }
+  return null;
+ }
  /** Detects a Studio or vendor panel and falls back to known discovery data. */
  async inspect(address,timeout=1800,allowCached=true){
   validIP(address);
   const [secure,vendor]=await Promise.allSettled([
-   this.requestJson(`http://${address}:8081/studio/pair`,timeout),
+   this.#studioCandidate(address,timeout),
    this.requestJson(`http://${address}/config`,timeout),
   ]);
-  if(secure.status==='fulfilled'&&/^[a-f0-9]{6}$/.test(secure.value?.id)&&/^(?:[a-f0-9]{2}:){5}[a-f0-9]{2}$/i.test(secure.value?.mac)&&/^[a-f0-9]{32}$/.test(secure.value?.challenge)&&/^04[a-f0-9]{128}$/.test(secure.value?.spake2)){
-   const {id,mac,state,firmware}=secure.value;
-   return {address,kind:'studio',id,mac,state,firmware,name:`Button+ ${id}`,description:'Studio · secure pairing',discovery:'http',pairingReady:state==='ready',verified:true,paired:!!this.data.panels[id]};
-  }
+  if(secure.status==='fulfilled'&&secure.value)return secure.value;
   if(vendor.status==='fulfilled'){
    const info=vendor.value?.info;
    if(info&&/^btn_[a-z0-9]+$/i.test(info.id)&&typeof info.firmware==='string'&&Array.isArray(info.connectors))return {address,kind:'vendor',id:info.id,mac:info.mac,firmware:info.firmware,name:info.name||`Button+ ${info.id}`,description:"Vendor firmware · web API available",discovery:'http',verified:true,pairingReady:false,count:info.connectors.filter(c=>c.type===1).length};
@@ -247,9 +254,12 @@ class DesktopPanelConnection {
  startScan(address){
   const network=interfaces().find(i=>i.address===address);if(!network)throw new Error("Select a local network adapter.");
   for(const previous of this.scans.values())if(previous.status==='running')previous.cancelled=true;
-  const id=randomBytes(8).toString('hex'),job={id,status:'running',checked:0,total:254,results:[],network:`${network.prefix}.0/24`,message:"Searching the network for existing panels…"};this.scans.set(id,job);
-  const candidates=localScanHosts(network);
-  job.total=candidates.length;
+  const subnet=panelSubnet(network);
+  if(!subnet)throw new Error("Select a local network adapter.");
+  const id=randomBytes(8).toString('hex'),job={id,status:'running',checked:0,total:0,results:[],network:subnet.label,message:"Searching the network for existing panels…"};this.scans.set(id,job);
+  const nearby=new Set(localScanHosts(network));
+  const replies=discoverPanelAddresses(address,subnet);
+  job.total=nearby.size;
   const merge=result=>{
    if(job.cancelled||this.stopped)return;
    result={...result,paired:!!this.data.panels[result.id],seenAt:result.seenAt||Date.now()};
@@ -279,20 +289,28 @@ class DesktopPanelConnection {
   try{
    bonjour=new Bonjour({interface:network.address},error=>this.runtime.log('mDNS: '+error.message));
    browser=bonjour.find({type:'button'},service=>{
-    for(const ip of service.addresses||[])if(candidates.includes(ip)){
+    for(const ip of service.addresses||[])if(subnet.contains(ip)){
      const result=vendorFromMdns(service,ip);if(result)merge(result);
      pending.push(this.inspect(ip,1800,false).then(merge).catch(()=>{}));
     }
    });
   }catch{/* Unicast discovery remains available. */}
-  let cursor=0;
-  job.promise=Promise.all(Array.from({length:24},async()=>{
-   while(cursor<candidates.length&&!this.stopped&&!job.cancelled){
-    const ip=candidates[cursor++];
-    await this.inspect(ip,750,false).then(merge).catch(()=>{});
-    job.checked++;
-   }
-  })).then(async()=>{
+  // Verify replies with the same HTTP inspection as nearby and manually entered panels.
+  job.promise=replies.then(async addresses=>{
+   const candidates=[...new Set([...addresses,...nearby])];
+   job.total=candidates.length;
+   let cursor=0;
+   await Promise.all(Array.from({length:24},async()=>{
+    while(cursor<candidates.length&&!this.stopped&&!job.cancelled){
+     const ip=candidates[cursor++];
+     if(nearby.has(ip))await this.inspect(ip,750,false).then(merge).catch(()=>{});
+     else{
+      const panel=await this.#studioCandidate(ip,1000).catch(()=>null);
+      if(panel?.pairingReady&&panel.mac.replace(/:/g,'').toLowerCase().endsWith(panel.id))merge(panel);
+     }
+     job.checked++;
+    }
+   }));
    for(let count=0;count<pending.length;){const batch=pending.slice(count);count=pending.length;await Promise.allSettled(batch);}
    job.status=job.cancelled?'cancelled':'finished';job.message=job.results.length?"Scan complete.":"No panels found. Check Wi-Fi and press CONFIG twice to open pairing.";
   }).catch(error=>{job.status='failed';job.message=error.message;}).finally(()=>{browser?.stop();bonjour?.destroy();});

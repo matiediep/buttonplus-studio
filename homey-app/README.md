@@ -13,7 +13,7 @@ De Homey-app voor Button+ Studio-paneelfirmware, met paneelontwerper, apparaten 
 Zie het [overzicht van componentverantwoordelijkheden](../Docs/Homey-Componentarchitectuur.md) voor de ingangen en eigenaars van Homey-features.
 Volg bij ontwerp, refactoring en review ook de [actuele Homey Apps SDK-eisen](#homey-apps-sdk-en-validatie).
 
-De firmware-update bevat het ondertekende paneelpakket 0.3.388. De ondertekende overgangsbuilds 0.3.240 en 0.3.280 bedienen panelen met slots van 2 MiB.
+De firmware-update bevat het ondertekende paneelpakket 0.3.395. Homey zoekt in de apparaatkiezer via UDP 8081 in het hele lokale subnet en controleert de antwoorden via de bestaande HTTP-koppelroute. Druk vóór het zoeken tweemaal op CONFIG. Gebruik bij een geblokkeerde broadcast of een ouder paneel zo nodig Handmatig verbinden. De ondertekende overgangsbuilds 0.3.240 en 0.3.280 bedienen panelen met slots van 2 MiB.
 
 ## Ontwerp opslaan met iconen
 
