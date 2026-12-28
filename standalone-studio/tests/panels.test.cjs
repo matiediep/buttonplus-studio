@@ -760,6 +760,19 @@ for(const usb of [true,false])test((usb?'USB':'Manual')+' Hue pairing uses the v
  applied.ntpClock=false;
  await panels.liveValues.refreshStandbyClocks(id);
  assert.deepEqual(standbyZones,['America/New_York']);
+ if(usb){
+  delete runtime.data.nativeApplied[id];
+  delete runtime.data.applied[id];
+  uploaded=undefined;
+  const repeated=await panels.pairFromUsb({...details,unpaired:true});
+  assert.equal(repeated.starterPlaced,true);
+  assert.ok(uploaded?.length);
+  assert.equal(runtime.data.state.panels.filter(item=>item.id===id).length,1);
+  uploaded=undefined;
+  panels.native.read=async()=>({info,designSize:350,designToken:'89abcdef'});
+  await panels.pairFromUsb({...details,unpaired:true});
+  assert.equal(uploaded,undefined);
+ }
 });
 
 /** History alone never makes a transferred or disconnected panel a live scan result. */

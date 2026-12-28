@@ -413,7 +413,7 @@ class DesktopPanelConnection {
   this.data.panels[record.id]=record;
   const blank=inventory.designSize===0&&inventory.designToken==='00000000';
   // Only an explicit manual replacement may overwrite an existing design.
-  if(hue&&(!unpairedFromUsb||blank&&!panel)){
+  if(hue&&(!unpairedFromUsb||blank)){
    // Pairing is durable even if building or sending the new design fails. Keep the prior draft until activation.
    this.runtime.persist();
    if(!barSlots.length)throw new Error('Connect a button module to use Hue lighting.');

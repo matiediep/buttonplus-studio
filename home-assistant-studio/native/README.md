@@ -159,7 +159,7 @@ Als je een tweede controller toevoegt, open je het bestaande ontwerp als gedeeld
 
 ## Ontwerpen en bediening
 
-Als Studio Desktop al rechtstreeks met Home Assistant verbonden is, kies je in Desktop **Panelen → Paneel toevoegen → Installeren via USB**. De wizard koppelt via USB en wacht tot Home Assistant de startindeling heeft geplaatst. Als Homey ook gekoppeld is, kies je eerst Home Assistant.
+Als Studio Desktop al rechtstreeks met Home Assistant verbonden is, kies je in Desktop **Panelen → Paneel toevoegen → Installeren via USB**. De wizard koppelt via USB en wacht tot Home Assistant de startindeling heeft geplaatst. Als Homey ook gekoppeld is, kies je eerst Home Assistant. Ook bij een schone USB-herinstallatie van een bekend, leeg paneel plaatst de gekoppelde Desktop de startindeling zonder dat de zijbalk open hoeft te staan. Het opgeslagen concept in Home Assistant blijft behouden.
 
 Open **Info → Snelstartgids** in de Button+ Studio-zijbalk voor de eerste USB-installatie en koppeling. Laat de zijbalk na de koppeling open om de startindeling automatisch te plaatsen.
 
