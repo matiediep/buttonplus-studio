@@ -110,6 +110,29 @@ for(const root of settings)test(root+' edits two boolean rules and previews brig
  change('front-light-mode','fixed');
  assert.equal(light.status.source,undefined);
  assert.equal(light.pulse,true);
+ // Switch to a numeric source and use the same controls as the page button.
+ cap.type='number';cap.value=10;
+ change('front-light-mode','values');
+ light.status.source='meter|power';
+ change('status-op','between',0);
+ assert.match(ui.buttonStatusEditor(item,0),/data-status-to/);
+ change('status-value','0',0);
+ change('status-to','10',0);
+ change('status-color','bright-red',0);
+ change('status-color','bright-blue',-1);
+ change('status-level',40,-1);
+ assert.equal(ui.statusPreview(light),'#000066');
+ change('status-add');
+ change('status-op','ge',1);
+ change('status-value','5',1);
+ change('status-color','bright-green',1);
+ cap.value=5;
+ assert.equal(ui.statusPreview(light),'#FF0000');
+ change('status-up',null,1);
+ assert.equal(ui.statusPreview(light),'#00FF00');
+ cap.value='invalid';
+ assert.equal(ui.statusPreview(light),'#000000');
+ assert(palette.validStatus({},light.status));
 });
 
 for(const root of settings)test(root+' uses ordered comparisons for both dynamic faces and LEDs',()=>{
