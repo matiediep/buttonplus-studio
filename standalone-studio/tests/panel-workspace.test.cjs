@@ -560,10 +560,10 @@ test('both Desktop card types use the same controls, details and confirmed publi
  const p={id:'abcdef',name:'Test',room:'My home',pages:[{}],count:3};
  const live={available:true,needsDeploy:false,hasApplied:true};
  const env={state:{panels:[p]},panelPresence:()=>live,studioT:(key,fields)=>key.replace(/⟦(\d+)⟧/g,(_,n)=>fields[n]),
-  publishingPanelId:null,esc:value=>value,overviewPreviewPage:()=>p.pages[0],deviceHTML:()=>'',studioTrashIcon:()=>'*',
+  publishingPanelId:null,esc:value=>value,overviewPreviewPage:()=>p.pages[0],deviceHTML:()=>'',svg:()=>'<svg></svg>',studioTrashIcon:()=>'*',
   panelFirmwareLabel:()=>'Firmware 0.3.343 · configuratie 2',DevicePages:{navigable:()=>p.pages}};
  runInNewContext(config.slice(config.indexOf('function panelPublicationControl('),config.indexOf('function panelSendStatus('))+
-  studio.slice(studio.indexOf('function panelCard('),studio.indexOf('function panelsView(')),env);
+  studio.slice(studio.indexOf('function panelRestartButton('),studio.indexOf('function panelsView(')),env);
  const shared={target:{controller:'desktop'},index:1};
  for(const target of [undefined,shared]){
   const html=env.panelCard(p,target);
@@ -580,19 +580,23 @@ test('both Desktop card types use the same controls, details and confirmed publi
  env.desktopAssistantWorkspace=()=>false;
  assert.doesNotMatch(env.panelCard(p,{target:{controller:'homey'},index:2}),/panel-card-remove|panel-more/);
  assert.doesNotMatch(env.panelCard(p,shared),/data-action="remove-panel"/);
+ const peer={target:{controller:'homey',id:p.id,name:p.name},environment:'home-assistant',index:0};
+ assert.doesNotMatch(env.panelCard(p,peer),/restart-panel/);
+ peer.target.directControl=true;
+ assert.match(env.panelCard(p,peer),/restart-panel/);
 });
 
 test('direct Assistant, local Hue and Homey cards share the layout and show the archive revision',()=>{
  const env={state:{panels:[]},catalog:{homey:true},configuration:{homeyConnection:{},panels:[]},api(){},
   document:{addEventListener(){}},location:{protocol:'file:'},esc:String,publishingPanelId:null,panelId:'original',
   studioT:(key,fields)=>key.replace(/⟦(\d+)⟧/g,(_,n)=>fields[n]),overviewPreviewPage:p=>p.pages[0],
-  deviceHTML:()=>'',studioTrashIcon:()=>'*',DevicePages:{navigable:(_,p)=>p.pages},IconLibrary:{withCustom:(_,render)=>render()}};
+  deviceHTML:()=>'',svg:()=>'<svg></svg>',studioTrashIcon:()=>'*',DevicePages:{navigable:(_,p)=>p.pages},IconLibrary:{withCustom:(_,render)=>render()}};
  for(const [name,start,end] of [
   ['configuration','function panelPresence','function panelMainDisplayRgb'],
   ['configuration','function panelPublicationControl','function panelSendStatus'],
   ['configuration','function panelFirmwareLabel','function applyPanelSetting'],
   ['controller-sync-ui','const versionedPanelFirmwareLabel','// Preserve'],
-  ['studio','function panelCard(','function panelsView('],['connections-ui'],['panel-workspace-ui'],
+  ['studio','function panelRestartButton(','function panelsView('],['connections-ui'],['panel-workspace-ui'],
  ]){
   const source=readFileSync(require.resolve('../vendor/studio/settings/'+name+'.js'),'utf8');
   runInNewContext(start?source.slice(source.indexOf(start),source.indexOf(end)):source,env);
@@ -626,16 +630,16 @@ test('direct Assistant, local Hue and Homey cards share the layout and show the 
  }
 });
 
-test('panel cards put the accessible icon-only removal action immediately after Edit',()=>{
+test('panel cards put the accessible restart action between Edit and Remove',()=>{
  for(const root of ['../vendor/studio/settings','../../homey-app/settings']){
   const source=readFileSync(require.resolve(root+'/studio.js'),'utf8');
   const panel={id:'123456',name:'Keuken',pages:[]};
   const env={state:{},panelPresence:()=>({}),studioT:(key,fields)=>key.replace(/⟦(\d+)⟧/g,(_,n)=>fields[n]),
    esc:String,panelFirmwareLabel:()=>'',panelPublicationControl:()=>'',overviewPreviewPage:()=>null,
-   deviceHTML:()=>'',studioTrashIcon:()=>'<svg></svg>',DevicePages:{navigable:()=>[]}};
-  runInNewContext(source.slice(source.indexOf('function panelCard('),source.indexOf('function panelsView(')),env);
+   deviceHTML:()=>'',svg:()=>'<svg></svg>',studioTrashIcon:()=>'<svg></svg>',DevicePages:{navigable:()=>[]}};
+  runInNewContext(source.slice(source.indexOf('function panelRestartButton('),source.indexOf('function panelsView(')),env);
   const html=env.panelCard(panel);
-  assert.match(html,/Paneel bewerken<\/button>\s*<button [^>]*data-action="remove-panel" data-value="123456" aria-label="Paneel Keuken verwijderen" title="Paneel verwijderen"><svg><\/svg><\/button>/);
+  assert.match(html,/Paneel bewerken<\/button>\s*<button [^>]*data-action="restart-panel" data-value="123456" [^>]*aria-label="Paneel Keuken herstarten"[^>]*><svg><\/svg><\/button>\s*<button [^>]*data-action="remove-panel" data-value="123456" aria-label="Paneel Keuken verwijderen" title="Paneel verwijderen"><svg><\/svg><\/button>/);
   assert.doesNotMatch(html,/panel-more|Meer opties/);
  }
 });

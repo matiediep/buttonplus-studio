@@ -33,6 +33,11 @@
     }
   },
   "entity": {
+    "button": {
+      "restart": {
+        "name": "Panel neu starten"
+      }
+    },
     "sensor": {
       "page": {
         "name": "Seite"
@@ -182,6 +187,16 @@
     }
   },
   "services": {
+    "restart_panel": {
+      "name": "Panel neu starten",
+      "description": "Startet das Panel neu. Einstellungen und Design bleiben erhalten. Erfordert Firmware ab 0.3.395.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Wähle das gekoppelte Button+ Panel."
+        }
+      }
+    },
     "open_pin_prompt": {
       "name": "PIN-Bildschirm öffnen",
       "description": "Zeige einen PIN-Bildschirm auf einem direkt gekoppelten Panel an. Das Panel prüft die PIN.",

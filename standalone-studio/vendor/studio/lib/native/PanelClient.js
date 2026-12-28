@@ -553,6 +553,19 @@ class PanelClient {
     });
   }
 
+  /** Request a single reboot and verify acceptance before the panel goes offline. */
+  async restartPanel(id,firmware) {
+    if(!(Number(/^0\.3\.(\d+)$/.exec(firmware)?.[1])>=395))
+      throw new Error('Herstarten vereist paneelfirmware 0.3.395 of nieuwer.');
+    return this.serial(id,async()=>{
+      const nonce=randomBytes(4);
+      const ack=await this.request(id,'core/restart/set',nonce,'core/restart/ack',
+        bytes=>bytes.length===5&&bytes.subarray(0,4).equals(nonce));
+      if(ack[4])throw new Error('Het paneel is bezig en kan nu niet herstarten.');
+      return true;
+    });
+  }
+
   async controlSleep(id,mode) {
     const command={design:0,once:1,auto:2,awake:3,wake:4}[mode];
     if (command===undefined) throw new Error('Onbekende slaapopdracht.');

@@ -24,6 +24,7 @@ def brightness(data):
 
 SCHEMAS = {
     **NOTIFICATION_SCHEMAS,
+    "restart_panel": {},
     "set_sleep": {vol.Required("mode"): vol.In(SLEEP_COMMANDS)},
     "set_page": {
         vol.Optional("command", default="index"): vol.In(("index", "first", "next", "previous")),

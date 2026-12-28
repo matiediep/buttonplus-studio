@@ -1765,8 +1765,8 @@ details[name="screen-editor-energy-source"] > .screen-section-fields,[data-energ
 
 .panel-card-actions{display:flex;flex:1 1 100%;min-width:0;align-items:center;gap:8px}
 .panel-card-actions .open-panel{min-width:0;white-space:normal}
-#app .panel-card-remove{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0}
-#app .panel-card-remove svg{width:19px;height:19px;pointer-events:none}
+#app .panel-card-restart,#app .panel-card-remove{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0}
+#app .panel-card-restart svg,#app .panel-card-remove svg{width:19px;height:19px;pointer-events:none}
 #app .panel-card-remove:hover{background:#fff0ef;border-color:#d19390}
 [data-remove-panel-error]:empty{display:none}
 

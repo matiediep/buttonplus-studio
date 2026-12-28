@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ restart:'<path stroke-linecap="round" stroke-linejoin="round" d="M4 10a8 8 0 1 1 1 6M4 4v6h6"/>',
  swapDirection:'<path stroke-linecap="round" stroke-linejoin="round" d="M20 6v5h-5m5 0A8 8 0 0 0 6 6M4 18v-5h5m-5 0a8 8 0 0 0 14 5"/>',
  trash:'<path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v1"/>',guide:'<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v15m0-15C9 4 6 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 1Z"/>',settings:'<path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M9 15v6"/>',panels:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 14h10M7 17h4m2 0h4"/>'};
 const svg=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${icons[id]}</svg>`;
@@ -888,12 +889,19 @@ function infoView(){
   </div></section>
  </div>`;
 }
+/** Offer an explicit restart next to Edit for controllable panels. */
+function panelRestartButton(p){
+ if(p.demo)return '';
+ const label=esc(studioT('Paneel ⟦0⟧ herstarten',{0:p.name}));
+ return `<button type="button" class="panel-card-restart" data-action="restart-panel" data-value="${esc(p.id)}" title="${label}" aria-label="${label}" aria-haspopup="dialog">${svg('restart')}</button>`;
+}
 /** Renders every Desktop panel with the same status, preview, details and action order. */
 function panelCard(p,workspace){
  const count=DevicePages.navigable(state,p).length;
  const live=panelPresence(p.id);
  const shared=!!workspace;
- const removable=!shared||workspace.target.controller==='desktop'||desktopAssistantWorkspace(workspace);
+ const managedHere=!shared||workspace.target.controller==='desktop'||desktopAssistantWorkspace(workspace);
+ const controllable=managedHere||workspace.environment==='home-assistant'&&workspace.target.directControl===true;
  return `<article class="panelcard"${shared?` data-workspace-card="${workspace.index}"`: ''}>
   <div class="panelcardhead"><div><h2>${esc(p.name)}${typeof desktopPanelLogos==='function'?desktopPanelLogos(p,workspace?.target.controller):''}</h2><div class="panel-firmware-summary" data-panel-firmware="${esc(p.id)}" role="status">${panelFirmwareLabel(p.id)}</div>${panelPublicationControl(p)}</div><span class="tag ${live.missing||live.available===false?'panel-status-error':''}">${studioT(live.missing?"Paneel niet gevonden":live.available===false?"Paneel niet bereikbaar":"Gekoppeld")}</span></div>
   <div class="panelhero" ${shared?'':`data-overview-panel="${esc(p.id)}"`}>${deviceHTML(p,overviewPreviewPage(p),true,!shared)}</div>
@@ -901,7 +909,8 @@ function panelCard(p,workspace){
   <div class="row spread"><span class="muted" style="font-size:13px">${count===1?studioT("1 actieve pagina"):studioT("⟦7⟧ actieve pagina’s", {7: count})}</span>
   <div class="panel-card-actions">
    <button type="button" class="primary open-panel" ${shared?`data-open-shared-panel="${workspace.index}"`:'data-action="open-panel"'} data-value="${esc(p.id)}">${studioT("Paneel bewerken")}</button>
-   ${removable?`<button type="button" class="danger panel-card-remove" ${shared?'data-remove-workspace':'data-action="remove-panel"'} data-value="${esc(p.id)}" aria-label="${esc(studioT('Paneel ⟦0⟧ verwijderen',{0:p.name}))}" title="${esc(studioT('Paneel verwijderen'))}">${studioTrashIcon()}</button>`:''}</div></div></div></article>`;
+   ${controllable?panelRestartButton(workspace?.target.id?workspace.target:p):''}
+   ${managedHere?`<button type="button" class="danger panel-card-remove" ${shared?'data-remove-workspace':'data-action="remove-panel"'} data-value="${esc(p.id)}" aria-label="${esc(studioT('Paneel ⟦0⟧ verwijderen',{0:p.name}))}" title="${esc(studioT('Paneel verwijderen'))}">${studioTrashIcon()}</button>`:''}</div></div></div></article>`;
 }
 
 /** Show editable panels before any optional guidance. */

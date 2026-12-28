@@ -8,11 +8,13 @@
 #include "button_views.h"
 #include "panel_core.h"
 #include "panel_sleep.h"
+#include "firmware_update.h"
 #include "panel_temperature.h"
 
 /* Runtime commands only. In particular design, Wi-Fi, pairing and firmware
    requests must always use their own owner-authorized paths. */
 enum {
+    RESTART,
     SLEEP_GET,
     SLEEP_SET,
     PAGE_GET,
@@ -33,6 +35,7 @@ enum {
 };
 
 static const char *const routes[] = {
+    [RESTART] = PANEL_RESTART_COMMAND,
     [SLEEP_GET] = "core/sleep/get",
     [SLEEP_SET] = "core/sleep/set",
     [PAGE_GET] = "core/page/get",
@@ -97,6 +100,11 @@ size_t panel_control_apply(const char *route, const uint8_t *request, size_t siz
     const int op = operation(route);
     const panel_config *config = panel_core_config();
     switch (op) {
+        case RESTART:
+            if (size != 4) return 0;
+            memcpy(result, request, 4);
+            result[4] = !firmware_update_schedule_restart();
+            return 5;
         case SLEEP_GET:
             if (size != 4) return 0;
             memcpy(result, request, 4);

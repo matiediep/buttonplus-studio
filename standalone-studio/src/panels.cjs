@@ -118,6 +118,15 @@ class Panels {
   if(!record||!(Number(/^0\.3\.(\d+)$/.exec(record.firmware||'')?.[1])>=118))throw new Error("Sleep control needs firmware 0.3.118 or later.");
   const state=await this.native.readSleepState(id);this.live.set(id,{...this.live.get(id),sleepState:state});return state;
  }
+ /** Restart a locally managed panel when no other operation is active. */
+ async restartPanel(id){
+  const record=this.data.panels[id];
+  if(record?.kind!=='studio'||record.homeyControllerId||record.controller?.host==='home-assistant')
+   throw new Error('Dit paneel is niet gekoppeld aan Button+ Studio.');
+  if(this.runtime.operationBusy||this.runtime.usbBusy||this.runtime.firmware?.busy)
+   throw new Error('Wacht tot de paneelbewerking klaar is.');
+  return this.native.restartPanel(id,record.firmware);
+ }
  async controlSleep(id,mode){
   if(this.runtime.operationBusy||this.runtime.usbBusy||this.runtime.firmware?.busy)throw new Error("Wait for the panel operation to finish.");
   const record=this.data.panels[id];

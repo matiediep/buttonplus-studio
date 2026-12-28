@@ -229,6 +229,7 @@ class StudioDesktopBridge {
     'POST /studio/diagnostics':()=>{
      if(payload.action==='panel-permanent-incidents')return this.studio.incidents.permanentForPanel(this.studio.device(payload.panelId),payload.key);
      if(payload.action==='panel-permanent-selection')return this.studio.incidents.permanentForPanel(this.studio.device(payload.panelId),undefined,payload);
+     if(payload.action==='panel-restart')return require('./features/panel-control/StudioPanelControls').restartPanel(this.studio.device(payload.panelId));
      if(payload.action==='panel-hardware')return this.studio.panelHardware(payload.panelId);
      if(payload.action==='migrate-layout')return this.studio.migrateFirmwareLayout(payload);
      const result=this.studio.app.runtime.diagnostics.request(payload);

@@ -22,7 +22,7 @@ from .pin_prompts import register_pin_services
 
 LOGGER = logging.getLogger(__name__)
 STATIC = "/buttonplus_studio_assets"
-PLATFORMS = (Platform.SENSOR, Platform.BINARY_SENSOR)
+PLATFORMS = (Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON)
 
 
 @websocket_api.websocket_command({

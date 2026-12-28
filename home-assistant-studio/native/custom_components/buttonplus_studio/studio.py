@@ -821,6 +821,15 @@ class Studio:
                 return await self.incidents.permanent_for_panel(body.get("panelId"), selection=body)
             if route=="/studio/diagnostics" and body.get("action")=="panel-permanent-incidents":
                 return await self.incidents.permanent_for_panel(body.get("panelId"), body.get("key"))
+            if route == "/studio/diagnostics" and body.get("action") == "panel-restart":
+                panel = body.get("panelId")
+                if body.get("ownerId", self.entry.entry_id) != self.entry.entry_id:
+                    raise ValueError("Controleer het gekozen paneel.")
+                if not isinstance(panel, str) or not self.automation.controllable(panel):
+                    raise ValueError("Kies een gekoppeld of gedeeld paneel met bedieningsrechten.")
+                async with self.transport.lock(panel):
+                    await self.automation.restart_panel(panel)
+                return True
             if route=="/studio/diagnostics" and body.get("action")=="panel-hardware":
                 return await self.panel_hardware(body.get("panelId"))
             if route == "/studio/diagnostics" and body.get("action") == "migrate-layout":

@@ -49,7 +49,7 @@ class SharedPanelControlTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_discovers_once_and_uses_panel_socket_for_control(self):
         requested = []
-        answers = {"core/page/get": b"\x01\x02", "core/sleep/get": b"\x01\x00\x01\x02",
+        answers = {"core/restart/set": bytes(1), "core/page/get": b"\x01\x02", "core/sleep/get": b"\x01\x00\x01\x02",
                    "core/sleep/set": b"\0", "core/button/states/get": b"\x02\x02\x01\0\0\0\0\x02\0\0\0\0",
                    "core/lighting/get": bytes([20, 40, 60, 80]),
                    "core/auto-dim/state": b'{"enabled":true,"main":40,"mini":50}',
@@ -65,7 +65,7 @@ class SharedPanelControlTest(unittest.IsolatedAsyncioTestCase):
             sealed = bytes.fromhex(packed)
             data = aes(key).decrypt(sealed[:12], sealed[12:], None)
             requested.append((route, data))
-            prefix = data if route in {"core/sleep/get", "core/sleep/set"} else b""
+            prefix = data if route in {"core/restart/set", "core/sleep/get", "core/sleep/set"} else b""
             return web.Response(text=reply(key, prefix + answers[route]))
 
         async def panel_challenge(_):
@@ -92,6 +92,11 @@ class SharedPanelControlTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(100, self.automation.metrics[PANEL]["illuminance"])
         async with self.transport.lock(PANEL):
             await self.automation.set_sleep(PANEL, "sleep_once")
+            with self.assertRaisesRegex(ValueError, "0.3.395"):
+                await self.automation.restart_panel(PANEL)
+            self.control.panels[PANEL]["firmware"] = "0.3.395"
+            await self.automation.restart_panel(PANEL)
+        self.assertEqual([4], [len(data) for route, data in requested if route == "core/restart/set"])
         self.assertEqual(1, dict(requested)["core/sleep/set"][-1])
         self.assertEqual(1, self.grant.await_count)
         self.transport.command.assert_not_awaited()

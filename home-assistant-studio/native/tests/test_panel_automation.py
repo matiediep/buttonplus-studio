@@ -16,6 +16,7 @@ from homeassistant.helpers.trigger import TriggerConfig, TriggerInfo
 
 from custom_components.buttonplus_studio import DOMAIN, device_trigger, trigger
 from custom_components.buttonplus_studio.automation_services import register_services
+from custom_components.buttonplus_studio.button import PanelRestart
 from custom_components.buttonplus_studio.panel_automation import PanelAutomation, button_states, page_state
 from custom_components.buttonplus_studio.transport import decode_input
 from custom_components.buttonplus_studio.panel_registration import PanelRegistration
@@ -68,6 +69,12 @@ class Firmware:
             request_id = payload[1:1 + payload[0]]
             self.pin_requests.append((panel, request_id))
             reply = bytes(1) + request_id
+        elif route == "core/restart/set":
+            assert expected == "core/restart/ack" and len(payload) == 4
+            assert not accept(payload) and not accept(payload + bytes(2))
+            assert not accept(bytes([payload[0] ^ 1]) + payload[1:] + bytes(1))
+            self.restart_count = getattr(self, "restart_count", 0) + 1
+            reply = payload + bytes(1)
         elif route == "core/sleep/set":
             mode = payload[4]
             self.sleep = bytes([1, mode == 1, mode == 2 or (mode == 4 and self.sleep[2]), self.sleep[3] if mode == 4 else mode])
@@ -310,6 +317,17 @@ class TestPanelAutomation(IsolatedAsyncioTestCase):
         with self.assertRaises(Unauthorized):
             await open_prompt(context=Context(user_id="viewer"), device_id=self.device.id)
         self.assertEqual(self.firmware.pin_requests, [(PANEL, b"test-prompt")] * 3)
+
+    async def test_restart_action_and_button(self):
+        """Check registration, target, firmware gate and locked acknowledgement."""
+        button = PanelRestart(self.automation, PANEL, "restart")
+        self.assertEqual(button.unique_id, f"{PANEL}_restart")
+        with self.assertRaisesRegex(ServiceValidationError, "0.3.395"):
+            await self.hass.services.async_call(DOMAIN, "restart_panel", {"device_id": self.device.id}, blocking=True)
+        self.firmware.record_data["firmware"] = "0.3.395"
+        await self.hass.services.async_call(DOMAIN, "restart_panel", {"device_id": self.device.id}, blocking=True)
+        await button.async_press()
+        self.assertEqual(self.firmware.restart_count, 2)
 
     async def test_sleep_actions_and_status_readback(self):
         changes = []

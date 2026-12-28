@@ -1,4 +1,10 @@
 {
+  "Paneel herstarten": true,
+  "Paneel ⟦0⟧ herstarten": true,
+  "Het paneel is kort offline. Je instellingen en ontwerp blijven behouden.": true,
+  "Het paneel heeft de herstart bevestigd.": true,
+  "Herstarten vereist paneelfirmware 0.3.395 of nieuwer.": true,
+  "Het paneel is bezig en kan nu niet herstarten.": true,
   "Automatiseringen": true,
   "Agenda’s": true,
   "Gesprekken": true,

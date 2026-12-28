@@ -1,0 +1,29 @@
+{
+  "title": {
+    "nl": "Herstart paneel",
+    "en": "Restart panel",
+    "fr": "Redémarrer le panneau"
+  },
+  "titleFormatted": {
+    "nl": "Herstart paneel",
+    "en": "Restart panel",
+    "fr": "Redémarrer le panneau"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=panel_hardware",
+      "title": {
+        "nl": "Paneel",
+        "en": "Panel",
+        "fr": "Panneau"
+      }
+    }
+  ],
+  "hint": {
+    "nl": "Het paneel is kort offline. Instellingen en ontwerp blijven behouden. Vereist firmware 0.3.395 of nieuwer.",
+    "en": "The panel goes offline briefly. Settings and design are preserved. Requires firmware 0.3.395 or later.",
+    "fr": "Le panneau se déconnecte brièvement. Les réglages et la configuration sont conservés. Firmware 0.3.395 ou ultérieur requis."
+  }
+}

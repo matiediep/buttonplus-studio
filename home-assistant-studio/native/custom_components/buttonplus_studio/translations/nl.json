@@ -33,6 +33,11 @@
     }
   },
   "entity": {
+    "button": {
+      "restart": {
+        "name": "Paneel herstarten"
+      }
+    },
     "sensor": {
       "page": {
         "name": "Pagina"
@@ -182,6 +187,16 @@
     }
   },
   "services": {
+    "restart_panel": {
+      "name": "Paneel herstarten",
+      "description": "Herstart het paneel met behoud van instellingen en ontwerp. Vereist firmware 0.3.395 of nieuwer.",
+      "fields": {
+        "device_id": {
+          "name": "Paneel",
+          "description": "Kies het gekoppelde Button+-paneel."
+        }
+      }
+    },
     "open_pin_prompt": {
       "name": "PIN-scherm openen",
       "description": "Toon een PIN-scherm op een rechtstreeks gekoppeld paneel. Het paneel controleert de pincode.",

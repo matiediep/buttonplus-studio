@@ -13,6 +13,10 @@ set_sleep:
           options: [sleep_once, wake, stay_awake, automatic]
           translation_key: sleep_mode
 
+restart_panel:
+  fields:
+    device_id: *panel
+
 set_page:
   fields:
     device_id: *panel

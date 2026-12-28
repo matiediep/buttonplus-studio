@@ -100,6 +100,13 @@ async function readSleepState(panel) {
   }
 }
 
+/* Restart only the selected, active panel outside other Studio operations. */
+async function restartPanel(panel) {
+  if(panel.stopped||panel.disabled)throw new Error('Dit paneel is gepauzeerd of gestopt.');
+  if(panel.homey.app.studio.busy)throw new Error('Wacht tot de paneelbewerking klaar is.');
+  return client(panel).restartPanel(panel.nativeId,panel.firmwareVersion||panel.getSetting('firmware'));
+}
+
 /** Sends a sleep command when the panel is available for control. */
 async function controlSleep(panel,mode) {
   if(panel.stopped||panel.disabled)throw new Error('Dit paneel is gepauzeerd of gestopt.');
@@ -131,4 +138,4 @@ async function setPage(device,value) {
 }
 
 module.exports={updateNotification,setBrightness,setDim,setAutoBrightness,setBrightnessMode,autoBrightnessEnabled,
-  readRearLighting,setRearLighting,supportsSleepControl,readSleepState,controlSleep,setPage};
+  readRearLighting,setRearLighting,supportsSleepControl,readSleepState,controlSleep,restartPanel,setPage};
