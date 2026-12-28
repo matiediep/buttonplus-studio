@@ -80,3 +80,33 @@ test('Desktop shows the Homey Sonos menu path in the active language only when c
   assert.ok(html.includes(route+' → Sonos.'),language);
  }
 });
+
+test('native pairing translates address errors and keeps a failed attempt editable',async()=>{
+ const root=path.join(__dirname,'../vendor/studio/settings');
+ const editor=fs.readFileSync(path.join(__dirname,'../../home-assistant-studio/native/frontend/native-editor.js'),'utf8');
+ const start=editor.lastIndexOf("document.addEventListener('click',async event=>{");
+ const label={},button={dataset:{}};
+ const dialog={querySelector:()=>({}),querySelectorAll:()=>[],addEventListener(){},removeEventListener(){}};
+ const fields={'#modal':dialog,'#native-panel-status':label,'#native-panel-takeover':{checked:true},
+  '#native-panel-ip':{value:'192.168.1.69'},'#native-discovered-panels':{selectedOptions:[]},
+  '#native-panel-name':{value:''},'#native-panel-code':{value:'ABCDE'}};
+ const message='Ingesteld adres van Home Assistant: 192.168.1.68. Bronadres naar het paneel: 192.168.2.105. Controleer via Button+ Studio → ⋮ → Herconfigureer welk adres het paneel kan bereiken.';
+ let pair;
+ const context=vm.createContext({document:{documentElement:{},addEventListener:(_,handler)=>{pair=handler;}},
+  $:selector=>fields[selector],queueSave:async()=>{},api:async()=>{throw new Error(message);}});
+ for(const file of ['studio-locales','studio-language','desktop-locales','studio-i18n','configuration']){
+  vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),context);
+ }
+ vm.runInContext(editor.slice(start,editor.lastIndexOf('}')),context);
+ for(const [language,action] of Object.entries({nl:'Herconfigureer',en:'Reconfigure',fr:'Reconfigurer',de:'Neu konfigurieren',es:'Reconfigurar'})){
+  context.setStudioLanguage(language);
+  await pair({target:{closest:()=>button}});
+  assert.ok(label.textContent.includes(action),label.textContent);
+  assert.match(label.textContent,/192\.168\.1\.68.*192\.168\.2\.105/);
+  assert.equal(button.disabled,false);
+ }
+ context.setStudioLanguage('de');
+ assert.equal(context.studioT('Read panel'),'Panel auslesen');
+ assert.equal(context.studioT('The current connection stays unchanged.'),'Die bestehende Verbindung bleibt unverändert.');
+ assert.match(context.studioError('Studio kan de paneeleigenaar niet controleren. Maak de gekoppelde controllers bereikbaar en probeer opnieuw.'),/Verbindungen zu Homey und Home Assistant/);
+});

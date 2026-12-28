@@ -95,7 +95,7 @@ async function reconnectSavedPanel(id) {
   render();
   toast(studioT(result.available?'Paneel opnieuw verbonden.':'De koppeling is ingesteld. Het paneel staat nog op pauze.'));
  }catch(error){
-  if(!showPairingIssue(error,status,button,code))status.textContent=studioT(error.message);
+  if(!showPairingIssue(error,status,button,code))status.textContent=studioError(error.message);
  }finally{
   dialog.removeEventListener('cancel',keepOpen);
   for(const cancel of cancelButtons)cancel.disabled=false;

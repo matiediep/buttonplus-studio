@@ -127,7 +127,8 @@ function sharedPanelPlacementControl(context){
   modal(studioT('Button+ koppelen'),studioT('Beveiligde koppeling met Home Assistant'),
     `<p>${studioT('Druk twee keer kort op CONFIG op het paneel.')} ${studioT('Het paneel toont een installatiecode van vijf tekens.')}</p>
     <p>${studioT('Het paneel gebruikt ⟦0⟧ voor beveiligd HTTP en TCP ⟦1⟧ voor knopacties.',
-     {0:`<strong>${esc(address)}:49880</strong>`,1:'<strong>49881</strong>'})}</p>
+     {0:`<strong>${esc(address)}:49880</strong>`,1:'<strong>49881</strong>'})}
+    <a href="/config/integrations/integration/buttonplus_studio" target="_blank" rel="noopener noreferrer">${studioT('Netwerkinstellingen van Button+ Studio')}</a></p>
     <button type="button" data-native-scan-panels aria-describedby="native-discovery-status">${studioT('Zoek Button+-panelen')}</button>
     <p id="native-discovery-status" role="status"></p>
     <div id="native-discovered-panel-field" hidden><label class="field"><span>${studioT('Gevonden panelen')}</span>
@@ -263,7 +264,7 @@ function sharedPanelPlacementControl(context){
    $('#modal').close();
    render();
    toast(studioT('Paneel gekoppeld.'));
-  }catch(error){if(!showPairingIssue(error,label,button,$('#native-panel-code')))label.textContent=error.message;}
+  }catch(error){if(!showPairingIssue(error,label,button,$('#native-panel-code')))label.textContent=studioError(error.message);}
   finally{
    dialog.removeEventListener('cancel',keepOpen);
    for(const control of controls)control.disabled=false;

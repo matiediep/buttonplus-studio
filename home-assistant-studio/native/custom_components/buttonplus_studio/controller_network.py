@@ -112,9 +112,10 @@ async def _pair_address(studio, target):
         source = await studio.hass.async_add_executor_job(_route, target)
     except OSError as error:
         raise ValueError("Geen netwerkroute naar het paneel.") from error
-    if not address or data != studio.entry.data or address != data["address"] or (
-        _mode(data) not in ("forward", "file") and source != address
-    ):
-        raise ValueError(f"Controleer het netwerk bij Button+ Studio → Opnieuw configureren. "
-                         f"De route naar het paneel gebruikt {source}. Kies bij Docker het doorgestuurde hostadres.")
+    if not address or data != studio.entry.data or address != data["address"]:
+        raise ValueError("Home Assistant kan het ingestelde adres niet bevestigen. "
+                         "Controleer het via Button+ Studio → ⋮ → Herconfigureer en probeer opnieuw.")
+    if _mode(data) not in ("forward", "file") and source != address:
+        raise ValueError(f"Ingesteld adres van Home Assistant: {address}. Bronadres naar het paneel: {source}. "
+                         "Controleer via Button+ Studio → ⋮ → Herconfigureer welk adres het paneel kan bereiken.")
     return address

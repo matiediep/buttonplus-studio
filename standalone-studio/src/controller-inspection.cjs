@@ -14,6 +14,7 @@ const homeyOwner={kind:'homey',source:'homey',message:'This panel belongs to Hom
 const registeredIds=result=>Array.isArray(result?.ownedPanelIds)&&
  result.ownedPanelIds.every(id=>typeof id==='string'&&/^[a-f0-9]{6}$/.test(id)) ? result.ownedPanelIds : null;
 
+/** Check all linked inventories before pairing and identify any incomplete checks. */
 async function verifyRemoteOwner(runtime,id){
  const {homeyConnection,homeAssistantConnection}=runtime.data;
  const route='/studio/controller/workspaces';
@@ -29,11 +30,18 @@ async function verifyRemoteOwner(runtime,id){
  }));
  if(homeyConnection!==runtime.data.homeyConnection||homeAssistantConnection!==runtime.data.homeAssistantConnection)
   throw new Error('De Studio-koppeling is gewijzigd. Open de paneelkoppeling opnieuw.');
- for(const result of results){
+ let failed;
+ for(const [index,result] of results.entries()){
   if(result.status==='fulfilled'&&result.value.ids?.includes(id))
    return result.value.kind==='homey'?homeyOwner:homeAssistantOwner;
+  if(result.status==='rejected'||!result.value.ids||!result.value.complete)
+   failed=failed?'multiple':checks[index][0];
  }
- if(results.some(result=>result.status==='rejected'||!result.value.ids||!result.value.complete))
+ if(failed==='assistant')
+  throw new Error('Studio kan de paneeleigenaar niet controleren. Maak de gekoppelde Home Assistant bereikbaar en probeer opnieuw.');
+ if(failed==='homey')
+  throw new Error('Studio kan de paneeleigenaar niet controleren. Maak de gekoppelde Homey bereikbaar en probeer opnieuw.');
+ if(failed)
   throw new Error('Studio kan de paneeleigenaar niet controleren. Maak de gekoppelde controllers bereikbaar en probeer opnieuw.');
 }
 

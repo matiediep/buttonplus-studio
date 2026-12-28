@@ -272,3 +272,17 @@ test('platform Back restores the same inspected candidate and focus without reop
   assert.equal(context.desktopReturnToPlatforms(),false);
  }
 });
+
+test('incomplete owner checks name the failed connection without exposing request errors',async()=>{
+ const runtime={data:{homeAssistantConnection:{}},homeAssistant:{request:async()=>{throw new Error('private');}}};
+ const inspect=()=>inspectController(runtime,candidate,{verifyOwnership:true});
+ await assert.rejects(inspect(),/Maak de gekoppelde Home Assistant bereikbaar/);
+ runtime.data.homeyConnection={};
+ runtime.homey={call:async()=>({}),peerWorkspace:async()=>({ownedPanelIds:[],complete:true})};
+ await assert.rejects(inspect(),/gekoppelde controllers/);
+ runtime.homeAssistant.request=async()=>({ownedPanelIds:[]});
+ await assert.rejects(inspect(),/Maak de gekoppelde Homey bereikbaar/);
+ runtime.homey.call=async()=>({ownedPanelIds:[]});
+ runtime.homey.peerWorkspace=async()=>({ownedPanelIds:[],complete:false});
+ await assert.rejects(inspect(),/gekoppelde controllers/);
+});

@@ -41,6 +41,42 @@ _FIRMWARE_GRANT = "/studio/controller/firmware-grant"
 _PANEL_INCIDENT = "/studio/controller/panel-incident"
 
 
+# HA renders persistent notifications outside the editor in the system language.
+_NETWORK_NOTICES = {
+    "nl": ("Home Assistant kan het ingestelde adres {address} niet bevestigen. Controleer het via "
+           "Instellingen → Apparaten en diensten → Button+ Studio → ⋮ → Herconfigureer.",
+           "Het adres van Button+ Studio is nu {address}. Blijven deze panelen offline? "
+           "Koppel ze opnieuw met een nieuwe CONFIG-code: {panels}."),
+    "en": ("Home Assistant cannot verify the configured address {address}. Check it under "
+           "Settings → Devices & services → Button+ Studio → ⋮ → Reconfigure.",
+           "Button+ Studio now uses {address}. If these panels stay offline, "
+           "pair them again with a new CONFIG code: {panels}."),
+    "de": ("Home Assistant kann die eingestellte Adresse {address} nicht bestätigen. Prüfe sie unter "
+           "Einstellungen → Geräte & Dienste → Button+ Studio → ⋮ → Neu konfigurieren.",
+           "Button+ Studio verwendet jetzt {address}. Falls diese Panels offline bleiben, "
+           "kopple sie mit einem neuen CONFIG-Code erneut: {panels}."),
+    "fr": ("Home Assistant ne peut pas vérifier l’adresse configurée {address}. Vérifiez-la dans "
+           "Paramètres → Appareils et services → Button+ Studio → ⋮ → Reconfigurer.",
+           "Button+ Studio utilise désormais {address}. Si ces panneaux restent hors ligne, "
+           "associez-les à nouveau avec un nouveau code CONFIG : {panels}."),
+    "es": ("Home Assistant no puede verificar la dirección configurada {address}. Compruébala en "
+           "Ajustes → Dispositivos y servicios → Button+ Studio → ⋮ → Reconfigurar.",
+           "Button+ Studio ahora usa {address}. Si estos paneles siguen sin conexión, "
+           "vuelve a vincularlos con un nuevo código CONFIG: {panels}."),
+}
+
+
+def _network_notice(language, configured, address, affected):
+    """Distinguish an unverified endpoint from panels still using an older address."""
+    locale = (language or "en").lower().split("-")[0]
+    missing, changed = _NETWORK_NOTICES.get(locale, _NETWORK_NOTICES["en"])
+    if not address:
+        return missing.format(address=configured)
+    if affected:
+        return changed.format(address=address, panels=", ".join(affected))
+    return None
+
+
 class StudioPeers:
     def __init__(self, studio):
         self.studio = studio
@@ -193,12 +229,7 @@ class StudioPeers:
                 old = entry.data.get("previous_address", address)
                 affected = [key for key, record in studio.data["panels"].items()
                             if record.get("transport") == "http" and record.get("controllerAddress", old) != address]
-                message = None
-                if not address:
-                    message = "Controleer het netwerk bij Button+ Studio → Opnieuw configureren."
-                elif affected:
-                    message = (f"Het adres van Studio is nu {address}. Koppel deze panelen opnieuw met "
-                               f"een nieuwe CONFIG-code als ze offline blijven: {', '.join(affected)}.")
+                message = _network_notice(studio.hass.config.language, entry.data["address"], address, affected)
                 if message != last:
                     if message:
                         persistent_notification.async_create(studio.hass, message, "Button+ Studio", notice)

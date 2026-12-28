@@ -14,7 +14,7 @@ class ControllerNetwork(IsolatedAsyncioTestCase):
         """Use two distinct LANs and an isolated environment."""
         self.enterContext(patch.dict(lan.os.environ, {"BUTTONPLUS_HOST_ADDRESS": "", "SUPERVISOR_TOKEN": ""}))
         self.first, self.second = "192.168.1.10", "10.0.0.7"
-        self.hass = SimpleNamespace(async_add_executor_job=AsyncMock(return_value=False))
+        self.hass = SimpleNamespace(config=SimpleNamespace(language="de-DE"), async_add_executor_job=AsyncMock(return_value=False))
         self.enterContext(patch.object(lan.network, "async_reload_adapters"))
         self.adapters = self.enterContext(patch.object(lan.network, "async_get_adapters", return_value=[
             {"enabled": True, "name": "eth0", "ipv4": [{"address": self.first}, {"address": "169.254.8.8"}]},
@@ -66,11 +66,23 @@ class ControllerNetwork(IsolatedAsyncioTestCase):
         data = {"address": self.first}
         studio = SimpleNamespace(hass=self.hass, entry=SimpleNamespace(data=data))
         self.hass.async_add_executor_job.return_value = "192.168.1.11"
-        with self.assertRaisesRegex(ValueError, "192.168.1.11"):
+        with self.assertRaisesRegex(ValueError, r"192\.168\.1\.10.*192\.168\.1\.11"):
             await lan._pair_address(studio, "192.168.1.25")
         self.hass.async_add_executor_job.assert_awaited_once_with(lan._route, "192.168.1.25")
         data["network_mode"] = "forward"
         self.assertEqual(await lan._pair_address(studio, "192.168.1.25"), self.first)
+
+    async def test_changed_network(self):
+        """Do not advise a different source when the configuration itself is stale."""
+        data = {"address": self.first, "network_mode": "auto"}
+        studio = SimpleNamespace(hass=self.hass, entry=SimpleNamespace(data=data))
+        self.hass.async_add_executor_job.return_value = self.first
+        with patch.object(lan, "_current", return_value=None), self.assertRaisesRegex(ValueError, "niet bevestigen"):
+            await lan._pair_address(studio, "192.168.1.25")
+        self.hass.async_add_executor_job.side_effect = OSError()
+        data["network_mode"] = "manual"
+        with self.assertRaisesRegex(ValueError, "Geen netwerkroute"):
+            await lan._pair_address(studio, "192.168.1.25")
 
     async def test_reconfigure(self):
         """A reconfiguration preserves pinned choices and remembers the old address."""
@@ -85,6 +97,22 @@ class ControllerNetwork(IsolatedAsyncioTestCase):
         await self.flow.async_step_manual({"address": self.second, "forward": False})
         update.assert_called_once_with(entry, data_updates={
             "previous_address": self.first, "address": self.second, "network_mode": "manual"})
+
+    async def test_network_notices(self):
+        """Show the stored address and a usable recovery step in the HA system language."""
+        from custom_components.buttonplus_studio import studio_peers as peers
+
+        for language, action in [("de-DE", "Neu konfigurieren"), ("en", "Reconfigure"),
+                                 ("nl", "Herconfigureer"), ("fr", "Reconfigurer"),
+                                 ("es", "Reconfigurar"), ("sv", "Reconfigure")]:
+            notice = peers._network_notice(language, self.second, None, [])
+            self.assertIn(action, notice)
+            self.assertIn(self.second, notice)
+            changed = peers._network_notice(language, self.second, self.first, ["112233"])
+            self.assertIn(self.first, changed)
+            self.assertIn("112233", changed)
+            self.assertIn("CONFIG", changed)
+            self.assertIsNone(peers._network_notice(language, self.first, self.first, []))
 
     async def test_monitor(self):
         """Warn once for an old callback and clear the message after a fresh pairing."""

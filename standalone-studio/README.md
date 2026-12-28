@@ -20,6 +20,8 @@ Button+ Studio opens Quick Start automatically at startup when no connected pane
 
 Desktop recommends the current listener or the computer's default IPv4 route when scanning. With several adapters, choose another in **Add panel** to scan that network. USB setup and reconnection use the route to the panel when there is no working listener. All directly paired panels share a listener.
 
+When Desktop cannot verify which installation manages a panel, check the named connection before trying again. A check through Homey can also depend on Home Assistant. The panel retains its existing connection until ownership is verified and pairing succeeds.
+
 Desktop checks the saved interface at startup and every 15 seconds. If the address disappears, saved designs remain available. Restore the original address or use **Reconnect** on each affected panel with a fresh five-character code. A retry stays bound to its original listener. Desktop cannot change the address stored on an offline panel.
 
 ## Homes and installations in Desktop
