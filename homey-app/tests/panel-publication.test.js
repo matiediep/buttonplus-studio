@@ -150,6 +150,18 @@ test('a second controller installation cannot generate or publish a starter over
  await studio.installStarter(d);
  assert.equal(store.studioState,undefined);
 });
+test('a newly selected blank panel on current firmware receives one automatic starter',async()=>{
+ const {studio,d,store,create}=fixture();
+ d.firmwareVersion='0.3.'+Starter.bundledFirmware;
+ studio.createStarterDesign=async(device,hardware,current)=>create(current());
+ const placed=[];
+ studio.placement.deploy=async(id,options)=>placed.push({id,options});
+ studio.queueStarter(d);
+ studio.queueStarter(d);
+ await studio.starterQueue;
+ assert.deepEqual(placed,[{id:'new',options:{starter:true}}]);
+ assert.equal(storedDraft(store).panels[0].starterBase,'00000000');
+});
 for(const owned of [false,true])test(
  `a ${owned?'managed':'blank'} 0.3.158 panel receives a starter only after firmware confirmation`,async()=>{
  const {studio,d,store,create}=fixture();

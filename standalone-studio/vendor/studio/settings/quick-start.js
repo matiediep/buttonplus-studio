@@ -13,10 +13,11 @@ globalThis.StudioQuickStart=(()=>{
    firmware:['Open de USB-wizard','Ga naar <strong>Panelen → Paneel toevoegen → Installeren via USB…</strong>. De wizard <strong>Button+ Studio installeren via USB</strong> opent.'],
    controller:'Kies <strong>{controller}</strong>. Volg zo nodig de stappen om verbinding te maken.',
    install:['Installeer Button+ Studio','Klik op <strong>Verbinden en paneel controleren</strong>. Laat de gebundelde firmware geselecteerd. Vul je 2,4GHz-wifigegevens in voor het netwerk van je controller. Laat koppelen aangevinkt. Klik op <strong>Firmware uploaden naar Button+-paneel</strong>, bevestig en laat USB aangesloten tot de wizard klaar is.'],
+   homeyTitle:'Voeg het paneel toe als apparaat in Homey',
    finishTitle:'Open je paneel',
    finish:{
     desktop:'Kies zo nodig je woonplaats of ga verder zonder weer. Wacht tot het startontwerp actief is en open je paneel onder <strong>Panelen</strong>.',
-    homey:'Vraagt Desktop om het paneel toe te voegen? Ga in Homey naar <strong>Apparaten → Nieuw apparaat → Button+ Studio</strong> en kies het paneel met <strong>Button+ Studio Desktop</strong> in de naam. Open het paneel zodra het startontwerp actief is.',
+    homey:'Open na de USB-installatie <strong>Apparaten → Nieuw apparaat → Button+ Studio → Button+-paneel</strong>. Kies binnen 110 seconden <strong>Button+ [paneel-ID] · Button+ Studio Desktop</strong> en ga door. Homey koppelt het paneel en plaatst automatisch het startontwerp.',
     ha:'Laat de Button+ Studio-zijbalk open tot het startontwerp actief is. Open het paneel daar. Voor weergave in Desktop verbind je Home Assistant via <strong>Instellingen → Koppelingen</strong>.'
    },
    hueTarget:'Kies <strong>Philips Hue</strong>. Selecteer je Bridge en druk bij de eerste koppeling op de Bridge-knop.',
@@ -35,10 +36,11 @@ globalThis.StudioQuickStart=(()=>{
    firmware:['Open the USB wizard','Go to <strong>Panels → Add panel → Install via USB…</strong>. The <strong>Install Button+ Studio via USB</strong> wizard opens.'],
    controller:'Choose <strong>{controller}</strong>. Follow the connection steps if prompted.',
    install:['Install Button+ Studio','Click <strong>Connect and check panel</strong>. Leave the bundled firmware selected. Enter the 2.4 GHz Wi-Fi details for your controller’s network. Keep pairing checked. Click <strong>Upload firmware to Button+ panel</strong>, confirm and leave USB connected until the wizard finishes.'],
+   homeyTitle:'Add the panel as a device in Homey',
    finishTitle:'Open your panel',
    finish:{
     desktop:'Choose your town if prompted or continue without weather. Wait for the starter layout to become active, then open your panel under <strong>Panels</strong>.',
-    homey:'If Desktop asks you to add the panel, go to <strong>Devices → New device → Button+ Studio</strong> in Homey and select the panel with <strong>Button+ Studio Desktop</strong> in its name. Open the panel when the starter layout is active.',
+    homey:'After USB installation, open <strong>Devices → New device → Button+ Studio → Button+ panel</strong>. Within 110 seconds, select <strong>Button+ [panel ID] · Button+ Studio Desktop</strong>. Homey pairs the panel and installs the starter design automatically.',
     ha:'Keep the Button+ Studio sidebar open until the starter layout is active. Open the panel there. To see it in Desktop, connect Home Assistant under <strong>Settings → Connections</strong>.'
    },
    hueTarget:'Choose <strong>Philips Hue</strong>. Select your Bridge and press its button the first time you connect.',
@@ -57,10 +59,11 @@ globalThis.StudioQuickStart=(()=>{
    firmware:['USB-Assistenten öffnen','Wähle <strong>Panels → Panel hinzufügen → Über USB installieren…</strong>. Der Assistent <strong>Button+ Studio über USB installieren</strong> öffnet sich.'],
    controller:'Wähle <strong>{controller}</strong>. Folge bei Bedarf den Schritten zum Verbinden.',
    install:['Button+ Studio installieren','Klicke auf <strong>Verbinden und Panel prüfen</strong>. Lass die mitgelieferte Firmware ausgewählt. Gib die 2,4-GHz-WLAN-Daten für das Netzwerk deiner Steuerung ein. Lass die Kopplung aktiviert. Klicke auf <strong>Firmware auf das Button+-Panel laden</strong>, bestätige und lass USB bis zum Abschluss angeschlossen.'],
+   homeyTitle:'Panel als Gerät in Homey hinzufügen',
    finishTitle:'Panel öffnen',
    finish:{
     desktop:'Wähle bei Bedarf deinen Wohnort oder fahre ohne Wetter fort. Warte, bis das Startlayout aktiv ist, und öffne dein Panel unter <strong>Panels</strong>.',
-    homey:'Wenn Desktop dich dazu auffordert, öffne in Homey <strong>Geräte → Neues Gerät → Button+ Studio</strong> und wähle das Panel mit <strong>Button+ Studio Desktop</strong> im Namen. Öffne das Panel, sobald das Startlayout aktiv ist.',
+    homey:'Öffne nach der USB-Installation <strong>Geräte → Neues Gerät → Button+ Studio → Button+ panel</strong>. Wähle innerhalb von 110 Sekunden <strong>Button+ [Panel-ID] · Button+ Studio Desktop</strong> en ga door. Homey koppelt das Panel und installiert automatisch das Startlayout.',
     ha:'Lass die Button+ Studio-Seitenleiste geöffnet, bis das Startlayout aktiv ist. Öffne dort das Panel. Für die Anzeige in Desktop verbinde Home Assistant unter <strong>Einstellungen → Verbindungen</strong>.'
    },
    hueTarget:'Wähle <strong>Philips Hue</strong>. Wähle deine Bridge und drücke beim ersten Verbinden ihre Taste.',
@@ -79,10 +82,11 @@ globalThis.StudioQuickStart=(()=>{
    firmware:['Abre el asistente USB','Ve a <strong>Paneles → Añadir panel → Instalar por USB…</strong>. Se abre el asistente <strong>Instalar Button+ Studio por USB</strong>.'],
    controller:'Elige <strong>{controller}</strong>. Sigue los pasos para conectar si es necesario.',
    install:['Instala Button+ Studio','Pulsa <strong>Conectar y comprobar el panel</strong>. Mantén seleccionado el firmware incluido. Introduce los datos del Wi-Fi de 2,4 GHz de la red de tu controlador. Deja activada la vinculación. Pulsa <strong>Cargar firmware en el panel Button+</strong>, confirma y deja el USB conectado hasta que termine el asistente.'],
+   homeyTitle:'Añade el panel como dispositivo en Homey',
    finishTitle:'Abre tu panel',
    finish:{
     desktop:'Si se solicita, elige tu localidad o continúa sin información meteorológica. Cuando se active el diseño inicial, abre el panel en <strong>Paneles</strong>.',
-    homey:'Si Desktop pide añadir el panel, ve a <strong>Dispositivos → Nuevo dispositivo → Button+ Studio</strong> en Homey y elige el panel con <strong>Button+ Studio Desktop</strong> en el nombre. Abre el panel cuando se active el diseño inicial.',
+    homey:'Tras la instalación por USB, abre <strong>Dispositivos → Nuevo dispositivo → Button+ Studio → Button+ panel</strong>. Selecciona <strong>Button+ [ID del panel] · Button+ Studio Desktop</strong> en 110 segundos. Homey conecta el panel e instala automáticamente el diseño inicial.',
     ha:'Deja abierta la barra lateral de Button+ Studio hasta que se active el diseño inicial. Abre el panel allí. Para verlo en Desktop, conecta Home Assistant en <strong>Configuración → Conexiones</strong>.'
    },
    hueTarget:'Elige <strong>Philips Hue</strong>. Selecciona tu Bridge y pulsa su botón la primera vez.',
@@ -98,28 +102,28 @@ globalThis.StudioQuickStart=(()=>{
   nl:{
    open:'Open Button+ Studio Desktop', close:'Sluiten',
    paste:'USB-installatielink plakken…', linkLabel:'USB-installatielink',
-   homey:'Start de eerste USB-installatie voor deze Homey.',
+   homey:'Start de eerste USB-installatie voor deze Homey. Voeg daarna het paneel als apparaat toe in Homey.',
    ha:'Start de eerste USB-installatie voor deze Home Assistant.',
    hint:'Opent Desktop niet? Kopieer de link en kies in de USB-wizard van Desktop ‘USB-installatielink plakken…’. De link is vijf minuten geldig.',
   },
   en:{
    open:'Open Button+ Studio Desktop', close:'Close',
    paste:'Paste USB installation link…', linkLabel:'USB installation link',
-   homey:'Start the first USB installation for this Homey.',
+   homey:'Start the first USB installation for this Homey. Then add the panel as a device in Homey.',
    ha:'Start the first USB installation for this Home Assistant.',
    hint:'If Desktop does not open, copy the link and choose “Paste USB installation link…” in the Desktop USB wizard. The link is valid for five minutes.',
   },
   de:{
    open:'Button+ Studio Desktop öffnen', close:'Schließen',
    paste:'USB-Installationslink einfügen…', linkLabel:'USB-Installationslink',
-   homey:'Starte die erste USB-Installation für diesen Homey.',
+   homey:'Starte die erste USB-Installation für diesen Homey. Füge das Panel danach als Gerät in Homey hinzu.',
    ha:'Starte die erste USB-Installation für diese Home-Assistant-Instanz.',
    hint:'Falls Desktop sich nicht öffnet, kopiere den Link und wähle im Desktop-USB-Assistenten „USB-Installationslink einfügen…“. Der Link ist fünf Minuten gültig.',
   },
   es:{
    open:'Abrir Button+ Studio Desktop', close:'Cerrar',
    paste:'Pegar enlace de instalación USB…', linkLabel:'Enlace de instalación USB',
-   homey:'Inicia la primera instalación por USB para este Homey.',
+   homey:'Inicia la primera instalación por USB para este Homey. Después, añade el panel como dispositivo en Homey.',
    ha:'Inicia la primera instalación por USB para esta instancia de Home Assistant.',
    hint:'Si Desktop no se abre, copia el enlace y elige «Pegar enlace de instalación USB…» en el asistente USB de Desktop. El enlace es válido durante cinco minutos.',
   },
@@ -234,7 +238,7 @@ globalThis.StudioQuickStart=(()=>{
     ${step(d.connect,'','<div class="quick-start-art quick-start-usb" aria-hidden="true"><span class="quick-start-computer"></span><span class="quick-start-cable">USB-C</span><span class="quick-start-device">Button+</span></div>')}
     ${step(wizard,desktop?`<p>${controller}</p>`:controllerUsb)}
     ${step(d.install)}
-    ${step(hue?d.hue:[d.finishTitle,d.finish[edition]])}
+    ${step(hue?d.hue:[edition==='homey'?d.homeyTitle:d.finishTitle,d.finish[edition]])}
    </ol>
   </article>`;
  }

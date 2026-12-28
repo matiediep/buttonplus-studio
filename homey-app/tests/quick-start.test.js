@@ -129,7 +129,13 @@ test('Quick Start keeps the four installation steps and the links for the curren
    const order=[backup,bundled,upload].map(label=>steps[2].indexOf(label));
    assert(order[0]>=0&&order[0]<order[1]&&order[1]<order[2]);
   }
-  assert(homey.split('<li>')[4].includes(device));
+  for(const html of [homey,guide.view('desktop',language,'homey')]){
+   const step=html.split('<li>')[4];
+   assert(step.includes(device));
+   assert.match(step,/<h3>[^<]*Homey[^<]*<\/h3>/);
+   assert.match(step,/110.*Button\+ Studio Desktop|Button\+ Studio Desktop.*110/);
+  }
+  for(const html of [desktop,assistant,assistantFromDesktop,hue])assert(!html.includes(device));
   assert(hue.split('<li>')[2].includes(bridgeButton));
   for(const native of [homey,assistant]){
    assert(native.includes(`href="${releaseUrl}"`));

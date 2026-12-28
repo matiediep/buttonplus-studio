@@ -81,7 +81,7 @@ test('USB setup runs after flash verification and reset, and errors retain flash
    usbPrepare:async()=>({id:'job',mac,mode,version:'0.3.214',forced:true,firstStudioInstall}),
    usbAuthorize:async()=>({files:[{address:0xa000,data:new Uint8Array(0x1000),md5:'md5'}],protectedRegions:[]}),
    usbFinish:async()=>steps.push('verified'),
-   usbPair:async (details,target)=>{assert.equal(target,expectedTarget);assert.deepEqual(details,{address:'192.168.10.8',mac,code:'ABCD1',unpaired:true});steps.push('pair');return target==='homey'?{confirmationRequired:true}:{starterPlaced:true};},
+   usbPair:async (details,target)=>{assert.equal(target,expectedTarget);assert.deepEqual(details,{address:'192.168.10.8',mac,code:'ABCD1',unpaired:true});steps.push('pair');return target==='homey'?{confirmationRequired:true,id:'a63fe4'}:{starterPlaced:true};},
   }
  });
  await session.connect({force:true});
@@ -124,7 +124,7 @@ test('USB setup runs after flash verification and reset, and errors retain flash
  await session.connect({force:true});
  assert.equal((await session.install({setup:homeySetup})).success,true);
  assert.deepEqual(steps,['write','verified','reset','close','setup','pair']);
- assert.match(messages.at(-1),/In Homey, open Devices/);
+ assert.match(messages.at(-1),/Add a device in Homey via Devices → New device → Button\+ Studio.*Button\+ a63fe4 · Button\+ Studio Desktop.*110 seconds/);
  assert.doesNotMatch(messages.at(-1),/Installation successful|Starter design installed/);
  for(expectedTarget of ['hue','home-assistant','desktop']){
   await session.connect({force:true});
