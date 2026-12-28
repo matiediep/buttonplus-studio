@@ -29,6 +29,8 @@ for(const edition of editions){
   vm.runInContext(readFileSync(file('panel-workspace-ui'),'utf8'),ui);
   vm.runInContext(readFileSync(file('preview-actions'),'utf8'),ui);
   vm.runInContext(readFileSync(file('button-module-ui'),'utf8'),ui);
+  const buttonFields=readFileSync(file('button-layout-ui'),'utf8');
+  vm.runInContext(buttonFields.slice(buttonFields.indexOf('function emojiFieldButton('),buttonFields.indexOf('function fixedButtonFaceFields(')),ui);
   const palette=readFileSync(file('palette-ui'),'utf8');
   vm.runInContext(palette.slice(palette.indexOf('function palettePickerField('),palette.indexOf('function paletteSelect(')),ui);
   ui.newStudioUuid=require('node:crypto').randomUUID;

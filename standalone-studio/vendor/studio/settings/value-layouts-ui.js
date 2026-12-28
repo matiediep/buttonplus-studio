@@ -120,7 +120,7 @@ function statusFields(status){
   ${mode==='icons'?'':`<label class="toggleline"><input type="checkbox" data-status-icons ${withIcons?'checked':''}>${studioT('Icoon naast de tekst')}</label>`}
   ${icons||mode==='custom'?`<div class="status-choices">${rows.map(row=>`<fieldset class="field">
    <legend>${esc(row.label)}</legend>
-   ${mode==='custom'?`<input type="text" maxlength="48" required data-status-text="${row.value}" aria-label="${esc(studioT('Tekst')+' · '+row.label)}" value="${esc(row.text)}">`:''}
+   ${mode==='custom'?`<div class="emoji-field"><input type="text" maxlength="48" required data-status-text="${row.value}" aria-label="${esc(studioT('Tekst')+' · '+row.label)}" value="${esc(row.text)}">${emojiFieldButton()}</div>`:''}
    ${icons?`<button type="button" aria-haspopup="dialog" data-status-icon="${row.value}">${iconImage(row.icon,row.color)} ${studioT('Icoon wijzigen')}</button>`:''}
   </fieldset>`).join('')}</div>`:''}
   <p class="error" data-status-error role="alert" hidden>${studioT('Vul voor beide standen een geldige tekst in (maximaal 48 bytes per tekst).')}</p>`;

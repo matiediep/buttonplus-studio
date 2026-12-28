@@ -565,7 +565,7 @@ function showDefaultButtonTab(tab){
 
 /** Use the same validated page title in both settings views. */
 function panelPageNameField(pg){
- return `<label class="field"><span>${studioT('Paginanaam')}</span><input data-compose-title maxlength="80" required value="${esc(pg.name)}"></label>`;
+ return panelCaptionField('Paginanaam',`<input data-compose-title maxlength="80" required value="${esc(pg.name)}">`);
 }
 
 // Keep the existing confirmation and removal rules in both locations.
@@ -630,9 +630,9 @@ function sheetAppearanceFields(p,pg){
   <button type="button" class="icon-value-picker" data-action="compose-sheet-icon" aria-haspopup="dialog">
   ${iconImage(face.icon,face.color)} ${studioT('Icoon wijzigen')}</button>
   ${style?.icon?panelCommand('sheet-reset',studioT('Standaardicoon herstellen')):''}</div></div>`;
- const label=`<label class="field"><span>${studioT('Label')}</span>
+ const label=`<div class="emoji-field"><label class="field"><span>${studioT('Label')}</span>
   <input data-sheet-label value="${esc(style?.label||'')}" placeholder="${sheetPosition(sheets,pg)}">
-  <small>${studioT('Laat leeg om het paginanummer te tonen.')}</small></label>`;
+  <small>${studioT('Laat leeg om het paginanummer te tonen.')}</small></label>${emojiFieldButton()}</div>`;
  const fields=label+icon+
   paletteColorField(studioT('Icoonkleur'),'data-sheet-color="colorId"',style?.colorId,studioT('Standaard'),'#91BAFF')+
   paletteColorField(studioT('Tekstkleur'),'data-sheet-color="labelColorId"',style?.labelColorId,studioT('Standaard'),
@@ -1971,8 +1971,8 @@ function namePanelPage(p,pg,operation){
  const origin=page(),button=DevicePages.navigationKeys(p)[panelDesign.slot];
  const title=studioT(rename?'Naam wijzigen':link?'Nieuwe pagina koppelen':'Lege pagina');
  const name=rename?pg.name:'';
- modal(title,p.name,`<form id="compose-name"><label class="field"><span>${studioT('Paginanaam')}</span>
-  <input name="name" maxlength="80" required value="${esc(name)}"></label>
+ modal(title,p.name,`<form id="compose-name">
+  ${panelCaptionField('Paginanaam',`<input name="name" maxlength="80" required value="${esc(name)}">`)}
   </form>`,
   `<button data-action="close">${studioT('Annuleren')}</button><button type="submit" form="compose-name" class="primary">${studioT('Opslaan')}</button>`);
  const form=$('#compose-name');

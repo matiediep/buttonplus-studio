@@ -45,7 +45,8 @@ function incidentTopicFields(topic,brokers){
  const valueMode=topic.mode==='value';
  const select=(name,choices,selected)=>`<select name="${name}">${choices.map(([id,label])=>
   `<option value="${id}" ${id===selected?'selected':''}>${studioT(label)}</option>`).join('')}</select>`;
- const input=(key,label,max,required=false)=>pageTemplateField(label,
+ const input=(key,label,max,required=false)=>
+  (['name','detail'].includes(key)?panelCaptionField:pageTemplateField)(label,
   `<input name="${key}" value="${esc(topic[key]||'')}" maxlength="${max}" ${required?'required':''}>`);
  const offer=brokers.some(broker=>broker.id===topic.broker)||!topic.broker?brokers:
   [...brokers,{id:topic.broker,name:topic.broker}];
@@ -123,7 +124,7 @@ function openIncidentSources(id){
  const topics=existing?.topics||(existing?[{...existing,id:'legacy',mode:'snapshot'}]:[newTopic()]);
  modal(studioT('MQTT-storingsgroep'),studioT('Storingsmeldingen'),`
   <form id="incident-source-form">
-   ${pageTemplateField('Groepsnaam',`<input name="group-name" required maxlength="80" value="${esc(existing?.name||'')}">`)}
+   ${panelCaptionField('Groepsnaam',`<input name="group-name" required maxlength="80" value="${esc(existing?.name||'')}">`)}
    <div data-incident-topics>${topics.map(topic=>incidentTopicFields(topic,brokers)).join('')}</div>
    <button type="button" data-incident-topic-add>${studioT('Topic toevoegen')}</button>
    <p role="alert"></p>

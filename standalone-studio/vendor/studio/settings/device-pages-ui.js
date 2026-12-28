@@ -18,6 +18,11 @@ function templateSourceOptions(items,current,empty){
 function pageTemplateField(name,control){
  return `<label class="field"><span>${esc(studioT(name))}</span>${control}</label>`;
 }
+// Only human-readable captions offer emoji, never identifiers or source values.
+function panelCaptionField(name,control){
+ return `<div class="emoji-field">${pageTemplateField(name,control)}${emojiFieldButton()}</div>`;
+}
+
 /** Split creation choices without filtering existing designs or changing their stored kind. */
 function belongsToPageRoute(kind,readyMade){
  const custom=kind==='fixed'||kind==='switch';
@@ -1327,7 +1332,7 @@ function bindSolarTemplate(form,item,refresh){
   node.className='row energy-solar-source';
   node.dataset.solarPower=installation.power||'';
   node.innerHTML=`
-   ${pageTemplateField('Naam',`<input name="solar-name" data-solar-name maxlength="60" value="${esc(installation.name||'')}">`)}
+   ${panelCaptionField('Naam',`<input name="solar-name" data-solar-name maxlength="60" value="${esc(installation.name||'')}">`)}
    ${pageTemplateField('Opwek nu',`<select name="solar-power" data-solar-power>${templateSourceOptions(energySourceChoices(power,installation.power),installation.power,'Kies het actuele vermogen van je zonnepanelen')}</select>`)}
    ${pageTemplateField('Opwek vandaag',`<select name="solar-today" data-solar-today>${templateSourceOptions(energySourceChoices(today,installation.today),installation.today)}</select>`)}
    <button type="button" class="danger" data-solar-remove aria-label="${esc(studioT('Verwijderen'))}">${studioTrashIcon()}</button>`;
@@ -1797,7 +1802,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  const fields=host?{[item.kind]:sources[item.kind]()}:{
   fixed:fixedPageBuilder(item),
   switch:fixedPageBuilder(existing?.kind==='switch'?existing:{},existing?.kind==='switch'?existing.modules.length:panel()?.count??3,true),
-  pin:pageTemplateField('Schermtekst',`<input name="pin-instruction" maxlength="80"
+  pin:panelCaptionField('Schermtekst',`<input name="pin-instruction" maxlength="80"
    value="${esc(item.pinInstruction||'')}" placeholder="${esc(studioT('Voer je pincode in'))}">`)+
    pageTemplateField('Foute pogingen vóór blokkade',`<input type="number" min="1" max="255" step="1" name="pin-attempts"
     value="${esc(item.pinAttempts??DevicePages.pinLockoutDefaults.attempts)}">`)+
@@ -1814,7 +1819,7 @@ function mountTemplateForm(id,{focusPrices=false,readyMade=false,wastePage,choic
  const body=`<form id="${host?'compose-source-form':'page-template-form'}" novalidate>
   ${usage?`<p>${esc(usage)}</p>`:''}
   <div class="template-identity" ${host?'hidden':''}><div>
-   ${pageTemplateField('Naam',`<input name="name" maxlength="${DevicePages.templateNameMax}" required value="${esc(item.name)}">`)}
+   ${panelCaptionField('Naam',`<input name="name" maxlength="${DevicePages.templateNameMax}" required value="${esc(item.name)}">`)}
    <p class="field-error" id="page-template-name-error" hidden>${esc(studioT('Geef je ontwerp een naam.'))}</p>
   </div>
   ${pageTemplateField('Paginatype',`<select name="kind" ${existing||readyMade?'disabled':''}>${kinds}</select>`)}
@@ -2462,14 +2467,15 @@ function openPlacePageTemplate({templateId,existing,shortcutSource,choiceCatalog
  }
  if(!awaitingChoices)loadChoices();
  const brokerOptions=(configuration.brokers||[]).filter(item=>item.enabled&&!item.protected).map(item=>({id:item.brokerid,name:item.name||item.brokerid}));
- const field=(title,name,value,required=false)=>pageTemplateField(title,`<input name="${name}" value="${esc(value||'')}" ${required?'required':''}>`);
+ const field=(title,name,value,required=false)=>
+  (['device-name','group-name'].includes(name)?panelCaptionField:pageTemplateField)(title,`<input name="${name}" value="${esc(value||'')}" ${required?'required':''}>`);
  const headerActions=existing&&!modulePageKinds.includes(model.kind)?`<button type="button" class="small primary" data-device-page-template>${studioT('Sjablooninstellingen bewerken')}</button>`:'';
  const stale=()=>panel()!==target||host&&(adding?panelDesign.draft!==draft:page()!==existing);
  const formId=host?'compose-device-form':'place-page-template';
  const body=`<form id="${formId}">
   ${host?'':`<p class="page-device-intro">${studioT('Voeg hier jouw apparaten toe aan het sjabloon.')}</p>`}
   <div class="page-device-settings" ${host&&(cover||lamp||media||heat)&&!adding?'hidden':''}>
-   ${pageTemplateField('Paginanaam',`<input name="name" maxlength="80" value="${esc(existing?.name||'')}">`)}
+   ${panelCaptionField('Paginanaam',`<input name="name" maxlength="80" value="${esc(existing?.name||'')}">`)}
    ${host?'':returnPageField(destinations,existing,defaultReturnId)}
   </div>
   ${host?'':`<p class="page-device-intro">${studioT(grouping?'Sleep tussen de blokken om te ordenen. Sleep op een blok om te groeperen.':'Sleep om de volgorde te wijzigen')}</p>`}

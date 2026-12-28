@@ -258,8 +258,8 @@ function buttonMeasurementLayout(module,side) {
 
 function measurementLayoutSections(module,side,value) {
  const hasLabel=buttonMeasurementLayout(module,side)==='value-with-label';
- const topLabel=hasLabel?`<label class="field"><span>${studioT('Label')}</span>
-  <textarea rows="2" data-measure-style="topLabel" maxlength="24">${esc(ButtonFaces.topLabel(module,side))}</textarea></label>`:'';
+ const topLabel=hasLabel?`<div class="emoji-field"><label class="field"><span>${studioT('Label')}</span>
+  <textarea rows="2" data-measure-style="topLabel" maxlength="24">${esc(ButtonFaces.topLabel(module,side))}</textarea></label>${emojiFieldButton()}</div>`:'';
  const labelStyle=hasLabel?`<h4>${studioT('Label')}</h4>`+
   textFontFields({size:value.labelSize??18,fontFamily:value.labelFontFamily},50,
    'data-measure-style="labelSize"','data-measure-style="labelFontFamily"')+textFitFields(value,'measure','labelFit'):'';
