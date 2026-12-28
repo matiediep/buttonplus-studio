@@ -49,7 +49,7 @@ test('native pairing headings, loading and selection controls resolve in Dutch, 
  }
 });
 
-test('Desktop handover waits for selection while verified USB registers the device automatically',async t=>{
+test('Desktop handover waits for selection while verified USB registers the device automatically',async()=>{
  const Module=require('node:module');
  const original=Module._load;
  const address='192.0.2.21',mac='aa:bb:cc:12:34:56',id='123456';
@@ -126,30 +126,18 @@ test('Desktop handover waits for selection while verified USB registers the devi
   driver.manifest={id:'panel_hardware'};
   driver.homey.manifest={id:'nl.tielemanbeheer.buttonplus.studio'};
   const base='/manager/drivers/pairsession';
-  let denied=false,issued=0;
-  const server=require('node:http').createServer(async(req,res)=>{
-   const path=req.url.slice(4);
-   assert.equal(req.headers.authorization,'Bearer fixture');
-   sessions.push(req.method==='DELETE'?'delete '+path:path);
-   if(req.method==='DELETE'){res.writeHead(204).end();return;}
-   let raw='';
-   for await(const chunk of req)raw+=chunk;
-   const body=JSON.parse(raw);
-   if(path===base){
-    assert.deepEqual(body,{type:'pair',driverId:'homey:app:nl.tielemanbeheer.buttonplus.studio:panel_hardware'});
-    if(denied){res.writeHead(403).end(JSON.stringify({message:'Missing Scopes'}));return;}
-    res.end(JSON.stringify({id:'usb'}));return;
-   }
-   assert.equal(body.settings.mac,mac);
-   assert.equal(body.data.id,id);
-   assert(!raw.includes('ABCDE'));
-   res.end('{}');
-  });
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  t.after(()=>server.close());
   driver.homey.api={
-   getLocalUrl:async()=>`http://127.0.0.1:${server.address().port}`,
-   getOwnerApiToken:async()=>{issued++;return 'fixture';},
+   async post(path,body){
+    sessions.push(path);
+    if(path===base){
+     assert.deepEqual(body,{type:'pair',driverId:'homey:app:nl.tielemanbeheer.buttonplus.studio:panel_hardware'});
+     return {id:'usb'};
+    }
+    assert.equal(body.settings.mac,mac);
+    assert.equal(body.data.id,id);
+    assert(!JSON.stringify(body).includes('ABCDE'));
+   },
+   async delete(path){sessions.push('delete '+path);},
   };
   const usb={...request,route:'/studio/panel/install-from-usb',payload:{address,mac,code:'ABCDE',unpaired:true}};
   await assert.rejects(bridge.request({...usb,payload:{...usb.payload,mac:'00:11:22:12:34:56'}}),/niet klaar/);
@@ -157,13 +145,6 @@ test('Desktop handover waits for selection while verified USB registers the devi
   assert.deepEqual(await bridge.request(usb),{id});
   assert.deepEqual(sessions,[base,base+'/usb/device','delete '+base+'/usb']);
   assert.equal(driver.desktopOffers.has(id),false);
-  assert.equal(issued,1);
-  denied=true;
-  assert.deepEqual(await bridge.request(usb),{id,confirmationRequired:true});
-  assert.equal(driver.desktopOffers.get(id).verifiedUnpairedUsb,true);
-  assert.equal((await driver.acceptDesktopPanel(id)).data.id,id);
-  assert.deepEqual(sessions.splice(3),[base]);
-  denied=false;
   driver.homey.app.runtime.pairPanel=async()=>{throw new Error('pairing failed');};
   await assert.rejects(bridge.request(usb),/pairing failed/);
   assert.deepEqual(sessions.slice(3),[base,'delete '+base+'/usb']);

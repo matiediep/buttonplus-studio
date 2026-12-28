@@ -112,13 +112,7 @@ class StudioDriver extends Driver {
     const base='/manager/drivers/pairsession';
     const driverUri='homey:app:'+this.homey.manifest.id;
     const driver=this.homey.platformVersion===1?{driverUri,driverId:this.manifest.id}:{driverId:driverUri+':'+this.manifest.id};
-    let session;
-    try{session=await call('post',base,{type:'pair',...driver});}
-    catch(error){
-      // No panel code has been consumed. Offer it through Homey's normal pairing UI.
-      if(error.statusCode===403&&/^missing scopes$/i.test(error.message))return null;
-      throw error;
-    }
+    const session=await call('post',base,{type:'pair',...driver});
     if(!session?.id)throw new Error('Homey kon geen koppelsessie starten.');
     const path=base+'/'+encodeURIComponent(session.id);
     try{
@@ -196,10 +190,7 @@ class StudioDriver extends Driver {
       if(previous?.claiming||this.#usbRegistrations.has(id))throw new Error('Homey voegt dit paneel al toe.');
       offers.delete(id);
       this.#usbRegistrations.add(id);
-      try{
-        const registered=await this.#registerUsbPanel(address,mac,id,normalized);
-        if(registered)return registered;
-      }
+      try{return await this.#registerUsbPanel(address,mac,id,normalized);}
       finally{this.#usbRegistrations.delete(id);}
     }
     for(const [key,value] of offers)if(value.expires<=Date.now())offers.delete(key);
