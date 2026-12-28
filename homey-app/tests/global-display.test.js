@@ -146,19 +146,20 @@ test('a Homey variable publishes its initial value and live updates to a button 
  s.modules=[{id:'reading',name:'Logic',actions:['none','none'],measurements:[{source,decimals:0,unit:'W'},null]}];
  const native=await compileDesign(s,'panel',{info:{connectors:[{id:1,type:1}]}});
  const variable=Object.assign(new EventEmitter(),{type:'number',value:30,async connect(){},async disconnect(){}});
- const app={api:{logic:{getVariable:async()=>variable}},studio:{canUpload:()=>true},
+ const logic=Object.assign(new EventEmitter(),{async connect(){},async disconnect(){},getVariable:async()=>variable});
+ const app={api:{logic},studio:{canUpload:()=>true},
   runtime:{native:{value:async(_panel,_id,text)=>sent.push(text)}}};
  const panel={homey:{app,settings:{get:()=>({panel:{native}})}},getData:()=>({id:'panel'}),
   nativeDesignReady:true,error:error=>assert.fail(error.message)};
  const bindings=new Bindings(panel);
  await bindings.start();
  assert.deepEqual(sent,['30 W']);
- variable.value=42;
- variable.emit('update');
+ logic.emit('variable.update',{id:'other',type:'number',value:99});
+ logic.emit('variable.update',{id:'volume-reference',type:'number',value:42});
  await bindings.queue;
  assert.deepEqual(sent,['30 W','42 W']);
  await bindings.stop();
- assert.equal(variable.listenerCount('update'),0);
+ assert.equal(logic.listenerCount('variable.update'),0);
 });
 
 test('exceptions split one shared item across allowed pages and removing the last exception restores page zero',()=>{
@@ -228,4 +229,32 @@ test('panel compilation blanks the deleted display including shared fields and k
  panel.pages[1].screen=null;
  s.screens=[];
  assert.equal((await compileDesign(s,'panel',hardware)).pageCount,2);
+});
+
+test('two panels share Logic events and a slow read cannot undo a live LED change',async()=>{
+ const {EventEmitter}=require('node:events');
+ const Bindings=require('../lib/StudioBindings');
+ let closes=0;
+ const logic=Object.assign(new EventEmitter(),{
+  async connect(){},async disconnect(){closes++;},
+  async getVariable(){return {type:'number',value:1};}
+ });
+ const source=D.VARIABLE_SOURCE_ID+'|led';
+ const panels=[1,2].map(()=>new Bindings({homey:{app:{api:{logic}}}}));
+ for(const b of panels)b.enqueueSource=()=>{};
+ await Promise.all(panels.map(b=>b.bindVariable(source,'led',0)));
+ assert.equal(logic.listenerCount('variable.update'),1);
+ await panels[0].stop();
+ assert.equal(closes,0);
+ logic.emit('variable.update',{id:'led',type:'number',value:0});
+ assert.equal(panels[1].values.get(source).value,0);
+ logic.emit('variable.delete',{id:'led'});
+ assert.equal(panels[1].values.get(source).value,undefined);
+ await panels[1].stop();
+ assert.equal(closes,1);
+ assert.equal(logic.listenerCount('variable.delete'),0);
+ logic.getVariable=async()=>{logic.emit('variable.update',{id:'led',type:'number',value:3});return {type:'number',value:1};};
+ await panels[0].bindVariable(source,'led',panels[0].generation);
+ assert.equal(panels[0].values.get(source).value,3);
+ await panels[0].stop();
 });
