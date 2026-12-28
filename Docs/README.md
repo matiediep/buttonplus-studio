@@ -620,6 +620,8 @@ revisiecontrole en paneelbevestiging.
 
 ## Afvalbeheer
 
+In de iconenbibliotheek staan onder **Deuren en ramen** de iconen **Inrijpoort open** en **Inrijpoort dicht**. Kies groen voor open en koraalrood voor dicht, of gebruik de witte varianten met een eigen paletkleur. Elke gebruikte variant neemt één SVG-plaats in vanaf paneelfirmware 0.3.125.
+
 De standaardiconen van de kant-en-klare modules kun je opnieuw kiezen in de iconenbibliotheek. In de categorie **Afvalbeheer** staan het titelicoon en de zeven afvalsymbolen. Bij gebruik in de afvalregels kosten die zeven symbolen geen extra SVG-plaatsen op het paneel.
 
 Kies bij **Pagina toevoegen → Kant-en-klare module toevoegen** de optie **Afvalbeheer**, selecteer één actieve

@@ -3324,6 +3324,30 @@ const StudioMessages = {
     "Tür",
     "Puerta"
   ],
+  "Inrijpoort open": [
+    "Driveway gate open",
+    "Portail ouvert",
+    "Einfahrtstor offen",
+    "Portón abierto"
+  ],
+  "Inrijpoort dicht": [
+    "Driveway gate closed",
+    "Portail fermé",
+    "Einfahrtstor geschlossen",
+    "Portón cerrado"
+  ],
+  "Inrijpoort open (wit)": [
+    "Driveway gate open (white)",
+    "Portail ouvert (blanc)",
+    "Einfahrtstor offen (weiß)",
+    "Portón abierto (blanco)"
+  ],
+  "Inrijpoort dicht (wit)": [
+    "Driveway gate closed (white)",
+    "Portail fermé (blanc)",
+    "Einfahrtstor geschlossen (weiß)",
+    "Portón cerrado (blanco)"
+  ],
   "Deur dicht": [
     "Door closed",
     "Porte fermée",
