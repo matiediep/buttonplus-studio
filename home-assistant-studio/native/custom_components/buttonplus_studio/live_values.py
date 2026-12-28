@@ -14,7 +14,7 @@ from .media_groups import group_numbers
 from .mqtt_sources import source_config as mqtt_source
 from .transport import VALUE_BATCH_BUILD
 from .value_delivery import FULL_UTF8_BUILD, deliver_values, legacy_text
-from .values import (BATTERY_SOURCES, CLOCK_SOURCES, ENERGY_FORMATS, binding_value,
+from .values import (dynamic_key, BATTERY_SOURCES, CLOCK_SOURCES, ENERGY_FORMATS, binding_value,
                      cover_state_reading, cover_state_source, derived_sources,
                      energy_flow_reading, energy_flow_source, is_audio_label, number,
                      solar_reading, solar_source, wire_text)
@@ -77,6 +77,43 @@ class LiveValues:
         self.initial_value_task = None
         self.pending_panel_weather = set()
         self.indexes = {}
+
+    def remember(self, row, source, reading):
+        """Keep distinct source values in this controller's store, never in the design."""
+        style = row.get("dynamic")
+        if not style or not (style.get("selector") or style.get("remember")) or len(source) > 2048:
+            return
+        value = dynamic_key(reading.get("value"))
+        if not value:
+            return
+        records = self.studio.data.setdefault("recentValues", [])
+        record = next((entry for entry in records if entry["source"] == source), None)
+        if record and record["values"][0] == value:
+            return
+        if record:
+            records.remove(record)
+        previous = record["values"] if record else []
+        records.insert(0, {"source": source, "values": [value] + [v for v in previous if v != value][:15]})
+        del records[64:]
+        if not getattr(self, "_recent_pending", False):
+            self._recent_pending = True
+            self.studio.spawn(self._save_recent())
+
+    async def _save_recent(self):
+        """Coalesce bursts of changes without delaying live panel updates."""
+        await asyncio.sleep(5)
+        self._recent_pending = False
+        await self.studio.save()
+
+    async def recent(self, body):
+        """Return or forget the current installation's history for one source."""
+        records = self.studio.data.get("recentValues", [])
+        record = next((r for r in records if r["source"] == body.get("source")), None)
+        if record and body.get("clear") is True:
+            records.remove(record)
+            await self.studio.save()
+            record = None
+        return {"values": record["values"] if record else []}
 
     def invalidate(self, panel, field=None, *, clear_history=False):
         """Forget acknowledgements that no longer describe the panel's display."""
@@ -470,6 +507,7 @@ class LiveValues:
                     return False
                 source, reference = self.studio.binding_sources(row)
                 limit = 192 if row.get("dayBars") or can_scroll and is_audio_label(row) else 48
+                self.remember(row, source, readings.get(source, {}))
                 value = binding_value(row, readings.get(source, {}), readings.get(reference, {}),
                                       list(history.get(source, ())), language, limit, date_time)
                 if row.get("carLabel") and source.startswith("studio-car|choice:"):

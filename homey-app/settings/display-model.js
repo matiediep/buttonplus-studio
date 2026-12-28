@@ -220,7 +220,8 @@
   }
   function editScreen(state, screen) {
     return {...screen, elements: elements(state, screen, true).map(e => normalize({
-      ...e, ...(e.hiddenOnScreens ? {hiddenOnScreens: [...e.hiddenOnScreens]} : {}),
+      ...e, ...(e.dynamicStyle ? {dynamicStyle:structuredClone(e.dynamicStyle)} : {}),
+      ...(e.hiddenOnScreens ? {hiddenOnScreens: [...e.hiddenOnScreens]} : {}),
     }))};
   }
   function setHiddenOn(e, screenId, hidden) {

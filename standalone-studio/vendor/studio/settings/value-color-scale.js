@@ -63,5 +63,48 @@
   return '#'+rgb.join('');
  }
 
- return {min,max,maxPoints,maxMatches,check,sorted,colorAt,isColor};
+
+ /** Normalize real readings and exact keys before rounding or localization. */
+ function sourceKey(value){
+  if(typeof value==='boolean')return value?'on':'off';
+  if(typeof value!=='string'&&!Number.isFinite(value))return '';
+  return String(value).normalize('NFC').trim();
+ }
+
+ /** Match the greatest inclusive lower bound or one exact raw source value. */
+ function matchRule(style,value){
+  const key=sourceKey(value);
+  if(!key)return -1;
+  if(style.mode==='exact')return style.rules.findIndex(rule=>rule.value===key);
+  const number=Number(key.replace(',','.'));
+  if(!Number.isFinite(number))return -1;
+  let index=-1;
+  style.rules.forEach((rule,i)=>{
+   if(number>=rule.value&&(index<0||rule.value>style.rules[index].value))index=i;
+  });
+  return index;
+ }
+
+ /** Keep panel selectors independent of user labels, including identical labels. */
+ function dynamicValue(spec,value){
+  const index=matchRule(spec,value);
+  return spec.selector?String(index):spec.rules[index]?.text||null;
+ }
+
+ /** Limit stored rules to the panel's media, color and UTF-8 budgets. */
+ function checkStyle(style){
+  if(!style||!['exact','ranges'].includes(style.mode)||!['both','icon','text'].includes(style.show)||
+    !Array.isArray(style.rules)||style.rules.length>maxMatches)return 'Gebruik maximaal zestien weergaveregels.';
+  const used=new Set();
+  const valid=text=>typeof text==='string'&&!/[\x00-\x1f\x7f\uD800-\uDFFF]/u.test(text)&&new TextEncoder().encode(text).length<=48;
+  for(const rule of style.rules){
+   if(!rule||(style.mode==='exact'?(!valid(rule.value)||!rule.value||rule.value!==sourceKey(rule.value)):!Number.isFinite(rule.value))||
+    used.has(rule.value)||!valid(rule.text??'')||(rule.icon!==undefined&&typeof rule.icon!=='string')||
+    (rule.colorId!==undefined&&typeof rule.colorId!=='string')||(rule.color!==undefined&&!isColor(rule.color)))return 'Ongeldige weergaveregel.';
+   used.add(rule.value);
+  }
+  return '';
+ }
+
+ return {min,max,maxPoints,maxMatches,check,sorted,colorAt,isColor,sourceKey,matchRule,dynamicValue,checkStyle};
 });

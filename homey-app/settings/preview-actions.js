@@ -274,6 +274,10 @@ function refreshActionPreviews(result) {
   });
  });
  for (const element of displayed) {
+  if(element.dataset.dynamicField){
+   element.querySelector('.dynamic-content').innerHTML=dynamicPreview(JSON.parse(element.dataset.dynamicField),capability,false);
+   continue;
+  }
   if(element.dataset.previewTrendChart!==undefined){
    const face=element.querySelector('.rain-chart-face');
    if(face)face.innerHTML=RainChart.svg(ValueLayouts.trendSeries(capability),true);

@@ -2464,3 +2464,16 @@ dialog.weather-layout-picker {width:min(850px,94vw);max-height:88dvh}
 .button-order button:disabled{opacity:.55;cursor:default}
 .button-order button[aria-pressed=true]{border-color:#52dcb4;box-shadow:0 0 0 2px var(--green)}
 .button-order .mini-button{pointer-events:none}
+
+.dynamic-fields{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.dynamic-row,.dynamic-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dynamic-row{border-top:1px solid var(--line);padding:10px 4px}
+.dynamic-row.is-current{box-shadow:inset 3px 0 var(--green);background:#eff9f6;padding-left:9px}
+.dynamic-row .field{flex:1 1 105px;min-width:0;margin:0}
+.dynamic-row button{overflow-wrap:anywhere;max-width:100%}
+.dynamic-icon img,.dynamic-icon svg,.dynamic-sample img,.dynamic-sample svg{width:30px;height:30px}
+.dynamic-sample{background:#0b0e10;border-radius:10px;min-height:74px;padding:12px;display:grid;place-items:center}
+.dynamic-sample span{display:flex;align-items:center;gap:10px;font-size:20px;overflow-wrap:anywhere}
+.dynamic-fields [data-dyn-error]{color:#a12727}
+.dynamic-content{width:100%;height:100%;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.dynamic-content>.builtin-icon,.free-field-content>.builtin-icon{width:100%;height:100%;object-fit:contain}

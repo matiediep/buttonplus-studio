@@ -351,7 +351,7 @@ class Studio:
         """Advertise design features independently of the current draft revision."""
         return {"schema": 1, "platform": "home-assistant", "installed": VERSION,
                 "features": ["pages64", "artwork", "mqttArtwork", "buttonLabelPosition", "textFit",
-                             "statusLight", "statusValues", "sheetLight", "pinAttention", "verticalAlign", "incidentBannerOff"]}
+                             "dynamicStyle", "statusLight", "statusValues", "sheetLight", "pinAttention", "verticalAlign", "incidentBannerOff"]}
 
     def bootstrap(self):
         """Return the editor snapshot and controller capabilities."""
@@ -809,6 +809,8 @@ class Studio:
                 from .media_artwork import preview
                 return await preview(self, body)
             if route=="/studio/editor/devices": return await self.editor_sources.device_choices(body.get("kind"))
+            if route == "/studio/live/recent":
+                return await self.live_values.recent(body)
             if route=="/studio/live/values": return await self.editor_sources.live_values(body.get("sources", []))
             if route=="/ha/hardware":
                 return await self.placement.placement_inventory(body["id"], reset=body.get("resetDefault") is True)

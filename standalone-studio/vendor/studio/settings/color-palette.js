@@ -217,6 +217,8 @@ function* designFields(state) {
    for (const choice of [...media.options,media.fallback])
     if (choice && typeof choice==='object') yield [choice,'color'];
   }
+  if(Array.isArray(object.dynamicStyle?.rules))for(const rule of object.dynamicStyle.rules)
+   if(rule&&typeof rule==='object')yield [rule,'color'];
   const entries=object.colorScale?.matches ?? object.colorScale?.stops;
   if (Array.isArray(entries)) for (const entry of entries) if (entry && typeof entry==='object') yield [entry,'color'];
  }

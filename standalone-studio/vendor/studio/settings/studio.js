@@ -571,6 +571,8 @@ function elementHTML(e,index=null,handles=true,readCapability=capabilityFor){
    <div class="display-media-face" style="height:${DisplayModel.elementSize(e).height/3.2}cqw;aspect-ratio:auto">${previewMediaHTML({...media,element:e},cap,color,previewScreenValue({...e,type:'value'},cap))}</div>${resize}</div>`;
  }
  const font=DisplayModel.fontPixels(e),cap=readCapability(e);
+ if(e.dynamicStyle)return `<div class="display-element ${classes}" ${editorAttrs} data-preview-source="${esc(e.source)}"
+  data-dynamic-field="${esc(JSON.stringify(e))}" style="${style}"><div class="dynamic-content">${dynamicPreview(e,cap,false)}</div>${resize}</div>`;
  const {value,unit,text:formattedValue}=screenTextContent(e,cap);
  const scaleColor=e.type==='value' ? colorScalePreviewColor(e,value) : '';
  const firmwareText=usesPanelTextPreview(e);
@@ -1884,12 +1886,12 @@ function screenMeasurementFields(e) {
     <p class="muted">${studioT("Eigen eenheden en afronding zijn beschikbaar voor numerieke MQTT-waarden.")}</p>`;
   const sections=measurementSections(sources+unit,
    numeric?readingRoundingField(e.rounding,'data-prop="rounding"'):'',
-   mqtt?'':readingValueFormatField(e,'data-prop="valueFormat"'));
+   dynamicFields(e,capability));
   sections.push(
    ['text','Tekstopmaak',elementFontField(e)+elementUnderlineField(e)+(e.unitMode==='clock'?'':textFitFields(e,'screen'))],
    ['alignment','Tekstuitlijning',readingAlignmentField(e,'left')],
    ['icon','Icoon',valueIconFields(e,true,{screen:true})],
-   ['color','Kleur',colorScaleFields(e,capability,{includeIcon:false,screen:true})+elementUnderlineColorField(e)]
+   ['color','Kleur',(e.dynamicStyle?designColorField('Kleur','data-prop="colorId"',e):colorScaleFields(e,capability,{includeIcon:false,screen:true}))+elementUnderlineColorField(e)]
   );
   if(iconValueDrafts.has(e))sections.push(['value-media','Indeling',iconValueFields(e,capability)]);
   return sections;
@@ -2882,6 +2884,10 @@ studioPoll(()=>{
  for(const element of live) {
   const source=element.dataset.previewSource;
   if(!source.startsWith(SystemValues.id+'|'))continue;
+  if(element.dataset.dynamicField){
+   element.querySelector('.dynamic-content').innerHTML=dynamicPreview(JSON.parse(element.dataset.dynamicField),capabilityFor({source}),false);
+   continue;
+  }
   setPreviewText(element,DisplayModel.value({type:'value'},capabilityFor({source})));
  }
 },5000);

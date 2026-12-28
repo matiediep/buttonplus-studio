@@ -343,7 +343,7 @@ function freeSelectedFields(object,index) {
   ['text','Tekstopmaak',typography],
   ['alignment','Tekstuitlijning',readingAlignmentField(object,'center',field)],
   ['icon','Icoon',valueIconFields(object,true,{screen:true,target:`free-value-icon-${index}`,field})],
-  ['color','Kleur',color+colorScaleFields(object,capability,{includeIcon:false,selected:true})]
+  ['color','Kleur',color+(object.dynamicStyle?'':colorScaleFields(object,capability,{includeIcon:false,selected:true}))]
  ]:object.type==='icon'?iconObjectSections(object,field,{
   target:`layout-object-${index}`,colorKey:'color',size:layoutSizeField(object.size,160,field('size')+' data-button-icon-size')
  }):shape?[
@@ -443,7 +443,7 @@ function freeMeasurementFields(object,index,field,capability) {
  const unit=numeric?readingUnitFields(object,`data-free-unit-preset="${index}"`,field('unit')+' maxlength="16"',false):'';
  return measurementSections(valueSourceEditor(`free-value-${index}`,object.source)+unit,
   numeric?readingRoundingField(object.decimals,field('decimals')):'',
-  MqttModel.isMqtt(object.source)?'':readingValueFormatField(object,field('valueFormat')));
+  dynamicFields(object,capability));
 }
 
 // Only the separate library dialog should scroll to the selected object's fields.
@@ -848,6 +848,7 @@ function freeFieldContent(object) {
  }
 
  if (object.type==='value') {
+  if(object.dynamicStyle)return dynamicPreview(object,capabilityFor(object),true);
   const {text,color}=measurementPreview(object);
   return fittedPreview(object,text,object,color||ColorPalette.fieldColor(state,object),true);
  }

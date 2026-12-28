@@ -9,7 +9,7 @@ function valueIconFields(object,iconPosition,{screen=false,target='value-icon',f
   ${screen?picker:icon?iconTile(icon,color,target):picker}
   ${icon?`<button type="button" class="small" data-remove-value-icon="${target}">${studioT('Icoon verwijderen')}</button>`:''}
  </div>
- ${icon&&iconPosition?`<label class="field"><span>${studioT('Positie van het icoon')}</span>
+ ${(icon||object.dynamicStyle?.rules.some(rule=>rule.icon))&&iconPosition?`<label class="field"><span>${studioT('Positie van het icoon')}</span>
   <select ${field('valueIconPosition')}>
    ${actionOption('before',studioT('Links'),object.valueIconPosition||'before')}
    ${actionOption('after',studioT('Rechts'),object.valueIconPosition||'before')}
@@ -254,4 +254,166 @@ document.addEventListener('click',event=>{
   entries.splice(index,1);
   redrawColorScaleEditor(button,`[data-scale-value="${Math.min(index,entries.length-1)}"]`);
  }
+});
+
+// Only the editor holds test input and inactive mode drafts.
+const dynamicDrafts=new WeakMap();
+/** Reset a simulation when switching sources without storing input in the design. */
+function dynamicDraft(object){
+ let draft=dynamicDrafts.get(object);
+ if(!draft||draft.source!==object.source){
+  draft={source:object.source,recent:[],modes:{}};
+  dynamicDrafts.set(object,draft);
+ }
+ return draft;
+}
+
+/** List raw enum IDs and Boolean keys without mistaking labels for IDs. */
+function dynamicChoices(cap){
+ return cap?.type==='boolean'?['off','on']:(Array.isArray(cap?.values)?cap.values:[])
+  .map(entry=>ValueColorScale.sourceKey(entry?.id??entry)).filter(Boolean);
+}
+
+/** Use the same rule for test values, the canvas and refreshed device readings. */
+function dynamicFace(object,cap,button){
+ const style=object.dynamicStyle;
+ const index=ValueColorScale.matchRule(style,cap?.value);
+ const rule=style.rules[index]||{};
+ const color=ColorPalette.fieldColor(state,rule,'color',ColorPalette.fieldColor(state,object));
+ const icon=style.show==='text'?'':rule.icon||object.valueIcon;
+ const text=style.show==='icon'?'':rule.text||(button?
+  ButtonFaces.measureValue(object,cap,cap?.value,configuration?.dateTime).text:screenTextContent(object,cap).text);
+ return {text,icon,color,index};
+}
+
+/** Fit the selected reading or center a single icon in the entire field. */
+function dynamicPreview(object,cap,button){
+ const {text,icon,color}=dynamicFace(object,cap,button);
+ if(object.dynamicStyle.show==='icon')return icon?iconImage(icon,color):'';
+ return fittedPreview({...object,valueIcon:icon},text,button?object:DisplayModel.mainBox(object),color,button);
+}
+
+/** Render optional overrides beside a test input that never writes to the source. */
+function dynamicFields(object,cap){
+ const style=object.dynamicStyle;
+ const mode='<label class="field"><span>'+studioT('Opmaak')+'</span><select data-dyn="style">'+
+  actionOption('fixed',studioT('Vaste opmaak'),style?'':'fixed')+actionOption('dynamic',studioT('Dynamische opmaak'),style?'dynamic':'')+'</select></label>';
+ if(!style)return '<div data-dynamic>'+mode+'</div>';
+ const draft=dynamicDraft(object);
+ const range=style.mode==='ranges';
+ const known=dynamicChoices(cap);
+ const value=draft.test??ValueColorScale.sourceKey(cap?.value);
+ const options=list=>[...new Set(list)].map(v=>actionOption(v,v,'')).join('');
+ const active=ValueColorScale.matchRule(style,value);
+ const rows=style.rules.map((r,i)=>{
+  const color=ColorPalette.fieldColor(state,r,'color',ColorPalette.fieldColor(state,object));
+  const icon=r.icon||object.valueIcon;
+  const next=style.rules[i+1];
+  const name=!range?r.value:studioT(next?'⟦0⟧ tot ⟦1⟧':'Vanaf ⟦0⟧',{0:r.value,1:next?.value});
+  return `<div class="dynamic-row${active===i?' is-current':''}" data-dyn-row="${i}">
+   <button type="button" class="small" data-dyn="use">${esc(name)}</button>
+   ${style.show==='text'?'':`<button type="button" class="small dynamic-icon" data-dyn="icon" aria-label="${studioT('Kies een icoon')}">${icon?iconImage(icon,color):'＋'}</button>
+   ${r.icon?`<button type="button" class="small" data-dyn="unpick" aria-label="${studioT('Icoon verwijderen')}">×</button>`:''}`}
+   ${paletteColorField(studioT('Kleur'),'data-dyn="color"',r.colorId,studioT('Standaard'),color)}
+   ${style.show==='icon'?'':`<label class="field"><span>${studioT('Tekst')}</span><input data-dyn="text" maxlength="48" value="${esc(r.text||'')}" placeholder="${studioT('Bronwaarde')}"></label>`}
+   <button type="button" class="screen-trash" data-dyn="remove" aria-label="${studioT('Verwijderen')}">${studioTrashIcon()}</button>
+  </div>`;
+ }).join('');
+ const current=ValueColorScale.sourceKey(cap?.value);
+ return `<div data-dynamic class="dynamic-fields">${mode}
+  <label class="field"><span>${studioT('Toon op paneel')}</span><select data-dyn="show">${[['both','Icoon en tekst'],['icon','Alleen icoon'],['text','Alleen tekst']].map(([key,title])=>actionOption(key,studioT(title),style.show)).join('')}</select></label>
+  <label class="field"><span>${studioT('Regels voor')}</span><select data-dyn="mode">${actionOption('exact',studioT('Exacte waarden'),style.mode)}${actionOption('ranges',studioT('Bereiken'),style.mode)}</select></label>
+  <div class="dynamic-sample" data-dyn-preview aria-live="polite">${dynamicSample(object,cap,value)}</div>
+  <label class="field"><span>${studioT('Testwaarde')}</span><input data-dyn="test" maxlength="48" value="${esc(value)}"></label>
+  <div class="dynamic-actions"><button type="button" class="small" data-dyn="current">${studioT('Huidige waarde')} · ${esc(current||'—')}</button>
+  <button type="button" class="small" data-dyn="history">${studioT('Eerder ontvangen')}</button></div>
+  ${known.length||draft.loaded?`<select aria-label="${studioT('Testwaarde')}" data-dyn="choose"><option value="">${studioT('Kies een waarde')}</option>
+   ${known.length?`<optgroup label="${studioT('Bekende waarden')}">${options(known)}</optgroup>`:''}
+   ${draft.loaded?`<optgroup label="${studioT('Eerder ontvangen')}">${options(draft.recent)}</optgroup>`:''}</select>`:''}
+  ${draft.loaded?draft.recent.length?`<button type="button" class="small" data-dyn="clear">${studioT('Geschiedenis wissen')}</button>`:`<small>${studioT('Nog geen waarden ontvangen.')}</small>`:''}
+  <button type="button" class="primary" data-dyn="add">${studioT(range?'Bereik toevoegen vanaf testwaarde':'Testwaarde toevoegen')}</button>
+  <small role="status" data-dyn-error></small>${rows}
+  </div>`;
+}
+
+/** Show the selected test result without changing the live preview catalogue. */
+function dynamicSample(object,cap,key){
+ const raw=cap?.type==='number'&&key&&Number.isFinite(Number(key.replace(',','.')))?Number(key.replace(',','.')):key;
+ const value=cap?.type==='boolean'&&['on','off'].includes(raw)?raw==='on':raw;
+ const face=dynamicFace(object,{...cap,value},editor.kind==='modules');
+ return `<span style="color:${esc(face.color)}">${face.icon?iconImage(face.icon,face.color):''}${esc(face.text)}</span>`;
+}
+
+/** Keep test input and replacement labels editable without rebuilding the form. */
+function refreshDynamic(root,object){
+ const key=root.querySelector('[data-dyn="test"]').value;
+ const index=ValueColorScale.matchRule(object.dynamicStyle,key);
+ root.querySelector('[data-dyn-preview]').innerHTML=dynamicSample(object,capabilityFor(object),key);
+ root.querySelectorAll('[data-dyn-row]').forEach((row,i)=>row.classList.toggle('is-current',i===index));
+ root.querySelector('[data-dyn-error]').textContent='';
+}
+
+/** Handle free display and button fields through the same editor commands. */
+async function editDynamic(event){
+ const control=event.target.closest?.('[data-dyn]');
+ if(!control||event.type!==(control.tagName==='BUTTON'?'click':control.tagName==='SELECT'?'change':'input'))return;
+ const root=control.closest('[data-dynamic]'),object=colorScaleTarget(control);
+ if(!root||!object)return;
+ const draft=dynamicDraft(object),cap=capabilityFor(object),style=object.dynamicStyle;
+ const key=control.dataset.dyn,idx=Number(control.closest('[data-dyn-row]')?.dataset.dynRow);
+ const rule=style?.rules[idx],input=root.querySelector('[data-dyn="test"]');
+ const redraw=()=>redrawEditorAt('[data-dyn="style"]');
+ const error=message=>{root.querySelector('[data-dyn-error]').textContent=message;};
+ if(key==='style'){
+  if(control.value==='fixed'){draft.style=style;delete object.dynamicStyle;}
+  else{
+   const known=[...new Set(dynamicChoices(cap))].filter(key=>new TextEncoder().encode(key).length<=48).slice(0,ValueColorScale.maxMatches);
+   if(typeof DesignAdvice!=='undefined')DesignAdvice.adding('dynamicStyle');
+   object.dynamicStyle=draft.style||{mode:'exact',show:'both',rules:known.map(value=>({value}))};
+   if(['grid-power','local-time'].includes(object.valueFormat))delete object.valueFormat;
+  }
+ }else if(!style)return;
+ else if(key==='mode'){
+  draft.modes[style.mode]=style.rules;
+  style.mode=control.value;style.rules=draft.modes[style.mode]||[];
+ }else if(key==='show')style.show=control.value;
+ else if(key==='icon')return openIconPicker('dynamic-icon',id=>{rule.icon=id;redraw();});
+ else if(key==='unpick')delete rule.icon;
+ else if(key==='color'){if(control.value)rule.colorId=control.value;else delete rule.colorId;delete rule.color;}
+ else if(key==='remove')style.rules.splice(idx,1);
+ else if(key==='history'||key==='clear'){
+  try{
+   const result=await api('POST','/studio/live/recent',{source:object.source,clear:key==='clear'});
+   if(!root.isConnected||draft.source!==object.source)return;
+   draft.recent=result.values;draft.loaded=true;
+  }catch{return error(studioT('Geschiedenis niet beschikbaar.'));}
+ }else if(key==='add'){
+  const raw=ValueColorScale.sourceKey(input.value);
+  const value=style.mode==='ranges'?Number(raw.replace(',','.')):raw;
+  const rules=[...style.rules,{value}];
+  const issue=ValueColorScale.checkStyle({...style,rules});
+  if(!raw||issue)return error(studioT('Vul een unieke waarde in. Maximaal 16 regels en 48 UTF-8-bytes per tekst.'));
+  style.rules=style.mode==='ranges'?ValueColorScale.sorted(rules):rules;
+  draft.test=raw;
+ }else{
+  if(key==='text'){
+   rule.text=control.value;
+   refreshDynamic(root,object);
+   if(ValueColorScale.checkStyle(style))error(studioT('Ongeldige weergaveregel.'));
+   return;
+  }
+  draft.test=input.value=key==='use'?String(rule.value):key==='current'?ValueColorScale.sourceKey(cap?.value):control.value;
+  refreshDynamic(root,object);
+  return;
+ }
+ redraw();
+}
+for(const type of ['click','change','input'])document.addEventListener(type,editDynamic);
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Enter'||event.isComposing||!event.target.matches?.('[data-dyn="test"]'))return;
+ event.preventDefault();
+ event.target.closest('[data-dynamic]').querySelector('[data-dyn="add"]').click();
+});
+document.addEventListener('change',event=>{
+ if(event.target.matches?.('[data-dyn="text"]'))refreshColorScalePreview(event.target);
 });

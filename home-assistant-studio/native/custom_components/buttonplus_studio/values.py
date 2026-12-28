@@ -394,8 +394,39 @@ def is_audio_label(row):
     )
 
 
+def dynamic_key(value):
+    """Match the raw source keys used by Studio before units and rounding."""
+    if isinstance(value, bool):
+        return "on" if value else "off"
+    return icon_key(value).strip() if type(value) in (str, float, int) else ""
+
+
+def dynamic_value(spec, value):
+    """Return a selector, a replacement label, or None for ordinary formatting."""
+    key = dynamic_key(value)
+    rules = spec.get("rules", [])
+    index = -1
+    if key and spec.get("mode") == "ranges":
+        try:
+            n = float(key.replace(",", "."))
+        except ValueError:
+            n = math.nan
+        for i, rule in enumerate(rules):
+            if math.isfinite(n) and n >= rule["value"] and (index < 0 or rule["value"] > rules[index]["value"]):
+                index = i
+    elif key:
+        index = next((i for i, rule in enumerate(rules) if rule["value"] == key), -1)
+    if spec.get("selector"):
+        return str(index)
+    return (rules[index].get("text") or None) if index >= 0 else None
+
+
 def binding_value(row, capability, reference, history, language="en", max_bytes=48, date_time=None):
     value = capability.get("value")
+    if row.get("dynamic"):
+        mapped = dynamic_value(row["dynamic"], value)
+        if mapped is not None:
+            return mapped
     if not value and not row.get("raw") and is_waste_source(row.get("source")):
         return "\xa0"
     if mode := row.get("lampReading"):

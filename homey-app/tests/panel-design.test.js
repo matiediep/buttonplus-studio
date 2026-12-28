@@ -2372,6 +2372,7 @@ for(const edition of editions){
   const studio=readFileSync(file('studio'),'utf8');
   vm.runInContext(studio.slice(studio.indexOf('const readingValueFormats ='),studio.indexOf('function objectTextIconFields('))+
    studio.slice(studio.indexOf('function objectPropertyTabs('),studio.indexOf("document.addEventListener('click'",studio.indexOf('function objectPropertyTabs('))),ui);
+  vm.runInContext(readFileSync(file('value-color-scale-ui'),'utf8'),ui);
   const blank=()=>'';
   Object.assign(ui,{editor:{},valueSourceEditor:()=>'SOURCE',capabilityFor:e=>({type:e.kind||'number'}),
    MqttModel:{isMqtt:s=>s==='mqtt'},iconValueDrafts:new WeakMap(),elementFontField:blank,readingAlignmentField:blank,
@@ -2386,13 +2387,15 @@ for(const edition of editions){
    const [content,style]=html.split('data-object-group="style"');
    assert.match(content,/Waarde-instellingenSOURCE[^]*kW/);
    assert.doesNotMatch(content,/Afronding|Waardeweergave/);
-   assert.match(style,/Waardeopmaak[^]*Afronding[^]*Waardeweergave[^]*Tekstopmaak/);
+   assert.match(style,/Waardeopmaak[^]*Afronding[^]*data-dyn="style"[^]*Tekstopmaak/);
+   assert.doesNotMatch(style,/Waardeweergave/);
    assert.match(style,/Tekstopmaak[^]*Tekstuitlijning/);
    assert.match(style,mode==='screen'?/data-prop="rounding"/:/data-object-field="decimals"/);
    const mqtt=render({...value,source:'mqtt'});
    assert.match(mqtt,/Waardeopmaak[^]*Afronding/);
    assert.doesNotMatch(mqtt,/Waardeweergave/);
-   assert.doesNotMatch(render({...value,source:'mqtt',kind:'text'}),/Waardeopmaak|Waardeweergave|Afronding/);
+   assert.match(render({...value,source:'mqtt',kind:'text'}),/Waardeopmaak[^]*data-dyn="style"/);
+   assert.doesNotMatch(render({...value,source:'mqtt',kind:'text'}),/Waardeweergave|Afronding/);
   }
  });
  test(edition+' uses the display property tabs with button pixel bounds for a free default button',async()=>{

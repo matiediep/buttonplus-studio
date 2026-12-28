@@ -58,6 +58,7 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         self.assertEqual(support["schema"], 1)
         self.assertEqual(support["platform"], "home-assistant")
         self.assertIn("statusValues", support["features"])
+        self.assertIn("dynamicStyle", support["features"])
         self.assertIn("statusLight", support["features"])
         self.assertIn("sheetLight", support["features"])
         self.assertIn("pinAttention", support["features"])

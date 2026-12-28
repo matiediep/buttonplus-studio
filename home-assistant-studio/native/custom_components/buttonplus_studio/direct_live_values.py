@@ -122,7 +122,10 @@ class DirectLiveValues:
 
             source, reference = self.studio.binding_sources(row)
             limit = 192 if is_audio_label(row) else 48
-            encoded = wire_text(binding_value(row, read(source), read(reference), (), self.studio.hass.config.language, limit), limit)
+            reading = read(source)
+            if row.get("dynamic"):
+                self.studio.live_values.remember(row, source, reading)
+            encoded = wire_text(binding_value(row, reading, read(reference), (), self.studio.hass.config.language, limit), limit)
             field = row["id"]
             cache_key = (panel, field)
             previous = self.direct_live_values.get(cache_key)

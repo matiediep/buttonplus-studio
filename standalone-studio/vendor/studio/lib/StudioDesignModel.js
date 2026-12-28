@@ -89,6 +89,15 @@ function missingIcon(state,owner,id,side) {
 
 /** Checks the optional value colors and icon. */
 function validateValueColor(state,object,owner,side) {
+  if(object.dynamicStyle!==undefined){
+    const issue=ColorScale.checkStyle(object.dynamicStyle);
+    required(!issue,issue);
+    required(object.type==='value'&&!object.nativeMedia&&!object.rainChart&&!object.trendChart,'Ongeldige weergaveregel.');
+    for(const rule of object.dynamicStyle.rules){
+      if(rule.icon&&!IconLibrary.get(rule.icon))missingIcon(state,owner,rule.icon,side);
+      if(rule.colorId)required(ColorPalette.resolve(state,rule.colorId),'Ongeldige icoonkleur.');
+    }
+  }
   const error=ColorScale.check(ColorPalette.scaleColors(state,object.colorScale));
   required(!error,error);
   if (object.valueIcon !== undefined&&!IconLibrary.get(object.valueIcon))

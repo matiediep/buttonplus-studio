@@ -10,6 +10,8 @@ const {initialValuesFor,initialGroupSize}=require('./InitialValueQueue');
 const StudioInitialValues=require('./features/live-values/StudioInitialValues');
 const {isEnergyValue,isSystemValue,bindingSources,isClock,isBatterySource,isPolledSource,isMediaGroupSource}=require('./features/live-values/binding-sources');
 const {readDeviceOnce,readStartupSources}=require('./features/live-values/startup-sources');
+const recentValues=require('./RecentValues');
+const {dynamicValue}=require('../settings/value-color-scale');
 const formatBoundItem=require('./features/live-values/format-bound-item');
 
 const DevicePages = require('../settings/device-pages');
@@ -829,7 +831,7 @@ class StudioBindings {
       // A newly placed design may reuse a field that still holds text from the previous design.
       // Initialize energy fields before the first live Energy reading.
       if (!cap && isPolledSource(binding.source) && !isEnergyValue(binding)) continue;
-      if (startup && cap?.value == null && !isEnergyValue(binding)) continue;
+      if (startup && !binding.dynamic && cap?.value == null && !isEnergyValue(binding)) continue;
       let liveLamp;
       if(binding.lampColor){
         const extras=await Promise.all(Object.entries(binding.lampColor).map(async ([name,source])=>
@@ -837,9 +839,11 @@ class StudioBindings {
         if(!current())return;
         liveLamp=lampColor(cap?.value,Object.fromEntries(extras));
       }
-      const formatted = binding.lampColor ? liveLamp : binding.lampReading ? DevicePages.lampReadingText(binding.lampReading,cap?.value,binding.source) : binding.trendChart ? ValueLayouts.trendSeries(cap) : binding.valueMedia ? ValueLayouts.bindingValue(binding.valueMedia,cap,reference) : binding.weather ? WeatherTemplates.condition(cap?.value) : binding.dayBars ? cap?.value : binding.raw ? (DisplayModel.iconValueKey(cap?.value) || '—') :
+      if(binding.dynamic?.selector||binding.dynamic?.remember)recentValues(panel.homey).remember(binding.source,cap?.value);
+      const mapped=binding.dynamic?dynamicValue(binding.dynamic,cap?.value):null;
+      const formatted = mapped??(binding.lampColor ? liveLamp : binding.lampReading ? DevicePages.lampReadingText(binding.lampReading,cap?.value,binding.source) : binding.trendChart ? ValueLayouts.trendSeries(cap) : binding.valueMedia ? ValueLayouts.bindingValue(binding.valueMedia,cap,reference) : binding.weather ? WeatherTemplates.condition(cap?.value) : binding.dayBars ? cap?.value : binding.raw ? (DisplayModel.iconValueKey(cap?.value) || '—') :
         binding.measurement ? measureValue(binding.measurement, cap, cap?.value, Configuration.dateTime(panel.homey)).text :
-        this.formatItem(binding.item,cap);
+        this.formatItem(binding.item,cap));
       const audioLabel=binding.raw&&this.media?.isLabelSource(binding.source);
       const rendered=audioLabel?cap?.value:formatted;
       const blank=!binding.raw&&Waste.isSource(binding.source)&&!cap?.value;

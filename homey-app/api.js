@@ -18,6 +18,8 @@ module.exports = {
     async studioEditor({homey}) {return homey.app.studio.bootstrap(false);},
     /** Preview artwork from the selected player. */
     async studioPreviewArtwork({homey,body}) {return homey.app.studio.previewArtwork(body);},
+    /** Read or forget previously received field values for this Homey. */
+    async studioRecentValues({homey,body}) {return require('./lib/RecentValues')(homey).request(body);},
     async studioPreviewValues({homey,body}) {return homey.app.studio.previewValues(body?.sources);},
     async studioDesktopAccess({homey,body}) {return body?.revoke ? homey.app.runtime.bridge.revoke() : homey.app.runtime.bridge.pairing();},
     async studioDesktopHello({homey}) { return homey.app.runtime.bridge.hello(); },

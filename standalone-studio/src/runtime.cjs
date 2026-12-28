@@ -395,6 +395,7 @@ class Runtime {
     if(method==='POST'&&route==='/studio/weather/search')return this.weather.search(body.query,body.provider);
     if(method==='POST'&&route==='/studio/weather/select')return this.weather.select(body.location);
     if(method==='GET'&&route==='/studio/editor')return this.bootstrap(false);
+    if(method==='POST'&&route==='/studio/live/recent')return require('../vendor/studio/lib/RecentValues')(this).request(body);
     if(method==='POST'&&route==='/studio/live/values')return LocalPreview.values(this,body.sources);
     if(method==='GET'&&['/studio/live','/studio/editor/catalogue'].includes(route)){
       await this.weather.catalogue();return LocalPreview.catalogue(this);

@@ -15,6 +15,8 @@ const OpenMeteo=require('../../../vendor/studio/lib/OpenMeteo');
 const PanelWeather=require('../../../vendor/studio/lib/PanelWeather');
 const WeatherTemplates=require('../../../vendor/studio/settings/weather-templates');
 const MqttModel=require('../../../vendor/studio/settings/mqtt-model');
+const recentValues=require('../../../vendor/studio/lib/RecentValues');
+const {dynamicValue}=require('../../../vendor/studio/settings/value-color-scale');
 const Faces=require('../../../vendor/studio/settings/button-faces');
 
 /** Owns Desktop subscriptions, initial values, refreshes and queued writes for confirmed designs. */
@@ -150,7 +152,7 @@ class DesktopLiveValues {
     subscriptions.push(this.runtime.mqtt.subscribeSource(source,result=>{
      if(this.adapter.stopped||this.runtime.data.nativeApplied?.[id]!==applied||
         (!subscribing&&this.instances.get(id)!==subscriptions)||
-        result.value===null&&!reference&&!entry.lampColor&&!DevicePages.isEnergyValueFormat(entry.item?.valueFormat))return;
+        result.value===null&&!entry.dynamic&&!reference&&!entry.lampColor&&!DevicePages.isEnergyValueFormat(entry.item?.valueFormat))return;
      readings.set(source,result.value);
      if(subscribing)return;
      const value=readings.get(entry.source),duration=reference?{value:readings.get(reference)}:undefined;
@@ -215,8 +217,11 @@ class DesktopLiveValues {
    capability=ValueLayouts.previous(capability,trends.sources.get(entry.source));
    trends.sources.set(entry.source,capability);
   }
+  if(entry.dynamic?.selector||entry.dynamic?.remember)recentValues(this.runtime).remember(entry.source,value);
   let text;
-  if(entry.lampColor)text=Faces.lampColor(capability.value);
+  const mapped=entry.dynamic?dynamicValue(entry.dynamic,value):null;
+  if(mapped!==null)text=mapped;
+  else if(entry.lampColor)text=Faces.lampColor(capability.value);
   else if(entry.trendChart)text=ValueLayouts.trendSeries(capability);
   else if(entry.lampReading)text=DevicePages.lampReadingText(entry.lampReading,capability.value,entry.source);
   else if(entry.valueMedia)text=ValueLayouts.bindingValue(entry.valueMedia,capability,referenceCapability);

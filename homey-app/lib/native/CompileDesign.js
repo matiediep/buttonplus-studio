@@ -601,6 +601,47 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       throw new Error('Voor tekst, verborgen regels of eigen kleuren per waarde is paneelfirmware 0.3.72 of nieuwer nodig.');
     return {options,fallback};
   }
+  /** Compile a free reading to a selector for color/icon and an optional text binding. */
+  async function dynamicReading(element,reading,format,page){
+    const {source,dynamicStyle:style}=element;
+    const {mode,show,rules}=style;
+    const withIcon=show!=='text'&&(show==='icon'||element.valueIcon||rules.some(r=>r.icon));
+    const withColor=show!=='icon'&&rules.some(r=>r.colorId||r.color);
+    const selectorId=withIcon||withColor?binding(source,{item:{hideUnit:true},
+      dynamic:{mode,selector:true,rules:rules.map(({value})=>({value}))}},show==='icon'?element.valueId:undefined):undefined;
+    const {x,y,width,height,color}=reading;
+    const objects=[];
+    const tint=rule=>ColorPalette.fieldColor(state,rule,'color',color);
+    if(withIcon){
+      const position=element.valueIconPosition||'before';
+      const box={x,y,width,height};
+      if(show==='both'){
+        const vertical=['above','below'].includes(position);
+        const extent=vertical?Display.valueIconStackSize(box,position):Math.min(width-1,Display.valueIconWidth(box));
+        if(!extent)throw new Error('Ongeldige weergaveregel.');
+        if(vertical){
+          box.height=extent;reading.height-=extent;
+          if(position==='above')reading.y+=extent;else box.y+=reading.height;
+        }else{
+          box.width=extent;reading.width-=extent;
+          if(position==='before')reading.x+=extent;else box.x+=reading.width;
+        }
+      }
+      const choice=rule=>{
+        const icon=rule.icon||element.valueIcon;
+        return icon?{icon,color:tint(rule)}:{hidden:true};
+      };
+      const media={options:rules.map((r,i)=>({...choice(r),value:String(i)})),fallback:choice({})};
+      objects.push({...box,type:'mediaMap',valueId:selectorId,size:'auto',color,...await mediaChoices(media,box,page)});
+    }
+    if(show!=='icon'){
+      const dynamic={mode,...(!selectorId?{remember:true}:{}),rules:rules.map(({value,text})=>({value,text}))};
+      reading.valueId=binding(source,{...format,dynamic},element.valueId);
+      reading.colorScale=withColor?{valueId:selectorId,matches:rules.map((r,i)=>({value:String(i),color:tint(r)}))}:undefined;
+      objects.push(reading);
+    }
+    return objects;
+  }
   const labelColor = ColorPalette.fieldColor(state,panel,'mainColor','#FFD35F');
   const valueFormat = item => Object.fromEntries(['device','capability','valueFormat','unit','hideUnit','rounding'].map(key=>[key,item[key]]));
   for (const {element:e, page, screenId} of entries) {
@@ -702,6 +743,13 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     }
     const item = displayItem(state,e,page);
     const format = valueFormat(item);
+    if(e.dynamicStyle&&layout.height){
+      const reading={...layout,type:'text',text:'—',size:font,color,textFit:fitFor(e),fontFamily:fontFor(e),
+        verticalAlign:verticalAlignment(e),textAlign:textAlignment(e,'left',67),underline:e.underline===true,
+        underlineColor:e.underlineColorId?ColorPalette.resolve(state,e.underlineColorId):undefined};
+      for(const object of await dynamicReading(e,reading,{item:format},page))insert(object);
+      continue;
+    }
     const valueId = e.type === 'value' ? binding(e.source, {item:format}, e.valueId) : undefined;
     if (!layout.height || (e.type === 'text' && !item.text)) continue;
     const underline = e.underline === true && !(firmwareBuild < 68);
@@ -865,9 +913,11 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         if (fields.type === 'text') return {...fields,verticalAlign:verticalAlignment(object),textFit:fitFor(object),fontFamily:buttonFont(object),textIcon:textIconFor(object)};
         if (fields.type === 'value') {
           const {x,y,width,height,size,color,colorScale,source,unit,decimals,showUnit,valueFormat}=fields;
-          const valueId=binding(source,{measurement:{source,unit,decimals,showUnit,valueFormat}});
+          const format={measurement:{source,unit,decimals,showUnit,valueFormat}};
+          const valueId=object.dynamicStyle?undefined:binding(source,format);
           const reading={type:'text',text:'—',x,y,width,height,size,color,colorScale,valueId,fontFamily:buttonFont(object),
             textFit:fitFor(object),verticalAlign:verticalAlignment(object),textAlign:textAlignment(fields,'center')};
+          if(object.dynamicStyle)return dynamicReading(object,reading,format,number);
           if(!object.valueIcon||width<2||height<2)return reading;
           const position=object.valueIconPosition||'before';
           const vertical=position==='above'||position==='below';
@@ -1108,7 +1158,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   const ntpServer=panel.ntpServer??clockSettings?.ntpServer;
   if (clockSettings && clock.validateServer(ntpServer)) {
     if (firmwareBuild >= clock.MIN_BUILD) {
-      const clockRecord=clock.encodeClock({...clockSettings,ntpServer},values);
+      const clockRecord=clock.encodeClock({...clockSettings,ntpServer},values.filter(row=>!row.dynamic));
       records.push(record(11,0,0,clockRecord));
       const first=clockRecord.length-clockRecord[3]*2;
       for(let offset=first;firmwareBuild>=266&&offset<clockRecord.length;offset+=2){
@@ -1251,7 +1301,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   if(firmwareBuild>=266){
     const sensors=values.filter(binding=>
       ['studio-system|panel_temperature','studio-system|panel_lux'].includes(binding.source)&&
-      !binding.trendChart&&!binding.valueMedia&&
+      !binding.dynamic&&!binding.trendChart&&!binding.valueMedia&&
       (!binding.item?.valueFormat||binding.item.valueFormat==='raw')&&
       (!binding.measurement?.valueFormat||binding.measurement.valueFormat==='raw')).sort((a,b)=>a.id-b.id);
     if(sensors.length){

@@ -698,3 +698,11 @@ Ondersteunde Homey-apps zijn Afval Herinnering 2.0, Kliko Kalender en Recycle
 België. Ondersteunde Home Assistant-integraties zijn Waste Collection Schedule,
 RecycleApp, Afvalbeheer, Afvalwijzer, Afvalkalender NL, Afvalhulp, RD4, RWM,
 Spaarnelanden en RAD Hoeksche Waard.
+
+### Dynamische opmaak van vrije waarden
+
+Het ontwerpmodel valideert `dynamicStyle` voor een waarde op het hoofdscherm of een vrije knop. De editor en compiler delen de regels uit `settings/value-color-scale.js`. Het ontwerp bevat `show` (both, text of icon), `mode` (exact of ranges) en maximaal 16 regels met een bronwaarde of inclusieve ondergrens, optioneel icoon, paletkleur en vervangende tekst. De vergelijking gebruikt de bronwaarde vóór afronding en eenheid. Booleans gebruiken on en off. Een onbekende waarde houdt de basisopmaak. Testinvoer leeft alleen in de editor. Bestaande weergaveformaten blijven leesbaar.
+
+De controller berekent de regelindex voor de bestaande media- en kleurkeuzes van de firmware. Een los tekstveld gebruikt geen extra selector als er geen kleur- of icoonkeuze is. De livekoppeling verstuurt alleen wijzigingen. Eén tekst of exacte sleutel mag maximaal 48 UTF-8-bytes gebruiken. De paneelgrenzen voor waarde-ID’s, objecten en SVG-iconen blijven gelden.
+
+De lokale eigenaar van livewaarden bewaart alleen de laatste 16 verschillende waarden per dynamische bron, voor maximaal 64 bronnen per installatie. De controller bundelt schrijfbewerkingen gedurende vijf seconden. Bij plotselinge uitval kan de laatste batch ontbreken. Er is geen extra abonnement, database of wijziging aan het paneelprotocol. De bestaande geautoriseerde Studio-route POST /studio/live/recent accepteert source en optioneel clear=true. Zij levert alleen values van die bron terug. Een gedeelde paneelsessie krijgt geen toegang tot de historie van een andere installatie. Er gaan geen historische lijsten mee in een ontwerp. Bij een onbereikbare controller blijven handmatige tests beschikbaar.
