@@ -86,6 +86,59 @@ function refreshStatus(target,redraw=true){
  }else if(redraw)redrawEditorAt('[data-status-target="'+target+'"] [data-front-light-mode]');
 }
 
+/** Offer numeric comparisons for measurements and untyped sources. */
+function comparisonSupportsNumbers(cap,source){
+ return !cap?.type||cap.type==='number'||source?.startsWith('mqtt|');
+}
+
+/** Compare typed measurements numerically and keep untyped states textual until a numeric operator is used. */
+function numericComparison(rules,cap){
+ return cap?.type==='number'||rules.some(r=>r.op&&r.op!=='ne'&&r.op!=='eq');
+}
+
+/** Keep source IDs intact while showing the same translated choices in both editors. */
+function comparisonRows(model,cap,appearance,active=-1){
+ const status=!!model.matches,rules=model.matches||model.rules;
+ const attr=name=>status?'data-status-'+name:'data-dyn="'+name+'"';
+ const choices=cap?.type==='boolean'?[{id:status?'true':'on',title:studioT('Aan')},{id:status?'false':'off',title:studioT('Uit')}]:
+  cap?.type==='enum'&&Array.isArray(cap.values)?cap.values.map(v=>({id:String(v?.id??v),title:v?.title||v?.id||v})):null;
+ const numeric=model.numeric||comparisonSupportsNumbers(cap,model.source);
+ const valueField=value=>choices?.length&&(!value||choices.some(choice=>choice.id===value))?
+  `<select ${attr('value')} required>${actionOption('',studioT('Kies een waarde'),value)}${choices.map(choice=>actionOption(choice.id,choice.title,value)).join('')}</select>`:
+  `<input ${attr('value')} required maxlength="48" value="${esc(value)}">`;
+ const ops=ValueColorScale.comparisons.slice(0,numeric?7:2);
+ return rules.map((rule,i)=>`<fieldset class="value-color-scale comparison-row${i===active?' is-current':''}" ${status?'data-status-index':'data-dyn-row'}="${i}">
+    <legend>${studioT('Waarde')} ${i+1}</legend>
+    <label class="field"><span>${studioT('Vergelijking')}</span><select ${attr('op')}>
+     ${ops.map((op,j)=>actionOption(op,studioT(ValueColorScale.comparisonLabels[j]),rule.op||'eq')).join('')}</select></label>
+    <div class="${rule.op==='between'?'module-field-pair':''}">
+     <label class="field"><span>${studioT('Waarde')}</span>${valueField(rule.value)}</label>
+     ${rule.op==='between'?`<label class="field"><span>${studioT('Tot (exclusief)')}</span><input ${attr('to')} required maxlength="48" value="${esc(rule.to??'')}"></label>`:''}
+    </div>
+    ${appearance(rule,i)}
+    <button type="button" class="small" ${attr('up')} aria-label="${studioT('Omhoog')}" ${i?'':'disabled'}>↑</button>
+    <button type="button" class="small" ${attr('down')} aria-label="${studioT('Omlaag')}" ${i+1<rules.length?'':'disabled'}>↓</button>
+    <button type="button" class="small" ${attr('remove')} ${status&&rules.length===1?'disabled':''}>${studioT('Verwijderen')}</button>
+   </fieldset>`).join('')+
+   `<button type="button" class="small" ${attr(status?'add':'blank')} ${rules.length>=ValueColorScale.maxMatches?'disabled':''}>+ ${studioT('Waarde toevoegen')}</button>`;
+}
+
+/** Apply comparison changes without losing the appearance attached to a moved rule. */
+function changeComparison(rules,index,key,value){
+ const rule=rules[index];
+ if(key==='add'||key==='blank'){
+  if(rules.length<ValueColorScale.maxMatches)rules.push({value:''});
+ }else if(!rule)return;
+ else if(key==='remove')rules.splice(index,1);
+ else if(key==='up'||key==='down'){
+  const next=index+(key==='up'?-1:1);
+  if(rules[next])rules.splice(next,0,...rules.splice(index,1));
+ }else if(key==='op'){
+  if(value==='eq')delete rule.op;else rule.op=value;
+  if(value==='between')rule.to??='';else delete rule.to;
+ }else if(key==='value'||key==='to')rule[key]=value;
+}
+
 /** Render the same source, palette and percentage controls for every front light. */
 function frontLightFields(target,light,fixed){
  const status=light.status||{},rules=status.matches;
@@ -94,33 +147,13 @@ function frontLightFields(target,light,fixed){
  const appearance=item=>`<div class="module-field-pair">${paletteSelect(studioT('Kleur'),'data-status-color',item.colorId)}${item.colorId?level(item):''}</div>`;
  const mode=rules?'values':'fixed';
  const capability=rules&&status.source&&capabilityFor(status);
- const choices=capability?.type==='boolean'?[{id:'true',title:studioT('Aan')},{id:'false',title:studioT('Uit')}]:
-  capability?.type==='enum'?capability.values:null;
- // Use the source's stable IDs while showing its translated options.
- const numeric=status.numeric||!capability?.type||capability.type==='number'||status.source?.startsWith('mqtt|');
- const valueField=value=>choices?.length&&(!value||choices.some(choice=>String(choice.id)===value))?
-  `<select data-status-value required>${actionOption('',studioT('Kies een waarde'),value)}${choices.map(choice=>actionOption(String(choice.id),choice.title||choice.id,value)).join('')}</select>`:
-  `<input data-status-value required maxlength="48" value="${esc(value)}">`;
  return `<div data-status-target="${target}">
   <label class="field"><span>${studioT('Statuslampje')}</span><select data-front-light-mode>
   ${actionOption('fixed',studioT('Vaste kleur'),mode)}${actionOption('values',studioT('Kleur per waarde'),mode)}</select></label>
   ${rules?valueSourceEditor(target,status.source)+
    '<p class="muted">'+studioT('De eerste passende regel geldt. Bij een ontbrekende waarde blijft het lampje uit.')+'</p>'+
-   rules.map((rule,i)=>`<fieldset class="value-color-scale" data-status-index="${i}">
-    <legend>${studioT('Waarde')} ${i+1}</legend>
-    <label class="field"><span>${studioT('Vergelijking')}</span><select data-status-op>
-     ${ValueColorScale.comparisons.slice(0,numeric?7:2).map((op,j)=>actionOption(op,studioT(ValueColorScale.comparisonLabels[j]),rule.op||'eq')).join('')}</select></label>
-    <div class="${rule.op==='between'?'module-field-pair':''}">
-     <label class="field"><span>${studioT('Waarde')}</span>${valueField(rule.value)}</label>
-     ${rule.op==='between'?`<label class="field"><span>${studioT('Tot (exclusief)')}</span><input data-status-to required maxlength="48" value="${esc(rule.to||'')}"></label>`:''}
-    </div>
-    ${appearance(rule)}
-    <button type="button" class="small" data-status-up aria-label="${studioT('Omhoog')}" ${i?'':'disabled'}>↑</button>
-    <button type="button" class="small" data-status-down aria-label="${studioT('Omlaag')}" ${i+1<rules.length?'':'disabled'}>↓</button>
-    <button type="button" class="small" data-status-remove ${rules.length===1?'disabled':''}>${studioT('Verwijderen')}</button>
-   </fieldset>`).join('')+
-   `<button type="button" class="small" data-status-add ${rules.length>=16?'disabled':''}>+ ${studioT('Waarde toevoegen')}</button>
-    <fieldset class="value-color-scale" data-status-index="-1"><legend>${studioT('Bij geen overeenkomst')}</legend>${appearance(status.fallback||{})}</fieldset>`
+   comparisonRows(status,capability,appearance)+
+   `    <fieldset class="value-color-scale" data-status-index="-1"><legend>${studioT('Bij geen overeenkomst')}</legend>${appearance(status.fallback||{})}</fieldset>`
    :fixed.map(([field,key])=>`<div class="module-field-pair">${field}${level(status,key)}</div>`).join('')}
   <p data-front-light-error role="alert" ${ColorPalette.validStatus(state,status)?'hidden':''}>${studioT('Controleer de bron, waarden en helderheid van het statuslampje.')}</p>
  </div>`;
@@ -142,30 +175,21 @@ function editStatusField(input){
    status.matches=[{value:''}];
   }else{delete status.source;delete status.matches;delete status.numeric;delete status.fallback;}
   redraw=true;
- }else if(input.hasAttribute('data-status-add')&&status.matches.length<16){
-  status.matches.push({value:''});redraw=true;
- }else if(input.hasAttribute('data-status-remove')&&rule&&status.matches.length>1){
-  status.matches.splice(index,1);redraw=true;
- }else if(input.hasAttribute('data-status-up')||input.hasAttribute('data-status-down')){
-  const next=index+(input.hasAttribute('data-status-up')?-1:1);
-  if(!status.matches[next])return;
-  status.matches.splice(next,0,...status.matches.splice(index,1));redraw=true;
- }else if(input.hasAttribute('data-status-op')){
-  if(input.value==='eq')delete rule.op;else rule.op=input.value;
-  if(rule.op==='between')rule.to??='';else delete rule.to;
-  redraw=true;
- }else if(input.hasAttribute('data-status-to'))rule.to=input.value;
- else if(input.hasAttribute('data-status-value'))rule.value=input.value;
- else if(input.hasAttribute('data-status-color')){
+ }else if(input.hasAttribute('data-status-color')){
   if(input.value)rule.colorId=input.value;
   else if(index===-1)delete status.fallback;
   else delete rule.colorId;
   redraw=true;
  }else if(input.dataset.statusLevel){
   (rule||status)[input.dataset.statusLevel]=input.value===''?null:input.valueAsNumber;
- }else return;
+ }else{
+  const key=['add','remove','up','down','op','value','to'].find(name=>input.hasAttribute('data-status-'+name));
+  if(!key||!status.matches||(key==='remove'&&status.matches.length===1))return;
+  changeComparison(status.matches,index,key,input.value);
+  redraw=key!=='value'&&key!=='to';
+ }
  if(status.matches){
-  if(status.matches.some(r=>r.op&&r.op!=='ne')||capabilityFor(status)?.type==='number'&&(status.fallback||status.matches.some(r=>r.op)))status.numeric=true;
+  if(numericComparison(status.matches,capabilityFor(status)))status.numeric=true;
   else delete status.numeric;
  }
  refreshStatus(target,redraw);

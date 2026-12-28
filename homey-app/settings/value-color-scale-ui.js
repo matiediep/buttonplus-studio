@@ -301,26 +301,26 @@ function dynamicFields(object,cap){
  if(!style)return '<div data-dynamic>'+mode+'</div>';
  const draft=dynamicDraft(object);
  const range=style.mode==='ranges',ordered=style.mode==='comparisons';
- const ops=ValueColorScale.comparisons.slice(0,style.numeric?7:2);
- const operator=draft.op&&ops.includes(draft.op)?draft.op:'eq';
  const known=dynamicChoices(cap);
  const value=draft.test??ValueColorScale.sourceKey(cap?.value);
  const options=list=>[...new Set(list)].map(v=>actionOption(v,v,'')).join('');
  const active=ValueColorScale.matchRule(style,value);
- const rows=style.rules.map((r,i)=>{
+ const appearance=r=>{
   const color=ColorPalette.fieldColor(state,r,'color',ColorPalette.fieldColor(state,object));
   const icon=r.icon||object.valueIcon;
-  const next=style.rules[i+1];
-  const name=ordered?studioT(ValueColorScale.comparisonLabels[ValueColorScale.comparisons.indexOf(r.op||'eq')])+' '+r.value+(r.op==='between'?' … '+r.to:''):!range?r.value:studioT(next?'⟦0⟧ tot ⟦1⟧':'Vanaf ⟦0⟧',{0:r.value,1:next?.value});
-  return `<div class="dynamic-row${active===i?' is-current':''}" data-dyn-row="${i}">
-   <button type="button" class="small" data-dyn="use">${esc(name)}</button>
-   ${style.show==='text'?'':`<button type="button" class="small dynamic-icon" data-dyn="icon" aria-label="${studioT('Kies een icoon')}">${icon?iconImage(icon,color):'＋'}</button>
+  return `${style.show==='text'?'':`<button type="button" class="small dynamic-icon" data-dyn="icon" aria-label="${studioT('Kies een icoon')}">${icon?iconImage(icon,color):'＋'}</button>
    ${r.icon?`<button type="button" class="small" data-dyn="unpick" aria-label="${studioT('Icoon verwijderen')}">×</button>`:''}`}
    ${paletteColorField(studioT('Kleur'),'data-dyn="color"',r.colorId,studioT('Standaard'),color)}
    ${style.show==='icon'?'':`<label class="field"><span>${studioT('Tekst')}</span><input data-dyn="text" maxlength="48" value="${esc(r.text||'')}" placeholder="${studioT('Bronwaarde')}"></label>`}
-   ${ordered?`<button type="button" class="small" data-dyn="up" aria-label="${studioT('Omhoog')}" ${i?'':'disabled'}>↑</button>
-    <button type="button" class="small" data-dyn="down" aria-label="${studioT('Omlaag')}" ${i+1<style.rules.length?'':'disabled'}>↓</button>`:''}
-   <button type="button" class="screen-trash" data-dyn="remove"  aria-label="${studioT('Verwijderen')}">${studioTrashIcon()}</button>
+`;
+ };
+ const rows=ordered?comparisonRows({...style,source:object.source},cap,r=>`<div class="dynamic-row">${appearance(r)}</div>`,active):style.rules.map((r,i)=>{
+  const next=style.rules[i+1];
+  const name=!range?r.value:studioT(next?'⟦0⟧ tot ⟦1⟧':'Vanaf ⟦0⟧',{0:r.value,1:next?.value});
+  return `<div class="dynamic-row${active===i?' is-current':''}" data-dyn-row="${i}">
+   <button type="button" class="small" data-dyn="use">${esc(name)}</button>
+   ${appearance(r)}
+   <button type="button" class="screen-trash" data-dyn="remove" aria-label="${studioT('Verwijderen')}">${studioTrashIcon()}</button>
   </div>`;
  }).join('');
  const current=ValueColorScale.sourceKey(cap?.value);
@@ -328,10 +328,8 @@ function dynamicFields(object,cap){
   <label class="field"><span>${studioT('Toon op paneel')}</span><select data-dyn="show">${[['both','Icoon en tekst'],['icon','Alleen icoon'],['text','Alleen tekst']].map(([key,title])=>actionOption(key,studioT(title),style.show)).join('')}</select></label>
   <label class="field"><span>${studioT('Regels voor')}</span><select data-dyn="mode">${actionOption('exact',studioT('Exacte waarden'),style.mode)}${actionOption('ranges',studioT('Bereiken'),style.mode)}${actionOption('comparisons',studioT('Vergelijkingen'),style.mode)}</select></label>
   <div class="dynamic-sample" data-dyn-preview aria-live="polite">${dynamicSample(object,cap,value)}</div>
-  ${ordered?`<small>${studioT('Eerste passende regel')}</small>
-   <label class="field"><span>${studioT('Vergelijking')}</span><select data-dyn="op">${ops.map((op,i)=>actionOption(op,studioT(ValueColorScale.comparisonLabels[i]),operator)).join('')}</select></label>`:''}
+  ${ordered?`<small>${studioT('Eerste passende regel')}</small>`:''}
   <label class="field"><span>${studioT('Testwaarde')}</span><input data-dyn="test" maxlength="48" value="${esc(value)}"></label>
-  ${ordered&&operator==='between'?`<label class="field"><span>${studioT('Tot (exclusief)')}</span><input data-dyn="to" maxlength="48" value="${esc(draft.to||'')}"></label>`:''}
   <div class="dynamic-actions"><button type="button" class="small" data-dyn="current">${studioT('Huidige waarde')} · ${esc(current||'—')}</button>
   <button type="button" class="small" data-dyn="history">${studioT('Eerder ontvangen')}</button></div>
   ${known.length||draft.loaded?`<select aria-label="${studioT('Testwaarde')}" data-dyn="choose"><option value="">${studioT('Kies een waarde')}</option>
@@ -339,13 +337,14 @@ function dynamicFields(object,cap){
    ${draft.loaded?`<optgroup label="${studioT('Eerder ontvangen')}">${options(draft.recent)}</optgroup>`:''}</select>`:''}
   ${draft.loaded?draft.recent.length?`<button type="button" class="small" data-dyn="clear">${studioT('Geschiedenis wissen')}</button>`:`<small>${studioT('Nog geen waarden ontvangen.')}</small>`:''}
   <button type="button" class="primary" data-dyn="add">${studioT(range?'Bereik toevoegen vanaf testwaarde':'Testwaarde toevoegen')}</button>
-  <small role="status" data-dyn-error></small>${rows}
+  <small role="status" data-dyn-error>${ValueColorScale.checkStyle(style)?studioT('Ongeldige weergaveregel.'):''}</small>${rows}
   </div>`;
 }
 
 /** Show the selected test result without changing the live preview catalogue. */
 function dynamicSample(object,cap,key){
- const raw=cap?.type==='number'&&key&&Number.isFinite(Number(key.replace(',','.')))?Number(key.replace(',','.')):key;
+ const number=cap?.type==='number'?ValueColorScale.decimal(key):NaN;
+ const raw=Number.isFinite(number)?number:key;
  const value=cap?.type==='boolean'&&['on','off'].includes(raw)?raw==='on':raw;
  const face=dynamicFace(object,{...cap,value},editor.kind==='modules');
  return `<span style="color:${esc(face.color)}">${face.icon?iconImage(face.icon,face.color):''}${esc(face.text)}</span>`;
@@ -357,7 +356,7 @@ function refreshDynamic(root,object){
  const index=ValueColorScale.matchRule(object.dynamicStyle,key);
  root.querySelector('[data-dyn-preview]').innerHTML=dynamicSample(object,capabilityFor(object),key);
  root.querySelectorAll('[data-dyn-row]').forEach((row,i)=>row.classList.toggle('is-current',i===index));
- root.querySelector('[data-dyn-error]').textContent='';
+ root.querySelector('[data-dyn-error]').textContent=ValueColorScale.checkStyle(object.dynamicStyle)?studioT('Ongeldige weergaveregel.'):'';
 }
 
 /** Handle free display and button fields through the same editor commands. */
@@ -376,20 +375,22 @@ async function editDynamic(event){
   else{
    const known=[...new Set(dynamicChoices(cap))].filter(key=>new TextEncoder().encode(key).length<=48).slice(0,ValueColorScale.maxMatches);
    if(typeof DesignAdvice!=='undefined')DesignAdvice.adding('dynamicStyle');
-   object.dynamicStyle=draft.style||{mode:'exact',show:'both',rules:known.map(value=>({value}))};
+   object.dynamicStyle=draft.style||{mode:'comparisons',numeric:numericComparison([],cap),show:'both',rules:known.map(value=>({value}))};
    if(['grid-power','local-time'].includes(object.valueFormat))delete object.valueFormat;
   }
  }else if(!style)return;
  else if(key==='mode'){
   draft.modes[style.mode]=style.rules;
   style.mode=control.value;style.rules=draft.modes[style.mode]||[];
-  if(style.mode==='comparisons')style.numeric=cap?.type==='number'||!cap?.type||object.source.startsWith('mqtt|');
+  if(style.mode==='comparisons')style.numeric=numericComparison(style.rules,cap);
   else delete style.numeric;
- }else if(key==='op')draft.op=control.value;
- else if(key==='to'){draft.to=control.value;return;}
- else if(key==='up'||key==='down'){
-  const dest=idx+(key==='up'?-1:1);
-  if(style.rules[dest])style.rules.splice(dest,0,...style.rules.splice(idx,1));
+ }else if(style.mode==='comparisons'&&['blank','op','value','to','remove','up','down'].includes(key)){
+  changeComparison(style.rules,idx,key,control.value);
+  style.numeric=numericComparison(style.rules,cap);
+  if(key==='value'||key==='to'){
+   refreshDynamic(root,object);
+   return;
+  }
  }else if(key==='show')style.show=control.value;
  else if(key==='icon')return openIconPicker('dynamic-icon',id=>{rule.icon=id;redraw();});
  else if(key==='unpick')delete rule.icon;
@@ -405,10 +406,6 @@ async function editDynamic(event){
   const raw=ValueColorScale.sourceKey(input.value);
   const value=style.mode==='ranges'?Number(raw.replace(',','.')):raw;
   const added={value};
-  if(style.mode==='comparisons'){
-   added.op=root.querySelector('[data-dyn="op"]').value;
-   if(added.op==='between')added.to=draft.to?.trim()||'';
-  }
   const rules=[...style.rules,added];
   const issue=ValueColorScale.checkStyle({...style,rules});
   if(!raw||issue)return error(studioT('Vul een unieke waarde in. Maximaal 16 regels en 48 UTF-8-bytes per tekst.'));
@@ -418,7 +415,6 @@ async function editDynamic(event){
   if(key==='text'){
    rule.text=control.value;
    refreshDynamic(root,object);
-   if(ValueColorScale.checkStyle(style))error(studioT('Ongeldige weergaveregel.'));
    return;
   }
   draft.test=input.value=key==='use'?String(rule.value):key==='current'?ValueColorScale.sourceKey(cap?.value):control.value;
@@ -426,6 +422,7 @@ async function editDynamic(event){
   return;
  }
  redraw();
+ if(key==='blank')document.querySelector('[data-dyn-row="'+(style.rules.length-1)+'"] [data-dyn="value"]')?.focus();
 }
 for(const type of ['click','change','input'])document.addEventListener(type,editDynamic);
 document.addEventListener('keydown',event=>{

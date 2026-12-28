@@ -2468,6 +2468,7 @@ dialog.weather-layout-picker {width:min(850px,94vw);max-height:88dvh}
 .dynamic-fields{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .dynamic-row,.dynamic-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dynamic-row{border-top:1px solid var(--line);padding:10px 4px}
+.comparison-row.is-current{box-shadow:inset 3px 0 var(--green)}
 .dynamic-row.is-current{box-shadow:inset 3px 0 var(--green);background:#eff9f6;padding-left:9px}
 .dynamic-row .field{flex:1 1 105px;min-width:0;margin:0}
 .dynamic-row button{overflow-wrap:anywhere;max-width:100%}

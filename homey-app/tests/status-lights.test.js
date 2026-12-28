@@ -168,3 +168,43 @@ for(const base of ['..','../../standalone-studio/vendor/studio'])test(base+' gat
  assert.equal(block.readDoubleLE(14),10);
  assert.deepEqual([...block.subarray(22,25)],[51,0,0]);
 });
+
+for(const root of settings)test(root+' edits comparisons in place on free fields with the light controls',async()=>{
+ const object={source:'meter|power',type:'value'},cap={type:'number',value:30};
+ const ui={TextEncoder,valueSourceEditor:()=>'',state:{},editor:{kind:'screens',item:{elements:[object]}},selected:0,
+  document:{querySelector:()=>null,addEventListener(){}},redrawEditorAt(){},capabilityFor:()=>cap,
+  studioT:key=>key,esc:String,screenTextContent:(_,v)=>({text:v.value}),studioTrashIcon:()=>''};
+ const vm=require('node:vm');
+ vm.createContext(ui);
+ for(const file of ['color-palette','value-color-scale','palette-ui','button-actions-ui','value-color-scale-ui'])
+  vm.runInContext(require('node:fs').readFileSync(require.resolve(root+'/'+file),'utf8'),ui);
+ const input={value:'30'},form={querySelector:s=>s.includes('test')?input:{},querySelectorAll:()=>[]};
+ // Route input, selection and button events through the real free-field editor.
+ const edit=(key,value,tagName='BUTTON',row=0)=>ui.editDynamic({
+  type:{BUTTON:'click',SELECT:'change',INPUT:'input'}[tagName],
+  target:{closest:()=>({dataset:{dyn:key},tagName,value,closest:s=>s==='[data-dynamic]'?form:
+   s==='[data-dyn-row]'?{dataset:{dynRow:row}}:null})}});
+ await edit('style','dynamic','SELECT');
+ await edit('blank');
+ await edit('op','between','SELECT');
+ await edit('value','30','INPUT');
+ await edit('to','90','INPUT');
+ await edit('text','Midden','INPUT');
+ const style=object.dynamicStyle;
+ assert.equal(style.mode,'comparisons');
+ assert.equal(style.numeric,true);
+ const html=ui.dynamicFields(object,cap);
+ assert.match(html,/data-dyn="to" required maxlength="48" value="90"/);
+ const lights=ui.frontLightFields('status-main',{status:{source:object.source,matches:style.rules}},[]);
+ assert.equal(html.match(/<select data-dyn="op">([^]*?)<\/select>/)[1],lights.match(/<select data-status-op>([^]*?)<\/select>/)[1]);
+ assert.equal(ui.dynamicFace(object,cap,false).text,'Midden');
+ assert.equal(ui.dynamicFace(object,{...cap,value:90},false).index,-1);
+ await edit('add');
+ await edit('up',null,'BUTTON',1);
+ assert.equal(style.rules[1].text,'Midden');
+ assert.equal(ui.dynamicFace(object,cap,false).text,30);
+ await edit('op','le','SELECT',1);
+ assert.equal(style.rules[1].to,undefined);
+ await edit('remove');
+ assert.equal(ui.dynamicFace(object,cap,false).text,'Midden');
+});
