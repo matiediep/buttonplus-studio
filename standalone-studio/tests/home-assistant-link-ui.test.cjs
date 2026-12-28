@@ -115,22 +115,26 @@ test('a proxy address is applied only after selection and successful verificatio
  const options={value:'',addEventListener:(event,handler)=>handlers.select=handler,replaceChildren(){}};
  const status={};
  const field={isConnected:true,closest:()=>({open:true}),querySelector:selector=>selector==='[data-ha-search]'?button:options};
- const input={value:'',closest:()=>field};
+ const profile={classList:{toggle(name,on){assert.equal(name,'primary');profile.green=on;}}};
+ const dialog={querySelector:selector=>{assert.equal(selector,'[data-action="controller-ha-token-page"]');return profile;}};
+ const input={id:'url',value:'',closest:selector=>selector==='dialog'?dialog:field,
+  addEventListener:(event,handler)=>handlers[event]=handler};
  const calls=[];
- let reachable=false;
+ let reachable=false,found=[{name:'Thuis',url,requiresConfirmation:true}];
  const context=vm.createContext({
   document:{getElementById:id=>id==='url'?input:status},
   studioT:message=>message,
   Option:function(label,value){Object.assign(this,{label,value});},
   async api(method,route,body){
    calls.push({route,url:body?.url});
-   return route==='/ha/discover'?[{name:'Thuis',url,requiresConfirmation:true}]:reachable;
+   return route==='/ha/discover'?found:reachable;
   },
  });
  const source=fs.readFileSync(path.join(__dirname,'../vendor/studio/settings/home-assistant-address.js'),'utf8');
  vm.runInContext(source+'\nbindHomeAssistantSearch("url")',context);
  await handlers.search();
  assert.equal(options.hidden,false);
+ assert.equal(profile.green,false);
  assert.equal(input.value,'');
  assert.deepEqual(calls,[{route:'/ha/discover',url:undefined}]);
  options.value=url;
@@ -138,14 +142,33 @@ test('a proxy address is applied only after selection and successful verificatio
  assert.equal(input.value,'');
  assert.equal(options.value,'');
  assert.match(status.textContent,/Could not verify/);
+ assert.equal(profile.green,false);
  reachable=true;
  options.value=url;
  await handlers.select();
  assert.equal(input.value,url);
+ assert.equal(profile.green,true);
  assert.deepEqual(calls.slice(1),[
   {route:'/ha/discover/verify',url},
   {route:'/ha/discover/verify',url},
  ]);
+ input.value='http://elsewhere';
+ handlers.input();
+ assert.equal(profile.green,false);
+ assert.equal(status.textContent,'');
+ found=[{name:'Local',url}];
+ await handlers.search();
+ assert.equal(profile.green,true);
+ assert.equal(input.value,url);
+ found=[];
+ await handlers.search();
+ assert.equal(profile.green,false);
+ found=[{name:'Local',url},{name:'Second',url:'http://second'}];
+ await handlers.search();
+ assert.equal(profile.green,false);
+ options.value=url;
+ await handlers.select();
+ assert.equal(profile.green,true);
 });
 
 test('Desktop offers the approved integration guide before requesting a token', () => {
