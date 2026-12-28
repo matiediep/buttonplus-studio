@@ -638,7 +638,8 @@ function sheetAppearanceFields(p,pg){
   paletteColorField(studioT('Tekstkleur'),'data-sheet-color="labelColorId"',style?.labelColorId,studioT('Standaard'),
    ColorPalette.fieldColor(state,p,'mainColor','#FFD35F'));
  const lightKeys={off:'offColorId',pulse:'pulse',pulseColor:'pulseColorId',pulseScreen:'pulseScreen'};
- const lights=statusLightFields(face.lighting||{},false,key=>`data-sheet-light="${lightKeys[key]}"`);
+ const light=face.lighting||{};
+ const lights=statusLightFields({...light,status:sheetLightDrafts.get(sheets[0])||light.status},false,key=>`data-sheet-light="${lightKeys[key]}"`,'status-sheet');
  return screenEditorSections('sheet-style',[['appearance','Weergave',fields],['lighting','Statuslampje',lights]],
   {openFirst:!!panelDesign.sheetStyleOpen,initialSection:panelDesign.sheetSection});
 }
@@ -971,7 +972,7 @@ function panelCanvas(p,pg){
  const displayDesign=inline?.kind==='screens'?inline.item:main.design;
  const mainKey=(i,body,css)=>{
   const light=displayDesign?.mainButtons?.lights?.[i];
-  const color=light?.frontColorId&&ColorPalette.resolve(state,light.frontColorId);
+  const color=light&&statusPreview(light,light.frontColorId&&ColorPalette.resolve(state,light.frontColorId));
   return key(i,color?`<span class="button-led-preview is-lit" style="--button-led-color:${esc(color)}" aria-hidden="true"></span>`:body,css);
  };
  const display=screenHTML(displayDesign,undefined,inline?.inlineScreen&&panelDesign.mode==='edit'?{editing:true,mapKey:mainKey}:{mapKey:(i,body,css)=>mainKey(i,body,css)+(i?'':panelCommand('select',studioT('Hoofdscherm'),-1,'compose-display-hit')),content:displayDesign?'':`<span class="compose-empty">＋ ${studioT('Hoofdscherm')}</span>`});

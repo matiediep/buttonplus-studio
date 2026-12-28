@@ -1500,7 +1500,7 @@ function screenEditorButton(side, ring, keyClass) {
  const label=studioT(side?'Rechterknop':'Linkerknop');
  const pressed=editor.editMainButtons&&buttonActionSide()===side;
  const color=editor.editMainButtons
-  ? ColorPalette.resolve(state,editor.item.mainButtons?.lights?.[side]?.frontColorId) : '';
+  ? statusPreview(editor.item.mainButtons?.lights?.[side],ColorPalette.resolve(state,editor.item.mainButtons?.lights?.[side]?.frontColorId)) : '';
  return `<button type="button" class="${keyClass}" data-action="screen-button-actions" data-value="${side}"
   aria-label="${esc(label)}" aria-pressed="${!!pressed}"${color?` style="--button-led-color:${esc(color)}"`:''}>${ring}</button>`;
 }
@@ -2611,7 +2611,7 @@ function shortcutIconPreview(module,side,shortcut) {
 /** Apply navigation label colours without changing the underlying button layout. */
 function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
  const top = shortcut?.label ?? ButtonFaces.topLabel(module,side);
- const color = shortcut?.lighting ? ColorPalette.resolve(state,shortcut.lighting.off) : activeColor || moduleLedColor(module, side);
+ const color = shortcut?.lighting ? statusPreview(shortcut.lighting,ColorPalette.resolve(state,shortcut.lighting.off)) : module?.ledColors?.[side]?.status?moduleLedColor(module,side):activeColor || moduleLedColor(module, side);
  const measure=ButtonFaces.measurement(module,side);
  const generated=shortcut&&!shortcut.keepLayout&&top;
  const labelLayout = measure || module?.buttonLayouts?.[side];
@@ -2620,6 +2620,7 @@ function miniScreenHTML(module, side, editing=false, activeColor, shortcut) {
   Number.isInteger(labelLayout?.labelSize) ? labelLayout.labelSize : 20;
  const [actionType,device,capability]=String(module?.actions?.[side]||'').split('|');
  const previewSources=[
+  (shortcut?.lighting||module?.ledColors?.[side])?.status?.source,
   measure?.source,
   actionType==='toggle'&&device&&capability?`${device}|${capability}`:null,
   ...(module?.buttonLayouts?.[side]?.objects||[]).map(object=>object.source),

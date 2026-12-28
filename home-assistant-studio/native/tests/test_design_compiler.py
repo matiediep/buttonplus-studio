@@ -57,6 +57,8 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         support = Studio.design_support(None)
         self.assertEqual(support["schema"], 1)
         self.assertEqual(support["platform"], "home-assistant")
+        self.assertIn("statusValues", support["features"])
+        self.assertIn("statusLight", support["features"])
         self.assertIn("sheetLight", support["features"])
         self.assertIn("pinAttention", support["features"])
         self.assertIn("verticalAlign", support["features"])
@@ -72,6 +74,25 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         ids = subprocess.check_output(
             [node, "-p", "JSON.stringify(require('./design-support.js').ids)"], cwd=web, timeout=10)
         self.assertCountEqual(Studio.design_support(None)["features"], json.loads(ids))
+
+    async def test_front_status_values(self):
+        """Pass colour rules through the real staged compiler and check the raw binding."""
+        web = Path(__file__).parents[1] / "custom_components/buttonplus_studio/www"
+        state = json.loads((web / "seed.json").read_text())
+        panel = "aabbcc"
+        state["panels"] = [{"id": panel, "name": "Test", "count": 1, "barSlots": [1], "pages": [
+            {"id": "p", "name": "Home", "enabled": True, "screen": "welcome", "modules": ["demo-light"]}]}]
+        bar = next(item for item in state["modules"] if item["id"] == "demo-light")
+        bar["ledColors"] = [{"status": {"source": "ha-entity:sensor.washer|state.sensor.washer", "matches": [
+            {"value": "Run", "colorId": "soft-blue", "brightness": 25}, {"value": "Off"}]}}, None]
+        snapshot = {"state": await validate_draft(state, []), "validated": True, "syncRevision": "17",
+                    "customIcons": [], "configuration": {"dateTime": {}}}
+        inventory = {"info": {"firmware": "0.3.396", "connectors": [{"id": 0, "type": 2}, {"id": 1, "type": 1}]},
+                     "designToken": "01234567", "previousValues": []}
+        result = await compile_saved_design(panel, snapshot, inventory, AsyncMock(return_value={}))
+        wire = base64.b64decode(result["wire"], validate=True)
+        self.assertIn(bytes([30, 1, 0, 40, 0, 0, 0]), wire)
+        self.assertIn(bytes([2, 3]) + b"Run" + bytes([28, 36, 43, 3]) + b"Off" + bytes(3), wire)
 
     async def test_large_panel_compilation(self):
         """Pass all 64 pages through the native compiler and reject an incompatible panel."""

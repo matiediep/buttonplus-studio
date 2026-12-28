@@ -1,5 +1,9 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Waarde toevoegen": ["Add value","Ajouter une valeur","Wert hinzufügen","Añadir valor"],
+  "Gebruik de exacte waarde. Zonder overeenkomst blijft het lampje uit.": ["Enter the exact value. No match turns the light off.","Saisissez la valeur exacte. Sans correspondance, le voyant reste éteint.","Exakten Wert eingeben. Ohne Treffer bleibt die LED aus.","Introduce el valor exacto. Sin coincidencia, el indicador se apaga."],
+  "Controleer de bron, waarden en helderheid van het statuslampje.": ["Check the status light source, values and brightness.","Vérifiez la source, les valeurs et la luminosité du voyant.","Quelle, Werte und Helligkeit der Status-LED prüfen.","Comprueba la fuente, los valores y el brillo del indicador."],
+  "Kleur per waarde voor het statuslampje vereist paneelfirmware 0.3.396 of nieuwer.": ["Status light colours by value require panel firmware 0.3.396 or newer.","La couleur du voyant par valeur nécessite le firmware 0.3.396 ou ultérieur.","Statusfarben nach Wert erfordern Panel-Firmware 0.3.396 oder neuer.","Los colores por valor del indicador requieren el firmware 0.3.396 o posterior."],
   "Paneel herstarten": ["Restart panel", "Redémarrer le panneau", "Panel neu starten", "Reiniciar panel"],
   "Paneel ⟦0⟧ herstarten": ["Restart panel ⟦0⟧", "Redémarrer le panneau ⟦0⟧", "Panel ⟦0⟧ neu starten", "Reiniciar panel ⟦0⟧"],
   "Het paneel is kort offline. Je instellingen en ontwerp blijven behouden.": ["The panel will briefly go offline. Your settings and design will be preserved.", "Le panneau sera brièvement hors ligne. Vos réglages et votre configuration seront conservés.", "Das Panel ist kurz offline. Einstellungen und Design bleiben erhalten.", "El panel se desconectará brevemente. Se conservarán los ajustes y el diseño."],

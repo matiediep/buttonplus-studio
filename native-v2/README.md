@@ -1,9 +1,13 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.395**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.395. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.396**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.396. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Front status lights in 0.3.396
+
+Studio places one optional record per page over the existing authenticated design channel. Raw shared bindings are reused across buttons and restored with the design. The validated record stays in the design blob. Its 24-byte index gives direct access to at most 16 keys of 48 bytes per button. The lighting loop reads the visible sheet, compares exact values and redraws only when the resulting colour changes or the normal lighting state changes. Missing values clear the front LED. Press, Wi-Fi and startup indications keep priority. There are no new tasks, SQL calls, permissions or network requests. Run `bash native-v2/tests/check-button-toggle.sh` and the Studio status-lights tests. Physical checks remain pending.
 
 ## Pairing discovery in 0.3.395
 

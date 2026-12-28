@@ -1,3 +1,4 @@
+#include "status_lights.h"
 #include "panel_runtime.h"
 #include "panel_pin.h"
 #include "ambient_light.h"
@@ -6,6 +7,7 @@
 #include "main_views.h"
 #include "panel_design.h"
 #include "shared_values.h"
+#include "status_lights.h"
 #include "startup_lights.h"
 #include "esp_log.h"
 
@@ -322,6 +324,25 @@ void panel_lights_render(uint32_t now) {
         for (unsigned b = 0; b < PANEL_BUTTON_COUNT; ++b) effective.buttons[b].rear = rear_color;
     button_views_apply_leds(page_number, &effective);
     panel_device_apply_leds(&effective);
+    // Resolve the visible sheet before temporary press and system overrides.
+    static panel_rgb previous[PANEL_BUTTON_COUNT];
+    const uint8_t *table = NULL;
+    uint8_t owner = 0;
+    for (unsigned b = 0; b < PANEL_BUTTON_COUNT; ++b) {
+        const uint8_t source = panel_core_button_page(page_number, b+1);
+        if (owner != source) {
+            size_t size;
+            owner = source;
+            table = panel_design_record(DESIGN_STATUS_LIGHTS, owner, 0, &size);
+        }
+        if (!table) continue;
+        const unsigned offset = status_light_offset(table, b);
+        if (!offset) continue;
+        const uint8_t *rule = table + offset;
+        const panel_rgb color = status_light_color(rule, shared_value_get(rule[0]));
+        if (memcmp(&previous[b], &color, sizeof color)) lights_dirty = true;
+        previous[b] = effective.buttons[b].front = color;
+    }
     uint8_t led_flashing[PANEL_BUTTON_COUNT];
     memcpy(led_flashing, flashing, sizeof(led_flashing));
     for (unsigned b = 2; b < PANEL_BUTTON_COUNT; ++b) {

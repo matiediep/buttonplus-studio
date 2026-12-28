@@ -2411,8 +2411,8 @@
     const index=sheets.findIndex(item=>item.id===page.id);
     // Resolve the shared appearance once per face for both Studio and the native compiler.
     const style=sheets[0].buttonSheetAppearance;
-    const lighting=style&&(style.offColorId||style.pulse)?{
-     off:style.offColorId,pulse:style.pulse,pulseColor:style.pulseColorId,pulseScreen:style.pulseScreen
+    const lighting=style&&(style.status||style.offColorId||style.pulse)?{
+     ...(style.status?{status:style.status}:{}),off:style.offColorId,pulse:style.pulse,pulseColor:style.pulseColorId,pulseScreen:style.pulseScreen
     }:undefined;
     return {...(lighting?{lighting}:{}),page:sheets[(index+1)%sheets.length].id,label:style?.label||((index+1)+' / '+sheets.length),icon:style?.icon||'next',
      color:palette.fieldColor(state,style,'color','#91BAFF'),
@@ -2862,7 +2862,7 @@
     const style=page.buttonSheetAppearance;
     if(style!==undefined&&(pageKind(state,page)!=='fixed'||page.buttonSheetOf!==undefined||!style||typeof style!=='object'||
        Array.isArray(style)||Object.entries(style).some(([key,value])=>
-        key==='pulse'||key==='pulseScreen'?typeof value!=='boolean':typeof value!=='string'||
+        key==='status'?!palette.validStatus(state,value):key==='pulse'||key==='pulseScreen'?typeof value!=='boolean':typeof value!=='string'||
         (key==='label'?!string(value,shortcutTextLimit)||shortcutLabel(value)!==value:
          key==='icon'?!icons.get(value)||icons.isMulticolor(value):
          !['colorId','labelColorId','offColorId','pulseColorId'].includes(key)||!palette.resolve(state,value)))))

@@ -210,6 +210,8 @@ function* designFields(state) {
  function* objectFields(object, keys) {
   if (!object || typeof object!=='object') return;
   for (const key of keys) yield [object,key];
+  if (Array.isArray(object.status?.matches)) for (const rule of object.status.matches)
+   if (rule && typeof rule==='object') yield [rule,'color'];
   const media=object.nativeMedia ?? object.media;
   if (Array.isArray(media?.options)) {
    for (const choice of [...media.options,media.fallback])
@@ -235,6 +237,7 @@ function* designFields(state) {
    yield* objectFields(light,['frontColor','rearColor']);
  }
  for (const module of paletteModules(state)) {
+  if (Array.isArray(module.ledColors)) for(const light of module.ledColors) yield* objectFields(light,[]);
   if (Array.isArray(module.measurements)) for (const object of module.measurements)
    yield* objectFields(object,['textColor']);
   if (Array.isArray(module.buttonLayouts)) for (const layout of module.buttonLayouts) {
@@ -263,11 +266,38 @@ function linkMatchingColors(state, palette=colors(state)) {
   }
  }
 }
-function button(module,side){const value=module?.ledColors?.[side]||{};return {on:value.on===undefined?'soft-blue':value.on,off:value.off??null,pulse:value.pulse===true,pulseScreen:value.pulseScreen===true,pulseColor:value.pulseColor===undefined?'warm-white':value.pulseColor}}
+function button(module,side){const value=module?.ledColors?.[side]||{};return {...(value.status?{status:value.status}:{}),on:value.on===undefined?'soft-blue':value.on,off:value.off??null,pulse:value.pulse===true,pulseScreen:value.pulseScreen===true,pulseColor:value.pulseColor===undefined?'warm-white':value.pulseColor}}
 // Include unplaced buttons when checking whether a palette entry is in use.
 function paletteModules(state){
  const owners=[...(state.pageTemplates||[]),...(state.panels||[]).flatMap(panel=>Array.isArray(panel.pages)?panel.pages:[])];
  return [...(state.modules||[]),...owners.map(owner=>owner?.defaultButton).filter(Boolean)];
+}
+// Apply the per-colour percentage before the panel applies its page brightness.
+function dim(color,percent=100){
+ if(!color || percent===100)return color;
+ return '#'+color.slice(1).match(/../g).map(hex=>Math.round(parseInt(hex,16)*percent/100).toString(16).padStart(2,'0')).join('');
+}
+// Validate imported and edited front lights with the same limits as raw panel values.
+function validStatus(state,status){
+ if(status===undefined)return true;
+ const percent=n=>n===undefined||Number.isInteger(n)&&n>=0&&n<=100;
+ if(!status||typeof status!=='object'||Array.isArray(status)||!percent(status.brightness)||!percent(status.onBrightness))return false;
+ if(status.matches===undefined)return status.source===undefined;
+ if(typeof status.source!=='string'||!/^[^|]+\|[^|]+$/.test(status.source)||!Array.isArray(status.matches)||
+    !status.matches.length||status.matches.length>16)return false;
+ if(status.source.startsWith('mqtt|')){
+  const mqtt=typeof module==='object'&&module.exports?require('./mqtt-model'):MqttModel;
+  if(mqtt.check(mqtt.decode(status.source)))return false;
+ }
+ const seen=new Set();
+ for(const rule of status.matches){
+  if(typeof rule?.value!=='string'||!percent(rule.brightness)||rule.colorId!==undefined&&!resolve(state,rule.colorId))return false;
+  const key=rule.value.normalize('NFC');
+  if(!key.trim()||key==='—'||/[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(key)||
+     encodeURIComponent(key).replace(/%[0-9A-F]{2}/g,'x').length>48||seen.has(key))return false;
+  seen.add(key);
+ }
+ return true;
 }
 function validate(state){
  const palette=colors(state),ids=new Set(),names=new Set();
@@ -282,11 +312,14 @@ function validate(state){
   const id=object[key+'Id'];
   if (id!==undefined && !ids.has(id)) throw new Error('Een ontwerp verwijst naar een ontbrekende paletkleur.');
  }
+ for(const screen of state.screens||[])if(Array.isArray(screen.mainButtons?.lights))
+  for(const light of screen.mainButtons.lights)if(!validStatus(state,light?.status))throw new Error('Controleer de bron, waarden en helderheid van het statuslampje.');
  for(const m of paletteModules(state)){
   if(m.ledColors!==undefined&&(!Array.isArray(m.ledColors)||m.ledColors.length!==2))throw new Error('Kies statuskleuren voor twee knoppen.');
   for(let side=0;side<2;side++){
    const raw=m.ledColors?.[side];
    if(raw!=null&&(typeof raw!=='object'||Array.isArray(raw)))throw new Error('Ongeldige statuskleuren.');
+   if(!validStatus(state,raw?.status))throw new Error('Controleer de bron, waarden en helderheid van het statuslampje.');
    const values=button(m,side);
    for(const id of [values.on,values.off,values.pulseColor])if(id!==null&&!ids.has(id))throw new Error('Een knop verwijst naar een ontbrekende paletkleur.');
    if(raw?.pulseScreen!==undefined&&typeof raw.pulseScreen!=='boolean')throw new Error('Ongeldige knopscherm-highlight-instelling.');
@@ -294,5 +327,5 @@ function validate(state){
   }
  }
 }
-return {defaults,addBrightColors,addMediumColors,addTemplateColors,templateColors,templateColorId,templateColor,groups,colors,resolve,fieldColor,scaleColors,defaultId,designFields,linkMatchingColors,button,validate};
+return {defaults,addBrightColors,addMediumColors,addTemplateColors,templateColors,templateColorId,templateColor,groups,colors,resolve,fieldColor,scaleColors,defaultId,designFields,linkMatchingColors,button,dim,validStatus,validate};
 });

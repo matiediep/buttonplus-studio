@@ -1,4 +1,8 @@
 {
+  "Waarde toevoegen": true,
+  "Gebruik de exacte waarde. Zonder overeenkomst blijft het lampje uit.": true,
+  "Controleer de bron, waarden en helderheid van het statuslampje.": true,
+  "Kleur per waarde voor het statuslampje vereist paneelfirmware 0.3.396 of nieuwer.": true,
   "Paneel herstarten": true,
   "Paneel ⟦0⟧ herstarten": true,
   "Het paneel is kort offline. Je instellingen en ontwerp blijven behouden.": true,

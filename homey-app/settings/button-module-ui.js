@@ -206,9 +206,7 @@ function moduleEditor(module) {
  const side = buttonActionSide();
  const measurement = ButtonFaces.measurement(module, side);
  const group=editor.moduleGroup??'actions';
- const lighting=()=>measurement
-  ? `<p class="muted">${studioT("Bij een waarde blijft het statuslampje uit.")}</p>`
-  : buttonStatusEditor(module,side);
+ const lighting=()=>buttonStatusEditor(module,side);
  if(editor.inlineKey&&group==='lighting')return lighting();
  const free=activeFreeButtonLayout(module,side);
  const layoutTitle=editor.placement?.defaultButton||editor.drawTemplateButton?'Indeling paginaknop':'Schermindeling';

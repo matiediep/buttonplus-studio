@@ -15,7 +15,7 @@ function palettePickerField(label,attributes,value,options,color,hideLabel=false
  </div></div>`;
 }
 function paletteSelect(label,attrs,id){
- return palettePickerField(label,attrs,id,[{value:'',name:studioT('Geen licht · uit')},...ColorPalette.colors(state).map(c=>({value:c.id,name:paletteColorName(c)}))],ColorPalette.resolve(state,id)||'#000000');
+ return palettePickerField(label,attrs+' data-palette-fallback="#000000"',id,[{value:'',name:studioT('Geen licht · uit')},...ColorPalette.colors(state).map(c=>({value:c.id,name:paletteColorName(c)}))],ColorPalette.resolve(state,id)||'#000000');
 }
 function paletteColorField(label,attributes,id,fallback=studioT('Standaard'),oldColor){
  const color=id&&id!=='@legacy'?ColorPalette.resolve(state,id):oldColor;
@@ -30,11 +30,147 @@ function designColorField(label, attributes, object, key='color', fallback='#FFF
  if (!selected) options.unshift({value:'',name:studioT('Bestaande kleur')});
  return palettePickerField(studioT(label),attributes,selected,options,color,hideLabel);
 }
+/** Keep unfinished sheet rules out of the automatically saved panel design. */
+const sheetLightDrafts=new WeakMap();
+
+/** Return the active rule owner without creating settings during rendering. */
+function statusOwner(target){
+ if(target==='status-sheet')return DevicePages.buttonSheets(panel(),page())[0];
+ const buttons=buttonActionDraft(true),side=buttonActionSide();
+ if(target==='status-main'){
+  buttons.lights??=[{},{}];
+  return buttons.lights[side];
+ }
+ buttons.ledColors??=[null,null];
+ return buttons.ledColors[side]??=ColorPalette.button(buttons,side);
+}
+
+/** Work on the local editor draft or the parent sheet's pending copy. */
+function statusDraft(target){
+ const owner=statusOwner(target);
+ if(target!=='status-sheet')return owner.status??={};
+ if(!sheetLightDrafts.has(owner))sheetLightDrafts.set(owner,structuredClone(owner.buttonSheetAppearance?.status||{}));
+ return sheetLightDrafts.get(owner);
+}
+
+/** Persist complete sheet rules only. Library changes use the ordinary Save button. */
+function refreshStatus(target,redraw=true){
+ const status=statusDraft(target);
+ const valid=ColorPalette.validStatus(state,status);
+ const hint=document.querySelector('[data-status-target="'+target+'"] [data-front-light-error]');
+ if(hint)hint.hidden=valid;
+ if(target==='status-sheet'){
+  panelDesign.sheetSection='lighting';
+  panelDesign.sheetStyleOpen=true;
+  const owner=statusOwner(target);
+  if(valid){
+   owner.buttonSheetAppearance??={};
+   owner.buttonSheetAppearance.status=structuredClone(status);
+   mark();
+  }
+  if(redraw)render();
+  else if(valid){
+   const canvas=$('[data-compose-canvas]');
+   if(canvas)canvas.innerHTML=panelCanvas(panel(),page());
+  }
+ }else if(!redraw&&valid&&target==='status-main'){
+  if(editor.inlineKey)refreshPanelKeyPreview();
+  else{
+   const side=buttonActionSide(),light=editor.item.mainButtons.lights[side];
+   const button=$('#modal .screen-editor-preview .display-key[data-value="'+side+'"]');
+   button?.style.setProperty('--button-led-color',statusPreview(light,ColorPalette.resolve(state,light.frontColorId)));
+  }
+ }else if(!redraw&&valid&&target==='status-module'){
+  refreshButtonLayoutPreview();
+ }else if(redraw)redrawEditorAt('[data-status-target="'+target+'"] [data-front-light-mode]');
+}
+
+/** Render the same source, palette and percentage controls for every front light. */
+function frontLightFields(target,light,fixed){
+ const status=light.status||{},rules=status.matches;
+ const level=(item,key='brightness')=>`<label class="field"><span>${studioT('Helderheid')} (%)</span>
+  <input type="number" min="0" max="100" step="1" required data-status-level="${key}" value="${esc(String(item[key]??100))}"></label>`;
+ const mode=rules?'values':'fixed';
+ const capability=rules&&status.source&&capabilityFor(status);
+ const choices=capability?.type==='boolean'?[{id:'true',title:studioT('Aan')},{id:'false',title:studioT('Uit')}]:
+  capability?.type==='enum'?capability.values:null;
+ // Use the source's stable IDs while showing its translated options.
+ const valueField=value=>choices?.length&&(!value||choices.some(choice=>String(choice.id)===value))?
+  `<select data-status-value required>${actionOption('',studioT('Kies een waarde'),value)}${choices.map(choice=>actionOption(String(choice.id),choice.title||choice.id,value)).join('')}</select>`:
+  `<input data-status-value required maxlength="48" value="${esc(value)}">`;
+ return `<div data-status-target="${target}">
+  <label class="field"><span>${studioT('Statuslampje')}</span><select data-front-light-mode>
+  ${actionOption('fixed',studioT('Vaste kleur'),mode)}${actionOption('values',studioT('Kleur per waarde'),mode)}</select></label>
+  ${rules?valueSourceEditor(target,status.source)+
+   '<p class="muted">'+studioT('Gebruik de exacte waarde. Zonder overeenkomst blijft het lampje uit.')+'</p>'+
+   rules.map((rule,i)=>`<fieldset class="value-color-scale" data-status-index="${i}">
+    <legend>${studioT('Waarde')} ${i+1}</legend>
+    <label class="field"><span>${studioT('Waarde')}</span>${valueField(rule.value)}</label>
+    <div class="module-field-pair">${paletteSelect(studioT('Kleur'),'data-status-color',rule.colorId)}${level(rule)}</div>
+    <button type="button" class="small" data-status-remove ${rules.length===1?'disabled':''}>${studioT('Verwijderen')}</button>
+   </fieldset>`).join('')+
+   `<button type="button" class="small" data-status-add ${rules.length>=16?'disabled':''}>+ ${studioT('Waarde toevoegen')}</button>`
+   :fixed.map(([field,key])=>`<div class="module-field-pair">${field}${level(status,key)}</div>`).join('')}
+  <p data-front-light-error role="alert" ${ColorPalette.validStatus(state,status)?'hidden':''}>${studioT('Controleer de bron, waarden en helderheid van het statuslampje.')}</p>
+ </div>`;
+}
+
+/** Apply one change to the selected light without re-rendering during text entry. */
+function editStatusField(input){
+ const target=input.closest('[data-status-target]')?.dataset.statusTarget;
+ if(!target)return;
+ const status=statusDraft(target);
+ const index=Number(input.closest('[data-status-index]')?.dataset.statusIndex);
+ const rule=status.matches?.[index];
+ let redraw=false;
+ if(target==='status-module')editor.ledPreview='auto';
+ if(input.hasAttribute('data-front-light-mode')){
+  if(input.value==='values'){
+   const measure=target==='status-module'&&ButtonFaces.measurement(editor.item,buttonActionSide());
+   status.source=measure?.source||'';
+   status.matches=[{value:''}];
+  }else{delete status.source;delete status.matches;}
+  redraw=true;
+ }else if(input.hasAttribute('data-status-add')&&status.matches.length<16){
+  status.matches.push({value:''});redraw=true;
+ }else if(input.hasAttribute('data-status-remove')&&rule&&status.matches.length>1){
+  status.matches.splice(index,1);redraw=true;
+ }else if(input.hasAttribute('data-status-value'))rule.value=input.value;
+ else if(input.hasAttribute('data-status-color')){
+  if(input.value)rule.colorId=input.value;else delete rule.colorId;
+ }else if(input.dataset.statusLevel){
+  (rule||status)[input.dataset.statusLevel]=input.value===''?null:input.valueAsNumber;
+ }else return;
+ refreshStatus(target,redraw);
+ if(input.hasAttribute('data-status-add'))document.querySelector('[data-status-target="'+target+'"] [data-status-index="'+(status.matches.length-1)+'"] [data-status-value]')?.focus();
+}
+
+document.addEventListener('change',event=>{
+ if(event.target.matches?.('[data-front-light-mode],[data-status-color]'))editStatusField(event.target);
+});
+document.addEventListener('input',event=>{
+ if(event.target.matches?.('[data-status-value],[data-status-level]'))editStatusField(event.target);
+});
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-status-add],[data-status-remove]');
+ if(button)editStatusField(button);
+});
+
+/** Preview the raw value with the same fallback and brightness as the panel. */
+function statusPreview(light,fixed,on=false){
+ const status=light?.status;
+ if(!status?.matches)return ColorPalette.dim(fixed,on?status?.onBrightness:status?.brightness);
+ const key=DisplayModel.iconValueKey(capabilityFor(status)?.value);
+ const rule=key&&status.matches.find(entry=>entry.value.normalize('NFC')===key);
+ return ColorPalette.dim(ColorPalette.resolve(state,rule?.colorId),rule?.brightness);
+}
+
 /** Render rest and press colours for both ordinary and generated buttons. */
-function statusLightFields(c,hasStates,attr){
+function statusLightFields(c,hasStates,attr,target='status-module'){
  const toggle=(key,label)=>`<label class="toggleline"><input type="checkbox" ${attr(key)} ${c[key]?'checked':''}>${studioT(label)}</label>`;
- return (hasStates?paletteSelect(studioT("Kleur bij aan"),attr('on'),c.on):'')+
-  paletteSelect(hasStates?studioT("Kleur bij uit"):studioT("Kleur in rust"),attr('off'),c.off)+
+ const fixed=[[paletteSelect(hasStates?studioT("Kleur bij uit"):studioT("Kleur in rust"),attr('off'),c.off),'brightness']];
+ if(hasStates)fixed.unshift([paletteSelect(studioT("Kleur bij aan"),attr('on'),c.on),'onBrightness']);
+ return frontLightFields(target,c,fixed)+
   toggle('pulse','Kort oplichten bij indrukken')+
   (c.pulse?paletteSelect(studioT("Kleur van de highlight"),attr('pulseColor'),c.pulseColor)+
    toggle('pulseScreen','Tekst en iconen op het knopscherm laten mee oplichten'):'');
@@ -53,7 +189,7 @@ function openPalettePicker(button){
  palettePickerTarget=target;palettePickerOpener=button;
  let dialog=document.querySelector('#palette-picker');
  if(!dialog){dialog=document.createElement('dialog');dialog.id='palette-picker';dialog.setAttribute('aria-labelledby','palette-picker-title');document.body.append(dialog);}
- const options=[...target.options].filter(option=>option.value!=='@legacy'&&(option.value||target.hasAttribute('data-palette-fallback')||target.hasAttribute('data-led-field')))
+ const options=[...target.options].filter(option=>option.value!=='@legacy'&&(option.value||target.hasAttribute('data-palette-fallback')))
   .map(option=>({value:option.value,name:option.textContent,color:pickerColor(target,option.value)}));
  const tile=option=>`<button type="button" class="palette-choice" data-palette-value="${esc(option.value)}" aria-pressed="${option.value===target.value}"><span class="palette-choice-swatch" style="background:${option.color}" aria-hidden="true"></span><span class="palette-choice-name">${esc(option.name)}</span></button>`;
  const defaults=options.filter(option=>!option.value).map(tile).join('');
@@ -98,7 +234,7 @@ function buttonStatusEditor(module,side){
   key=>`data-led-side="${side}" data-led-field="${key}"`);
 }
 function modulePreviewOn(m,i){if(!ButtonFaces.hasStates(m,i))return false;if(editor?.kind==='modules'&&editor.item===m&&buttonActionSide()===i&&canSimulateModuleState(m)&&editor.ledPreview!=='auto')return editor.ledPreview==='on';const [type,id,cap]=String(m?.actions[i]||'none').split('|');return type==='toggle'&&catalog.devices.find(d=>d.id===id)?.capabilities.find(c=>c.id===cap)?.value===true}
-function moduleLedColor(m,i){if(!m||ButtonFaces.isMeasurement(m,i))return '#000000';const c=ColorPalette.button(m,i);if(editor?.item===m&&editor.ledPreview==='pulseColor'&&buttonActionSide()===i)return ColorPalette.resolve(state,c.pulseColor)||'#000000';return ColorPalette.resolve(state,modulePreviewOn(m,i)?c.on:c.off)||'#000000'}
+function moduleLedColor(m,i){if(!m||ButtonFaces.isMeasurement(m,i)&&!m.ledColors?.[i]?.status)return '#000000';const c=ColorPalette.button(m,i);if(editor?.item===m&&editor.ledPreview==='pulseColor'&&buttonActionSide()===i)return ColorPalette.resolve(state,c.pulseColor)||'#000000';const on=modulePreviewOn(m,i);return statusPreview(c,ColorPalette.resolve(state,on?c.on:c.off),on)||'#000000'}
 /** Use the same defaults when adding in Settings or from a design. */
 function newPaletteColor(count){
  return {id:'color-'+Date.now(),name:studioT("Nieuwe kleur")+' '+(count+1),color:'#8D9BA5'};
@@ -269,6 +405,7 @@ function updateStatusLight(input){
  const module=editor.item,side=Number(input.dataset.ledSide),key=input.dataset.ledField;
  module.ledColors??=[ColorPalette.button(module,0),ColorPalette.button(module,1)];
  module.ledColors[side]??=ColorPalette.button(module,side);
+ if(key==='off'&&ButtonFaces.isMeasurement(module,side))module.ledColors[side].status??={};
  module.ledColors[side][key]=input.type==='checkbox'?input.checked:input.value||null;
  if(key==='pulse'||key==='pulseScreen'){
   editor.ledPreview='auto';

@@ -4,7 +4,7 @@ const Palette=require('../settings/color-palette'),Faces=require('../settings/bu
 for(const variant of ['homey','desktop'])test(variant+': screen-highlight checkbox follows LED pulse and changes a boolean without accessing a colour picker',()=>{
  const file=variant==='homey'?path.join(__dirname,'../settings/palette-ui.js'):path.join(__dirname,'../../standalone-studio/vendor/studio/settings/palette-ui.js');const handlers={};let rendered=0;
  const item={actions:['none','none'],ledColors:[{pulse:true,pulseScreen:false},{}]};
- const context={ColorPalette:Palette,ButtonFaces:Faces,state:{palette:Palette.defaults()},editor:{item},studioT:s=>s,esc:s=>String(s??''),editorRender:()=>rendered++,document:{addEventListener:(name,handler)=>handlers[name]=handler}};
+ const context={actionOption:(id,label)=>label,ColorPalette:Palette,ButtonFaces:Faces,state:{palette:Palette.defaults()},editor:{item},studioT:s=>s,esc:s=>String(s??''),editorRender:()=>rendered++,document:{addEventListener:(name,handler)=>handlers[name]=handler}};
  vm.runInNewContext(fs.readFileSync(file,'utf8'),context);
  let html=context.buttonStatusEditor(item,0);assert(html.includes('data-led-field="pulseScreen"'));assert.doesNotMatch(html,/0\.3\.119|0,6 seconde|configuration-hint/);
  handlers.input({target:{dataset:{ledField:'pulseScreen',ledSide:'0'},type:'checkbox',checked:true}});assert.equal(item.ledColors[0].pulseScreen,true);assert.equal(rendered,1);

@@ -61,10 +61,8 @@ function mainKeyLighting(buttons,side,rgbAvailable){
  const highlight=buttons.highlightColorId ?? ColorPalette.defaultId(state,'warm-white');
  const color=ColorPalette.resolve(state,highlight) || '#FFFFFF';
  return `
-   <div class="module-field-pair">
-    ${paletteSelect(studioT('Lampje vooraan'),'data-main-light="frontColorId" data-palette-fallback="#000000"',light.frontColorId)}
-    ${paletteSelect(studioT('Wandverlichting'),'data-main-light="rearColorId" data-palette-fallback="#000000"',light.rearColorId)}
-   </div>
+   ${frontLightFields('status-main',light,[[paletteSelect(studioT('Lampje vooraan'),'data-main-light="frontColorId"',light.frontColorId),'brightness']])}
+   ${paletteSelect(studioT('Wandverlichting'),'data-main-light="rearColorId"',light.rearColorId)}
    <label class="toggleline"><input type="checkbox" data-main-light="glow" ${light.glow?'checked':''}>
     ${studioT('Kort oplichten bij indrukken')}</label>
    ${light.glow?palettePickerField(studioT('Highlightkleur van het paneel'),'data-main-light="highlightColorId"',highlight,
