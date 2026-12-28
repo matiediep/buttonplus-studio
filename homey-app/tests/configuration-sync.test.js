@@ -222,11 +222,18 @@ test('two Desktop clients edit Homey without broker transfer; conflicts preserve
  assert.equal(a.data.hardware.panels.a63fe4,undefined);assert.equal(a.data.brokers.length,0);a.homey.disconnect();assert.equal(a.data.homeyConnection,undefined);
 });
 test('bridge uses one-time access, deduplicates emulator actions and revokes existing clients',async t=>{
- const studio=controller();let clicks=0;studio.testButtonAction=async()=>({clicks:++clicks});
+ const studio=controller();
+ studio.app.runtime.homeyId='1'.repeat(24);
+ let clicks=0;studio.testButtonAction=async()=>({clicks:++clicks});
  const {bridge,url}=await mountHomeyApi(t,studio);
  const code=new URL(bridge.pairing().connection).pathname.slice(1);
  const post=async(route,data)=>(await fetch(url+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})).json();
  const {result}=await post('/connect',{code});
+ assert.equal(result.homeyId,studio.app.runtime.homeyId);
+ assert.equal(bridge.hello().homeyId,undefined);
+ const editor={method:'GET',route:'/studio/editor',payload:{}};
+ assert.equal((await post('/request',editor)).homeyId,undefined);
+ assert.equal((await post('/request',{...editor,token:result.token})).homeyId,result.homeyId);
  assert.equal((await post('/connect',{code})).statusCode,401);
  const request={method:'POST',route:'/studio/preview/action',payload:{action:'flow|test'},requestId:'12345678-1234-1234-1234-123456789012',token:result.token};
  const replies=await Promise.all([post('/request',request),post('/request',request)]);

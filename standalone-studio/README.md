@@ -34,6 +34,8 @@ Removing a home stops its sessions and opens the first remaining home. Desktop c
 
 The installation chooser uses the current home’s summaries immediately. Hue scans on opening and matches a verified Bridge ID to an opaque profile ID. A changed LAN address is saved only after the Bridge certificate and authenticated identity agree. Place the design again to update a panel that stores the old address. Select **Find Home Assistant** to discover other systems. An address alone never proves ownership. A new Homey requires its own one-time connection code.
 
+After reinstalling Button+ Studio on a Homey, open its existing home in Desktop and use a fresh connection link. Desktop recognises the physical Homey even if its address changes. If an older connection lacks a Homey ID and the app has already been reinstalled, confirm once that the link belongs to the same Homey. Cancel for a different hub and add it separately. The home index keeps the original installation ID for older profiles and pins the hub ID after authenticated contact. Existing working links learn it on an editor read. The new connection still uses the current app installation ID for panel access. No panel is transferred by this check.
+
 For network setup, a switch to another editor in the same home passes the panel identity and any five-character code once in memory. Desktop reads the panel again, requests explicit confirmation and checks the MAC and ownership before forwarding a new pairing to the selected controller. Complete a pending Homey offer under **Devices → Add device → Button+ Studio**. The controller owns its panel registration. No automatic transfer or firmware update occurs.
 
 ## Homey and Home Assistant connections

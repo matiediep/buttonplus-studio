@@ -31,6 +31,10 @@ class HomeyConnection {
    throw Object.assign(new Error(typeof message==='string'?message:"Homey is offline."),
     {code:result?.code,statusCode:result?.statusCode||response.status});
   }
+  if(result?.ok&&result.homeyId&&path==='/request'&&config===this.runtime.data.homeyConnection&&
+     body?.method==='GET'&&['/studio','/studio/editor'].includes(body.route)&&this.runtime.identifyHomey){
+   if(!this.runtime.identifyHomey(config.controllerId,result.homeyId))throw configurationConflict();
+  }
   return result?.ok===true?result.result:result;
  }
  agent(address){
@@ -69,10 +73,17 @@ class HomeyConnection {
   }
   if(!result?.token||typeof result.token!=='string')throw new Error('Check that Button+ Studio is installed and running on Homey.');
   if(this.runtime.data.homeyConnection!==old)throw configurationConflict();
-  this.runtime.identifyInstallation?.('homey',result.controllerId);
+  const {controllerId,homeyId}=result;
+  if(homeyId!==undefined&&this.runtime.identifyHomey){
+   if(!this.runtime.identifyHomey(controllerId,homeyId)){
+    if(!await this.runtime.confirmLegacyHomey?.(target.address))throw new Error('Connection cancelled.');
+    if(this.runtime.data.homeyConnection!==old)throw configurationConflict();
+    this.runtime.identifyHomey(controllerId,homeyId,true);
+   }
+  }else this.runtime.identifyInstallation?.('homey',controllerId);
   const previousStatus=this.status;
   try{
-   this.runtime.data.homeyConnection={...target,token:result.token,controllerId:result.controllerId};
+   this.runtime.data.homeyConnection={...target,token:result.token,controllerId,...(homeyId&&{homeyId})};
    this.runtime.persist();
    return await this.load(useDraft,true);
   }catch(error){this.status=previousStatus;this.runtime.data.homeyConnection=old;this.runtime.persist();throw error;}

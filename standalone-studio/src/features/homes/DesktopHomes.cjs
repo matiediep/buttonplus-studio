@@ -5,6 +5,7 @@ const path=require('node:path');
 const {randomUUID}=require('node:crypto');
  /** Safe errors for the connection dialogs, without remote response content. */
 class InstallationConflict extends Error{}
+const validHomeyId=value=>typeof value==='string'&&/^[a-f0-9]{24}$/i.test(value);
 const platforms=['homey','home-assistant','hue'];
 const validId=id=>typeof id==='string'&&(id==='default'||/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id));
 
@@ -28,6 +29,7 @@ function validate(data){
   if(!Array.isArray(h.profiles)||h.profiles[0]?.id!==h.id)throw new Error('Invalid Studio home.');
   for(const [i,p] of h.profiles.entries()){
    if(!validId(p.id)||(p.id==='default'&&(i!==0||h!==data.homes[0]))||ids.has(p.id)||!(i?platforms.includes(p.type):p.type==='primary'))throw new Error('Invalid installation.');
+   if(p.homeyId!==undefined&&(!validHomeyId(p.homeyId)||!p.identities.homey))throw new Error('Invalid Homey identity.');
    ids.add(p.id);
    for(const [key,value] of Object.entries(p.names)){if(!platforms.includes(key))throw new Error('Invalid installation.');label(value);}
    for(const [key,value] of Object.entries(p.identities)){
@@ -112,6 +114,27 @@ class DesktopHomes{
   const next=structuredClone(this.data);
   this.locate(profileId,next).profile.identities[type]=identity;
   this.commit(next);
+ }
+ /** Keep the original app ID as a recovery anchor for profiles written before the first hub pin. */
+ identifyHomey(profileId,controllerId,homeyId,confirmed=false){
+  const {profile}=this.locate(profileId);
+  const original=profile.identities.homey;
+  if(!['primary','homey'].includes(profile.type)||!validHomeyId(homeyId)||
+    typeof controllerId!=='string'||!controllerId||controllerId.length>200)
+   throw new InstallationConflict('Choose the matching installation.');
+  if(profile.homeyId===homeyId)return true;
+  if(profile.homeyId)
+   throw new InstallationConflict('This is a different installation. Add it under My home.');
+  if(this.data.homes.some(h=>h.profiles.some(p=>p.id!==profileId&&
+    (p.homeyId===homeyId||p.identities.homey===controllerId))))
+   throw new InstallationConflict('This installation is already saved. Select it under My home.');
+  if(original&&original!==controllerId&&!confirmed)return false;
+  const next=structuredClone(this.data);
+  const target=this.locate(profileId,next).profile;
+  target.identities.homey=original||controllerId;
+  target.homeyId=homeyId;
+  this.commit(next);
+  return true;
  }
  /** Return only names, opaque IDs and the active home's panel summaries to the editor. */
  overview(runtimes){

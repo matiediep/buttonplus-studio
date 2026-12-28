@@ -19,6 +19,10 @@ De firmware-update bevat het ondertekende paneelpakket 0.3.388. De ondertekende 
 
 Studio controleert ook iconen in ongekoppelde bibliotheekonderdelen. Bij een onbekend icoon vermeldt de melding de icooncode en het scherm of de knop. Bij hergebruik toont Studio de eerste gekoppelde pagina. De controle zoekt deze locatie pas bij een fout. Werk bij verschillende versies eerst de editie bij die het ontwerp ontvangt. Het ontwerp en de icoonverwijzing blijven bij een validatiefout ongewijzigd.
 
+## Homey-identiteit bij opnieuw koppelen
+
+De bestaande Desktop-koppeling geeft na een geldige code de vaste Homey-ID mee als `homeyId`. Ook een geautoriseerde GET van `/studio` of `/studio/editor` bevat dit veld in de antwoordomslag zodat bestaande koppelingen zonder extra verzoek worden bijgewerkt. De publieke begroeting bevat deze ID niet. De installatiegebonden `controllerId` blijft de eigenaar van paneel- en controllerrechten. Na herinstallatie maakt de gebruiker een nieuwe verbindingslink voor de bestaande woning. Hiervoor zijn geen extra rechten nodig.
+
 ## Homey platform and permissions
 
 Button+ Studio is an independently developed app for Homey Pro. Homey is an Athom B.V. product. Button+ Studio uses the platform's Apps SDK and Web API. The Homey runtime and the CLI's `homey-api` client are provided separately by Athom.

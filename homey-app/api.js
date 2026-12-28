@@ -22,7 +22,13 @@ module.exports = {
     async studioDesktopAccess({homey,body}) {return body?.revoke ? homey.app.runtime.bridge.revoke() : homey.app.runtime.bridge.pairing();},
     async studioDesktopHello({homey}) { return homey.app.runtime.bridge.hello(); },
     async studioDesktopConnect({homey,body}) { return desktopReply(()=>homey.app.runtime.bridge.connect(body)); },
-    async studioDesktopRequest({homey,body}) { return desktopReply(()=>homey.app.runtime.bridge.request(body)); },
+    /** Let existing authorised editors learn the hub ID without another pairing or request. */
+    async studioDesktopRequest({homey,body}) {
+        const reply=await desktopReply(()=>homey.app.runtime.bridge.request(body));
+        if(reply.ok&&body?.method==='GET'&&['/studio','/studio/editor'].includes(body.route))
+            reply.homeyId=homey.app.runtime.homeyId;
+        return reply;
+    },
     async studioSyncDraft({homey,body}) {return homey.settings.get('studioSyncDrafts')?.[body.panelId]||null;},
     async studioPanelHttpChallenge({homey,params}) {return homey.app.runtime.panelHttpCallback(params.id);},
     async studioPanelHttpEvent({homey,params,body}) {return homey.app.runtime.panelHttpCallback(params.id,body||{});},
