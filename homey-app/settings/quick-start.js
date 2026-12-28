@@ -15,9 +15,8 @@ globalThis.StudioQuickStart=(()=>{
    direct:'Start je liever rechtstreeks in de Desktop-app?',
    firmware:['Open de USB-wizard in Button+ Studio Desktop','Open de geïnstalleerde app op je computer. Ga naar <strong>Panelen → Paneel toevoegen → Installeren via USB…</strong>. De wizard <strong>Button+ Studio installeren via USB</strong> opent.'],
    controller:'Kies <strong>{controller}</strong>. Volg zo nodig de stappen om verbinding te maken.',
-   install:['Installeer Button+ Studio','Klik op <strong>Verbinden en paneel controleren</strong>. Laat de gebundelde firmware geselecteerd. Vul je 2,4GHz-wifigegevens in voor het netwerk van je controller. Laat koppelen aangevinkt. Klik op <strong>Firmware uploaden naar Button+-paneel</strong>, bevestig en laat USB aangesloten tot de wizard klaar is.'],
+   install:['Installeer de Button+ Studio-firmware op het paneel','Klik op <strong>Verbinden en paneel controleren</strong>. Laat de gebundelde firmware geselecteerd. Vul je 2,4GHz-wifigegevens in voor het netwerk van je controller. Laat koppelen aangevinkt. Klik op <strong>Firmware uploaden naar Button+-paneel</strong>, bevestig en laat USB aangesloten tot de wizard klaar is.'],
    homeyInstall:['Installeer Button+ Studio op Homey','Open de {store}, kies <strong>Installeren</strong> en selecteer je Homey. Staat de app er al op? Ga dan verder met stap 2.'],
-   panelFirmware:'Installeer de firmware op het paneel',
    homeyTitle:'Voeg het paneel toe als apparaat in Homey',
    finishTitle:'Open je paneel',
    finish:{
@@ -46,9 +45,8 @@ globalThis.StudioQuickStart=(()=>{
    direct:'Prefer to start directly in the Desktop app?',
    firmware:['Open the USB wizard in Button+ Studio Desktop','Open the installed app on your computer. Go to <strong>Panels → Add panel → Install via USB…</strong>. The <strong>Install Button+ Studio via USB</strong> wizard opens.'],
    controller:'Choose <strong>{controller}</strong>. Follow the connection steps if prompted.',
-   install:['Install Button+ Studio','Click <strong>Connect and check panel</strong>. Leave the bundled firmware selected. Enter the 2.4 GHz Wi-Fi details for your controller’s network. Keep pairing checked. Click <strong>Upload firmware to Button+ panel</strong>, confirm and leave USB connected until the wizard finishes.'],
+   install:['Install the Button+ Studio firmware on the panel','Click <strong>Connect and check panel</strong>. Leave the bundled firmware selected. Enter the 2.4 GHz Wi-Fi details for your controller’s network. Keep pairing checked. Click <strong>Upload firmware to Button+ panel</strong>, confirm and leave USB connected until the wizard finishes.'],
    homeyInstall:['Install Button+ Studio on Homey','Open the {store}, choose <strong>Install</strong> and select your Homey. If the app is already installed, continue with step 2.'],
-   panelFirmware:'Install the firmware on the panel',
    homeyTitle:'Add the panel as a device in Homey',
    finishTitle:'Open your panel',
    finish:{
@@ -77,9 +75,8 @@ globalThis.StudioQuickStart=(()=>{
    direct:'Direkt in der Desktop-App starten?',
    firmware:['USB-Assistenten in Button+ Studio Desktop öffnen','Öffne die installierte App auf deinem Computer. Wähle <strong>Panels → Panel hinzufügen → Über USB installieren…</strong>. Der Assistent <strong>Button+ Studio über USB installieren</strong> öffnet sich.'],
    controller:'Wähle <strong>{controller}</strong>. Folge bei Bedarf den Schritten zum Verbinden.',
-   install:['Button+ Studio installieren','Klicke auf <strong>Verbinden und Panel prüfen</strong>. Lass die mitgelieferte Firmware ausgewählt. Gib die 2,4-GHz-WLAN-Daten für das Netzwerk deiner Steuerung ein. Lass die Kopplung aktiviert. Klicke auf <strong>Firmware auf das Button+-Panel laden</strong>, bestätige und lass USB bis zum Abschluss angeschlossen.'],
+   install:['Button+ Studio-Firmware auf dem Panel installieren','Klicke auf <strong>Verbinden und Panel prüfen</strong>. Lass die mitgelieferte Firmware ausgewählt. Gib die 2,4-GHz-WLAN-Daten für das Netzwerk deiner Steuerung ein. Lass die Kopplung aktiviert. Klicke auf <strong>Firmware auf das Button+-Panel laden</strong>, bestätige und lass USB bis zum Abschluss angeschlossen.'],
    homeyInstall:['Button+ Studio auf Homey installieren','Öffne den {store}, wähle <strong>Installieren</strong> und dann deinen Homey. Ist die App bereits installiert, fahre mit Schritt 2 fort.'],
-   panelFirmware:'Firmware auf dem Panel installieren',
    homeyTitle:'Panel als Gerät in Homey hinzufügen',
    finishTitle:'Panel öffnen',
    finish:{
@@ -108,9 +105,8 @@ globalThis.StudioQuickStart=(()=>{
    direct:'¿Prefieres empezar directamente en la aplicación de escritorio?',
    firmware:['Abre el asistente USB en Button+ Studio Desktop','Abre la aplicación instalada en tu ordenador. Ve a <strong>Paneles → Añadir panel → Instalar por USB…</strong>. Se abre el asistente <strong>Instalar Button+ Studio por USB</strong>.'],
    controller:'Elige <strong>{controller}</strong>. Sigue los pasos para conectar si es necesario.',
-   install:['Instala Button+ Studio','Pulsa <strong>Conectar y comprobar el panel</strong>. Mantén seleccionado el firmware incluido. Introduce los datos del Wi-Fi de 2,4 GHz de la red de tu controlador. Deja activada la vinculación. Pulsa <strong>Cargar firmware en el panel Button+</strong>, confirma y deja el USB conectado hasta que termine el asistente.'],
+   install:['Instala el firmware de Button+ Studio en el panel','Pulsa <strong>Conectar y comprobar el panel</strong>. Mantén seleccionado el firmware incluido. Introduce los datos del Wi-Fi de 2,4 GHz de la red de tu controlador. Deja activada la vinculación. Pulsa <strong>Cargar firmware en el panel Button+</strong>, confirma y deja el USB conectado hasta que termine el asistente.'],
    homeyInstall:['Instala Button+ Studio en Homey','Abre la {store}, pulsa <strong>Instalar</strong> y selecciona tu Homey. Si ya tienes la aplicación, continúa con el paso 2.'],
-   panelFirmware:'Instala el firmware en el panel',
    homeyTitle:'Añade el panel como dispositivo en Homey',
    finishTitle:'Abre tu panel',
    finish:{
@@ -277,7 +273,7 @@ globalThis.StudioQuickStart=(()=>{
     ${step(d.connect,'','<div class="quick-start-art quick-start-usb" aria-hidden="true"><span class="quick-start-computer"></span><span class="quick-start-cable">USB-C</span><span class="quick-start-device">Button+</span></div>')}
     ${installDesktop}
     ${wizard}
-    ${step(edition!=='desktop'?[d.panelFirmware,d.install[1]]:d.install)}
+    ${step(d.install)}
     ${step(hue?d.hue:[homey?d.homeyTitle:d.finishTitle,finish])}
    </ol>
   </article>`;

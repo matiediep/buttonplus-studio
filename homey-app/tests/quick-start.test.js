@@ -143,6 +143,12 @@ test('Quick Start keeps the USB prerequisites and placement steps specific to ea
    assert(order[0]>=0&&order[0]<order[1]&&order[1]<order[2]);
   }
   const fromDesktop=guide.view('desktop',language,'homey');
+  for(const html of [desktop,homey,fromDesktop,assistant,assistantFromDesktop,hue]){
+   const heading=html.split('<li>').at(-2).match(/<h3>([^<]+)<\/h3>/)[1];
+   assert(heading.includes('Button+ Studio'));
+   assert.match(heading,/firmware/i);
+   if(language==='nl')assert.equal(heading,'Installeer de Button+ Studio-firmware op het paneel');
+  }
   const steps=fromDesktop.split('<li>').slice(1);
   assert.equal(steps.length,5);
   assert(steps[0].includes('https://homey.app/nl-nl/app/nl.tielemanbeheer.buttonplus.studio/test/'));
@@ -153,7 +159,6 @@ test('Quick Start keeps the USB prerequisites and placement steps specific to ea
   for(const html of [homey,fromDesktop]){
    const step=html.split('<li>').at(-1);
    if(language==='nl'){
-    assert(html.includes('Installeer de firmware op het paneel'));
     assert(step.includes('Sluit de USB-wizard.'));
     assert(step.includes('automatisch onder <strong>Panelen</strong>'));
    }
