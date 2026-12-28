@@ -15,12 +15,15 @@ test('a linked Home Assistant installs its lighting starter without opening the 
   designToken:'00000000',designSize:0,canPlaceStarter:true,core:{},previousValues:[]};
  const initialPanel={id:panelId,name:'Keuken',count:2,barSlots:[1,2],pages:[]};
  const state={version:1,screens:[],modules:[],panels:[initialPanel],palette:Palette.defaults(),pageTemplates:[]};
- let saved=state,revision='1',submitted;
+ let saved=state,revision='1',submitted,recovery=false;
  const connection={status:()=>({url:origin}),async request(method,route,body){
   if(route==='/studio/editor')return {state:structuredClone(saved),syncRevision:revision,
-   starterPanels:[{id:panelId,name:'Keuken',newPanel:true,pending:revision==='2'}],
-   configuration:{panels:[initialPanel],dateTime:{langCode:'nl',timeZone:'Europe/Amsterdam'}}};
-  if(route==='/ha/hardware')return inventory;
+   starterPanels:[{id:panelId,name:'Keuken',newPanel:!recovery,usbRecovery:recovery,pending:!recovery&&revision==='2'}],
+   configuration:{panels:[{...initialPanel,activeRevision:recovery?1:null}],dateTime:{langCode:'nl',timeZone:'Europe/Amsterdam'}}};
+  if(route==='/ha/hardware'){
+   assert.equal(!!body.resetDefault,recovery);
+   return inventory;
+  }
   if(route==='/ha/starter/catalogue')return {devices:[
    {id:'studio-light-room:kitchen',name:'Keuken',capabilities:[{id:'onoff',type:'boolean',getable:true,setable:true}]},
    {id:'ha-entity:light.floor',name:'Staande lamp',capabilities:[{id:'onoff.light.floor',type:'boolean',getable:true}]},
@@ -38,7 +41,13 @@ test('a linked Home Assistant installs its lighting starter without opening the 
   if(route==='/studio/deploy/start'){
    assert.equal(body.expectedRevision,'2');
    assert.equal(body.designToken,'00000000');
-   assert.equal(body.starter,true);
+   if(recovery){
+    assert.equal(body.resetDefault,true);
+    assert.equal(body.usbRecovery,true);
+    assert.equal(body.resetFirmware,inventory.info.firmware);
+    assert.equal(body.resetDesign.panel.initialDeployPending,undefined);
+    assert.deepEqual(body.resetDesign.panel.pages.map(page=>page.id),['home-abcdef','lamp-abcdef']);
+   }else assert.equal(body.starter,true);
    assert.ok(Buffer.from(body.wire,'base64').length>0);
    submitted=body.operationId;
    return {};
@@ -50,6 +59,30 @@ test('a linked Home Assistant installs its lighting starter without opening the 
  assert.ok(submitted);
  assert.deepEqual(saved.panels[0].pages.map(page=>page.id),['home-abcdef','lamp-abcdef']);
  assert.deepEqual(saved.panels[0].pages[1].devices.map(device=>device.name),['Keuken','Staande lamp']);
+ delete saved.panels[0].initialDeployPending;
+ recovery=true;
+ submitted=undefined;
+ await installHomeAssistantStarter(connection,origin,panelId);
+ assert.ok(submitted);
+ inventory.designSize=1;
+ await assert.rejects(installHomeAssistantStarter(connection,origin,panelId),/not empty/);
+ inventory.designSize=0;
+ inventory.info.id='123456';
+ await assert.rejects(installHomeAssistantStarter(connection,origin,panelId),/geïdentificeerd/);
+});
+
+test('Desktop accepts a USB recovery already confirmed by the Home Assistant sidebar',async()=>{
+ const origin='http://127.0.0.1:8123',id='abcdef';
+ let placed=false;
+ const connection={status:()=>({url:origin}),async request(method,route){
+  if(route==='/studio/editor')return {state:{panels:[{id}]},starterPanels:placed?[]:[{id,usbRecovery:true}],
+   configuration:{panels:[{id,hasApplied:placed,activeRevision:null}]}};
+  assert.equal(route,'/ha/hardware');
+  placed=true;
+  return {designToken:'12345678',designSize:300};
+ }};
+ await installHomeAssistantStarter(connection,origin,id);
+ assert.ok(placed);
 });
 
 test('Desktop shows Homey setup, mirrors placed Homey pages to HA and recognises HA-owned panels',async t=>{

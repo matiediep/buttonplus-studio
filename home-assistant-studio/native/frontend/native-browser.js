@@ -110,20 +110,8 @@
    const studio=await call('GET','/studio/editor');
    if(studio.syncRevision!==placementRevision)throw new Error('Het ontwerp is elders gewijzigd. Herlaad Button+ Studio.');
    window.buttonPlusCompiler.setCustomIcons(studio.customIcons||[]);
-   if(body.resetDefault){
-    const target=studio.state.panels.find(item=>item.id===body.panelId&&!item.demo);
-    if(!target||inventory.info.id!==target.id)throw new Error('Paneel kon niet betrouwbaar worden geïdentificeerd.');
-    const retained=StarterDesign.withoutUnused(studio.state,target.id);
-    studio.state=window.buttonPlusCompiler.validateState(starterDesign(studio.state,target,inventory.info,{...await starterSources(studio),rebuild:true}));
-    const panel=studio.state.panels.find(item=>item.id===target.id);
-    delete panel.initialDeployPending;
-    body={...body,resetFirmware:inventory.info.firmware,resetDesign:{panel,
-     ...Object.fromEntries(['screens','modules','pageTemplates'].map(key=>[
-      key,(studio.state[key]||[]).slice((retained[key]||[]).length),
-     ]))}};
-   }
    body=await HomeAssistantStarter.preparePlacement(call,studio,inventory,body,placementRevision,{
-    StarterDesign,DevicePages,DisplayModel,MqttModel,compileDesign:window.buttonPlusCompiler.compileSavedDesign,b64,
+    StarterDesign,StudioLanguage,validateState:window.buttonPlusCompiler.validateState,DevicePages,DisplayModel,MqttModel,compileDesign:window.buttonPlusCompiler.compileSavedDesign,b64,
    });
   }
   if(method==='POST'&&route==='/studio/state'){
