@@ -92,11 +92,11 @@ export function createUsbSession({requestPort,createTransport,createLoader,setup
     return prepared;
    }
    if(prepared.backupOnly){
-    progress(translate('Backup verified and saved to ⟦0⟧. ⟦1⟧',{0:prepared.directory,1:localizeError(prepared.error)}));
+    progress(localizeError(prepared.error));
    }else{
     const firmware=prepared.mode==='vendor'?translate('Official Button+ ⟦0⟧',{0:prepared.version}):
      prepared.mode==='snapshot'?translate('USB panel backup'):prepared.mode==='restore'?translate('Restore vendor firmware'):`Studio ${prepared.version}`;
-    progress(translate('Backup verified for ⟦0⟧. ⟦1⟧ is ready. Backup: ⟦2⟧',{0:prepared.mac,1:firmware,2:prepared.directory}));
+    progress(translate('Backup verified for ⟦0⟧. ⟦1⟧ is ready.',{0:prepared.mac,1:firmware}));
    }
    return prepared;
   }catch(error){

@@ -80,3 +80,6 @@ test('the Homey selection step is a normal USB result while failed setup remains
   assert.equal(label.textContent,confirmationRequired?'USB status':'Panel setup incomplete. USB status');
  }
 });
+test('USB installation dialog omits the automatic backup location',()=>{
+ assert.doesNotMatch(source,/desktop-usb-backup-location|desktopUsbSession\.directory/);
+});
