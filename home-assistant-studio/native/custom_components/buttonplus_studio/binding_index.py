@@ -13,6 +13,7 @@ class BindingIndex:
         """Project the non-local bindings of the given design snapshot."""
         self.design = design
         self.rows = []
+        self.cameras = []
         self.dependencies = set()
         self.row_dependencies = {}
         self.by_source = defaultdict(set)
@@ -22,6 +23,8 @@ class BindingIndex:
         local_clock = has_panel_clock(design, panel)
         for row in design.get("values", ()):
             if row.get("mediaArt"):
+                if row["mediaArt"].get("preference") == "camera" and not row.get("peerId"):
+                    self.cameras.append(row)
                 continue
             if row.get("panelLocal") or (local_clock and row.get("source") in CLOCK_SOURCES):
                 continue

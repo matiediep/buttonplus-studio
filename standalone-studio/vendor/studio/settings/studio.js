@@ -1132,7 +1132,7 @@ function alignmentTools(elements){
 function screenObjectInfo(element) {
  const type=element.type;
  if(element.dynamicStyle?.show==='icon')return {name:studioT('Icoon'),detail:studioT('Icoon op basis van een waarde')};
- if(type==='artwork')return {name:studioT(element.preference==='mqtt'?'MQTT-afbeelding':'Streammedia-afbeelding'),detail:studioT('Afbeelding')};
+ if(type==='artwork')return {name:studioT(element.preference==='camera'?'Camera':element.preference==='mqtt'?'MQTT-afbeelding':'Streammedia-afbeelding'),detail:studioT('Afbeelding')};
  const label=studioT(({text:'Tekst',value:'Waarde',icon:'Icoon',rectangle:'Rechthoek',circle:'Cirkel',image:'Afbeelding'})[type]||'Afbeelding');
  if(type==='value'){
   const capability=capabilityFor(element);
@@ -1576,6 +1576,7 @@ async function addScreenText(type,text,width,textFit=DisplayModel.defaultTextFit
 }
 
 const screenAddGlyphs = {
+ camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>',
  emoji:'<circle cx="12" cy="12" r="9"/><path d="M9 9v1m6-1v1m-7 4q4 5 8 0"/>',
  text:'<path d="M4 5h16M12 5v14m-4 0h8"/>',
  value:'<path d="M9 4 6 20M18 4l-3 16M4 9h17M3 15h17"/>',
@@ -2032,6 +2033,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='incident-status-refresh'){void refreshIncidentGroupStatus();return;}
  if(a==='incident-sources'){openIncidentSources(v);return;}
  if(a==='add-artwork'){
+  if(v==='camera')return addCamera();
   if(v==='mqtt')return addArtwork(v);
   if(window.desktopStudio&&!catalog.nativeHomeAssistant&&catalog.homey===false){
    const current=editor;

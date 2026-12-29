@@ -2,6 +2,18 @@
 
 Approved for local testing on 14 December 2026. Firmware 0.3.351 introduces record 28 and core/media/frame. See the firmware developer reference for byte layout.
 
+## Shared limits and visibility
+
+Firmware 0.3.402 removes the separate four-source and 32-destination limits.
+For older firmware Studio requests an upgrade only when the design exceeds
+either legacy limit. Each distinct source, preference and pause policy consumes
+one normal byte-sized binding. Identical sources can be reused across pages
+and screens. Normal field, layout, transport and PSRAM limits still apply.
+Camera acquisition follows the confirmed visible page and stops on sleep.
+An in-flight upload may finish. MQTT images are pushed independently of page
+visibility so that a non-retained publication is not lost. Memory use depends
+on active transfers, unexpired rasters and persistent MQTT images.
+
 ## Ownership and lifetime
 
 The saved object describes a player or current multimedia selection, destination rectangle, fit or fill, corner radius, source preference and pause, stop and fallback behaviour. Store no live image, URL, digest or playback history in a design, library, export, backup, log or diagnostics. The panel can draw a fallback music note without a bitmap. Keep normal button actions and layout bounds intact.
@@ -51,3 +63,41 @@ The controller owning the confirmed media page (Homey or native Home Assistant, 
 On a miss the supervisor waits 120 ms to skip rapid scrolling, then requests one reference. Only the paired owner may supply it. Controllers resolve current catalogue metadata, process a single image per panel at a time and retain only the last pending request. Never accept a URL in a panel request. A failed transfer leaves the label visible. Retries back off to 32 seconds. No background prefetch, disk raster cache or flash writes are required for these images.
 
 The 16 PSRAM buffers hold 204,800 pixel bytes plus upload headers and allocator overhead. The supervisor adopts the authenticated buffer without a second pixel copy. One extra transfer may be in flight. Evict by last use, expire after 15 minutes off screen including sleep and reset on placement or restart. A host test covers expiry, re-fetch, eviction and stale responses. Physical display timing and peak PSRAM use still require panel verification.
+
+## Camera snapshots (development)
+
+The open editor also requests snapshots through authenticated POST `/studio/live/artwork` with `preference: camera`, a registered source and an optional previous digest. The controller returns a key and only includes a base64 JPEG (up to 230400 decoded bytes) when it changes. The editor shares one request per source across placements, waits at least 500 ms between starts and pauses when hidden. Unavailable sources revert to CAM and retry after 3 seconds. Photos stay in editor memory and never enter the design. This preview is independent of panel visibility and requires no firmware change.
+
+The existing Studio device catalogue exposes only names and source identifiers. Choose
+a camera registered with the owning controller. Homey resolves the device and camera
+image through its own local API, with the existing owner session. An imported source
+cannot supply a URL or credentials. Reject redirects, missing bindings, unsupported
+images and oversized responses. Never log or persist the bytes. No new listener,
+broker, external camera authentication or database is required.
+
+Only confirmed, visible destinations start work. Cancel on page change, sleep,
+replacement or shutdown. Limit concurrent transfers, skip duplicate pictures and
+back off on failure. Clear a stale picture when its lease expires. A later successful
+snapshot recovers without a design upload. Measure accepted frames, CPU, PSRAM and
+button responsiveness separately. Test invalid sources, old firmware, malformed
+frames, cancellation and repeated replacement. Test the Homey path first, then
+the native Home Assistant provider. Desktop uses the linked controller.
+
+Panel 1 accepted a 640 × 360 baseline JPEG from the Homey camera API in a test
+of Homey 0.1.815 and firmware 0.3.398. The controller counted 20 accepted uploads
+in 29.8 seconds and one final upload at the page change. The counter then remained
+at 21. This measures accepted JPEG frames, not LCD refresh or sustained CPU load.
+The JPEG route uses the ESP32-S3 ROM decoder. It has not been benchmarked against
+Espressif's separate esp_new_jpeg library. Homey passes through JPEG only within
+the limits in the developer reference. Both controllers now target one request every 500 ms while visible, including
+the time spent fetching and delivering the previous picture. They share requests
+across visible destinations and never queue missed intervals. Duplicate suppression,
+slow transfers and camera refresh rates can reduce the actual frame rate.
+
+The native Home Assistant controller reads its own camera entities through
+async_get_image, requesting 320 × 240. A worker normalizes larger images, PNG and
+WebP to baseline JPEG. The applied binding index excludes camera rows from scalar
+updates. Recheck the visible page and current placement under the panel lock
+before sending. Discard missing or hidden entities and skip sleeping panels.
+Only the controller owning the camera and panel is supported. Delegation across
+controllers and live video streams are outside this first version.

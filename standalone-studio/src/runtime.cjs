@@ -364,6 +364,7 @@ class Runtime {
           this.data.homeyConnection.token,this.data.homeyConnection,AbortSignal.timeout(11000));}
         catch(error){if(error.statusCode!==404)throw error;}
       }
+      if(body.preference==='camera')return {};
       this.artworkResolver??=require('./media-players.cjs').resolver();
       return require('../vendor/studio/lib/MediaArtwork').preview(body,source=>this.artworkResolver(source,this.data.homeyConnection?body.localName:undefined));
     }

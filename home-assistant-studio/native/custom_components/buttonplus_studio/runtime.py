@@ -38,6 +38,8 @@ class StudioRuntime:
         studio.spawn_background(studio.peers.watch_address())
         from .media_artwork import observe
         studio.spawn_background(observe(studio))
+        from .camera_images import observe as observe_cameras
+        studio.spawn_background(observe_cameras(studio))
         await studio.diagnostics.start()
         self.listeners.append(hass.bus.async_listen(EVENT_STATE_CHANGED, studio.entity_changed))
         self.listeners.append(async_track_time_interval(hass, studio.refresh_clock, timedelta(seconds=15)))

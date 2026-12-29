@@ -4,6 +4,7 @@ if(NOT DEFINED PROJECT_VER)
 endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(buttonplus-native)
+include(cmake/studio-clocks.cmake)
 
 # Prefer PSRAM for SDK HTTP and transport buffers without changing the global heap policy.
 foreach(component IN ITEMS esp_http_server mqtt tcp_transport)

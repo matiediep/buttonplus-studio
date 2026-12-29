@@ -3,6 +3,8 @@
   "Helderheid per pagina": "Brillo de página",
   "Een vaste waarde geldt voor het hoofdscherm en de knopschermen, ook bij automatisch dimmen.": "El valor fijo se aplica a la pantalla principal y a las de los botones incluso con el brillo automático.",
   "Helderheid per pagina vereist paneelfirmware 0.3.403 of nieuwer.": "El brillo por página requiere firmware 0.3.403 o posterior.",
+  "Camera’s vereisen paneelfirmware 0.3.398 of nieuwer.": "Las cámaras requieren firmware 0.3.398 o posterior.",
+  "Geen camera beschikbaar.": "No hay cámaras disponibles.",
   "Vergelijkingen vereisen paneelfirmware 0.3.397 of nieuwer.": "Las comparaciones requieren firmware 0.3.397 o posterior.",
   "Eerste passende regel": "Primera regla coincidente",
   "De eerste passende regel geldt. Bij een ontbrekende waarde blijft het lampje uit.": "Se aplica la primera coincidencia. Sin valor, el piloto se apaga.",

@@ -12,6 +12,7 @@ from urllib.parse import urljoin, urlsplit
 from aiohttp import ClientTimeout
 
 from .firmware_packages import build
+from .transport import DESIGN_MAX
 
 
 def raster(data, boxes, *, alpha=False):
@@ -106,17 +107,28 @@ async def download(hass, url, boxes):
 
 
 async def preview(studio, body):
-    """Read one registered player for the editor without publishing a panel frame."""
+    """Read one registered player or camera for the editor without publishing a panel frame."""
     from base64 import b64encode
     import re
     source, preference = body.get("source"), body.get("preference")
-    if (not isinstance(source, str) or not re.fullmatch(r"[\w.:-]{1,128}\|state\.media_player\.[a-z0-9_]{1,128}", source)
+    if not isinstance(source, str) or len(source) > 520:
+        return {}
+    if preference != "camera" and (not re.fullmatch(r"[\w.:-]{1,128}\|state\.media_player\.[a-z0-9_]{1,128}", source)
             or preference not in ("auto", "cover", "station")):
         return {}
     if getattr(studio, "_art_preview_busy", False):
         return {"retry": True}
     studio._art_preview_busy = True
     try:
+        if preference == "camera":
+            from .camera_images import snapshot
+            if not (frame := await snapshot(studio, source)):
+                return {}
+            data = frame[2]
+            key = sha256(data).hexdigest()
+            if body.get("key") == key:
+                return {"key": key}
+            return {"key": key, "jpeg": b64encode(data).decode("ascii")}
         entity = source.split("|state.", 1)[1]
         url, paused = current(studio.hass, entity, preference)
         if not url:
@@ -138,12 +150,12 @@ def valid_binding(row):
     """Reject URLs, image data and unbounded sizing requests from shared controllers."""
     import re
     art = row.get("mediaArt")
-    return (set(row) == {"source", "id", "mediaArt"} and row["id"] <= 255
+    return (set(row) == {"source", "id", "mediaArt"} and type(row["id"]) is int and 1 <= row["id"] <= 255
             and re.fullmatch(r"[\w.:-]{1,128}\|state\.media_player\.[a-z0-9_]+", row["source"])
             and isinstance(art, dict) and set(art) == {"slot", "preference", "pause", "boxes"}
-            and type(art["slot"]) is int and 1 <= art["slot"] <= 4 and type(art["pause"]) is bool
+            and type(art["slot"]) is int and 1 <= art["slot"] <= 255 and type(art["pause"]) is bool
             and art["preference"] in ("auto", "cover", "station") and isinstance(art["boxes"], list)
-            and 1 <= len(art["boxes"]) <= 32 and all(
+            and 1 <= len(art["boxes"]) <= DESIGN_MAX // 14 and all(
                 isinstance(box, list) and len(box) == 3 and type(box[0]) is int and type(box[1]) is int
                 and 8 <= box[0] <= 320 and 8 <= box[1] <= 240 and box[2] in ("fit", "fill")
                 for box in art["boxes"]))
@@ -193,6 +205,11 @@ async def send_frame(studio, panel, design, row, stamp, width, height, pixels, *
                     return None
             elif studio.data["applied"].get(panel) is not design or studio.data["placements"].get(panel):
                 return None
+            if art.get("preference") == "camera":
+                from .camera_images import visible
+                if live or not visible(studio, panel, design, row["source"]) or build(
+                        (studio.transport.record(panel) or {}).get("firmware", "")) < 398:
+                    return None
             record = design if live else studio.transport.record(panel)
             nonce = None
             if pixels and not offset:
@@ -328,6 +345,8 @@ async def observe_sources(studio, images):
                 continue
             for row in design.get("rows" if live else "values", ()):
                 if not row.get("mediaArt") or row.get("peerId"):
+                    continue
+                if row["mediaArt"].get("preference") == "camera":
                     continue
                 if row["mediaArt"].get("preference") == "mqtt":
                     if not live:

@@ -77,6 +77,11 @@ def room_id(identifier):
     return identifier[len(LIGHT_ROOM_PREFIX):] if identifier.startswith(LIGHT_ROOM_PREFIX) else ""
 
 
+def camera_reference(identifier, state):
+    """Expose the same safe lens identifier in the full catalogue and camera picker."""
+    return {"source": identifier + "|camera." + state.entity_id, "name": state.name}
+
+
 def source_parts(source):
     if not isinstance(source, str):
         return None
@@ -465,7 +470,10 @@ class DeviceCatalogue:
         groups = {}
         for state in sorted(self.hass.states.async_all(), key=lambda item: item.entity_id):
             if item := self.describe(state):
-                groups.setdefault(item["id"], {**item, "capabilities": []})["capabilities"].extend(item["capabilities"])
+                group = groups.setdefault(item["id"], {**item, "capabilities": []})
+                group["capabilities"].extend(item["capabilities"])
+                if state.domain == "camera":
+                    group.setdefault("cameras", []).append(camera_reference(item["id"], state))
         return groups
 
     def _with_rooms(self):

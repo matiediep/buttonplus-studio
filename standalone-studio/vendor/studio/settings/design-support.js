@@ -9,6 +9,7 @@ const DesignSupport=(()=>{
   statusValues:{label:'Kleur per waarde',firmware:396,verified:{}},
   pages64:{label:'16–64 pagina’s',firmware:384},
   artwork:{label:'Media-afbeelding',firmware:351},
+  camera:{label:'Camera',firmware:398,verified:{}},
   mqttArtwork:{label:'MQTT-afbeelding',firmware:355},
   buttonLabelPosition:{label:'Labelpositie',firmware:372},
   verticalAlign:{label:'Verticale tekstuitlijning',firmware:387,verified:{}},
@@ -58,7 +59,7 @@ const DesignSupport=(()=>{
   for(const screen of [...state.screens,{elements:state.globalElements||[]}]){
    if(!Array.isArray(screen?.elements))return;
    for(const [i,object] of screen.elements.entries()){
-    if(object?.type==='artwork')return {id:object.preference==='mqtt'?'mqttArtwork':'artwork',name:screen.name,index:i+1};
+    if(object?.type==='artwork')return {id:object.preference==='camera'?'camera':object.preference==='mqtt'?'mqttArtwork':'artwork',name:screen.name,index:i+1};
     if(!['circle','rectangle','text','value','image','icon'].includes(object?.type))
      return {name:screen.name,index:i+1,type:objectType(object)};
    }
@@ -71,7 +72,7 @@ const DesignSupport=(()=>{
   const add=(id,name,index)=>{if(!found.has(id))found.set(id,{id,name,index});};
   const inspect=(item,name,index)=>{
    if(item?.dynamicStyle)add('dynamicStyle',name,index);
-   if(item?.type==='artwork')add(item.preference==='mqtt'?'mqttArtwork':'artwork',name,index);
+   if(item?.type==='artwork')add(item.preference==='camera'?'camera':item.preference==='mqtt'?'mqttArtwork':'artwork',name,index);
    if(item?.verticalAlign && item.verticalAlign!=='middle')add('verticalAlign',name,index);
    if(item?.textFit||item?.labelFit)add('textFit',name,index);
   };
@@ -134,7 +135,7 @@ const DesignSupport=(()=>{
      if(m){buttons(m,0);buttons(m,1);}
     }
    }
-   list(page?.mediaImages).forEach((item,i)=>add(item?.preference==='mqtt'?'mqttArtwork':'artwork',page?.name,i+1));
+   list(page?.mediaImages).forEach((item,i)=>add(item?.preference==='camera'?'camera':item?.preference==='mqtt'?'mqttArtwork':'artwork',page?.name,i+1));
   }
   return [...found.values()];
  }

@@ -1276,14 +1276,14 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   // Bind one transient source per player and preference across both kinds of screen.
   const mediaTargets=[],mediaSources=new Map();
   for(const [index,page] of pages.entries())for(const item of DevicePages.artworkTargets(state,page,Display)){
+    if(item.preference==='camera'&&!(firmwareBuild>=designFeatures.camera.firmware))throw new Error('Camera’s vereisen paneelfirmware 0.3.398 of nieuwer.');
     if(item.preference==='mqtt'&&!(firmwareBuild>=designFeatures.mqttArtwork.firmware))throw new Error('Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.');
     if(!(firmwareBuild>=designFeatures.artwork.firmware))throw new Error('Media-afbeeldingen vereisen paneelfirmware 0.3.351.');
-    if(!DevicePages.validMediaImage(item,bars.length)||mediaTargets.length>=32)throw new Error('Ongeldige media-afbeelding.');
+    if(!DevicePages.validMediaImage(item,bars.length))throw new Error('Ongeldige media-afbeelding.');
     const {source,button,x,y,width,height,radius,fit,preference,pause,fallback}=item;
     const key=JSON.stringify([source,preference,pause]);
     let art=mediaSources.get(key);
     if(!art){
-      if(mediaSources.size>=4)throw new Error('Gebruik maximaal vier verschillende mediabronnen.');
       art={slot:mediaSources.size+1,preference,pause,boxes:[]};
       mediaSources.set(key,art);
     }
@@ -1291,13 +1291,18 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const physical=button?2*bars[Math.floor((button-1)/2)].id+1+(button-1)%2:0;
     mediaTargets.push({index,physical,art,source,x,y,width,height,radius,fit,fallback});
   }
+  if(firmwareBuild<402&&(mediaSources.size>4||mediaTargets.length>32))
+    throw new Error('Voor meer dan vier mediabronnen of 32 plaatsingen is paneelfirmware 0.3.402 of nieuwer nodig.');
+  // Resolve each complete binding once. Slot IDs fit because each source already needs a byte-sized field.
+  const mediaFields=new Map();
   if(mediaTargets.length)records.push(record(28,0,0,Buffer.concat(mediaTargets.map(t=>{
-    const field=binding(t.source,{mediaArt:t.art});
+    if(!mediaFields.has(t.art))mediaFields.set(t.art,binding(t.source,{mediaArt:t.art}));
+    const field=mediaFields.get(t.art);
     const page=pages[t.index];
     const contextual=page.devices?.some(player=>player.status===t.source&&player.actions?.length===7);
     const status=contextual?values.find(row=>row.devicePage&&row.source===t.source&&row.valueMedia?.text)?.id:0;
     return Buffer.of(t.index+1,t.physical,t.art.slot,field,t.x,t.x>>8,t.width,t.width>>8,t.height,t.y,
-      (t.fit==='fill'?1:0)|(t.fallback==='music'?2:0)|(t.art.preference==='mqtt'?4:0),t.radius,status,status>>8);
+      (t.fit==='fill'?1:0)|(t.fallback==='music'?2:0)|(t.art.preference==='mqtt'?4:t.art.preference==='camera'?8:0),t.radius,status,status>>8);
   }))));
   if(lampHold)records.push(record(18,0,0,Buffer.of(1)));
   for(const [index,page] of pages.entries()){

@@ -111,3 +111,25 @@ test('compiler input shares selected data until the worker copy and drops unrela
   assert.deepEqual(view.screens,[]);
   assert.equal(state.panels.length,2);
 });
+
+test('camera follows the confirmed visible page only and cancels on sleep',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const {panel,bindings,design}=fixture();
+ const camera=require('../lib/StudioCamera');
+ const entry=design.native.values[0];
+ entry.source='gate|camera.snapshot';
+ entry.mediaArt.preference='camera';
+ entry.mediaArt.pause=false;
+ Object.assign(design.state.panels[0].pages[2].mediaImages[0],{source:entry.source,preference:'camera',pause:false});
+ let count=0;
+ t.mock.method(camera,'observe',(_app,native)=>{
+  assert.deepEqual(native.values,[entry]);
+  count++;
+  return {destroy(){count--;}};
+ });
+ bindings.syncArtwork();t.mock.timers.tick(500);assert.equal(count,0);
+ panel.page=3;
+ bindings.syncArtwork();t.mock.timers.tick(500);assert.equal(count,1);
+ panel.sleepState={asleep:true};
+ bindings.syncArtwork();assert.equal(count,0);
+});
