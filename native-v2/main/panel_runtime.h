@@ -21,6 +21,8 @@ bool panel_navigation_has_part_routes(uint8_t button);
 uint8_t panel_navigation_screen_route(uint8_t page, uint8_t button, unsigned gesture);
 int panel_navigation_gesture_index(uint8_t kind);
 uint8_t panel_navigation_route_override(uint8_t page, uint8_t button, int gesture);
+// Consume a local side-key click without forwarding the displaced action.
+bool panel_navigation_main_sheet(uint8_t page, uint8_t button);
 bool panel_navigation_route(uint8_t page, uint8_t button, uint8_t kind);
 
 // Input state and the order in which timeout events are processed.

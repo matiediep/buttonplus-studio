@@ -32,6 +32,7 @@ void panel_buttons_emit_context(uint8_t page, uint8_t button, uint8_t kind, uint
 
 // Applies input restrictions and dispatches a recognised gesture.
 static void emit_click(uint8_t page, uint8_t button, uint8_t kind) {
+    if (kind == PANEL_SINGLE && !panel_pin_active() && panel_navigation_main_sheet(page, button)) return;
     if (panel_pin_active() || panel_pin_route(page,button,panel_navigation_gesture_index(kind),input_now)) return;
     if (page==panel_core_page() && panel_incidents_active(page)) {
         if(kind==PANEL_DOUBLE && panel_incidents_is_back_button(page,button)) {

@@ -23,6 +23,7 @@ static const design_index *checking_design;
 // Maps a supported record identifier to its unique slot.
 record *panel_design_index_record(design_index *design, uint8_t kind, uint8_t page, uint8_t id) {
     if (page > PANEL_MAX_PAGES) return NULL;
+    if (kind == DESIGN_MAIN_SHEETS && !page && !id) return &design->main_sheets;
     if (kind == DESIGN_PAGE_BRIGHTNESS && !page && !id) return &design->page_brightness;
     if (kind == DESIGN_WIFI_AUTO_RECONNECT && !page && !id) return &design->wifi_auto_reconnect;
     if (kind == DESIGN_MEDIA_ART && !page && !id) return &design->media_art;
@@ -244,12 +245,37 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
     if (next->local_sensors.data &&
             !shared_value_local_valid(next->local_sensors.data, next->local_sensors.size)) return false;
     if (next->standby.data && !panel_sleep_valid(next->standby.data, next->standby.size)) return false;
+    // Cumulative offsets per page followed by ordered alternate IDs. Zero is the implicit base.
+    const record sheets = next->main_sheets;
+    if (sheets.data) {
+        if (sheets.size <= core->count || sheets.size > core->count + DESIGN_ALTERNATE_MAX) return false;
+        size_t start = 0;
+        for (unsigned i = 0; i < core->count; ++i) {
+            const size_t end = sheets.data[i];
+            if (end < start || end > sheets.size - core->count) return false;
+            if (end != start && next->page_parts.data && next->page_parts.data[i]) return false;
+            for (size_t j = start; j < end; ++j) {
+                const uint8_t slot = sheets.data[core->count + j];
+                if (!slot || slot > DESIGN_ALTERNATE_MAX || !next->alternate[slot - 1].data ||
+                        next->context_buttons[slot - 1].data ||
+                        memchr(sheets.data + core->count + start, slot, j - start)) return false;
+            }
+            start = end;
+        }
+        if (start != sheets.size - core->count) return false;
+    }
     // One byte per enabled page. Zero inherits, 1..101 select 0..100 percent.
     const record brightness = next->page_brightness;
     if (brightness.data) {
         if (brightness.size != core->count) return false;
         for (size_t i = 0; i < brightness.size; ++i)
             if (brightness.data[i] > 101) return false;
+    }
+    // A media destination may only point at an alternate in the confirmed sheet list.
+    for (size_t pos = 0; pos < next->media_art.size; pos += ART_ENTRY) {
+        const unsigned target = next->media_art.data[pos];
+        if (target > 128 && (!sheets.data || !memchr(sheets.data + core->count, target - 128,
+                sheets.size - core->count))) return false;
     }
     if (next->settings.data && (next->settings.size != 1 || next->settings.data[0] > 1)) return false;
     for (unsigned i = 0; i < CUSTOM_ICON_COUNT; ++i)

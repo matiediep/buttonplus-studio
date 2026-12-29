@@ -512,7 +512,9 @@ esp_err_t main_display_render_to(int slot, bool show_sync, bool full_frame, main
     unsigned object_count = ordinary_count + overlay_count;
     main_scene *scene = NULL;
     const char *miss = "special-view";
-    const unsigned art_page=main_media_status()?page:main_views_base_page();
+    // Record 28 addresses extra main displays by alternate ID with its high bit set.
+    const unsigned alternate=main_views_alternate();
+    const unsigned art_page=alternate?128+alternate:main_media_status()?page:main_views_base_page();
     const bool live_art=!exclusive && media_art_target(art_page,0);
     if (!live_art && !full_frame && !pin_active && !incident_page && !art)
         scene = prepare_main_scene(slot, ordinary_count, background, phase % 2 != 0,

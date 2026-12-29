@@ -680,6 +680,46 @@ async function run() {
                 await click(2);
                 await expectLayout(4,'Other',[]);
             }
+            // Main and button sheets must wrap independently, even with an existing page shortcut.
+            for(const [edition,compile] of compilers.entries()){
+                const slides=structuredClone(group);
+                slides.screens.push(screen('third-display','Third'));
+                const root=slides.panels[0].pages[0];
+                root.mainSheets=['detail','third-display'];
+                await assert.rejects(compile(slides,'a',{info:{...hardware.info,firmware:'0.3.403'}}),/0.3.404/);
+                const {wire}=await compile(slides,'a',{info:{...hardware.info,firmware:'0.3.404'}});
+                const token=Buffer.of(66+edition,0,0,0);
+                assert.equal((await call('S',Buffer.concat([token,wire])))[0],0);
+                assert.equal((await call('C',token))[4],0);
+                await edge(1,2,10);
+                await click(1);
+                await expectLayout(1,'Third',['top','middle']);
+                await click(7);
+                await expectLayout(1,'Third',['new-top','new-middle']);
+                for(const name of ['Base','Detail','Third','Base']){
+                    await click(2);
+                    await expectLayout(1,name,['new-top','new-middle']);
+                }
+                // Camera artwork is scoped to the alternate rather than covering the base.
+                const image=structuredClone(slides);
+                image.screens.find(s=>s.id==='detail').elements.push({type:'artwork',preference:'camera',
+                    source:'gate|camera.snapshot',x:0,y:0,width:100,boxHeight:240,pause:false,fit:'fit',fallback:'hide',radius:0});
+                const camera=await compile(image,'a',{info:{...hardware.info,firmware:'0.3.404'}});
+                assert.ok(camera.values.some(v=>v.mediaArt?.preference==='camera'));
+                const cameraToken=Buffer.of(70+edition,0,0,0);
+                assert.equal((await call('S',Buffer.concat([cameraToken,camera.wire])))[0],0);
+                assert.equal((await call('C',cameraToken))[4],0);
+                const malformed=Buffer.from(wire);
+                let record=1;
+                while(record<malformed.length&&malformed[record]!==32)record+=7+malformed.readUInt32LE(record+3);
+                assert.ok(record<malformed.length);
+                malformed[record+7]=255;
+                assert.equal((await call('S',Buffer.concat([token,malformed])))[0],0);
+                assert.notEqual((await call('C',token))[4],0);
+                root.mainSheetsPaused=true;
+                const paused=await compile(slides,'a',{info:{...hardware.info,firmware:'0.3.403'}});
+                assert.deepEqual(paused.wire,(await compile(group,'a',{info:{...hardware.info,firmware:'0.3.403'}})).wire);
+            }
             // Move both sheets into the high range. Page 64 remains a normal destination.
             const large=structuredClone(group);
             const list=large.panels[0].pages;

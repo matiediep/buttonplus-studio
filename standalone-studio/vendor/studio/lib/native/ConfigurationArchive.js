@@ -193,7 +193,7 @@ function mergeState(current,incoming){
   if(!next.screens.some(item=>item.id===screen.id))next.screens.push(screen);
  }
  for(const module of source.modules)Faces.remapScreenActions(module,screens);
- const modules=remap('modules');for(const page of panel.pages){page.screen=screens.get(page.screen)||page.screen;page.modules=page.modules.map(id=>modules.get(id)||id);if(page.parkedModules)for(const key of Object.keys(page.parkedModules))page.parkedModules[key]=modules.get(page.parkedModules[key])||page.parkedModules[key];}
+ const modules=remap('modules');for(const page of panel.pages){if(page.mainSheets)page.mainSheets=page.mainSheets.map(id=>screens.get(id)||id);page.screen=screens.get(page.screen)||page.screen;page.modules=page.modules.map(id=>modules.get(id)||id);if(page.parkedModules)for(const key of Object.keys(page.parkedModules))page.parkedModules[key]=modules.get(page.parkedModules[key])||page.parkedModules[key];}
  for(const template of source.pageTemplates||[]){
   if(Pages.designTemplate(template.kind)){
    template.screen=screens.get(template.screen)||template.screen;

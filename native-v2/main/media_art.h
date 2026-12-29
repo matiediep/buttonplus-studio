@@ -13,7 +13,8 @@ static inline bool media_art_valid(const uint8_t *p,size_t n,unsigned pages) {
     uint16_t fields[UINT8_MAX+1]={0};
     for (;n;n-=ART_ENTRY,p+=ART_ENTRY) {
         unsigned w=art_u16(p+6),h=p[8];
-        if (!p[0] || p[0]>pages || p[1]>12 || !p[2] || !p[3] ||
+        const bool alternate = p[0]>128 && p[0]<=228 && !p[1] && !art_u16(p+12);
+        if (!p[0] || (p[0]>pages && !alternate) || p[1]>12 || !p[2] || !p[3] ||
             w<8 || h<8 || art_u16(p+4)+w>(p[1]?160:320) || p[9]+h>(p[1]?80:240) ||
             (p[10]>5 && (p[10]&~1)!=ART_CAMERA) || ((p[10]&(ART_DYNAMIC|ART_CAMERA)) && art_u16(p+12)) || 2*p[11]>w || 2*p[11]>h) return false;
         unsigned slot=p[2];

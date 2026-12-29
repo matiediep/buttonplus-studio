@@ -48,6 +48,52 @@ for(const edition of editions){
   Object.assign(ui,{catalog:{homey:true},sharedPanelEditor:null,panelPresence:()=>({firmware:'0.3.340'}),previewFirmwareSupports:()=>true});
   return {ui,p,pg};
  }
+ test(edition+' offers library targets only when editing that existing action',()=>{
+  const {ui}=fixture();
+  for(const main of [false,true])for(const gesture of DevicePages.navigationGestures){
+   const choices=current=>Array.from(ui.availableButtonModes(main,gesture,current),row=>row[0]);
+   assert.ok(choices().includes('other'));
+   for(const kind of ['screen','switch']){
+    assert.ok(!choices().includes(kind));
+    assert.ok(choices(kind).includes(kind));
+   }
+  }
+ });
+ test(edition+' edits independent main sheets, pauses without losing data and protects the base',async()=>{
+  const {ui,p,pg}=fixture();
+  pg.screen=null;
+  ui.screen=id=>ui.state.screens.find(s=>s.id===id);
+  ui.closeModal=()=>{};
+  await ui.panelDesignAction({},'screen-settings');
+  ui.panelDesignChange({checked:true,hasAttribute:k=>k==='data-main-sheets'});
+  assert.equal(pg.mainSheets.length,1);
+  const base=pg.screen,extra=pg.mainSheets[0];
+  pg.navigation={2:'b'};
+  assert.equal(DevicePages.activeNavigationEntry(ui.state,p,pg,2),undefined);
+  assert.ok(!ui.reachableDesignPages(p).has('b'));
+  ui.screen(base).mainButtons={actions:['next','previous']};
+  assert.equal(ui.panelPart(p,pg,-1).id,extra);
+  assert.equal(ui.panelPart(p,pg,0).id,base);
+  ui.changeMainSheets(p,pg,'add-main-sheet');
+  const third=pg.mainSheets[1];
+  ui.changeMainSheets(p,pg,'main-earlier');
+  assert.deepEqual(Array.from(pg.mainSheets),[third,extra]);
+  ui.changeMainSheets(p,pg,'disable');
+  assert.equal(ui.selectedMainSheet(pg),base);
+  assert.equal(DevicePages.activeNavigationEntry(ui.state,p,pg,2).page,'b');
+  assert.deepEqual(ui.screen(base).mainButtons.actions,['next','previous']);
+  ui.changeMainSheets(p,pg,'enable');
+  assert.equal(ui.state.screens.length,3);
+  ui.changeMainSheets(p,pg,'confirm-main-sheet',base);
+  assert.equal(pg.screen,base);
+  for(const id of [extra,third]){
+   ui.changeMainSheets(p,pg,'select-main-sheet',id);
+   ui.changeMainSheets(p,pg,'confirm-main-sheet',id);
+  }
+  assert.ok(!pg.mainSheets);
+  assert.equal(ui.state.screens.length,1);
+  assert.equal(p.pages.length,2);
+ });
  test(edition+' keeps the tested overview sheet selectable after 1× and live redraws',async()=>{
   for(const kind of ['heat','lamp','cover','media'])for(const count of [3,1]){
    const {ui,p,pg}=fixture();
@@ -971,7 +1017,7 @@ for(const edition of editions){
   ui.selectPage=id=>{ui.pageId=id;};
   await ui.panelDesignAction({},'screen-settings');
   const fields=()=>ui.panelInspector(p,ui.page(),true);
-  assert.match(fields(),/Meerdere knoppenpagina's/);
+  assert.match(fields(),/Meer knoppen op deze pagina/);
   assert.doesNotMatch(fields(),/data-sheet-color/);
   ui.changeButtonSheets(p,pg,'enable');
   const root=ui.page(),child=p.pages.at(-1),key=DevicePages.navigationKeys(p).at(-2);
@@ -1151,7 +1197,7 @@ for(const edition of editions){
    ui.selectPage=id=>{ui.pageId=id;};
    ui.catalog={};
    await ui.panelDesignAction({},'screen-settings');
-   assert.match(ui.panelInspector(p,pg,true),/<summary>Navigatie<[^]*data-compose-sheets/);
+   assert.match(ui.panelInspector(p,pg,true),/<summary>Meerdere subschermen<[^]*data-compose-sheets/);
    ui.panelDesignChange({checked:true,hasAttribute:k=>k==='data-compose-sheets'});
    const root=ui.page();
    const sheets=DevicePages.buttonSheets(p,root);
@@ -2809,8 +2855,8 @@ for(const edition of editions){
    assert.match(ui.panelInspector(p,pg,true),/summary class="object-plus"/);
    ui.numericTarget=()=>null;
    ui.redrawEditorAt=()=>{};
-   await ui.panelDesignAction({dataset:{}},'choose-action','screen');
-   assert.equal(ui.ButtonFaces.action(ui.buttonActionDraft(),side,'double'),'screen');
+   await ui.panelDesignAction({dataset:{}},'choose-action','other');
+   assert.equal(ui.ButtonFaces.action(ui.buttonActionDraft(),side,'double'),'other');
    ui.ButtonFaces.setAction(ui.buttonActionDraft(),side,'none','double');
    await ui.panelDesignAction({},'gesture','click');
    assert.match(ui.panelInspector(p,pg,true),/editing-on\|\|/);
@@ -2841,8 +2887,8 @@ for(const edition of editions){
   ui.NumericActions=require(file('numeric-actions'));
   ui.numericTarget=()=>null;
   ui.redrawEditorAt=()=>{};
-  await ui.panelDesignAction({dataset:{}},'choose-action','screen');
-  assert.equal(ui.ButtonFaces.action(ui.buttonActionDraft(),1,'double'),'screen');
+  await ui.panelDesignAction({dataset:{}},'choose-action','other');
+  assert.equal(ui.ButtonFaces.action(ui.buttonActionDraft(),1,'double'),'other');
   assert.match(ui.panelInspector(p,pg,true),/inline-1-double/);
   assert.equal(ui.editor.placement.slot,0);
   assert.equal(ui.editor.moduleSide,1);
@@ -2856,7 +2902,7 @@ for(const edition of editions){
   assert.match(ui.panelInspector(p,pg,true),/Actie kiezen/);
  });
  test(edition+' keeps local key controls independent of the device catalogue',async()=>{
-  for(const [command,value] of [['properties','lighting'],['properties','display'],['choose-action','mqtt'],['choose-action','toggle'],['choose-action','screen']]){
+  for(const [command,value] of [['properties','lighting'],['properties','display'],['choose-action','mqtt'],['choose-action','toggle'],['choose-action','other']]){
    const {ui}=fixture();
    ui.inspectDesignKey(2);
    let count=0;

@@ -701,6 +701,8 @@ Spaarnelanden en RAD Hoeksche Waard.
 
 ### Dynamische opmaak van vrije waarden
 
+Bij zelf samengestelde pagina’s staat onder **Instellingen → Meerdere subschermen** de keuze voor extra hoofdschermen naast die voor extra knopbladen. Hoofdscherm 1 blijft het beginscherm. Kies boven het paneel een hoofdscherm om het te bewerken, toe te voegen of na bevestiging te verwijderen. De extra schermen kun je in de instellingen van volgorde veranderen. Met **Knoptesten → 1×** test je de geselecteerde zijknop. Het paneel bladert lokaal vanaf firmware 0.3.404. Uitzetten bewaart de ontwerpen en herstelt de bestaande knopacties. De oude acties voor losse hoofdschermen en wisselpagina’s blijven bewerkbaar waar ze al waren ingesteld.
+
 Onder **Weergave → Schermindeling** staan de negen knopindelingen in een raster van drie bij drie. De actieve keuze is groen gemarkeerd. Ga met de pijltjestoetsen naar een ander voorbeeld en bevestig met Enter of de spatiebalk.
 
 **+ → Icoon** plaatst direct een vast icoon op het hoofdscherm of een vrije knop. Kies rechts onder **Eigenschappen → Icoon** voor een vast of waardeafhankelijk icoon. De keuze met label staat bij de volledige knop onder **Weergave → Schermindeling**, naast de indeling zonder label. Vul **Vast label** één keer in, bijvoorbeeld POORT. Kies de gegevensbron en klik bij **Uit** en **Aan** op **Kies een icoon**. Bij een eenkleurig icoon kies je per waarde de **Icoonkleur**. Bij getallen en vrije tekst voeg je zelf exacte waarden toe met **Waarde toevoegen**.

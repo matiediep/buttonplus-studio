@@ -70,7 +70,7 @@
     const main = state.screens.find(screen=>screen.id===page.screen)?.mainButtons;
     const moduleIds = [...(page.modules || []),...(includeParked ? Object.values(page.parkedModules || {}) : [])];
     const buttons = [main,...moduleIds.map(id=>state.modules.find(module=>module.id===id))];
-    return [page.screen,...buttons.flatMap(button=>screenActions(button).map(action=>action.target))];
+    return [page.screen,...(Array.isArray(page.mainSheets)?page.mainSheets:[]),...buttons.flatMap(button=>screenActions(button).map(action=>action.target))];
   }
   function remapScreenActions(buttons, remap) {
     for (const {side,gesture,target,value} of screenActions(buttons)) {

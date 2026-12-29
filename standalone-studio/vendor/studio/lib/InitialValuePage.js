@@ -19,6 +19,8 @@ function initialPage(state,panelId,pageNumber) {
     const screen=state.screens?.find(item=>item.id===page.screen);
     collect(Display.elements(state,screen));
     collect(screen?.mainButtons);
+    if(!page.mainSheetsPaused)for(const id of page.mainSheets||[])
+      collect(Display.elements(state,state.screens.find(item=>item.id===id)));
     collect(state.modules?.filter(item=>page.modules?.includes(item.id)));
     collect(page.devices);
     const template=DevicePages.resolve(state,page.templateId);

@@ -2041,6 +2041,10 @@ details[open] > summary .module-assignment::after {transform:rotate(225deg);marg
 }
 .compose-top,.compose-picker{justify-content:space-between}
 .sheet-choice,.sheet-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.main-sheet-controls .sheet-number{min-width:0;max-width:100%}
+.main-sheet-controls select{min-width:0;width:auto;padding:8px;border:1px solid #c9dcd5;border-radius:8px;color:inherit;background:white}
+.sheet-choice + .sheet-choice,.configuration-hint + .sheet-choice{margin-top:12px}
+[data-page-options] .main-sheet-controls{padding:0}
 .sheet-choice input[type=checkbox]{width:auto;margin:0}
 .sheet-number{display:inline-flex;align-items:center;gap:8px}
 #app .sheet-number button.screen-trash{width:42px;min-height:42px;padding:7px}

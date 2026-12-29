@@ -598,6 +598,10 @@ function screenHTML(screen, mainColor = ColorPalette.fieldColor(state,panel(),'m
   if(mapKey)return mapKey(Number(right),ring,keyClass);
   if (right && deviceNext) return `<button type="button" ${css} data-action="device-page-preview" data-value="next" aria-label="${studioT('Volgende')}">${ring}</button>`;
 
+  if(navigation&&mapPage?.mainSheets?.length&&!mapPage.mainSheetsPaused){
+   const label=studioT(right?'Volgend hoofdscherm':'Vorig hoofdscherm');
+   return `<button type="button" ${css} data-action="simulate-button" data-value="main-sheet:${direction}" aria-label="${esc(label)}" title="${esc(label)}">${ring}</button>`;
+  }
   const button=right?2:1;
   const override=previewRoutes?.[button]&&previewPanel.pages.find(page=>page.id===previewRoutes[button]);
   const route=previewPanel?previewRoute(previewPanel,override||mapPage,button):DevicePages.navigationTarget(mapPage,button);
@@ -808,10 +812,10 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=car-cycle').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=main-sheets').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
-   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=car-cycle'));
+   if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=main-sheets'));
    await Promise.all(files);
   }
   if(active()&&infoGuideReady(guide)){
@@ -953,7 +957,7 @@ function configView(){
   ${panelDesignView(p,pg,remote)}`;
 }
 function pageUsesDesign(page,kind,id) {
- return kind==='screens' ? page.screen===id :
+ return kind==='screens' ? page.screen===id||page.mainSheets?.includes(id) :
   page.modules.includes(id) || Object.values(page.parkedModules||{}).includes(id);
 }
 function panelUsesDesign(page,kind,id) {
@@ -2239,7 +2243,7 @@ document.addEventListener('input',e=>{let t=e.target;
  }});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.matches?.('[data-button-label-position],[data-sheet-label],[data-sheet-color],[data-sheet-light],[data-compose-sheets],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-attention],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
+ if(t.matches?.('[data-button-label-position],[data-sheet-label],[data-sheet-color],[data-sheet-light],[data-compose-sheets],[data-main-sheets],[data-main-sheet],[data-compose-title],[data-compose-start-page],[data-compose-pin],[data-compose-pin-attention],[data-compose-pin-template],[data-compose-page],[data-compose-link],[data-compose-gesture],[data-compose-bars]'))return panelDesignChange(t);
  if(t.hasAttribute('data-quick-start-edition')){
   desktopQuickStartEdition=t.value;
   render();

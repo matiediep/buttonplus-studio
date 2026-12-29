@@ -1,9 +1,21 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.402**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.402. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.404**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.402. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## Multiple main displays in 0.3.404
+
+Optional design record 32 selects existing alternate views in order on a fixed page.
+A single left or right press wraps locally, preserving the active button sheet.
+The supervisor validates offsets, slot IDs and artwork destinations before activation.
+The index borrows at most 64 page offsets and 100 slot IDs from the design blob.
+Browsing needs no allocation, timer, controller request or extra page.
+Homey still activates image sources by panel page. A camera on another main display
+of that page can therefore keep sending snapshots while the page is active.
+Run `node native-v2/tests/check-studio-design.cjs --page-parts` to check the shared
+compilers with host firmware. Physical validation is pending.
 
 ## Media destinations in 0.3.402
 
