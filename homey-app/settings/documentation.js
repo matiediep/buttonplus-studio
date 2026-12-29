@@ -1263,6 +1263,13 @@ const homeyServicesGuide={
   guide.es=translateGuide(guide.en,1);
  }
  for(const [lang,text] of Object.entries({
+  nl:'Alleen een lege knop neemt de standaardweergave van de gekoppelde pagina over. Bij Bestemming wijzigen behoudt een ingestelde knop zijn eigen weergave en statuslampje.',
+  en:'Only an empty button takes the default appearance of the linked page. Changing the destination keeps the existing button design and status light settings.',
+  fr:'Seul un bouton vide reprend la présentation par défaut de la page liée. Si vous changez la destination, le bouton conserve sa présentation et les réglages de son voyant.',
+  de:'Nur eine leere Taste übernimmt die Standarddarstellung der verknüpften Seite. Beim Ändern des Ziels bleiben die Gestaltung und die Einstellungen der Statusleuchte erhalten.',
+  es:'Solo un botón vacío adopta el aspecto predeterminado de la página vinculada. Al cambiar el destino, el botón conserva su diseño y los ajustes de la luz de estado.',
+ }))reusablePageGuide[lang]+=' '+text;
+ for(const [lang,text] of Object.entries({
   nl:'Vanaf paneelfirmware 0.3.385 blijft de tijd voor terugkeer naar de startpagina doorlopen als een Flow het paneel wakker houdt. Bij 30 seconden gaat het paneel dus ook op een sjabloon na 30 seconden zonder bediening terug. Het paneel blijft daarbij wakker.',
   en:'From firmware 0.3.385, a Flow that keeps the panel awake leaves the return timer running. With a 30-second delay the panel returns to the start page after 30 seconds without interaction, including on templates. The panel stays awake.',
   fr:'À partir du micrologiciel 0.3.385, un Flow qui maintient le panneau éveillé laisse le délai de retour en cours. Avec un délai de 30 secondes, le panneau revient à l’accueil après 30 secondes sans intervention, même sur un modèle. Il reste éveillé.',

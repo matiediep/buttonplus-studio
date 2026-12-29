@@ -2636,12 +2636,31 @@ for(const edition of editions){
   await ui.panelDesignAction({},'unlink');
   assert.equal(pg.modules[0],'m');
  });
+ test(edition+' preserves a configured face on first link and when switching destinations',()=>{
+  for(const fields of [{left:'My key'},{icons:['sun',null]},{backgroundIds:['sky',null]},
+   {textsOn:['On',null]},{buttonLayouts:[{type:1,size:24},null]},
+   {ledColors:[{off:'bright-blue'},null]},{topLabels:['Custom','']},
+   {buttonLayouts:[{type:5,objects:[{type:'value',source:'gate|onoff'}]},null]}]){
+   const {ui,p,pg}=fixture(),bar=ui.moduleBy('m');
+   Object.assign(bar,{left:'',right:'Neighbour',actions:['none','none']},fields);
+   const before=structuredClone(bar);
+   const template={kind:'lamp',id:'light',name:'Lights',buttonIcon:'bulb',buttonName:'Lights'};
+   ui.state.pageTemplates.push(template);
+   p.pages.push({id:'c',name:'Lights',templateId:'light',enabled:true,modules:[]});
+   for(const destination of ['b','c']){
+    assert.ok(ui.linkPanelButton({page:pg.id,button:3},destination));
+    assert.equal(pg.navigation[3].page,destination);
+    assert.equal(DevicePages.shortcutFace(ui.state,p,pg,3),undefined);
+    assert.deepEqual(structuredClone(ui.moduleBy(pg.modules[0])),before);
+   }
+  }
+ });
  test(edition+' copies default lighting once for either side, leaving neighbours and actions alone',()=>{
   for(const side of [0,1]){
    const {ui,p,pg}=fixture(),target=p.pages[1];
    const bar=ui.state.modules[0];
    const prior={off:'bright-blue'};
-   Object.assign(bar,{left:'',right:'',actions:['none','none'],ledColors:[prior,prior],doubleActions:['back','back']});
+   Object.assign(bar,{left:'',right:'',actions:['none','none'],ledColors:side?[prior,null]:[null,prior],doubleActions:side?['back','none']:['none','back']});
    const draft=target.defaultButton=ui.defaultButtonDraft(target);
    const light={off:'bright-red',pulse:true,pulseColor:'soft-blue',status:{brightness:40,source:'washer|state',
     matches:[{value:'Run',colorId:'bright-green',brightness:25},{value:'Done'}]}};
@@ -2652,14 +2671,14 @@ for(const edition of editions){
    const copy=ui.moduleBy(pg.modules[0]);
    assert.deepEqual(copy.ledColors[side],light);
    assert.deepEqual(copy.ledColors[1-side],prior);
-   assert.equal(copy.doubleActions[side],'back');
+   assert.equal(copy.doubleActions[1-side],'back');
    copy.ledColors[side].status.matches[0].brightness=90;
    assert.equal(light.status.matches[0].brightness,25);
    assert.ok(link());
    assert.equal(ui.moduleBy(pg.modules[0]).ledColors[side].status.matches[0].brightness,90);
    p.pages.push({id:'dark',name:'Dark',enabled:true,modules:[]});
    assert.ok(ui.linkPanelButton({page:pg.id,button},'dark'));
-   assert.equal(ui.moduleBy(pg.modules[0]).ledColors[side],null);
+   assert.equal(ui.moduleBy(pg.modules[0]).ledColors[side].status.matches[0].brightness,90);
    assert.deepEqual(ui.moduleBy(pg.modules[0]).ledColors[1-side],prior);
   }
  });
@@ -2667,7 +2686,7 @@ for(const edition of editions){
   const {ui,p,pg}=fixture(),{state}=ui;
   ui.newStudioUuid=()=>'independent';
   const original=state.modules[0],target=p.pages[1];
-  Object.assign(original,{actions:['none','none'],left:'Left',right:'Right',doubleActions:['none','custom']});
+  Object.assign(original,{actions:['none','none'],left:'Left',right:'',doubleActions:['custom','none']});
   target.modules=['m',null];
   target.defaultButton=ui.defaultButtonDraft(target);
   target.defaultButton.buttonLayouts[0].size=24;
@@ -2677,15 +2696,15 @@ for(const edition of editions){
   assert.notEqual(copy.id,original.id);
   assert.equal(copy.left,'Left');
   assert.equal(copy.right,'Zolder');
-  assert.equal(original.right,'Right');
-  assert.equal(copy.doubleActions[1],'custom');
+  assert.equal(original.right,'');
+  assert.equal(copy.doubleActions[0],'custom');
   assert.equal(DevicePages.activeNavigationEntry(state,p,pg,button).page,target.id);
   copy.buttonLayouts[1].size=36;
   assert.equal(target.defaultButton.buttonLayouts[0].size,24);
   assert.ok(ui.linkPanelButton({page:pg.id,button},target.id));
   assert.equal(copy.buttonLayouts[1].size,36);
  });
- test(edition+' clears an inherited shortcut and replaces its icon on a fixed page without changing other placements',async()=>{
+ test(edition+' only fills an inherited shortcut after clearing it and keeps its face when relinking',async()=>{
   for(const mode of ['unlink','clear-button','replace','reselect']){
    const {ui,p,pg}=fixture(),{state}=ui;
    const menu={id:'fixed',kind:'fixed',name:'Thuis',screen:null,modules:[null,'m']};
@@ -2708,10 +2727,13 @@ for(const edition of editions){
     assert.ok(DevicePages.shortcutSlot(state,p,pg,key));
    }
    assert.ok(ui.linkPanelButton({page:pg.id,button:key},'b'));
-   assert.equal(current().left,'Zolder');
-   assert.ok(!current().icons[0]);
+   const cleared=mode==='unlink'||mode==='clear-button';
+   assert.equal(current().left,cleared?'Zolder':'');
+   assert.equal(current().icons[0]||null,cleared?null:'temperature');
+   const linked=structuredClone(current());
    assert.ok(ui.linkPanelButton({page:pg.id,button:key},'other'));
-   assert.equal(current().topLabels[0],'Thuis');
+   assert.equal(pg.navigation[key].page,'other');
+   assert.deepEqual(structuredClone(current()),linked);
    ui.updatePanelLink(pg,key);
    assert.ok(DevicePages.shortcutSlot(state,p,pg,key));
    assert.equal(pg.navigation[key],undefined);

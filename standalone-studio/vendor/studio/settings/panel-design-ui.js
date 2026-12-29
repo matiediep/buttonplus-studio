@@ -58,8 +58,7 @@ function prepareFixedButtonReset(p,pg,button){
  const modules=[...state.modules];
  let change;
  const original=moduleBy(template.modules[slot]);
- if(original&&(!DevicePages.shortcutSlot(state,p,base,button)||original.backgroundIds?.[side]||
-    Object.values(original.ledColors?.[side]||{}).some(Boolean))&&!original.nativeViews?.[side]&&
+ if(original&&hasPanelKeyContent(p,base,button,original,side)&&!original.nativeViews?.[side]&&
     !ButtonFaces.measurement(original,side)&&DevicePages.navigationGestures.every(g=>ButtonFaces.action(original,side,g)==='none')){
   const bar=writablePageBar(p,base,slot,modules);
   if(!original.buttonLayouts?.some(Boolean))bar.topLabels=DisplayModel.topLabels(original);
@@ -83,6 +82,12 @@ function prepareFixedButtonReset(p,pg,button){
  };
 }
 
+/** Use the same vacancy check for linking, clearing and creating a page from a key. */
+function hasPanelKeyContent(p,pg,button,design,side){
+ return design&&hasButtonAppearance(design,side)||
+  Object.values(design?.ledColors?.[side]||{}).some(Boolean)||!DevicePages.shortcutSlot(state,p,pg,button);
+}
+
 /** Stage a one-sided change, isolating bars reused by another page or template. */
 function prepareShortcutCopy(p,from,button,to,template){
  const keys=DevicePages.navigationKeys(p);
@@ -90,6 +95,9 @@ function prepareShortcutCopy(p,from,button,to,template){
  if(index<2||DevicePages.pageKind(state,from)!=='fixed'||from.deviceLinks?.[button-1])return;
  const slot=(index-2)>>1,side=index%2,original=moduleBy(from.modules[slot]??DevicePages.resolve(state,from.templateId)?.modules?.[slot]);
  if(!to&&!original)return;
+ // Mark an existing face as local so a template cannot override it during rendering.
+ if(to&&original&&hasPanelKeyContent(p,from,button,original,side))
+  return ()=>{from.modules[slot]=original.id;};
  const copied=DevicePages.navigationEntry(from,button)?.localButton;
  if(original&&(to||!copied)&&(original.nativeViews?.[side]||ButtonFaces.measurement(original,side)||
     ButtonFaces.action(original,side)!=='none'))return;
@@ -108,11 +116,7 @@ function stagePanelButton(p,from,slot,side,original,to,template){
  // A legacy bar can display a single label on both keys until the first individual layout.
  if(original&&!original.buttonLayouts?.some(Boolean))item.topLabels=DisplayModel.topLabels(original);
  if(to){
-  const draft=defaultButtonDraft(to,template);
-  // A replacement without a light must not keep the previous destination's rules.
-  if(!draft.ledColors&&original?.ledColors?.[side]&&DevicePages.navigationEntry(from,DevicePages.navigationKeys(p)[2+slot*2+side])?.localButton)
-   draft.ledColors=[null,null];
-  copyButtonFields(draft,0,item,side,true);
+  copyButtonFields(defaultButtonDraft(to,template),0,item,side,true);
  }else resetModuleSide(item,side);
  return ()=>{
   if(append)state.modules=[...state.modules,item];
@@ -1971,8 +1975,7 @@ function selectedPanelButton(p,pg){
  const actions=DevicePages.navigationGestures.map(gesture=>ButtonFaces.action(draft||design,side,gesture)).filter(action=>action!=='none');
  if(pg.templateId&&(link||actions.length||ButtonFaces.measurement(design,side)))return;
  if(actions.some(action=>studioActionLocked(action)))return;
- if(link||actions.length||design&&(!DevicePages.shortcutSlot(state,p,pg,button)||design.backgroundIds?.[side]||
-    Object.values(design.ledColors?.[side]||{}).some(Boolean)))return part;
+ if(link||actions.length||design&&hasPanelKeyContent(p,pg,button,design,side))return part;
 }
 
 /** Restore the originating key when leaving a module wizard without creating the page. */
@@ -1992,8 +1995,7 @@ function vacantPanelKey(p,pg,index){
  if(index<2){
   if(pg.mainSheets?.length&&!pg.mainSheetsPaused)return;
   if(design?.mainButtons&&DevicePages.navigationGestures.some(g=>ButtonFaces.action(design.mainButtons,side,g)!=='none'))return;
- }else if(design?.nativeViews?.[side]||design?.backgroundIds?.[side]||Object.values(design?.ledColors?.[side]||{}).some(Boolean)||
-    !DevicePages.shortcutSlot(state,p,pg,button))return;
+ }else if(hasPanelKeyContent(p,pg,button,design,side))return;
  return part;
 }
 

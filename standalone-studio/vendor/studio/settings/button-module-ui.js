@@ -55,14 +55,19 @@ function deviceButtonIcon(device,capability){
  return kind==='target_temperature'?'temperature':'power';
 }
 
-/** Initialise an empty bar key once. Keep existing artwork, other gestures and the adjacent key intact. */
-function applyDeviceButtonAppearance(bar,side,gesture,target,capability,type){
+/** Detect a configured key even when its visible text is blank or it only has an on-state. */
+function hasButtonAppearance(bar,side){
  const layout=bar.buttonLayouts?.[side];
- if(bar[side?'right':'left']||bar.topLabels?.[side]||ButtonFaces.topLabel(bar,side)||
+ return bar[side?'right':'left']||bar.topLabels?.[side]||ButtonFaces.topLabel(bar,side)||
     layout&&(layout.type!==1||layout.color||layout.size&&layout.size!=='auto'||
      layout.fontFamily&&layout.fontFamily!==ButtonFaces.defaultFontFamily)||
     ['textsOn','icons','iconsOn','iconColors','iconColorsOn','faceColors','faceColorsOn','facePulseColors',
-     'measurements','nativeViews','backgroundIds'].some(field=>bar[field]?.[side])||
+     'measurements','nativeViews','backgroundIds'].some(field=>bar[field]?.[side]);
+}
+
+/** Initialise an empty bar key once. Keep existing artwork, other gestures and the adjacent key intact. */
+function applyDeviceButtonAppearance(bar,side,gesture,target,capability,type){
+ if(hasButtonAppearance(bar,side)||
     mainClickTypes.some(([key])=>key!==gesture&&ButtonFaces.action(bar,side,key)!=='none'))return;
  const id=target.split('|')[0];
  const device=catalog.devices.find(item=>item.id===id);
