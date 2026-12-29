@@ -51,3 +51,20 @@ The controller owning the confirmed media page (Homey or native Home Assistant, 
 On a miss the supervisor waits 120 ms to skip rapid scrolling, then requests one reference. Only the paired owner may supply it. Controllers resolve current catalogue metadata, process a single image per panel at a time and retain only the last pending request. Never accept a URL in a panel request. A failed transfer leaves the label visible. Retries back off to 32 seconds. No background prefetch, disk raster cache or flash writes are required for these images.
 
 The 16 PSRAM buffers hold 204,800 pixel bytes plus upload headers and allocator overhead. The supervisor adopts the authenticated buffer without a second pixel copy. One extra transfer may be in flight. Evict by last use, expire after 15 minutes off screen including sleep and reset on placement or restart. A host test covers expiry, re-fetch, eviction and stale responses. Physical display timing and peak PSRAM use still require panel verification.
+
+## Camera snapshots (development)
+
+The existing Studio device catalogue exposes only names and source identifiers. Choose
+a camera registered with the owning controller. Homey resolves the device and camera
+image through its own local API, with the existing owner session. An imported source
+cannot supply a URL or credentials. Reject redirects, missing bindings, unsupported
+images and oversized responses. Never log or persist the bytes. No new listener,
+broker, external camera authentication or database is required.
+
+Only confirmed, visible destinations start work. Cancel on page change, sleep,
+replacement or shutdown. Limit concurrent transfers, skip duplicate pictures and
+back off on failure. Clear a stale picture when its lease expires. A later successful
+snapshot recovers without a design upload. Measure accepted frames, CPU, PSRAM and
+button responsiveness separately. Test invalid sources, old firmware, malformed
+frames, cancellation and repeated replacement. Test the Homey path first, then
+the native Home Assistant provider. Desktop uses the linked controller.

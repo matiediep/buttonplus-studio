@@ -1,5 +1,7 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Camera’s vereisen paneelfirmware 0.3.398 of nieuwer.": ["Cameras require panel firmware 0.3.398 or later.", "Les caméras nécessitent le micrologiciel 0.3.398 ou ultérieur.", "Kameras erfordern Firmware 0.3.398 oder höher.", "Las cámaras requieren firmware 0.3.398 o posterior."],
+  "Geen camera beschikbaar.": ["No camera available.", "Aucune caméra disponible.", "Keine Kamera verfügbar.", "No hay cámaras disponibles."],
   "Vergelijkingen vereisen paneelfirmware 0.3.397 of nieuwer.": ["Comparisons require panel firmware 0.3.397 or later.", "Les comparaisons nécessitent le micrologiciel 0.3.397 ou ultérieur.", "Vergleiche erfordern Firmware 0.3.397 oder höher.", "Las comparaciones requieren firmware 0.3.397 o posterior."],
   "Eerste passende regel": ["First matching rule", "Première règle correspondante", "Erste passende Regel", "Primera regla coincidente"],
   "De eerste passende regel geldt. Bij een ontbrekende waarde blijft het lampje uit.": ["The first match wins. Missing values turn the light off.", "La première règle correspondante s’applique. Sans valeur, le voyant reste éteint.", "Die erste passende Regel gilt. Ohne Wert bleibt die LED aus.", "Se aplica la primera coincidencia. Sin valor, el piloto se apaga."],

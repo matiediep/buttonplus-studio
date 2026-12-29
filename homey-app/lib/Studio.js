@@ -94,6 +94,10 @@ function panelPublications(studio,state) {
 async function independentChoices(studio,kind) {
   const {devices}=studio.app.api;
   const project=(device,id)=>{
+    if(kind==='camera'){
+      const cameras=require('./StudioCamera').choices(device);
+      return cameras.length?{id,name:device.name,cameras,capabilities:[]}:undefined;
+    }
     if(kind==='heat'&&!Object.values(device.capabilitiesObj||{}).some(c=>/^measure_temperature(?:\.|$)/.test(c.id)))return;
     const item=choiceDevice(device.id?device:{...device,id},kind,null,studio.homey);
     if(kind==='cover'&&!item.capabilities.length)return;
@@ -582,7 +586,7 @@ class Studio {
   }
   /** Read only the providers needed to populate one page or artwork picker. */
   async editorDevices(kind){
-    if(!['heat','cover','lamp','list','media','artwork','car','charger','waste','switch','numeric'].includes(kind))
+    if(!['heat','cover','lamp','list','media','artwork','camera','car','charger','waste','switch','numeric'].includes(kind))
       throw new Error('Ongeldige apparaatkeuze.');
     const api=this.app.api,uncached={$cache:false,$updateCache:false};
     const action=kind==='switch'||kind==='numeric';
@@ -672,7 +676,8 @@ class Studio {
           const mute=muteCapability(d);
           if(mute)capabilities.push({...mute,title:translate(this.homey,mute.title)});
           return {
-            id:d.id,name:d.name,driverId:d.driverId,class:d.class,virtualClass:d.virtualClass,...coverMetadata(d),mediaFavorites:mediaFavorites[d.id],mediaGroups:mediaGroups[d.id],zone:typeof d.zone==='string'?d.zone:d.zone?.id??null,
+            id:d.id,name:d.name,driverId:d.driverId,class:d.class,virtualClass:d.virtualClass,...coverMetadata(d),
+            ...(d.images?.length?{cameras:require('./StudioCamera').choices(d)}:{}),mediaFavorites:mediaFavorites[d.id],mediaGroups:mediaGroups[d.id],zone:typeof d.zone==='string'?d.zone:d.zone?.id??null,
             capabilities:capabilities.map(c=>({
               id:c.id,title:c.title||c.id,type:c.type,getable:c.getable,setable:c.setable,scenes:LightScenes.labels(scenes,d.id+"|"+c.id),
               value:c.value,units:c.units||'',min:c.min,max:c.max,step:c.step,values:c.values,

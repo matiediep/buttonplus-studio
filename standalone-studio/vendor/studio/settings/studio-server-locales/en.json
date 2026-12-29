@@ -1,4 +1,6 @@
 {
+  "Camera’s vereisen paneelfirmware 0.3.398 of nieuwer.": "Cameras require panel firmware 0.3.398 or later.",
+  "Geen camera beschikbaar.": "No camera available.",
   "Vergelijkingen vereisen paneelfirmware 0.3.397 of nieuwer.": "Comparisons require panel firmware 0.3.397 or later.",
   "Eerste passende regel": "First matching rule",
   "De eerste passende regel geldt. Bij een ontbrekende waarde blijft het lampje uit.": "The first match wins. Missing values turn the light off.",

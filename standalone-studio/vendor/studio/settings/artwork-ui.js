@@ -1,6 +1,7 @@
 /** Both library editors share the same source choices and property controls. */
 function artworkMenu(){
- return screenAddButton('image','MQTT-afbeelding','data-action="add-artwork" data-value="mqtt"')+
+ return (catalog.homey===true||catalog.nativeHomeAssistant?screenAddButton('camera','Camera','data-action="add-artwork" data-value="camera"'):'')+
+  screenAddButton('image','MQTT-afbeelding','data-action="add-artwork" data-value="mqtt"')+
   screenAddButton('image','Streammedia-afbeelding','data-action="add-artwork" data-value="auto"');
 }
 
@@ -8,6 +9,43 @@ function artworkMenu(){
 function artworkBrokers(){
  return catalog.nativeHomeAssistant?[{brokerid:'home-assistant-mqtt',name:'Home Assistant'}]:
   (configuration?.brokers||[]).filter(b=>b.enabled&&!b.protected&&b.brokerid!=='homey');
+}
+
+const cameraChoices=new WeakMap();
+/** Fetch only the controller's camera names and references for this workspace. */
+async function loadCameras(){
+ const owner=editor,workspace=state;
+ const result=await editorDeviceChoices('camera');
+ if(!result||editor!==owner||workspace!==state)return;
+ const options=result.devices.flatMap(d=>d.cameras||[]).map(c=>[c.source,c.name]);
+ cameraChoices.set(catalog.devices,options);
+ return options;
+}
+
+/** Start with a visible, editable frame on the selected screen. */
+async function addCamera(){
+ const options=await loadCameras();
+ if(!options)return;
+ if(!options.length)return toast(studioT('Geen camera beschikbaar.'));
+ if(typeof DesignAdvice!=='undefined')DesignAdvice.adding('camera');
+ const object={type:'artwork',source:options[0][0],preference:'camera',fit:'fit',radius:0,pause:false,fallback:'hide'};
+ if(editor.kind==='modules')return addFreeField('artwork',{...object,x:0,y:0,width:160,height:80});
+ addScreenElement({...object,x:0,y:0,width:100,boxHeight:240,align:1});
+}
+
+/** Keep an unavailable selection intact when reopening the editor. */
+function cameraField(source,select){
+ const options=cameraChoices.get(catalog.devices);
+ if(!options)queueMicrotask(async()=>{
+  const picker=document.querySelector('select[data-art="source"]');
+  if(!picker||picker.value!==source)return;
+  const items=await loadCameras();
+  if(!items||!picker.isConnected||picker.value!==source)return;
+  const choices=items.map(([id,name])=>new Option(name,id,false,id===source));
+  if(!items.some(([id])=>id===source))choices.unshift(new Option(studioT('Niet beschikbaar'),source,false,true));
+  picker.replaceChildren(...choices);
+ });
+ return select('Camera','source',source,[...(options||[])]);
 }
 
 const artworkChoices=new WeakMap();
@@ -150,7 +188,7 @@ async function restoreArtworkPlayers(owner){
   if(!await loadArtworkPlayers(owner)||editor!==owner)return;
  }else return;
  const picker=document.querySelector('select[data-art="source"]');
- if(!picker)return;
+ if(!picker||picker.value.includes('|camera.'))return;
  const players=artworkPlayers(),value=picker.value;
  const options=players.map(p=>new Option(p.name,p.status,false,p.status===value));
  if(!players.some(p=>p.status===value))options.unshift(new Option(studioT('Niet beschikbaar'),value,false,true));
@@ -217,12 +255,12 @@ async function refreshArtworkPreview(){
 
 /** Show a placeholder until the selected player supplies an image. */
 function artworkPreview(object){
- const mqtt=object.preference==='mqtt';
- const label=studioT(mqtt?'MQTT-afbeelding':'Streammedia-afbeelding');
+ const camera=object.preference==='camera',mqtt=camera||object.preference==='mqtt';
+ const label=studioT(camera?'Camera':mqtt?'MQTT-afbeelding':'Streammedia-afbeelding');
  const placeholder=`<svg role="img" aria-label="${esc(label)}" viewBox="0 0 64 64" style="display:block;width:100%;height:100%;background:#163749;border-radius:${Number(object.radius)||0}px;pointer-events:none">
   <g stroke="#86ded9" stroke-width="2.5" stroke-linecap="round" fill="none">
   ${mqtt?'<rect x="13" y="10" width="38" height="29" rx="4"/><circle cx="23" cy="19" r="3"/><path d="M14 34l9-8 7 6 9-12 11 13"/>':'<path d="M25 35V15l20-5v20M25 21l20-5"/><ellipse cx="20" cy="35" rx="5" ry="4"/><ellipse cx="40" cy="30" rx="5" ry="4"/>'}
-  </g><text x="32" y="54" text-anchor="middle" fill="white" font-size="10">${mqtt?'MQTT':'♫'}</text></svg>`;
+  </g><text x="32" y="54" text-anchor="middle" fill="white" font-size="10">${camera?'CAM':mqtt?'MQTT':'♫'}</text></svg>`;
  if(mqtt||!editor||!object.source)return placeholder;
  const id=JSON.stringify([object.source,object.preference||'auto']);
  const frame=liveArtwork.owner===editor&&liveArtwork.frames.get(id);
@@ -234,7 +272,7 @@ function artworkPreview(object){
 /** Use canvas handles for stream artwork and keep the MQTT position controls. */
 function artworkFields(object,button){
  const item=DevicePages.artworkTarget(object,button?1:0,DisplayModel);
- const mqtt=item.preference==='mqtt',config=mqtt?MqttModel.decode(item.source):null;
+ const camera=item.preference==='camera',mqtt=camera||item.preference==='mqtt',config=!camera&&mqtt?MqttModel.decode(item.source):null;
  const field=(title,body)=>`<label class="field"><span>${studioT(title)}</span>${body}</label>`;
  const select=(title,key,value,choices)=>{
   if(!choices.some(([id])=>id===String(value)))choices.unshift([String(value),studioT('Niet beschikbaar')]);
@@ -242,7 +280,7 @@ function artworkFields(object,button){
  };
  const number=(title,key,max,min=0)=>field(title,`<input type="number" step="1" required min="${min}" max="${max}" data-art="${key}" value="${item[key]}">`);
  const w=button?160:320,h=button?80:240;
- const source=mqtt?
+ const source=camera?cameraField(item.source,select):mqtt?
   select('MQTT-server','broker',config.broker,artworkBrokers().map(b=>[b.brokerid,b.name||b.brokerid]))+
   field('Exact MQTT-topic',`<input data-art="topic" required maxlength="500" pattern="[^+#]+" placeholder="home/weather/image" value="${esc(config.topic)}">`):
   artworkPlayerField(item.source,select,field)+
@@ -252,7 +290,7 @@ function artworkFields(object,button){
  const square=`<label><input type="checkbox" data-art-square ${item.width===item.height?'checked':''}> ${studioT('Vierkant')}</label>`;
  const position=mqtt?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${number('X','x',w-8)+number('Y','y',h-8)+number('Breedte','width',w,8)+number('Hoogte','height',h,8)}</div>${square}`:'';
  const style=select('Weergave','fit',item.fit,[['fit','Passend'],['fill','Vullend']])+number('Hoekafronding','radius',h/2)+(mqtt?'':square);
- const title=mqtt?'MQTT-afbeelding':'Streammedia-afbeelding';
+ const title=camera?'Camera':mqtt?'MQTT-afbeelding':'Streammedia-afbeelding';
  if((!button&&editor.inlineScreen)||(button&&editor.inlineKey))return screenPropertyTabs(object,[
   ['content','Eigenschappen',[['image',title,source]]],
   ['style','Opmaak',[['appearance','Weergave',style]]],
@@ -264,7 +302,7 @@ function artworkFields(object,button){
 /** Synchronise pixel fields after dragging a selected image. */
 function syncArtworkGeometry(object,button){
  const box=DevicePages.artworkTarget(object,button?1:0,DisplayModel);
- if(object.preference==='mqtt')for(const key of ['x','y','width','height']){
+ if(['mqtt','camera'].includes(object.preference))for(const key of ['x','y','width','height']){
   const input=$('[data-art="'+key+'"]');
   if(input&&input!==document.activeElement)input.value=box[key];
  }
