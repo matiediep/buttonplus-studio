@@ -971,7 +971,7 @@ for(const edition of editions){
   ui.selectPage=id=>{ui.pageId=id;};
   await ui.panelDesignAction({},'screen-settings');
   const fields=()=>ui.panelInspector(p,ui.page(),true);
-  assert.match(fields(),/Meerdere knoppenpagina's/);
+  assert.match(fields(),/Meer knoppen op deze pagina/);
   assert.doesNotMatch(fields(),/data-sheet-color/);
   ui.changeButtonSheets(p,pg,'enable');
   const root=ui.page(),child=p.pages.at(-1),key=DevicePages.navigationKeys(p).at(-2);
@@ -1151,7 +1151,7 @@ for(const edition of editions){
    ui.selectPage=id=>{ui.pageId=id;};
    ui.catalog={};
    await ui.panelDesignAction({},'screen-settings');
-   assert.match(ui.panelInspector(p,pg,true),/<summary>Navigatie<[^]*data-compose-sheets/);
+   assert.match(ui.panelInspector(p,pg,true),/<summary>Meerdere subschermen<[^]*data-compose-sheets/);
    ui.panelDesignChange({checked:true,hasAttribute:k=>k==='data-compose-sheets'});
    const root=ui.page();
    const sheets=DevicePages.buttonSheets(p,root);

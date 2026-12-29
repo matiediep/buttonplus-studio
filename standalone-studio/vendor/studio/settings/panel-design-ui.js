@@ -695,8 +695,8 @@ function sheetSettings(p,pg){
  const unavailable=!p.count||!enabled&&p.pages.length>=DevicePages.MAX_PAGES;
  const hint=!p.count?'Sluit minstens één knoppenbalk aan om te bladeren.':
   unavailable?'Gebruik 1 tot 64 pagina’s per paneel.':'Klik op Meer om de knop in te stellen. Blader met 1× bij Knoptesten.';
- return ['navigation','Navigatie',`<label class="sheet-choice"><input type="checkbox" data-compose-sheets ${enabled?'checked':''} ${unavailable?'disabled':''}>
-  ${studioT("Meerdere knoppenpagina's")}</label><p class="configuration-hint">${studioT(hint)}</p>
+ return ['navigation','Meerdere subschermen',`<label class="sheet-choice"><input type="checkbox" data-compose-sheets ${enabled?'checked':''} ${unavailable?'disabled':''}>
+  ${studioT("Meer knoppen op deze pagina")}</label><p class="configuration-hint">${studioT(hint)}</p>
   ${enabled&&p.count?sheetAppearanceFields(p,pg):''}`];
 }
 
