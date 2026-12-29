@@ -701,6 +701,8 @@ Spaarnelanden en RAD Hoeksche Waard.
 
 ### Dynamische opmaak van vrije waarden
 
+Onder **Weergave → Schermindeling** staan de negen knopindelingen in een raster van drie bij drie. De actieve keuze is groen gemarkeerd. Ga met de pijltjestoetsen naar een ander voorbeeld en bevestig met Enter of de spatiebalk.
+
 **+ → Icoon** plaatst direct een vast icoon op het hoofdscherm of een vrije knop. Kies rechts onder **Eigenschappen → Icoon** voor een vast of waardeafhankelijk icoon. De keuze met label staat bij de volledige knop onder **Weergave → Schermindeling**, naast de indeling zonder label. Een leeg label toont de bronwaarde.
 
 Beide knopindelingen gebruiken één schermvullend waardeveld van 160 × 80 pixels met gecentreerde labelopmaak en het icoon boven of onder de tekst. De editor herkent deze combinatie bij heropenen. De bestaande regelverwerking en plaatsing blijven gelijk. De editor bewaart de vorige vrije indeling tijdens het wisselen alleen in de bewerksessie.

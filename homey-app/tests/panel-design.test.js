@@ -232,7 +232,7 @@ for(const edition of editions){
   ui.panelFormError(form,'Kies een apparaat.');
   assert.equal(bar.firstElementChild.textContent,'Kies een apparaat.');
  });
- test(edition+' shows only the chosen layout name in the summary and keeps all nine previews',()=>{
+ test(edition+' keeps all nine layouts visible for every selection',()=>{
   const {ui}=fixture();
   ui.iconImage=()=>'<img>';
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
@@ -243,14 +243,16 @@ for(const edition of editions){
     textFit:{mode:'ellipsis'},textAlign:'center',valueIconPosition:'above',dynamicStyle:{show:id==='icon-value'?'icon':'both'}}];
    ui.buttonMeasurementLayout=()=>String(id).startsWith('value')?id:null;
    const html=ui.buttonLayoutChoice(item,1);
-   const summary=html.match(/<summary>(.*?)<\/summary>/s)[1];
-   assert.match(html,/<details class="button-layout-picker">/);
+   assert.doesNotMatch(html,/<details|<summary/);
+   assert.match(html,/<div class="button-layout-options">/);
+   assert.equal(html.match(/class="button-layout-name"/g).length,9);
+   assert.match(html,/Icoon op basis van een waarde/);
+   assert.match(html,/Icoon met label op basis van een waarde/);
    assert.equal(html.match(/data-button-layout="1"/g).length,9);
    assert.equal(html.match(/layout-thumbnail/g).length,9);
    assert.equal(html.match(/checked/g).length,1);
-   assert.match(summary,/^<span class="button-layout-name">[^<]+<\/span>$/);
    const chosen=html.replace(/\s+checked>/g,' checked>').split('<label>').find(row=>row.includes('value="'+id+'" checked'));
-   assert.ok(chosen.includes(summary+'</label>'));
+   assert.match(chosen,/<span class="button-layout-name">[^<]+<\/span><\/label>/);
    assert.match(chosen,/mini-button-right/);
   }
  });

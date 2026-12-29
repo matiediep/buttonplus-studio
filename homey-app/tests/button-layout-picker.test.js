@@ -9,7 +9,7 @@ const editions=['../settings','../../standalone-studio/vendor/studio/settings'];
 if(process.env.TEST_STAGED_HA)editions.push('../../home-assistant-studio/native/custom_components/buttonplus_studio/www');
 for(const edition of editions){
  const file=name=>resolve(__dirname,edition,name+'.js');
- test(edition+' shows the chosen name in the summary and all nine previews in the open list',()=>{
+ test(edition+' shows all nine previews directly and marks the active layout',()=>{
   const ui=vm.createContext({document:{addEventListener(){}},ButtonFaces:require(file('button-faces')),studioT:String,esc:String});
   ui.iconImage=()=>'<img>';
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
@@ -20,16 +20,18 @@ for(const edition of editions){
     textFit:{mode:'ellipsis'},textAlign:'center',valueIconPosition:'above',dynamicStyle:{show:id==='icon-value'?'icon':'both'}}];
    ui.buttonMeasurementLayout=()=>String(id).startsWith('value')?id:null;
    const html=ui.buttonLayoutChoice(item,1);
-   const summary=html.match(/<summary>(.*?)<\/summary>/s)[1];
-   assert.match(html,/<details class="button-layout-picker">/);
+   assert.doesNotMatch(html,/<details|<summary/);
+   assert.match(html,/<div class="button-layout-options">/);
+   assert.equal(html.match(/class="button-layout-name"/g).length,9);
+   assert.match(html,/Icoon op basis van een waarde/);
+   assert.match(html,/Icoon met label op basis van een waarde/);
    assert.equal(html.match(/data-button-layout="1"/g).length,9);
    assert.equal(html.match(/layout-thumbnail/g).length,9);
    assert.equal(html.match(/checked/g).length,1);
-   assert.match(summary,/^<span class="button-layout-name">[^<]+<\/span>$/);
    const selected=html.split('<label>').find(row=>row.includes('value="'+id+'"'));
    assert.match(selected,/\schecked>/);
    assert.match(selected,/mini-button-right/);
-   assert.ok(selected.includes(summary+'</label>'));
+   assert.match(selected,/<span class="button-layout-name">[^<]+<\/span><\/label>/);
   }
  });
 }

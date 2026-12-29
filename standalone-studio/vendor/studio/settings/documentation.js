@@ -260,9 +260,9 @@
  };
  for(const [lang,text]of Object.entries(usbRecoverySafety))content[lang].firmwareUsb.push(text);
  const buttonLayoutGuide={
-  nl:'Open bij Indeling knopscherm het voorbeeld om alle indelingen te bekijken. Kies een indeling om de bijbehorende instellingen te zien. Gebruik de pijltjestoetsen en Enter om te kiezen of Escape om de lijst zonder wijziging te sluiten.',
-  en:'Under Button screen layout, open the preview to see all layouts. Choose one to see its settings. Use the arrow keys and Enter to select a layout or Escape to close the list without changing it.',
-  fr:'Sous Disposition de l’écran du bouton, ouvrez l’aperçu pour afficher toutes les dispositions. Choisissez une disposition pour voir ses réglages. Utilisez les flèches et la touche Entrée pour choisir ou Échap pour fermer la liste sans modification.'
+  nl:'Onder Schermindeling staan alle negen indelingen in drie rijen. Kies een voorbeeld om de instellingen te zien. De huidige keuze is groen gemarkeerd. Met de pijltjestoetsen verplaats je de focus. Druk op Enter of de spatiebalk om te kiezen.',
+  en:'All nine button layouts appear in three rows. Select a preview to see its settings. Green marks the current layout. Use the arrow keys to move and press Enter or Space to select.',
+  fr:'Les neuf dispositions du bouton apparaissent sur trois lignes. Sélectionnez un aperçu pour afficher ses réglages. Le vert indique la disposition actuelle. Utilisez les flèches pour naviguer et appuyez sur Entrée ou Espace pour choisir.'
  };
  const resizeGuide={
   nl:'Onder het grote scherm staan de knoppen om objecten toe te voegen, de sjablonen en de editorbediening bij elkaar per taak. Selecteer een object op het grote scherm of in de vrije indeling van een knopscherm. Sleep een van de vier groene pijltjes in de hoeken horizontaal, verticaal of diagonaal. De tekst, waarden en iconen schalen mee. Met de pijltjestoetsen kun je een geselecteerde greep per pixel verplaatsen. Klik op het grote scherm met Ctrl (⌘ op Mac) om een object toe te voegen aan of weg te halen uit de selectie. Tik op een touchscreen op <strong>Meerdere selecteren</strong> en tik op de objecten om ze toe te voegen of weg te halen. Sleep een geselecteerd object om de hele selectie te verplaatsen, of sleep een hoek van het gezamenlijke kader om alles te schalen. Na het invoegen via Waarde, Weersjablonen of Datum- en tijdsjablonen zijn de nieuwe objecten meteen samen geselecteerd. Met het rode prullenbakje onder het hoofdscherm verwijder je de geselecteerde onderdelen in één keer.',

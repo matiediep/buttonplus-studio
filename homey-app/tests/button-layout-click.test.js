@@ -9,34 +9,29 @@ const vm=require('node:vm');
 const editions=['../settings','../../standalone-studio/vendor/studio/settings'];
 if(process.env.TEST_STAGED_HA)editions.push('../../home-assistant-studio/native/custom_components/buttonplus_studio/www');
 for(const edition of editions){
- test(edition+' keeps the button picker stable through mouse press and dismisses on click or Tab',()=>{
-  const listeners={};
-  const inside={closest:selector=>selector==='.button-layout-options label'?inside:null};
-  const outside={closest:()=>null,matches:()=>false};
-  const picker={open:true,contains:target=>target===inside};
-  const document={
-   querySelector:selector=>selector==='.button-layout-picker[open]'&&picker.open?picker:null,
-   addEventListener(type,listener){(listeners[type]??=[]).push(listener);},
+ test(edition+' navigates the three columns without applying intermediate choices',()=>{
+  const keys=[];
+  const document={addEventListener(type,fn,capture){if(type==='keydown'&&capture)keys.push(fn);}};
+  vm.runInNewContext(readFileSync(resolve(__dirname,edition,'button-layout-ui.js'),'utf8'),{document,editor:null});
+  let focus=0,selected=0;
+  const grid={querySelectorAll:()=>options};
+  const options=Array.from({length:9},(_,i)=>({
+   closest:selector=>selector==='[data-button-layout]'?options[i]:selector==='.button-layout-options'?grid:null,
+   focus(){focus=i;},click(){selected=i;},
+  }));
+  const key=name=>{
+   const target=options[focus];
+   for(const fn of keys)fn({key:name,target,preventDefault(){}});
   };
-  const editor={kind:'modules'};
-  vm.runInNewContext(readFileSync(resolve(__dirname,edition,'button-layout-ui.js'),'utf8'),{document,editor});
-  // Simulate the native mouse selection stage separately from radio activation.
-  const press=(target,button=0)=>{
-   let cancelled=false;
-   for(const listener of listeners.mousedown||[])listener({button,target,preventDefault(){cancelled=true;}});
-   return cancelled;
-  };
-  assert.equal(press(inside),true);
-  assert.equal(press(inside,2),false);
-  assert.equal(press(outside),false);
-  for(const type of ['pointerdown','focusin'])
-   for(const listener of listeners[type]||[])listener({target:outside,button:0});
-  assert.equal(picker.open,true);
-  for(const listener of listeners.click)listener({target:outside});
-  assert.equal(picker.open,false);
-  picker.open=true;
-  for(const listener of listeners.keyup)listener({type:'keyup',target:outside,key:'Tab'});
-  assert.equal(picker.open,false);
+  key('ArrowDown');assert.equal(focus,3);
+  key('ArrowRight');assert.equal(focus,4);
+  key('ArrowRight');assert.equal(focus,5);
+  assert.equal(selected,0);
+  key('Enter');assert.equal(selected,5);
+  key('End');assert.equal(focus,8);
+  key('ArrowUp');assert.equal(focus,5);
+  key('Home');assert.equal(focus,0);
+  assert.equal(selected,5);
  });
 }
 

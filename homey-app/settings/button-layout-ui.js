@@ -133,68 +133,49 @@ function buttonLayoutChoice(module, side) {
  ];
  const housing = side ? 'mini-button mini-button-right' : 'mini-button';
  const below=buttonLabelBelow();
- const rows=layouts.map(option=>{
-  const name=`<span class="button-layout-name">${esc(studioT(option.name))}</span>`;
-  const preview=`<span class="${housing} layout-thumbnail" aria-hidden="true">
-   <span class="button-led-preview is-lit"></span>
-   <span class="mini-screen layout-sample-face">${layoutSample(option.id,below)}</span>
-  </span>${name}`;
-  return {id:option.id,name,preview};
- });
+ const choices=layouts.map(({id,name})=>
+  `<label><input type="radio" name="button-layout" data-button-layout="${side}" value="${id}" ${selected===id?'checked':''}>
+   <span class="${housing} layout-thumbnail" aria-hidden="true">
+    <span class="button-led-preview is-lit"></span>
+    <span class="mini-screen layout-sample-face">${layoutSample(id,below)}</span>
+   </span>
+   <span class="button-layout-name">${esc(studioT(name))}</span></label>`);
  return `<fieldset class="button-layout-choice"><legend>${studioT('Indeling knopscherm')}</legend>
-  <details class="button-layout-picker">
-   <summary>${rows.find(row=>row.id===selected).name}</summary>
-   <div class="button-layout-options">${rows.map(({id,preview})=>
-    `<label><input type="radio" name="button-layout" data-button-layout="${side}" value="${id}"
-     ${selected===id?'checked':''}>${preview}</label>`).join('')}</div>
-  </details>
+  <div class="button-layout-options">${choices.join('')}</div>
  </fieldset>`;
 }
 
-/** Reveal the enclosing section without reopening the picker around its summary. */
+/** Restore keyboard focus to the selected option after the properties change. */
 function redrawButtonLayoutChoice() {
  redrawEditorAt('.button-layout-choice');
- $('.button-layout-picker > summary')?.focus({preventScroll:true});
+ $('[data-button-layout]:checked')?.focus({preventScroll:true});
 }
 
-// Keep Blink from starting text selection on a label that will disappear on activation.
-// The native click still activates the radio, including clicks on its preview or name.
-document.addEventListener('mousedown',event=>{
- if(event.button===0&&event.target.closest('.button-layout-options label'))event.preventDefault();
-});
+/** Reveal the complete grid when opening Display or expanding its layout section. */
+document.addEventListener('click',event=>{
+ if(!event.target.closest('[data-action="compose-properties"][data-value="display"],[data-module-group="display"],[data-default-tab="style"],[data-screen-section="display"] > summary'))return;
+ requestAnimationFrame(()=>{
+  const grid=$('[data-screen-section="display"][open] .button-layout-choice');
+  if(grid?.getClientRects().length)grid.scrollIntoView({block:'nearest',inline:'nearest'});
+ });
+},true);
 
-/** Finish the press before collapsing details so the hit target stays visible. */
-function dismissButtonLayout(event) {
- if(editor?.kind!=='modules'||(event.type==='keyup'&&event.key!=='Tab'))return;
- const picker=document.querySelector('.button-layout-picker[open]');
- if(picker&&!picker.contains(event.target))picker.open=false;
-}
-document.addEventListener('click',dismissButtonLayout,true);
-document.addEventListener('keyup',dismissButtonLayout);
-
-// Move focus without applying intermediate layouts or replacing their fields.
+/** Move through the previews without changing the design until Enter or Space. */
 document.addEventListener('keydown',event=>{
- const picker=event.target.closest('.button-layout-picker');
- if(!picker||event.altKey||event.ctrlKey||event.metaKey)return;
- const summary=picker.querySelector('summary');
- if(event.key==='Escape'&&picker.open){
+ const option=event.target.closest('[data-button-layout]');
+ if(!option||event.altKey||event.ctrlKey||event.metaKey)return;
+ if(event.key==='Enter'){
   event.preventDefault();
-  event.stopPropagation();
-  picker.open=false;
-  summary.focus();
- }else if(event.key==='Enter'&&event.target.closest('[data-button-layout]')){
-  event.preventDefault();
-  event.target.click();
- }else if(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
-  event.preventDefault();
-  picker.open=true;
-  const options=[...picker.querySelectorAll('[data-button-layout]')];
-  const index=options.indexOf(event.target);
-  const step=event.key==='ArrowDown'||event.key==='ArrowRight'?1:-1;
-  const next=event.key==='Home'?options[0]:event.key==='End'?options.at(-1):
-   index<0?options.find(option=>option.checked):options[(index+step+options.length)%options.length];
-  next.focus();
+  option.click();
+  return;
  }
+ const step={ArrowDown:3,ArrowUp:-3,ArrowLeft:-1,ArrowRight:1}[event.key];
+ if(!step&&event.key!=='Home'&&event.key!=='End')return;
+ event.preventDefault();
+ const options=[...option.closest('.button-layout-options').querySelectorAll('[data-button-layout]')];
+ const index=event.key==='Home'?0:event.key==='End'?options.length-1:
+  (options.indexOf(option)+step+options.length)%options.length;
+ options[index].focus();
 },true);
 
 /** Keep the picker outside the label so it cannot capture textarea focus. */
@@ -738,13 +719,7 @@ document.addEventListener('change',event=>{
 
 document.addEventListener('click',event=>{
  if (editor?.kind!=='modules') return;
- // Selecting the current radio emits no change event, so close on click too.
- if(event.target.closest('[data-button-layout]')){
-  const picker=event.target.closest('.button-layout-picker');
-  picker.open=false;
-  picker.querySelector('summary').focus();
-  return;
- }
+ if(event.target.closest('[data-button-layout]'))return;
  if(event.target.closest('[data-back-free-objects]:not(:disabled)'))return moveFreeSelectionBack();
  if(event.target.closest('[data-duplicate-free-objects]:not(:disabled)'))return duplicateFreeObjects();
  const toggle=event.target.closest('[data-free-multiple]');
