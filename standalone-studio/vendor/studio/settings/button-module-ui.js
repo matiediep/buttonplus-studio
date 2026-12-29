@@ -220,7 +220,7 @@ function moduleEditor(module) {
  const layoutSettings=preset?[['background','Achtergrond',moduleBackgroundFields(module,side)]]:measurement?measurementLayoutSections(module,side,measurement):
   free?[]:fixedButtonLayoutSections(module,side);
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
- const layoutChoice=buttonLayoutChoice(module,side)+(preset?iconPresetFields(module.buttonLayouts[side].objects[0]):'');
+ const layoutChoice=buttonLayoutChoice(module,side)+(preset?iconPresetFields(module.buttonLayouts[side].objects):'');
  const sections=[['display',layoutTitle,layoutChoice],...valueSettings,...layoutSettings];
  if(editor.defaultButton)sections.push(['lighting','Statuslampje',lighting()]);
  const display=screenEditorSections(`module-${side}`,sections)+(free?freeButtonFields(free,side):'');
@@ -264,10 +264,12 @@ function buttonMeasurementLayout(module,side) {
 }
 
 /** Edit the preset as one button while sharing the free field source and rule controls. */
-function iconPresetFields(field){
+function iconPresetFields([field,label]){
+ const fixed=label?`<label class="field"><span>${studioT('Vast label')}</span>
+  <input type="text" data-layout-object="1" data-object-field="text" maxlength="48" value="${esc(label.text)}"></label>`:'';
  const source=valueSourceEditor('free-value-0',field.source);
- const rules=field.source?dynamicFields(field,capabilityFor(field),true):'';
- return `<div data-free-object="0">${source}${rules}</div>`;
+ const rules=field.source?iconRuleFields(field,capabilityFor(field)):'';
+ return `${fixed}<div data-free-object="0">${source}${rules}</div>`;
 }
 
 function measurementLayoutSections(module,side,value) {

@@ -154,7 +154,10 @@ function pickerDevices(source=catalog){
 // Initialise an empty icon mapping only after its first source becomes known.
 function assignReadingSource(object,choice){
  const style=object.dynamicStyle;
- if(!object.source&&style?.mode==='comparisons'&&!style.rules.length){
+ if(style?.mode==='exact'&&style.show==='icon'&&!style.rules.length){
+  const known=initialDynamicRules(choice.capability).rules;
+  style.rules=known;
+ }else if(!object.source&&style?.mode==='comparisons'&&!style.rules.length){
   Object.assign(style,initialDynamicRules(choice.capability));
  }
  object.source=choice.value;

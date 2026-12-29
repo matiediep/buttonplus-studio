@@ -239,15 +239,16 @@ for(const edition of editions){
   const item={buttonLayouts:[null,{type:5,objects:[{type:'text',text:'Test'}]}]};
   for(const id of [1,2,3,4,'value-with-label','value',5,'icon-value','icon-value-label']){
    if(typeof id==='number')item.buttonLayouts[1].type=id;
-   if(String(id).startsWith('icon-'))item.buttonLayouts[1].objects=[{type:'value',x:0,y:0,width:160,height:80,
-    textFit:{mode:'ellipsis'},textAlign:'center',valueIconPosition:'above',dynamicStyle:{show:id==='icon-value'?'icon':'both'}}];
+   if(String(id).startsWith('icon-'))item.buttonLayouts[1].objects=[{type:'value',x:0,y:0,width:160,height:id==='icon-value'?80:57,
+    textFit:{mode:'ellipsis'},textAlign:'center',valueIconPosition:'above',dynamicStyle:{mode:'exact',show:'icon',rules:[]}}];
+   if(id==='icon-value-label')item.buttonLayouts[1].objects.push({type:'text',x:0,y:57,width:160,height:23,text:'POORT'});
    ui.buttonMeasurementLayout=()=>String(id).startsWith('value')?id:null;
    const html=ui.buttonLayoutChoice(item,1);
    assert.doesNotMatch(html,/<details|<summary/);
    assert.match(html,/<div class="button-layout-options">/);
    assert.equal(html.match(/class="button-layout-name"/g).length,9);
    assert.match(html,/Icoon op basis van een waarde/);
-   assert.match(html,/Icoon met label op basis van een waarde/);
+   assert.match(html,/Icoon op basis van een waarde met vast label/);
    assert.equal(html.match(/data-button-layout="1"/g).length,9);
    assert.equal(html.match(/layout-thumbnail/g).length,9);
    assert.equal(html.match(/checked/g).length,1);

@@ -305,8 +305,40 @@ function newDynamicStyle(cap,show){
  return {mode:'comparisons',show,...initialDynamicRules(cap)};
 }
 
+/** An icon has one symbol and an optional tint per exact source key. */
+function newIconStyle(){
+ if(typeof DesignAdvice!=='undefined')DesignAdvice.adding('dynamicStyle');
+ return {mode:'exact',show:'icon',rules:[]};
+}
+
+/** Show known states directly, or provide an editable key for arbitrary numbers and text. */
+function iconRuleFields(object,cap){
+ const rules=object.dynamicStyle.rules;
+ const known=dynamicChoices(cap);
+ const fixed=known.length>0&&known.length<=ValueColorScale.maxMatches&&rules.length===known.length&&rules.every(r=>known.includes(r.value));
+ const rows=(rules.length?rules:[{value:''}]).map((rule,index)=>{
+  const title=cap?.type==='boolean'?studioT(rule.value==='on'?'Aan':'Uit'):
+   cap?.values?.find?.(entry=>entry?.id===rule.value)?.title||rule.value;
+  const key=fixed?`<strong>${esc(title)}</strong>`:`<label class="field"><span>${studioT('Waarde')}</span>
+   <input data-dyn="exact-key" maxlength="48" required value="${esc(rule.value)}"></label>`;
+  const tint=ColorPalette.fieldColor(state,rule,'color',ColorPalette.fieldColor(state,object));
+  const symbol=rule.icon?iconImage(rule.icon,tint):'';
+  const color=rule.icon&&!IconLibrary.isMulticolor(rule.icon)?
+   paletteColorField(studioT('Icoonkleur'),'data-dyn="color"',rule.colorId,studioT('Standaard'),ColorPalette.fieldColor(state,object)):'';
+  return `<div class="icon-rule" data-dyn-row="${index}">
+   ${key}
+   <button type="button" class="icon-rule-pick" data-dyn="icon" aria-haspopup="dialog">${symbol}${studioT(rule.icon?'Icoon wijzigen':'Kies een icoon')}</button>
+   ${rule.icon||!fixed&&rules.length?`<button type="button" class="small" data-dyn="${fixed?'unpick':'remove'}" aria-label="${studioT(fixed?'Icoon verwijderen':'Verwijderen')}">${studioTrashIcon()}</button>`:''}
+   ${color}
+  </div>`;
+ }).join('');
+ const add=!fixed&&rules.length<ValueColorScale.maxMatches?`<button type="button" data-dyn="exact-add">${studioT('Waarde toevoegen')}</button>`:'';
+ return `<div data-dynamic class="icon-rules">${rows}<small data-dyn-error role="status">${ValueColorScale.checkStyle(object.dynamicStyle)?studioT('Ongeldige weergaveregel.'):''}</small>${add}</div>`;
+}
+
 /** Render optional overrides beside a test input that never writes to the source. */
 function dynamicFields(object,cap,preset=false){
+ if(preset&&object.dynamicStyle?.mode==='exact')return iconRuleFields(object,cap);
  const style=object.dynamicStyle;
  const mode='<label class="field"><span>'+studioT('Opmaak')+'</span><select data-dyn="style">'+
   actionOption('fixed',studioT('Vaste opmaak'),style?'':'fixed')+actionOption('dynamic',studioT('Dynamische opmaak'),style?'dynamic':'')+'</select></label>';
@@ -380,7 +412,9 @@ async function editDynamic(event){
  const draft=dynamicDraft(object),cap=capabilityFor(object),style=object.dynamicStyle;
  const key=control.dataset.dyn,idx=Number(control.closest('[data-dyn-row]')?.dataset.dynRow);
  const rule=style?.rules[idx],input=root.querySelector('[data-dyn="test"]');
- const redraw=()=>redrawEditorAt(root.querySelector('[data-dyn="style"]')?'[data-dyn="style"]':'[data-dyn="mode"]');
+ const compact=root.classList?.contains('icon-rules');
+ const redraw=()=>redrawEditorAt(compact?`[data-dyn-row="${Math.max(0,Math.min(idx,style.rules.length-1))}"] [data-dyn="icon"]`:
+  root.querySelector('[data-dyn="style"]')?'[data-dyn="style"]':'[data-dyn="mode"]');
  const error=message=>{root.querySelector('[data-dyn-error]').textContent=message;};
  if(key==='style'){
   if(control.value==='fixed'){draft.style=style;delete object.dynamicStyle;}
@@ -389,7 +423,21 @@ async function editDynamic(event){
    if(['grid-power','local-time'].includes(object.valueFormat))delete object.valueFormat;
   }
  }else if(!style)return;
- else if(key==='mode'){
+ else if(key==='exact-key'){
+  const entry=rule||(style.rules[idx]={});
+  entry.value=ValueColorScale.sourceKey(control.value);
+  error(ValueColorScale.checkStyle(style)?studioT('Vul een unieke waarde in. Maximaal 16 regels en 48 UTF-8-bytes per tekst.'):'');
+  refreshColorScalePreview(control);
+  return;
+ }else if(key==='exact-add'){
+  if(!style.rules.length)return root.querySelector('[data-dyn="exact-key"]').focus();
+  if(style.rules.length>=ValueColorScale.maxMatches||ValueColorScale.checkStyle(style))return error(studioT('Vul een unieke waarde in. Maximaal 16 regels en 48 UTF-8-bytes per tekst.'));
+  style.rules.push({value:''});
+  const selector=`[data-dyn-row="${style.rules.length-1}"] [data-dyn="exact-key"]`;
+  redrawEditorAt(selector);
+  $(selector)?.focus();
+  return;
+ }else if(key==='mode'){
   draft.modes[style.mode]=style.rules;
   style.mode=control.value;style.rules=draft.modes[style.mode]||[];
   if(style.mode==='comparisons')style.numeric=numericComparison(style.rules,cap);
@@ -402,7 +450,11 @@ async function editDynamic(event){
    return;
   }
  }else if(key==='show')style.show=control.value;
- else if(key==='icon')return openIconPicker('dynamic-icon',id=>{rule.icon=id;redraw();});
+ else if(key==='icon')return openIconPicker('dynamic-icon',id=>{
+  const entry=rule||(style.rules[idx]={value:''});
+  entry.icon=id;
+  redraw();
+ });
  else if(key==='unpick')delete rule.icon;
  else if(key==='color'){if(control.value)rule.colorId=control.value;else delete rule.colorId;delete rule.color;}
  else if(key==='remove')style.rules.splice(idx,1);

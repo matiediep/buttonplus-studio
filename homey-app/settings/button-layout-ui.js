@@ -83,34 +83,66 @@ function layoutSample(type,below) {
  return `<span class="layout-sample-free">${icon}<span>Aa</span><small>21,5</small></span>`;
 }
 
-/** Recognise a single full-size icon using the existing free-layout format. */
+/** Recognise the icon and optional fixed text, leaving older value labels and ranges editable as free fields. */
 function buttonIconPreset(layout){
- if(layout?.type!==5||layout.objects?.length!==1)return null;
- const [field]=layout.objects;
- if(field.type!=='value'||field.textAlign!=='center'||field.textFit?.mode!=='ellipsis'||field.x!==0||field.y!==0||field.width!==160||field.height!==80||
-    !['above','below'].includes(field.valueIconPosition))return null;
- const show=field.dynamicStyle?.show;
- return show==='both'?'icon-value-label':show==='icon'?'icon-value':null;
+ if(layout?.type!==5||!layout.objects?.length||layout.objects.length>2)return null;
+ const [field,label]=layout.objects;
+ if(field.type!=='value'||field.textAlign!=='center'||field.textFit?.mode!=='ellipsis'||field.x!==0||field.width!==160||
+    field.dynamicStyle?.show!=='icon'||field.dynamicStyle.mode!=='exact'||!['above','below'].includes(field.valueIconPosition))return null;
+ if(!label)return field.y===0&&field.height===80?'icon-value':null;
+ const below=field.valueIconPosition==='above';
+ return field.height===57&&field.y===(below?0:23)&&label.type==='text'&&label.x===0&&label.width===160&&
+  label.y===(below?57:0)&&label.height===23?'icon-value-label':null;
 }
 
-/** Preserve the free design and the icon settings separately during layout changes. */
+/** Reuse an unambiguous reading when the user explicitly changes the layout. */
+function newButtonIconField(objects){
+ const readings=objects?.filter(obj=>obj.type==='value')||[];
+ const reading=readings.length===1?readings[0]:null;
+ const field={...defaultFreeObject('value',0),x:0,width:160,textAlign:'center',textFit:DisplayModel.defaultTextFit('label'),
+  valueIconPosition:buttonLabelBelow()?'above':'below',dynamicStyle:newIconStyle()};
+ if(reading?.source){
+  field.source=reading.source;
+  const style=reading.dynamicStyle;
+  if(style?.mode==='exact'||(style?.mode==='comparisons'&&style.rules.every(row=>!row.op||row.op==='eq'))){
+   field.dynamicStyle.rules=style.rules.map(({value,icon,colorId,color})=>({value,icon,colorId,color}));
+  }else field.dynamicStyle.rules=initialDynamicRules(capabilityFor(field)).rules;
+ }
+ return field;
+}
+
+/** Keep label text independent of all source values, including missing readings. */
+function fixedIconLabel(side,objects){
+ const texts=objects?.filter(obj=>obj.type==='text')||[];
+ const text=editor.item?.topLabels?.[side]||(texts.length===1?texts[0].text:'')||editor.defaultName||'';
+ return {...defaultFreeObject('text',0),text,x:0,width:160,height:23,textAlign:'center',textFit:DisplayModel.defaultTextFit('label')};
+}
+
+/** Preserve the free design, symbol mappings and label separately during layout changes. */
 function switchButtonIconPreset(layout,side,id){
  const current=buttonIconPreset(layout);
  const dynamic=id==='icon-value'||id==='icon-value-label';
  if(!current&&!dynamic)return;
  const draft=(editor.usageDrafts??=[{},{}])[side];
- if(current)draft.iconField=layout.objects[0];
- else draft.freeObjects=layout.objects;
+ if(current){
+  draft.iconField=layout.objects[0];
+  if(layout.objects[1])draft.iconLabel=layout.objects[1];
+ }else draft.freeObjects=layout.objects;
  if(!dynamic){
   if(draft.freeObjects)layout.objects=draft.freeObjects;
   else delete layout.objects;
   return;
  }
- const show=id==='icon-value-label'?'both':'icon';
- const field=draft.iconField??{...defaultFreeObject('value',0),x:0,y:0,width:160,height:80,
-  textAlign:'center',textFit:DisplayModel.defaultTextFit('label'),valueIconPosition:buttonLabelBelow()?'above':'below',dynamicStyle:newDynamicStyle(null,show)};
- field.dynamicStyle.show=show;
+ const field=draft.iconField??newButtonIconField(draft.freeObjects);
+ const labelled=id==='icon-value-label',below=field.valueIconPosition==='above';
+ field.y=labelled&&!below?23:0;
+ field.height=labelled?57:80;
  layout.objects=[field];
+ if(labelled){
+  const label=draft.iconLabel??fixedIconLabel(side,draft.freeObjects);
+  label.y=below?57:0;
+  layout.objects.push(label);
+ }
 }
 
 /** Place the label on the same side as the fixed button layouts. */
@@ -126,7 +158,7 @@ function buttonLayoutChoice(module, side) {
  const layouts=[
   ...ButtonFaces.layouts.filter(option=>option.id!==5),
   {id:'icon-value',name:'Icoon op basis van een waarde'},
-  {id:'icon-value-label',name:'Icoon met label op basis van een waarde'},
+  {id:'icon-value-label',name:'Icoon op basis van een waarde met vast label'},
   {id:'value-with-label',name:'Uitgelezen waarde met vast label'},
   {id:'value',name:'Alleen uitgelezen waarde'},
   ButtonFaces.layouts.find(option=>option.id===5),
@@ -355,7 +387,7 @@ function switchIconMode(object,button,dynamic){
  if(object?.type!==(dynamic?'icon':'value'))return;
  if(dynamic){
   const draft=iconValueDraftsByObject.get(object);
-  const props=draft||{source:'',unit:'',decimals:1,textFit:DisplayModel.defaultTextFit('fixed'),dynamicStyle:newDynamicStyle(null,'icon')};
+  const props=draft||{source:'',unit:'',decimals:1,textFit:DisplayModel.defaultTextFit('fixed'),dynamicStyle:newIconStyle()};
   if(!button)object.boxHeight??=DisplayModel.elementSize(object).height;
   Object.assign(object,props,{type:'value',valueIcon:object.icon});
   delete object.icon;
