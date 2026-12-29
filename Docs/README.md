@@ -701,7 +701,9 @@ Spaarnelanden en RAD Hoeksche Waard.
 
 ### Dynamische opmaak van vrije waarden
 
-Het ontwerpmodel valideert `dynamicStyle` voor een waarde op het hoofdscherm of een vrije knop. De editor en compiler delen de regels uit `settings/value-color-scale.js`. Het ontwerp bevat `show` (both, text of icon), `mode` (exact of ranges) en maximaal 16 regels met een bronwaarde of inclusieve ondergrens, optioneel icoon, paletkleur en vervangende tekst. De vergelijking gebruikt de bronwaarde vóór afronding en eenheid. Booleans gebruiken on en off. Een onbekende waarde houdt de basisopmaak. Testinvoer leeft alleen in de editor. Bestaande weergaveformaten blijven leesbaar.
+Op het hoofdscherm en op vrije knoppen opent **+ → Icoon** dezelfde keuze. Een vast icoon gebruikt de iconenbibliotheek. Een waardeafhankelijk icoon gebruikt de bronkiezer en opent direct Waardeopmaak met alleen een icoon of met icoon en tekst. Een leeg label toont de bronwaarde. Annuleren vóór de bronkeuze maakt geen object aan.
+
+Het ontwerpmodel valideert `dynamicStyle` voor een waarde op het hoofdscherm of een vrije knop. De editor en compiler delen de regels uit `settings/value-color-scale.js`. Het ontwerp bevat `show` (both, text of icon), `mode` (exact, ranges of comparisons) en maximaal 16 regels met een bronwaarde of inclusieve ondergrens, optioneel icoon, paletkleur en vervangende tekst. De vergelijking gebruikt de bronwaarde vóór afronding en eenheid. Booleans gebruiken on en off. Een onbekende waarde houdt de basisopmaak. Testinvoer leeft alleen in de editor. Bestaande weergaveformaten blijven leesbaar.
 
 De controller berekent de regelindex voor de bestaande media- en kleurkeuzes van de firmware. Een los tekstveld gebruikt geen extra selector als er geen kleur- of icoonkeuze is. De livekoppeling verstuurt alleen wijzigingen. Eén tekst of exacte sleutel mag maximaal 48 UTF-8-bytes gebruiken. De paneelgrenzen voor waarde-ID’s, objecten en SVG-iconen blijven gelden.
 

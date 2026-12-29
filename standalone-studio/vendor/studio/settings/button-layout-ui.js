@@ -227,7 +227,7 @@ function freeButtonAddMenu(module, side) {
  const add=(icon,type)=>screenAddButton(icon,freeFieldNames[type],`data-layout-add="${type}"`);
  const background=module.backgroundIds?.[side];
  const menu=screenAddMenu(
-  add('text','text')+screenAddButton('emoji','Emoji','data-action="open-emoji" data-value="button" aria-haspopup="dialog"')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
+  add('text','text')+screenAddButton('emoji','Emoji','data-action="open-emoji" data-value="button" aria-haspopup="dialog"')+add('value','value')+screenAddButton('icon','Icoon','data-add-icon="button" aria-haspopup="dialog"')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
   (background?'':screenAddButton('background','Achtergrondafbeelding','data-open-button-background'))
  );
  const toggle=panelSelectionToggle('data-free-multiple',editor.freeSelectByTap);
@@ -689,7 +689,6 @@ document.addEventListener('click',event=>{
  if (!button || button.disabled) return;
  const {layoutAdd,layoutSvg,layoutRemove}=button.dataset;
  if (['text','value','rectangle','circle'].includes(layoutAdd)) return addFreeField(layoutAdd);
- if (layoutAdd==='icon') return openIconPicker('layout-add-icon');
  if (layoutAdd==='image') return openBackgroundPicker('image',asset=>{
   addFreeField('image',{svg:asset.data});
  });

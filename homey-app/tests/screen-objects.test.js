@@ -107,7 +107,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   assert.equal((preview().match(/data-action="add-element"/g)||[]).length,1);
   assert.equal((preview().match(/data-open-value-layouts/g)||[]).length,1);
   assert.doesNotMatch(preview(),/Apparaten|data-value="value"/);
-  assert.match(preview(),/data-value="text"[\s\S]*data-open-value-layouts[\s\S]*data-action="pick-icon"/);
+  assert.match(preview(),/data-value="text"[\s\S]*data-open-value-layouts[\s\S]*data-add-icon="screen"/);
   const options=context.screenObjectToolbar(item).split('class="screen-add-options">')[1];
   assert.deepEqual(Array.from(options.matchAll(/<button[^>]*data-action="([^"]+)"/g),match=>match[1]).slice(0,3),
    ['open-date-time-templates','open-weather-templates','add-element']);

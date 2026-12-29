@@ -293,6 +293,13 @@ function dynamicPreview(object,cap,button){
  return fittedPreview({...object,valueIcon:icon},text,button?object:DisplayModel.mainBox(object),color,button);
 }
 
+/** Seed both entry points with the same boolean or enumeration values. */
+function newDynamicStyle(cap,show){
+ const known=[...new Set(dynamicChoices(cap))].filter(key=>new TextEncoder().encode(key).length<=48).slice(0,ValueColorScale.maxMatches);
+ if(typeof DesignAdvice!=='undefined')DesignAdvice.adding('dynamicStyle');
+ return {mode:'comparisons',numeric:numericComparison([],cap),show,rules:known.map(value=>({value}))};
+}
+
 /** Render optional overrides beside a test input that never writes to the source. */
 function dynamicFields(object,cap){
  const style=object.dynamicStyle;
@@ -373,9 +380,7 @@ async function editDynamic(event){
  if(key==='style'){
   if(control.value==='fixed'){draft.style=style;delete object.dynamicStyle;}
   else{
-   const known=[...new Set(dynamicChoices(cap))].filter(key=>new TextEncoder().encode(key).length<=48).slice(0,ValueColorScale.maxMatches);
-   if(typeof DesignAdvice!=='undefined')DesignAdvice.adding('dynamicStyle');
-   object.dynamicStyle=draft.style||{mode:'comparisons',numeric:numericComparison([],cap),show:'both',rules:known.map(value=>({value}))};
+   object.dynamicStyle=draft.style||newDynamicStyle(cap,'both');
    if(['grid-power','local-time'].includes(object.valueFormat))delete object.valueFormat;
   }
  }else if(!style)return;

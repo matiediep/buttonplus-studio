@@ -74,3 +74,38 @@ test('Homey and Desktop deliver selector, label and original readings to separat
  for(const [owner,file] of [[runtime,'../../standalone-studio/vendor/studio/lib/RecentValues'],[homey,'../lib/RecentValues']])
   assert.deepEqual(require(file)(owner).request({source}).values,['finished','spinning']);
 });
+
+for(const base of ['..','../../standalone-studio/vendor/studio']){
+ test(base+' inserts a value-based icon with optional label on either canvas',()=>{
+  const vm=require('node:vm');
+  const read=file=>require('node:fs').readFileSync(require.resolve(base+'/settings/'+file+'.js'),'utf8');
+  const inserted=[];
+  const ctx=vm.createContext({
+   TextEncoder,ColorPalette:require(base+'/settings/color-palette'),state:{},ValueColorScale:require(base+'/settings/value-color-scale'),
+   DisplayModel:require(base+'/settings/display-model'),document:{addEventListener(){}},
+   editor:{item:{elements:[]}},$:()=>null,revealEditorSection(){},toast(){},studioT:key=>key,
+   addFreeField:(type,props)=>inserted.push({type,...props,button:true}),
+   addScreenElement:obj=>inserted.push({...obj,button:false})
+  });
+  for(const file of ['palette-ui','value-color-scale-ui','value-layouts-ui'])vm.runInContext(read(file),ctx);
+  const gate={value:'gate|contact',capability:{type:'boolean',value:false}};
+  for(const button of [false,true])for(const show of ['icon','both']){
+   ctx.insertDynamicIcon(button,show,gate);
+   const item=inserted.pop();
+   assert.equal(item.button,button);
+   assert.equal(item.type,'value');
+   assert.equal(item.source,gate.value);
+   assert.equal(item.dynamicStyle.show,show);
+   assert.deepEqual(Array.from(item.dynamicStyle.rules,r=>r.value),['off','on']);
+   item.dynamicStyle.rules[0].text='Dicht';
+   item.dynamicStyle.rules[1].text='Open';
+   item.dynamicStyle.rules[0].icon='driveway-gate-closed-white';
+   item.dynamicStyle.rules[1].icon='driveway-gate-open-white';
+   assert.equal(ctx.dynamicFace(item,gate.capability,button).icon,'driveway-gate-closed-white');
+   assert.equal(ctx.dynamicFace(item,{value:true},button).text,show==='both'?'Open':'');
+  }
+  ctx.editor.item.elements=Array(40).fill({});
+  ctx.insertDynamicIcon(false,'icon',gate);
+  assert.equal(inserted.length,0);
+ });
+}

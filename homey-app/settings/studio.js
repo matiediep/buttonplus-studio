@@ -1631,7 +1631,7 @@ function screenObjectToolbar(screen) {
      ${screenAddButton('text','Tekst','data-action="add-element" data-value="text"')}
      ${screenAddButton('emoji','Emoji','data-action="open-emoji" data-value="screen" aria-haspopup="dialog"')}
      ${screenAddButton('value','Waarde','data-open-value-layouts aria-haspopup="dialog"')}
-     ${screenAddButton('icon','Icoon','data-action="pick-icon" data-value="new"')}
+     ${screenAddButton('icon','Icoon','data-add-icon="screen" aria-haspopup="dialog"')}
      ${screenAddButton('shape','Rechthoek','data-action="add-rectangle"')}
      ${screenAddButton('circle','Cirkel','data-action="add-circle"')}
      ${artworkMenu()}
