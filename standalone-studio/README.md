@@ -6,7 +6,7 @@ Homey, and installing signed Button+ Studio firmware over USB.
 - **Mac:** Apple Silicon app, DMG installer and app ZIP.
 - **Windows:** x64 installer and portable executable. Windows USB is included;
   physical USB validation on Windows remains separate from Mac validation.
-- **Source version:** 0.3.572.
+- **Source version:** 0.3.573.
 - **Included panel update:** signed firmware 0.3.340. Network migration bundles transition builds 0.3.240 and 0.3.280 for panels with 2 MiB slots. USB recovery for the older flash layout uses its dedicated starter image.
 
 See the [project overview](../README.md), [publication guide](../Docs/GITHUB-PUBLICATION.md),
@@ -25,6 +25,18 @@ Desktop recommends the current listener or the computer's default IPv4 route whe
 When Desktop cannot verify which installation manages a panel, check the named connection before trying again. A check through Homey can also depend on Home Assistant. The panel retains its existing connection until ownership is verified and pairing succeeds.
 
 Desktop checks the saved interface at startup and every 15 seconds. If the address disappears, saved designs remain available. Restore the original address or use **Reconnect** on each affected panel with a fresh five-character code. A retry stays bound to its original listener. Desktop cannot change the address stored on an offline panel.
+
+## ChatGPT desktop · 0.3.573
+
+**Nederlands** — Kies **Koppelingen → ChatGPT → Verbinden** onder Claude Desktop of **MCP → ChatGPT koppelen**. Laat Studio open en start een nieuwe lokale chat in de ChatGPT-desktopapp. Herstart ChatGPT als de plug-in Button+ Studio nog ontbreekt. Vraag bijvoorbeeld “Welke camera staat op Poort?”. Studio gebruikt dezelfde lokale toestemming als voor Claude. Plaatsen, echte bediening en het delen van een foto vragen apart akkoord. ChatGPT heeft ook eigen rechten.
+
+**English** — Select **Connections → ChatGPT → Connect** below Claude Desktop or **MCP → Connect ChatGPT**. Keep Studio open and start a local chat in the ChatGPT desktop app. Restart ChatGPT if Button+ Studio is missing. Studio shares the Claude local grant and confirms placement, real operations and each shared image separately. ChatGPT may have additional permissions.
+
+**Français** — Choisissez **ChatGPT** sous Claude Desktop dans les connexions ou **MCP → Connecter ChatGPT**. Gardez Studio ouvert et ouvrez une conversation locale dans l’application de bureau ChatGPT. Redémarrez ChatGPT si Button+ Studio est absent. Studio réutilise l’autorisation locale de Claude et demande un accord pour chaque envoi au panneau, commande réelle ou photo partagée. ChatGPT conserve ses propres autorisations.
+
+The desktop plugin uses the [local plugin marketplace](https://developers.openai.com/plugins/build/plugins) and requires a ChatGPT desktop installation with Codex plugin commands. The installer uses the bundled macOS CLI or the Windows codex.exe application alias. It runs only when requested. Electron main supplies fixed CLI arguments and checks the enabled plugin. It reuses a matching standalone stdio entry, otherwise the generated plugin declares that local server. Conflicting registrations are left alone. No cloud endpoint, mobile pairing, inbound network listener or token export is added. A local chat with local tools is required. Classic and web chats are outside this integration.
+
+The generated marketplace lives under the Studio user directory in chatgpt-plugin. Staging protects the previous package during file generation. Repeating setup checks the local registration and skips unchanged enabled installations. Retry after a CLI failure. Removing the plugin through ChatGPT leaves a pre-existing standalone server intact. Revoke local client access in Studio via **MCP → Local AI access**.
 
 ## Claude Desktop and local MCP from 0.3.568
 

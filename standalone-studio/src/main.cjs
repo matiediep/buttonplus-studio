@@ -232,6 +232,7 @@ else {
       }
       // The private Desktop shortcut opens only the bundled extension, just like the native menu.
       if(method==='POST'&&route==='/desktop/claude/install')return installClaude();
+      if(method==='POST'&&route==='/desktop/chatgpt/install')return installChatGpt();
       if(route==='/desktop/homes'){
         if(method==='POST')return changeHome(body);
         const result=homes.overview(sessions.sessions);
@@ -578,12 +579,31 @@ else {
         return result;
       }finally{adoptingMcp=false;}
     }
+    /** Use one token-free launch configuration for native clients and the local plugin. */
+    function localChatSpec(){
+      const script=app.isPackaged ? path.join(process.resourcesPath,'app.asar.unpacked','src','mcp-client.cjs') : path.join(__dirname,'mcp-client.cjs');
+      return {command:process.execPath,args:[script,mcp.endpoint],env:{ELECTRON_RUN_AS_NODE:'1'}};
+    }
+    let connectingChatGpt=false;
+    /** Share Studio consent, but keep installation and plugin management local to the desktop user. */
+    async function installChatGpt(){
+      if(connectingChatGpt)return;
+      connectingChatGpt=true;
+      try{
+        if(!mcp||!app.isPackaged)throw Error('Studio unavailable.');
+        if(!await enableChat())return;
+        await require('./chatgpt-plugin.cjs').connectChatGpt(directory,localChatSpec());
+        await dialog.showMessageBox(window,{title:'ChatGPT',message:translate('Button+ Studio is connected to ChatGPT.'),
+          detail:translate('Keep Studio open. Start a new local chat in the ChatGPT desktop app. If Button+ Studio is missing, restart ChatGPT.')});
+      }catch{
+        dialog.showErrorBox('ChatGPT',translate('Could not connect. Check the ChatGPT desktop installation and the existing Button+ connection, then try again.'));
+      }finally{connectingChatGpt=false;}
+    }
     /** Copy connection details only after local approval. */
     async function copyMcpConfiguration() {
       if(!await enableChat())return;
       if (!mcp) return dialog.showErrorBox('Button+ MCP',translate("The local connection is unavailable. See the Studio log."));
-      const script=app.isPackaged ? path.join(process.resourcesPath,'app.asar.unpacked','src','mcp-client.cjs') : path.join(__dirname,'mcp-client.cjs');
-      const spec={command:process.execPath,args:[script,mcp.endpoint],env:{ELECTRON_RUN_AS_NODE:'1'}};
+      const spec=localChatSpec();
       clipboard.writeText(JSON.stringify({mcpServers:{'buttonplus-studio':spec}},null,2));
       dialog.showMessageBox(window,{title:'Button+ MCP',message:translate("Local MCP configuration copied."),
         detail:translate("Use the command, arguments and environment variable in Codex, Claude Code or Claude Desktop.")});
@@ -594,6 +614,7 @@ else {
       {label:translate("View"),submenu:[{label:translate('Reload'),accelerator:'CmdOrCtrl+R',click:()=>{if(!changingHome&&!loadingEditor)editorView?.webContents.reload();}},{role:'resetZoom',label:translate("Actual Size")},{role:'zoomIn',label:translate("Zoom In")},{role:'zoomOut',label:translate("Zoom Out")},{role:'togglefullscreen',label:translate("Toggle Full Screen")}]},
       {label:'MCP',submenu:[
         {label:translate('Connect Claude Desktop…'),click:installClaude},
+        {label:translate('Connect ChatGPT…'),click:installChatGpt},
         {label:translate('Local AI access…'),click:manageChat},
         {label:translate("Open latest draft preview"),click:()=>showMcpPreview()},
         {label:translate("Copy local MCP configuration"),click:copyMcpConfiguration},
