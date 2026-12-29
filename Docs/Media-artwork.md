@@ -68,3 +68,5 @@ snapshot recovers without a design upload. Measure accepted frames, CPU, PSRAM a
 button responsiveness separately. Test invalid sources, old firmware, malformed
 frames, cancellation and repeated replacement. Test the Homey path first, then
 the native Home Assistant provider. Desktop uses the linked controller.
+
+Homey test 0.1.817 requests visible camera snapshots every 500 ms, including transfer time. No concurrent requests or catch-up queue.

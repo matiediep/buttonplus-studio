@@ -4,6 +4,7 @@ const {createHash}=require('node:crypto');
 const fetch=require('./StudioFetch');
 const {transmit}=require('./MediaArtwork');
 const feeds=new WeakMap();
+const snapshotIntervalMs=500;
 let generation=0;
 
 // Only a registered camera image can select an authenticated, same-Homey resource.
@@ -53,7 +54,7 @@ function subscribe(app,entry,token,send){
  const client={controller,entry,token,send};
  if(!feed){
   const abort=new AbortController(),clients=new Set();
-  let snapshot,until=0,delay=1000;
+  let snapshot,until=0,delay=snapshotIntervalMs;
   // Wait for delivery before requesting another picture. Retain only a short-lived digest.
   async function tick(){
    const start=Date.now();
@@ -72,9 +73,9 @@ function subscribe(app,entry,token,send){
       target.at=Date.now();
      }catch{target.at=0;}
     }
-    delay=1000;
-   }catch{snapshot=null;delay=Math.min(15000,delay*2);}
-   if(!abort.signal.aborted)feed.timer=setTimeout(tick,Math.max(250,delay-(Date.now()-start)));
+    delay=snapshotIntervalMs;
+   }catch{snapshot=null;delay=Math.min(15000,Math.max(2000,delay*2));}
+   if(!abort.signal.aborted)feed.timer=setTimeout(tick,Math.max(0,delay-(Date.now()-start)));
   }
   feed={clients,abort,timer:setTimeout(tick,0)};
   active.set(source,feed);
