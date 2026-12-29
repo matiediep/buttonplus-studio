@@ -32,6 +32,27 @@ function fixture() {
   return {version:1,palette:palette.defaults(),screens,modules,panels:[{id:'panel',name:'Panel',count:3,pages}]};
 }
 
+// Group each lamp card with its title and icon in firmware drawing order.
+async function lampOverviewTiles(call) {
+  const tiles=[];
+  const [count]=await call('q');
+  for(let index=0;index<count;index++){
+    const [type,valueId,...text]=await call('Z',Buffer.of(index));
+    if(type===3){
+      tiles.push({background:index,valueId});
+      continue;
+    }
+    const tile=tiles.at(-1);
+    if(!tile)continue;
+    if(type===1&&!valueId){
+      tile.title=index;
+      tile.name=Buffer.from(text).toString();
+    }
+    if(type===2&&valueId===tile.valueId)tile.icon=index;
+  }
+  return tiles;
+}
+
 async function checkScreenSideButtons({call,clicks,edge,verify,hardware}) {
   const lighting = fixture();
   const colors = {id:'colors',name:'Color controls',elements:[{type:'text',text:'Color controls',x:5,y:5}],
@@ -1014,14 +1035,26 @@ async function check() {
     await clicks(3,1);
     assert.equal((await call('Z',Buffer.of(0))).subarray(2).toString(),'Lights');
     assert.equal((await call('Z',Buffer.of(1))).subarray(2).toString(),'1 / 3');
-    assert.equal((await call('Z',Buffer.of(10))).subarray(2).toString(),'LAMP 2');
+    const tiles=await lampOverviewTiles(call);
+    assert.equal(tiles.length,4);
     const {icons}=require('../../homey-app/lib/native/catalog.json');
     const face=(icon,color)=>Buffer.concat([Buffer.of(2,icons.indexOf(icon)),Buffer.from(color,'hex')]);
     const lampIcon=async button=>(await call('U',Buffer.of(button,0,0))).subarray(0,5);
     for (const [slot,lamp] of lamps.slice(0,4).entries()) {
+      const current=tiles[slot];
+      const status=editable.values.find(value=>value.source===lamp.status&&value.valueMedia?.text);
+      assert.ok(status, `Missing on/off source for ${lamp.name}`);
+      assert.ok(Number.isInteger(current.icon), `Missing linked icon for ${lamp.name}`);
+      assert.equal(current.valueId,status.id);
+      assert.equal(current.name,slot===2?'Buiten spotjes…':lamp.name);
+      const title=await call('N',Buffer.of(current.title));
+      assert.equal(title[4],21);
+      assert.equal(title[8],0);
+      assert.deepEqual(title.subarray(5,8),Buffer.from('A6B7C3','hex'));
+      assert.deepEqual([...(await call('N',Buffer.of(current.icon))).subarray(2,5)],[24,24,24]);
       for (const [line,label] of deviceOverviewButtonLayout(lamp.name,'lamp').lines.entries()) {
         const heading=await call('F',Buffer.of(slot+3,line+1));
-        assert.deepEqual(heading.subarray(0,3),Buffer.from('F2F6F8','hex'));
+        assert.deepEqual(heading.subarray(0,3),title.subarray(5,8));
         assert.equal(heading.subarray(3).toString(),label);
       }
     }
@@ -1029,23 +1062,23 @@ async function check() {
     assert.equal((await call('F',Buffer.of(8))).length,3);
     assert.deepEqual(await call('U',Buffer.of(7)),face('next','91BAFF'));
     assert.deepEqual(await call('U',Buffer.of(8)),face('back','FFC38D'));
-    const firstStatus=editable.values.find(value=>value.source==='d0|onoff'&&value.valueMedia?.text).id;
-    const tile=await call('N',Buffer.of(2));
-    const adjacentTile=await call('N',Buffer.of(8));
+    const [first,second]=tiles;
+    const firstStatus=first.valueId;
+    const tile=await call('N',Buffer.of(first.background));
+    const adjacentTile=await call('N',Buffer.of(second.background));
     assert.deepEqual([...tile],[3,128,138,84,0,255,255,255,0]);
-    assert.match((await call('Z',Buffer.of(16))).subarray(2).toString(),/^BUITEN SP[^a-z]*…$/u);
-    assert.equal((await call('N',Buffer.of(16)))[4],17);
-    assert.equal((await call('N',Buffer.of(16)))[8],1);
-    assert.deepEqual([...(await call('N',Buffer.of(5))).subarray(2,5)],[27,27,27]);
     assert.deepEqual(await lampIcon(3),face('bulb','A6B7C3'));
     await call('V',Buffer.concat([Buffer.of(firstStatus,2),Buffer.from('On')]));
-    assert.deepEqual([...(await call('N',Buffer.of(2)))],[3,129,138,84,0,255,255,255,0]);
-    assert.deepEqual(await call('N',Buffer.of(8)),adjacentTile);
-    assert.equal((await call('N',Buffer.of(6)))[4],21);
+    assert.deepEqual([...(await call('N',Buffer.of(first.background)))],[3,129,138,84,0,255,255,255,0]);
+    assert.deepEqual(await call('N',Buffer.of(second.background)),adjacentTile);
+    const activeTitle=await call('N',Buffer.of(first.title));
+    assert.equal(activeTitle[4],21);
+    assert.deepEqual(activeTitle.subarray(5,8),Buffer.from('FFD17B','hex'));
+    assert.deepEqual((await call('F',Buffer.of(3,1))).subarray(0,3),activeTitle.subarray(5,8));
     assert.deepEqual(await lampIcon(3),face('bulb-on','FFD17B'));
     assert.deepEqual(await lampIcon(4),face('bulb','A6B7C3'));
     await call('V',Buffer.concat([Buffer.of(firstStatus,3),Buffer.from('Off')]));
-    assert.deepEqual(await call('N',Buffer.of(2)),tile);
+    assert.deepEqual(await call('N',Buffer.of(first.background)),tile);
     assert.deepEqual(await lampIcon(3),face('bulb','A6B7C3'));
     await clicks(3,1);
     assert.equal((await call('Z',Buffer.of(2))).subarray(2).toString(),'Lamp 1');
