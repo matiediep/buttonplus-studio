@@ -17,7 +17,7 @@ if [[ ${1:-} == ota || ${1:-} == migration || ${1:-} == studio ]]; then
     task_profile="$1"
     case "$task_profile" in
         migration) task_version=${2:-0.3.280} ;;
-        studio) task_version=${2:-0.3.400} ;;
+        studio) task_version=${2:-0.3.401} ;;
         *) task_version=${2:-0.3.69} ;;
     esac
     [[ "$task_version" =~ ^0\.3\.[1-9][0-9]{0,5}$ ]] || exit 2
@@ -25,10 +25,7 @@ if [[ ${1:-} == ota || ${1:-} == migration || ${1:-} == studio ]]; then
     task_migration=OFF
     case "$task_profile" in
         migration) task_defaults+=";sdkconfig.migration"; task_migration=ON ;;
-        studio)
-            task_defaults+=";sdkconfig.studio"
-            if [[ -n ${BUTTONPLUS_OPENH264:-} ]]; then task_defaults+=";sdkconfig.h264"; fi
-            ;;
+        studio) task_defaults+=";sdkconfig.studio" ;;
     esac
     idf.py -B "build-$task_profile" "${task_spi_test_options[@]}" -DSDKCONFIG="$PWD/sdkconfig.$task_profile-local" \
         -DSDKCONFIG_DEFAULTS="$task_defaults" -DBUTTONPLUS_LAYOUT_MIGRATION="$task_migration" \

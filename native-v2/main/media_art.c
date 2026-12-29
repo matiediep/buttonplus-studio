@@ -1,8 +1,5 @@
 #include "media_art.h"
 #include "camera_jpeg.h"
-#ifdef BUTTONPLUS_H264
-#include "camera_h264.h"
-#endif
 #include "panel_design.h"
 #include "esp_heap_caps.h"
 #include <stdlib.h>
@@ -28,9 +25,6 @@ static void release(raster *r) {
 
 // Never carry pictures across design revisions.
 void media_art_reset(void) {
-#ifdef BUTTONPLUS_H264
-    camera_h264_reset(0);
-#endif
     for(unsigned i=0;i<ART_SOURCES;i++) {
         release(current+i);
         release(incoming+i);
@@ -44,9 +38,6 @@ bool media_art_dirty(int64_t now) {
     for(unsigned i=0;i<ART_SOURCES;i++) {
         if(incoming[i].pixels && now>=incoming[i].expiry) release(incoming+i);
         if(current[i].pixels && now>=current[i].expiry) {
-#ifdef BUTTONPLUS_H264
-            camera_h264_reset(i+1);
-#endif
             release(current+i);
             dirty=true;
         }
@@ -82,9 +73,6 @@ static const char *receive(const uint8_t *p,size_t n,int64_t now,uint8_t **body)
         (next->generation && generation<next->generation)) return "409 Conflict";
     if(body && (!n || offset)) return invalid;
     if(!w && !h && !n && !offset) {
-#ifdef BUTTONPLUS_H264
-        camera_h264_reset(i+1);
-#endif
         release(next);
         release(old);
         old->generation=generation;
@@ -93,14 +81,7 @@ static const char *receive(const uint8_t *p,size_t n,int64_t now,uint8_t **body)
     }
     if(format==ART_CAMERA) {
         if(!body || !w || !h)return invalid;
-        uint8_t *pixels;
-#ifdef BUTTONPLUS_H264
-        if(n>=4 && !memcmp(p+ART_HEADER,"H264",4)) {
-            if(generation==old->generation)return invalid;
-            pixels=camera_h264_decode(p+ART_HEADER+4,n-4,i+1,&w,&h);
-        }else
-#endif
-        pixels=camera_jpeg_decode(p+ART_HEADER,n,&w,&h);
+        uint8_t *pixels=camera_jpeg_decode(p+ART_HEADER,n,&w,&h);
         if(!pixels)return invalid;
         if(generation==old->generation) {
             bool same=old->pixels && w==old->width && h==old->height && !memcmp(old->pixels,pixels,2*w*h);
