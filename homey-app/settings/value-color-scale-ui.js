@@ -294,14 +294,19 @@ function dynamicPreview(object,cap,button){
 }
 
 /** Seed both entry points with the same boolean or enumeration values. */
-function newDynamicStyle(cap,show){
+function initialDynamicRules(cap){
  const known=[...new Set(dynamicChoices(cap))].filter(key=>new TextEncoder().encode(key).length<=48).slice(0,ValueColorScale.maxMatches);
+ return {numeric:numericComparison([],cap),rules:known.map(value=>({value}))};
+}
+
+/** Advertise the feature once when the user enables it. */
+function newDynamicStyle(cap,show){
  if(typeof DesignAdvice!=='undefined')DesignAdvice.adding('dynamicStyle');
- return {mode:'comparisons',numeric:numericComparison([],cap),show,rules:known.map(value=>({value}))};
+ return {mode:'comparisons',show,...initialDynamicRules(cap)};
 }
 
 /** Render optional overrides beside a test input that never writes to the source. */
-function dynamicFields(object,cap){
+function dynamicFields(object,cap,preset=false){
  const style=object.dynamicStyle;
  const mode='<label class="field"><span>'+studioT('Opmaak')+'</span><select data-dyn="style">'+
   actionOption('fixed',studioT('Vaste opmaak'),style?'':'fixed')+actionOption('dynamic',studioT('Dynamische opmaak'),style?'dynamic':'')+'</select></label>';
@@ -318,7 +323,7 @@ function dynamicFields(object,cap){
   return `${style.show==='text'?'':`<button type="button" class="small dynamic-icon" data-dyn="icon" aria-label="${studioT('Kies een icoon')}">${icon?iconImage(icon,color):'＋'}</button>
    ${r.icon?`<button type="button" class="small" data-dyn="unpick" aria-label="${studioT('Icoon verwijderen')}">×</button>`:''}`}
    ${paletteColorField(studioT('Kleur'),'data-dyn="color"',r.colorId,studioT('Standaard'),color)}
-   ${style.show==='icon'?'':`<label class="field"><span>${studioT('Tekst')}</span><input data-dyn="text" maxlength="48" value="${esc(r.text||'')}" placeholder="${studioT('Bronwaarde')}"></label>`}
+   ${style.show==='icon'?'':`<label class="field"><span>${studioT(preset?'Label':'Tekst')}</span><input data-dyn="text" maxlength="48" value="${esc(r.text||'')}" placeholder="${studioT('Bronwaarde')}"></label>`}
 `;
  };
  const rows=ordered?comparisonRows({...style,source:object.source},cap,r=>`<div class="dynamic-row">${appearance(r)}</div>`,active):style.rules.map((r,i)=>{
@@ -331,8 +336,8 @@ function dynamicFields(object,cap){
   </div>`;
  }).join('');
  const current=ValueColorScale.sourceKey(cap?.value);
- return `<div data-dynamic class="dynamic-fields">${mode}
-  <label class="field"><span>${studioT('Toon op paneel')}</span><select data-dyn="show">${[['both','Icoon en tekst'],['icon','Alleen icoon'],['text','Alleen tekst']].map(([key,title])=>actionOption(key,studioT(title),style.show)).join('')}</select></label>
+ return `<div data-dynamic class="dynamic-fields">${preset?'':mode+`
+  <label class="field"><span>${studioT('Toon op paneel')}</span><select data-dyn="show">${[['both','Icoon en tekst'],['icon','Alleen icoon'],['text','Alleen tekst']].map(([key,title])=>actionOption(key,studioT(title),style.show)).join('')}</select></label>`}
   <label class="field"><span>${studioT('Regels voor')}</span><select data-dyn="mode">${actionOption('exact',studioT('Exacte waarden'),style.mode)}${actionOption('ranges',studioT('Bereiken'),style.mode)}${actionOption('comparisons',studioT('Vergelijkingen'),style.mode)}</select></label>
   <div class="dynamic-sample" data-dyn-preview aria-live="polite">${dynamicSample(object,cap,value)}</div>
   ${ordered?`<small>${studioT('Eerste passende regel')}</small>`:''}
@@ -375,7 +380,7 @@ async function editDynamic(event){
  const draft=dynamicDraft(object),cap=capabilityFor(object),style=object.dynamicStyle;
  const key=control.dataset.dyn,idx=Number(control.closest('[data-dyn-row]')?.dataset.dynRow);
  const rule=style?.rules[idx],input=root.querySelector('[data-dyn="test"]');
- const redraw=()=>redrawEditorAt('[data-dyn="style"]');
+ const redraw=()=>redrawEditorAt(root.querySelector('[data-dyn="style"]')?'[data-dyn="style"]':'[data-dyn="mode"]');
  const error=message=>{root.querySelector('[data-dyn-error]').textContent=message;};
  if(key==='style'){
   if(control.value==='fixed'){draft.style=style;delete object.dynamicStyle;}

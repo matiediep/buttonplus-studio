@@ -216,10 +216,12 @@ function moduleEditor(module) {
  if(editor.inlineKey&&group==='lighting')return lighting();
  const free=activeFreeButtonLayout(module,side);
  const layoutTitle=editor.placement?.defaultButton||editor.drawTemplateButton?'Indeling paginaknop':'Schermindeling';
- const layoutSettings=measurement?measurementLayoutSections(module,side,measurement):
+ const preset=!measurement&&!free&&module.buttonLayouts?.[side]?.type===5;
+ const layoutSettings=preset?[['background','Achtergrond',moduleBackgroundFields(module,side)]]:measurement?measurementLayoutSections(module,side,measurement):
   free?[]:fixedButtonLayoutSections(module,side);
  const valueSettings = measurement ? [['value','Waarde-instellingen',moduleValueSettings(measurement,side)]] : [];
- const sections=[['display',layoutTitle,buttonLayoutChoice(module,side)],...valueSettings,...layoutSettings];
+ const layoutChoice=buttonLayoutChoice(module,side)+(preset?iconPresetFields(module.buttonLayouts[side].objects[0]):'');
+ const sections=[['display',layoutTitle,layoutChoice],...valueSettings,...layoutSettings];
  if(editor.defaultButton)sections.push(['lighting','Statuslampje',lighting()]);
  const display=screenEditorSections(`module-${side}`,sections)+(free?freeButtonFields(free,side):'');
  if(editor.inlineKey)return display;
@@ -259,6 +261,13 @@ function buttonMeasurementLayout(module,side) {
  const value=ButtonFaces.measurement(module,side);
  if(!value)return null;
  return value.showTopLabel || ButtonFaces.topLabel(module,side) ? 'value-with-label' : 'value';
+}
+
+/** Edit the preset as one button while sharing the free field source and rule controls. */
+function iconPresetFields(field){
+ const source=valueSourceEditor('free-value-0',field.source);
+ const rules=field.source?dynamicFields(field,capabilityFor(field),true):'';
+ return `<div data-free-object="0">${source}${rules}</div>`;
 }
 
 function measurementLayoutSections(module,side,value) {

@@ -701,7 +701,9 @@ Spaarnelanden en RAD Hoeksche Waard.
 
 ### Dynamische opmaak van vrije waarden
 
-Op het hoofdscherm en op vrije knoppen opent **+ → Icoon** dezelfde keuze. Een vast icoon gebruikt de iconenbibliotheek. Een waardeafhankelijk icoon gebruikt de bronkiezer en opent direct Waardeopmaak met alleen een icoon of met icoon en tekst. Een leeg label toont de bronwaarde. Annuleren vóór de bronkeuze maakt geen object aan.
+**+ → Icoon** plaatst direct een vast icoon op het hoofdscherm of een vrije knop. Kies rechts onder **Eigenschappen → Icoon** voor een vast of waardeafhankelijk icoon. De keuze met label staat bij de volledige knop onder **Weergave → Schermindeling**, naast de indeling zonder label. Een leeg label toont de bronwaarde.
+
+Beide knopindelingen gebruiken één schermvullend waardeveld van 160 × 80 pixels met gecentreerde labelopmaak en het icoon boven of onder de tekst. De editor herkent deze combinatie bij heropenen. De bestaande regelverwerking en plaatsing blijven gelijk. De editor bewaart de vorige vrije indeling tijdens het wisselen alleen in de bewerksessie.
 
 Het ontwerpmodel valideert `dynamicStyle` voor een waarde op het hoofdscherm of een vrije knop. De editor en compiler delen de regels uit `settings/value-color-scale.js`. Het ontwerp bevat `show` (both, text of icon), `mode` (exact, ranges of comparisons) en maximaal 16 regels met een bronwaarde of inclusieve ondergrens, optioneel icoon, paletkleur en vervangende tekst. De vergelijking gebruikt de bronwaarde vóór afronding en eenheid. Booleans gebruiken on en off. Een onbekende waarde houdt de basisopmaak. Testinvoer leeft alleen in de editor. Bestaande weergaveformaten blijven leesbaar.
 

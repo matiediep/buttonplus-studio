@@ -3,70 +3,19 @@
 let valueLayoutSession;
 
 // Offer all readable sources before choosing the presentation.
-function pickLayoutSource(opener, applyChoice, {accepts=capability=>capability.getable,addMqtt=addScreenMqttValue,target='screen'}={}) {
- const choices=deviceChoices(pickerDevices(),accepts,true);
- if(target==='screen')for(const choice of choices){
+function pickLayoutSource(opener, applyChoice) {
+ const choices=deviceChoices(pickerDevices(),capability=>capability.getable,true);
+ for(const choice of choices){
   const templates=DeviceTemplates.available(choice.capability);
   if(templates.length)choice.search+=' '+deviceSearchText(templates.map(({name})=>name+' '+studioT(name)).join(' '));
  }
- const panelValues=panelValueChoices(accepts);
+ const panelValues=panelValueChoices(capability=>capability.getable);
  for(const entry of panelValues){
   if(['date','time'].includes(entry.capability.id))entry.local=entry.capability.id;
  }
  showDevicePicker({opener,editor,choices,reading:true,kind:'screen-value',variables:variableChoices(),panelValues,
   sourceKind:choices.length?'devices':'panel',title:studioT('Kies een waarde'),
-  addMqtt:mqttValueBroker(target)?addMqtt:null,applyChoice,redrawOnChoose:false});
-}
-
-/** Choose the presentation before creating anything in the current design. */
-function chooseIconPresentation(opener){
- const owner=editor,button=opener.dataset.addIcon==='button';
- const dialog=document.createElement('dialog');
- dialog.className='panel-exit';
- dialog.setAttribute('aria-labelledby','icon-presentation-title');
- dialog.innerHTML=`<form method="dialog">
-  <div class="modalhead"><h2 id="icon-presentation-title">${studioT('Icoon toevoegen')}</h2>
-   <button value="cancel" aria-label="${studioT('Annuleren')}">✕</button></div>
-  <div class="modalbody dynamic-fields">
-   <button value="fixed">${studioT('Vast icoon')}</button>
-   <button value="icon">${studioT('Icoon op basis van een waarde')}</button>
-   <button value="both">${studioT('Icoon met label op basis van een waarde')}</button>
-  </div></form>`;
- dialog.addEventListener('close',()=>{
-  const show=dialog.returnValue;
-  dialog.remove();
-  if(!owner||owner!==editor||!opener.isConnected)return;
-  if(show==='fixed')return openIconPicker(button?'layout-add-icon':'new');
-  if(show!=='icon'&&show!=='both')return;
-  const target=button?'free-value-new':'screen-icon';
-  const insert=choice=>insertDynamicIcon(button,show,choice);
-  const addMqtt=()=>{
-   const choice=mqttLayoutSource(target);
-   if(choice)insert(choice);
-  };
-  openWithEditorCatalogue(opener,()=>pickLayoutSource(opener,insert,{accepts:DisplayModel.isReadableValue,target,addMqtt}));
- },{once:true});
- document.body.append(dialog);
- dialog.showModal();
-}
-
-/** Use the regular value object and expose its rule editor immediately. */
-function insertDynamicIcon(button,show,{value,capability,mqtt}){
- if(!button){
-  const screen=editor.item;
-  if(screen.elements.filter(e=>!e.allScreens).length+(screen.backgroundId||screen.background?1:0)>=40){
-   toast(studioT('Maximaal 40 onderdelen per hoofdscherm.'));
-   return;
-  }
- }
- const props={source:value,textFit:DisplayModel.defaultTextFit(capability?.type),
-  dynamicStyle:newDynamicStyle(capability,show),...(mqtt?{valueFormat:'raw'}:{})};
- if(button)addFreeField('value',props);
- else addScreenElement({...plainScreenValue(value),...props});
- const field=mqtt?'[data-mqtt-field="topic"]':'[data-dyn="show"]';
- const control=$(`:is(#modal[open],.compose-screen,#module-settings) ${field}`);
- revealEditorSection(control);
- control?.focus();
+  addMqtt:mqttValueBroker('screen')?addScreenMqttValue:null,applyChoice,redrawOnChoose:false});
 }
 
 // A bare reading uses the same dimensions for every source.
@@ -75,17 +24,11 @@ function plainScreenValue(source){
 }
 
 // MQTT topics are configured in the object editor before a reading is available.
-function mqttLayoutSource(target){
- const broker=mqttValueBroker(target);
+function addScreenMqttValue(){
+ const broker=mqttValueBroker('screen');
  if(!broker)return;
  const config={...mqttDefault(),broker:broker.brokerid};
- return {value:MqttModel.encode(config),capability:config,mqtt:true};
-}
-
-/** Add a plain MQTT reading using the same source defaults as dynamic icons. */
-function addScreenMqttValue(){
- const choice=mqttLayoutSource('screen');
- if(choice)addScreenElement({...plainScreenValue(choice.value),valueFormat:'raw',textFit:DisplayModel.defaultTextFit(choice.capability.type)});
+ addScreenElement({...plainScreenValue(MqttModel.encode(config)),valueFormat:'raw',textFit:DisplayModel.defaultTextFit(config.type)});
 }
 
 // Keep the initial suggestion marked when the user changes the layout.
@@ -440,9 +383,8 @@ function insertValueLayout() {
 }
 
 document.addEventListener('click',async event=>{
- const button=event.target.closest('[data-add-icon],[data-open-value-layouts],[data-value-layout-close],[data-status-icon],[data-value-layout-icon],[data-value-layout-reset-icon],[data-value-band-icon],#add-value-layout');
+ const button=event.target.closest('[data-open-value-layouts],[data-value-layout-close],[data-status-icon],[data-value-layout-icon],[data-value-layout-reset-icon],[data-value-band-icon],#add-value-layout');
  if(!button||button.disabled)return;
- if(button.hasAttribute('data-add-icon'))return chooseIconPresentation(button);
  if(button.hasAttribute('data-open-value-layouts')){
   await openWithEditorCatalogue(button,()=>pickLayoutSource(button,openValueLayouts));
  }else if(button.hasAttribute('data-value-layout-close'))$('#value-layout-picker').close();

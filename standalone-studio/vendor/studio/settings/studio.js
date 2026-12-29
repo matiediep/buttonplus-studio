@@ -1131,6 +1131,7 @@ function alignmentTools(elements){
 // Name each object from its existing source or content without fetching device data.
 function screenObjectInfo(element) {
  const type=element.type;
+ if(element.dynamicStyle?.show==='icon')return {name:studioT('Icoon'),detail:studioT('Icoon op basis van een waarde')};
  if(type==='artwork')return {name:studioT(element.preference==='mqtt'?'MQTT-afbeelding':'Streammedia-afbeelding'),detail:studioT('Afbeelding')};
  const label=studioT(({text:'Tekst',value:'Waarde',icon:'Icoon',rectangle:'Rechthoek',circle:'Cirkel',image:'Afbeelding'})[type]||'Afbeelding');
  if(type==='value'){
@@ -1635,7 +1636,7 @@ function screenObjectToolbar(screen) {
      ${screenAddButton('text','Tekst','data-action="add-element" data-value="text"')}
      ${screenAddButton('emoji','Emoji','data-action="open-emoji" data-value="screen" aria-haspopup="dialog"')}
      ${screenAddButton('value','Waarde','data-open-value-layouts aria-haspopup="dialog"')}
-     ${screenAddButton('icon','Icoon','data-add-icon="screen" aria-haspopup="dialog"')}
+     ${screenAddButton('icon','Icoon','data-action="add-icon"')}
      ${screenAddButton('shape','Rechthoek','data-action="add-rectangle"')}
      ${screenAddButton('circle','Cirkel','data-action="add-circle"')}
      ${artworkMenu()}
@@ -1866,6 +1867,7 @@ function measurementSections(content,rounding,format){
 
 /** Assemble the available fields for a display value or chart. */
 function screenMeasurementFields(e) {
+ if(e.dynamicStyle?.show==='icon'&&e.valueIcon)return dynamicIconSections(e,'screen-value','value-icon');
  const secondary=[...new Set([e.nativeMedia?.source,e.nativeMedia?.meter?.reference])]
   .filter(source=>source&&source!==e.source);
  const sources=valueSourceEditor('screen-value',e.source)+secondary.map(source=>{
@@ -2109,6 +2111,9 @@ case'remove-text-icon':{
  break;
 }case'open-weather-templates':openWeatherTemplates();break;case'close-weather-templates':$('#weather-template-picker').close();break;case'insert-weather-template':insertWeatherTemplate(v);break;case'open-date-time-templates':openDateTimeTemplates();break;case'close-date-time-templates':$('#date-time-template-picker').close();break;case'insert-date-time-template':insertDateTimeTemplate(v);break;case'duplicate-screen-object':openScreenObjectDuplicate();break;case'back-screen-object':moveScreenObjectBack();break;case'cancel-duplicate-screen-object':$('#object-duplicate-picker').close();break;case'confirm-duplicate-screen-object':confirmScreenObjectDuplicate();break;case'select-hidden-element':editor.selectByTap=false;setScreenSelection([Number(v)]);editor.objectGroup='position';(editor.screenSections??={})['object-position']='visibility';redrawEditorAt('.objects-back');break;case'screen-multiselect':if(!editor)return;editor.selectByTap=!editor.selectByTap;editor.editMainButtons=false;if(!editor.selectByTap&&screenSelection().length>1)setScreenSelection(editor.inlineScreen?[screenSelection().at(-1)]:[]);redrawEditorAt('.screen-multiselect-toggle');break;case'add-rectangle':addScreenElement({type:'rectangle',x:10,y:30,width:38,boxHeight:46,radius:6,color:'#27343C'});break;case'add-circle':addScreenElement({type:'circle',x:10,y:30,width:20,color:'#27343C'});break;
 case'open-emoji':openEmojiPicker(b);break;
+case'add-icon':
+ addScreenElement({type:'icon',icon:'sun',iconColorId:ColorPalette.defaultId(state,'bright-white'),x:10,y:40,width:20,align:1});
+ break;
 case'add-element':await addScreenText(v,studioT("Nieuwe tekst"),45);break;
 case'remove-element':removeScreenElement();break;case'upload-image':openBackgroundPicker('image');break;
 case'upload-background':openBackgroundPicker('main');break;
@@ -2815,11 +2820,6 @@ function chooseIcon(id){
   redrawEditorAt('[data-value="value-icon"]');
   return;
  }
- if(iconTarget==='layout-add-icon'){
-  $('#icon-picker').close();
-  addFreeField('icon',{icon:id});
-  return;
- }
  if(iconTarget.startsWith('layout-object-')){
   const index=Number(iconTarget.slice('layout-object-'.length));
   editableLayout(editor.item,editor.moduleSide ?? 0).objects[index].icon=id;
@@ -2835,11 +2835,6 @@ function chooseIcon(id){
   editor.item[field][+side]=id;
   $('#icon-picker').close();
   refreshButtonIcons(+side,mode);
-  return;
- }
- else if(iconTarget==='new'){
-  $('#icon-picker').close();
-  addScreenElement({type:'icon',icon:id,iconColorId:ColorPalette.defaultId(state,'bright-white'),x:10,y:40,width:20,align:1});
   return;
  }
  else if(iconTarget==='replace'){

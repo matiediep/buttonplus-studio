@@ -232,19 +232,21 @@ for(const edition of editions){
   ui.panelFormError(form,'Kies een apparaat.');
   assert.equal(bar.firstElementChild.textContent,'Kies een apparaat.');
  });
- test(edition+' shows only the chosen layout name in the summary and keeps all seven previews',()=>{
+ test(edition+' shows only the chosen layout name in the summary and keeps all nine previews',()=>{
   const {ui}=fixture();
   ui.iconImage=()=>'<img>';
   vm.runInContext(readFileSync(file('button-layout-ui'),'utf8'),ui);
   const item={buttonLayouts:[null,{type:5,objects:[{type:'text',text:'Test'}]}]};
-  for(const id of [1,2,3,4,'value-with-label','value',5]){
+  for(const id of [1,2,3,4,'value-with-label','value',5,'icon-value','icon-value-label']){
    if(typeof id==='number')item.buttonLayouts[1].type=id;
-   ui.buttonMeasurementLayout=()=>typeof id==='string'?id:null;
+   if(String(id).startsWith('icon-'))item.buttonLayouts[1].objects=[{type:'value',x:0,y:0,width:160,height:80,
+    textFit:{mode:'ellipsis'},textAlign:'center',valueIconPosition:'above',dynamicStyle:{show:id==='icon-value'?'icon':'both'}}];
+   ui.buttonMeasurementLayout=()=>String(id).startsWith('value')?id:null;
    const html=ui.buttonLayoutChoice(item,1);
    const summary=html.match(/<summary>(.*?)<\/summary>/s)[1];
    assert.match(html,/<details class="button-layout-picker">/);
-   assert.equal(html.match(/data-button-layout="1"/g).length,7);
-   assert.equal(html.match(/layout-thumbnail/g).length,7);
+   assert.equal(html.match(/data-button-layout="1"/g).length,9);
+   assert.equal(html.match(/layout-thumbnail/g).length,9);
    assert.equal(html.match(/checked/g).length,1);
    assert.match(summary,/^<span class="button-layout-name">[^<]+<\/span>$/);
    const chosen=html.replace(/\s+checked>/g,' checked>').split('<label>').find(row=>row.includes('value="'+id+'" checked'));

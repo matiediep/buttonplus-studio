@@ -72,6 +72,8 @@ function layoutSample(type,below) {
  const label = `<small>${studioT('Label')}</small>`;
  const value = '<span>21,5</span>';
  const labelled=content=>below?content+label:label+content;
+ if(type==='icon-value-label')return labelled(icon);
+ if(type==='icon-value')return icon;
  if(type==='value-with-label')return labelled(value);
  if(type==='value')return value;
  if (type === 1) return '<span>Aa</span>';
@@ -81,18 +83,56 @@ function layoutSample(type,below) {
  return `<span class="layout-sample-free">${icon}<span>Aa</span><small>21,5</small></span>`;
 }
 
+/** Recognise a single full-size icon using the existing free-layout format. */
+function buttonIconPreset(layout){
+ if(layout?.type!==5||layout.objects?.length!==1)return null;
+ const [field]=layout.objects;
+ if(field.type!=='value'||field.textAlign!=='center'||field.textFit?.mode!=='ellipsis'||field.x!==0||field.y!==0||field.width!==160||field.height!==80||
+    !['above','below'].includes(field.valueIconPosition))return null;
+ const show=field.dynamicStyle?.show;
+ return show==='both'?'icon-value-label':show==='icon'?'icon-value':null;
+}
+
+/** Preserve the free design and the icon settings separately during layout changes. */
+function switchButtonIconPreset(layout,side,id){
+ const current=buttonIconPreset(layout);
+ const dynamic=id==='icon-value'||id==='icon-value-label';
+ if(!current&&!dynamic)return;
+ const draft=(editor.usageDrafts??=[{},{}])[side];
+ if(current)draft.iconField=layout.objects[0];
+ else draft.freeObjects=layout.objects;
+ if(!dynamic){
+  if(draft.freeObjects)layout.objects=draft.freeObjects;
+  else delete layout.objects;
+  return;
+ }
+ const show=id==='icon-value-label'?'both':'icon';
+ const field=draft.iconField??{...defaultFreeObject('value',0),x:0,y:0,width:160,height:80,
+  textAlign:'center',textFit:DisplayModel.defaultTextFit('label'),valueIconPosition:buttonLabelBelow()?'above':'below',dynamicStyle:newDynamicStyle(null,show)};
+ field.dynamicStyle.show=show;
+ layout.objects=[field];
+}
+
+/** Place the label on the same side as the fixed button layouts. */
+function buttonLabelBelow(){
+ return typeof editor!=='undefined'&&editor?.placement&&!editor.defaultButton&&
+  DevicePages.buttonSheets(panel(),page())[0].buttonLabelPosition!=='top';
+}
+
 /** Show the current face and reuse its preview in the module and page button picker. */
 function buttonLayoutChoice(module, side) {
- const selected=buttonMeasurementLayout(module,side)??ButtonFaces.layout(module,side).type;
+ const layout=ButtonFaces.layout(module,side);
+ const selected=buttonMeasurementLayout(module,side)??buttonIconPreset(layout)??layout.type;
  const layouts=[
   ...ButtonFaces.layouts.filter(option=>option.id!==5),
+  {id:'icon-value',name:'Icoon op basis van een waarde'},
+  {id:'icon-value-label',name:'Icoon met label op basis van een waarde'},
   {id:'value-with-label',name:'Uitgelezen waarde met vast label'},
   {id:'value',name:'Alleen uitgelezen waarde'},
   ButtonFaces.layouts.find(option=>option.id===5),
  ];
  const housing = side ? 'mini-button mini-button-right' : 'mini-button';
- const below=typeof editor!=='undefined'&&editor?.placement&&!editor.defaultButton&&
-  DevicePages.buttonSheets(panel(),page())[0].buttonLabelPosition!=='top';
+ const below=buttonLabelBelow();
  const rows=layouts.map(option=>{
   const name=`<span class="button-layout-name">${esc(studioT(option.name))}</span>`;
   const preview=`<span class="${housing} layout-thumbnail" aria-hidden="true">
@@ -217,7 +257,7 @@ const freeFieldNames = {artwork:'Streammedia-afbeelding',text:'Tekst',value:'Waa
 
 function activeFreeButtonLayout(module,side) {
  const layout=ButtonFaces.layout(module,side);
- return layout.type===5 && !ButtonFaces.measurement(module,side) ? layout : null;
+ return layout.type===5 && !buttonIconPreset(layout) && !ButtonFaces.measurement(module,side) ? layout : null;
 }
 
 // Share the free layout's object menu between the library and the panel footer.
@@ -227,7 +267,7 @@ function freeButtonAddMenu(module, side) {
  const add=(icon,type)=>screenAddButton(icon,freeFieldNames[type],`data-layout-add="${type}"`);
  const background=module.backgroundIds?.[side];
  const menu=screenAddMenu(
-  add('text','text')+screenAddButton('emoji','Emoji','data-action="open-emoji" data-value="button" aria-haspopup="dialog"')+add('value','value')+screenAddButton('icon','Icoon','data-add-icon="button" aria-haspopup="dialog"')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
+  add('text','text')+screenAddButton('emoji','Emoji','data-action="open-emoji" data-value="button" aria-haspopup="dialog"')+add('value','value')+add('icon','icon')+add('shape','rectangle')+add('circle','circle')+add('image','image')+artworkMenu()+
   (background?'':screenAddButton('background','Achtergrondafbeelding','data-open-button-background'))
  );
  const toggle=panelSelectionToggle('data-free-multiple',editor.freeSelectByTap);
@@ -300,7 +340,7 @@ function freeButtonEditorCanvas(module,side) {
   ${backgroundImage(background,'mini-screen-background')}</button>`:'';
  return `<div data-free-canvas class="free-button-preview free-button-canvas${indices.length>1?' multiple':''}">${backgroundControl}${freeDrawingOrder(objects).map(({object,index})=>
   `<div class="free-canvas-field${indices.includes(index)?' selected':''}" style="${esc(freeFieldStyle(object))}" data-free-field="${index}"
-    tabindex="0" aria-label="${esc(studioT(object.type==='artwork'&&object.preference==='mqtt'?'MQTT-afbeelding':freeFieldNames[object.type]))} ${index+1}">
+    tabindex="0" aria-label="${esc(studioT(object.type==='artwork'&&object.preference==='mqtt'?'MQTT-afbeelding':object.dynamicStyle?.show==='icon'?'Icoon':freeFieldNames[object.type]))} ${index+1}">
     <span class="free-field-content">${freeFieldContent(object)}</span>
     ${resizeHandlesHTML()}
    </div>`).join('')}${screenDragGuidesHTML()}</div>`;
@@ -318,9 +358,54 @@ function textObjectSections(object,field,{target,typography,color}) {
  ];
 }
 
+// Keep a reversible draft in the editor without saving inactive source bindings.
+const iconValueDraftsByObject=new WeakMap();
+
+/** Configure the object itself, independently of the button layout. */
+function iconModeField(dynamic){
+ return `<label class="field"><span>${studioT('Icoon')}</span><select data-icon-mode>
+  ${actionOption('fixed',studioT('Vast icoon'),dynamic?'':'fixed')}
+  ${actionOption('dynamic',studioT('Icoon op basis van een waarde'),dynamic?'dynamic':'')}
+ </select></label>`;
+}
+
+/** Keep geometry, visibility and palette references when switching the existing object. */
+function switchIconMode(object,button,dynamic){
+ if(object?.type!==(dynamic?'icon':'value'))return;
+ if(dynamic){
+  const draft=iconValueDraftsByObject.get(object);
+  const props=draft||{source:'',unit:'',decimals:1,textFit:DisplayModel.defaultTextFit('fixed'),dynamicStyle:newDynamicStyle(null,'icon')};
+  if(!button)object.boxHeight??=DisplayModel.elementSize(object).height;
+  Object.assign(object,props,{type:'value',valueIcon:object.icon});
+  delete object.icon;
+ }else{
+  const draft={};
+  for(const key of ['source','unit','decimals','rounding','showUnit','textFit','dynamicStyle','valueFormat','valueId','valueIconPosition','colorScale']){
+   if(Object.hasOwn(object,key)){draft[key]=object[key];delete object[key];}
+  }
+  iconValueDraftsByObject.set(object,draft);
+  object.icon=object.valueIcon;
+  object.type='icon';
+  delete object.valueIcon;
+ }
+ if(!button)for(const suffix of ['','Id']){
+  const from=(dynamic?'iconColor':'color')+suffix,to=(dynamic?'color':'iconColor')+suffix;
+  if(Object.hasOwn(object,from)){object[to]=object[from];delete object[from];}
+ }
+}
+
+/** Show the source and icon rules directly under Properties. */
+function dynamicIconSections(object,kind,target){
+ const source=valueSourceEditor(kind,object.source);
+ const fallback=`<div class="module-face-row">${iconImage(object.valueIcon,ColorPalette.fieldColor(state,object))}
+  <button type="button" data-action="pick-icon" data-value="${target}">${studioT('Standaardicoon')}</button></div>`;
+ return [['settings','Icoon',iconModeField(true)+source+fallback+(object.source?dynamicFields(object,capabilityFor(object),true):"")]];
+}
+
+/** Show the fixed symbol and its colour alongside the mode switch. */
 function iconObjectSections(object,field,{target,colorKey='iconColor',size=''}) {
  const color=ColorPalette.fieldColor(state,object,colorKey);
- return [['icon','Icoon',`<div class="module-face-row">
+ return [['icon','Icoon',iconModeField(false)+`<div class="module-face-row">
   ${iconImage(object.icon,color)}<button type="button" class="primary" data-action="pick-icon" data-value="${target}">${studioT('Icoon wijzigen')}</button>
  </div>${size}`],...(!IconLibrary.isMulticolor(object.icon)?[
   ['color','Kleur',designColorField('Icoonkleur',field(colorKey==='iconColor'?'iconColorId':'colorId'),object,colorKey)]
@@ -332,6 +417,10 @@ function freeSelectedFields(object,index) {
  if(!object)return '';
  const field=key=>`data-layout-object="${index}" data-object-field="${key}"${key==='text'?' maxlength="48"':''}`;
  const capability=object.type==='value'?capabilityFor(object):null;
+ if(object.dynamicStyle?.show==='icon'&&object.valueIcon){
+  const fields=dynamicIconSections(object,`free-value-${index}`,`free-value-icon-${index}`);
+  return `<div data-free-object="${index}">${objectPropertyTabs(object,fields,true)}</div>`;
+ }
  const hasText=object.type==='text'||object.type==='value';
  const typography=hasText&&textFontFields(object,160,field('size'),field('fontFamily'))+textFitFields(object,index);
  const color=hasText&&designColorField('Tekstkleur',field('colorId'),object);
@@ -608,6 +697,12 @@ document.addEventListener('input',event=>{
 });
 
 document.addEventListener('change',event=>{
+ if(editor&&event.target.dataset.iconMode!==undefined){
+  const object=colorScaleTarget(event.target);
+  switchIconMode(object,editor.kind==='modules',event.target.value==='dynamic');
+  redrawEditorAt('[data-icon-mode]');
+  return;
+ }
  if (editor?.kind!=='modules') return;
  const input=event.target;
  if (input.dataset.freeUnitPreset!==undefined) {
@@ -624,7 +719,8 @@ document.addEventListener('change',event=>{
   clearButtonMeasurementLayout(editor.item,side);
   const previous=ButtonFaces.layout(editor.item,side);
   const next=editableLayout(editor.item,side);
-  const type=Number(input.value);
+  switchButtonIconPreset(next,side,input.value);
+  const type=['icon-value','icon-value-label'].includes(input.value)?5:Number(input.value);
   if (next.type!==type && previous.size!=='auto' && previous.size>ButtonFaces.maxSize(type)) next.size='auto';
   if(editor.defaultButton&&type!==5)prepareDefaultButtonLayout(next,type);
   else if(ButtonFaces.hasLabel(type)&&!ButtonFaces.hasLabel(next.type))next.labelFit??=DisplayModel.defaultTextFit('label');
@@ -689,6 +785,7 @@ document.addEventListener('click',event=>{
  if (!button || button.disabled) return;
  const {layoutAdd,layoutSvg,layoutRemove}=button.dataset;
  if (['text','value','rectangle','circle'].includes(layoutAdd)) return addFreeField(layoutAdd);
+ if (layoutAdd==='icon')return addFreeField('icon',{icon:'sun'});
  if (layoutAdd==='image') return openBackgroundPicker('image',asset=>{
   addFreeField('image',{svg:asset.data});
  });

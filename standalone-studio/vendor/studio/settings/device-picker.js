@@ -151,6 +151,15 @@ function pickerDevices(source=catalog){
  return source.devices.filter(device=>![DisplayModel.VARIABLE_SOURCE_ID,SystemValues.id].includes(device.id));
 }
 
+// Initialise an empty icon mapping only after its first source becomes known.
+function assignReadingSource(object,choice){
+ const style=object.dynamicStyle;
+ if(!object.source&&style?.mode==='comparisons'&&!style.rules.length){
+  Object.assign(style,initialDynamicRules(choice.capability));
+ }
+ object.source=choice.value;
+}
+
 // Share the variable list between insertion and editing.
 function variableChoices() {
  const variableId=DisplayModel.VARIABLE_SOURCE_ID;
@@ -189,7 +198,7 @@ function openDevicePicker(kind, opener) {
   current = measurement.source;
   accepts = DisplayModel.isReadableValue;
   applyChoice = choice => { if(!measurement.source)measurement.textFit??=DisplayModel.defaultTextFit(choice.capability?.type);
-   measurement.source = choice.value; };
+   assignReadingSource(measurement,choice); };
  } else {
   const element = editor.item.elements[selected];
   current = element.source;
@@ -197,7 +206,7 @@ function openDevicePicker(kind, opener) {
   applyChoice = choice => {
    if(!element.source && !element.nativeMedia && element.unitMode!=='clock')
     element.textFit??=DisplayModel.defaultTextFit(choice.capability?.type);
-   element.source = choice.value;
+   assignReadingSource(element,choice);
    fitAutoScreenTextBox(element);
   };
  }

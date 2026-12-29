@@ -76,36 +76,62 @@ test('Homey and Desktop deliver selector, label and original readings to separat
 });
 
 for(const base of ['..','../../standalone-studio/vendor/studio']){
- test(base+' inserts a value-based icon with optional label on either canvas',()=>{
+ test(base+' keeps the symbol, size and rules when switching icon properties on either canvas',async()=>{
   const vm=require('node:vm');
   const read=file=>require('node:fs').readFileSync(require.resolve(base+'/settings/'+file+'.js'),'utf8');
-  const inserted=[];
   const ctx=vm.createContext({
    TextEncoder,ColorPalette:require(base+'/settings/color-palette'),state:{},ValueColorScale:require(base+'/settings/value-color-scale'),
-   DisplayModel:require(base+'/settings/display-model'),document:{addEventListener(){}},
-   editor:{item:{elements:[]}},$:()=>null,revealEditorSection(){},toast(){},studioT:key=>key,
-   addFreeField:(type,props)=>inserted.push({type,...props,button:true}),
-   addScreenElement:obj=>inserted.push({...obj,button:false})
+   DisplayModel:require(base+'/settings/display-model'),ButtonFaces:require(base+'/settings/button-faces'),
+   editor:{},document:{addEventListener(){}},$:()=>({addEventListener(){}}),studioT:key=>key
   });
-  for(const file of ['palette-ui','value-color-scale-ui','value-layouts-ui'])vm.runInContext(read(file),ctx);
+  for(const file of ['palette-ui','value-color-scale-ui','button-layout-ui','device-picker'])vm.runInContext(read(file),ctx);
   const gate={value:'gate|contact',capability:{type:'boolean',value:false}};
-  for(const button of [false,true])for(const show of ['icon','both']){
-   ctx.insertDynamicIcon(button,show,gate);
-   const item=inserted.pop();
-   assert.equal(item.button,button);
+  for(const button of [false,true]){
+   const item={type:'icon',icon:'sun',x:5,y:7,width:20,...(button?{height:20,colorId:'red'}:{iconColorId:'red'})};
+   ctx.switchIconMode(item,button,true);
    assert.equal(item.type,'value');
-   assert.equal(item.source,gate.value);
-   assert.equal(item.dynamicStyle.show,show);
+   assert.equal(item.valueIcon,'sun');
+   assert.equal(item.colorId,'red');
+   assert.equal(item.dynamicStyle.show,'icon');
+   ctx.assignReadingSource(item,gate);
    assert.deepEqual(Array.from(item.dynamicStyle.rules,r=>r.value),['off','on']);
-   item.dynamicStyle.rules[0].text='Dicht';
-   item.dynamicStyle.rules[1].text='Open';
    item.dynamicStyle.rules[0].icon='driveway-gate-closed-white';
-   item.dynamicStyle.rules[1].icon='driveway-gate-open-white';
+   ctx.switchIconMode(item,button,false);
+   assert.equal(item.icon,'sun');
+   assert.equal(item[button?'colorId':'iconColorId'],'red');
+   assert(!item.source&&!item.dynamicStyle);
+   ctx.switchIconMode(item,button,true);
+   assert.equal(item.source,gate.value);
    assert.equal(ctx.dynamicFace(item,gate.capability,button).icon,'driveway-gate-closed-white');
-   assert.equal(ctx.dynamicFace(item,{value:true},button).text,show==='both'?'Open':'');
+   assert.deepEqual([item.x,item.y,item.width],[5,7,20]);
   }
-  ctx.editor.item.elements=Array(40).fill({});
-  ctx.insertDynamicIcon(false,'icon',gate);
-  assert.equal(inserted.length,0);
+  const original=[{type:'text',text:'My design'}],layout={...ctx.ButtonFaces.newLayout(5),objects:original};
+  ctx.switchButtonIconPreset(layout,1,'icon-value-label');
+  const field=layout.objects[0];
+  ctx.assignReadingSource(field,gate);
+  field.dynamicStyle.rules[0].icon='driveway-gate-closed-white';
+  field.dynamicStyle.rules[0].text='Dicht';
+  assert.equal(ctx.ButtonFaces.checkLayout(layout,''),'');
+  assert.equal(ctx.buttonIconPreset(structuredClone(layout)),'icon-value-label');
+  assert.equal(ctx.dynamicFace(field,gate.capability,true).text,'Dicht');
+  const {compileDesign}=require(base+'/lib/native/CompileDesign');
+  const data={version:1,screens:[{id:'s',name:'Gate',elements:[]}],
+   modules:[{id:'m',name:'Gate',actions:['none','none'],buttonLayouts:[null,layout]}],
+   panels:[{id:'p',name:'Panel',count:1,pages:[{id:'pg',name:'Gate',screen:'s',modules:['m'],enabled:true}]}]};
+  const hardware={info:{firmware:'0.3.397',connectors:[{id:0,type:2},{id:1,type:1}]}};
+  const compile=async()=> (await compileDesign(structuredClone(data),'p',hardware)).values.filter(v=>v.source===gate.value);
+  const labelled=await compile();
+  assert.equal(labelled.length,2);
+  assert.equal(ctx.ValueColorScale.dynamicValue(labelled.find(v=>!v.dynamic.selector).dynamic,false),'Dicht');
+  ctx.switchButtonIconPreset(layout,1,'icon-value');
+  const plain=await compile();
+  assert.equal(plain.length,1);
+  assert.equal(plain[0].dynamic.selector,true);
+  assert.equal(ctx.dynamicFace(field,gate.capability,true).text,'');
+  assert.equal(ctx.buttonIconPreset(structuredClone(layout)),'icon-value');
+  ctx.switchButtonIconPreset(layout,1,'5');
+  assert.equal(layout.objects,original);
+  ctx.switchButtonIconPreset(layout,1,'icon-value-label');
+  assert.equal(layout.objects[0].dynamicStyle.rules[0].text,'Dicht');
  });
 }
