@@ -2478,14 +2478,18 @@ dialog.weather-layout-picker {width:min(850px,94vw);max-height:88dvh}
 .button-order button[aria-pressed=true]{border-color:#52dcb4;box-shadow:0 0 0 2px var(--green)}
 .button-order .mini-button{pointer-events:none}
 
-.icon-rules { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,225px),1fr)); align-items: start; gap: 8px; margin-top: 10px; }
-.icon-rule { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 10px; background: #f1f7f5; border: 1px solid #c9dcd5; border-radius: 8px; }
-.icon-rule > :is(strong,.field) { grid-column: 1 / -1; margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.icon-rule .icon-rule-pick { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; color: #126c58; border-color: #518a7d; background: white; }
-.icon-rule-pick:only-of-type { grid-column: 1 / -1; }
-.icon-rule-pick :is(img,svg) { width: 36px; height: 36px; padding: 4px; background: #182327; border-radius: 5px; }
-.icon-rules > :is(small,button) { grid-column: 1 / -1; }
-.icon-rules [data-dyn-error]:empty { display: none; }
+.icon-rules { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:10px; }
+.icon-rules .value-color-scale { min-width:0; margin:0; }
+.icon-rule { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; margin-bottom:8px; }
+.icon-rule > .field { grid-column:1/-1; margin:0; min-width:0; }
+.icon-rule .icon-rule-pick { display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; color:#126c58; border-color:#518a7d; background:white; overflow-wrap:anywhere; }
+.icon-rule-pick:only-of-type { grid-column:1/-1; }
+.comparison-row .icon-rule:has(.field) { display:flex; align-items:end; flex-wrap:wrap; }
+.comparison-row .icon-rule > .field { flex:1 1 120px; }
+.comparison-row .icon-rule .icon-rule-pick { min-height:42px; padding:2px 6px; }
+.comparison-row .icon-rule .small { min-height:42px; }
+.icon-rule-pick :is(img,svg) { flex-shrink:0; width:36px; height:36px; padding:4px; background:#182327; border-radius:5px; }
+.icon-rules [data-dyn-error]:empty { display:none; }
 .dynamic-fields{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .dynamic-row,.dynamic-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dynamic-row{border-top:1px solid var(--line);padding:10px 4px}

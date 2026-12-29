@@ -88,7 +88,7 @@ function buttonIconPreset(layout){
  if(layout?.type!==5||!layout.objects?.length||layout.objects.length>2)return null;
  const [field,label]=layout.objects;
  if(field.type!=='value'||field.textAlign!=='center'||field.textFit?.mode!=='ellipsis'||field.x!==0||field.width!==160||
-    field.dynamicStyle?.show!=='icon'||field.dynamicStyle.mode!=='exact'||!['above','below'].includes(field.valueIconPosition))return null;
+    field.dynamicStyle?.show!=='icon'||!['exact','comparisons'].includes(field.dynamicStyle.mode)||!['above','below'].includes(field.valueIconPosition))return null;
  if(!label)return field.y===0&&field.height===80?'icon-value':null;
  const below=field.valueIconPosition==='above';
  return field.height===57&&field.y===(below?0:23)&&label.type==='text'&&label.x===0&&label.width===160&&
@@ -100,13 +100,16 @@ function newButtonIconField(objects){
  const readings=objects?.filter(obj=>obj.type==='value')||[];
  const reading=readings.length===1?readings[0]:null;
  const field={...defaultFreeObject('value',0),x:0,width:160,textAlign:'center',textFit:DisplayModel.defaultTextFit('label'),
-  valueIconPosition:buttonLabelBelow()?'above':'below',dynamicStyle:newIconStyle()};
+  valueIconPosition:buttonLabelBelow()?'above':'below',dynamicStyle:newDynamicStyle(null,'icon')};
  if(reading?.source){
   field.source=reading.source;
   const style=reading.dynamicStyle;
-  if(style?.mode==='exact'||(style?.mode==='comparisons'&&style.rules.every(row=>!row.op||row.op==='eq'))){
-   field.dynamicStyle.rules=style.rules.map(({value,icon,colorId,color})=>({value,icon,colorId,color}));
-  }else field.dynamicStyle.rules=initialDynamicRules(capabilityFor(field)).rules;
+  if(reading.valueIcon)field.valueIcon=reading.valueIcon;
+  if(reading.colorId)field.colorId=reading.colorId;
+  else if(reading.color){delete field.colorId;field.color=reading.color;}
+  if(style?.mode==='exact'||style?.mode==='comparisons'){
+   field.dynamicStyle={...style,show:'icon',rules:style.rules.map(({text,...rule})=>rule)};
+  }else Object.assign(field.dynamicStyle,initialDynamicRules(capabilityFor(field)));
  }
  return field;
 }
@@ -387,7 +390,7 @@ function switchIconMode(object,button,dynamic){
  if(object?.type!==(dynamic?'icon':'value'))return;
  if(dynamic){
   const draft=iconValueDraftsByObject.get(object);
-  const props=draft||{source:'',unit:'',decimals:1,textFit:DisplayModel.defaultTextFit('fixed'),dynamicStyle:newIconStyle()};
+  const props=draft||{source:'',unit:'',decimals:1,textFit:DisplayModel.defaultTextFit('fixed'),dynamicStyle:newDynamicStyle(null,'icon')};
   if(!button)object.boxHeight??=DisplayModel.elementSize(object).height;
   Object.assign(object,props,{type:'value',valueIcon:object.icon});
   delete object.icon;
@@ -410,9 +413,7 @@ function switchIconMode(object,button,dynamic){
 /** Show the source and icon rules directly under Properties. */
 function dynamicIconSections(object,kind,target){
  const source=valueSourceEditor(kind,object.source);
- const fallback=`<div class="module-face-row">${iconImage(object.valueIcon,ColorPalette.fieldColor(state,object))}
-  <button type="button" data-action="pick-icon" data-value="${target}">${studioT('Standaardicoon')}</button></div>`;
- return [['settings','Icoon',iconModeField(true)+source+fallback+(object.source?dynamicFields(object,capabilityFor(object),true):"")]];
+ return [['settings','Icoon',iconModeField(true)+source+iconRuleFields(object,capabilityFor(object),target)]];
 }
 
 /** Show the fixed symbol and its colour alongside the mode switch. */
@@ -430,7 +431,7 @@ function freeSelectedFields(object,index) {
  if(!object)return '';
  const field=key=>`data-layout-object="${index}" data-object-field="${key}"${key==='text'?' maxlength="48"':''}`;
  const capability=object.type==='value'?capabilityFor(object):null;
- if(object.dynamicStyle?.show==='icon'&&object.valueIcon){
+ if(object.dynamicStyle?.show==='icon'&&object.valueIcon&&object.dynamicStyle.mode!=='ranges'){
   const fields=dynamicIconSections(object,`free-value-${index}`,`free-value-icon-${index}`);
   return `<div data-free-object="${index}">${objectPropertyTabs(object,fields,true)}</div>`;
  }

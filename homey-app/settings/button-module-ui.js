@@ -268,7 +268,7 @@ function iconPresetFields([field,label]){
  const fixed=label?`<label class="field"><span>${studioT('Vast label')}</span>
   <input type="text" data-layout-object="1" data-object-field="text" maxlength="48" value="${esc(label.text)}"></label>`:'';
  const source=valueSourceEditor('free-value-0',field.source);
- const rules=field.source?iconRuleFields(field,capabilityFor(field)):'';
+ const rules=iconRuleFields(field,capabilityFor(field),'free-value-icon-0');
  return `${fixed}<div data-free-object="0">${source}${rules}</div>`;
 }
 

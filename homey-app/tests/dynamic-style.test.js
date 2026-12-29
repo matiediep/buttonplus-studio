@@ -124,12 +124,15 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   legacy.objects[0].dynamicStyle.show='both';
   assert.equal(ctx.buttonIconPreset(legacy),null);
   vm.runInContext(read('button-module-ui'),ctx);
-  Object.assign(ctx,{esc:String,capabilityFor:()=>gate.capability,valueSourceEditor:()=>'<source>',studioTrashIcon:()=>'',IconLibrary:require(base+'/settings/icon-library'),iconImage:()=>'<img>',paletteColorField:title=>title});
+  Object.assign(ctx,{esc:String,actionOption:(id,label)=>`<option value="${id}">${label}</option>`,capabilityFor:()=>gate.capability,valueSourceEditor:()=>'<source>',studioTrashIcon:()=>'',IconLibrary:require(base+'/settings/icon-library'),iconImage:()=>'<img>'});
   const html=ctx.iconPresetFields(layout.objects);
   assert.equal(html.match(/Vast label/g).length,1);
   assert.equal(html.match(/data-dyn="icon"/g).length,2);
-  assert.equal(html.match(/Icoonkleur/g).length,2);
-  assert.doesNotMatch(html,/data-dyn="(history|test|mode|op|text|current)"|data-dyn-preview/);
+  assert.equal(html.match(/data-dyn="color"/g).length,2);
+  assert.equal(html.match(/data-dyn="op"/g).length,2);
+  assert.match(html,/<option value="on">Aan/);
+  assert.match(html,/<option value="off">Uit/);
+  assert.doesNotMatch(html,/data-dyn="(history|test|mode|text|current)"|data-dyn-preview/);
   const {compileDesign}=require(base+'/lib/native/CompileDesign');
   const data={version:1,screens:[{id:'s',name:'Gate',elements:[]}],
    modules:[{id:'m',name:'Gate',actions:['none','none'],buttonLayouts:[null,layout]}],
@@ -150,5 +153,42 @@ for(const base of ['..','../../standalone-studio/vendor/studio']){
   assert.equal(layout.objects,original);
   ctx.switchButtonIconPreset(layout,1,'icon-value-label');
   assert.equal(layout.objects[1].text,'POORT');
+
+  // A single, inherited symbol uses the numeric reading before rounding.
+  const minutes={value:'washer|numeric_time_remaining',capability:{type:'number',value:111}};
+  ctx.capabilityFor=()=>minutes.capability;
+  field.dynamicStyle=ctx.newDynamicStyle(null,'icon');
+  ctx.assignReadingSource(field,minutes);
+  field.valueIcon='sun';
+  field.dynamicStyle.rules.push({value:'0',colorId:'bright-white'},{value:'0',op:'gt',colorId:'bright-orange'});
+  assert.equal(ctx.buttonIconPreset(structuredClone(layout)),'icon-value-label');
+  const controls=ctx.iconPresetFields(layout.objects);
+  for(const op of ctx.ValueColorScale.comparisons)assert.ok(controls.includes(`<option value="${op}">`));
+  assert.equal(controls.match(/data-palette-open/g).length,3);
+  assert.doesNotMatch(controls,/data-dyn="(history|test|mode|text|current)"/);
+  for(const [value,index] of [[0,0],[0.5,1],[111,1],[null,-1],['01:51',-1]]){
+   const face=ctx.dynamicFace(field,{type:'number',value},true);
+   assert.equal(face.icon,'sun');
+   assert.equal(face.index,index);
+   assert.equal(face.color,index===1?'#FF8000':'#FFFFFF');
+  }
+  ctx.switchButtonIconPreset(layout,1,'icon-value');
+  assert.equal(ctx.buttonIconPreset(layout),'icon-value');
+  const screen={type:'icon',x:0,y:0,width:40,boxHeight:40,icon:'sun'};
+  ctx.switchIconMode(screen,false,true);
+  ctx.assignReadingSource(screen,minutes);
+  screen.dynamicStyle.rules=structuredClone(field.dynamicStyle.rules);
+  data.screens[0].elements=[screen];
+  data.palette=ctx.ColorPalette.defaults();
+  const compiled=await compileDesign(structuredClone(data),'p',hardware);
+  const binding=compiled.values.find(v=>v.source===minutes.value);
+  assert.equal(ctx.ValueColorScale.dynamicValue(binding.dynamic,0),'0');
+  assert.equal(ctx.ValueColorScale.dynamicValue(binding.dynamic,111),'1');
+  assert.ok(compiled.wire.includes(Buffer.from('FF8000','hex')));
+  const old=structuredClone(layout);
+  old.objects[0].dynamicStyle={mode:'exact',show:'icon',rules:[{value:'0',icon:'wind'}]};
+  assert.equal(ctx.buttonIconPreset(old),'icon-value');
+  assert.match(ctx.iconPresetFields(old.objects),/data-dyn="op"/);
+  assert.equal(old.objects[0].dynamicStyle.mode,'exact');
  });
 }

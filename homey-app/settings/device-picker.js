@@ -157,7 +157,7 @@ function assignReadingSource(object,choice){
  if(style?.mode==='exact'&&style.show==='icon'&&!style.rules.length){
   const known=initialDynamicRules(choice.capability).rules;
   style.rules=known;
- }else if(!object.source&&style?.mode==='comparisons'&&!style.rules.length){
+ }else if(style?.mode==='comparisons'&&(!object.source||style.show==='icon')&&!style.rules.length){
   Object.assign(style,initialDynamicRules(choice.capability));
  }
  object.source=choice.value;

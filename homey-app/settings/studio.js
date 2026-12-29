@@ -1868,7 +1868,7 @@ function measurementSections(content,rounding,format){
 
 /** Assemble the available fields for a display value or chart. */
 function screenMeasurementFields(e) {
- if(e.dynamicStyle?.show==='icon'&&e.valueIcon)return dynamicIconSections(e,'screen-value','value-icon');
+ if(e.dynamicStyle?.show==='icon'&&e.valueIcon&&e.dynamicStyle.mode!=='ranges')return dynamicIconSections(e,'screen-value','value-icon');
  const secondary=[...new Set([e.nativeMedia?.source,e.nativeMedia?.meter?.reference])]
   .filter(source=>source&&source!==e.source);
  const sources=valueSourceEditor('screen-value',e.source)+secondary.map(source=>{
