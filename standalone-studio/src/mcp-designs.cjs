@@ -7,6 +7,7 @@ const {validateState} = require('../vendor/studio/lib/StudioDesignModel');
 const DisplayModel = require('../vendor/studio/settings/display-model');
 const IconLibrary = require('../vendor/studio/settings/icon-library');
 
+const {actions,readPanel,editPanel}=require('./mcp-panel.cjs');
 const tools = require('./mcp-tools.cjs');
 const ColorPalette = require('../vendor/studio/settings/color-palette');
 const elementFields = tools.find(tool=>tool.name==='edit_screen_draft')
@@ -50,6 +51,7 @@ const dataSources = catalog => (catalog.devices||[]).flatMap(device=>
   (device.capabilities||[]).filter(DisplayModel.isReadableValue).map(cap=>({
     id:device.id+'|'+cap.id, device:device.name, capability:cap.title||cap.id,
     zone:device.zoneName||catalog.zones?.find(zone=>zone.id===device.zone)?.name||'', unit:cap.units, type:cap.type,
+    ...(['boolean','number'].includes(typeof cap.value)?{value:cap.value}:{}),
   })));
 const formatElement = (element, index) => ({
   index, type:element.type, ...Object.fromEntries(Object.keys(elementFields)
@@ -112,7 +114,8 @@ function applyDesign(state, draft) {
 }
 
 class McpDesigns {
-  constructor(runtime, openPreview) {
+  constructor(runtime, openPreview, controls={}) {
+    this.controls=controls;
     this.runtime = runtime;
     this.openPreview = openPreview;
     this.file = path.join(runtime.directory,'mcp-drafts.json');
@@ -141,15 +144,69 @@ class McpDesigns {
 
   checkedState(data, draft) {
     const next = applyDesign(structuredClone(data.state),draft);
+    return this.validate(data,next);
+  }
+
+  /** Use the controller icon catalogue only during synchronous validation. */
+  validate(data,next){
     IconLibrary.setCustom(data.customIcons||[]);
     try { return validateState(next); }
     finally { IconLibrary.setCustom(this.runtime.data.customIcons||[]); }
   }
 
+  /** Bind the proposed change to the installation and controller revision read in chat. */
+  panelRevision(controller,data){
+    return digest([this.runtime.directory,controller,data.syncRevision??data.state]);
+  }
+
+  /** Send placement only through the controller that owns the saved design. */
+  request(controller,method,route,body){
+    return controller==='standalone'?this.runtime.dispatch(method,route,body):this.runtime.homey.call(method,route,body);
+  }
+
+  /** Validate before asking and recheck the active revision after the native prompt. */
+  async configure(args,controller,data,panel){
+    const {changes,draftId,draftRevision,revision,mode,panelId}=args;
+    if(data.syncRevision==null)throw Error('Controller revision unavailable.');
+    if(this.panelRevision(controller,data)!==revision)throw Error('Read get_panel again. The installation or design changed.');
+    const draft=this.find(controller,draftId);
+    if((draftId||draftRevision)&&(!draft||draft.panelId!==panelId||draft.revision!==draftRevision))
+      throw Error('Read the current screen draft first.');
+    const state=structuredClone(data.state);
+    if(draft)applyDesign(state,draft);
+    editPanel(state,panelFor(state,panelId),changes,data.catalog);
+    const checked=this.validate(data,state);
+    if(mode==='check')return {valid:true,saved:false,placed:false};
+    if(!draft&&!changes.length&&mode==='save')throw Error('Specify a change to save.');
+    const approved=await this.controls.confirm({mode,panel,changes,draft});
+    if(!approved)return {cancelled:true,saved:false,placed:false};
+    if(draft&&this.find(controller,draft.id)?.revision!==draftRevision)throw Error('The draft changed.');
+    if(controllerId(this.runtime.data.homeyConnection)!==controller)throw Error('The controller changed.');
+    const saved=await this.save(controller,data,checked,draft);
+    const result={saved:true,placed:false,panelId,demo:!!panel.demo};
+    if(mode==='place'){
+      result.operationId=randomUUID();
+      if(saved.data.syncRevision==null)return {...result,status:'missing revision'};
+      try{
+        await this.request(controller,'POST','/studio/deploy/start',{panelId,operationId:result.operationId,expectedRevision:saved.data.syncRevision});
+        result.status='requested';
+      }catch{result.status='unconfirmed';}
+    }
+    return result;
+  }
+
+  /** Dispatch validated, local chat tools. */
   async call(name, args) {
     const definition = tools.find(tool=>tool.name===name);
     if (!definition) throw new Error('Unknown Button+ tool.');
     if (!matches(args,definition.inputSchema)) throw new Error('Invalid arguments for '+name+'.');
+    if(name==='list_homes')return this.controls.homes();
+    if(name==='select_home')return this.controls.select(args);
+    if(name==='placement_status'){
+      if(!/^[a-f0-9-]{36}$/.test(args.operationId))throw Error('Invalid operation.');
+      const job=await this.request(controllerId(this.runtime.data.homeyConnection),'GET','/studio/deploy/status/'+args.operationId);
+      return {status:job.status,panelId:job.panelId,operationId:args.operationId};
+    }
     const {controller,data} = await this.snapshot();
     const {state,catalog} = data;
     const drafts = this.drafts.filter(draft=>draft.controller===controller);
@@ -159,6 +216,11 @@ class McpDesigns {
       pages:panel.pages.map(page=>({id:page.id,name:page.name,enabled:page.enabled})),
       drafts:drafts.filter(draft=>draft.panelId===panel.id).map(draft=>({id:draft.id,pageId:draft.pageId,name:draft.pageName})),
     }))};
+    if(name==='find_actions'){
+      const offset=args.offset||0,query=(args.query||'').toLowerCase();
+      const matches=actions(catalog).filter(item=>JSON.stringify(item).toLowerCase().includes(query));
+      return {items:matches.slice(offset,offset+40),nextOffset:matches.length>offset+40?offset+40:null};
+    }
     if (name==='find_sources') {
       const query=(args.query||'').toLowerCase(), offset=args.offset||0;
       const sources=dataSources(catalog).filter(item=>[item.device,item.capability,item.zone,item.id].some(value=>String(value).toLowerCase().includes(query)));
@@ -178,6 +240,8 @@ class McpDesigns {
       return {draftId:draft.id,panelId:draft.panelId,pageName:draft.pageName,preview:'requested'};
     }
     const panel = panelFor(state,args.panelId);
+    if(name==='get_panel')return readPanel(state,panel,args.pageId&&pageFor(panel,args.pageId),this.panelRevision(controller,data),formatElement);
+    if(name==='configure_panel')return this.configure(args,controller,data,panel);
     const isNew = name==='create_page_draft';
     const prior = isNew ? null : drafts.find(draft=>draft.panelId===panel.id&&draft.pageId===args.pageId);
     const page = isNew||prior?.newPage ? null : pageFor(panel,args.pageId);
@@ -218,6 +282,14 @@ class McpDesigns {
 
   async adopt({id,revision}) {
     const {controller,data} = await this.snapshot();
+    const draft = this.find(controller,id);
+    if (!draft || draft.revision!==revision) throw new Error('Open the latest version of the Studio draft.');
+    return this.save(controller,data,this.checkedState(data,draft),draft);
+  }
+
+  /** Share the existing save path and offline edit protection with manual adoption. */
+  async save(controller,data,state,draft){
+    const {id,revision}=draft||{};
     const pendingHomey = this.runtime.data.homeyDraft;
     const cachedHomey = this.runtime.data.homeySnapshot;
     const redundant = pendingHomey && cachedHomey &&
@@ -225,16 +297,14 @@ class McpDesigns {
       digest(pendingHomey.state)===digest(cachedHomey.state);
     if (controller!=='standalone' && pendingHomey && !redundant)
       throw new Error('Resolve the locally saved Homey edit in Studio before adopting this draft.');
-    const draft = this.find(controller,id);
-    if (!draft || draft.revision!==revision) throw new Error('Open the latest version of the Studio draft.');
     if (this.runtime.operationBusy || this.runtime.usbBusy || this.runtime.firmware.busy)
       throw new Error('Wait for the panel operation to finish.');
-    const state = this.checkedState(data,draft);
+
     const result = controller==='standalone'
       ? await this.runtime.dispatch('POST','/studio/state',{state,expectedRevision:data.syncRevision})
       : await this.runtime.homey.call('POST','/studio/state',{state,expectedRevision:data.syncRevision});
     // Keep the file usable if a concurrent chat has already made a new revision.
-    if (this.find(controller,id)?.revision===revision) {
+    if (draft&&this.find(controller,id)?.revision===revision) {
       try { this.store(this.drafts.filter(item=>item.id!==id)); }
       catch (error) { this.runtime.log('MCP draft cleanup: '+error.message); }
     }
@@ -247,7 +317,7 @@ class McpDesigns {
       try { this.runtime.persist(); }
       catch (error) { this.runtime.log('Homey snapshot: '+error.message); }
     }
-    return {data:next,publication:result.publication,panelId:draft.panelId,pageId:draft.pageId};
+    return {data:next,publication:result.publication,panelId:draft?.panelId,pageId:draft?.pageId};
   }
 }
 

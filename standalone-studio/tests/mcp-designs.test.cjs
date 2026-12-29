@@ -123,3 +123,109 @@ test('a saved Homey edit permits MCP drafting and is preserved until resolved',a
   assert.equal(runtime.data.homeyDraft,undefined);
   assert.equal(runtime.data.homeyRetainedDraft.state.screens[0].elements[2].text,'Welcome home');
 });
+
+test('chat checks a shared module, declines, then saves only the approved slot and rejects replay',async t=>{
+  const {runtime,service,target}=fixture(t);
+  const original=structuredClone(runtime.data.state);
+  const read=await service.call('get_panel',target);
+  assert.equal(read.bars[0].buttons[0].click,'MQTT (existing binding)');
+  assert.ok(!JSON.stringify(read).includes('studio/demo'));
+  const args={panelId:target.panelId,revision:read.revision,mode:'check',changes:[
+    {op:'button',pageId:'home',bar:1,side:'left',label:'Light',click:'page|relax',ledOn:'soft-yellow',double:'next'},
+    {op:'button',pageId:'home',bar:0,side:'right',click:'previous'},
+    {op:'setting',key:'autoBrightnessEnabled',value:false},
+    {op:'page',pageId:'home',brightness:55},
+  ]};
+  assert.equal((await service.call('configure_panel',args)).valid,true);
+  let prompts=0;
+  service.controls.confirm=async()=>++prompts>1;
+  args.mode='save';
+  assert.equal((await service.call('configure_panel',args)).cancelled,true);
+  assert.deepEqual(runtime.data.state,original);
+  assert.equal((await service.call('configure_panel',args)).saved,true);
+  const next=await service.call('get_panel',target);
+  assert.equal(next.mainButtons[1].click,'previous');
+  assert.equal(next.bars[0].buttons[0].label,'Light');
+  assert.equal(next.bars[0].buttons[0].double,'next');
+  assert.equal(next.bars[0].buttons[0].ledOn,'soft-yellow');
+  assert.equal(next.pages[0].brightness,55);
+  assert.equal(next.pages[1].modules[0],'demo-light');
+  await assert.rejects(service.call('configure_panel',args),/changed/);
+  assert.equal(prompts,2);
+});
+
+test('rejects invalid chat input, unavailable devices and expired approval before any write',async t=>{
+  const {runtime,service,target}=fixture(t);
+  const {revision}=await service.call('get_panel',target);
+  const call=change=>service.call('configure_panel',{panelId:target.panelId,revision,mode:'place',changes:[change]});
+  await assert.rejects(call({op:'setting',key:'__proto__',value:true}),/Unknown/);
+  await assert.rejects(call({op:'panel',pinSettings:{}}),/Invalid/);
+  await assert.rejects(call({op:'button',bar:1,side:'left',pageId:'home',click:'toggle|lost|onoff'}),/supported/);
+  await assert.rejects(call({op:'module',bar:8,pageId:'home',moduleId:'pages'}),/Unknown/);
+  service.controls.confirm=async()=>{runtime.data.state.panels[0].name='Changed';return true;};
+  await assert.rejects(call({op:'panel',name:'Overwrite'}));
+  assert.equal(runtime.data.state.panels[0].name,'Changed');
+});
+
+test('chat places only an approved draft and reports status through the owning controller',async t=>{
+  const {service,target,runtime}=fixture(t);
+  const {revision}=await service.call('get_panel',target);
+  const screen=await service.call('get_screen',target);
+  const draft=await service.call('edit_screen_draft',{...target,revision:screen.revision,changes:[{op:'update',index:2,text:'Test'}]});
+  const args={panelId:target.panelId,revision,mode:'place',changes:[],draftId:draft.draftId,draftRevision:draft.revision};
+  service.controls.confirm=async()=>false;
+  assert.equal((await service.call('configure_panel',args)).cancelled,true);
+  assert.equal(runtime.placement.jobs.size,0);
+  service.controls.confirm=async()=>true;
+  const {operationId,saved}=await service.call('configure_panel',args);
+  assert.equal(saved,true);
+  assert.equal((await service.call('placement_status',{operationId})).status,'succeeded');
+  assert.equal(service.preview(draft.draftId),null);
+});
+
+test('one endpoint survives restart with a fresh token and refuses unauthenticated or browser calls',async t=>{
+  const {startLocalMcp}=require('../src/mcp-local.cjs');
+  const {dir,service}=fixture(t);
+  const first=await startLocalMcp(dir,service);
+  const old=JSON.parse(fs.readFileSync(first.endpoint));
+  first.close();
+  const next=await startLocalMcp(dir,service);
+  t.after(()=>next.close());
+  assert.equal(first.endpoint,next.endpoint);
+  const {port,token}=JSON.parse(fs.readFileSync(next.endpoint));
+  assert.notEqual(old.token,token);
+  const request=headers=>fetch('http://127.0.0.1:'+port+'/call',{method:'POST',headers,body:JSON.stringify({name:'list_panels',args:{}})});
+  assert.equal((await request({})).status,403);
+  assert.equal((await request({Authorization:'Bearer '+old.token})).status,403);
+  const headers={Authorization:'Bearer '+token};
+  assert.equal((await request({...headers,Origin:'https://example.org'})).status,403);
+  assert.equal((await (await request(headers)).json()).value.panels.length,1);
+});
+
+test('Homey save and placement use successive revisions and preserve the saved result after a lost response',async t=>{
+  const {runtime,service,target}=fixture(t);
+  const remote=runtime.bootstrap();
+  remote.catalog.devices=[{id:'dev',name:'Lamp',capabilities:[
+    {id:'onoff',type:'boolean',setable:true,getable:true,value:false},
+    {id:'dim',type:'number',setable:true,getable:true,value:0.2}]}];
+  runtime.data.homeyConnection={url:'http://test-controller'};
+  const writes=[];
+  runtime.homey.call=async(method,route,body)=>{
+    if(method==='GET')return structuredClone(remote);
+    writes.push({route,body});
+    if(route==='/studio/state')return {syncRevision:'saved'};
+    throw Error('Disconnected');
+  };
+  service.controls.confirm=async()=>true;
+  const {items}=await service.call('find_actions',{query:'Lamp'});
+  assert.ok(items[0].actions.includes('toggle|dev|onoff'));
+  const {revision}=await service.call('get_panel',target);
+  const result=await service.call('configure_panel',{panelId:target.panelId,revision,mode:'place',changes:[
+    {op:'button',pageId:'home',side:'left',bar:1,click:'toggle|dev|onoff',longpress:'set|dev|dim|30',layout:3,topLabel:'Lamp'},
+    {op:'button',pageId:'home',side:'right',bar:1,source:'dev|dim',decimals:0,unit:'%'},
+  ]});
+  assert.equal(result.saved,true);
+  assert.equal(result.status,'unconfirmed');
+  assert.deepEqual(writes.map(w=>[w.route,w.body.expectedRevision]),[['/studio/state',remote.syncRevision],['/studio/deploy/start','saved']]);
+  assert.equal(writes[1].body.operationId,result.operationId);
+});

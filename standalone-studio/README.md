@@ -26,6 +26,18 @@ When Desktop cannot verify which installation manages a panel, check the named c
 
 Desktop checks the saved interface at startup and every 15 seconds. If the address disappears, saved designs remain available. Restore the original address or use **Reconnect** on each affected panel with a fresh five-character code. A retry stays bound to its original listener. Desktop cannot change the address stored on an offline panel.
 
+## Claude Desktop and local MCP from 0.3.568
+
+**Nederlands** — Kies in de geïnstalleerde Studio-app **MCP → Claude Desktop koppelen…**. Installeer de extensie in Claude Desktop en laat Studio open. Vraag bijvoorbeeld “Welke knoppen staan op de eerste pagina van Panel 1?” Vraag daarna om een wijziging. Controleer woning, paneel en opdracht in Studio. Kies **Opslaan in Studio** of **Opslaan en op paneel plaatsen** als je akkoord bent. Annuleren bewaart het vorige ontwerp. Verwijder de extensie in Claude om te ontkoppelen.
+
+**English** — In the installed app choose **MCP → Connect Claude Desktop…**, install the extension in Claude Desktop and keep Studio open. Ask “Which buttons are on the first page of Panel 1?” Review the home, panel and requested edits in Studio before confirming **Save in Studio** or **Save and place on panel**. Cancel to leave the design unchanged. Remove the extension in Claude to disconnect.
+
+**Français** — Dans Studio, choisissez **MCP → Connecter Claude Desktop…**, installez l’extension dans Claude Desktop et gardez Studio ouvert. Demandez « Quels boutons figurent sur la première page du panneau 1 ? ». Vérifiez le logement, le panneau et les modifications avant de confirmer l’enregistrement ou l’envoi au panneau. Annulez pour conserver le projet actuel. Supprimez l’extension dans Claude pour vous déconnecter.
+
+The extension runs locally and can read names, designs and sources in the active installation. Data returned to chat may be processed by the AI provider. The same tools work with the copied stdio configuration. Recopy older configurations that reference an installations subdirectory once. The endpoint now stays at the Desktop user-data root across home changes and receives a new token per launch. No token ships in the extension. Packaging requires Python 3 for the standard-library ZIP writer.
+
+Use list_homes and select_home to change the active editor with local confirmation. Use get_panel with a page ID for details, find_actions for writable targets and find_sources for measurements. configure_panel accepts ordered changes and optionally one screen draft. Use check for validation only. A save is tied to the installation and controller revision. Studio uses the existing device and screen models and checks unsaved work before confirmation. Saving and placing are separate controller operations. Check placement_status after a request, including an unconfirmed response. A failed transfer can leave a saved design. Read it again before retrying. Demo placement compiles locally. Secrets, pairing, firmware, raw MQTT messages and arbitrary controller calls are outside the chat interface. No new firmware is required.
+
 ## Homes and installations in Desktop
 
 Choose a home in the dropdown above **Panels**. Open the gear beside the dropdown to rename the selected home. Choose **+ Add a new home** at the bottom left to create a separate home. The trash icon beside the home name removes the selected home after confirmation. Use **+** beside Connections to add an installation. Use a unique name such as Upstairs for each additional installation of a platform. The first Homey, Home Assistant and Bridge use the home's original Desktop profile. Each extra Homey, Home Assistant or Hue Bridge has an independent connection, credentials, drafts, local designs and panel registrations. Choosing a second installation never replaces the first. On the first visit, an untouched extra installation can be cancelled in this menu.
@@ -217,8 +229,7 @@ The Electron main process handles local writes, controller authorisation, USB
 and firmware. The sandboxed editor uses the preload bridge and the main
 process accepts IPC only from the main frame of the Studio window at the
 bundled editor file. It compares the decoded file path so equivalent Windows
-URL escaping for short user-directory names works. Local MCP accepts concepts on
-loopback and adoption goes through Studio. Treat designs, controller and broker
+URL escaping for short user-directory names works. Local MCP listens on authenticated loopback. Studio confirms chat saves and placement in a native dialog. Treat designs, controller and broker
 credentials, configuration exports and USB snapshots as sensitive. The Home
 Assistant token uses platform secure storage. [Desktop profile credentials](src/profile-credentials.cjs)
 uses Electron safeStorage to protect the key for authenticated encryption of

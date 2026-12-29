@@ -2,6 +2,12 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Install Claude Desktop and open the extension from the installed Studio app.": {"nl": "Installeer Claude Desktop en open de extensie vanuit de geïnstalleerde Studio-app.", "de": "Claude Desktop installieren und die Erweiterung in der installierten Studio-App öffnen.", "es": "Instala Claude Desktop y abre la extensión desde la aplicación Studio instalada.", "fr": "Installez Claude Desktop et ouvrez l’extension depuis l’application Studio installée."},
+  "Screen draft": {"nl": "Schermconcept", "de": "Bildschirmentwurf", "es": "Borrador de pantalla", "fr": "Brouillon d’écran"},
+  "Save in Studio": {"nl": "Opslaan in Studio", "de": "In Studio speichern", "es": "Guardar en Studio", "fr": "Enregistrer dans Studio"},
+  "Save and place on panel": {"nl": "Opslaan en op paneel plaatsen", "de": "Speichern und auf Panel übertragen", "es": "Guardar y enviar al panel", "fr": "Enregistrer et envoyer au panneau"},
+  "Switch installation": {"nl": "Wisselen van installatie", "de": "Installation wechseln", "es": "Cambiar instalación", "fr": "Changer d’installation"},
+  "Connect Claude Desktop…": {"nl": "Claude Desktop koppelen…", "de": "Claude Desktop verbinden…", "es": "Conectar Claude Desktop…", "fr": "Connecter Claude Desktop…"},
   "Disconnecting…": {"nl":"Bezig met ontkoppelen…","de":"Verbindung wird getrennt…","es":"Desconectando…","fr":"Déconnexion en cours…"},
   "Disconnect Homey": {"nl":"Homey ontkoppelen","de":"Homey trennen","es":"Desconectar Homey","fr":"Déconnecter Homey"},
   "Other homes": {"nl":"Andere woningen","de":"Andere Wohnungen","es":"Otras viviendas","fr":"Autres logements"},

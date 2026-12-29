@@ -23,6 +23,9 @@ async function verifyPackage(context){
   : context.appOutDir;
  const {listPackage,uncache}=await import('@electron/asar');
  const expected=context.electronPlatformName==='darwin'?'Resources/app.asar':'resources/app.asar';
+ // Keep the extension outside ASAR so the operating system can launch Claude's installer.
+ require('node:child_process').execFileSync(process.platform==='win32'?'python':'python3',
+  [path.join(__dirname,'claude-extension.py'),path.join(root,path.dirname(expected),'ButtonPlus-Studio.mcpb')]);
  const firmware=[];
  let checked=false;
  for(const entry of fs.readdirSync(root,{recursive:true,withFileTypes:true})){

@@ -210,7 +210,7 @@ else {
         pendingEditor=intent||{action:'overview'};
         homeAssistantUsbSetup=installedHomeAssistantOrigin=pendingUsbSetup=undefined;
         usb=new UsbInstaller(runtime.directory,{vendorRelease:id=>vendorFirmware.get(id)});
-        mcp?.close();mcp=designs=undefined;
+        designs=undefined;
         const opening=openEditor();
         changingHome=false;
         await opening;
@@ -475,6 +475,63 @@ else {
       try { return await designs?.adopt(draft); }
       finally { adoptingMcp=false; }
     });
+    /** Open the bundled, token-free extension in Claude's registered installer. */
+    async function installClaude(){
+      const file=path.join(process.resourcesPath,'ButtonPlus-Studio.mcpb');
+      if(!app.isPackaged||!fs.existsSync(file)||await shell.openPath(file))
+        dialog.showErrorBox('Claude Desktop',translate('Install Claude Desktop and open the extension from the installed Studio app.'));
+    }
+    /** Expose names and opaque IDs, keeping connection data inside the active runtime. */
+    function chatHomes(){
+      return {selected:homes.data.selected,homes:homes.data.homes.map(({id,name,profiles})=>({id,name,
+        installations:profiles.map(({id,type,names})=>({id,type,names}))}))};
+    }
+    /** Refuse to replace an editor with pending local changes. No chat input enters renderer code. */
+    async function checkChatEditor(){
+      if(changingHome||loadingEditor||activeWrites||sessions.busy||usbBusy||nativeUsb.isBusy()||closing||quitting||
+        !await editorView.webContents.executeJavaScript(`homeyReady && !editor && designRevision===lastSavedRevision &&
+          !configurationSaving && !publishingPanelId && !configurationEdits.size && !rearLightingDrafts.size &&
+          !document.querySelector('dialog[open]:not(#modal)') && (!document.querySelector('#modal[open]') || !!mcpPreviewId)`))
+        throw Error('Finish or save your pending changes in Studio first.');
+    }
+    /** The native application owns approval. A chat parameter can never stand in for consent. */
+    async function approveChat(title,detail){
+      await checkChatEditor();
+      window.show();
+      window.focus();
+      const answer=await dialog.showMessageBox(window,{type:'question',title:'Button+ Studio',message:translate(title),
+        detail,buttons:[translate('Cancel'),translate(title)],defaultId:0,cancelId:0,noLink:true});
+      if(answer.response!==1)return false;
+      await checkChatEditor();
+      return true;
+    }
+    /** Switch through the same revision-checked route as the home picker. */
+    async function selectChatHome({id,expected}){
+      if(id===homes.data.selected)return chatHomes();
+      const {home,profile}=homes.locate(id);
+      if(!await approveChat('Switch installation',home.name+' · '+profile.type))return {cancelled:true};
+      await changeHome({action:'select',id,expected});
+      return chatHomes();
+    }
+    /** Display the exact target and edits from the validated request. */
+    function confirmChat({mode,panel,changes,draft}){
+      const detail=[homes.locate().home.name+' · '+panel.name+' ('+panel.id+')',
+        ...(draft?[translate('Screen draft')+' · '+draft.pageName+' ('+draft.revision.slice(0,8)+')']:[]),
+        ...changes.map(change=>JSON.stringify(change))].join('\n');
+      return approveChat(mode==='place'?'Save and place on panel':'Save in Studio',detail);
+    }
+    /** Keep one listener across installations and serialize editor replacement with controller writes. */
+    async function callChat(name,args){
+      if(!designs||loadingEditor||changingHome||adoptingMcp||quitting||closing)throw Error('Studio is busy. Try again.');
+      const current=designs;
+      if(name==='select_home')return current.call(name,args);
+      adoptingMcp=true;
+      try{
+        const result=await current.call(name,args);
+        if(result.saved)editorView.webContents.reload();
+        return result;
+      }finally{adoptingMcp=false;}
+    }
     function copyMcpConfiguration() {
       if (!mcp) return dialog.showErrorBox('Button+ MCP',translate("The local connection is unavailable. See the Studio log."));
       const script=app.isPackaged ? path.join(process.resourcesPath,'app.asar.unpacked','src','mcp-client.cjs') : path.join(__dirname,'mcp-client.cjs');
@@ -488,6 +545,7 @@ else {
       {label:translate("Edit"),submenu:[{role:'undo',label:translate("Undo")},{role:'redo',label:translate("Redo")},{type:'separator'},{role:'cut',label:translate("Cut")},{role:'copy',label:translate("Copy")},{role:'paste',label:translate("Paste")},{role:'selectAll',label:translate("Select All")}]},
       {label:translate("View"),submenu:[{label:translate('Reload'),accelerator:'CmdOrCtrl+R',click:()=>{if(!changingHome&&!loadingEditor)editorView?.webContents.reload();}},{role:'resetZoom',label:translate("Actual Size")},{role:'zoomIn',label:translate("Zoom In")},{role:'zoomOut',label:translate("Zoom Out")},{role:'togglefullscreen',label:translate("Toggle Full Screen")}]},
       {label:'MCP',submenu:[
+        {label:translate('Connect Claude Desktop…'),click:installClaude},
         {label:translate("Open latest draft preview"),click:()=>showMcpPreview()},
         {label:translate("Copy local MCP configuration"),click:copyMcpConfiguration},
       ]}
@@ -546,8 +604,8 @@ else {
         if(!contents.isDestroyed())contents.focus();
       }
       try {
-        designs=new McpDesigns(runtime,showMcpPreview);
-        mcp=await startLocalMcp(runtime.directory,designs);
+        designs=new McpDesigns(runtime,showMcpPreview,{homes:chatHomes,select:selectChatHome,confirm:confirmChat});
+        mcp??=await startLocalMcp(directory,{call:callChat});
       } catch (error) { runtime.log('Local MCP: '+error.message);console.error('Local MCP:',error.message); }
     }
     await openEditor();
