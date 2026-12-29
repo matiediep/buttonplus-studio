@@ -300,7 +300,7 @@ function freeButtonEditorCanvas(module,side) {
   ${backgroundImage(background,'mini-screen-background')}</button>`:'';
  return `<div data-free-canvas class="free-button-preview free-button-canvas${indices.length>1?' multiple':''}">${backgroundControl}${freeDrawingOrder(objects).map(({object,index})=>
   `<div class="free-canvas-field${indices.includes(index)?' selected':''}" style="${esc(freeFieldStyle(object))}" data-free-field="${index}"
-    tabindex="0" aria-label="${esc(studioT(object.type==='artwork'&&object.preference==='mqtt'?'MQTT-afbeelding':freeFieldNames[object.type]))} ${index+1}">
+    tabindex="0" aria-label="${esc(studioT(object.type==='artwork'&&object.preference==='camera'?'Camera':object.type==='artwork'&&object.preference==='mqtt'?'MQTT-afbeelding':freeFieldNames[object.type]))} ${index+1}">
     <span class="free-field-content">${freeFieldContent(object)}</span>
     ${resizeHandlesHTML()}
    </div>`).join('')}${screenDragGuidesHTML()}</div>`;

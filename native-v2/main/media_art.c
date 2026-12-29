@@ -1,4 +1,5 @@
 #include "media_art.h"
+#include "camera_jpeg.h"
 #include "panel_design.h"
 #include "esp_heap_caps.h"
 #include <stdlib.h>
@@ -48,19 +49,20 @@ bool media_art_dirty(int64_t now) {
 void media_art_painted(void) {dirty=false;}
 
 // Resolve one bound writer from the active layout.
-static bool bound(unsigned slot,unsigned field,bool *dynamic) {
+static bool bound(unsigned slot,unsigned field,unsigned *format) {
     size_t n;
     const uint8_t *p=panel_design_record(DESIGN_MEDIA_ART,0,0,&n);
     for(;n>=ART_ENTRY;n-=ART_ENTRY,p+=ART_ENTRY)
-        if(p[2]==slot && p[3]==field) { *dynamic=(p[10]&ART_DYNAMIC)!=0; return true; }
+        if(p[2]==slot && p[3]==field) { *format=p[10]&(ART_DYNAMIC|ART_CAMERA); return true; }
     return false;
 }
 
 // Both transports validate the same active slot, generation, pixel format and dimensions.
 static const char *receive(const uint8_t *p,size_t n,int64_t now,uint8_t **body) {
     const char *invalid="422 Unprocessable Content";
-    bool dynamic=false;
-    if(n<ART_HEADER || !p[12] || p[12]>ART_SOURCES || !bound(p[12],p[13],&dynamic)) return invalid;
+    unsigned format=0;
+    if(n<ART_HEADER || !p[12] || p[12]>ART_SOURCES || !bound(p[12],p[13],&format)) return invalid;
+    const bool dynamic=format==ART_DYNAMIC;
     unsigned i=p[12]-1,w=art_u16(p+14),h=art_u16(p+16);
     unsigned offset=art_u16(p+18)+65536u*p[20];
     uint64_t generation;
@@ -74,6 +76,20 @@ static const char *receive(const uint8_t *p,size_t n,int64_t now,uint8_t **body)
         release(next);
         release(old);
         old->generation=generation;
+        dirty=true;
+        return NULL;
+    }
+    if(format==ART_CAMERA) {
+        if(!body || !w || !h)return invalid;
+        uint8_t *pixels=camera_jpeg_decode(p+ART_HEADER,n,&w,&h);
+        if(!pixels)return invalid;
+        if(generation==old->generation) {
+            bool same=old->pixels && w==old->width && h==old->height && !memcmp(old->pixels,pixels,2*w*h);
+            free(pixels);
+            return same?NULL:invalid;
+        }
+        release(old);
+        *old=(raster){pixels,w,h,generation,now+5000000,false};
         dirty=true;
         return NULL;
     }

@@ -19,6 +19,14 @@ void *heap_caps_malloc(size_t size,unsigned caps) {
 }
 // Count only releases of allocated blocks.
 static void dispose(void *p){if(p){assert(blocks);blocks--;free(p);}}
+// Exercise the receiver independently of the chip ROM.
+uint8_t *camera_jpeg_decode(const uint8_t *bytes,size_t size,unsigned *w,unsigned *h) {
+    if(size!=4 || bytes[0]!=255 || *w!=640 || *h!=360)return NULL;
+    *w=320;*h=180;
+    uint8_t *out=heap_caps_malloc(320*180*2,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+    if(out)memset(out,bytes[1],320*180*2);
+    return out;
+}
 #define free dispose
 #include "../main/media_art.c"
 #undef free
@@ -121,5 +129,21 @@ int main(void){
         assert(current[0].pixels[0]==0&&blocks==2);
         dispose(retry);media_art_reset();assert(!blocks);
     }
+    layout[10]=ART_CAMERA;
+    assert(!media_art_valid(layout,sizeof layout,1));
+    layout[ART_ENTRY+10]=ART_CAMERA|1;
+    assert(media_art_valid(layout,sizeof layout,1));
+    uint8_t jpeg[ART_HEADER+4]={[4]=3,[12]=1,[13]=1,[14]=128,[15]=2,[16]=104,[17]=1,[21]=255};
+    uint8_t *wire=jpeg;
+    assert(media_art_receive(jpeg,sizeof jpeg,0));
+    assert(!media_art_install(&wire,sizeof jpeg,1));
+    assert(wire==jpeg && blocks==1 && current[0].height==180);
+    assert(!media_art_install(&wire,sizeof jpeg,2));
+    jpeg[22]=42;
+    assert(media_art_install(&wire,sizeof jpeg,3));
+    jpeg[4]=4;fail=true;
+    assert(media_art_install(&wire,sizeof jpeg,4));fail=false;
+    assert(current[0].generation==3 && !current[0].pixels[0]);
+    media_art_dirty(5000002);assert(!blocks);
     puts("1000 replacements, 2 peak allocations, 0 outstanding");
 }

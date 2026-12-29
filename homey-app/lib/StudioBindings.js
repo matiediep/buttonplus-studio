@@ -141,7 +141,12 @@ class StudioBindings {
     this.artworkTimer=setTimeout(()=>{
       this.syncArtwork();
       if(this.artworkPage!==page)return;
-      this.artwork=require('./MediaArtwork').observe({token:native.token,values},require('./StudioArtworkPlayer')(app),this.artworkSender());
+      const design={token:native.token,values};
+      const players=values.filter(row=>row.mediaArt.preference!=='camera');
+      const media=players.length?require('./MediaArtwork').observe({...design,values:players},require('./StudioArtworkPlayer')(app),this.artworkSender()):null;
+      const cameras=players.length===values.length?null:require('./StudioCamera').observe(app,design,
+        require('./MediaArtwork').sender(()=>app.runtime.panelHttp(),panel.nativeId,()=>panel.firmwareVersion||panel.getSetting?.('firmware')));
+      this.artwork={destroy(){media?.destroy();cameras?.destroy();}};
     },350);
     this.artworkTimer.unref?.();
   }

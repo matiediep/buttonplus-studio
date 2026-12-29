@@ -91,7 +91,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
   const rgb=actions.slice(actions.indexOf('function mainButtonRgbAvailable()'),actions.indexOf('function mainButtonFields()'));
   const item={id:'one',elements:[{type:'text',text:'hello'}]};
   const context=vm.createContext({
-   editor:{kind:'screens',item,inlineKey:true,inlineScreen:true}, selected:-1, view:'config', sharedPanelEditor:null, state:{panels:[]},
+   catalog:{homey:true},editor:{kind:'screens',item,inlineKey:true,inlineScreen:true}, selected:-1, view:'config', sharedPanelEditor:null, state:{panels:[]},
    studioT:x=>x, esc:x=>x, screenHTML:()=>'<div>preview</div>',
    document:{addEventListener(){}},
    ScreenObjects:require(path.resolve(__dirname,'../..',root,'screen-objects')),
@@ -100,6 +100,7 @@ for(const root of ['homey-app/settings','standalone-studio/vendor/studio/setting
    iconDisplayName:icon=>icon.name,iconImage:()=>'',hiddenScreenElementsHTML:()=>'', screenBackgroundProperties:()=>'', mainButtonFields:()=>'', elementProps:()=>'',
   });
   vm.runInContext(read('artwork-ui.js')+rgb+snippet,context);
+  assert.match(context.screenObjectToolbar(item),/data-value="camera"/);
   assert.match(context.screenObjectToolbar(item),/MQTT-afbeelding[\s\S]*Streammedia-afbeelding/);
   assert.doesNotMatch(source,/data-action="media-images"/);
   const preview=()=>context.screenObjectToolbar(item)+context.screenMultiSelectButton()+context.screenLayerControls()+context.mainScreenTrashButton(), fields=()=>context.screenEditorFields(item);
