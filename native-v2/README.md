@@ -1,9 +1,40 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.398**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.398. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.399**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.399. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
+
+## H.264 lab build in 0.3.399
+
+The standard build retains JPEG. To reproduce the isolated H.264 experiment,
+use a clean build directory, set CONFIG_ESP_MAIN_TASK_STACK_SIZE to 20480 in
+the Studio SDK configuration and export BUTTONPLUS_OPENH264 pointing to a
+clean [Cisco OpenH264 v2.7.0](https://github.com/cisco/openh264/tree/v2.7.0)
+checkout. Run `bash tests/check-camera-h264.sh` here on macOS and use the normal
+signed Studio build. The optional CMake adapter compiles the software decoder
+only, using single-threaded ESP-IDF and PSRAM adaptations informed by the
+[ESP32 port](https://github.com/jonasborn/openh264-esp32). Retain the
+[OpenH264 notice](main/third_party/openh264-LICENSE.txt) with any test binary.
+
+The paired test sender uses the camera slot and the same 21-byte artwork header
+as JPEG. One bulk payload contains ASCII H264 and one Annex B access unit up to
+65536 bytes. Supply progressive Main or Baseline up to 640 × 360, one slice,
+SPS/PPS/IDR first and dependent slices in order. Never skip references. Start
+a new chain with an IDR after a failure. Only one slot can own reference
+pictures. Slot expiry, clear and design replacement release them. The diagnostic
+receipt adds applyMs for queueing, decoding and conversion before LCD paint.
+No extra listener, persistent pictures, camera credentials or Studio settings.
+Homey, Desktop and Home Assistant continue sending JPEG. This is an opt-in
+firmware experiment only. Do not mix JPEG and H.264 on a slot or enable for
+production. The synchronous decoder stalls the supervisor, and there is too
+little PSRAM headroom for concurrent uploads or layout changes.
+
+On one ESP32-S3 (160 MHz, 40 MHz PSRAM) a Mac relayed compressed Homey WebRTC
+units. A 30-frame sequence needed 8.50 s summed round trips. Selecting the
+latest IDR on the active page gave 12 successful uploads in 14.08 s. Only
+about 0.30 MB of PSRAM remained during sequential decoding. This measures
+panel acceptance and raster generation, not optical LCD refresh.
 
 ## Camera JPEG in 0.3.398
 

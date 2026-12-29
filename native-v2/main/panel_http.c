@@ -556,9 +556,16 @@ static esp_err_t receive_bulk(httpd_req_t *req) {
         atomic_store(&pending_bulk, &job);
         xSemaphoreTake(job.done, portMAX_DELAY);
         vSemaphoreDelete(job.done);
+#ifdef BUTTONPLUS_H264
+        // Measure supervisor wait, decode and conversion separately from ingress.
+        char receipt[144];
+        snprintf(receipt, sizeof(receipt), "{\"bytes\":%u,\"receiveMs\":%u,\"applyMs\":%u,\"challenge\":\"%s\"}",
+            (unsigned)size, elapsed, (unsigned)((esp_timer_get_time()-started)/1000)-elapsed, next);
+#else
         char receipt[100];
         snprintf(receipt, sizeof(receipt), "{\"bytes\":%u,\"receiveMs\":%u,\"challenge\":\"%s\"}",
             (unsigned)size, elapsed, next);
+#endif
         if (delegated && !job.error) panel_http_firmware_staged();
         result = job.error ? bulk_error(req, job.error) : reply(req, "202 Accepted", receipt);
     }
