@@ -33,13 +33,36 @@ for(const name of ['studioT','valueSourceEditor','panelSettingsView','showPanelP
  const desktop=globalThis[name];const homey=controllerEditor[name];
  globalThis[name]=function(...args){return (isHomeyController()?homey:desktop)(...args);};
 }
+/** Offer the local Claude installer alongside the other connections in both sidebar layouts. */
+function desktopClaudeShortcut(sidebar){
+ const nav=(compactSettings()&&document.querySelector('.controller-connection-cards'))||sidebar.querySelector('.controller-shortcuts');
+ if(!nav||nav.querySelector('[data-desktop-install]'))return;
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='nav controller-shortcut';
+ button.setAttribute('data-desktop-install','');
+ button.setAttribute('aria-label',studioT('Connect Claude Desktop…'));
+ button.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Z M7 9h10 M7 13h6"/></svg>
+  <strong>Claude Desktop</strong><small>${esc(studioT('Connect'))}</small>`;
+ button.onclick=async()=>{
+  button.disabled=true;
+  try{await window.desktopStudio.request('POST','/desktop/claude/install');}
+  catch(error){toast(studioError(error.message));}
+  finally{button.disabled=false;}
+ };
+ nav.append(button);
+}
 const independentRender=render;
 /** Keep the existing version and update shortcut when only the preview refreshes. */
 render=function(){
  buttonActionModes.splice(0,buttonActionModes.length,...(isHomeyController()?controllerEditor.buttonActionModes:standaloneModes));
  if(isHomeyController())controllerEditor.render();else independentRender();
  const sidebar=document.querySelector('.sidebar');
- if(sidebar&&hasDesktopConnections())desktopHueShortcut(sidebar);
+ if(sidebar&&hasDesktopConnections()){
+  desktopHueShortcut(sidebar);
+  desktopClaudeShortcut(sidebar);
+ }
  if(typeof DesktopHomesUI!=='undefined')DesktopHomesUI.decorate();
 
  if(sidebar&&desktopAppVersion&&!sidebar.querySelector('.desktop-sidebar-version')){

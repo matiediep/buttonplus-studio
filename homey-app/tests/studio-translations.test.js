@@ -39,7 +39,7 @@ function checkText(source, translation, language) {
 // Product names, credits, data formats and examples shown verbatim across languages.
 const fixedLabels = new Set([
   'Big-endian', 'Little-endian', 'PNG / JPG', 'Firmware', 'MQTT', 'WIZnet W5500', 'Sonos',
-  'Button+', 'Studio', 'Philips Hue', 'DWD Open Data', 'Homey App Store', 'Open-Meteo · Buienradar GPS',
+  'Button+', 'Studio', 'Philips Hue', 'Claude Desktop', 'DWD Open Data', 'Homey App Store', 'Open-Meteo · Buienradar GPS',
   'home/weather/image', 'studio/demo/lamp/set', 'studio/demo/lamp/state', 'studio/demo/temperature',
   'time.cloudflare.com', 'buttonplus-studio://…', 'info@tielemanbeheer.nl',
   'Alex', 'Arnoud Ringoir', 'Jasper', 'Mathijs Tieleman', 'Raimond Kollman', 'Remy', 'Timo',

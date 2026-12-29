@@ -303,3 +303,25 @@ test('Homey disconnect is available only in the linked Desktop dialog and switch
  assert.deepEqual(actions,['POST /desktop/homey/disconnect','local']);
  assert.equal(context.view,'panels');
 });
+
+test('Claude opens the same bundled installer once from the sidebar and compact settings',async()=>{
+ const {context}=connectionDialog();
+ const requests=[];
+ context.window={desktopStudio:{request:async(...args)=>requests.push(args)}};
+ for(const compact of [false,true]){
+  const buttons=[];
+  const nav={querySelector:selector=>selector==='[data-desktop-install]'&&buttons[0],append:button=>buttons.push(button)};
+  context.compactSettings=()=>compact;
+  context.document.querySelector=selector=>selector==='.controller-connection-cards'&&compact?nav:null;
+  context.document.createElement=()=>({setAttribute(key,value){this[key]=value;}});
+  const sidebar={querySelector:selector=>selector==='.controller-shortcuts'&&!compact?nav:null};
+  context.desktopClaudeShortcut(sidebar);
+  context.desktopClaudeShortcut(sidebar);
+  assert.equal(buttons.length,1);
+  assert.match(buttons[0].innerHTML,/Claude Desktop/);
+  assert.equal(buttons[0]['aria-label'],'Connect Claude Desktop…');
+  await buttons[0].onclick();
+  assert.equal(buttons[0].disabled,false);
+ }
+ assert.deepEqual(requests,[['POST','/desktop/claude/install'],['POST','/desktop/claude/install']]);
+});

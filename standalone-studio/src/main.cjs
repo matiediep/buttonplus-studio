@@ -229,6 +229,8 @@ else {
         if(!target)throw new Error('Location settings unavailable.');
         return shell.openExternal(target);
       }
+      // The private Desktop shortcut opens only the bundled extension, just like the native menu.
+      if(method==='POST'&&route==='/desktop/claude/install')return installClaude();
       if(route==='/desktop/homes'){
         if(method==='POST')return changeHome(body);
         const result=homes.overview(sessions.sessions);

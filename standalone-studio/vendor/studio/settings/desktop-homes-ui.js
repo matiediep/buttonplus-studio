@@ -471,6 +471,7 @@ const DesktopHomesUI=(()=>{
     }
    }
    for(const shortcut of document.querySelectorAll('.controller-shortcut')){
+    if(shortcut.hasAttribute('data-desktop-install'))continue; // Local to Desktop, independent of home or bridge.
     const type=shortcut.dataset.value||'hue';
     const own=active().services.find(s=>s.type===type);
     const matches=data.profiles.filter(p=>p.services.some(s=>s.type===type));
