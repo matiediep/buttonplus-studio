@@ -808,7 +808,7 @@ async function loadInfoGuide(guide){
   }
   else {
    const files=[];
-   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=car-cycle').then(()=>{
+   if(!globalThis.StudioDocumentation)files.push(loadStudioAsset('documentation.js?v=subpages').then(()=>{
     if(globalThis.StudioDocumentation&&infoLanguage)globalThis.StudioDocumentation.language=infoLanguage;
    }));
    if(guide==='developer')files.push(loadStudioAsset('developer-documentation.js?v=car-cycle'));
