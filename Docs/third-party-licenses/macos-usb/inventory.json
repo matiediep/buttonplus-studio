@@ -1,5 +1,5 @@
 {
-  "workerSha256": "b491fd2fa62e7b4298776ab96b88fb43f52727bfbeb15a0e2cb50949181106d8",
+  "workerSha256": "273763b3963953629e868cee87391330c88c66ba9f1ea6aa26263eac52dd36b5",
   "components": [
     {
       "name": "click 8.5.1",
@@ -30,7 +30,7 @@
       ]
     },
     {
-      "name": "markdown-it-py 4.3.0",
+      "name": "markdown-it-py 4.4.0",
       "license": "See notice",
       "files": [
         "markdown-it-py-LICENSE",
@@ -45,7 +45,7 @@
       ]
     },
     {
-      "name": "Pygments 2.21.0",
+      "name": "Pygments 2.21.1",
       "license": "BSD-2-Clause",
       "files": [
         "Pygments-AUTHORS",

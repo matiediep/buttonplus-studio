@@ -36,8 +36,8 @@
       "sha256": "87cc5225657524ec6361354be928adfd56bcf2a3dcc646c40f8f094c39c07db4"
     },
     {
-      "name": "markdown_it_py-4.3.0-py3-none-any.whl",
-      "sha256": "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa"
+      "name": "markdown_it_py-4.4.0-py3-none-any.whl",
+      "sha256": "54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad"
     },
     {
       "name": "mdurl-0.1.2-py3-none-any.whl",
@@ -48,8 +48,8 @@
       "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"
     },
     {
-      "name": "pygments-2.21.0-py3-none-any.whl",
-      "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
+      "name": "pygments-2.21.1-py3-none-any.whl",
+      "sha256": "25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6"
     },
     {
       "name": "pyserial-3.5-py2.py3-none-any.whl",

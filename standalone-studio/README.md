@@ -474,7 +474,7 @@ Button+ Studio wacht bij afsluiten op het volledig beëindigen van de esptool-wo
 
 ## 0.3.11 — rechtstreekse native USB
 
-Lezen en schrijven verlopen via de officiële Espressif esptool 5.6.0-engine als lokaal hulpproces. De app bevat de Python-runtime, pyserial en ESP32-S3 RAM-stub; een aparte installatie is niet nodig. De renderer ontvangt alleen voortgang en bedient de sessie via IPC. WebSerial, de paneelwebserver en werkende paneelfirmware zijn niet nodig. De huidige native engine is gebouwd voor macOS arm64; een nieuwe Windows-release vereist een overeenkomstig Windows-workerbestand.
+Lezen en schrijven verlopen via de officiële Espressif esptool 5.7.0-engine als lokaal hulpproces. De app bevat de Python-runtime, pyserial en ESP32-S3 RAM-stub; een aparte installatie is niet nodig. De renderer ontvangt alleen voortgang en bedient de sessie via IPC. WebSerial, de paneelwebserver en werkende paneelfirmware zijn niet nodig. De huidige native engine is gebouwd voor macOS arm64; een nieuwe Windows-release vereist een overeenkomstig Windows-workerbestand.
 
 De volledige 16 MiB flash, MAC-adres, chip- en beveiligingsinformatie worden via USB/ROM gelezen, ook als de geïnstalleerde firmware niet werkt. Wifi, een paneelwebserver, MQTT en Homey zijn geen vereisten. De bestaande controles vóór schrijven en de controle van geschreven en beschermde regio’s blijven verplicht. Er wordt pas geschreven na de afzonderlijke bevestiging.
 

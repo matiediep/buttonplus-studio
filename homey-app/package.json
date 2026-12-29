@@ -15,7 +15,7 @@
     "@photostructure/heap-trim": "1.0.0",
     "@resvg/resvg-js": "2.6.2",
     "@resvg/resvg-wasm": "2.6.2",
-    "@rgrove/parse-xml": "5.2.0",
+    "@rgrove/parse-xml": "5.2.1",
     "homey-api": "3.21.3",
     "image-size": "2.4.0",
     "mqtt": "5.18.1",
