@@ -1,17 +1,27 @@
 # Button+ Studio panel firmware
 
 Custom ESP-IDF firmware for the Button+ ESP32-S3 panel. The default Studio build in
-`build.sh` is **0.3.399**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.399. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
+`build.sh` is **0.3.400**. Signed transition build 0.3.280 upgrades panels still using the 2 MiB slots on versions such as 0.3.253. The owning Studio controller confirms the trial boot, runs the existing authenticated layout migration and then installs 0.3.400. See the [firmware release checks](../Docs/git-workflow.md#flashmigratie-bij-de-komende-tien-firmware-upgrades). The historical `README.txt` records earlier
 hardware and memory experiments; its old version heading is not the current
 release version.
 
-## H.264 lab build in 0.3.399
+## Studio clock verification in 0.3.400
+
+A cached SDK configuration overrides project defaults. Studio configuration
+now fails if the resolved CPU and octal PSRAM clocks differ from 240 and
+80 MHz. Preserve any custom settings before moving sdkconfig.studio-local
+and build-studio aside and regenerating them. Run
+`bash tests/check-studio-clocks.sh` with CMake on PATH. The V2 screen bus
+already uses the highest tested 40 MHz setting. V1 timing stays at 10 MHz.
+Verify the running values with Studio hardware diagnostics after installation.
+
+## H.264 lab build from 0.3.399
 
 The standard build retains JPEG. To reproduce the isolated H.264 experiment,
-use a clean build directory, set CONFIG_ESP_MAIN_TASK_STACK_SIZE to 20480 in
-the Studio SDK configuration and export BUTTONPLUS_OPENH264 pointing to a
+use a clean build directory and export BUTTONPLUS_OPENH264 pointing to a
 clean [Cisco OpenH264 v2.7.0](https://github.com/cisco/openh264/tree/v2.7.0)
-checkout. Run `bash tests/check-camera-h264.sh` here on macOS and use the normal
+checkout. From 0.3.400 the optional Studio profile loads sdkconfig.h264
+for a 20480-byte supervisor stack. Run `bash tests/check-camera-h264.sh` here on macOS and use the normal
 signed Studio build. The optional CMake adapter compiles the software decoder
 only, using single-threaded ESP-IDF and PSRAM adaptations informed by the
 [ESP32 port](https://github.com/jonasborn/openh264-esp32). Retain the
@@ -35,6 +45,15 @@ units. A 30-frame sequence needed 8.50 s summed round trips. Selecting the
 latest IDR on the active page gave 12 successful uploads in 14.08 s. Only
 about 0.30 MB of PSRAM remained during sequential decoding. This measures
 panel acceptance and raster generation, not optical LCD refresh.
+
+The same panel running 0.3.400 reported 240 MHz CPU, 80 MHz PSRAM and
+40 MHz display SPI. Thirty consecutive units took 6.26 s in summed round
+trips. On a visible page, latest IDR only delivered 13 units in 14.24 s
+(two HTTP 409 rejections). Restarting on each new IDR and decoding
+consecutive slices in the time left delivered 15 IDRs and five dependent
+pictures in 15.29 s. Five normal snapshot uploads also occurred across
+the live trial. These timings include controller contention and different
+camera content. The sequential test left about 0.30 MB free in PSRAM.
 
 ## Camera JPEG in 0.3.398
 
