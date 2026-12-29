@@ -1,5 +1,16 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Meerdere hoofdschermen": ["Multiple main displays", "Plusieurs écrans principaux", "Mehrere Hauptbildschirme", "Varias pantallas principales"],
+  "Meerdere hoofdschermen op deze pagina": ["Multiple main displays on this page", "Plusieurs écrans principaux sur cette page", "Mehrere Hauptbildschirme auf dieser Seite", "Varias pantallas principales en esta página"],
+  "Blader met de linker- en rechterknop naast het hoofdscherm. Dit vervangt 1× indrukken zolang deze optie aanstaat.": ["Use the left and right side buttons to browse. This overrides their single-press actions while enabled.", "Utilisez les boutons gauche et droit pour défiler. Cette option remplace leurs actions à simple pression.", "Mit den Seitentasten links und rechts blättern. Dies ersetzt den einfachen Tastendruck, solange die Option aktiv ist.", "Usa los botones izquierdo y derecho para cambiar de pantalla. Esta opción sustituye la pulsación simple mientras esté activa."],
+  "Hoofdscherm toevoegen": ["Add main display", "Ajouter un écran principal", "Hauptbildschirm hinzufügen", "Añadir pantalla principal"],
+  "Hoofdscherm verwijderen": ["Remove main display", "Supprimer un écran principal", "Hauptbildschirm entfernen", "Eliminar pantalla principal"],
+  "Hoofdscherm ⟦0⟧ van deze pagina verwijderen?": ["Remove main display ⟦0⟧ from this page?", "Retirer l’écran principal ⟦0⟧ de cette page ?", "Hauptbildschirm ⟦0⟧ von dieser Seite entfernen?", "¿Eliminar la pantalla principal ⟦0⟧ de esta página?"],
+  "Vorig hoofdscherm": ["Previous main display", "Écran principal précédent", "Vorheriger Hauptbildschirm", "Pantalla principal anterior"],
+  "Volgend hoofdscherm": ["Next main display", "Écran principal suivant", "Nächster Hauptbildschirm", "Pantalla principal siguiente"],
+  "Controleer de hoofdschermen van deze pagina.": ["Check the main displays on this page.", "Vérifiez les écrans principaux de cette page.", "Prüfen Sie die Hauptbildschirme dieser Seite.", "Revisa las pantallas principales de esta página."],
+  "Sluit een hoofdscherm aan.": ["Connect a main display.", "Branchez un écran principal.", "Schließen Sie einen Hauptbildschirm an.", "Conecta una pantalla principal."],
+  "Meerdere hoofdschermen vereisen paneelfirmware 0.3.404 of nieuwer.": ["Multiple main displays require panel firmware 0.3.404 or later.", "Plusieurs écrans principaux nécessitent le micrologiciel 0.3.404 ou ultérieur.", "Mehrere Hauptbildschirme erfordern Panel-Firmware 0.3.404 oder neuer.", "Varias pantallas principales requieren firmware 0.3.404 o posterior."],
   "Vast": ["Fixed", "Fixe", "Fest", "Fijo"],
   "Helderheid per pagina": ["Page brightness", "Luminosité de la page", "Seitenhelligkeit", "Brillo de página"],
   "Een vaste waarde geldt voor het hoofdscherm en de knopschermen, ook bij automatisch dimmen.": ["A fixed level applies to the main and button displays even when automatic dimming is enabled.", "Une valeur fixe s’applique à l’écran principal et aux écrans des boutons, même avec la luminosité automatique.", "Ein fester Wert gilt auch bei automatischer Dimmung für Hauptdisplay und Tastendisplays.", "El valor fijo se aplica a la pantalla principal y a las de los botones incluso con el brillo automático."],

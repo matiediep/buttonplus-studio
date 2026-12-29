@@ -422,7 +422,7 @@ function panelPart(p,pg,index){
  const kind=slot<0?'screens':'modules';
  const template=DevicePages.resolve(state,pg.templateId);
  const layout=template?.kind==='switch'?template:slot<0&&pg.buttonSheetOf?DevicePages.buttonSheets(p,pg)[0]:pg;
- const id=slot<0?layout.screen:layout.modules?.[slot];
+ const id=slot<0?(index<0?selectedMainSheet(layout):layout.screen):layout.modules?.[slot];
  const design=kind==='screens'?screen(id):moduleBy(id);
  const title=panelPartTitle(index);
  return {kind,slot,button,id,design,title,template,side:index%2,index};
@@ -689,6 +689,87 @@ function setSheetAppearance(pg,key,value){
  (field?.closest('.palette-select')?.querySelector('[data-palette-open]')||field)?.focus();
 }
 
+// Editing a sheet changes neither the start screen nor the stored navigation history.
+const mainSheetSelection=new WeakMap();
+
+/** Resolve the active canvas, falling back to the base after removal or deactivation. */
+function selectedMainSheet(root){
+ const selected=mainSheetSelection.get(root);
+ return !root.mainSheetsPaused&&root.mainSheets?.includes(selected)?selected:root.screen;
+}
+
+/** Present the same list in settings and above the editable canvas. */
+function mainSheetControls(root,settings=false){
+ if(!root.mainSheets?.length||root.mainSheetsPaused)return '';
+ const ids=[root.screen,...root.mainSheets],index=ids.indexOf(selectedMainSheet(root));
+ const options=ids.map((id,i)=>actionOption(id,studioT('Hoofdscherm')+' '+(i+1)+' / '+ids.length,ids[index])).join('');
+ const remove=index>0?studioTrashButton(1,'data-action="compose-remove-main-sheet"',studioT('Hoofdscherm verwijderen')):'';
+ const order=settings&&index>0&&ids.length>2?panelCommand('main-earlier',studioT('Eerder'),'','small',index===1?'disabled':'')+
+  panelCommand('main-later',studioT('Later'),'','small',index===ids.length-1?'disabled':''):'';
+ return `<div class="sheet-controls main-sheet-controls"><span class="sheet-number">
+  <select data-main-sheet aria-label="${studioT('Hoofdscherm')}">${options}</select>${remove}</span>${order}
+  ${panelCommand('add-main-sheet','＋ '+studioT('Hoofdscherm toevoegen'),'','small')}</div>`;
+}
+
+/** Keep all inactive screens available when single presses are restored. */
+function changeMainSheets(p,root,command,id){
+ if(!p.pages.includes(root)||root.buttonSheetOf||DevicePages.pageKind(state,root)!=='fixed')return;
+ const ids=root.mainSheets||[],current=selectedMainSheet(root);
+ const index=ids.indexOf(current);
+ let next=current;
+ if(command==='enable'||command==='add-main-sheet'){
+  if(command==='enable'&&typeof DesignAdvice!=='undefined')DesignAdvice.adding('mainSheets');
+  if(!ids.length||command==='add-main-sheet'){
+   if(state.screens.length+(root.screen?1:2)>100)return toast(studioT('De ontwerpbibliotheek is vol.'));
+   const add=number=>{
+    const item={id:newStudioUuid(),name:root.name.slice(0,40)+' · '+number,elements:[]};
+    state.screens.push(item);
+    return item.id;
+   };
+   if(!root.screen)attachPanelPart({slot:-1},add(1));
+   next=add(ids.length+2);
+   root.mainSheets=[...ids,next];
+  }
+  delete root.mainSheetsPaused;
+ }else if(command==='disable'){
+  if(!ids.length)return;
+  root.mainSheetsPaused=true;
+  next=root.screen;
+ }else if(command==='select-main-sheet'){
+  if(![root.screen,...ids].includes(id))return;
+  next=id;
+ }else if(command==='remove-main-sheet'){
+  if(index<0)return;
+  return modal(studioT('Hoofdscherm verwijderen'),root.name,
+   '<p>'+esc(studioT('Hoofdscherm ⟦0⟧ van deze pagina verwijderen?',{0:index+2}))+'</p>',
+   `<button data-action="close" autofocus>${studioT('Annuleren')}</button>
+    <button class="danger" data-action="compose-confirm-main-sheet" data-value="${esc(current)}">${studioT('Verwijderen')}</button>`);
+ }else if(command==='confirm-main-sheet'){
+  if(index<0||id!==current)return;
+  closeModal();
+  root.mainSheets=ids.filter(key=>key!==id);
+  if(!root.mainSheets.length)delete root.mainSheets;
+  next=ids[index-1]||root.screen;
+  // Retain a screen still used by a saved action, another page or an earlier template.
+  if(!state.screenGroups?.some(group=>group.screenIds?.includes(id))&&
+     !state.panels.some(panel=>panel.pages.some(page=>page.screen===id||page.mainSheets?.includes(id)))&&
+     !state.pageTemplates?.some(item=>item.screen===id)&&
+     ![...state.modules,...state.screens.map(s=>s.mainButtons)].some(b=>ButtonFaces.screenActions(b).some(a=>a.target===id))){
+   state.screens=state.screens.filter(s=>s.id!==id);
+   for(const obj of state.globalElements||[])if(obj.hiddenOnScreens)DisplayModel.setHiddenOn(obj,id,false);
+  }
+ }else{
+  const target=index+(command==='main-earlier'?-1:1);
+  if(index<0||!ids[target])return;
+  [ids[index],ids[target]]=[ids[target],ids[index]];
+ }
+ mainSheetSelection.set(root,next);
+ if(command!=='select-main-sheet')mark();
+ panelDesign=command==='enable'||command==='disable'||command==='main-earlier'||command==='main-later'?
+  {mode:'page-settings',slot:-1,navigationOpen:true}:{mode:'edit',slot:-1};
+ render();
+}
+
 /** Keep only the parent in ordinary page navigation. Extra sheets consume one firmware page each. */
 function sheetSettings(p,pg){
  const enabled=DevicePages.buttonSheets(p,pg).length>1;
@@ -696,8 +777,12 @@ function sheetSettings(p,pg){
  const hint=!p.count?'Sluit minstens één knoppenbalk aan om te bladeren.':
   unavailable?'Gebruik 1 tot 64 pagina’s per paneel.':'Klik op Meer om de knop in te stellen. Blader met 1× bij Knoptesten.';
  return ['navigation','Meerdere subschermen',`<label class="sheet-choice"><input type="checkbox" data-compose-sheets ${enabled?'checked':''} ${unavailable?'disabled':''}>
-  ${studioT("Meer knoppen op deze pagina")}</label><p class="configuration-hint">${studioT(hint)}</p>
-  ${enabled&&p.count?sheetAppearanceFields(p,pg):''}`];
+  ${studioT("Meer knoppen op deze pagina")}</label>${enabled||unavailable?`<p class="configuration-hint">${studioT(hint)}</p>`:''}
+  ${enabled&&p.count?sheetAppearanceFields(p,pg):''}
+  <label class="sheet-choice"><input type="checkbox" data-main-sheets ${pg.mainSheets?.length&&!pg.mainSheetsPaused?'checked':''}>
+   ${studioT('Meerdere hoofdschermen op deze pagina')}</label>
+  <p class="configuration-hint">${studioT('Blader met de linker- en rechterknop naast het hoofdscherm. Dit vervangt 1× indrukken zolang deze optie aanstaat.')}</p>
+  ${mainSheetControls(pg,true)}`];
 }
 
 /** Allocate one empty bar set without duplicating the main screen or consuming library slots. */
@@ -1002,14 +1087,15 @@ function sheetKeySelected(pg){
 
 /** Keep all display content and switch faces in their physical location. */
 function panelCanvas(p,pg){
- const main=panelPart(p,pg,0);
+ const main=panelPart(p,pg,-1);
  const index=panelDesign.slot;
  const key=(i,body,css)=>`<button type="button" class="${css}" data-action="compose-select" data-value="${i}"
   aria-pressed="${index===i}" aria-label="${esc(panelKeyLabel(i))}">${body}</button>`;
  const inline=editor?.inlineKey&&!editor.defaultButton?editor:null;
- const displayDesign=inline?.kind==='screens'?inline.item:main.design;
+ const displayDesign=inline?.inlineScreen?inline.item:main.design;
+ const sideDesign=inline?.kind==='screens'&&!inline.inlineScreen?inline.item:panelPart(p,pg,0).design;
  const mainKey=(i,body,css)=>{
-  const light=displayDesign?.mainButtons?.lights?.[i];
+  const light=sideDesign?.mainButtons?.lights?.[i];
   const color=light&&statusPreview(light,light.frontColorId&&ColorPalette.resolve(state,light.frontColorId));
   return key(i,color?`<span class="button-led-preview is-lit" style="--button-led-color:${esc(color)}" aria-hidden="true"></span>`:body,css);
  };
@@ -1045,7 +1131,7 @@ function panelCanvas(p,pg){
 function panelLinkControls(p,pg,part){
  const link=DevicePages.navigationEntry(pg,part.button);
  const fixed=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
- const targets=p.pages.filter(q=>DevicePages.canConnect(state,pg,q)&&(fixed||
+ const targets=p.pages.filter(q=>(q.id===link?.page||!DevicePages.isSwitch(state,q))&&DevicePages.canConnect(state,pg,q)&&(fixed||
   (DevicePages.resolve(state,q.templateId)&&DevicePages.shortcutSlot(state,p,pg,part.button))));
  const create=fixed&&!DevicePages.isSwitch(state,pg)&&p.pages.length<DevicePages.MAX_PAGES;
  if(!targets.length&&!link&&!create)return panelDesign.destination?panelCommand('cancel-link',studioT('Terug')):'';
@@ -1188,14 +1274,15 @@ function reachableDesignPages(p){
    if(sheet.buttonSheetOf&&sheet.enabled)reached.add(sheet.id);
   }
   for(const [index,key] of keys.entries()){
+   const browse=index<2&&pg.mainSheets?.length&&!pg.mainSheetsPaused;
    const link=DevicePages.activeNavigationEntry(state,p,pg,key);
    if(link)follow(link.page);
-   else if(pg.deviceLinks?.[key-1])follow(pg.deviceLinks[key-1].page);
+   else if(!browse&&pg.deviceLinks?.[key-1])follow(pg.deviceLinks[key-1].page);
    if(!fixed||index<2&&pg.buttonSheetOf)continue;
    const buttons=controls[index>>1],side=index%2;
    if(index>=2&&!buttons)continue;
    for(const gesture of DevicePages.navigationGestures){
-    if(gesture===link?.gesture)continue;
+    if(gesture===link?.gesture||browse&&gesture==='click')continue;
     const action=!buttons&&gesture==='click'&&!link?DevicePages.defaultMainPageAction(pg,side):
      ButtonFaces.action(buttons,side,gesture);
     if(action==='next'||action==='previous'){
@@ -1227,7 +1314,7 @@ function designPagePicker(p,pg){
     <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9L13 2Zm0 0v7h7"/>
     <path d="M8.5 15h7M12 11.5v7" stroke-width="2.2"/>
    </svg></button>`}
- </div>${buttonSheetControls(p,pg)}`;
+ </div>${panelDesign.mode==='edit'&&!panelDesign.draft&&!panelDesign.testPage?mainSheetControls(DevicePages.buttonSheets(p,pg)[0]):''}${buttonSheetControls(p,pg)}`;
 }
 
 /** Keep the title and save controls together. Preview actions belong below the panel. */
@@ -1309,6 +1396,8 @@ function selectedKeyTest(p,pg,gesture,extra){
  if(panelDesign.mode!=='edit'||!Number.isInteger(index)||index<0||!DevicePages.navigationGestures.includes(gesture))return;
  const part=panelPart(p,pg,index);
  if(!part.button)return;
+ if(index<2&&gesture==='click'&&pg.mainSheets?.length&&!pg.mainSheetsPaused)
+  return {mainStep:index?1:-1,label:studioT(index?'Volgend hoofdscherm':'Vorig hoofdscherm')};
  const link=DevicePages.activeNavigationEntry(state,p,pg,part.button);
  if(link?.gesture===gesture){
   const destination=p.pages.find(q=>q.id===link.page&&q.enabled);
@@ -1400,6 +1489,12 @@ function testSelectedKey(p,pg,gesture,button){
  if(button.disabled||!button.isConnected||panelDesign.mode!=='edit')return;
  const test=selectedKeyTest(p,pg,gesture,fixedGestureKeys(p,pg));
  if(!test)return;
+ if(test.mainStep){
+  const ids=[pg.screen,...pg.mainSheets];
+  mainSheetSelection.set(pg,ids[(ids.indexOf(selectedMainSheet(pg))+test.mainStep+ids.length)%ids.length]);
+  render();
+  return;
+ }
  if(test.nextSheet){
   // Only an explicit test advances the design preview. Keep the same inspector selected.
   const key=DevicePages.navigationKeys(p).at(-2);
@@ -1550,6 +1645,7 @@ function prepareAssignedPanelAction(p,pg){
  const {design,slot,side,button}=part;
  const gesture=panelDesign.gesture||'click';
  const face=slot<0?design?.mainButtons:design;
+ if(slot<0&&gesture==='click'&&pg.mainSheets?.length&&!pg.mainSheetsPaused)return;
  if(!face||DevicePages.navigationEntry(pg,button)?.gesture===gesture||
     gesture==='longpress'&&!ButtonFaces.canAssignLongPress(face,side))return;
  const action=ButtonFaces.action(face,side,gesture);
@@ -1803,6 +1899,8 @@ function showModuleAssignments(p,pg,nodes,keys,extra){
 /** Keep assigned actions editable and offer one add menu for an empty gesture. */
 function panelKeyActions(p,pg,part,gesture,face,link){
  const main=part.slot<0,side=part.side;
+ if(main&&gesture==='click'&&pg.mainSheets?.length&&!pg.mainSheetsPaused)
+  return '<p>'+studioT(side?'Volgend hoofdscherm':'Vorig hoofdscherm')+'</p>';
  if(link?.gesture===gesture||panelDesign.destination)return panelLinkControls(p,pg,part);
  if(gesture==='longpress'&&face&&!ButtonFaces.canAssignLongPress(face,side))
   return `<p>${studioT('Stel herhalen in bij 1× indrukken.')}</p>`;
@@ -1892,6 +1990,7 @@ function vacantPanelKey(p,pg,index){
  const {button,side,design}=part;
  if(!button||pg.deviceLinks?.[button-1]||DevicePages.navigationEntry(pg,button))return;
  if(index<2){
+  if(pg.mainSheets?.length&&!pg.mainSheetsPaused)return;
   if(design?.mainButtons&&DevicePages.navigationGestures.some(g=>ButtonFaces.action(design.mainButtons,side,g)!=='none'))return;
  }else if(design?.nativeViews?.[side]||design?.backgroundIds?.[side]||Object.values(design?.ledColors?.[side]||{}).some(Boolean)||
     !DevicePages.shortcutSlot(state,p,pg,button))return;
@@ -1919,6 +2018,7 @@ function clearPanelButton(p,pg){
 function selectedPanelLink(p,pg){
  if(panelDesign.mode!=='edit'||panelDesign.slot<0||editor?.defaultButton||editor?.inlineScreen||
     (editor?.moduleGroup||'actions')!=='actions'||(panelDesign.moduleTab||'actions')!=='actions')return;
+ if(panelDesign.slot<2&&pg.mainSheets?.length&&!pg.mainSheetsPaused&&(panelDesign.gesture||'click')==='click')return;
  const {button}=panelPart(p,pg,panelDesign.slot);
  const link=DevicePages.navigationEntry(pg,button);
  if(link&&(!DevicePages.designTemplate(DevicePages.pageKind(state,pg))||link.gesture===(panelDesign.gesture||'click')))return link;
@@ -2048,7 +2148,7 @@ function withPanelPart(pg,slot,id){
 /** Open the main display on the first render, without resetting a selection or an existing draft. */
 function prepareDefaultPanelScreen(p,pg){
  if(editor||pg.buttonSheetOf||panelDesign.buttonList||panelDesign.mode!=='edit'||panelDesign.slot!==-1||!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
- preparePanelPart(p,pg,{...panelPart(p,pg,0),index:-1},false);
+ preparePanelPart(p,pg,panelPart(p,pg,-1),false);
 }
 
 /** Refresh source names without replacing the user's selected object or stealing focus. */
@@ -2074,7 +2174,7 @@ function preparePanelPart(p,pg,part,copy){
   editor.item.name=(pg.name+' · '+part.title).slice(0,50);
   editor.original=JSON.stringify(editor.item);
  }
- editor.placement={panel:p.id,page:pg.id,slot,previous:design?.id,template:pg.templateId};
+ editor.placement={panel:p.id,page:pg.id,slot,mainCanvas:index<0,previous:design?.id,template:pg.templateId};
  if(kind==='modules')editor.moduleSide=side;
  if(kind==='screens'&&index<0){
   editor.inlineKey=true;
@@ -2104,7 +2204,7 @@ function placementCurrent(placement){
  const p=panel(),pg=page();
  if(!p||p.id!==placement.panel||pg?.id!==placement.page||pg.templateId!==placement.template||placement.slot>=p.count)return false;
  if(placement.defaultButton)return true;
- return panelPart(p,pg,placement.slot<0?0:placement.slot*2+2).design?.id===placement.previous;
+ return panelPart(p,pg,placement.slot<0?(placement.mainCanvas?-1:0):placement.slot*2+2).design?.id===placement.previous;
 }
 
 /** Bind only newly created designs, after the existing editor has validated the full draft. */
@@ -2125,6 +2225,13 @@ async function panelDesignAction(b,command,value){
  if(view!=='config'||!panel())return;
  const p=panel(),pg=page();
  if(panelDesign.removing&&command!=='unlink')panelDesign.removing=false;
+ if(['add-main-sheet','remove-main-sheet','confirm-main-sheet','main-earlier','main-later','select-main-sheet'].includes(command)){
+  return leavePanelEditor(()=>{
+   const root=DevicePages.buttonSheets(p,pg)[0];
+   if(pg!==root)pageId=root.id;
+   return changeMainSheets(p,root,command,value);
+  });
+ }
  if(command==='remove-sheet'){
   if(pg.buttonSheetOf&&panelDesign.mode==='edit')askRemovePanelPage(pg.id);
   return;
@@ -2301,7 +2408,7 @@ async function panelDesignAction(b,command,value){
   case 'select':
    if(Number(value)<0){
     if(!DevicePages.designTemplate(DevicePages.pageKind(state,pg)))return;
-    editPanelPart(p,pg,{...panelPart(p,pg,0),index:-1},false);
+    editPanelPart(p,pg,panelPart(p,pg,-1),false);
     focusDesignSettings();
    }
    else inspectDesignKey(Number(value));
@@ -2352,6 +2459,13 @@ function panelDesignChange(input){
   });
  }
  const p=panel(),pg=page(),value=input.value;
+ if(input.hasAttribute('data-main-sheet'))return panelDesignAction(input,'select-main-sheet',value);
+ if(input.hasAttribute('data-main-sheets')){
+  const enabled=input.checked;
+  input.checked=!enabled;
+  if(panelDesign.mode==='page-settings')return leavePanelEditor(()=>changeMainSheets(p,pg,enabled?'enable':'disable'));
+  return;
+ }
  if(input.hasAttribute('data-button-label-position')){
   const target=panelDesign.draft?.page||pg;
   if(!['top','bottom'].includes(value))return;
@@ -2719,6 +2833,7 @@ function stepPanelSheet(delta){
 /** Follow the effective gesture for the part actually shown, including temporary replacements. */
 function bindTestDesignKey(node,p,pg,i,gesture,extra){
  const button=DevicePages.navigationKeys(p)[i];
+ if(i<2&&gesture==='click'&&pg.mainSheets?.length&&!pg.mainSheetsPaused)return;
  const fixed=DevicePages.designTemplate(DevicePages.pageKind(state,pg));
  const parts=fixed?previewPageParts(p,pg):null;
  const source=parts?(i<2?parts.main:parts.bars[Math.floor(i/2)-1]):pg;

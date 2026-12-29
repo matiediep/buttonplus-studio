@@ -25,6 +25,7 @@ function copyPageLinks(design,pg){
  for(const layout of [pg,template]){
   if(!layout)continue;
   if(layout.screen)screens.add(layout.screen);
+  for(const id of layout.mainSheets||[])screens.add(id);
   for(const id of [...(layout.modules||[]),...Object.values(layout.parkedModules||{})]){
    if(id)read(design.modules.find(item=>item.id===id));
   }
@@ -156,7 +157,7 @@ function copyPageParts(design,source,routes){
  const scope={...design,panels:[{...source,pages:copies}]};
  const templateIds=DevicePages.templateIdsForPanel(scope,source.id);
  const templates=(design.pageTemplates||[]).filter(item=>templateIds.has(item.id));
- const screens=new Set(copies.map(pg=>pg.screen).filter(Boolean));
+ const screens=new Set(copies.flatMap(pg=>[pg.screen,...(pg.mainSheets||[])]).filter(Boolean));
  const modules=new Set(copies.flatMap(pg=>[...pg.modules,...Object.values(pg.parkedModules||{})]).filter(Boolean));
  for(const template of templates)if(DevicePages.designTemplate(template.kind)){
   if(template.screen)screens.add(template.screen);
@@ -190,6 +191,7 @@ function copyPageParts(design,source,routes){
  for(const item of parts.modules){item.id=moduleIds.get(item.id);rewire(item);}
  const layout=item=>{
   if(item.screen)item.screen=screenIds.get(item.screen);
+  if(item.mainSheets)item.mainSheets=item.mainSheets.map(id=>screenIds.get(id));
   item.modules=item.modules.map(id=>id?moduleIds.get(id):null);
   for(const [slot,id] of Object.entries(item.parkedModules||{}))item.parkedModules[slot]=moduleIds.get(id);
  };

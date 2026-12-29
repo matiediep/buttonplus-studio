@@ -2,6 +2,7 @@
 const DesignSupport=(()=>{
  const lightFields=['offColorId','pulse','pulseColorId','pulseScreen'];
  const features={
+  mainSheets:{label:'Meerdere hoofdschermen',firmware:404,verified:{}},
   pageBrightness:{label:'Helderheid per pagina',firmware:403,verified:{}},
   dynamicStyle:{label:'Dynamische opmaak',firmware:72,verified:{}},
   statusLight:{label:'Statuslampje',verified:{}},
@@ -109,6 +110,10 @@ const DesignSupport=(()=>{
   }
   for(const p of panels)for(const page of list(p?.pages)){
    if(panel&&!page?.enabled)continue;
+   if(page?.mainSheets?.length&&(!panel||!page.mainSheetsPaused)){
+    add('mainSheets',page.name);
+    if(panel)for(const id of page.mainSheets)screen(state.screens.find(s=>s.id===id));
+   }
    if(page?.brightness!==undefined)add('pageBrightness',page.name);
    const sheet=page?.buttonSheetAppearance;
    if(!panel||list(p.pages).some(child=>child.buttonSheetOf===page.id&&child.enabled))light(sheet,page.name);

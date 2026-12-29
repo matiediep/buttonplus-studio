@@ -15,6 +15,7 @@
    const refs={screens:new Set(),modules:new Set(),pageTemplates:new Set()};
    const layout=item=>{
     if(item.screen)refs.screens.add(item.screen);
+    for(const id of item.mainSheets||[])refs.screens.add(id);
     for(const id of [...(item.modules||[]),...Object.values(item.parkedModules||{})])if(id)refs.modules.add(id);
    };
    layout(page);
@@ -97,6 +98,7 @@
    const mapped=(key,id)=>maps[key].get(id)??id;
    const layout=item=>{
     if(item.screen)item.screen=mapped('screens',item.screen);
+    if(item.mainSheets)item.mainSheets=item.mainSheets.map(id=>mapped('screens',id));
     if(item.modules)item.modules=item.modules.map(id=>mapped('modules',id));
     for(const [slot,id] of Object.entries(item.parkedModules||{}))item.parkedModules[slot]=mapped('modules',id);
    };

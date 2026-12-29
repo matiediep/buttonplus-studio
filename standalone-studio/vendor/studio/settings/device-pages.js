@@ -2479,6 +2479,7 @@
 
  function activeNavigationEntry(state,panel,page,button){
   const link=navigationEntry(page,button);
+  if(button<=2&&link?.gesture==='click'&&page.mainSheets?.length&&!page.mainSheetsPaused)return;
   return link?.templateButton&&!shortcutSlot(state,panel,page,button)?undefined:link;
  }
  function navigationTarget(page,button,gesture='click'){
@@ -2864,6 +2865,14 @@
     return 'Kies een actieve startpagina op dit paneel.';
    for(const page of panel.pages){
     const template=resolve(state,page.templateId);
+    if(page.mainSheets!==undefined||page.mainSheetsPaused!==undefined){
+     const ids=page.mainSheets;
+     if(!Array.isArray(ids)||!ids.length||ids.length>=100||!page.screen||page.buttonSheetOf||
+        pageKind(state,page)!=='fixed'||(page.mainSheetsPaused!==undefined&&page.mainSheetsPaused!==true)||
+        new Set([page.screen,...ids]).size!==ids.length+1||
+        !ids.every(id=>typeof id==='string'&&state.screens.some(s=>s.id===id)))
+      return 'Controleer de hoofdschermen van deze pagina.';
+    }
     // Only the parent owns the style, including while its sheets are switched off.
     const style=page.buttonSheetAppearance;
     if(style!==undefined&&(pageKind(state,page)!=='fixed'||page.buttonSheetOf!==undefined||!style||typeof style!=='object'||

@@ -150,9 +150,11 @@ function longPressHint() {
 }
 
 /** Offer only actions supported by the selected physical key and gesture. */
-function availableButtonModes(main,gesture){
+function availableButtonModes(main,gesture,current){
  const supportsFlow=main||gesture==='longpress';
- const clickModes = gesture==='longpress' ? buttonActionModes.filter(([id])=>id!=='adjust') : buttonActionModes;
+ // Library-only targets remain editable on the gesture that already uses them.
+ const clickModes=buttonActionModes.filter(([id])=>(gesture!=='longpress'||id!=='adjust')&&
+  (id===current||id!=='screen'&&id!=='switch'));
  return supportsFlow ? [...clickModes,['choose-flow','Homey Flow starten']] : clickModes;
 }
 
@@ -171,7 +173,7 @@ function buttonActionEditor(module,side,gesture='click') {
  const supportsFlow=main || gesture==='longpress';
  const isFlow=supportsFlow && ['choose-flow','flow','advancedflow'].includes(type);
  const mode=isFlow ? 'choose-flow' : buttonActionMode(action);
- const modes=availableButtonModes(main,gesture);
+ const modes=availableButtonModes(main,gesture,mode);
  const numeric = NumericActions.isType(mode);
  const template=click ? module.actionTemplates?.[side] : null;
  const lockedLongPress=click&&studioActionLocked(ButtonFaces.action(module,side,'longpress'));

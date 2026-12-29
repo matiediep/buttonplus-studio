@@ -415,6 +415,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
         if (!(firmwareBuild >= 156))
           throw new Error('Voor Hoofdscherm tijdelijk tonen is paneelfirmware 0.3.156 of nieuwer nodig.');
         const button = connector.id * 2 + side;
+        if(button<2&&gesture==='click'&&page.mainSheets?.length&&!page.mainSheetsPaused)continue;
         const screen=displayScreens.find(screen=>screen.id===target);
         const useScreenButtons=Faces.usesScreenButtons(value,screen);
         if(useScreenButtons && firmwareBuild<163)
@@ -425,6 +426,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       }
       for (const side of [0,1]) for (const [index,gesture] of gestures.entries()) {
         const button=connector.id*2+side;
+        if(button<2&&gesture==='click'&&page.mainSheets?.length&&!page.mainSheetsPaused)continue;
         const action=Faces.action(buttons,side,gesture);
         // Existing starter menus identify Back by its icon and a single-click page link.
         if(fixedPage&&gesture==='click'&&Faces.action(buttons,side,'double')==='none'&&
@@ -543,6 +545,18 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       return Buffer.concat([routes,maskWire(selectedScreenLeds),leds]);
     }
     return selectedScreenLeds ? Buffer.concat([routes,maskWire(selectedScreenLeds)]) : routes;
+  }
+  // Share the existing alternate encoder, without duplicating bars or creating navigable pages.
+  const sheetSlots=[],sheetEnds=[];
+  for(const page of pages){
+    if(page.mainSheets?.length&&!page.mainSheetsPaused){
+      if(!(firmwareBuild>=designFeatures.mainSheets.firmware))
+        throw new Error('Meerdere hoofdschermen vereisen paneelfirmware 0.3.404 of nieuwer.');
+      if(!mainConnectors.some(c=>c.id===0))throw new Error('Sluit een hoofdscherm aan.');
+      for(const id of page.mainSheets)sheetSlots.push(alternate(id));
+      if(sheetSlots.length>100)throw new Error('Gebruik maximaal 100 alternatieve hoofdschermweergaven per paneel.');
+    }
+    sheetEnds.push(sheetSlots.length);
   }
   const routes = pages.map(screenActions);
   const localPageRoutes = routes.some(route=>route.subarray(0,screenRouteCount).some(target=>target>100));
@@ -796,6 +810,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   }
 
   const start = pages.indexOf(DevicePages.startPage(panel,state));
+  if(sheetSlots.length)records.push(record(32,0,0,Buffer.from([...sheetEnds,...sheetSlots])));
   if(hasSwitchPages)records.push(record(22,0,0,Buffer.from(partMasks)));
   if (start > 0) {
     if (!(firmwareBuild >= 170)) throw new Error('Voor een andere startpagina is paneelfirmware 0.3.170 of nieuwer nodig.');
@@ -882,7 +897,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
       for (const side of [0,1]) {
         const key = offset + 4 + (connector.id*2+side)*7;
         const action = mainButtons ? Faces.action(mainButtons,side) : DevicePages.defaultMainPageAction(page,side);
-        if (!weatherViews.has(page.templateId) && !activeNavigation(page,connector.id*2+side+1) && !Faces.defersNavigation(mainButtons,side))
+        if (!(connector.id===0&&page.mainSheets?.length&&!page.mainSheetsPaused) && !weatherViews.has(page.templateId) && !activeNavigation(page,connector.id*2+side+1) && !Faces.defersNavigation(mainButtons,side))
           core[key+6] = action === 'previous' ? 1 : action === 'next' ? 2 : 0;
         const light = mainButtons?.lights?.[side];
         if (connector.type !== 2 || !light) continue;
@@ -1275,7 +1290,15 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   }
   // Bind one transient source per player and preference across both kinds of screen.
   const mediaTargets=[],mediaSources=new Map();
-  for(const [index,page] of pages.entries())for(const item of DevicePages.artworkTargets(state,page,Display)){
+  // Each additional canvas uses its own artwork destination, never the parent's bars.
+  function* mediaViews(){
+    for(const [index,page] of pages.entries()){
+      yield {index,page};
+      if(!page.mainSheetsPaused)for(const screen of page.mainSheets||[])
+        yield {index,page:{screen},sheet:alternate(screen)};
+    }
+  }
+  for(const {index,page,sheet} of mediaViews())for(const item of DevicePages.artworkTargets(state,page,Display)){
     if(item.preference==='camera'&&!(firmwareBuild>=designFeatures.camera.firmware))throw new Error('Camera’s vereisen paneelfirmware 0.3.398 of nieuwer.');
     if(item.preference==='mqtt'&&!(firmwareBuild>=designFeatures.mqttArtwork.firmware))throw new Error('Dynamische afbeeldingen vereisen paneelfirmware 0.3.355.');
     if(!(firmwareBuild>=designFeatures.artwork.firmware))throw new Error('Media-afbeeldingen vereisen paneelfirmware 0.3.351.');
@@ -1289,7 +1312,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     }
     art.boxes.push([width,height,fit]);
     const physical=button?2*bars[Math.floor((button-1)/2)].id+1+(button-1)%2:0;
-    mediaTargets.push({index,physical,art,source,x,y,width,height,radius,fit,fallback});
+    mediaTargets.push({index,sheet,physical,art,source,x,y,width,height,radius,fit,fallback});
   }
   if(firmwareBuild<402&&(mediaSources.size>4||mediaTargets.length>32))
     throw new Error('Voor meer dan vier mediabronnen of 32 plaatsingen is paneelfirmware 0.3.402 of nieuwer nodig.');
@@ -1301,7 +1324,7 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const page=pages[t.index];
     const contextual=page.devices?.some(player=>player.status===t.source&&player.actions?.length===7);
     const status=contextual?values.find(row=>row.devicePage&&row.source===t.source&&row.valueMedia?.text)?.id:0;
-    return Buffer.of(t.index+1,t.physical,t.art.slot,field,t.x,t.x>>8,t.width,t.width>>8,t.height,t.y,
+    return Buffer.of(t.sheet?128+t.sheet:t.index+1,t.physical,t.art.slot,field,t.x,t.x>>8,t.width,t.width>>8,t.height,t.y,
       (t.fit==='fill'?1:0)|(t.fallback==='music'?2:0)|(t.art.preference==='mqtt'?4:t.art.preference==='camera'?8:0),t.radius,status,status>>8);
   }))));
   if(lampHold)records.push(record(18,0,0,Buffer.of(1)));
@@ -1310,7 +1333,8 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
     const stride=wideDeviceLists?3:2;
     const route=Buffer.alloc(buttonCount*stride);
     for(const [button,link] of page.deviceLinks.entries()){
-      if(button>=buttonCount||!link||activeNavigation(page,button+1))continue;
+      if(button>=buttonCount||!link||activeNavigation(page,button+1)||
+         button<2&&page.mainSheets?.length&&!page.mainSheetsPaused)continue;
       const target=pages.findIndex(item=>item.id===link.page);
       const deviceIndex=DevicePages.overviewDeviceIndex(pages[target],link.device)+1;
       route[button*stride]=target+1;

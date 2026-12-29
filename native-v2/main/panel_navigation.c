@@ -240,6 +240,25 @@ static bool alternate_button_hidden(uint8_t button) {
     return true;
 }
 
+// Only change the main view. The current button sheet, history and page stay independent.
+bool panel_navigation_main_sheet(uint8_t page, uint8_t button) {
+    if (!page || page != page_number || (button != 1 && button != 2)) return false;
+    size_t size;
+    const uint8_t *sheets = panel_design_record(DESIGN_MAIN_SHEETS, 0, 0, &size);
+    const unsigned pages = panel_core_config()->count;
+    if (!sheets || page > pages || size <= pages) return false;
+    const unsigned start = page == 1 ? 0 : sheets[page - 2], end = sheets[page - 1];
+    if (start >= end || end > size - pages) return false;
+    const uint8_t *slots = sheets + pages + start;
+    const unsigned count = end - start + 1;
+    const uint8_t current = main_views_alternate();
+    const uint8_t *found = current ? memchr(slots, current, count - 1) : NULL;
+    const unsigned index = found ? (unsigned)(found - slots) + 1 : 0;
+    const unsigned next = (index + (button == 1 ? count - 1 : 1)) % count;
+    show_alternate(next ? slots[next - 1] : 0);
+    return true;
+}
+
 // Follows the configured route for a gesture on the current page.
 bool panel_navigation_route(uint8_t page, uint8_t button, uint8_t kind) {
     if (page != page_number || button < 1 || button > PANEL_BUTTON_COUNT) return false;

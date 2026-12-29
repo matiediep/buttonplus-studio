@@ -25,6 +25,19 @@ for(const edition of editions){
   for(const name of ['device-pages-ui','page-copy-ui'])vm.runInContext(readFileSync(file(name),'utf8'),ui);
   return {state,source,target,pg,ui};
  }
+ test(edition+' copies extra main screens and rejects missing or repeated references',()=>{
+  const {ui,state,source,target,pg}=fixture();
+  state.screens.push({id:'extra',name:'Extra',elements:[]});
+  pg.mainSheets=['extra'];
+  const {library,next}=ui.preparePageCopy(state,source,pg,target);
+  assert.notEqual(next.mainSheets[0],'extra');
+  assert.ok(library.screens.some(s=>s.id===next.mainSheets[0]&&s.name==='Extra'));
+  assert.ok(!ui.PageOwnership.earlier(state).some(entry=>entry.item.id==='extra'));
+  for(const ids of [['missing'],['s'],['extra','extra'],[]]){
+   pg.mainSheets=ids;
+   assert.match(DevicePages.check(state),/hoofdschermen/);
+  }
+ });
  test(edition+' copies sheet ownership and removes the entire group with its parent',()=>{
   const {ui,state,source,target,pg}=fixture();
   pg.modules=[null];

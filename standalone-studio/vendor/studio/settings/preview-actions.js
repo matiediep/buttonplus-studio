@@ -363,6 +363,17 @@ function previewMainScreen(button, action) {
 
 async function testPreviewButton(button,action=button.dataset.value) {
  if (button.getAttribute('aria-busy') === 'true') return;
+ if(action==='main-sheet:1'||action==='main-sheet:-1'){
+  const overview=button.closest('[data-overview-panel]');
+  const owner=overview?state.panels.find(p=>p.id===overview.dataset.overviewPanel):panel();
+  const pg=overview?overviewPreviewPage(owner):page();
+  if(!pg?.mainSheets?.length||pg.mainSheetsPaused)return;
+  const ids=[pg.screen,...pg.mainSheets];
+  const index=Math.max(0,ids.indexOf(ButtonFaces.screenTarget(activePreviewSubview(owner,pg))));
+  const target=ids[(index+(action==='main-sheet:1'?1:-1)+ids.length)%ids.length];
+  showPreviewLocation(owner,{page:pg.id,subview:target===pg.screen?undefined:ButtonFaces.screenAction(target,'current')},Boolean(overview));
+  return;
+ }
  if (action === 'back') {
   const overview = button.closest('[data-overview-panel]');
   const target = overview ? state.panels.find(panel => panel.id === overview.dataset.overviewPanel) : panel();
