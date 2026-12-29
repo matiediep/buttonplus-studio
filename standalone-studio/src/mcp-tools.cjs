@@ -55,7 +55,11 @@ const changes = [
 function idAction(){return {...id,maxLength:520};}
 const panelRequest = {drafts:{type:'array',minItems:1,maxItems:40,items:object({draftId:id,draftRevision:id},['draftId','draftRevision'])},panelId:id,revision:id,draftId:id,draftRevision:id,changes:{type:'array',items:{oneOf:changes},minItems:0,maxItems:80}};
 const chatTools = [
-  tool('camera_snapshot','Share exactly one JPEG from a find_sources camera ID with this chat. Studio asks the user before fetching each image.',object({source:idAction()},['source']),false),
+  tool('set_page_camera','Add a live camera view to a page or a new page draft. Read get_screen first and use its pageId and revision. Supply camera by exact name or find_sources camera ID. Set replaceIndex to replace one object such as placeholder text. Omit it to append. Defaults to full screen. Mode check validates only, draft updates the preview. To adopt use configure_panel with the returned draftId and draftRevision. No photo is shared.',object({
+    ...target,revision:id,camera:idAction(),replaceIndex:integer(0,39),fit:choice('fit','fill'),
+    x:number(0,100),y:number(0,100),width:number(1,100),boxHeight:integer(8,240),mode:choice('check','draft')
+  },['panelId','pageId','revision','camera','mode']),false),
+  tool('camera_snapshot','To put a camera on a screen use set_page_camera instead. Share exactly one JPEG from a find_sources camera ID with this chat. Studio asks the user before fetching each image.',object({source:idAction()},['source']),false),
   tool('run_action','Really operate a device or run a flow from find_actions once. Requires confirmation in Studio for each action. Never retry automatically.',object({action:idAction()},['action']),false),
   tool('studio_task','Open a local Studio workflow. The user completes it there, including file choice, credentials and confirmation. Never report completion from opened.',object({task:choice('panel-firmware-open','restart-panel','remove-panel','panel-wifi-diagnostics','panel-wifi-open','reconnect-panel','export-designs','restore','colors','icons','backgrounds','connections','mqtt','dateTime','appUpdates','manage'),panelId:id},['task']),false),
   tool('list_homes','Read home names, installations and the active installation.',object({})),
@@ -70,8 +74,8 @@ for(const tool of chatTools)if(['configure_panel','run_action','studio_task'].in
 const tools = [
   ...chatTools,
   tool('list_panels', 'List Button+ panels, pages and their Studio draft IDs. Includes the current controller mode.', object({})),
-  tool('get_screen', 'Read a page and its current draft, palette and editable objects. Use the returned revision when editing. Shared objects are visible in Studio and are outside this page edit.', object(target, Object.keys(target))),
-  tool('find_sources', 'Search Studio sources by device, capability or zone. Set kind camera for cameras or player for album art. Use their IDs as artwork source. Default value. Use a returned source ID for a value object.', object({kind:choice('camera','player','value','all'),query:string(100), offset:integer(0,10000)})),
+  tool('get_screen', 'Use set_page_camera to put a camera on this page. Read a page and its current draft, palette and editable objects. Use the returned revision when editing. Shared objects are visible in Studio and are outside this page edit.', object(target, Object.keys(target))),
+  tool('find_sources', 'Search Studio sources by device, capability or zone. Use set_page_camera to add camera views. Set kind camera for cameras or player for album art. Use their IDs as artwork source. Default value. Use a returned source ID for a value object.', object({kind:choice('camera','player','value','all'),query:string(100), offset:integer(0,10000)})),
   tool('find_icons', 'Search the built-in and custom Studio icon library. Use a returned icon ID when adding an icon.', object({query:string(100)})),
   tool('edit_screen_draft', 'Save changes to a single Button+ page as a separate Studio concept and open its preview. Coordinates and width are in percent. Indices start at zero and follow operations in order. Use an existing source ID for live values. Use configure_panel to adopt. Artwork uses camera or player source, boxHeight in pixels.', object({
     ...target, revision:id, pageName:name, changes:mutation,

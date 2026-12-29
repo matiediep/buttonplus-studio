@@ -6,7 +6,7 @@ Homey, and installing signed Button+ Studio firmware over USB.
 - **Mac:** Apple Silicon app, DMG installer and app ZIP.
 - **Windows:** x64 installer and portable executable. Windows USB is included;
   physical USB validation on Windows remains separate from Mac validation.
-- **Source version:** 0.3.571.
+- **Source version:** 0.3.572.
 - **Included panel update:** signed firmware 0.3.340. Network migration bundles transition builds 0.3.240 and 0.3.280 for panels with 2 MiB slots. USB recovery for the older flash layout uses its dedicated starter image.
 
 See the [project overview](../README.md), [publication guide](../Docs/GITHUB-PUBLICATION.md),
@@ -39,6 +39,14 @@ From 0.3.569 the Desktop sidebar and compact connections view also open the same
 The extension runs locally and can read names, designs and sources in the active installation. Data returned to chat may be processed by the AI provider. The same tools work with the copied stdio configuration. Recopy older configurations that reference an installations subdirectory once. The endpoint now stays at the Desktop user-data root across home changes and receives a new token per launch. No token ships in the extension. Packaging requires Python 3 for the standard-library ZIP writer.
 
 Use list_homes and select_home to change the active editor after pairing. Use get_panel with a page ID for details, find_actions for writable targets and find_sources for measurements. configure_panel accepts ordered changes and optionally multiple screen drafts. Use check for validation only. A save is tied to the installation and controller revision. Studio uses the existing device and screen models and checks unsaved work before saving or changing installations. Saving and placing are separate controller operations. Check placement_status after a request, including an unconfirmed response. A failed transfer can leave a saved design. Read it again before retrying. Demo placement compiles locally. Secrets, pairing codes, raw MQTT messages and arbitrary controller calls remain outside the chat interface. No new firmware is required.
+
+### Camera on a page · 0.3.572
+
+**Nederlands** — Vraag “Vervang de tekst op deze pagina door een livebeeld van camera Poort”. De chat kan de camera op naam kiezen met `set_page_camera`. De opdracht werkt ook op een nieuwe conceptpagina. Je deelt geen foto.
+
+**English** — Ask to replace a placeholder with a camera view. Use `get_screen` for the revision and zero-based object index, then `set_page_camera` with the camera name or ID, replaceIndex and mode check or draft. Omit replaceIndex to append. A new draft page works before adoption. No snapshot is shared.
+
+**Français** — Demandez de remplacer le texte d’une page par la vue d’une caméra. La commande `set_page_camera` accepte le nom de la caméra, même sur une nouvelle page en brouillon. Aucune photo n’est partagée.
 
 ### Camera and controller tools · 0.3.571
 

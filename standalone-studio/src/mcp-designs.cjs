@@ -83,7 +83,7 @@ function updateObjects(screen, changes, data, button=false) {
       if (screen.mainButtons.holdSteps) screen.mainButtons.holdSteps[button] = null;
       continue;
     }
-    const current = screen.elements[index];
+    const current = op==='add'?undefined:screen.elements[index];
     if (op!=='add' && !current) throw new Error('Screen object index not found. Read the current draft first.');
     if (op==='remove') {
       screen.elements.splice(index,1);
@@ -114,10 +114,22 @@ function updateObjects(screen, changes, data, button=false) {
     const next = {...(current||{type:kind,...defaults}), ...fields};
     if (fields.fontSize!==undefined) delete next.fontPixels;
     if (fields.source!==undefined && fields.source!==current?.source) delete next.valueFormat;
-    if (op==='add') screen.elements.push(next);
+    if (op==='add') screen.elements.splice(index??screen.elements.length,0,next);
     else screen.elements[index]=next;
   }
   if(!button)screen.elements=screen.elements.map(element=>element.align!==undefined&&element.align!==1 ? DisplayModel.normalize(element) : element);
+}
+
+// Translate the camera shortcut into ordinary screen edits without fetching a frame.
+function cameraChanges(args,catalog){
+  const cameras=[...artworkSources(catalog).values()].filter(row=>row.kind==='camera');
+  const matches=cameras.filter(row=>row.name?.trim().toLowerCase()===args.camera.trim().toLowerCase());
+  const camera=cameras.find(row=>row.id===args.camera)||(matches.length===1&&matches[0]);
+  if(!camera)throw Error('Choose a unique camera ID from find_sources with kind camera.');
+  const {replaceIndex,x=0,y=0,width=100,boxHeight=240,fit='fit'}=args;
+  const fields={source:camera.id,preference:'camera',fit,x,y,width,boxHeight,align:1};
+  return {camera,edits:[...(replaceIndex===undefined?[]:[{op:'remove',index:replaceIndex}]),
+    {op:'add',index:replaceIndex,type:'artwork',...fields}]};
 }
 
 function applyDesign(state, draft, basePanel=panelFor(state,draft.panelId)) {
@@ -370,7 +382,8 @@ class McpDesigns {
     if (name==='get_screen') {
       const screen = usable ? prior.screen : original;
       return {mode,panelId:panel.id,pageId:args.pageId,pageName:usable?prior.pageName:page?.name,
-        revision,backgroundId:screen?.backgroundId,draftId:prior?.id,staleDraft:Boolean(prior&&!usable),elements:(screen?.elements||[]).map(formatElement),
+        revision,backgroundId:screen?.backgroundId,draftId:prior?.id,
+        ...(!data.target&&{cameraTool:'set_page_camera',...(usable&&{draftRevision:prior.revision})}),staleDraft:Boolean(prior&&!usable),elements:(screen?.elements||[]).map(formatElement),
         sharedElements:DisplayModel.elements(state,screen).filter(element=>element.allScreens).map(formatElement),
         palette:ColorPalette.colors(state).map(({id,name,color})=>({id,name,color})),
         navigation:(screen?.mainButtons?.actions||[]).map(item=>['none','previous','next'].includes(item)?item:'Existing configured action')};
@@ -380,13 +393,17 @@ class McpDesigns {
     const pageName = (args.pageName || (usable&&prior.pageName) || page?.name || '').trim();
     if (!pageName) throw new Error('Give the page a name.');
     const screen = structuredClone((usable&&prior.screen) || original || {id:screenId,name:pageName,elements:[]});
-    updateObjects(screen,args.changes,data);
+    const shortcut=name==='set_page_camera'?cameraChanges(args,catalog):null;
+    if(shortcut&&prior&&!usable)throw Error('Resolve the stale draft in Studio before replacing a camera.');
+    updateObjects(screen,shortcut?.edits??args.changes,data);
     const draft = {id,controller,panelId:panel.id,pageId:page?.id||prior?.pageId||'page-'+id,
       panelName:panel.name,newPage:!page,base,revision:randomUUID(),screenId,pageName,screen};
     this.checkedState(data,draft);
+    if(shortcut&&args.mode==='check')return {valid:true,camera:shortcut.camera.name,saved:false,placed:false,draftChanged:false};
     this.store([...this.drafts.filter(item=>item.id!==id),draft]);
     this.openPreview(id);
-    return {draftId:id,panelId:panel.id,pageId:draft.pageId,pageName,revision:draft.revision,preview:'requested',placed:false};
+    return {draftId:id,panelId:panel.id,pageId:draft.pageId,pageName,revision:draft.revision,
+      draftRevision:draft.revision,...(shortcut&&{camera:shortcut.camera.name}),preview:'requested',placed:false};
   }
 
   preview(draftId) {

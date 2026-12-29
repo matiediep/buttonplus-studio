@@ -410,3 +410,26 @@ test('the bundled client discovers current definitions and sends only approved J
   service.controls.confirm=async()=>true;
   assert.deepEqual(await send(3,'tools/call',params),{content:[{type:'image',mimeType:'image/jpeg',data:'/9j/AP/Z'}]});
 });
+
+test('set_page_camera replaces placeholder text on an unadopted page without a frame or controller write',async t=>{
+  const {service,target:{panelId},source,writes,remote,previews}=cameraFixture(t);
+  const draft=await service.call('create_page_draft',{panelId,pageName:'Gate camera',changes:[
+    {op:'add',type:'text',x:0,y:0,text:'placeholder'},{op:'add',type:'text',x:0,y:80,text:'caption'}]});
+  const args={panelId,pageId:draft.pageId,revision:draft.revision,camera:'doorbell',replaceIndex:0,mode:'check'};
+  assert.equal((await service.call('set_page_camera',args)).draftChanged,false);
+  assert.equal(previews.length,1);
+  assert.equal(service.preview(draft.draftId).screen.elements[0].text,'placeholder');
+  await assert.rejects(service.call('set_page_camera',{...args,replaceIndex:3}),/index/);
+  remote.catalog.devices.at(-1).cameras.push({name:'Doorbell',source:'gate|camera.back'});
+  await assert.rejects(service.call('set_page_camera',args),/unique/);
+  const result=await service.call('set_page_camera',{...args,camera:source,mode:'draft'});
+  assert.equal(result.draftId,draft.draftId);
+  assert.equal(result.draftRevision,result.revision);
+  const read=await service.call('get_screen',{panelId,pageId:draft.pageId});
+  assert.equal(read.elements[0].source,source);
+  assert.equal(read.elements[0].width,100);
+  assert.equal(read.elements[0].boxHeight,240);
+  assert.equal(read.elements[1].text,'caption');
+  await assert.rejects(service.call('set_page_camera',args),/changed/);
+  assert.equal(writes.length,0);
+});
