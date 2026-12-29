@@ -350,7 +350,7 @@ class Studio:
     def design_support(self):
         """Advertise design features independently of the current draft revision."""
         return {"schema": 1, "platform": "home-assistant", "installed": VERSION,
-                "features": ["pages64", "artwork", "mqttArtwork", "buttonLabelPosition", "textFit",
+                "features": ["pages64", "artwork", "mqttArtwork", "camera", "buttonLabelPosition", "textFit",
                              "dynamicStyle", "statusLight", "statusValues", "statusComparisons", "sheetLight", "pinAttention", "verticalAlign", "incidentBannerOff"]}
 
     def bootstrap(self):

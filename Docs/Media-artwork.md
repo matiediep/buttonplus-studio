@@ -68,3 +68,20 @@ snapshot recovers without a design upload. Measure accepted frames, CPU, PSRAM a
 button responsiveness separately. Test invalid sources, old firmware, malformed
 frames, cancellation and repeated replacement. Test the Homey path first, then
 the native Home Assistant provider. Desktop uses the linked controller.
+
+Panel 1 accepted a 640 × 360 baseline JPEG from the Homey camera API in a test
+of Homey 0.1.815 and firmware 0.3.398. The controller counted 20 accepted uploads
+in 29.8 seconds and one final upload at the page change. The counter then remained
+at 21. This measures accepted JPEG frames, not LCD refresh or sustained CPU load.
+The JPEG route uses the ESP32-S3 ROM decoder. It has not been benchmarked against
+Espressif's separate esp_new_jpeg library. Homey passes through JPEG only within
+the limits in the developer reference. The controller requests about one snapshot
+per second and shares the current acquisition among visible destinations.
+
+The native Home Assistant controller reads its own camera entities through
+async_get_image, requesting 320 × 240. A worker normalizes larger images, PNG and
+WebP to baseline JPEG. The applied binding index excludes camera rows from scalar
+updates. Recheck the visible page and current placement under the panel lock
+before sending. Discard missing or hidden entities and skip sleeping panels.
+Only the controller owning the camera and panel is supported. Delegation across
+controllers and live video streams are outside this first version.

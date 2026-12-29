@@ -44,6 +44,9 @@ class EditorSources:
 
     async def device_choices(self, kind):
         """Read only matching entity metadata, without weather fetches or unrelated media calls."""
+        if kind == "camera":
+            from .camera_images import camera_devices
+            return {"devices": camera_devices(self.studio.devices)}
         if kind == "waste":
             return {"devices": self.studio.waste.catalogue()}
         if kind == "charger":

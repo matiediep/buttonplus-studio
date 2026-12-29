@@ -364,3 +364,14 @@ Voor Home Assistant Container op een Mac met een wisselend LAN-adres is er een [
 ### Auto bedienen in het voorbeeld
 
 Voorverwarmen en laden in het interactieve voorbeeld bedienen de gekoppelde Home Assistant-schakelaars direct. Met één knoppenbalk wisselt dezelfde laadschakelaar tussen aan en uit. Met drie balken zijn starten en stoppen afzonderlijke knoppen. Bij afzonderlijke bediening en terugmelding op een smalle indeling stop je door lang in te drukken. De eigenaar van de bron controleert de opdracht.
+
+### Camerafoto’s op het paneel
+
+Kies op een hoofdscherm of vrije knop **Toevoegen → Camera**. Selecteer een zichtbare
+camera-entiteit van deze Home Assistant-installatie en plaats het ontwerp op een paneel
+met firmware 0.3.398 of nieuwer. De integratie gebruikt de bestaande camerakoppeling.
+Alleen een zichtbare pagina op een wakker paneel vraagt foto’s op. De camera bepaalt
+hoe vaak de foto wijzigt. Bij uitval verdwijnt het beeld na vijf seconden zonder
+verversing. Een doorlopende videostream wordt niet gestart. De lokale tests gebruiken
+een beeldbron uit de testsuite. Een fysieke camera op Home Assistant moet nog worden
+gecontroleerd.

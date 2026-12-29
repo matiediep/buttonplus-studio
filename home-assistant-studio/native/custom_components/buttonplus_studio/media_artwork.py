@@ -193,6 +193,11 @@ async def send_frame(studio, panel, design, row, stamp, width, height, pixels, *
                     return None
             elif studio.data["applied"].get(panel) is not design or studio.data["placements"].get(panel):
                 return None
+            if art.get("preference") == "camera":
+                from .camera_images import visible
+                if live or not visible(studio, panel, design, row["source"]) or build(
+                        (studio.transport.record(panel) or {}).get("firmware", "")) < 398:
+                    return None
             record = design if live else studio.transport.record(panel)
             nonce = None
             if pixels and not offset:
@@ -328,6 +333,8 @@ async def observe_sources(studio, images):
                 continue
             for row in design.get("rows" if live else "values", ()):
                 if not row.get("mediaArt") or row.get("peerId"):
+                    continue
+                if row["mediaArt"].get("preference") == "camera":
                     continue
                 if row["mediaArt"].get("preference") == "mqtt":
                     if not live:
