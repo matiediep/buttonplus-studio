@@ -2,6 +2,8 @@
 // Messages used by the Desktop UI and native dialogs. English is the source key.
 const desktopInterfaceLanguages=['nl','en','de','es'];
 const DesktopMessages={
+  "Share one camera image with the AI chat": {"nl":"Eén camerabeeld delen met de AI-chat","de":"Ein Kamerabild mit dem KI-Chat teilen","es":"Compartir una imagen con el chat de IA","fr":"Partager une image de caméra avec le chat IA"},
+  "Execute this action now": {"nl":"Deze actie nu uitvoeren","de":"Diese Aktion jetzt ausführen","es":"Ejecutar esta acción ahora","fr":"Exécuter cette action maintenant"},
   "Could not save AI permissions.": {"nl": "Kan de AI-toestemming niet opslaan.", "de": "KI-Berechtigungen konnten nicht gespeichert werden.", "es": "No se han podido guardar los permisos de IA.", "fr": "Impossible d’enregistrer les autorisations de l’IA."},
   "Local AI access is enabled": {"nl": "Lokale AI-toegang staat aan", "de": "Lokaler KI-Zugriff ist aktiviert", "es": "El acceso local de IA está activado", "fr": "Accès local de l’IA activé"},
   "Local AI access…": {"nl": "Lokale AI-toegang…", "de": "Lokaler KI-Zugriff…", "es": "Acceso local de IA…", "fr": "Accès local de l’IA…"},

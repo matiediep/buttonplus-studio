@@ -14,7 +14,7 @@ def build(destination):
         "name": "buttonplus-studio",
         "display_name": package["productName"],
         "version": package["version"],
-        "description": "Read, design and configure Button+ panels with the running Studio Desktop app. Allow access once. Confirm only placement in Studio.",
+        "description": "Read, design and configure Button+ panels with the running Studio Desktop app. Allow access once. Studio asks before placement, device actions and each camera image.",
         "author": {"name": package["author"]},
         "server": {"type": "node", "entry_point": "mcp-client.cjs",
                    "mcp_config": {"command": "node", "args": ["${__dirname}/mcp-client.cjs"]}},

@@ -6,7 +6,7 @@ Homey, and installing signed Button+ Studio firmware over USB.
 - **Mac:** Apple Silicon app, DMG installer and app ZIP.
 - **Windows:** x64 installer and portable executable. Windows USB is included;
   physical USB validation on Windows remains separate from Mac validation.
-- **Source version:** 0.3.391.
+- **Source version:** 0.3.571.
 - **Included panel update:** signed firmware 0.3.340. Network migration bundles transition builds 0.3.240 and 0.3.280 for panels with 2 MiB slots. USB recovery for the older flash layout uses its dedicated starter image.
 
 See the [project overview](../README.md), [publication guide](../Docs/GITHUB-PUBLICATION.md),
@@ -38,7 +38,24 @@ From 0.3.569 the Desktop sidebar and compact connections view also open the same
 
 The extension runs locally and can read names, designs and sources in the active installation. Data returned to chat may be processed by the AI provider. The same tools work with the copied stdio configuration. Recopy older configurations that reference an installations subdirectory once. The endpoint now stays at the Desktop user-data root across home changes and receives a new token per launch. No token ships in the extension. Packaging requires Python 3 for the standard-library ZIP writer.
 
-Use list_homes and select_home to change the active editor after pairing. Use get_panel with a page ID for details, find_actions for writable targets and find_sources for measurements. configure_panel accepts ordered changes and optionally one screen draft. Use check for validation only. A save is tied to the installation and controller revision. Studio uses the existing device and screen models and checks unsaved work before saving or changing installations. Saving and placing are separate controller operations. Check placement_status after a request, including an unconfirmed response. A failed transfer can leave a saved design. Read it again before retrying. Demo placement compiles locally. Secrets, pairing, firmware, raw MQTT messages and arbitrary controller calls are outside the chat interface. No new firmware is required.
+Use list_homes and select_home to change the active editor after pairing. Use get_panel with a page ID for details, find_actions for writable targets and find_sources for measurements. configure_panel accepts ordered changes and optionally multiple screen drafts. Use check for validation only. A save is tied to the installation and controller revision. Studio uses the existing device and screen models and checks unsaved work before saving or changing installations. Saving and placing are separate controller operations. Check placement_status after a request, including an unconfirmed response. A failed transfer can leave a saved design. Read it again before retrying. Demo placement compiles locally. Secrets, pairing codes, raw MQTT messages and arbitrary controller calls remain outside the chat interface. No new firmware is required.
+
+### Camera and controller tools · 0.3.571
+
+**Nederlands** — Werk de Claude-extensie eenmalig bij via **Claude Desktop → Verbinden**. Vraag bijvoorbeeld “Welke camera staat op Poort?” of “Controleer beide concepten samen zonder op te slaan”. Voor het kiezen van een camera zijn alleen naam en bron nodig. Studio vraagt apart toestemming voordat het één foto ophaalt en naar de AI-chat stuurt, en voor elke echte apparaatopdracht of Flow. Beheer opent in Studio. Controleer en voltooi de opdracht daar.
+
+**English** — Update the Claude extension once via **Claude Desktop → Connect**. Ask which camera appears on a page or check several drafts together without saving. Camera selection uses metadata only. Studio asks separately before fetching each image to share with the AI chat and before each real device or flow command. Review and finish management tasks in Studio.
+
+**Français** — Mettez à jour l’extension via **Claude Desktop**. Demandez quelle caméra figure sur une page ou vérifiez plusieurs brouillons sans les enregistrer. Le choix de la caméra utilise uniquement ses références. Studio demande votre accord avant chaque photo envoyée au service IA et avant chaque commande réelle ou Flow. Vérifiez et terminez les opérations de gestion dans Studio.
+
+The authenticated local client loads the current tool list from Desktop on discovery and falls back to the bundled definitions offline. The server validates each request independently. Source searches page through 40 matches. Only camera_snapshot requests image bytes, after native consent, and returns a single JPEG as MCP image content. Studio does not store that result as a draft. The AI service may retain shared images. A failed or unconfirmed real command must not be replayed automatically.
+
+| Area | Chat coverage and boundaries |
+| --- | --- |
+| Artwork | find_sources kind camera or player. Read sourceName and source with get_screen. For a full screen use artwork at x 0, y 0, width 100 percent, boxHeight 240 pixels. Fit preserves the frame, fill crops. Free button layouts use 160 × 80 pixels. |
+| Design | configure_panel checks a private candidate against Studio’s existing model. Adopt drafts together and edit screens, shared objects, page links, buttons, backgrounds and palette entries in one save. get_panel includes template and asset references. Use Studio for template-specific editors, PINs, file imports and broker configuration. |
+| Ownership | For secondary panels pass controller and panelId from list_panels. Use direct screen operations there. Draft previews use the primary editor. Offline or conflicting secondary drafts block saves. Secondary placement reports its result directly. |
+| Operations | run_action accepts the active catalogue’s supported actions. studio_task opens the existing firmware, restart, removal, Wi-Fi, backup or settings workflow. An open window is not a successful operation. Local file selection, destructive confirmations and Homey removal stay with their owning UI. |
 
 ## Homes and installations in Desktop
 

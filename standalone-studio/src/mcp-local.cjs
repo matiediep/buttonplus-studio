@@ -1,5 +1,6 @@
 'use strict';
 
+const tools = require('./mcp-tools.cjs');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -27,7 +28,7 @@ async function startLocalMcp(directory, designs) {
         chunks.push(chunk);
       }
       const {name,args} = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      response.end(JSON.stringify({value:await designs.call(name,args)}));
+      response.end(JSON.stringify({value:name==='tools/list'?tools:await designs.call(name,args)}));
     } catch (error) {
       response.end(JSON.stringify({error:error.message}));
     }

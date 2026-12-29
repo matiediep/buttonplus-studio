@@ -81,3 +81,19 @@ $('#modal').addEventListener('cancel',event=>{
   event.preventDefault();
   event.stopImmediatePropagation();
 },true);
+
+/** Start only an existing editor workflow. Keep credentials, files and destructive decisions in Studio. */
+async function openMcpTask({task,panelId:target}){
+  if(document.querySelector('dialog[open]'))return false;
+  if(target){
+    if(!state.panels.some(panel=>panel.id===target&&!panel.demo))return false;
+    return configurationAction(task,target);
+  }
+  const section=['restore','export-designs'].includes(task)?'manage':task;
+  if(!settingsGroups().some(([,entries])=>entries.some(([id])=>id===section)))return false;
+  infoGuide='';
+  view='configuration';
+  selectSettingsSection(section);
+  if(task==='restore'||task==='export-designs')return backupAction(task==='restore'?'choose-backup':task);
+  return configurationSection===section;
+}

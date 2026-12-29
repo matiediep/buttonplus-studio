@@ -1,5 +1,6 @@
 'use strict';
 const {randomUUID}=require('node:crypto');
+const Pages=require('../vendor/studio/settings/device-pages');
 const Faces=require('../vendor/studio/settings/button-faces');
 const Numeric=require('../vendor/studio/settings/numeric-actions');
 const Palette=require('../vendor/studio/settings/color-palette');
@@ -13,7 +14,7 @@ const mainLights={frontColorId:'frontColorId',rearColorId:'rearColorId',glow:'gl
 /** Project known fields only. Never return credentials, PINs, MQTT payloads or controller records. */
 const pick=(item,fields)=>Object.fromEntries(fields.filter(key=>item?.[key]!==undefined).map(key=>[key,item[key]]));
 /** Read each gesture through the same model as the editor. */
-function buttons(item,main=false){
+function buttons(item,main,formatElement){
   if(!item)return null;
   return ['left','right'].map((side,i)=>{
     const result={side};
@@ -28,6 +29,8 @@ function buttons(item,main=false){
     const light=Palette.button(item,i);
     for(const [key,field] of Object.entries(lights))result[key]=light[field];
     result.layout=Faces.layout(item,i).type;
+    if(result.layout===5)result.objects=Faces.layout(item,i).objects.map(formatElement);
+    result.backgroundId=item.backgroundIds?.[i];
     const measure=Faces.measurement(item,i);
     if(measure)Object.assign(result,pick(measure,['unit','decimals']),{source:measure.source?.startsWith('mqtt|')?'MQTT (existing binding)':measure.source});
     return result;
@@ -38,12 +41,19 @@ function readPanel(state,panel,page,revision,formatElement){
   const summary=item=>pick(item,['id','name']);
   const screen=page&&state.screens.find(s=>s.id===page.screen);
   return {...pick(panel,['id','name','room','startPageId','demo','count','brightness','mainColorId','homeReturnSeconds','standby','dirty']),
+    assets:(state.backgroundAssets||[]).map(asset=>pick(asset,['id','name','target'])),
+    shared:(state.globalElements||[]).map(formatElement),
     revision,deviceSettings:pick(panel.deviceSettings,settings.map(s=>s.id)),settings,
-    pages:panel.pages.map(p=>pick(p,['id','name','enabled','brightness','buttonLabelPosition','screen','modules'])),
+    templates:(state.pageTemplates||[]).map(t=>pick(t,['id','name','kind'])),
+    pages:panel.pages.map(p=>({...pick(p,['id','name','enabled','brightness','buttonLabelPosition','screen','modules','templateId','buttonSheetOf','returnPage']),
+      links:Object.keys(p.navigation||{}).map(button=>{
+        const link=Pages.navigationEntry(p,button);
+        return {button,...pick(link,['gesture','page']),protected:!!link?.pin};
+      })})),
     screens:state.screens.map(summary),modules:state.modules.map(summary),
     palette:Palette.colors(state).map(c=>pick(c,['id','name','color'])),
-    ...(page&&{pageId:page.id,elements:screen?.elements?.map(formatElement),mainButtons:buttons(screen?.mainButtons,true),
-      bars:page.modules.map((id,i)=>({bar:i+1,id,buttons:buttons(state.modules.find(m=>m.id===id))}))})};
+    ...(page&&{pageId:page.id,backgroundId:screen?.backgroundId,elements:screen?.elements?.map(formatElement),mainButtons:buttons(screen?.mainButtons,true),
+      bars:page.modules.map((id,i)=>({bar:i+1,id,buttons:buttons(state.modules.find(m=>m.id===id),false,formatElement)}))})};
 }
 /** Offer only device operations supported by the selected controller. */
 function actions(catalog){
@@ -80,7 +90,7 @@ function editable(state,page,bar){
       for(const e of state.globalElements||[])if(e.hiddenOnScreens?.includes(id))e.hiddenOnScreens.push(fresh);
     }
   }
-  return bar?item:(item.mainButtons??={actions:['none','none']});
+  return item;
 }
 /** Preserve the opposite side and clear incompatible hold actions via ButtonFaces. */
 function editButton(item,bar,side,fields,allowed,catalog){
@@ -93,8 +103,17 @@ function editButton(item,bar,side,fields,allowed,catalog){
     if(!bar)delete item.actionTemplates;
     delete fields[gesture];
   }
+  if(bar&&fields.backgroundId){
+    (item.backgroundIds??=[null,null])[i]=fields.backgroundId==='none'?null:fields.backgroundId;
+    delete fields.backgroundId;
+  }
   if(bar&&fields.layout){
     (item.buttonLayouts??=[null,null])[i]=Faces.newLayout(fields.layout);
+    if(fields.layout===5){
+      if(!fields.objects)throw Error('Provide objects for a free button layout.');
+      item.buttonLayouts[i].objects=fields.objects;
+      delete fields.objects;
+    }
     delete fields.layout;
   }
   if(bar&&fields.source){
@@ -126,7 +145,7 @@ function editButton(item,bar,side,fields,allowed,catalog){
   }
 }
 /** Apply a bounded command list to a private candidate before Studio validates the whole design. */
-function editPanel(state,panel,changes,catalog){
+function editPanel(state,panel,changes,catalog,updateObjects){
   const allowed=new Set(['none','next','previous','back',...panel.pages.map(p=>'page|'+p.id),...actions(catalog).flatMap(row=>row.actions)]);
   for(const {op,pageId,bar,side,...fields} of changes){
     if(!Object.keys(fields).length)throw Error('Specify a change.');
@@ -136,8 +155,51 @@ function editPanel(state,panel,changes,catalog){
       (panel.deviceSettings??={})[fields.key]=fields.value;
       continue;
     }
+    if(op==='palette'){
+      state.palette??=structuredClone(Palette.colors(state));
+      const color=state.palette.find(c=>c.id===fields.id);
+      if(color)Object.assign(color,fields);
+      else state.palette.push(fields);
+      for(const affected of state.panels)affected.dirty=true;
+      continue;
+    }
+    if(op==='shared'){
+      if(fields.changes.some(c=>c.op==='navigation'))throw Error('Navigation belongs to a page.');
+      updateObjects({elements:state.globalElements??=[]},fields.changes);
+      for(const element of state.globalElements)element.allScreens=true;
+      for(const affected of state.panels)affected.dirty=true;
+      continue;
+    }
     const page=panel.pages.find(p=>p.id===pageId);
-    if(!page)throw Error('Unknown panel page.');
+    if(!page&&op!=='addPage')throw Error('Unknown panel page.');
+    if(op==='duplicatePage'||op==='addPage'){
+      if(panel.pages.some(p=>p.id===fields.newPageId)||!/^[a-zA-Z0-9_-]+$/.test(fields.newPageId))throw Error('Choose a unique page ID.');
+      const base=page?structuredClone(page):{enabled:true,screen:null,modules:Array(panel.count).fill('')};
+      panel.pages.push({...base,id:fields.newPageId,name:fields.name});
+      allowed.add('page|'+fields.newPageId);
+      continue;
+    }
+    if(op==='screen'){
+      const screen=editable(state,page,0);
+      if(fields.backgroundId){
+        delete screen.background;
+        if(fields.backgroundId==='none')delete screen.backgroundId;
+        else screen.backgroundId=fields.backgroundId;
+      }
+      if(fields.changes)updateObjects(screen,fields.changes);
+      continue;
+    }
+    if(op==='link'){
+      const button=Pages.navigationKeys(panel)[bar*2+(side==='right'?1:0)];
+      if(!button||Pages.navigationEntry(page,button)?.pin)throw Error('Choose an unprotected button.');
+      if(fields.to==='none'){
+        if(page.navigation)delete page.navigation[button];
+      }else{
+        if(!panel.pages.some(p=>p.id===fields.to))throw Error('Unknown destination page.');
+        (page.navigation??={})[button]={page:fields.to,gesture:fields.gesture||'click'};
+      }
+      continue;
+    }
     if(op==='page'){
       const {position,screenId,...values}=fields;
       Object.assign(page,values);
@@ -152,7 +214,15 @@ function editPanel(state,panel,changes,catalog){
     if(bar>panel.count)throw Error('Unknown physical module.');
     while(page.modules.length<bar)page.modules.push('');
     if(op==='module')page.modules[bar-1]=fields.moduleId;
-    else editButton(editable(state,page,bar),bar,side,fields,allowed,catalog);
+    else {
+      const item=editable(state,page,bar);
+      if(fields.objects){
+        const face={elements:[]};
+        updateObjects(face,fields.objects.map(o=>({...o,op:'add'})),true);
+        fields.objects=face.elements;
+      }
+      editButton(bar?item:(item.mainButtons??={actions:['none','none']}),bar,side,fields,allowed,catalog);
+    }
   }
   if(changes.some(c=>c.op==='setting'))validateBrightness({...Object.fromEntries(settings.map(s=>[s.id,s.value])),...panel.deviceSettings});
   if(!panel.pages.some(page=>page.enabled))throw Error('Enable at least one page.');

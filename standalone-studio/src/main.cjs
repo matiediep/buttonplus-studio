@@ -544,11 +544,26 @@ else {
       return chatHomes();
     }
     /** Display the exact target and edits from the validated request. */
-    function confirmPlacement({panel,changes,draft}){
+    function confirmPlacement({panel,changes,drafts}){
       const detail=[homes.locate().home.name+' · '+panel.name+' ('+panel.id+')',
-        ...(draft?[translate('Screen draft')+' · '+draft.pageName+' ('+draft.revision.slice(0,8)+')']:[]),
+        ...drafts.map(draft=>translate('Screen draft')+' · '+draft.pageName+' ('+draft.revision.slice(0,8)+')'),
         ...changes.map(change=>JSON.stringify(change))].join('\n');
       return approveChat('Save and place on panel',detail);
+    }
+    /** Keep real device commands and each camera frame behind a separate native decision. */
+    function confirmChatOperation(name,detail){
+      return approveChat(name==='camera_snapshot'?'Share one camera image with the AI chat':'Execute this action now',
+        homes.locate().home.name+' · '+detail.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' '));
+    }
+    /** Open only the enumerated local workflow. The renderer owns the final confirmation. */
+    async function openChatTask({task,panelId}){
+      await checkChatEditor();
+      window.show();
+      window.focus();
+      const input=JSON.stringify({task,panelId});
+      const opened=await editorView.webContents.executeJavaScript(`openMcpTask(${input})`,true);
+      if(!opened)throw Error('This task is unavailable in the active Studio editor.');
+      return {task,opened:true,completed:false};
     }
     /** Keep one listener across installations and serialize editor replacement with controller writes. */
     async function callChat(name,args){
@@ -638,7 +653,7 @@ else {
         if(!contents.isDestroyed())contents.focus();
       }
       try {
-        designs=new McpDesigns(runtime,showMcpPreview,{homes:chatHomes,select:selectChatHome,checkEditor:checkChatEditor,confirmPlacement});
+        designs=new McpDesigns(runtime,showMcpPreview,{homes:chatHomes,select:selectChatHome,checkEditor:checkChatEditor,confirmPlacement,confirm:confirmChatOperation,task:openChatTask});
         mcp??=await startLocalMcp(directory,{call:callChat});
       } catch (error) { runtime.log('Local MCP: '+error.message);console.error('Local MCP:',error.message); }
     }

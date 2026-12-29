@@ -279,3 +279,134 @@ test('two saves need no placement consent, a busy editor blocks saving and each 
   assert.equal(runtime.data.state.panels[0].brightness,45);
   assert.equal(runtime.placement.jobs.size,0);
 });
+
+/** Simulate registered devices without opening a network connection or fetching live images. */
+function cameraFixture(t){
+  const setup=fixture(t);
+  const {runtime,service}=setup;
+  const remote=runtime.bootstrap();
+  const source='gate|camera.front';
+  remote.catalog.devices.push({id:'gate',name:'Gate',cameras:[{name:'Doorbell',source,url:'private'}],
+    capabilities:[{id:'onoff',type:'boolean',getable:true,setable:true}]});
+  const writes=[];
+  runtime.data.homeyConnection={url:'http://test-controller'};
+  runtime.homey.call=async(method,route,body)=>{
+    if(method==='GET')return structuredClone(remote);
+    writes.push({route,body});
+    if(route==='/studio/state')remote.state=body.state;
+    if(route==='/studio/live/artwork')return {jpeg:'/9j/AP/Z',key:'private'};
+    return {syncRevision:'saved'};
+  };
+  service.controls.checkEditor=async()=>{};
+  return {...setup,remote,writes,source};
+}
+
+test('two camera concepts, navigation, free button art and shared edits validate and save together',async t=>{
+  const {service,target,writes,source}=cameraFixture(t);
+  const {panelId}=target;
+  const camera={type:'artwork',source,x:0,y:0,width:100,boxHeight:240};
+  const found=await service.call('find_sources',{kind:'camera',query:'bell'});
+  assert.equal(found.sources[0].id,source);
+  assert.ok(!JSON.stringify(found).includes('private'));
+  const a=await service.call('create_page_draft',{panelId,pageName:'Gate',changes:[{op:'add',...camera}]});
+  const b=await service.call('create_page_draft',{panelId,pageName:'Camera',changes:[{op:'add',type:'text',x:0,y:0,text:'temporary'}]});
+  const read=await service.call('get_screen',{panelId,pageId:a.pageId});
+  assert.equal(read.elements[0].sourceName,'Doorbell');
+  const {revision}=await service.call('get_panel',target);
+  const args={mode:'check',panelId,revision,drafts:[a,b].map(d=>({draftId:d.draftId,draftRevision:d.revision})),changes:[
+    {op:'screen',pageId:b.pageId,changes:[{op:'remove',index:0},{op:'add',...camera}]},
+    ...[a,b].flatMap(({pageId})=>['left','right'].map((side,i)=>({op:'button',pageId,bar:2,side,label:side,click:'page|'+[a,b][i].pageId}))),
+    {op:'button',pageId:a.pageId,bar:1,side:'left',layout:5,objects:[{type:'artwork',source,x:0,y:0,width:160,height:80}]},
+    {op:'shared',changes:[{op:'add',type:'rectangle',x:1,y:1,width:5,boxHeight:10}]},
+    {op:'palette',name:'Chat test',id:'chat-test',color:'#112233'},
+  ]};
+  assert.equal((await service.call('configure_panel',args)).valid,true);
+  assert.equal(writes.length,0);
+  assert.equal((await service.call('configure_panel',{...args,mode:'save'})).saved,true);
+  assert.equal(writes.length,1);
+  assert.equal(service.drafts.length,0);
+  const saved=await service.call('get_panel',{panelId,pageId:a.pageId});
+  assert.equal(saved.bars[0].buttons[0].objects[0].sourceName,'Doorbell');
+  assert.equal(saved.bars[1].buttons[1].click,'page|'+b.pageId);
+  assert.equal(saved.shared.at(-1).type,'rectangle');
+});
+
+test('each frame and each real action needs fresh consent and a registered source',async t=>{
+  const {service,source,writes}=cameraFixture(t);
+  const prompts=[];
+  let yes=false;
+  service.controls.confirm=async(name,detail)=>{prompts.push({name,detail});return yes;};
+  await assert.rejects(service.call('camera_snapshot',{source:'https://example.test'}),/registered/);
+  await assert.rejects(service.call('run_action',{action:'on|other|onoff'}),/concrete/);
+  assert.equal(prompts.length,0);
+  const action='on|gate|onoff';
+  for(const [name,args] of [['camera_snapshot',{source}],['run_action',{action}]]){
+    assert.ok((await service.call(name,args)).cancelled);
+  }
+  assert.equal(writes.length,0);
+  yes=true;
+  assert.equal((await service.call('run_action',{action})).status,'requested');
+  assert.deepEqual(await service.call('camera_snapshot',{source}),{jpeg:'/9j/AP/Z'});
+  yes=false;
+  assert.ok((await service.call('camera_snapshot',{source})).cancelled);
+  assert.equal(prompts.length,5);
+  assert.deepEqual(writes.map(item=>item.route),['/studio/preview/action','/studio/live/artwork']);
+});
+
+test('workspace edits use the matching owner and revision and block pending drafts',async t=>{
+  const {service,runtime,target}=fixture(t);
+  const {state,catalog}=runtime.bootstrap();
+  const args={panelId:target.panelId,controller:'home-assistant'};
+  const owner={kind:args.controller,id:'house'};
+  const snapshot={owner,state,panelId:target.panelId,revision:'remote'};
+  const writes=[];
+  let draft=false;
+  runtime.dispatch=async(method,route,body)=>{
+    if(method==='POST')writes.push({route,body});
+    return route.endsWith('catalogue')?catalog:{snapshot,draft};
+  };
+  service.controls.checkEditor=async()=>{};
+  const {revision}=await service.call('get_panel',args);
+  const update={...args,revision,mode:'save',changes:[{op:'addPage',newPageId:'extra',name:'Extra'},
+    {op:'screen',pageId:'extra',changes:[{op:'add',type:'text',text:'Hi',x:0,y:0}]}]};
+  assert.equal((await service.call('configure_panel',update)).saved,true);
+  assert.deepEqual(writes[0].body.expectedOwner,owner);
+  assert.equal(writes[0].body.expectedRevision,'remote');
+  draft=true;
+  await assert.rejects(service.call('configure_panel',update),/pending/);
+  assert.equal(writes.length,1);
+});
+
+test('only named local workflows can open, without file paths or final confirmation commands',async t=>{
+  const {service,target}=fixture(t);
+  service.controls.task=async args=>({opened:true,task:args.task});
+  assert.ok((await service.call('studio_task',{task:'restore'})).opened);
+  await assert.rejects(service.call('studio_task',{task:'restore',file:'/tmp/x'}),/Invalid/);
+  await assert.rejects(service.call('studio_task',{task:'confirm-remove-panel',panelId:target.panelId}),/Invalid/);
+  await assert.rejects(service.call('studio_task',{task:'restart-panel',panelId:target.panelId}),/physical/);
+});
+
+test('the bundled client discovers current definitions and sends only approved JPEG image content',async t=>{
+  const {startLocalMcp}=require('../src/mcp-local.cjs');
+  const {spawn}=require('node:child_process');
+  const {once}=require('node:events');
+  const {createInterface}=require('node:readline');
+  const {dir,service,source}=cameraFixture(t);
+  const local=await startLocalMcp(dir,service);
+  const client=spawn(process.execPath,[require.resolve('../src/mcp-client.cjs'),local.endpoint]);
+  const lines=createInterface({input:client.stdout});
+  t.after(()=>{lines.close();client.kill();local.close();});
+  /** Execute a single protocol request over stdin, never passing credentials in the arguments. */
+  async function send(id,method,params){
+    const reply=once(lines,'line');
+    client.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n');
+    return JSON.parse((await reply)[0]).result;
+  }
+  const {tools}=await send(1,'tools/list');
+  assert.ok(tools.some(t=>t.name==='camera_snapshot'));
+  const params={name:'camera_snapshot',arguments:{source}};
+  service.controls.confirm=async()=>false;
+  assert.equal((await send(2,'tools/call',params)).structuredContent.cancelled,true);
+  service.controls.confirm=async()=>true;
+  assert.deepEqual(await send(3,'tools/call',params),{content:[{type:'image',mimeType:'image/jpeg',data:'/9j/AP/Z'}]});
+});

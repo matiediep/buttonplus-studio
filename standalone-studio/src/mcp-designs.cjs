@@ -10,6 +10,8 @@ const IconLibrary = require('../vendor/studio/settings/icon-library');
 const {actions,readPanel,editPanel}=require('./mcp-panel.cjs');
 const tools = require('./mcp-tools.cjs');
 const ColorPalette = require('../vendor/studio/settings/color-palette');
+const DevicePages=require('../vendor/studio/settings/device-pages');
+const Numeric=require('../vendor/studio/settings/numeric-actions');
 const elementFields = tools.find(tool=>tool.name==='edit_screen_draft')
   .inputSchema.properties.changes.items.oneOf[1].properties;
 
@@ -53,13 +55,26 @@ const dataSources = catalog => (catalog.devices||[]).flatMap(device=>
     zone:device.zoneName||catalog.zones?.find(zone=>zone.id===device.zone)?.name||'', unit:cap.units, type:cap.type,
     ...(['boolean','number'].includes(typeof cap.value)?{value:cap.value}:{}),
   })));
-const formatElement = (element, index) => ({
+// Use registered references only. No stream URL or frame is needed for design work.
+function artworkSources(catalog){
+  const cameras=(catalog.devices||[]).flatMap(device=>(device.cameras||[]).map(camera=>({
+    kind:'camera',id:camera.source,device:device.name,name:camera.name,zone:device.zoneName,
+  })));
+  const players=DevicePages.mediaDevices(catalog.devices,catalog.nativeHomeAssistant)
+    .concat(catalog.localMedia||[]).map(player=>({kind:'player',id:player.status,name:player.name}));
+  return new Map([...cameras,...players].map(row=>[row.id,row]));
+}
+/** Project known object properties without binary assets or MQTT payloads. */
+const formatter = media => (element, index) => ({
+  ...Object.fromEntries(['height','size','decimals','hiddenOnScreens'].filter(key=>Object.hasOwn(element,key)).map(key=>[key,element[key]])),
   index, type:element.type, ...Object.fromEntries(Object.keys(elementFields)
     .filter(key=>!['op','index','source'].includes(key) && Object.hasOwn(element,key)).map(key=>[key,element[key]])),
-  ...(element.type==='value' && {source:element.source?.startsWith('mqtt|') ? 'MQTT (existing binding)' : element.source}),
+  ...(element.type==='artwork'&&{sourceName:media.get(element.source)?.name}),
+  ...(['value','artwork'].includes(element.type) && {source:element.source?.startsWith('mqtt|') ? 'MQTT (existing binding)' : element.source}),
 });
-function updateObjects(screen, changes, data) {
-  const knownSources = new Set(dataSources(data.catalog).map(source=>source.id));
+// The same catalogue and validation apply to drafts, saved screens and button faces.
+function updateObjects(screen, changes, data, button=false) {
+  let knownSources,media;
   for (const {op, index, side, action, type, ...fields} of changes) {
     if (op==='navigation') {
       screen.mainButtons ??= {actions:['none','none']};
@@ -75,24 +90,41 @@ function updateObjects(screen, changes, data) {
       continue;
     }
     const kind = type || current.type;
-    if (fields.source!==undefined && (kind!=='value'||!knownSources.has(fields.source)))
+    if(kind==='artwork'){
+      const source=fields.source??current?.source;
+      const item=(media??=artworkSources(data.catalog)).get(source);
+      if(!item&&(fields.source!==undefined||fields.preference!==undefined||!current))
+        throw Error('Choose a camera or player returned by find_sources.');
+      if(item){
+        const camera=item.kind==='camera';
+        fields.preference??=current?.source===source?current.preference:camera?'camera':'auto';
+        if(camera!==(fields.preference==='camera'))throw Error('Artwork preference does not match the source.');
+        if(camera)Object.assign(fields,{pause:false,fallback:'hide'});
+      }
+    }else if (fields.source!==undefined && (kind!=='value'||!(knownSources??=new Set(dataSources(data.catalog).map(source=>source.id))).has(fields.source)))
       throw new Error('Choose a readable source returned by find_sources.');
     if (op==='add' && kind==='value' && !fields.source) throw new Error('A value object needs a source.');
     if (op==='add' && kind==='icon' && !fields.icon) throw new Error('An icon object needs an icon ID.');
     if (op==='add' && kind==='text' && !fields.text?.trim()) throw new Error('A text object needs text.');
-    const next = {...(current||{type:kind,width:80,align:1}), ...fields};
+    const defaults=button?{size:'auto',color:'#ffffff'}:{width:80,align:1};
+    if(kind==='artwork'){
+      Object.assign(defaults,{fit:'fit',radius:0,pause:false,fallback:'hide'});
+      if(!button)Object.assign(defaults,{width:100,boxHeight:240});
+    }
+    const next = {...(current||{type:kind,...defaults}), ...fields};
     if (fields.fontSize!==undefined) delete next.fontPixels;
     if (fields.source!==undefined && fields.source!==current?.source) delete next.valueFormat;
     if (op==='add') screen.elements.push(next);
     else screen.elements[index]=next;
   }
+  if(!button)screen.elements=screen.elements.map(element=>element.align!==undefined&&element.align!==1 ? DisplayModel.normalize(element) : element);
 }
 
-function applyDesign(state, draft) {
+function applyDesign(state, draft, basePanel=panelFor(state,draft.panelId)) {
   const panel = panelFor(state,draft.panelId);
   const page = draft.newPage ? null : pageFor(panel,draft.pageId);
   const original = page && screenFor(state,page);
-  if (baseRevision(panel,page,original)!==draft.base) throw new Error('This page changed in Studio. Read it again and make a new draft.');
+  if (baseRevision(basePanel,page,original)!==draft.base) throw new Error('This page changed in Studio. Read it again and make a new draft.');
   const screen = structuredClone(draft.screen);
   const shared = original && state.panels.some(item=>item.pages.some(other=>
     (item.id!==panel.id || other.id!==page.id) && other.screen===original.id));
@@ -123,7 +155,17 @@ class McpDesigns {
     if (!Array.isArray(this.drafts)) throw new Error('Invalid Studio MCP draft file.');
   }
 
-  async snapshot() {
+  /** Read the selected workspace from its owner without using cached offline edits for writes. */
+  async snapshot({controller:kind,panelId}={}) {
+    if(kind){
+      if(!panelId)throw Error('Choose a workspace panel.');
+      const target={controller:kind,panelId};
+      const {snapshot,draft,offline}=await this.runtime.dispatch('GET','/desktop/panel-workspace',target);
+      if(!snapshot||offline||draft||snapshot.owner.kind!==kind||snapshot.panelId!==panelId)
+        throw Error('Open the online panel in Studio and resolve pending edits.');
+      const catalog=await this.runtime.dispatch('GET',kind==='desktop'?'/studio/editor/catalogue':'/desktop/ha/panel-catalogue',{panelId});
+      return {controller:kind+':'+snapshot.owner.id+':'+panelId,data:{...snapshot,target,catalog,syncRevision:snapshot.revision}};
+    }
     const connection = this.runtime.data.homeyConnection;
     const controller = controllerId(connection);
     const data = connection ? await this.runtime.homey.call('GET','/studio') : this.runtime.bootstrap();
@@ -169,21 +211,42 @@ class McpDesigns {
     const {changes,draftId,draftRevision,revision,mode,panelId}=args;
     if(data.syncRevision==null)throw Error('Controller revision unavailable.');
     if(this.panelRevision(controller,data)!==revision)throw Error('Read get_panel again. The installation or design changed.');
-    const draft=this.find(controller,draftId);
-    if((draftId||draftRevision)&&(!draft||draft.panelId!==panelId||draft.revision!==draftRevision))
-      throw Error('Read the current screen draft first.');
+    if(args.drafts&&(draftId||draftRevision))throw Error('Use drafts or a single draftId.');
+    const drafts=(args.drafts||((draftId||draftRevision)?[{draftId,draftRevision}]:[])).map(ref=>{
+      const draft=this.find(controller,ref.draftId);
+      if(!draft||draft.panelId!==panelId||draft.revision!==ref.draftRevision)throw Error('Read the current screen draft first.');
+      return draft;
+    });
+    if(new Set(drafts.map(d=>d.pageId)).size!==drafts.length)throw Error('Duplicate draft page.');
     const state=structuredClone(data.state);
-    if(draft)applyDesign(state,draft);
-    editPanel(state,panelFor(state,panelId),changes,data.catalog);
+    for(const draft of drafts)applyDesign(state,draft,panel);
+    editPanel(state,panelFor(state,panelId),changes,data.catalog,(screen,edits,button)=>updateObjects(screen,edits,data,button));
     const checked=this.validate(data,state);
     if(mode==='check')return {valid:true,saved:false,placed:false};
-    if(!draft&&!changes.length&&mode==='save')throw Error('Specify a change to save.');
+    if(!drafts.length&&!changes.length&&mode==='save')throw Error('Specify a change to save.');
     if(mode==='place'){
-      if(!await this.controls.confirmPlacement({panel,changes,draft}))return {cancelled:true,saved:false,placed:false};
+      if(!await this.controls.confirmPlacement({panel,changes,drafts,draft:drafts[0]}))return {cancelled:true,saved:false,placed:false};
     }else await this.controls.checkEditor();
-    if(draft&&this.find(controller,draft.id)?.revision!==draftRevision)throw Error('The draft changed.');
+    if(drafts.some(d=>this.find(controller,d.id)?.revision!==d.revision))throw Error('The draft changed.');
+    if(data.target){
+      const target=data.target;
+      const key=target.controller+':'+panelId;
+      if(this.runtime.data.panelWorkspaces?.[key]?.draft)throw Error('Resolve the pending panel edit first.');
+      const {snapshot}=await this.runtime.dispatch('POST','/desktop/panel-workspace',{
+        ...target,expectedOwner:data.owner,expectedRevision:data.revision,state:checked});
+      const result={saved:true,placed:false,panelId};
+      if(mode==='place'){
+        try{
+          if(target.controller==='desktop')await this.runtime.dispatch('POST','/desktop/panel-workspace',
+            {...target,action:'place',expectedOwner:snapshot.owner,expectedRevision:snapshot.revision});
+          else await this.runtime.dispatch('POST','/desktop/ha/panel-place',{panelId,revision:snapshot.revision});
+          return {...result,placed:true,status:'succeeded'};
+        }catch{return {...result,status:'unconfirmed'};}
+      }
+      return result;
+    }
     if(controllerId(this.runtime.data.homeyConnection)!==controller)throw Error('The controller changed.');
-    const saved=await this.save(controller,data,checked,draft);
+    const saved=await this.save(controller,data,checked,drafts);
     const result={saved:true,placed:false,panelId,demo:!!panel.demo};
     if(mode==='place'){
       result.operationId=randomUUID();
@@ -194,6 +257,45 @@ class McpDesigns {
       }catch{result.status='unconfirmed';}
     }
     return result;
+  }
+
+  /** Require foreground consent for exactly one registered source or device action. */
+  async perform(name,args,controller,data){
+    const {catalog,target}=data;
+    const assistant=target?.controller==='home-assistant';
+    const link=this.runtime.data.homeAssistantConnection;
+    if(target&&!assistant)throw Error('Use an active device controller.');
+    const photo=name==='camera_snapshot';
+    let detail;
+    if(photo){
+      const camera=artworkSources(catalog).get(args.source);
+      if(camera?.kind!=='camera')throw Error('Choose a registered camera from find_sources.');
+      detail=[camera.name,camera.zone,camera.id];
+    }else{
+      const key=Numeric.parse(args.action)?args.action.slice(0,args.action.lastIndexOf('|'))+'|<number>':args.action;
+      const row=actions(catalog).find(item=>item.actions.includes(key));
+      if(!row||args.action.endsWith('|<number>'))throw Error('Choose a concrete action from find_actions.');
+      detail=[row.device||row.flow,row.zone,row.capability,args.action,row.unit];
+    }
+    if(!await this.controls.confirm(name,detail.filter(Boolean).join(' · ')))return {cancelled:true};
+    if(assistant?link!==this.runtime.data.homeAssistantConnection:controllerId(this.runtime.data.homeyConnection)!==controller)
+      throw Error('The controller changed.');
+    if(!photo){
+      try{
+        if(assistant)await this.runtime.homeAssistant.request('POST','/studio/preview/action',{action:args.action});
+        else await this.request(controller,'POST','/studio/preview/action',{action:args.action});
+      }
+      catch{return {status:'unconfirmed'};}
+      return {status:'requested'};
+    }
+    const body={source:args.source,preference:'camera'};
+    const result=assistant?await this.runtime.dispatch('POST','/desktop/ha/panel-artwork',{...body,panelId:target.panelId})
+      :await this.request(controller,'POST','/studio/live/artwork',body);
+    const jpeg=result?.jpeg;
+    const bytes=typeof jpeg==='string'&&jpeg.length<=6000000?Buffer.from(jpeg,'base64'):null;
+    if(!bytes||bytes.length<5||!jpeg.startsWith('/9j/')||bytes.readUInt16BE(bytes.length-2)!==0xffd9)
+      throw Error('Camera image unavailable.');
+    return {jpeg:bytes.toString('base64')};
   }
 
   /** Dispatch validated, local chat tools. */
@@ -208,15 +310,26 @@ class McpDesigns {
       const job=await this.request(controllerId(this.runtime.data.homeyConnection),'GET','/studio/deploy/status/'+args.operationId);
       return {status:job.status,panelId:job.panelId,operationId:args.operationId};
     }
-    const {controller,data} = await this.snapshot();
+    const {controller,data} = await this.snapshot(args);
     const {state,catalog} = data;
+    if(name==='camera_snapshot'||name==='run_action')return this.perform(name,args,controller,data);
+    if(name==='studio_task'){
+      const panel=args.panelId&&panelFor(state,args.panelId);
+      const needsPanel=args.task.includes('panel');
+      if(needsPanel!==!!panel||panel?.demo)throw Error('Specify a physical panel only for panel tasks.');
+      return this.controls.task(args);
+    }
     const drafts = this.drafts.filter(draft=>draft.controller===controller);
-    const mode = controller==='standalone' ? 'standalone' : 'Homey';
-    if (name==='list_panels') return {mode, panels:state.panels.map(panel=>({
+    const mode = data.target?.controller || (controller==='standalone' ? 'standalone' : 'Homey');
+    if (name==='list_panels'){
+      const extra=this.runtime.data.homeAssistantConnection||this.runtime.data.homeyConnection
+        ?(await this.runtime.dispatch('GET','/desktop/panel-workspaces')).panels.filter(p=>p.controller==='home-assistant'||controller!=='standalone'):[];
+      return {mode, panels:[...state.panels.map(panel=>({
       id:panel.id,name:panel.name,room:panel.room,demo:panel.demo,
       pages:panel.pages.map(page=>({id:page.id,name:page.name,enabled:page.enabled})),
       drafts:drafts.filter(draft=>draft.panelId===panel.id).map(draft=>({id:draft.id,pageId:draft.pageId,name:draft.pageName})),
-    }))};
+    })),...extra.map(({id,name,controller})=>({id,name,controller}))]};
+    }
     if(name==='find_actions'){
       const offset=args.offset||0,query=(args.query||'').toLowerCase();
       const matches=actions(catalog).filter(item=>JSON.stringify(item).toLowerCase().includes(query));
@@ -224,7 +337,10 @@ class McpDesigns {
     }
     if (name==='find_sources') {
       const query=(args.query||'').toLowerCase(), offset=args.offset||0;
-      const sources=dataSources(catalog).filter(item=>[item.device,item.capability,item.zone,item.id].some(value=>String(value).toLowerCase().includes(query)));
+      const kind=args.kind||'value';
+      const rows=['value','all'].includes(kind)?dataSources(catalog):[];
+      if(kind!=='value')rows.push(...[...artworkSources(catalog).values()].filter(row=>kind==='all'||kind===row.kind));
+      const sources=rows.filter(item=>[item.device,item.capability,item.zone,item.id,item.name].some(value=>String(value).toLowerCase().includes(query)));
       return {sources:sources.slice(offset,offset+40),nextOffset:sources.length>offset+40?offset+40:null};
     }
     if (name==='find_icons') {
@@ -241,8 +357,9 @@ class McpDesigns {
       return {draftId:draft.id,panelId:draft.panelId,pageName:draft.pageName,preview:'requested'};
     }
     const panel = panelFor(state,args.panelId);
-    if(name==='get_panel')return readPanel(state,panel,args.pageId&&pageFor(panel,args.pageId),this.panelRevision(controller,data),formatElement);
     if(name==='configure_panel')return this.configure(args,controller,data,panel);
+    const formatElement=['get_panel','get_screen'].includes(name)&&formatter(artworkSources(catalog));
+    if(name==='get_panel')return readPanel(state,panel,args.pageId&&pageFor(panel,args.pageId),this.panelRevision(controller,data),formatElement);
     const isNew = name==='create_page_draft';
     const prior = isNew ? null : drafts.find(draft=>draft.panelId===panel.id&&draft.pageId===args.pageId);
     const page = isNew||prior?.newPage ? null : pageFor(panel,args.pageId);
@@ -253,8 +370,8 @@ class McpDesigns {
     if (name==='get_screen') {
       const screen = usable ? prior.screen : original;
       return {mode,panelId:panel.id,pageId:args.pageId,pageName:usable?prior.pageName:page?.name,
-        revision,draftId:prior?.id,staleDraft:Boolean(prior&&!usable),elements:(screen?.elements||[]).map(formatElement),
-        sharedElements:DisplayModel.elements(state,screen).filter(element=>element.allScreens).map(({type,text})=>({type,text})),
+        revision,backgroundId:screen?.backgroundId,draftId:prior?.id,staleDraft:Boolean(prior&&!usable),elements:(screen?.elements||[]).map(formatElement),
+        sharedElements:DisplayModel.elements(state,screen).filter(element=>element.allScreens).map(formatElement),
         palette:ColorPalette.colors(state).map(({id,name,color})=>({id,name,color})),
         navigation:(screen?.mainButtons?.actions||[]).map(item=>['none','previous','next'].includes(item)?item:'Existing configured action')};
     }
@@ -264,7 +381,6 @@ class McpDesigns {
     if (!pageName) throw new Error('Give the page a name.');
     const screen = structuredClone((usable&&prior.screen) || original || {id:screenId,name:pageName,elements:[]});
     updateObjects(screen,args.changes,data);
-    screen.elements=screen.elements.map(element=>element.align!==undefined&&element.align!==1 ? DisplayModel.normalize(element) : element);
     const draft = {id,controller,panelId:panel.id,pageId:page?.id||prior?.pageId||'page-'+id,
       panelName:panel.name,newPage:!page,base,revision:randomUUID(),screenId,pageName,screen};
     this.checkedState(data,draft);
@@ -290,7 +406,7 @@ class McpDesigns {
 
   /** Share the existing save path and offline edit protection with manual adoption. */
   async save(controller,data,state,draft){
-    const {id,revision}=draft||{};
+    const consumed=Array.isArray(draft)?draft:[draft];
     const pendingHomey = this.runtime.data.homeyDraft;
     const cachedHomey = this.runtime.data.homeySnapshot;
     const redundant = pendingHomey && cachedHomey &&
@@ -305,8 +421,8 @@ class McpDesigns {
       ? await this.runtime.dispatch('POST','/studio/state',{state,expectedRevision:data.syncRevision})
       : await this.runtime.homey.call('POST','/studio/state',{state,expectedRevision:data.syncRevision});
     // Keep the file usable if a concurrent chat has already made a new revision.
-    if (draft&&this.find(controller,id)?.revision===revision) {
-      try { this.store(this.drafts.filter(item=>item.id!==id)); }
+    if (consumed.length) {
+      try { this.store(this.drafts.filter(item=>!consumed.includes(item))); }
       catch (error) { this.runtime.log('MCP draft cleanup: '+error.message); }
     }
     const configuration = controller==='standalone' ? this.runtime.configuration()
