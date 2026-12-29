@@ -627,6 +627,8 @@ class PanelAutomation:
         )
 
     async def switch_action(self, panel, page, button, on):
+        """Preview linked icons only after checking the active panel design."""
+        cancel_preview = None
         applied = self.studio.confirmed_design(panel)
         row = next((row for row in self.bindings(panel) if (row["page"], row["index"] + 1) == (page, button)), None)
         if not row:
@@ -637,10 +639,15 @@ class PanelAutomation:
                 if self.studio.confirmed_design(panel) is not applied or token != applied["token"]:
                     return
             self.overrides.get(panel, {}).pop((page, button), None)
+            if applied.get("values"):
+                cancel_preview = self.studio.live_values.preview_switch_icons(panel, row["source"], on)
             await self.control_entity(row["source"], "on" if on else "off")
+            cancel_preview = None
         except (ClientError, OSError, ValueError, HomeAssistantError):
             LOGGER.warning("Could not control the Home Assistant entity for Button+ %s, button %s", panel, button)
         finally:
+            if cancel_preview:
+                cancel_preview()
             self.queue_switch_sync(panel)
 
     def queue_switch_sync(self, panel):

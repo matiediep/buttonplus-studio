@@ -558,12 +558,14 @@ class StudioPanel extends Device {
     if (switching && (code === 5 || code === 6)) {
       if (this.startupSyncPending) return;
       const [id,capability] = switching.source.split('|');
+      const cancelPreview=this.bindings.previewSwitchIcons(switching.source,code===6);
       try {
         await studio.runCapabilityButtonAction(id,capability,current => {
           if (current.type !== 'boolean' || !current.setable) throw new Error('Deze apparaatfunctie kan niet worden geschakeld.');
           return code === 6;
         });
       } catch (error) {
+        cancelPreview?.();
         const states=await studio.readNativeSwitchStates([switching]);
         const value=states.get(switching.source);
         if (typeof value === 'boolean') await this.homey.app.runtime.native.button(this.nativeId,page,idx,value);

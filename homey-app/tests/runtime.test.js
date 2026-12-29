@@ -433,6 +433,72 @@ test('temperature telemetry updates the Homey sensor and panel design value',asy
   assert.deepEqual(sent.at(-1),[4,'—']);
 });
 
+test('a panel switch immediately selects matching dynamic icons until the source reports back',async t=>{
+  const {panel,store,flows}=panelFixture();
+  const {studio,runtime:{native}}=panel.homey.app;
+  const source='lamp|onoff',writes=[];
+  const dynamic={mode:'exact',selector:true,rules:[{value:'off'},{value:'on'}]};
+  const design=store.studioApplied.panel.native;
+  design.switches=[{page:1,index:2,source}];
+  design.values=[{id:1,source,dynamic},{id:2,source,dynamic},{id:3,source,raw:true}];
+  panel.nativeDesignReady=true;
+  let update;
+  panel.homey.app.getHomeyDeviceById=async()=>({
+    capabilitiesObj:{onoff:{type:'boolean',value:false}},
+    makeCapabilityInstance(_id,listener){update=listener;return {destroy(){}};},
+  });
+  native.value=async(_panel,id,value)=>writes.push([id,value]);
+  native.button=async()=>{};
+  await panel.bindings.start();
+  t.after(()=>panel.bindings.stop());
+  writes.length=0;
+  let reject;
+  studio.runCapabilityButtonAction=()=>new Promise((_resolve,fail)=>{reject=fail;});
+  studio.readNativeSwitchStates=async()=>new Map([[source,false]]);
+  const press=(sequence,code)=>panel.receive({id:'panel',path:'core/button/input',
+    data:Buffer.from([1,3,code,sequence,0,0,0,0,0,0,0])});
+  const first=press(1,6);
+  await panel.bindings.queue;
+  assert.deepEqual(writes,[[1,'1'],[2,'1']]);
+  assert.equal(panel.bindings.values.get(source).value,false);
+  assert.deepEqual(flows,[]);
+  reject(new Error('offline'));
+  await assert.rejects(first,/offline/);
+  await panel.bindings.queue;
+  assert.deepEqual(writes.slice(2),[[1,'0'],[2,'0']]);
+  studio.runCapabilityButtonAction=async()=>{};
+  await press(2,6);
+  await panel.bindings.queue;
+  assert.deepEqual(writes.slice(4),[[1,'1'],[2,'1']]);
+  update(false);
+  await panel.bindings.queue;
+  assert.deepEqual(writes.slice(6),[[1,'0'],[2,'0']]);
+
+  t.mock.timers.enable({apis:['setTimeout']});
+  const old=panel.bindings.previewSwitchIcons(source,true);
+  await panel.bindings.queue;
+  panel.bindings.previewSwitchIcons(source,false);
+  await panel.bindings.queue;
+  assert.deepEqual(writes.slice(-2),[[1,'0'],[2,'0']]);
+  panel.bindings.previewSwitchIcons(source,true);
+  old();
+  await panel.bindings.queue;
+  assert.deepEqual(writes.slice(-2),[[1,'1'],[2,'1']]);
+  t.mock.timers.tick(15000);
+  await panel.bindings.queue;
+  assert.deepEqual(writes.slice(-2),[[1,'0'],[2,'0']]);
+  assert.equal(panel.bindings.previewSwitchIcons('other|onoff',true),undefined);
+  await press(3,6);
+  await panel.bindings.queue;
+  update(true);
+  await panel.bindings.queue;
+  const count=writes.length;
+  t.mock.timers.tick(15000);
+  await panel.bindings.queue;
+  assert.equal(writes.length,count);
+  assert.equal(panel.bindings.values.get(source).value,true);
+});
+
 test('placement releases a pending panel handshake before replaying dynamic values',async()=>{
   const Placement=require('../lib/features/placement/StudioPlacement');
   const {panel,store}=panelFixture();

@@ -14,6 +14,62 @@ from custom_components.buttonplus_studio.studio import Studio
 
 
 class LiveValuesTest(IsolatedAsyncioTestCase):
+    async def test_switch_icons_follow_command_then_feedback(self):
+        """Show the requested icon during a slow switch without fabricating a sensor reading."""
+        from custom_components.buttonplus_studio.panel_automation import PanelAutomation
+
+        studio = Studio.__new__(Studio)
+        studio.hass = HomeAssistant("/tmp")
+        self.addAsyncCleanup(studio.hass.async_stop, force=True)
+        studio.tasks = set()
+        studio.settings = lambda: {"dateTime": {"langCode": "en"}}
+        studio.edit = asyncio.Lock()
+        studio.placement = Placement(studio)
+        source = "ha-entity:light.desk|onoff.light.desk"
+        dynamic = {"mode": "exact", "selector": True, "rules": [{"value": "off"}, {"value": "on"}]}
+        token = "11223344"
+        panel = "first"
+        design = {"token": token, "state": {"panels": [{"id": panel, "pages": []}]},
+                  "switches": [{"page": 1, "index": 2, "source": source}],
+                  "values": [{"source": source, "id": 1, "dynamic": dynamic}]}
+        studio.data = {"panels": {panel: {"firmware": "0.3.223"}}, "state": {}, "placements": {},
+                       "applied": {panel: design}, "recentValues": [{"source": source, "values": ["off"]}]}
+        studio.reading = lambda *_: {"type": "boolean", "value": False}
+        studio.weather = SimpleNamespace(is_source=lambda _: False, readings=lambda _: {})
+        lock = asyncio.Lock()
+        sent = asyncio.Queue()
+
+        async def batch(_panel, _record, payload):
+            """Capture the actual encoded selector."""
+            sent.put_nowait(payload[15:])
+
+        studio.transport = SimpleNamespace(available=lambda _: True, lock=lambda _: lock,
+            status=lambda _: asyncio.sleep(0, result=bytes.fromhex(token) + struct.pack("<I", 256)),
+            record=lambda _: {}, value_batch_locked=batch)
+        automation = studio.automation = PanelAutomation(studio)
+        automation.queue_switch_sync = lambda _: None
+        release = asyncio.Event()
+        automation.control_entity = lambda *_: release.wait()
+        task = asyncio.create_task(automation.switch_action(panel, 1, 3, True))
+        try:
+            self.assertEqual(await asyncio.wait_for(sent.get(), 1), b"1")
+            self.assertEqual(studio.data["recentValues"][0]["values"], ["off"])
+        finally:
+            release.set()
+            await task
+        studio.live_values.entity_changed("light.desk", None, False)
+        self.assertEqual(await asyncio.wait_for(sent.get(), 1), b"0")
+        preview = studio.live_values.preview_switch_icons
+        self.assertIsNone(preview(panel, "unrelated", True))
+        cancel_old = preview(panel, source, False)
+        cancel_new = preview(panel, source, True)
+        cancel_old()
+        self.assertEqual(await asyncio.wait_for(sent.get(), 1), b"1")
+        cancel_new()
+        self.assertEqual(await asyncio.wait_for(sent.get(), 1), b"0")
+        self.assertFalse(studio.live_values.switch_icons)
+        self.assertEqual(studio.data["recentValues"][0]["values"], ["off"])
+
     async def test_two_panels_read_and_send_only_the_relevant_sources(self):
         hass = HomeAssistant("/tmp")
         self.addAsyncCleanup(hass.async_stop, force=True)

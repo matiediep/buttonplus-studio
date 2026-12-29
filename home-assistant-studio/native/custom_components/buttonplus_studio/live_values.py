@@ -1,6 +1,7 @@
 """Live display bindings and paced initial synchronization for local panels."""
 import asyncio
 from collections import deque
+from dataclasses import dataclass
 import logging
 from urllib.parse import quote
 
@@ -61,6 +62,15 @@ def initial_value_page(state, panel, page_number):
     return template.get("kind", "fixed"), sources
 
 
+@dataclass(slots=True)
+class SwitchIconPreview:
+    """Keep the requested face and its expiry bound to one confirmed design."""
+
+    design: dict
+    on: bool
+    deadline: asyncio.Task
+
+
 class LiveValues:
     """Own local panel binding selection, delivery and confirmed value state."""
 
@@ -77,6 +87,39 @@ class LiveValues:
         self.initial_value_task = None
         self.pending_panel_weather = set()
         self.indexes = {}
+        self.switch_icons = {}
+
+    def preview_switch_icons(self, panel, source, on):
+        """Show the requested selector on this panel without changing the source reading."""
+        index = self.index("applied", panel)
+        if not index or not any(row.get("source") == source and (row.get("dynamic") or {}).get("selector")
+                                for row in index.select(None, {source})):
+            return None
+        key = panel, source
+        self._clear_switch_icon(key)
+
+        def cancel():
+            """Revert only this request, preserving any newer command or device event."""
+            if self.switch_icons.get(key) is preview:
+                self._clear_switch_icon(key)
+                if self.studio.confirmed_design(panel) is index.design:
+                    self.queue_source_values(panel, {source}, live=True)
+
+        async def expire():
+            """Bound the preview if the device never reports its state."""
+            await asyncio.sleep(15)
+            cancel()
+
+        preview = SwitchIconPreview(index.design, on, self.studio.spawn_background(expire()))
+        self.switch_icons[key] = preview
+        self.queue_source_values(panel, {source}, live=True)
+        return cancel
+
+    def _clear_switch_icon(self, key):
+        """Release one pending icon deadline when its source is authoritative again."""
+        if preview := self.switch_icons.pop(key, None):
+            if preview.deadline is not asyncio.current_task():
+                preview.deadline.cancel()
 
     def remember(self, row, source, reading):
         """Keep distinct source values in this controller's store, never in the design."""
@@ -122,6 +165,9 @@ class LiveValues:
         else:
             self.pose.pop((panel, field), None)
         if clear_history:
+            for key in tuple(self.switch_icons):
+                if key[0] == panel:
+                    self._clear_switch_icon(key)
             self.history.pop(panel, None)
             self.indexes.pop(("applied", panel), None)
             self.indexes.pop(("placements", panel), None)
@@ -176,6 +222,9 @@ class LiveValues:
             sources = set()
             for index in panel_indexes:
                 sources.update(index.by_entity.get(entity, ()), index.by_area.get(area, ()))
+                if self.switch_icons:
+                    for source in index.by_entity.get(entity, ()):
+                        self._clear_switch_icon((panel, source))
                 for peer in mute_peers:
                     sources.update(source for source in index.by_entity.get(peer, ())
                                    if "|sonos_group_mute." in source)
@@ -508,7 +557,11 @@ class LiveValues:
                 source, reference = self.studio.binding_sources(row)
                 limit = 192 if row.get("dayBars") or can_scroll and is_audio_label(row) else 48
                 self.remember(row, source, readings.get(source, {}))
-                value = binding_value(row, readings.get(source, {}), readings.get(reference, {}),
+                reading = readings.get(source, {})
+                preview = self.switch_icons.get((panel, source))
+                if preview and preview.design is applied and (row.get("dynamic") or {}).get("selector"):
+                    reading = {**reading, "value": preview.on}
+                value = binding_value(row, reading, readings.get(reference, {}),
                                       list(history.get(source, ())), language, limit, date_time)
                 if row.get("carLabel") and source.startswith("studio-car|choice:"):
                     choice = self.studio.button_actions.vehicle_choices.get(source.removeprefix("studio-car|choice:"))

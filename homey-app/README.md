@@ -54,6 +54,8 @@ De reservekopie omvat de Button+ Studio-ontwerpen en appinstellingen. Bewaar het
 
 ## Gegevensuitwisseling tussen Homey en het paneel
 
+Bij het bedienen van een aan/uit-schakelaar op het paneel tonen dynamische iconen op datzelfde paneel meteen de gevraagde stand. Dit geldt ook op andere pagina’s als ze exact dezelfde bron gebruiken. De bijbehorende dynamische kleur volgt dezelfde regel. De terugmelding van Homey bepaalt de werkelijke stand. Bij een fout of na 15 seconden zonder terugmelding toont het paneel weer de laatst bekende stand. Een icoon is dus geen bevestiging dat bijvoorbeeld een poort haar eindstand heeft bereikt. De tijdelijke stand blijft buiten de meetgeschiedenis en automatiseringen.
+
 Vraagt het paneel tijdens het plaatsen om synchronisatie van de schakelaars, dan hervat Homey dat verzoek zodra de plaatsing eindigt. Ook voor een pagina zonder schakelaars bevestigt Homey de synchronisatie. Daarna kunnen actuele waarden en dynamische iconen weer worden bijgewerkt.
 
 **Lokale waarden komen rechtstreeks uit de firmware.** Als het paneel een waarde zelf meet of berekent, gebruikt het die waarde rechtstreeks op het scherm en overal elders in het paneel. Dit geldt onder meer voor de lokale temperatuur, de luxwaarde en de tijd uit de paneelklok. De firmware mag deze waarden aan Homey doorgeven voor Homey-apparaatwaarden en Flows. Homey stuurt een waarde van het paneel nooit terug naar datzelfde paneel voor lokaal gebruik. Voor lokale temperatuur- en luxvelden is paneelfirmware 0.3.266 of nieuwer nodig en moet het ontwerp opnieuw worden geplaatst.

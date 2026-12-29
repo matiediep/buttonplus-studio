@@ -68,6 +68,35 @@ class StudioBindings {
     this.panel=panel; this.initialValues=new StudioInitialValues(this); this.generation=0; this.instances=[]; this.values=new Map(); this.trendSources=new Set(); this.nativeSent=new Map();
     this.queue=Promise.resolve(); this.energyQueue=Promise.resolve(); this.queueDepth=0; this.coalesced=0; this.weather=new PanelWeather();
   }
+  /** Show the requested switch face until a device event, failure or timeout supersedes it. */
+  previewSwitchIcons(source,on) {
+    const {panel}=this;
+    const design=AppliedDesigns.runtime(panel.homey.settings)[panel.getData().id]?.native;
+    if(!this.compiled||!design?.values?.length)return;
+    const values=this.selectBindings(design,new Set([source])).values.filter(row=>
+      row.source===source&&row.dynamic?.selector&&!row.peerId&&!row.panelLocal);
+    if(!values.length)return;
+    const previews=this.switchIcons??=new Map();
+    const refresh=()=>this.enqueue(this.generation,false,false,undefined,
+      {ordered:true,selected:{design,values,switches:[]}});
+    const cancel=()=>{
+      if(previews.get(source)!==preview)return;
+      this.#clearSwitchIcon(source);
+      refresh();
+    };
+    this.#clearSwitchIcon(source);
+    const preview={design,on,timer:setTimeout(cancel,15000)};
+    previews.set(source,preview);
+    refresh();
+    return cancel;
+  }
+  /** Discard pending display state without changing the last actual reading. */
+  #clearSwitchIcon(source) {
+    const preview=this.switchIcons?.get(source);
+    if(!preview)return;
+    clearTimeout(preview.timer);
+    this.switchIcons.delete(source);
+  }
   setValue(source, capability) {
     const value=this.trendSources.has(source) ? ValueLayouts.previous(capability,this.values.get(source)) : capability;
     this.values.set(source,value);
@@ -76,6 +105,7 @@ class StudioBindings {
   /** Stops the active bindings and invalidates their queued work. */
   async stop() {
     this.generation++;
+    for(const source of this.switchIcons?.keys()||[])this.#clearSwitchIcon(source);
     this.images?.destroy();
     this.images=null;
     this.replayingArtwork=null;
@@ -257,6 +287,7 @@ class StudioBindings {
         if(generation!==this.generation)return;
         this.instances.push(panel.homey.app.studio.mediaGroups.observeMute(device,reading=>{
           if(generation!==this.generation)return;
+          this.#clearSwitchIcon(source);
           for(const key of switchOverrides.get(source)||[])panel.stateOverrides?.delete(key);
           this.setValue(source,reading);
           this.enqueueSource(generation,source,switchOverrides.has(source));
@@ -271,6 +302,7 @@ class StudioBindings {
       let legacyCapability;
       const update=(value,reading)=>{
           if(generation!==this.generation)return;
+          this.#clearSwitchIcon(source);
           if(refreshMedia){
             void refreshMedia();
             return;
@@ -863,7 +895,9 @@ class StudioBindings {
         liveLamp=lampColor(cap?.value,Object.fromEntries(extras));
       }
       if(binding.dynamic?.selector||binding.dynamic?.remember)recentValues(panel.homey).remember(binding.source,cap?.value);
-      const mapped=binding.dynamic?dynamicValue(binding.dynamic,cap?.value):null;
+      const preview=binding.dynamic?.selector&&this.switchIcons?.get(binding.source);
+      const displayed=preview && preview.design===applied ? preview.on : cap?.value;
+      const mapped=binding.dynamic?dynamicValue(binding.dynamic,displayed):null;
       const formatted = mapped??(binding.lampColor ? liveLamp : binding.lampReading ? DevicePages.lampReadingText(binding.lampReading,cap?.value,binding.source) : binding.trendChart ? ValueLayouts.trendSeries(cap) : binding.valueMedia ? ValueLayouts.bindingValue(binding.valueMedia,cap,reference) : binding.weather ? WeatherTemplates.condition(cap?.value) : binding.dayBars ? cap?.value : binding.raw ? (DisplayModel.iconValueKey(cap?.value) || '—') :
         binding.measurement ? measureValue(binding.measurement, cap, cap?.value, Configuration.dateTime(panel.homey)).text :
         this.formatItem(binding.item,cap));
@@ -912,6 +946,7 @@ class StudioBindings {
         snapshot.native.token === startup.subarray(4,8).toString('hex') &&
         !studio.uploading?.has(id) : panel.nativeDesignReady && !panel.startupSyncPending);
     if (!current()) return;
+    if(selection?.design && selection.design!==snapshot.native)return;
     const selected=selection||this.selectBindings(snapshot.native,sources);
     const localClock=panelClock.hasPanelClock(snapshot.native,panel.firmwareVersion);
     if(localClock)selected.values=selected.values.filter(binding=>!SystemValues.isPanelTimeSource(binding.source));

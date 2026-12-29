@@ -63,6 +63,8 @@ Wifi behoudt de bestaande status voor lopende opdrachten. Een beveiligde terugme
 
 ### Knopacties, storingen en controllerkoppelingen
 
+Bij het bedienen van een aan/uit-schakelaar op het paneel tonen dynamische iconen op datzelfde paneel meteen de gevraagde stand. Dit geldt ook op andere pagina’s als ze exact dezelfde bron gebruiken. De bijbehorende dynamische kleur volgt dezelfde regel. De terugmelding van Home Assistant bepaalt de werkelijke stand. Bij een fout of na 15 seconden zonder terugmelding toont het paneel weer de laatst bekende stand. Een icoon is dus geen bevestiging dat bijvoorbeeld een poort haar eindstand heeft bereikt. De tijdelijke stand blijft buiten de meetgeschiedenis en automatiseringen.
+
 Knopinvoer gebruikt de bevestigde ontwerpversie en dezelfde bronacties als de voorbeeldbediening. De invoercomponent onthoudt welke gebeurtenissen al zijn verwerkt. De bronacties bewaren de nog niet teruggemelde doelwaarden voor volume, licht, verwarming en raambekleding.
 
 De storingscomponent verwerkt entiteitswijzigingen, MQTT en eigen meldingen en bewaart de afmeldstatus in het bestaande Studio-opslagformaat. Bij herverbinden stuurt de component de meldingentoestand opnieuw. Bij een verversing leest hij apparaaticonen en ruimten alleen voor actieve meldingen en bepaalt hij de afmeldtermijn één keer per gebruikte categorie.
