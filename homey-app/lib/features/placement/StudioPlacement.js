@@ -358,6 +358,9 @@ class StudioPlacement {
       device.bindings?.syncArtwork?.();
       if(options.resetDefault)this.resettingPanel=null;
       studio.busy = false;
+      // Activation can deliver the only switch-sync request while uploads block replies.
+      if(device.startupSyncPending && device.switchSyncState)
+        void device.syncVisibleSwitches().catch(error=>device.error(error));
       if (this.designConflicts.has(id)) device.refresh?.().catch(error=>studio.log('error',id,error.message));
       studio.app.runtime?.schedulePlacementCleanup?.();
     }

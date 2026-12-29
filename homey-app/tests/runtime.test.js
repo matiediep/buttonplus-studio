@@ -433,6 +433,44 @@ test('temperature telemetry updates the Homey sensor and panel design value',asy
   assert.deepEqual(sent.at(-1),[4,'—']);
 });
 
+test('placement releases a pending panel handshake before replaying dynamic values',async()=>{
+  const Placement=require('../lib/features/placement/StudioPlacement');
+  const {panel,store}=panelFixture();
+  const studio=panel.homey.app.studio, placement=new Placement(studio), seen=[];
+  Object.assign(studio,{app:panel.homey.app,homey:panel.homey,uploading:placement.uploading});
+  store.studioApplied.panel.native.token='78563412';
+  panel.bindings.compiled={};
+  const source='gate|onoff';
+  store.studioApplied.panel.native.values=[{id:43,source,item:{hideUnit:true},
+    dynamic:{mode:'exact',selector:true,rules:[{value:'off'},{value:'on'}]}}];
+  panel.bindings.values.set(source,{value:false});
+  panel.homey.app.runtime.native.value=async(_id,field,text)=>seen.push([field,text]);
+  panel.refresh=async()=>{};
+  studio.readNativeSwitchStates=async()=>new Map();
+  panel.homey.app.runtime.native.confirmSwitchSync=async()=>{
+    assert.equal(studio.uploading.has('panel'),false);
+    seen.push('ack');
+    return true;
+  };
+  const state=Buffer.of(1,0,0,0,0x78,0x56,0x34,0x12,1,0,1);
+  studio.readConfirmed=async()=>{
+    await panel.receiveSwitchSync(state);
+    await panel.receiveSwitchSync(state);
+    assert.equal(panel.startupSyncPending,true);
+    assert.deepEqual(seen,[]);
+    return {designToken:'78563412'};
+  };
+  // A superseded placement still has to release the active design's handshake.
+  await placement.deployNative(panel,{audioUpgradeToken:'deadbeef'});
+  await new Promise(resolve=>setImmediate(resolve));
+  await panel.initialRecovery;
+  assert.equal(panel.startupSyncPending,false);
+  assert.deepEqual(seen,['ack',[43,'0']]);
+  panel.bindings.values.set(source,{value:true});
+  await panel.bindings.render();
+  assert.deepEqual(seen.at(-1),[43,'1']);
+});
+
 test('visible switches are confirmed before Homey replays other startup values',async()=>{
   const {panel,store}=panelFixture();
   const studio=panel.homey.app.studio, native=panel.homey.app.runtime.native;
