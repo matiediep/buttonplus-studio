@@ -144,3 +144,13 @@ class TestArt(IsolatedAsyncioTestCase):
         self.assertEqual([kind for kind, _ in requests], ["artwork", "artwork", "live-art"])
         expected = bytes.fromhex(design["token"])+art.pack("<QBBHH", 12, 2, 19, 180, 180)+bytes(3)+pixels
         self.assertTrue(all(payload == expected for _, payload in requests))
+
+    def test_expanded_artwork_binding(self):
+        """Check the wire byte range without a separate media quota."""
+        row = {"source": "dev|state.media_player.kitchen", "id": 7,
+               "mediaArt": {"slot": 255, "preference": "auto", "pause": True,
+                            "boxes": [[80, 60, "fit"]] * 40}}
+        self.assertTrue(art.valid_binding(row))
+        for slot in (0, 256, True):
+            row["mediaArt"]["slot"] = slot
+            self.assertFalse(art.valid_binding(row))

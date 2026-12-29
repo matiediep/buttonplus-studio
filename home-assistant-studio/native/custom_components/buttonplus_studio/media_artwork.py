@@ -12,6 +12,7 @@ from urllib.parse import urljoin, urlsplit
 from aiohttp import ClientTimeout
 
 from .firmware_packages import build
+from .transport import DESIGN_MAX
 
 
 def raster(data, boxes, *, alpha=False):
@@ -138,12 +139,12 @@ def valid_binding(row):
     """Reject URLs, image data and unbounded sizing requests from shared controllers."""
     import re
     art = row.get("mediaArt")
-    return (set(row) == {"source", "id", "mediaArt"} and row["id"] <= 255
+    return (set(row) == {"source", "id", "mediaArt"} and type(row["id"]) is int and 1 <= row["id"] <= 255
             and re.fullmatch(r"[\w.:-]{1,128}\|state\.media_player\.[a-z0-9_]+", row["source"])
             and isinstance(art, dict) and set(art) == {"slot", "preference", "pause", "boxes"}
-            and type(art["slot"]) is int and 1 <= art["slot"] <= 4 and type(art["pause"]) is bool
+            and type(art["slot"]) is int and 1 <= art["slot"] <= 255 and type(art["pause"]) is bool
             and art["preference"] in ("auto", "cover", "station") and isinstance(art["boxes"], list)
-            and 1 <= len(art["boxes"]) <= 32 and all(
+            and 1 <= len(art["boxes"]) <= DESIGN_MAX // 14 and all(
                 isinstance(box, list) and len(box) == 3 and type(box[0]) is int and type(box[1]) is int
                 and 8 <= box[0] <= 320 and 8 <= box[1] <= 240 and box[2] in ("fit", "fill")
                 for box in art["boxes"]))

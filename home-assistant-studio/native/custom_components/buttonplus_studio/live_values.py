@@ -57,7 +57,7 @@ def initial_value_page(state, panel, page_number):
             for child in value.values() if isinstance(value, dict) else value:
                 collect(child)
 
-    collect((elements, screen.get("mainButtons"), modules, page.get("devices"), template))
+    collect((elements, screen.get("mainButtons"), modules, page.get("devices"), face.get("mediaImages"), template))
     return template.get("kind", "fixed"), sources
 
 

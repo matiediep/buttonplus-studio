@@ -61,3 +61,26 @@ test('visible cameras count acquisition time towards 500 ms and never overlap',a
  finish();await flush();observer.destroy();t.mock.timers.tick(500);await flush();
  assert.equal(starts.length,2);
 });
+
+for(const root of ['..','../../standalone-studio/vendor/studio']){
+ test(root+' camera layouts share slots across pages without separate source or placement quotas',async()=>{
+  const {compileDesign}=require(root+'/lib/native/CompileDesign');
+  const mediaImages=Array.from({length:7},(_,i)=>({source:'gate'+i+'|camera.snapshot',preference:'camera',
+   x:i*40,y:0,width:40,height:30,button:0,pause:false,fit:'fit',fallback:'hide',radius:0}));
+  const pages=Array.from({length:6},(_,i)=>({id:'a'+i,name:'Gate '+i,enabled:true,screen:null,modules:[null],mediaImages}));
+  const state={version:1,screens:[],modules:[],panels:[{id:'p',name:'Panel',count:1,pages}]};
+  const info={firmware:'0.3.402',connectors:[{id:0,type:2},{id:1,type:1}]};
+  const compile=()=>compileDesign(state,'p',{info});
+  const rows=(await compile()).values.filter(v=>v.mediaArt);
+  assert.deepEqual(rows.map(r=>r.mediaArt.slot),[1,2,3,4,5,6,7]);
+  assert.ok(rows.every(r=>r.mediaArt.boxes.length===6));
+  info.firmware='0.3.401';
+  await assert.rejects(compile(),/0\.3\.402/);
+  pages.splice(1);
+  await assert.rejects(compile(),/0\.3\.402/);
+  pages[0].mediaImages=Array(33).fill(mediaImages[0]);
+  await assert.rejects(compile(),/0\.3\.402/);
+  info.firmware='0.3.402';
+  assert.equal((await compile()).values.find(v=>v.mediaArt).mediaArt.boxes.length,33);
+ });
+}

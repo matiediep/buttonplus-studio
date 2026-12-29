@@ -2,6 +2,18 @@
 
 Approved for local testing on 14 December 2026. Firmware 0.3.351 introduces record 28 and core/media/frame. See the firmware developer reference for byte layout.
 
+## Shared limits and visibility
+
+Firmware 0.3.402 removes the separate four-source and 32-destination limits.
+For older firmware Studio requests an upgrade only when the design exceeds
+either legacy limit. Each distinct source, preference and pause policy consumes
+one normal byte-sized binding. Identical sources can be reused across pages
+and screens. Normal field, layout, transport and PSRAM limits still apply.
+Camera acquisition follows the confirmed visible page and stops on sleep.
+An in-flight upload may finish. MQTT images are pushed independently of page
+visibility so that a non-retained publication is not lost. Memory use depends
+on active transfers, unexpired rasters and persistent MQTT images.
+
 ## Ownership and lifetime
 
 The saved object describes a player or current multimedia selection, destination rectangle, fit or fill, corner radius, source preference and pause, stop and fallback behaviour. Store no live image, URL, digest or playback history in a design, library, export, backup, log or diagnostics. The panel can draw a fallback music note without a bitmap. Keep normal button actions and layout bounds intact.

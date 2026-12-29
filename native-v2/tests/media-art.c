@@ -10,6 +10,14 @@ static uint8_t layout[]={1,0,1,1, 0,0,8,0,8,0,0,0,0,0, 1,3,1,1,0,0,8,0,8,0,1,0,0
 unsigned main_media_status(void){return 0;}
 static unsigned blocks,peak;
 static bool fail;
+static unsigned metadata;
+// Account for small transfer records separately from full pixel allocations.
+void *heap_caps_calloc(size_t count,size_t size,unsigned caps){
+    assert(caps==(MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+    if(fail)return NULL;
+    metadata++;
+    return calloc(count,size);
+}
 // Track every PSRAM allocation and forbid fallback to internal RAM.
 void *heap_caps_malloc(size_t size,unsigned caps) {
     assert(caps==(MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
@@ -18,7 +26,7 @@ void *heap_caps_malloc(size_t size,unsigned caps) {
     return malloc(size);
 }
 // Count only releases of allocated blocks.
-static void dispose(void *p){if(p){assert(blocks);blocks--;free(p);}}
+static void dispose(void *p);
 // Exercise the receiver independently of the chip ROM.
 uint8_t *camera_jpeg_decode(const uint8_t *bytes,size_t size,unsigned *w,unsigned *h) {
     if(size!=4 || bytes[0]!=255 || *w!=640 || *h!=360)return NULL;
@@ -30,6 +38,12 @@ uint8_t *camera_jpeg_decode(const uint8_t *bytes,size_t size,unsigned *w,unsigne
 #define free dispose
 #include "../main/media_art.c"
 #undef free
+// Classify a released allocation while the slot is still identifiable.
+static void dispose(void *p){
+    if(!p)return;
+    for(unsigned i=1;i<=UINT8_MAX;i++)if(slots[i]==p){assert(metadata);metadata--;free(p);return;}
+    assert(blocks);blocks--;free(p);
+}
 // Supply one shared player on a main screen and a physical button.
 const uint8_t *panel_design_record(uint8_t kind,uint8_t page,uint8_t id,size_t *size) {
     assert(kind==DESIGN_MEDIA_ART&&!page&&!id);
@@ -108,7 +122,7 @@ int main(void){
         unsigned length=total-offset>4075?4075:total-offset;
         assert(!media_art_receive(large,ART_HEADER+length,now));
     }
-    assert(current[0].pixels && current[0].width==320 && current[0].height==240);
+    assert(slots[1]->current.pixels && slots[1]->current.width==320 && slots[1]->current.height==240);
     media_art_reset();assert(!blocks);
     // A validated binary buffer is adopted once. Lost replies and bad uploads keep the visible image.
     for(int dynamic=0;dynamic<=1;dynamic++){
@@ -126,7 +140,7 @@ int main(void){
         assert(!media_art_install(&retry,size,2)&&retry);
         retry[ART_HEADER]++;assert(media_art_install(&retry,size,3));
         retry[4]=1;assert(media_art_install(&retry,size,4));
-        assert(current[0].pixels[0]==0&&blocks==2);
+        assert(slots[1]->current.pixels[0]==0&&blocks==2);
         dispose(retry);media_art_reset();assert(!blocks);
     }
     layout[10]=ART_CAMERA;
@@ -137,13 +151,32 @@ int main(void){
     uint8_t *wire=jpeg;
     assert(media_art_receive(jpeg,sizeof jpeg,0));
     assert(!media_art_install(&wire,sizeof jpeg,1));
-    assert(wire==jpeg && blocks==1 && current[0].height==180);
+    assert(wire==jpeg && blocks==1 && slots[1]->current.height==180);
     assert(!media_art_install(&wire,sizeof jpeg,2));
     jpeg[22]=42;
     assert(media_art_install(&wire,sizeof jpeg,3));
     jpeg[4]=4;fail=true;
     assert(media_art_install(&wire,sizeof jpeg,4));fail=false;
-    assert(current[0].generation==3 && !current[0].pixels[0]);
+    assert(slots[1]->current.generation==3 && !slots[1]->current.pixels[0]);
     media_art_dirty(5000002);assert(!blocks);
+    media_art_reset();assert(!metadata);
+    // Repeated destinations share a slot even at the last legal byte ID.
+    uint8_t many[ART_ENTRY*65];
+    for(unsigned j=0;j<65;j++){
+        uint8_t *entry=many+j*ART_ENTRY;
+        memcpy(entry,layout,ART_ENTRY);
+        entry[2]=entry[3]=j==64?255:j+1;
+    }
+    assert(media_art_valid(many,sizeof many,1));
+    many[2]=255;assert(!media_art_valid(many,sizeof many,1));
+    many[2]=0;assert(!media_art_valid(many,sizeof many,1));
+    layout[2]=layout[ART_ENTRY+2]=jpeg[12]=255;
+    fail=true;assert(media_art_install(&wire,sizeof jpeg,1));fail=false;
+    assert(!media_art_install(&wire,sizeof jpeg,2));
+    assert(slots[255]->current.pixels && metadata==1);
+    layout[2]=layout[ART_ENTRY+2]=jpeg[12]=5;
+    assert(!media_art_install(&wire,sizeof jpeg,3));
+    assert(slots[5]->current.pixels && blocks==2 && metadata==2);
+    media_art_reset();assert(!blocks&&!metadata&&!first_slot);
     puts("1000 replacements, 2 peak allocations, 0 outstanding");
 }
