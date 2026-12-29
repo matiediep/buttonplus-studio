@@ -717,6 +717,7 @@ class Studio {
 
   /** Return transient pixels without changing a design or contacting a panel. */
   previewArtwork(body) {
+    if(body?.preference==='camera')return require('./StudioCamera').preview(this.app,body);
     return require('./MediaArtwork').preview(body||{},require('./StudioArtworkPlayer')(this.app));
   }
   /** Reads current preview values using targeted media-player lookups. */

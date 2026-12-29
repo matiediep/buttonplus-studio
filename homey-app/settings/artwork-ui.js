@@ -200,10 +200,29 @@ function localArtworkName(name){
  return String(name||'').trim().toLowerCase().replace(/^bluesound\s+/,'');
 }
 
-/** Keep one request in flight and ignore replies after changing editor or player. */
+/** Accept only bounded JPEG data, never a controller-supplied URL. */
+function cameraThumbnail(jpeg){
+ if(typeof jpeg==='string'&&jpeg.length<=307200&&jpeg.length%4===0&&/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(jpeg))
+  return 'data:image/jpeg;base64,'+jpeg;
+}
+
+/** Apply transient frames only to mounted editor objects, including after a redraw. */
+function showArtworkFrame(node,frame){
+ const url=frame.paused&&node.dataset.pause==='false'?null:frame.url;
+ node.style.backgroundImage=url?'url('+url+')':'';
+ node.setAttribute('aria-label',studioT(frame.camera?'Camera':'Streammedia-afbeelding')+(url&&frame.name?' · '+frame.name:''));
+ node.firstElementChild.style.display=url?'none':'block';
+}
+
+/** Keep the page preview active even when the inspector has no selected object. */
+function artworkPreviewOwner(){
+ return editor||(typeof view!=='undefined'&&view==='config'&&typeof panelDesign!=='undefined'?panelDesign:null);
+}
+
+/** Refresh the active editor and the selected page, excluding library thumbnails. */
 async function refreshArtworkPreview(){
- const owner=editor;
- const nodes=()=>[...document.querySelectorAll('#canvas [data-stream-art],[data-free-canvas] [data-stream-art]')];
+ const owner=artworkPreviewOwner();
+ const nodes=()=>[...document.querySelectorAll('#canvas [data-stream-art],[data-free-canvas] [data-stream-art],[data-compose-canvas] [data-camera-preview]')];
  const visible=owner?nodes():[];
  const frames=liveArtwork.frames;
  if(liveArtwork.owner!==owner||!visible.length)frames.clear();
@@ -212,20 +231,28 @@ async function refreshArtworkPreview(){
  if(!studioVisible())return scheduleArtworkPreview(5000);
  const sources=new Set(visible.map(node=>node.dataset.streamArt));
  for(const id of frames.keys())if(!sources.has(id))frames.delete(id);
- const id=[...sources].find(id=>!(frames.get(id)?.next>Date.now()));
+ for(const node of visible){
+  const cached=frames.get(node.dataset.streamArt);
+  if(cached?.camera&&cached.url&&!node.style.backgroundImage)showArtworkFrame(node,cached);
+ }
+ const due=id=>frames.get(id)?.next||0;
+ let id;
+ const now=Date.now();
+ for(const candidate of sources)if(due(candidate)<=now&&(!id||due(candidate)<due(id)))id=candidate;
  if(!id)return scheduleArtworkPreview(Math.max(100,Math.min(...[...frames.values()].map(f=>f.next))-Date.now()));
  const [source,preference]=JSON.parse(id);
+ const camera=preference==='camera',started=Date.now();
  const previous=frames.get(id);
  let result,thumbnail;
  liveArtwork.busy=true;
  try{
-  await restoreArtworkPlayers(owner);
-  if(owner!==editor||!nodes().some(n=>n.dataset.streamArt===id)){
+  if(!camera)await restoreArtworkPlayers(owner);
+  if(owner!==artworkPreviewOwner()||!nodes().some(n=>n.dataset.streamArt===id)){
    liveArtwork.busy=false;
    return scheduleArtworkPreview();
   }
   const request={source,preference,key:previous?.key};
-  if(window.desktopStudio&&!catalog.nativeHomeAssistant){
+  if(!camera&&window.desktopStudio&&!catalog.nativeHomeAssistant){
    const device=catalog.devices?.find(d=>d.id===source.split('|')[0]);
    if(device?.driverId==='homey:app:com.bluesound:bluesound'){
     const name=localArtworkName(device.name);
@@ -234,26 +261,24 @@ async function refreshArtworkPreview(){
    }
   }
   result=await api('POST','/studio/live/artwork',request);
-  if(result?.pixels)thumbnail=artworkThumbnail(result);
+  if(camera)thumbnail=cameraThumbnail(result?.jpeg);
+  else if(result?.pixels)thumbnail=artworkThumbnail(result);
  }catch{result=null;}
  finally{liveArtwork.busy=false;}
- if(owner===editor&&nodes().some(n=>n.dataset.streamArt===id)){
+ if(owner===artworkPreviewOwner()&&nodes().some(n=>n.dataset.streamArt===id)){
   const keep=result?.retry||result?.paused||previous?.key&&previous.key===result?.key;
-  const frame={url:keep?previous?.url:thumbnail,key:keep?previous?.key:thumbnail?result.key:null,
-   paused:!!result?.paused,next:Date.now()+(result?.retry?1000:8000)};
-  frame.name=keep?previous?.name:thumbnail&&artworkPlayers().find(p=>p.status===source)?.name;
+  const next=camera&&result?.key?Math.max(started+500,Date.now()):Date.now()+(result?.retry?1000:camera?3000:8000);
+  const frame={camera,next,url:keep?previous?.url:thumbnail,key:keep?previous?.key:thumbnail?result.key:null,
+   paused:!!result?.paused};
+  if(camera)frame.name=cameraChoices.get(catalog.devices)?.find(([ref])=>ref===source)?.[1]||catalog.devices?.find(d=>d.id===source.split('|')[0])?.name;
+  else frame.name=keep?previous?.name:thumbnail&&artworkPlayers().find(p=>p.status===source)?.name;
   frames.set(id,frame);
-  for(const node of nodes())if(node.dataset.streamArt===id){
-   const url=frame.paused&&node.dataset.pause==='false'?null:frame.url;
-   node.style.backgroundImage=url?'url('+url+')':'';
-   node.setAttribute('aria-label',studioT('Streammedia-afbeelding')+(url&&frame.name?' · '+frame.name:''));
-   node.firstElementChild.style.display=url?'none':'block';
-  }
+  for(const node of nodes())if(node.dataset.streamArt===id)showArtworkFrame(node,frame);
  }
  scheduleArtworkPreview();
 }
 
-/** Show a placeholder until the selected player supplies an image. */
+/** Keep camera bytes out of generated markup and non-editor previews. */
 function artworkPreview(object){
  const camera=object.preference==='camera',mqtt=camera||object.preference==='mqtt';
  const label=studioT(camera?'Camera':mqtt?'MQTT-afbeelding':'Streammedia-afbeelding');
@@ -261,12 +286,12 @@ function artworkPreview(object){
   <g stroke="#86ded9" stroke-width="2.5" stroke-linecap="round" fill="none">
   ${mqtt?'<rect x="13" y="10" width="38" height="29" rx="4"/><circle cx="23" cy="19" r="3"/><path d="M14 34l9-8 7 6 9-12 11 13"/>':'<path d="M25 35V15l20-5v20M25 21l20-5"/><ellipse cx="20" cy="35" rx="5" ry="4"/><ellipse cx="40" cy="30" rx="5" ry="4"/>'}
   </g><text x="32" y="54" text-anchor="middle" fill="white" font-size="10">${camera?'CAM':mqtt?'MQTT':'♫'}</text></svg>`;
- if(mqtt||!editor||!object.source)return placeholder;
+ if(object.preference==='mqtt'||!(camera?artworkPreviewOwner():editor)||!object.source)return placeholder;
  const id=JSON.stringify([object.source,object.preference||'auto']);
- const frame=liveArtwork.owner===editor&&liveArtwork.frames.get(id);
+ const frame=!camera&&liveArtwork.owner===editor&&liveArtwork.frames.get(id);
  const url=frame&&(!frame.paused||object.pause!==false)&&frame.url;
  scheduleArtworkPreview();
- return `<span role="img" aria-label="${esc(label+(url&&frame.name?' · '+frame.name:''))}" data-stream-art="${esc(id)}" data-pause="${object.pause!==false}" style="display:block;width:100%;height:100%;pointer-events:none;overflow:hidden;border-radius:${Number(object.radius)||0}px;background:center/${object.fit==='fill'?'cover':'contain'} no-repeat ${url?'url('+url+')':''}"><span style="display:${url?'none':'block'};width:100%;height:100%">${placeholder}</span></span>`;
+ return `<span role="img" aria-label="${esc(label+(url&&frame.name?' · '+frame.name:''))}" data-stream-art="${esc(id)}"${camera?' data-camera-preview':''} data-pause="${object.pause!==false}" style="display:block;width:100%;height:100%;pointer-events:none;overflow:hidden;border-radius:${Number(object.radius)||0}px;background:center/${object.fit==='fill'?'cover':'contain'} no-repeat ${url?'url('+url+')':''}"><span style="display:${url?'none':'block'};width:100%;height:100%">${placeholder}</span></span>`;
 }
 
 /** Use canvas handles for stream artwork and keep the MQTT position controls. */

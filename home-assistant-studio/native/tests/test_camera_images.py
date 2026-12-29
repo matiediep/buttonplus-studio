@@ -97,3 +97,18 @@ class TestCameras(IsolatedAsyncioTestCase):
         result = await compile_saved_design("aabbcc", snapshot, inventory, AsyncMock(return_value={}))
         self.assertEqual(result["values"][0]["source"], self.source)
         self.assertEqual(result["values"][0]["mediaArt"]["preference"], "camera")
+
+    async def test_editor_snapshot(self):
+        """A bound camera can preview without uploading or resending unchanged data."""
+        from custom_components.buttonplus_studio.media_artwork import preview
+        data = BytesIO()
+        Image.new("RGB", (32, 24), "green").save(data, "JPEG")
+        image = SimpleNamespace(content=data.getvalue())
+        body = {"source": self.source, "preference": "camera"}
+        with patch("homeassistant.components.camera.async_get_image", AsyncMock(return_value=image)) as get:
+            self.assertEqual(await preview(self.studio, dict(body, source="https://invalid")), {})
+            get.assert_not_called()
+            frame = await preview(self.studio, body)
+            self.assertTrue(frame["jpeg"].startswith("/9j/"))
+            self.assertEqual(await preview(self.studio, dict(body, key=frame["key"])), {"key": frame["key"]})
+            self.upload.assert_not_awaited()

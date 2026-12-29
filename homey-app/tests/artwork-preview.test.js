@@ -75,3 +75,46 @@ for(const root of roots.slice(0,2)){
   assert.equal(calls,0);
  });
 }
+
+for(const root of roots){
+ test(root+' shares a transient camera JPEG across visible placements and stops when hidden',async()=>{
+  const source='gate|camera.snapshot',preference='camera',binding={source,preference,fit:'fill'};
+  const nodes=[1,2].map(()=>({setAttribute(){},style:{},firstElementChild:{style:{}},
+   dataset:{streamArt:JSON.stringify([source,preference])}}));
+  let calls=0,visible=true;
+  const context=vm.createContext({editor:{},catalog:{devices:[]},window:{desktopStudio:{}},
+   setTimeout(){},clearTimeout(){},studioVisible:()=>visible,studioT:x=>x,esc:String,
+   document:{addEventListener(){},querySelectorAll:()=>nodes},
+   api:async(method,path,request)=>{
+    calls++;
+    assert.equal(request.source,source);
+    assert.equal(request.preference,preference);
+    return request.key?{key:'a'}:{key:'a',jpeg:'/9j/2Q=='};
+   }});
+  vm.runInContext(fs.readFileSync(require.resolve(root+'/artwork-ui.js'),'utf8'),context);
+  assert.match(context.artworkPreview(binding),/data-stream-art=.*cover/);
+  await context.refreshArtworkPreview();
+  assert.equal(calls,1);
+  for(const node of nodes)assert.match(node.style.backgroundImage,/data:image\/jpeg/);
+  assert.doesNotMatch(context.artworkPreview(binding),/base64/);
+  assert.equal(context.cameraThumbnail('https://invalid'),undefined);
+  vm.runInContext('liveArtwork.frames.values().next().value.next=0',context);
+  visible=false;
+  await context.refreshArtworkPreview();
+  assert.equal(calls,1);
+  visible=true;
+  await context.refreshArtworkPreview();
+  assert.equal(calls,2);
+  assert.match(nodes[0].style.backgroundImage,/data:image\/jpeg/);
+  context.editor=null;
+  await context.refreshArtworkPreview();
+  assert.equal(vm.runInContext('liveArtwork.frames.size',context),0);
+  context.view='config';
+  context.panelDesign={slot:-1};
+  assert.match(context.artworkPreview(binding),/data-camera-preview/);
+  await context.refreshArtworkPreview();
+  assert.equal(calls,3);
+  context.view='panels';
+  assert.doesNotMatch(context.artworkPreview(binding),/data-camera-preview/);
+ });
+}

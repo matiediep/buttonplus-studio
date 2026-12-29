@@ -96,4 +96,18 @@ function observe(app,design,send){
   .map(entry=>subscribe(app,entry,design.token,send));
  return {destroy(){for(const cancel of stop)cancel();}};
 }
-module.exports={choices,observe};
+const previewing=new WeakSet();
+// Return a transient JPEG only for a changed frame from a registered camera.
+async function preview(app,{source,key}){
+ if(typeof source!=='string'||!/^([\w.:-]{1,128})\|camera\.[\w.!~*'()%-]{1,384}$/.test(source))return {};
+ if(previewing.has(app))return {retry:true};
+ previewing.add(app);
+ try{
+  const snapshot=await resolve(app,source);
+  const {bytes}=await snapshot(AbortSignal.timeout(4500));
+  const digest=createHash('sha256').update(bytes).digest('hex');
+  return key===digest?{key:digest}:{key:digest,jpeg:bytes.toString('base64')};
+ }catch{return {};}
+ finally{previewing.delete(app);}
+}
+module.exports={choices,observe,preview};

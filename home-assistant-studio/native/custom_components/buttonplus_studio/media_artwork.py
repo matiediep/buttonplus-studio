@@ -107,17 +107,28 @@ async def download(hass, url, boxes):
 
 
 async def preview(studio, body):
-    """Read one registered player for the editor without publishing a panel frame."""
+    """Read one registered player or camera for the editor without publishing a panel frame."""
     from base64 import b64encode
     import re
     source, preference = body.get("source"), body.get("preference")
-    if (not isinstance(source, str) or not re.fullmatch(r"[\w.:-]{1,128}\|state\.media_player\.[a-z0-9_]{1,128}", source)
+    if not isinstance(source, str) or len(source) > 520:
+        return {}
+    if preference != "camera" and (not re.fullmatch(r"[\w.:-]{1,128}\|state\.media_player\.[a-z0-9_]{1,128}", source)
             or preference not in ("auto", "cover", "station")):
         return {}
     if getattr(studio, "_art_preview_busy", False):
         return {"retry": True}
     studio._art_preview_busy = True
     try:
+        if preference == "camera":
+            from .camera_images import snapshot
+            if not (frame := await snapshot(studio, source)):
+                return {}
+            data = frame[2]
+            key = sha256(data).hexdigest()
+            if body.get("key") == key:
+                return {"key": key}
+            return {"key": key, "jpeg": b64encode(data).decode("ascii")}
         entity = source.split("|state.", 1)[1]
         url, paused = current(studio.hass, entity, preference)
         if not url:

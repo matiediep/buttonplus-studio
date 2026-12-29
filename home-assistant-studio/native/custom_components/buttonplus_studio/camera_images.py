@@ -62,10 +62,9 @@ def visible(studio, panel, design, source):
     return source in sources
 
 
-async def deliver(studio, source, targets, leases):
-    """Resolve a local entity once and share its newest JPEG across visible destinations."""
+async def snapshot(studio, source):
+    """Read only a registered local camera for either the editor or the panel."""
     from homeassistant.components.camera import async_get_image
-    from .media_artwork import send_frame
 
     parts = source_parts(source)
     if not parts or not parts[2].startswith("camera."):
@@ -74,7 +73,16 @@ async def deliver(studio, source, targets, leases):
     if not item or item["cameras"][0]["source"] != source:
         return
     picture = await async_get_image(studio.hass, parts[2], timeout=4, width=320, height=240)
-    width, height, data = await studio.hass.async_add_executor_job(jpeg_frame, picture.content)
+    return await studio.hass.async_add_executor_job(jpeg_frame, picture.content)
+
+
+async def deliver(studio, source, targets, leases):
+    """Share one normalized JPEG across visible destinations."""
+    from .media_artwork import send_frame
+
+    if not (frame := await snapshot(studio, source)):
+        return
+    width, height, data = frame
     digest = sha256(data).digest()
     for panel, design, row in targets:
         key = panel, design["token"], row["id"]

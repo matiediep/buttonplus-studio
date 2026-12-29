@@ -84,3 +84,24 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   assert.equal((await compile()).values.find(v=>v.mediaArt).mediaArt.boxes.length,33);
  });
 }
+
+test('editor only returns changed JPEG bytes from a registered Homey image',async t=>{
+ const fetchPath=require.resolve('../lib/StudioFetch'),path=require.resolve('../lib/StudioCamera');
+ const original=require.cache[path];
+ const bytes=Buffer.from('ffd8ffc00011080010001003012200021101031101ffd9','hex');
+ t.mock.method(require.cache[fetchPath],'exports',async()=>({ok:true,arrayBuffer:async()=>bytes}));
+ delete require.cache[path];
+ const subject=require(path);
+ require.cache[path]=original;
+ let calls=0;
+ const device={id:'gate',images:[{id:'snapshot',type:'camera',imageObj:{url:'/api/image/123'}}]};
+ const app={api:{devices:{getDevice:async()=>{calls++;return device;}}},homey:{api:{
+  getLocalUrl:()=> 'https://homey.invalid',getOwnerApiToken:()=> 'test'}}};
+ assert.deepEqual(await subject.preview(app,{source:'https://invalid|camera.snapshot'}),{});
+ assert.equal(calls,0);
+ const frame=await subject.preview(app,{source});
+ assert.equal(frame.jpeg,bytes.toString('base64'));
+ assert.deepEqual(await subject.preview(app,{source,key:frame.key}),{key:frame.key});
+ device.available=false;
+ assert.deepEqual(await subject.preview(app,{source}),{});
+});

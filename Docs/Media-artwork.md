@@ -66,6 +66,8 @@ The 16 PSRAM buffers hold 204,800 pixel bytes plus upload headers and allocator 
 
 ## Camera snapshots (development)
 
+The open editor also requests snapshots through authenticated POST `/studio/live/artwork` with `preference: camera`, a registered source and an optional previous digest. The controller returns a key and only includes a base64 JPEG (up to 230400 decoded bytes) when it changes. The editor shares one request per source across placements, waits at least 500 ms between starts and pauses when hidden. Unavailable sources revert to CAM and retry after 3 seconds. Photos stay in editor memory and never enter the design. This preview is independent of panel visibility and requires no firmware change.
+
 The existing Studio device catalogue exposes only names and source identifiers. Choose
 a camera registered with the owning controller. Homey resolves the device and camera
 image through its own local API, with the existing owner session. An imported source
