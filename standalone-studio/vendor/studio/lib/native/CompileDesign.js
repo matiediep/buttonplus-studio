@@ -811,6 +811,18 @@ async function compileWithRasterizer(compileState,state, id, hardware, previousV
   // The missing record keeps existing designs enabled without changing their wire format.
   if (panel.deviceSettings?.wifiAutoReconnect === false && firmwareBuild >= 357)
     records.push(record(29,0,0,Buffer.of(0)));
+  // The optional table follows the same enabled page order as CORE. Never overwrite defaults.
+  if(pages.some(page=>page.brightness!==undefined)){
+    if(!(firmwareBuild>=designFeatures.pageBrightness.firmware))
+      throw new Error('Helderheid per pagina vereist paneelfirmware 0.3.403 of nieuwer.');
+    const levels=pages.map(({brightness})=>{
+      if(brightness===undefined)return 0;
+      if(!Number.isInteger(brightness)||brightness<0||brightness>100)
+        throw new Error('Helderheid moet tussen 0 en 100 procent liggen.');
+      return brightness+1;
+    });
+    records.push(record(31,0,0,Buffer.from(levels)));
+  }
   if (panel.deviceSettings?.autoBrightnessEnabled !== undefined)
     records.push(record(5,0,0,Buffer.from([Number(panel.deviceSettings.autoBrightnessEnabled)])));
   const standby = panel.standby;

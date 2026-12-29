@@ -23,6 +23,7 @@ static const design_index *checking_design;
 // Maps a supported record identifier to its unique slot.
 record *panel_design_index_record(design_index *design, uint8_t kind, uint8_t page, uint8_t id) {
     if (page > PANEL_MAX_PAGES) return NULL;
+    if (kind == DESIGN_PAGE_BRIGHTNESS && !page && !id) return &design->page_brightness;
     if (kind == DESIGN_WIFI_AUTO_RECONNECT && !page && !id) return &design->wifi_auto_reconnect;
     if (kind == DESIGN_MEDIA_ART && !page && !id) return &design->media_art;
     if (kind == DESIGN_SOURCE && page == 0 && id == 0) return &design->source;
@@ -243,6 +244,13 @@ bool panel_design_validate(const uint8_t *wire, size_t size, design_index *next)
     if (next->local_sensors.data &&
             !shared_value_local_valid(next->local_sensors.data, next->local_sensors.size)) return false;
     if (next->standby.data && !panel_sleep_valid(next->standby.data, next->standby.size)) return false;
+    // One byte per enabled page. Zero inherits, 1..101 select 0..100 percent.
+    const record brightness = next->page_brightness;
+    if (brightness.data) {
+        if (brightness.size != core->count) return false;
+        for (size_t i = 0; i < brightness.size; ++i)
+            if (brightness.data[i] > 101) return false;
+    }
     if (next->settings.data && (next->settings.size != 1 || next->settings.data[0] > 1)) return false;
     for (unsigned i = 0; i < CUSTOM_ICON_COUNT; ++i)
         if (next->icons[i].data && !custom_icon_valid(next->icons[i])) return false;

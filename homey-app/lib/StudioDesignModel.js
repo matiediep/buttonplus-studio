@@ -351,6 +351,8 @@ function validateState(state) {
       'Kies een actieve startpagina op dit paneel.');
     const ids = new Set();
     for (const pg of p.pages) {
+      required(pg.brightness===undefined||Number.isInteger(pg.brightness)&&pg.brightness>=0&&pg.brightness<=100,
+        'Helderheid moet tussen 0 en 100 procent liggen.');
       required(pg.buttonLabelPosition===undefined||['top','bottom'].includes(pg.buttonLabelPosition),'Ongeldige labelpositie.');
       if(pg.mediaImages!==undefined)required(Array.isArray(pg.mediaImages)&&pg.mediaImages.length<=32&&pg.mediaImages.every(item=>DevicePages.validMediaImage(item,p.count)),'Ongeldige media-afbeelding.');
       required(typeof pg.id === 'string' && !ids.has(pg.id), 'Dubbele pagina-ID.'); ids.add(pg.id);

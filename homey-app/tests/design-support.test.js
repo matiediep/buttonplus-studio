@@ -34,6 +34,17 @@ function editor(root,version){
 for(const root of ['..','../../standalone-studio/vendor/studio']){
  const model=require(root+'/settings/design-support');
  const display=require(root+'/settings/display-model');
+ test(root+' checks fixed page levels at save and only enabled pages at placement',()=>{
+  const state=library(),panel=state.panels[0];
+  const check=()=>model.firmwareIssue(model.used(state,panel,display),'0.3.402');
+  panel.pages[1].brightness=0;
+  assert.ok(model.used(state).some(item=>item.id==='pageBrightness'));
+  assert.equal(check(),undefined);
+  panel.pages[1].enabled=true;
+  assert.equal(check().minimum,403);
+  delete panel.pages[1].brightness;
+  assert.equal(check(),undefined);
+ });
  test(root+' validates feature metadata and isolates the owning controller',()=>{
   const header=model.describe('homey','0.1.741');
   assert.equal(model.read(header,'homey'),header);

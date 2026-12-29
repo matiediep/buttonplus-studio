@@ -281,6 +281,17 @@ int main(void) {
             response[1] = panel_core_page();
             response[2] = panel_core_at_home();
             reply(response, 3);
+        } else if (line[0] == '!') {
+            // Read the applied levels after a real page switch and ambient sensor change.
+            extern unsigned ambient_scale;
+            assert(size == 2);
+            ambient_scale = data[1];
+            panel_core_finish_startup();
+            panel_core_select(data[0]);
+            panel_core_tick(5000, record_event);
+            panel_core_dim_state(response);
+            response[3] = panel_core_front();
+            reply(response, 4);
         } else if (line[0] == 'B') {
             if (size) assert(panel_core_set_led_brightness(data[0]) == ESP_OK);
             response[0] = panel_core_front();

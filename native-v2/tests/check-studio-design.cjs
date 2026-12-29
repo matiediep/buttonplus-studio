@@ -108,6 +108,45 @@ async function run() {
             console.log('64-page placement, display, persistence and bounds passed');
             return;
         }
+        if(process.argv.includes('--page-brightness')){
+            const desktop=require('../../standalone-studio/vendor/studio/lib/native/CompileDesign');
+            const panel=cfg.panels[0];
+            panel.brightness=80;
+            panel.deviceSettings={autoBrightnessEnabled:true};
+            const template=panel.pages[0];
+            panel.pages=[undefined,100,0,23,undefined].map((brightness,i)=>({...template,id:'p'+i,brightness}));
+            panel.pages.splice(2,0,{...template,id:'skip',brightness:55,enabled:false});
+            hw.info.firmware='0.3.402';
+            await assert.rejects(compileDesign(cfg,'a',hw),/403/);
+            hw.info.firmware='0.3.403';
+            const {wire}=await compileDesign(cfg,'a',hw);
+            assert.deepEqual((await desktop.compileDesign(cfg,'a',hw)).wire,wire);
+            const offset=wire.indexOf(Buffer.of(31,0,0,5,0,0,0,0,101,1,24,0));
+            assert.ok(offset>=0);
+            let sequence=1;
+            // Validate every candidate through the real persistent design commit.
+            async function install(bytes,ok){
+                const token=Buffer.of(sequence++,2,3,4);
+                assert.deepEqual(await call('S',Buffer.concat([token,bytes])),Buffer.of(0));
+                assert.equal((await call('C',token))[4]===0,ok);
+            }
+            await install(wire,true);
+            for(const [page,scale,main,mini] of [[1,40,32,20],[2,40,100,100],[3,80,0,0],
+                [4,10,23,23],[5,60,48,30],[2,10,100,100],[1,100,80,50]])
+                assert.deepEqual(await call('!',Buffer.of(page,scale)),Buffer.of(1,main,mini,35));
+            const bad=Buffer.from(wire);
+            bad[offset+7]=102;
+            await install(bad,false);
+            await call('R');
+            assert.deepEqual(await call('!',Buffer.of(4,75)),Buffer.of(1,23,23,35));
+            for(const page of panel.pages)delete page.brightness;
+            hw.info.firmware='0.3.402';
+            panel.deviceSettings.autoBrightnessEnabled=false;
+            await install((await compileDesign(cfg,'a',hw)).wire,true);
+            assert.deepEqual(await call('!',Buffer.of(2,10)),Buffer.of(0,80,50,35));
+            console.log('Page brightness, automatic restoration, unchanged LEDs and reboot passed');
+            return;
+        }
         if(process.argv.includes('--wifi')){
             const desktop=require('../../standalone-studio/vendor/studio/lib/native/CompileDesign');
             const draft=structuredClone(cfg);

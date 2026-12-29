@@ -2423,6 +2423,27 @@ for(const edition of editions){
   assert.equal(object.x,63);
   assert.equal(object.y,15);
  });
+ test(edition+' sets both displays per page and restores inheritance without mutating panel defaults',()=>{
+  const {ui,p,pg}=fixture();
+  p.brightness=65;
+  p.deviceSettings={autoBrightnessEnabled:true};
+  const before=structuredClone(p);
+  assert.match(ui.pageSettingsInspector(pg),/data-page-level-mode[^]*value="default" selected[^]*value="65"/);
+  const wrapper={},output={},mode={value:'fixed'};
+  const slider={value:'0',closest:()=>wrapper,setAttribute(){}};
+  const input={closest:()=>({querySelector:name=>({select:mode,input:slider,output})[name]})};
+  ui.changePageBrightness(input);
+  assert.equal(pg.brightness,0);
+  assert.equal(output.textContent,'0%');
+  assert.match(ui.pageBrightnessSection(pg)[2],/value="fixed" selected/);
+  slider.value='100';
+  ui.changePageBrightness(input);
+  assert.equal(pg.brightness,100);
+  mode.value='default';
+  ui.changePageBrightness(input);
+  assert.equal(wrapper.hidden,true);
+  assert.deepEqual(p,before);
+ });
  test(edition+' uses inline page settings for every placed module',async()=>{
   for(const kind of ['lamp','heat','media','cover','weather','energy','waste','charger','incidents','list','detail']){
    const {ui,p,pg}=fixture();
@@ -2436,6 +2457,7 @@ for(const edition of editions){
    const studio=readFileSync(file('studio'),'utf8');
    vm.runInContext(studio.slice(studio.indexOf('function screenEditorSections('),studio.indexOf('function revealEditorSection(')),ui);
    const html=()=>ui.panelInspector(p,pg,false);
+   assert.match(html(),/data-page-level-mode/);
    assert.match(html(),/>Algemeen<[^]*data-compose-title[^]*remove-page[^]*>Paginaknop<[^]*data-inline-page-button/);
    assert.doesNotMatch(html(),/Sjablooninstellingen|data-default-tab|Pagina-instellingen/);
    assert.doesNotMatch(ui.designPagePicker(p,pg),/compose-screen-settings|compose-close-settings/);

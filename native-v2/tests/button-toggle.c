@@ -47,7 +47,7 @@ uint8_t main_views_alternate(void) { return test_alternate; }
 static uint32_t prepared_assets;
 void panel_temperature_tick(uint32_t now) { (void)now; }
 void ambient_light_tick(uint32_t now) { (void)now; }
-static unsigned ambient_scale = 100;
+unsigned ambient_scale = 100;
 unsigned ambient_light_scale(void) { return ambient_scale; }
 void *heap_caps_calloc(size_t count,size_t size,unsigned caps) { (void)caps; return calloc(count,size); }
 // Reports the simulated main display at connector 0.

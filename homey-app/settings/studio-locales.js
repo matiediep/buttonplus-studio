@@ -1,5 +1,9 @@
 // Studio-authored interface strings. Dutch keys map to English, French, German and Spanish.
 const StudioMessages = {
+  "Vast": ["Fixed", "Fixe", "Fest", "Fijo"],
+  "Helderheid per pagina": ["Page brightness", "Luminosité de la page", "Seitenhelligkeit", "Brillo de página"],
+  "Een vaste waarde geldt voor het hoofdscherm en de knopschermen, ook bij automatisch dimmen.": ["A fixed level applies to the main and button displays even when automatic dimming is enabled.", "Une valeur fixe s’applique à l’écran principal et aux écrans des boutons, même avec la luminosité automatique.", "Ein fester Wert gilt auch bei automatischer Dimmung für Hauptdisplay und Tastendisplays.", "El valor fijo se aplica a la pantalla principal y a las de los botones incluso con el brillo automático."],
+  "Helderheid per pagina vereist paneelfirmware 0.3.403 of nieuwer.": ["Page brightness requires panel firmware 0.3.403 or later.", "La luminosité par page nécessite le micrologiciel 0.3.403 ou ultérieur.", "Die Seitenhelligkeit erfordert Panel-Firmware 0.3.403 oder neuer.", "El brillo por página requiere firmware 0.3.403 o posterior."],
   "Vergelijkingen vereisen paneelfirmware 0.3.397 of nieuwer.": ["Comparisons require panel firmware 0.3.397 or later.", "Les comparaisons nécessitent le micrologiciel 0.3.397 ou ultérieur.", "Vergleiche erfordern Firmware 0.3.397 oder höher.", "Las comparaciones requieren firmware 0.3.397 o posterior."],
   "Eerste passende regel": ["First matching rule", "Première règle correspondante", "Erste passende Regel", "Primera regla coincidente"],
   "De eerste passende regel geldt. Bij een ontbrekende waarde blijft het lampje uit.": ["The first match wins. Missing values turn the light off.", "La première règle correspondante s’applique. Sans valeur, le voyant reste éteint.", "Die erste passende Regel gilt. Ohne Wert bleibt die LED aus.", "Se aplica la primera coincidencia. Sin valor, el piloto se apaga."],
@@ -6529,7 +6533,7 @@ const StudioMessages = {
   "Standaard": [
     "Default",
     "Par défaut",
-    "Ausfall",
+    "Standard",
     "Predeterminado"
   ],
   "Standaardkleur van de waarde": [

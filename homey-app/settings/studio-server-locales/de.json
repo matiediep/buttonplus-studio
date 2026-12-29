@@ -1,4 +1,8 @@
 {
+  "Vast": "Fest",
+  "Helderheid per pagina": "Seitenhelligkeit",
+  "Een vaste waarde geldt voor het hoofdscherm en de knopschermen, ook bij automatisch dimmen.": "Ein fester Wert gilt auch bei automatischer Dimmung für Hauptdisplay und Tastendisplays.",
+  "Helderheid per pagina vereist paneelfirmware 0.3.403 of nieuwer.": "Die Seitenhelligkeit erfordert Panel-Firmware 0.3.403 oder neuer.",
   "Vergelijkingen vereisen paneelfirmware 0.3.397 of nieuwer.": "Vergleiche erfordern Firmware 0.3.397 oder höher.",
   "Eerste passende regel": "Erste passende Regel",
   "De eerste passende regel geldt. Bij een ontbrekende waarde blijft het lampje uit.": "Die erste passende Regel gilt. Ohne Wert bleibt die LED aus.",
@@ -2946,7 +2950,7 @@
   "Sorteren op": "Sortieren nach",
   "Opmaak": "Formatierung",
   "Positie": "Position",
-  "Standaard": "Ausfall",
+  "Standaard": "Standard",
   "Standaardkleur van de waarde": "Standardfarbe",
   "Standaardstand": "Voreinstellung",
   "Standaardtekst": "Standardtext",

@@ -404,7 +404,12 @@ void panel_lights_render(uint32_t now) {
     }
     effective.rear_percent = level;
     const panel_page *page = &effective;
-    const unsigned scale = auto_dim ? ambient_light_scale() : 100;
+    // Override only the rendered backlights. Stored levels and LED control stay independent.
+    size_t count;
+    const uint8_t *levels = panel_design_record(DESIGN_PAGE_BRIGHTNESS, 0, 0, &count);
+    const uint8_t fixed = levels && page_number && page_number <= count ? levels[page_number - 1] : 0;
+    if (fixed) effective.main_percent = effective.mini_percent = fixed - 1;
+    const unsigned scale = !fixed && auto_dim ? ambient_light_scale() : 100;
     const uint8_t main = scaled_backlight(page->main_percent, scale);
     uint8_t mini = first_page_visible ? scaled_backlight(page->mini_percent, scale) : 0;
     if (first_page_visible && wifi_setup) mini = panel_core_has_config() ? 100 : 0;

@@ -924,10 +924,42 @@ function buttonLabelField(pg){
   <select data-button-label-position>${choices.map(([id,text])=>actionOption(id,studioT(text),pg.buttonLabelPosition||'bottom')).join('')}</select></label>`;
 }
 
+/** Use the same screen setting for ordinary pages and placed modules. */
+function pageBrightnessSection(pg){
+ const fixed=pg.brightness!==undefined;
+ const level=Number.isInteger(pg.brightness)?pg.brightness:Number.isInteger(panel().brightness)?panel().brightness:90;
+ return ['brightness','Helderheid',`<div data-page-brightness>
+  <label class="field"><span>${studioT('Helderheid per pagina')}</span><select data-page-level-mode>
+   <option value="default"${fixed?'':' selected'}>${studioT('Standaard')}</option>
+   <option value="fixed"${fixed?' selected':''}>${studioT('Vast')}</option></select></label>
+  <div${fixed?'':' hidden'}><label class="field"><span>${studioT('Helderheid')} <output>${level}%</output></span>
+   <input type="range" min="0" max="100" step="1" value="${level}" data-page-level aria-valuetext="${level}%"></label></div>
+  <p class="configuration-hint">${studioT('Een vaste waarde geldt voor het hoofdscherm en de knopschermen, ook bij automatisch dimmen.')}</p>
+ </div>`];
+}
+
+/** Store only explicit overrides, without changing panel settings or the active hardware. */
+function changePageBrightness(input){
+ const box=input.closest('[data-page-brightness]');
+ const pg=page();
+ if(!box||!pg||panelDesign.draft)return;
+ const fixed=box.querySelector('select').value==='fixed';
+ const slider=box.querySelector('input');
+ const level=Number(slider.value);
+ if(!Number.isInteger(level)||level<0||level>100)return;
+ slider.closest('div').hidden=!fixed;
+ slider.setAttribute('aria-valuetext',level+'%');
+ box.querySelector('output').textContent=level+'%';
+ if(pg.brightness===(fixed?level:undefined))return;
+ if(fixed)pg.brightness=level;
+ else delete pg.brightness;
+ mark();
+}
+
 // Share the inline button with all page types and keep the panel interactive.
 function pageSettingsInspector(pg){
  const sections=screenEditorSections('page-settings',[
-  ['name','Paginanaam',panelPageNameField(pg)+pageDeleteControl(pg)],pageButtonSection(),
+  ['name','Paginanaam',panelPageNameField(pg)+pageDeleteControl(pg)],pageBrightnessSection(pg),pageButtonSection(),
    ...(DevicePages.pageKind(state,pg)==='fixed'&&panel().count?[['order','Button volgorde',`<p class="configuration-hint">${studioT('Sleep een knop naar een andere plek of klik op twee knoppen om ze te wisselen.')}</p>
     <div class="button-order" data-label-position="${esc(pg.buttonLabelPosition||'')}"></div>`]]:[]),
   ['appearance','Weergave','<h4>'+studioT('Knopschermen')+'</h4>'+buttonLabelField(pg)],...(DevicePages.isSwitch(state,pg)?[]:[sheetSettings(panel(),pg)])
@@ -1353,7 +1385,11 @@ for(const type of ['pointerenter','focusin'])document.addEventListener(type,even
 },true);
 
 /** Keep the test controls current for fields that edit an action without a full render. */
+document.addEventListener('change',event=>{
+ if(event.target.matches?.('[data-page-level-mode]'))changePageBrightness(event.target);
+});
 document.addEventListener('input',event=>{
+ if(event.target.matches?.('[data-page-level]'))return changePageBrightness(event.target);
  if(!editor?.inlineKey||!event.target.closest?.('.compose-inline')||!event.target.matches('[data-button-action-amount],[data-mqtt-target^="action"]'))return;
  const bar=$('.compose-tests');
  if(bar)bar.outerHTML=panelTestBar(panel(),page());
@@ -1695,7 +1731,7 @@ function moduleInspector(p,pg,part){
  const fallback=pg.returnPage?returnPageField(DevicePages.navigable(state,p),pg,pg.returnPage):'';
  const inline=!panelDesign.draft;
  const sections=[];
- if(inline)sections.push(['general','Algemeen',panelPageNameField(pg)+pageDeleteControl(pg)],pageButtonSection());
+ if(inline)sections.push(['general','Algemeen',panelPageNameField(pg)+pageDeleteControl(pg)],pageBrightnessSection(pg),pageButtonSection());
  if(readyMade){
   if(fallback)sections.push(['return','Terugkeerpagina',`<div data-compose-return>${fallback}</div>`]);
   sections.push(...moduleBehaviorSections(values));

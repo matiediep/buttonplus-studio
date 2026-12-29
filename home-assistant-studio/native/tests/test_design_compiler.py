@@ -57,6 +57,7 @@ class TestDesignCompiler(IsolatedAsyncioTestCase):
         support = Studio.design_support(None)
         self.assertEqual(support["schema"], 1)
         self.assertEqual(support["platform"], "home-assistant")
+        self.assertIn("pageBrightness", support["features"])
         self.assertIn("statusValues", support["features"])
         self.assertIn("dynamicStyle", support["features"])
         self.assertIn("statusLight", support["features"])
