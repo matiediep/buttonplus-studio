@@ -164,7 +164,7 @@ class McpDesigns {
     return controller==='standalone'?this.runtime.dispatch(method,route,body):this.runtime.homey.call(method,route,body);
   }
 
-  /** Validate before asking and recheck the active revision after the native prompt. */
+  /** Validate each edit. Only placement needs fresh consent after pairing. */
   async configure(args,controller,data,panel){
     const {changes,draftId,draftRevision,revision,mode,panelId}=args;
     if(data.syncRevision==null)throw Error('Controller revision unavailable.');
@@ -178,8 +178,9 @@ class McpDesigns {
     const checked=this.validate(data,state);
     if(mode==='check')return {valid:true,saved:false,placed:false};
     if(!draft&&!changes.length&&mode==='save')throw Error('Specify a change to save.');
-    const approved=await this.controls.confirm({mode,panel,changes,draft});
-    if(!approved)return {cancelled:true,saved:false,placed:false};
+    if(mode==='place'){
+      if(!await this.controls.confirmPlacement({panel,changes,draft}))return {cancelled:true,saved:false,placed:false};
+    }else await this.controls.checkEditor();
     if(draft&&this.find(controller,draft.id)?.revision!==draftRevision)throw Error('The draft changed.');
     if(controllerId(this.runtime.data.homeyConnection)!==controller)throw Error('The controller changed.');
     const saved=await this.save(controller,data,checked,draft);

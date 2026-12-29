@@ -124,7 +124,7 @@ test('a saved Homey edit permits MCP drafting and is preserved until resolved',a
   assert.equal(runtime.data.homeyRetainedDraft.state.screens[0].elements[2].text,'Welcome home');
 });
 
-test('chat checks a shared module, declines, then saves only the approved slot and rejects replay',async t=>{
+test('chat checks and saves only the selected slot without prompting and rejects replay',async t=>{
   const {runtime,service,target}=fixture(t);
   const original=structuredClone(runtime.data.state);
   const read=await service.call('get_panel',target);
@@ -137,10 +137,10 @@ test('chat checks a shared module, declines, then saves only the approved slot a
     {op:'page',pageId:'home',brightness:55},
   ]};
   assert.equal((await service.call('configure_panel',args)).valid,true);
-  let prompts=0;
-  service.controls.confirm=async()=>++prompts>1;
+  let checks=0;
+  service.controls.confirmPlacement=async()=>assert.fail('Only placement may prompt');
+  service.controls.checkEditor=async()=>{checks++;};
   args.mode='save';
-  assert.equal((await service.call('configure_panel',args)).cancelled,true);
   assert.deepEqual(runtime.data.state,original);
   assert.equal((await service.call('configure_panel',args)).saved,true);
   const next=await service.call('get_panel',target);
@@ -151,7 +151,7 @@ test('chat checks a shared module, declines, then saves only the approved slot a
   assert.equal(next.pages[0].brightness,55);
   assert.equal(next.pages[1].modules[0],'demo-light');
   await assert.rejects(service.call('configure_panel',args),/changed/);
-  assert.equal(prompts,2);
+  assert.equal(checks,1);
 });
 
 test('rejects invalid chat input, unavailable devices and expired approval before any write',async t=>{
@@ -162,7 +162,7 @@ test('rejects invalid chat input, unavailable devices and expired approval befor
   await assert.rejects(call({op:'panel',pinSettings:{}}),/Invalid/);
   await assert.rejects(call({op:'button',bar:1,side:'left',pageId:'home',click:'toggle|lost|onoff'}),/supported/);
   await assert.rejects(call({op:'module',bar:8,pageId:'home',moduleId:'pages'}),/Unknown/);
-  service.controls.confirm=async()=>{runtime.data.state.panels[0].name='Changed';return true;};
+  service.controls.confirmPlacement=async()=>{runtime.data.state.panels[0].name='Changed';return true;};
   await assert.rejects(call({op:'panel',name:'Overwrite'}));
   assert.equal(runtime.data.state.panels[0].name,'Changed');
 });
@@ -173,10 +173,10 @@ test('chat places only an approved draft and reports status through the owning c
   const screen=await service.call('get_screen',target);
   const draft=await service.call('edit_screen_draft',{...target,revision:screen.revision,changes:[{op:'update',index:2,text:'Test'}]});
   const args={panelId:target.panelId,revision,mode:'place',changes:[],draftId:draft.draftId,draftRevision:draft.revision};
-  service.controls.confirm=async()=>false;
+  service.controls.confirmPlacement=async()=>false;
   assert.equal((await service.call('configure_panel',args)).cancelled,true);
   assert.equal(runtime.placement.jobs.size,0);
-  service.controls.confirm=async()=>true;
+  service.controls.confirmPlacement=async()=>true;
   const {operationId,saved}=await service.call('configure_panel',args);
   assert.equal(saved,true);
   assert.equal((await service.call('placement_status',{operationId})).status,'succeeded');
@@ -216,7 +216,7 @@ test('Homey save and placement use successive revisions and preserve the saved r
     if(route==='/studio/state')return {syncRevision:'saved'};
     throw Error('Disconnected');
   };
-  service.controls.confirm=async()=>true;
+  service.controls.confirmPlacement=async()=>true;
   const {items}=await service.call('find_actions',{query:'Lamp'});
   assert.ok(items[0].actions.includes('toggle|dev|onoff'));
   const {revision}=await service.call('get_panel',target);
@@ -228,4 +228,54 @@ test('Homey save and placement use successive revisions and preserve the saved r
   assert.equal(result.status,'unconfirmed');
   assert.deepEqual(writes.map(w=>[w.route,w.body.expectedRevision]),[['/studio/state',remote.syncRevision],['/studio/deploy/start','saved']]);
   assert.equal(writes[1].body.operationId,result.operationId);
+});
+
+test('one local decision covers parallel calls and restarts, revocation blocks automatic reauthorization',async t=>{
+  const {McpAccess}=require('../src/mcp-access.cjs');
+  const {dir}=fixture(t);
+  let prompts=0;
+  const ask=async()=>{prompts++;return true;};
+  const first=new McpAccess(dir,ask);
+  assert.deepEqual(await Promise.all([first.authorize(),first.authorize()]),[true,true]);
+  const restarted=new McpAccess(dir,ask);
+  assert.equal(await restarted.authorize(),true);
+  assert.equal(prompts,1);
+  restarted.revoke();
+  const blocked=new McpAccess(dir,ask);
+  assert.equal(await blocked.authorize(),false);
+  assert.equal(prompts,1);
+  assert.equal(await blocked.authorize(true),true);
+  assert.equal(prompts,2);
+  assert.deepEqual(JSON.parse(fs.readFileSync(first.file)),{version:1,allowed:true});
+});
+
+test('denial and damaged permission files never grant access to chat',async t=>{
+  const {McpAccess}=require('../src/mcp-access.cjs');
+  const {dir}=fixture(t);
+  const denied=new McpAccess(dir,async()=>false);
+  assert.equal(await denied.authorize(),false);
+  for(const record of ['{"allowed":true}','{"allowed":"true","version":1}','broken']){
+    fs.writeFileSync(denied.file,record);
+    const blocked=new McpAccess(dir,async()=>assert.fail('Only Studio may reconnect'));
+    assert.equal(await blocked.authorize(),false);
+  }
+});
+
+test('two saves need no placement consent, a busy editor blocks saving and each placement prompts again',async t=>{
+  const {service,target,runtime}=fixture(t);
+  let prompts=0,busy=true;
+  service.controls.checkEditor=async()=>{if(busy)throw Error('Editor busy');};
+  service.controls.confirmPlacement=async()=>{prompts++;return false;};
+  const run=async(mode,brightness)=>{
+    const {revision}=await service.call('get_panel',target);
+    return service.call('configure_panel',{panelId:target.panelId,revision,mode,changes:[{op:'panel',brightness}]});
+  };
+  await assert.rejects(run('save',25),/busy/);
+  busy=false;
+  for(const value of [35,45])assert.equal((await run('save',value)).saved,true);
+  assert.equal(prompts,0);
+  for(const value of [55,65])assert.equal((await run('place',value)).cancelled,true);
+  assert.equal(prompts,2);
+  assert.equal(runtime.data.state.panels[0].brightness,45);
+  assert.equal(runtime.placement.jobs.size,0);
 });

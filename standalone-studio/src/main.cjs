@@ -11,6 +11,7 @@ const {HomeSessions}=require('./features/homes/HomeSessions.cjs');
 const {DesktopAppUpdates,canInstallDesktopUpdates}=require('./features/app-updates/DesktopAppUpdates.cjs');
 const {ControllerAppUpdates}=require('./features/app-updates/ControllerAppUpdates.cjs');
 const {UsbInstaller}=require('./usb.cjs');
+const {McpAccess}=require('./mcp-access.cjs');
 const {McpDesigns}=require('./mcp-designs.cjs');
 const {startLocalMcp}=require('./mcp-local.cjs');
 const {createWifiScanner}=require('./wifi-networks.cjs');
@@ -477,8 +478,36 @@ else {
       try { return await designs?.adopt(draft); }
       finally { adoptingMcp=false; }
     });
+    // The local endpoint is shared across homes. Claude manages its own tool permissions.
+    const chatAccess=new McpAccess(directory,async()=>{
+      window.show();
+      window.focus();
+      const answer=await dialog.showMessageBox(window,{type:'question',title:'Button+ Studio',
+        message:translate('Allow local AI access?'),
+        detail:translate('Local MCP clients on this account can read all homes, switch installations and save designs. Studio always asks before placing a design on a panel.'),
+        buttons:[translate('Cancel'),translate('Allow access')],defaultId:0,cancelId:0,noLink:true});
+      return answer.response===1;
+    });
+    /** Only the local user can grant access again after revocation. */
+    async function enableChat(){
+      try{return await chatAccess.authorize(true);}
+      catch{dialog.showErrorBox('Button+ MCP',translate('Could not save AI permissions.'));return false;}
+    }
+    /** Manage the same grant for already installed extensions and copied configurations. */
+    async function manageChat(){
+      if(chatAccess.allowed!==true)return enableChat();
+      const answer=await dialog.showMessageBox(window,{type:'question',title:'Button+ Studio',
+        message:translate('Local AI access is enabled'),
+        detail:translate('Local MCP clients on this account can read all homes, switch installations and save designs. Studio always asks before placing a design on a panel.'),
+        buttons:[translate('Cancel'),translate('Revoke access')],defaultId:0,cancelId:0,noLink:true});
+      if(answer.response===1){
+        try{chatAccess.revoke();}
+        catch{dialog.showErrorBox('Button+ MCP',translate('Could not save AI permissions.'));}
+      }
+    }
     /** Open the bundled, token-free extension in Claude's registered installer. */
     async function installClaude(){
+      if(!await enableChat())return;
       const file=path.join(process.resourcesPath,'ButtonPlus-Studio.mcpb');
       if(!app.isPackaged||!fs.existsSync(file)||await shell.openPath(file))
         dialog.showErrorBox('Claude Desktop',translate('Install Claude Desktop and open the extension from the installed Studio app.'));
@@ -490,7 +519,7 @@ else {
     }
     /** Refuse to replace an editor with pending local changes. No chat input enters renderer code. */
     async function checkChatEditor(){
-      if(changingHome||loadingEditor||activeWrites||sessions.busy||usbBusy||nativeUsb.isBusy()||closing||quitting||
+      if(!chatAccess.allowed||changingHome||loadingEditor||activeWrites||sessions.busy||usbBusy||nativeUsb.isBusy()||closing||quitting||
         !await editorView.webContents.executeJavaScript(`homeyReady && !editor && designRevision===lastSavedRevision &&
           !configurationSaving && !publishingPanelId && !configurationEdits.size && !rearLightingDrafts.size &&
           !document.querySelector('dialog[open]:not(#modal)') && (!document.querySelector('#modal[open]') || !!mcpPreviewId)`))
@@ -510,20 +539,20 @@ else {
     /** Switch through the same revision-checked route as the home picker. */
     async function selectChatHome({id,expected}){
       if(id===homes.data.selected)return chatHomes();
-      const {home,profile}=homes.locate(id);
-      if(!await approveChat('Switch installation',home.name+' · '+profile.type))return {cancelled:true};
+      await checkChatEditor();
       await changeHome({action:'select',id,expected});
       return chatHomes();
     }
     /** Display the exact target and edits from the validated request. */
-    function confirmChat({mode,panel,changes,draft}){
+    function confirmPlacement({panel,changes,draft}){
       const detail=[homes.locate().home.name+' · '+panel.name+' ('+panel.id+')',
         ...(draft?[translate('Screen draft')+' · '+draft.pageName+' ('+draft.revision.slice(0,8)+')']:[]),
         ...changes.map(change=>JSON.stringify(change))].join('\n');
-      return approveChat(mode==='place'?'Save and place on panel':'Save in Studio',detail);
+      return approveChat('Save and place on panel',detail);
     }
     /** Keep one listener across installations and serialize editor replacement with controller writes. */
     async function callChat(name,args){
+      if(!await chatAccess.authorize())throw Error('Local AI access is off. Open MCP in Studio to allow access.');
       if(!designs||loadingEditor||changingHome||adoptingMcp||quitting||closing)throw Error('Studio is busy. Try again.');
       const current=designs;
       if(name==='select_home')return current.call(name,args);
@@ -534,7 +563,9 @@ else {
         return result;
       }finally{adoptingMcp=false;}
     }
-    function copyMcpConfiguration() {
+    /** Copy connection details only after local approval. */
+    async function copyMcpConfiguration() {
+      if(!await enableChat())return;
       if (!mcp) return dialog.showErrorBox('Button+ MCP',translate("The local connection is unavailable. See the Studio log."));
       const script=app.isPackaged ? path.join(process.resourcesPath,'app.asar.unpacked','src','mcp-client.cjs') : path.join(__dirname,'mcp-client.cjs');
       const spec={command:process.execPath,args:[script,mcp.endpoint],env:{ELECTRON_RUN_AS_NODE:'1'}};
@@ -548,6 +579,7 @@ else {
       {label:translate("View"),submenu:[{label:translate('Reload'),accelerator:'CmdOrCtrl+R',click:()=>{if(!changingHome&&!loadingEditor)editorView?.webContents.reload();}},{role:'resetZoom',label:translate("Actual Size")},{role:'zoomIn',label:translate("Zoom In")},{role:'zoomOut',label:translate("Zoom Out")},{role:'togglefullscreen',label:translate("Toggle Full Screen")}]},
       {label:'MCP',submenu:[
         {label:translate('Connect Claude Desktop…'),click:installClaude},
+        {label:translate('Local AI access…'),click:manageChat},
         {label:translate("Open latest draft preview"),click:()=>showMcpPreview()},
         {label:translate("Copy local MCP configuration"),click:copyMcpConfiguration},
       ]}
@@ -606,7 +638,7 @@ else {
         if(!contents.isDestroyed())contents.focus();
       }
       try {
-        designs=new McpDesigns(runtime,showMcpPreview,{homes:chatHomes,select:selectChatHome,confirm:confirmChat});
+        designs=new McpDesigns(runtime,showMcpPreview,{homes:chatHomes,select:selectChatHome,checkEditor:checkChatEditor,confirmPlacement});
         mcp??=await startLocalMcp(directory,{call:callChat});
       } catch (error) { runtime.log('Local MCP: '+error.message);console.error('Local MCP:',error.message); }
     }

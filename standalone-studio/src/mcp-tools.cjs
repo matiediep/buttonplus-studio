@@ -43,13 +43,14 @@ function idAction(){return {...id,maxLength:512};}
 const panelRequest = {panelId:id,revision:id,draftId:id,draftRevision:id,changes:{type:'array',items:{oneOf:changes},minItems:0,maxItems:80}};
 const chatTools = [
   tool('list_homes','Read home names, installations and the active installation.',object({})),
-  tool('select_home','Ask the user in Studio to switch to an installation. Read the panel again afterwards.',object({id,expected:id},['id','expected']),false),
+  tool('select_home','Switch the active Studio editor to an installation after pairing. Read the panel again afterwards.',object({id,expected:id},['id','expected']),false),
   tool('get_panel','Read saved panel settings, pages, screen and module library IDs, palette and revision. Supply pageId for button, LED and screen details. Bar 1 is the first module, bar 0 the main screen.',object(target,['panelId'])),
   tool('find_actions','Find writable device capabilities and flows. Use the returned actions verbatim, replacing <number> with an amount in display units.',object({query:string(100),offset:integer(0,10000)})),
-  tool('configure_panel','Check, save or save and place one panel. Read get_panel first. Include draftId and draftRevision from a screen draft to adopt it. Changes run in order. Bar 0 supports gestures and frontColorId, rearColorId, glow. Use palette IDs for LEDs and faces, none to clear, #RRGGBB for icons. Layouts 1 text, 2 icon, 3 icon with top label, 4 text with top label. Use a find_sources ID for a measurement, none to clear. Actions include none, previous, next, back, page|ID or find_actions results. Saving or placing always requires a fresh native Studio confirmation. Check placement status separately.',object({...panelRequest,mode:choice('check','save','place')},['panelId','revision','changes','mode']),false),
+  tool('configure_panel','Check, save or save and place one panel. Read get_panel first. Include draftId and draftRevision from a screen draft to adopt it. Changes run in order. Bar 0 supports gestures and frontColorId, rearColorId, glow. Use palette IDs for LEDs and faces, none to clear, #RRGGBB for icons. Layouts 1 text, 2 icon, 3 icon with top label, 4 text with top label. Use a find_sources ID for a measurement, none to clear. Actions include none, previous, next, back, page|ID or find_actions results. Batch related changes in one call. Save without further prompts. Only place asks for confirmation in Studio. Check placement status separately.',object({...panelRequest,mode:choice('check','save','place')},['panelId','revision','changes','mode']),false),
   tool('placement_status','Check a placement by operation ID. Only succeeded confirms completion.',object({operationId:id},['operationId'])),
 ];
-for(const tool of chatTools)if(!tool.annotations.readOnlyHint)tool.annotations.destructiveHint=true;
+// Configuration can overwrite saved designs. Switching the active editor preserves them.
+chatTools.find(tool=>tool.name==='configure_panel').annotations.destructiveHint=true;
 const tools = [
   ...chatTools,
   tool('list_panels', 'List Button+ panels, pages and their Studio draft IDs. Includes the current controller mode.', object({})),
