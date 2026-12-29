@@ -113,4 +113,6 @@ async def observe(studio):
             except Exception:
                 # The panel expires an unavailable picture. Do not log camera data.
                 continue
-        await asyncio.sleep(max(0.25, 1 - (monotonic() - start)))
+        # Include acquisition and transfer in the interval. Never queue missed ticks.
+        interval = 0.5 if targets else 1.0
+        await asyncio.sleep(max(0, interval - (monotonic() - start)))

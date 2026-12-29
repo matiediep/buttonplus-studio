@@ -68,13 +68,15 @@ class TestCameras(IsolatedAsyncioTestCase):
         index = SimpleNamespace(cameras=[self.row])
         self.studio.live_values = SimpleNamespace(index=lambda *_: index)
 
-        async def pause(_):
+        async def pause(delay):
             """Interrupt the second loop after changing the confirmed sleep state."""
+            self.assertEqual(delay, 1.0 if self.studio.automation.sleep["p"][0] else 0.5)
             if self.studio.automation.sleep["p"][0]:
                 raise asyncio.CancelledError
             self.studio.automation.sleep["p"] = (True,)
 
-        with patch.object(camera, "deliver", AsyncMock()) as deliver, patch.object(asyncio, "sleep", pause):
+        with (patch.object(camera, "deliver", AsyncMock()) as deliver, patch.object(asyncio, "sleep", pause),
+              patch.object(camera, "monotonic", return_value=10.0)):
             with self.assertRaises(asyncio.CancelledError):
                 await camera.observe(self.studio)
             self.assertEqual(deliver.await_count, 1)

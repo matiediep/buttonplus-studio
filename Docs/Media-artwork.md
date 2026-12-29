@@ -75,8 +75,10 @@ in 29.8 seconds and one final upload at the page change. The counter then remain
 at 21. This measures accepted JPEG frames, not LCD refresh or sustained CPU load.
 The JPEG route uses the ESP32-S3 ROM decoder. It has not been benchmarked against
 Espressif's separate esp_new_jpeg library. Homey passes through JPEG only within
-the limits in the developer reference. The controller requests about one snapshot
-per second and shares the current acquisition among visible destinations.
+the limits in the developer reference. Both controllers now target one request every 500 ms while visible, including
+the time spent fetching and delivering the previous picture. They share requests
+across visible destinations and never queue missed intervals. Duplicate suppression,
+slow transfers and camera refresh rates can reduce the actual frame rate.
 
 The native Home Assistant controller reads its own camera entities through
 async_get_image, requesting 320 × 240. A worker normalizes larger images, PNG and

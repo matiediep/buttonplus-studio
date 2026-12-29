@@ -30,3 +30,34 @@ for(const root of ['..','../../standalone-studio/vendor/studio']){
   await assert.rejects(compileDesign(state,'p',{info}),/bron|media/);
  });
 }
+
+test('visible cameras count acquisition time towards 500 ms and never overlap',async t=>{
+ const fetchPath=require.resolve('../lib/StudioFetch'),path=require.resolve('../lib/StudioCamera');
+ const original=require.cache[path];
+ const starts=[];
+ let finish;
+ // Replace only the HTTP boundary and exercise the real scheduler with a controlled clock.
+ t.mock.method(require.cache[fetchPath],'exports',async()=>{
+  starts.push(Date.now());
+  await new Promise(resolve=>{finish=resolve;});
+  return {ok:true,arrayBuffer:async()=>Buffer.from('ffd8ffc00011080010001003012200021101031101ffd9','hex')};
+ });
+ delete require.cache[path];
+ const subject=require(path);
+ require.cache[path]=original;
+ t.mock.timers.enable({apis:['Date','setTimeout'],now:10000});
+ const device={id:'gate',images:[{id:'snapshot',type:'camera',imageObj:{url:'/api/image/123'}}]};
+ const app={api:{devices:{getDevice:async()=>device}},homey:{api:{
+  getLocalUrl:()=> 'https://homey.invalid',getOwnerApiToken:()=> 'test'}}};
+ const observer=subject.observe(app,{token:'01020304',values:[{source,id:1,mediaArt:{slot:1,preference:'camera'}}]},
+  {canUpload:()=>true,upload:async()=>{}});
+ t.after(()=>observer.destroy());
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ t.mock.timers.tick(0);await flush();
+ t.mock.timers.tick(350);finish();await flush();
+ t.mock.timers.tick(149);await flush();assert.deepEqual(starts,[10000]);
+ t.mock.timers.tick(1);await flush();assert.deepEqual(starts,[10000,10500]);
+ t.mock.timers.tick(900);await flush();assert.equal(starts.length,2);
+ finish();await flush();observer.destroy();t.mock.timers.tick(500);await flush();
+ assert.equal(starts.length,2);
+});
