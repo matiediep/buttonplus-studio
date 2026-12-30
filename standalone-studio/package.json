@@ -1,7 +1,7 @@
 {
   "name": "buttonplus-studio-desktop",
   "productName": "Button+ Studio Desktop",
-  "version": "0.3.574",
+  "version": "0.3.575",
   "license": "GPL-3.0-only",
   "private": true,
   "description": "Button+ design, pairing and USB recovery",
@@ -38,8 +38,8 @@
   "overrides": {
     "semver@>=7 <7.8.6": "7.8.6",
     "parseuri": "$parseuri",
-    "minimatch@>=7 <11.0.23": "11.0.23",
-    "tar@>=7 <8.2.1": "8.2.1",
+    "minimatch@>=7 <11.0.31": "11.0.31",
+    "tar@>=7 <8.2.3": "8.2.3",
     "@electron/asar": "$@electron/asar",
     "temp@0.9.4": {
       "rimraf": "$rimraf"
@@ -49,7 +49,7 @@
   },
   "devDependencies": {
     "@electron/asar": "4.3.4",
-    "electron": "45.8.2",
+    "electron": "45.8.3",
     "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
     "node-api-headers": "1.9.0",

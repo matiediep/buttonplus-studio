@@ -272,7 +272,7 @@ async function canInstallDesktopUpdates({platform, withoutDistributionCertificat
     return fs.access(path.join(resourcesPath, 'app-update.yml')).then(() => true, () => false);
   }
   if (platform !== 'win32' || portable) return false;
-  return withoutDistributionCertificate || await hasWindowsUpdatePublisher(resourcesPath);
+  return !withoutDistributionCertificate && await hasWindowsUpdatePublisher(resourcesPath);
 }
 
 module.exports = {DesktopAppUpdates, hasWindowsUpdatePublisher, canInstallDesktopUpdates};

@@ -153,10 +153,10 @@ test('a check-only build preserves the saved installation preference', async t =
   assert.equal(portable.shouldInstallOnQuit(), false);
 });
 
-test('installed unsigned Windows beta downloads and hands off a silent update with restart', async t => {
+test('only Windows Setup with a publisher can hand off an update with restart', async t => {
   const {updates, calls, directory} = await fixture(t);
   const build = {platform: 'win32', withoutDistributionCertificate: true, portable: false, resourcesPath: directory};
-  assert.equal(await canInstallDesktopUpdates(build), true);
+  assert.equal(await canInstallDesktopUpdates(build), false);
   assert.equal(await canInstallDesktopUpdates({...build, portable: true}), false);
   assert.equal(await canInstallDesktopUpdates({...build, withoutDistributionCertificate: false}), false);
   assert.equal(await canInstallDesktopUpdates({...build, platform: 'darwin'}), false);
@@ -164,6 +164,9 @@ test('installed unsigned Windows beta downloads and hands off a silent update wi
   assert.equal(await canInstallDesktopUpdates(macBuild), false);
   await fs.writeFile(path.join(directory, 'app-update.yml'), 'provider: generic\n');
   assert.equal(await canInstallDesktopUpdates(macBuild), true);
+  await fs.writeFile(path.join(directory, 'app-update.yml'), 'publisherName: [Example]\n');
+  assert.equal(await canInstallDesktopUpdates(build), false);
+  assert.equal(await canInstallDesktopUpdates({...build, withoutDistributionCertificate: false}), true);
   await updates.check();
   const offer = await updates.download();
   assert.equal(offer.phase, 'ready');

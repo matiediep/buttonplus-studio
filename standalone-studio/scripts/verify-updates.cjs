@@ -30,6 +30,11 @@ async function verifyUpdates(resourcesPath, platform, localBuild = false) {
     throw new Error('Mac signing mode does not match the packaged update policy');
   }
   const installable = await canInstallDesktopUpdates({platform, resourcesPath, withoutDistributionCertificate, portable: false});
+  if (platform === 'win32' && withoutDistributionCertificate) {
+    if (installable) throw new Error('Unsigned Windows package must use manual downloads');
+    console.log('Verified manual Windows downloads', version);
+    return;
+  }
   if (!installable && !localBuild) {
     throw new Error('Desktop package cannot install updates');
   }

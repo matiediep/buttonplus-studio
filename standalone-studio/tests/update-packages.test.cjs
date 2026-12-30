@@ -42,6 +42,12 @@ test('local Mac is check-only and fails the final Mac release check', async t =>
   await assert.rejects(verifyUpdates(root, 'darwin'), /signing mode/);
 });
 
+test('unsigned Windows Setup supports manual downloads with a valid feed', async t => {
+  const root = await fixture(t, true);
+  prepareMacUpdates(root, {config: build, appInfo});
+  await verifyUpdates(root, 'win32');
+});
+
 test('Windows Setup needs the embedded feed and a publisher for certificate builds', async t => {
   const root = await fixture(t);
   const file = path.join(root, 'app-update.yml');
