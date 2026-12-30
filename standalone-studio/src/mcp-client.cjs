@@ -20,15 +20,16 @@ async function callStudio({name,arguments:args={}}) {
   let reply;
   try {
     reply=await fetch(`http://127.0.0.1:${port}/call`,{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(['configure_panel','select_home','camera_snapshot','run_action','studio_task'].includes(name)?180000:45000),
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(['preview_panel','configure_panel','select_home','camera_snapshot','run_action','studio_task'].includes(name)?180000:45000),
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-      body:JSON.stringify({name,args}),
+      body:JSON.stringify({name,args,...(name==='preview_panel'&&{acceptPng:true})}),
     });
   } catch { throw new Error('Open Button+ Studio Desktop, then try again.'); }
   if (!reply.ok) throw new Error('The Studio connection expired. Try again.');
   const {value,error}=await reply.json();
   if (error) throw new Error(error);
   if(name==='tools/list')return Array.isArray(value)?value:tools;
+  if(name==='preview_panel'&&value.png)return {content:[{type:'image',mimeType:'image/png',data:value.png}]};
   if(name==='camera_snapshot'&&value.jpeg)return {content:[{type:'image',mimeType:'image/jpeg',data:value.jpeg}]};
   return {content:[{type:'text',text:JSON.stringify(value)}],structuredContent:value};
 }

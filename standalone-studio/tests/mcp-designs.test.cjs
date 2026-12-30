@@ -386,12 +386,12 @@ test('only named local workflows can open, without file paths or final confirmat
   await assert.rejects(service.call('studio_task',{task:'restart-panel',panelId:target.panelId}),/physical/);
 });
 
-test('the bundled client discovers current definitions and sends only approved JPEG image content',async t=>{
+test('the bundled client returns Studio PNGs and separately approved JPEGs as image content',async t=>{
   const {startLocalMcp}=require('../src/mcp-local.cjs');
   const {spawn}=require('node:child_process');
   const {once}=require('node:events');
   const {createInterface}=require('node:readline');
-  const {dir,service,source}=cameraFixture(t);
+  const {dir,service,source,target}=cameraFixture(t);
   const local=await startLocalMcp(dir,service);
   const client=spawn(process.execPath,[require.resolve('../src/mcp-client.cjs'),local.endpoint]);
   const lines=createInterface({input:client.stdout});
@@ -404,6 +404,10 @@ test('the bundled client discovers current definitions and sends only approved J
   }
   const {tools}=await send(1,'tools/list');
   assert.ok(tools.some(t=>t.name==='camera_snapshot'));
+  assert.ok(tools.some(t=>t.name==='preview_panel'&&t.annotations.readOnlyHint));
+  service.controls.preview=async()=> 'iVBORw0KGgo=';
+  assert.deepEqual(await send(4,'tools/call',{name:'preview_panel',arguments:target}),
+    {content:[{type:'image',mimeType:'image/png',data:'iVBORw0KGgo='}]});
   const params={name:'camera_snapshot',arguments:{source}};
   service.controls.confirm=async()=>false;
   assert.equal((await send(2,'tools/call',params)).structuredContent.cancelled,true);
@@ -432,4 +436,43 @@ test('set_page_camera replaces placeholder text on an unadopted page without a f
   assert.equal(read.elements[1].text,'caption');
   await assert.rejects(service.call('set_page_camera',args),/changed/);
   assert.equal(writes.length,0);
+});
+
+test('panel preview selects saved or draft state without adoption, placement, frame access or editor changes',async t=>{
+  const {service,target,remote,writes,previews}=cameraFixture(t);
+  const original=structuredClone(remote.state);
+  const {revision}=await service.call('get_screen',target);
+  const {draftId}=await service.call('edit_screen_draft',{...target,revision,changes:[{op:'update',index:2,text:'Draft only'}]});
+  const received=[];
+  service.controls.preview=async input=>{
+    const panel=input.state.panels.find(p=>p.id===input.panelId);
+    const page=panel.pages.find(p=>p.id===input.pageId);
+    received.push(input.state.screens.find(s=>s.id===page.screen).elements[2].text);
+    return 'preview';
+  };
+  await service.call('preview_panel',target);
+  await service.call('preview_panel',{...target,draftId});
+  assert.deepEqual(received,['Welcome home','Draft only']);
+  assert.deepEqual(remote.state,original);
+  assert.deepEqual(previews,[draftId]);
+  assert.deepEqual(writes,[]);
+  await assert.rejects(service.call('preview_panel',{...target,draftId,pageId:'relax'}),/matching/);
+  await assert.rejects(service.call('preview_panel',{...target,includeCamera:true}),/Invalid arguments/);
+  remote.state.screens[0].elements[2].text='Updated';
+  await assert.rejects(service.call('preview_panel',{...target,draftId}),/changed/);
+  assert.equal(received.length,2);
+});
+
+test('preview of a new concept has its own page and leaves the saved panel alone',async t=>{
+  const {service,runtime,target:{panelId}}=fixture(t);
+  const {draftId,pageId}=await service.call('create_page_draft',{panelId,pageName:'New page',
+    changes:[{op:'add',type:'text',x:0,y:0,text:'Hello'}]});
+  service.controls.preview=async input=>{
+    assert.equal(input.state.panels[0].pages.at(-1).id,pageId);
+    return 'preview';
+  };
+  await assert.rejects(service.call('preview_panel',{panelId,pageId}),/not found/);
+  assert.deepEqual(await service.call('preview_panel',{panelId,pageId,draftId}),{png:'preview'});
+  assert.equal(runtime.data.state.panels[0].pages.length,2);
+  assert.equal(service.drafts.length,1);
 });

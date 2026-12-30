@@ -55,6 +55,7 @@ const changes = [
 function idAction(){return {...id,maxLength:520};}
 const panelRequest = {drafts:{type:'array',minItems:1,maxItems:40,items:object({draftId:id,draftRevision:id},['draftId','draftRevision'])},panelId:id,revision:id,draftId:id,draftRevision:id,changes:{type:'array',items:{oneOf:changes},minItems:0,maxItems:80}};
 const chatTools = [
+  tool('preview_panel','Show a real PNG of the Studio panel preview in chat, including the main display, buttons and LEDs. Use panelId and pageId from list_panels. For a concept include its draftId, otherwise the saved page is rendered. Camera views show placeholders. No camera photo, save or placement.',object({...target,draftId:id},['panelId','pageId'])),
   tool('set_page_camera','Add a live camera view to a page or a new page draft. Read get_screen first and use its pageId and revision. Supply camera by exact name or find_sources camera ID. Set replaceIndex to replace one object such as placeholder text. Omit it to append. Defaults to full screen. Mode check validates only, draft updates the preview. To adopt use configure_panel with the returned draftId and draftRevision. No photo is shared.',object({
     ...target,revision:id,camera:idAction(),replaceIndex:integer(0,39),fit:choice('fit','fill'),
     x:number(0,100),y:number(0,100),width:number(1,100),boxHeight:integer(8,240),mode:choice('check','draft')
@@ -87,7 +88,7 @@ const tools = [
 ];
 
 // Explicit workspace ownership prevents a secondary panel from falling through to Homey.
-for(const tool of tools)if(['get_panel','get_screen','configure_panel','find_sources','find_actions','run_action','camera_snapshot','find_icons'].includes(tool.name)){
+for(const tool of tools)if(['preview_panel','get_panel','get_screen','configure_panel','find_sources','find_actions','run_action','camera_snapshot','find_icons'].includes(tool.name)){
   Object.assign(tool.inputSchema.properties,{panelId:id,controller:choice('home-assistant','desktop')});
   tool.description+=' For a secondary workspace pass controller and panelId from list_panels. Use direct screen changes there.';
 }

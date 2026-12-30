@@ -566,6 +566,13 @@ else {
       if(!opened)throw Error('This task is unavailable in the active Studio editor.');
       return {task,opened:true,completed:false};
     }
+    /** Capture only Studio-generated panel markup and recheck the grant before sharing the PNG. */
+    async function previewChatPanel(input){
+      const owner=editorView.webContents;
+      const png=await require('./mcp-preview.cjs').capturePanel(owner,input);
+      if(!chatAccess.allowed||owner!==editorView?.webContents||closing||quitting)throw Error('Studio preview expired.');
+      return png;
+    }
     /** Keep one listener across installations and serialize editor replacement with controller writes. */
     async function callChat(name,args){
       if(!await chatAccess.authorize())throw Error('Local AI access is off. Open MCP in Studio to allow access.');
@@ -674,7 +681,7 @@ else {
         if(!contents.isDestroyed())contents.focus();
       }
       try {
-        designs=new McpDesigns(runtime,showMcpPreview,{homes:chatHomes,select:selectChatHome,checkEditor:checkChatEditor,confirmPlacement,confirm:confirmChatOperation,task:openChatTask});
+        designs=new McpDesigns(runtime,showMcpPreview,{homes:chatHomes,select:selectChatHome,checkEditor:checkChatEditor,confirmPlacement,confirm:confirmChatOperation,task:openChatTask,preview:previewChatPanel});
         mcp??=await startLocalMcp(directory,{call:callChat});
       } catch (error) { runtime.log('Local MCP: '+error.message);console.error('Local MCP:',error.message); }
     }

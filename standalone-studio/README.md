@@ -6,7 +6,7 @@ Homey, and installing signed Button+ Studio firmware over USB.
 - **Mac:** Apple Silicon app, DMG installer and app ZIP.
 - **Windows:** x64 installer and portable executable. Windows USB is included;
   physical USB validation on Windows remains separate from Mac validation.
-- **Source version:** 0.3.573.
+- **Source version:** 0.3.574.
 - **Included panel update:** signed firmware 0.3.340. Network migration bundles transition builds 0.3.240 and 0.3.280 for panels with 2 MiB slots. USB recovery for the older flash layout uses its dedicated starter image.
 
 See the [project overview](../README.md), [publication guide](../Docs/GITHUB-PUBLICATION.md),
@@ -25,6 +25,18 @@ Desktop recommends the current listener or the computer's default IPv4 route whe
 When Desktop cannot verify which installation manages a panel, check the named connection before trying again. A check through Homey can also depend on Home Assistant. The panel retains its existing connection until ownership is verified and pairing succeeds.
 
 Desktop checks the saved interface at startup and every 15 seconds. If the address disappears, saved designs remain available. Restore the original address or use **Reconnect** on each affected panel with a fresh five-character code. A retry stays bound to its original listener. Desktop cannot change the address stored on an offline panel.
+
+## Panel preview images · 0.3.574
+
+**Nederlands** — Vraag “Laat me een afbeelding van de pagina Poort zien” of “Toon het concept naast de opgeslagen pagina”. De chat ontvangt per aanvraag een PNG van de Studio-voorvertoning met knoppen en leds. Een camera toont het vlak CAM. Een echte camerafoto vereist aparte toestemming. Werk de Claude-extensie eenmalig bij via **Claude Desktop → Verbinden** om PNG’s te ontvangen. Herstart de chatapp als de nieuwe functie ontbreekt.
+
+**English** — Ask for an image of a saved page or screen draft. Each request shares one PNG of the Studio preview with the chat, including buttons and LEDs. Camera views show a CAM placeholder. Sharing a real camera image requires separate approval. Update the Claude extension once via **Claude Desktop → Connect** for PNG support. Restart the chat app if the tool is missing.
+
+**Français** — Demandez une image de la page enregistrée ou du brouillon. Chaque demande partage avec la conversation un aperçu PNG de Studio avec ses boutons et voyants. Les caméras affichent un cadre CAM. Une vraie photo nécessite un accord distinct. Mettez à jour l’extension via **Claude Desktop** pour les PNG. Relancez l’application de chat si la fonction manque.
+
+The read-only preview_panel tool takes panelId and pageId, optionally draftId and the secondary controller. Without a draft ID it always reads the saved page. A stale or unrelated draft fails before rendering. The preview represents Studio’s design, not a readback from deployed hardware. Values and labels visible on the preview may be sent to the AI provider. The normal placement and snapshot permissions are unchanged.
+
+The authenticated loopback client negotiates PNG handling before rendering. Electron main requests the normal Studio panel markup with an isolated model, then captures only the device in a temporary sandboxed, offscreen document with no preload. One serialized request renders at a time. The 448-pixel-wide device is height-bounded, with a 12-second offscreen deadline and a 4 MB PNG limit. No preview is persisted by Studio. The window is destroyed on errors and success. Test with `node_modules/.bin/electron scripts/test-mcp-preview.cjs` and the MCP protocol tests.
 
 ## ChatGPT desktop · 0.3.573
 

@@ -97,3 +97,27 @@ async function openMcpTask({task,panelId:target}){
   if(task==='restore'||task==='export-designs')return backupAction(task==='restore'?'choose-backup':task);
   return configurationSection===section;
 }
+
+/** Render the normal Studio simulator synchronously with a detached model and no live artwork owner. */
+function mcpPanelMarkup(input){
+  if(!homeyReady)return null;
+  const previous={state,catalog,panelId,pageId,view,editor,panelDesign};
+  try{
+    ({state,catalog,panelId,pageId}=input);
+    view='panels';
+    editor=null;
+    panelDesign={mode:'preview',slot:-1};
+    return IconLibrary.withCustom(input.customIcons,()=>{
+      const p=panel(),pg=p?.pages.find(item=>item.id===pageId);
+      if(!pg)return null;
+      const template=document.createElement('template');
+      template.innerHTML=panelDesignPreview(p,pg,DevicePages.designTemplate(DevicePages.pageKind(state,pg)));
+      const device=template.content.querySelector('[data-compose-canvas] > .device');
+      if(!device||device.querySelector('[data-camera-preview],[data-stream-art],video,canvas,iframe,object,script,link,meta,form,embed,style'))
+        return null;
+      return device.outerHTML;
+    });
+  }finally{
+    ({state,catalog,panelId,pageId,view,editor,panelDesign}=previous);
+  }
+}

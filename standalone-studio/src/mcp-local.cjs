@@ -27,7 +27,9 @@ async function startLocalMcp(directory, designs) {
         if (length>65536) throw new Error('Studio MCP request is too large.');
         chunks.push(chunk);
       }
-      const {name,args} = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const {name,args,acceptPng} = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if(name==='preview_panel'&&acceptPng!==true)
+        throw Error('Update the Studio extension via Claude Desktop → Connect and restart the chat client to display PNG previews.');
       response.end(JSON.stringify({value:name==='tools/list'?tools:await designs.call(name,args)}));
     } catch (error) {
       response.end(JSON.stringify({error:error.message}));

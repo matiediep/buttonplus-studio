@@ -310,6 +310,18 @@ class McpDesigns {
     return {jpeg:bytes.toString('base64')};
   }
 
+  /** Resolve one saved page or an explicitly selected, current concept without touching the editor. */
+  async previewPanel(args,controller,data){
+    const {panelId,pageId,draftId}=args;
+    const draft=draftId&&this.find(controller,draftId);
+    if(draftId&&(!draft||draft.panelId!==panelId||draft.pageId!==pageId))
+      throw Error('Choose a matching panel, page and draft from list_panels.');
+    const state=draft?this.checkedState(data,draft):data.state;
+    pageFor(panelFor(state,panelId),pageId);
+    const png=await this.controls.preview({state,panelId,pageId,catalog:data.catalog,customIcons:data.customIcons||[]});
+    return {png};
+  }
+
   /** Dispatch validated, local chat tools. */
   async call(name, args) {
     const definition = tools.find(tool=>tool.name===name);
@@ -324,6 +336,7 @@ class McpDesigns {
     }
     const {controller,data} = await this.snapshot(args);
     const {state,catalog} = data;
+    if(name==='preview_panel')return this.previewPanel(args,controller,data);
     if(name==='camera_snapshot'||name==='run_action')return this.perform(name,args,controller,data);
     if(name==='studio_task'){
       const panel=args.panelId&&panelFor(state,args.panelId);
